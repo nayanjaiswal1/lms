@@ -22,17 +22,7 @@ Spacing: card `p-6`; compact tiles `p-4`; input `px-3 py-2.5`; button `px-5 py-2
 
 Tokens only in `app/globals.css` (`:root`/`.dark`, `next-themes`). New color: `:root` + `.dark` + `@theme`, then semantic class. Theme toggle only in Settings (`AppearanceSection`), never headers/layouts. Fonts: `--font-plus-jakarta` (UI), `--font-jetbrains-mono` (code), never `font-geist-*`. PWA: `app/manifest.ts` theme colors must match `--primary`; icons in `public/icons/` (maskable: logo in 80% safe zone).
 
-## Responsive (day 1)
-
-Breakpoints: `sm`640 2-col, `md`768 form rows, `lg`1024 sidebar + 3-col. Mobile-first (unprefixed first). `<lg`: 1-col + bottom-nav, sidebar = `.sidebar-drawer` (never icon rail). `lg+`: sidebar, no bottom-nav.
-1. Touch targets ≥44px: `.touch-target` or `size="default"`
-2. `h-dvh`/`min-h-dvh`, never `h-screen`; `w-full`, never `w-screen` (ESLint errors)
-3. List tables (row = record) → `<ResponsiveTable>` (`components/ui/responsive-table.tsx`). Matrix/grid tables → `.table-responsive`. Every `<tr>` `whitespace-nowrap`; `whitespace-normal` only on specific `<td>`
-4. Modals: `.modal-responsive` on `<DialogContent>`
-5. Fixed-bottom elements need `env(safe-area-inset-bottom)` (`.bottom-nav`/`.app-header`/`.sidebar-drawer` already do). Never remove `viewport.viewportFit='cover'`
-6. No bare `w-[Npx]`; use `w-full sm:w-[Npx]`
-7. Grid/flex cell with code/slug/UUID/email: `min-w-0` on item + `truncate` or `break-all`
-8. Banned: `overflow-x-hidden` on html/body, desktop-only styles, hand-written breakpoint grids duplicating `.grid-responsive*`
+Scoped rules (auto-load by path): `.claude/rules/frontend-responsive.md`, `frontend-data.md`, `frontend-gating.md`.
 
 ## Reuse, don't reimplement (`globals.css`)
 
@@ -53,39 +43,3 @@ Breakpoints: `sm`640 2-col, `md`768 form rows, `lg`1024 sidebar + 3-col. Mobile-
 - Options: no hardcoded option lists in components. Static → `lib/constants.ts`; per-org/user → fetch server-side, pass `options: {label, value}[]` as props
 - A11y: semantic HTML, `aria-label` on icon-only buttons, never override shadcn focus ring/keyboard nav
 
-## Data & Mutations
-
-Fetch in Server Components, pass props. Loading/error: `<Suspense>` + `error.tsx` + hand-authored `<Skeleton>` in `loading.tsx`; no `isLoading` booleans/spinners. Mutations: server actions only, `<verb><Noun>Action`, errors returned not thrown, consumed by `useActionState`.
-
-`lib/server/api.ts` (never raw `fetch()` with manual auth headers):
-- `apiGet<T>(path)`, `apiPost<T>(path, payload)`: throw to `error.tsx`
-- `apiAction<T>(method, path, payload?, extraHeaders?)`: returns `ActionResult<T>`, never throws. One-off headers (`Idempotency-Key`) go in `extraHeaders`, not new params
-- `apiUpload<T>(path, formData)`: multipart, returns `ActionResult<T>`
-- Client components: `apiFetch<T>()` from `lib/client/api.ts`; never redeclare
-- Hand-built `Cookie` header is ESLint-flagged; exceptions (pre-session bootstrap, `forwardSetCookies`, Edge middleware) need inline `eslint-disable-next-line` + reason (see `lib/server/api.ts`, `middleware.ts`, `app/login/actions.ts`)
-- Never `export type { ActionResult }` in a `"use server"` file (type erases, server reference missing, page crashes). Import from `@/lib/server/api`
-
-## Feature Gating
-
-Gated feature uses `<AccessGate>` from day 1. Two server-resolved axes: org toggle and user entitlement, via `<FeatureFlagProvider>`, `useIsEntitled()`, `useIsOrgFeatureEnabled()`, `useLockedInfo()`. Modes: `lock` (org ON, not entitled; default; blur + lock + CTA from `lockedInfo`), `badge` (nav item user lacks), `hide` (must stay unknown; rare). Org OFF renders nothing. CTA text only from `lockedInfo.unlock_via`.
-Also guard `page.tsx` server-side (UI gate is UX, not security): `requireAccess(FEATURES.X)` / `requireOrgFeature()` / `requireEntitlement()`.
-Call sites: single-feature component → `withFeature(Base, FEATURES.X)`; nav → `feature`/`mode` on nav-item config; whole page → server guard only; mixed section → inline `<AccessGate>`.
-Banned: `user.plan === 'pro'` in components, hardcoded plan/feature strings (use `PLANS.*`/`FEATURES.*`), client-side CTA text, client-side feature-config fetch (root layout fetches once).
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-# This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!--VITE PLUS START-->
-
-# Vite+
-
-Toolchain CLI is `vp` (`vp help`). `vp <name>` is a built-in; `vp run <name>` runs a `package.json` script / `vite.config.ts` task. Run `vp install` after pulling, then `vp check` and `vp test`. Docs: `node_modules/vite-plus/docs`.
-
-<!--VITE PLUS END-->
