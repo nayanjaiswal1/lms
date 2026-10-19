@@ -38,19 +38,11 @@ Disabling any of these needs a written inline reason.
 
 ## PWA Manifest & App Shell
 
-`app/manifest.ts` (name/icons/shortcuts/colors), `app/layout.tsx` (fonts/ThemeProvider/viewport/metadata). Theme color: light `#B45309`, dark `#F59E0B`, must match `--primary`.
-
-Icons in `public/icons/`: `icon-192(-maskable).png`, `icon-512(-maskable).png`, `shortcuts/{dashboard,learn,practice,quiz}.png` (96×96), plus `apple-icon.png` (180×180) and `favicon.ico` in `app/`. Generate with `npx pwa-asset-generator` or maskable.app. Maskable icons: logo inside the 80% safe zone. Never change `manifest.ts` colors without syncing `globals.css` tokens.
+`app/manifest.ts` and `app/layout.tsx`. Theme color (light `#B45309`, dark `#F59E0B`) must match `--primary`; never change `manifest.ts` colors without syncing `globals.css`. Icons live in `public/icons/` (maskable: logo inside 80% safe zone).
 
 ## Responsiveness (Day 1, not a follow-up)
 
-| Prefix   | Viewport | Unlocks                          |
-| -------- | -------- | -------------------------------- |
-| _(none)_ | 0–639px  | Mobile baseline                  |
-| `sm:`    | ≥640px   | 2-col grids                      |
-| `md:`    | ≥768px   | Side-by-side form rows           |
-| `lg:`    | ≥1024px  | **Sidebar appears**, 3-col grids |
-| `xl:`    | ≥1280px  | Max-width containers             |
+Breakpoints: `sm` 640 (2-col), `md` 768 (side-by-side form rows), `lg` 1024 (**sidebar appears**, 3-col), `xl` 1280 (max-width containers).
 
 Mobile-first: write the unprefixed style first, layer `sm:`/`md:`/`lg:` on top. Mobile (`<lg`) = 1-col + bottom-nav, no sidebar. Desktop (`lg+`) = sidebar + 3-col grid, no bottom-nav. Shell utilities: `.app-shell` / `.app-sidebar` / `.app-main` / `.app-header` / `.app-content` / `.bottom-nav`.
 
@@ -67,13 +59,9 @@ Mobile-first: write the unprefixed style first, layer `sm:`/`md:`/`lg:` on top. 
 9. Sidebar on mobile = full drawer (`.sidebar-drawer` + `.sidebar-drawer-backdrop`), never a squished icon rail
 10. Any grid/flex cell rendering a code/slug/UUID/email needs `min-w-0` on the item + `truncate` or `break-all` on the text, or it spills into the next cell — flex/grid items don't shrink below content width by default
 
-**Defined utilities (reuse, don't reimplement):** `.app-shell` `.app-sidebar` `.app-main` `.app-header` `.app-content` `.sidebar-drawer(-backdrop)` `.bottom-nav(-item)` `.touch-target` `.table-responsive` `.stack-sm/md/lg` `.grid-responsive(-2/-4)` `.grid-stats` `.modal-responsive`
-
 **Banned:** `h-screen`, `w-screen`, bare `w-[Npx]`, `overflow-x-hidden` on html/body, desktop-only styles, `<tr>` without `whitespace-nowrap`, hand-written breakpoint-chain grids duplicating `.grid-responsive*`.
 
-Safe area classes: `.safe-top/-bottom/-left/-right`, `.safe-x/-y`, `.safe-inset`. `app/layout.tsx` sets `viewport.viewportFit = 'cover'` — never remove it.
-
-Images: always `next/image` with `sizes`, never raw `<img>`.
+Reuse (don't reimplement): `.touch-target` `.table-responsive` `.stack-sm/md/lg` `.grid-responsive(-2/-4)` `.grid-stats` `.modal-responsive` `.safe-*`. `app/layout.tsx` sets `viewport.viewportFit = 'cover'` — never remove.
 
 ## Linter
 
@@ -81,7 +69,7 @@ Images: always `next/image` with `sizes`, never raw `<img>`.
 
 ## Theming
 
-All tokens live in `app/globals.css` only (`:root` / `.dark`), wired via `next-themes` in `layout.tsx`. Theme switching lives only in Settings (`AppearanceSection` on the profile preferences tab) — never add a toggle to page headers or layouts. `dark:*` prefix and raw color classes (`bg-white`, `text-gray-500`, etc.) are banned in components — use semantic tokens. Fonts: `--font-plus-jakarta` (headings/UI), `--font-jetbrains-mono` (code/quiz options) — never `font-geist-*`. New color: add to `:root` + `.dark` + `@theme` block in `globals.css`, then reference by semantic class.
+All tokens live in `app/globals.css` only (`:root` / `.dark`), wired via `next-themes` in `layout.tsx`. Theme switching lives only in Settings (`AppearanceSection` on the profile preferences tab) — never add a toggle to page headers or layouts. Fonts: `--font-plus-jakarta` (headings/UI), `--font-jetbrains-mono` (code/quiz options) — never `font-geist-*`. New color: add to `:root` + `.dark` + `@theme` block in `globals.css`, then reference by semantic class.
 
 ## Layout & Spacing (`globals.css` `@layer components`)
 
@@ -104,12 +92,7 @@ Base element styles (`h1`–`h4`, `p`, `a`, `code`, `body`) are set globally in 
 
 ## Shared Components (`components/shared/`)
 
-| Component       | File               | Notes                                                                 |
-| --------------- | ------------------ | --------------------------------------------------------------------- |
-| `<CodeEditor>`  | `code-editor.tsx`  | Lazy Monaco (`next/dynamic`, ssr:false), `var(--font-jetbrains-mono)` |
-| `<AccessGate>`  | `access-gate.tsx`  | Permission/feature gate                                               |
-| `<BrandMark>`   | `brand-mark.tsx`   | Logo                                                                  |
-| `<WithFeature>` | `with-feature.tsx` | Feature-flag HOC                                                      |
+`<CodeEditor>` (lazy Monaco), `<AccessGate>`, `<BrandMark>`, `<WithFeature>`.
 
 ## Design System
 
@@ -154,26 +137,9 @@ A raw `fetch()` with a hand-built `Cookie` header is ESLint-flagged (`no-restric
 
 `export type { ActionResult }` must never appear in a `"use server"` file — Next.js registers every export as a server reference at runtime, and a type-only export erases to a missing reference that crashes the page. Import `ActionResult` from `@/lib/server/api` directly instead.
 
-```ts
-// "use server" actions file:
-export async function uploadAssetAction(
-  formData: FormData,
-): Promise<ActionResult<{ url: string; storage_key: string }>> {
-  return apiUpload<{ url: string; storage_key: string }>("/api/upload", formData);
-}
-```
+## Next.js Built-ins, Heavy Deps, Feedback
 
-## Next.js Built-ins
-
-`next/image` (no raw `<img>`), `next/link` (no raw `<a>` for internal routes), `next/font` (no Google Fonts `<link>`), `notFound()`, `redirect()` (no `router.push` in server components).
-
-## Heavy Dependencies
-
-Monaco, React Flow, TipTap, Recharts → `dynamic(() => import(...), { ssr: false })`. Never static-import at page level.
-
-## Feedback
-
-Sonner toast only — no `alert()`, no custom toast state.
+`next/image` (with `sizes`, no raw `<img>`), `next/link` (no raw `<a>` for internal routes), `next/font`, `notFound()`, `redirect()`. Monaco, React Flow, TipTap, Recharts → `dynamic(..., { ssr: false })`, never static-imported at page level. Toasts: Sonner only, no `alert()`.
 
 ## File & Import Conventions
 
@@ -218,28 +184,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!--VITE PLUS START-->
 
-# Using Vite+, the Unified Toolchain for the Web
+# Vite+
 
-This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, and it invokes Vite through `vp dev` and `vp build`. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
-
-Docs are local at `node_modules/vite-plus/docs` or online at https://viteplus.dev/guide/.
-
-## Built-in Commands vs Scripts
-
-`vp <name>` runs a built-in command. `vp run <name>` runs a `package.json` script or a `vite.config.ts` task. Scripts cannot overwrite built-ins, so `vp dev` and `vp run dev` may do different things. Check `package.json` and `vite.config.ts` first, and run `vp run <name>` when the project defines a script or task with that name.
-
-## Tool Versions
-
-Run `vp toolchain` to show versions and relationships in the active Vite+
-release. Add a tool name to select part of the graph. For example, run
-`vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use
-`vp why <package>` to show the package-manager dependency graph.
-
-## Review Checklist
-
-- [ ] Run `vp install` after pulling remote changes and before getting started.
-- [ ] Run `vp check` and `vp test` to format, lint, type check and test changes.
-- [ ] Check if there are `vite.config.ts` tasks or `package.json` scripts necessary for validation, run via `vp run <script>`.
-- [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
+Toolchain CLI is `vp` (`vp help`). `vp <name>` is a built-in; `vp run <name>` runs a `package.json` script / `vite.config.ts` task. Run `vp install` after pulling, then `vp check` and `vp test`. Docs: `node_modules/vite-plus/docs`.
 
 <!--VITE PLUS END-->
