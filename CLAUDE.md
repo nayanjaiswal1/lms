@@ -30,9 +30,15 @@ Always pick the lowest tier that does the job correctly. Switch with `/model <al
 | Security audit or threat model for any phase | `opus` |
 | Architecture decision: new service, new pattern, phase design | `opus` |
 
-MCP/hooks template: `dev-env-setup` skill. `.claude/settings.json` post-edit hook runs `go vet` / `pnpm tsc --noEmit`.
+Subagent, advisor-strategy, context-protection, and parallel-agent rules are already covered in the global `~/.claude/CLAUDE.md` and the `dev-env-setup` skill — not repeated here. The table above is the MindForge-specific addition.
 
-**MindForge** — multi-tenant learning platform (LeetCode + KodeKloud + Udemy + Notion as SaaS).
+---
+
+MCP server list and hooks.json template: see the `dev-env-setup` skill. The post-edit hook is already wired in `.claude/settings.json` — `post-edit.sh` runs `go vet ./...` after `.go` edits and `pnpm tsc --noEmit` after `.ts/.tsx` edits, so Claude self-corrects before moving to the next file.
+
+---
+
+**MindForge** — multi-tenant learning platform. LeetCode + KodeKloud + Udemy + Notion, delivered as SaaS.
 Stack: Go 1.26.4 + Chi v5 + pgx/v5 · Next.js 16.2.9 + React 19 + Tailwind v4 + shadcn/ui · PostgreSQL · Docker Compose.
 
 ---
