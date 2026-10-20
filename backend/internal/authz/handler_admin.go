@@ -406,6 +406,10 @@ func (h *Handler) HandleRevokeRole(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusNotFound, "Assignment not found.")
 			return
 		}
+		if isForbidden(err) {
+			httputil.WriteError(w, http.StatusForbidden, err.Error())
+			return
+		}
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to revoke role.")
 		return
 	}
@@ -514,6 +518,10 @@ func (h *Handler) HandleRevokeUserPermission(w http.ResponseWriter, r *http.Requ
 	if err := h.adminSvc.RevokeUserPermission(r.Context(), claims.UserID, claims.OrgID, userID, permissionID); err != nil {
 		if isNotFound(err) {
 			httputil.WriteError(w, http.StatusNotFound, "Permission grant not found.")
+			return
+		}
+		if isForbidden(err) {
+			httputil.WriteError(w, http.StatusForbidden, err.Error())
 			return
 		}
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to revoke permission.")
@@ -628,7 +636,7 @@ func isForbidden(err error) bool {
 		return false
 	}
 	msg := err.Error()
-	return errors.Is(err, ErrOutranked) ||
+	return errors.Is(err, ErrOutranked) || errors.Is(err, ErrNotHeld) || errors.Is(err, ErrLastOwner) ||
 		strings.HasPrefix(msg, "forbidden:") ||
 		strings.Contains(msg, "cannot modify") ||
 		strings.Contains(msg, "cannot disable") ||
