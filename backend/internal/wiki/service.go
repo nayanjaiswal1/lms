@@ -277,7 +277,7 @@ func (s *Service) CreatePage(ctx context.Context, orgID, userID string, acc Acce
 
 	content := emptyDoc
 	if req.TemplateID != nil {
-		tpl, err := s.repo.GetTemplate(ctx, *req.TemplateID)
+		tpl, err := s.repo.GetTemplate(ctx, orgID, *req.TemplateID)
 		if err != nil {
 			return Page{}, err
 		}
@@ -533,7 +533,7 @@ func (s *Service) CreateTemplate(ctx context.Context, orgID, userID string, acc 
 }
 
 func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc Access, id string) error {
-	tpl, err := s.repo.GetTemplate(ctx, id)
+	tpl, err := s.repo.GetTemplate(ctx, orgID, id)
 	if err != nil {
 		return err
 	}
@@ -544,7 +544,7 @@ func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc 
 	if !acc.Moderate && !isCreator {
 		return ErrForbidden
 	}
-	return s.repo.DeleteTemplate(ctx, id)
+	return s.repo.DeleteTemplate(ctx, orgID, id)
 }
 
 // ─── Similarity (duplicate detection) ──────────────────────────────────────────

@@ -566,8 +566,8 @@ func (r *Repo) DeleteComment(ctx context.Context, id string) error {
 
 func (r *Repo) ListTemplates(ctx context.Context, orgID string) ([]Template, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, NULL, title, NULL, content, created_by, created_at
-		 FROM wiki_pages WHERE is_template = true AND space_id IS NULL ORDER BY title ASC`)
+		`SELECT id, org_id::text, title, NULL, content, created_by, created_at
+		 FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND org_id = $1 AND deleted_at IS NULL ORDER BY title ASC`, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("wiki: list templates: %w", err)
 	}
@@ -584,10 +584,10 @@ func (r *Repo) ListTemplates(ctx context.Context, orgID string) ([]Template, err
 	return out, rows.Err()
 }
 
-func (r *Repo) GetTemplate(ctx context.Context, id string) (Template, error) {
+func (r *Repo) GetTemplate(ctx context.Context, orgID, id string) (Template, error) {
 	var t Template
 	err := r.pool.QueryRow(ctx,
-		`SELECT id, NULL, title, NULL, content, created_by, created_at FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND id = $1`, id,
+		`SELECT id, org_id::text, title, NULL, content, created_by, created_at FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND org_id = $1 AND id = $2 AND deleted_at IS NULL`, orgID, id,
 	).Scan(&t.ID, &t.OrgID, &t.Name, &t.Description, &t.Content, &t.CreatedBy, &t.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -601,10 +601,10 @@ func (r *Repo) GetTemplate(ctx context.Context, id string) (Template, error) {
 func (r *Repo) CreateTemplate(ctx context.Context, orgID, name string, description *string, content json.RawMessage, createdBy string) (Template, error) {
 	var t Template
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO wiki_pages (space_id, title, slug, content, is_template, created_by)
-		 VALUES (NULL,$1,lower(replace($1, ' ', '-')),$2,true,$3)
-		 RETURNING id, NULL, title, NULL, content, created_by, created_at`,
-		name, content, createdBy,
+		`INSERT INTO wiki_pages (space_id, org_id, title, slug, content, is_template, created_by)
+		 VALUES (NULL,$4,$1,lower(replace($1, ' ', '-')),$2,true,$3)
+		 RETURNING id, org_id::text, title, NULL, content, created_by, created_at`,
+		name, content, createdBy, orgID,
 	).Scan(&t.ID, &t.OrgID, &t.Name, &t.Description, &t.Content, &t.CreatedBy, &t.CreatedAt)
 	if err != nil {
 		return Template{}, fmt.Errorf("wiki: create template: %w", err)
@@ -612,8 +612,8 @@ func (r *Repo) CreateTemplate(ctx context.Context, orgID, name string, descripti
 	return t, nil
 }
 
-func (r *Repo) DeleteTemplate(ctx context.Context, id string) error {
-	tag, err := r.pool.Exec(ctx, `DELETE FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND id = $1`, id)
+func (r *Repo) DeleteTemplate(ctx context.Context, orgID, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND org_id = $1 AND id = $2`, orgID, id)
 	if err != nil {
 		return fmt.Errorf("wiki: delete template: %w", err)
 	}

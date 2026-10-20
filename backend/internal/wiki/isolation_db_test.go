@@ -75,3 +75,40 @@ func TestWiki_TenantIsolation(t *testing.T) {
 		t.Fatalf("org A page = %+v err=%v, want unchanged", gotPage, err)
 	}
 }
+
+// Tenant B must not list, fetch or delete tenant A's templates.
+func TestWiki_TemplateTenantIsolation(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var orgA, orgB, userID string
+	for slug, dst := range map[string]*string{"tpl-a": &orgA, "tpl-b": &orgB} {
+		if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ($1, $1) RETURNING id`, slug).Scan(dst); err != nil {
+			t.Fatalf("seed org %s: %v", slug, err)
+		}
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('tpl@`+testdomain.Domain+`', 'Tpl') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+
+	tpl, err := repo.CreateTemplate(ctx, orgA, "Runbook", nil, json.RawMessage(`{}`), userID)
+	if err != nil {
+		t.Fatalf("create template: %v", err)
+	}
+	if tpl.OrgID == nil || *tpl.OrgID != orgA {
+		t.Fatalf("template org = %v, want %s", tpl.OrgID, orgA)
+	}
+	if got, err := repo.ListTemplates(ctx, orgB); err != nil || len(got) != 0 {
+		t.Fatalf("ListTemplates org B = %d err=%v, want 0", len(got), err)
+	}
+	if _, err := repo.GetTemplate(ctx, orgB, tpl.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("GetTemplate org B: err=%v, want ErrNotFound", err)
+	}
+	if err := repo.DeleteTemplate(ctx, orgB, tpl.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("DeleteTemplate org B: err=%v, want ErrNotFound", err)
+	}
+	if got, err := repo.ListTemplates(ctx, orgA); err != nil || len(got) != 1 {
+		t.Fatalf("ListTemplates org A = %d err=%v, want 1", len(got), err)
+	}
+}
