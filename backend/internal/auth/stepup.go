@@ -61,3 +61,16 @@ func (h *Handler) VerifyStepUp(w http.ResponseWriter, r *http.Request, userID, p
 	}
 	return true
 }
+
+// stepUpBody is the re-verification payload for endpoints with no other body.
+type stepUpBody struct {
+	Password string `json:"password"`
+	Code     string `json:"code"`
+}
+
+// requireStepUp reads {password, code} from the request and runs VerifyStepUp;
+// it writes the error response and returns false on failure.
+func (h *Handler) requireStepUp(w http.ResponseWriter, r *http.Request, userID string) bool {
+	var req stepUpBody
+	return httputil.DecodeJSON(w, r, &req) && h.VerifyStepUp(w, r, userID, req.Password, req.Code)
+}
