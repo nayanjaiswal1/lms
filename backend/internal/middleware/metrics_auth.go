@@ -10,12 +10,12 @@ import (
 
 // RequireMetricsToken guards the Prometheus endpoint. With cfg.MetricsToken
 // set, callers must present it as a bearer token. With it unset the endpoint is
-// open outside production and answers 404 in production, so a missing secret
+// open only in local development and answers 404 everywhere else (staging included), so a missing secret
 // can never leave metrics public.
 func RequireMetricsToken(cfg *config.Config, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cfg.MetricsToken == "" {
-			if cfg.Env == "production" {
+			if !cfg.IsLocalDev() {
 				http.NotFound(w, r)
 				return
 			}
