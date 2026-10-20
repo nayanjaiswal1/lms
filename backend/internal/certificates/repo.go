@@ -99,9 +99,34 @@ func (r *Repo) HasPassedAttempt(ctx context.Context, userID, assessmentID string
 	return ok, nil
 }
 
-func (r *Repo) CreateAttempt(ctx context.Context, userID, assessmentID string, answers json.RawMessage, score, total int, passed bool) (Attempt, error) {
+// CreateAttemptCapped counts the learner's attempts and inserts the new one in
+// a single transaction that holds a row lock on the final test, so concurrent
+// submissions serialize and cannot exceed maxAttempts. Returns
+// ErrAttemptsExhausted when the cap is already reached.
+func (r *Repo) CreateAttemptCapped(ctx context.Context, userID, assessmentID string, maxAttempts int, answers json.RawMessage, score, total int, passed bool) (Attempt, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Attempt{}, fmt.Errorf("certificates: begin attempt tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	var lockedID string
+	if err := tx.QueryRow(ctx, `SELECT id FROM final_tests WHERE id = $1 FOR UPDATE`, assessmentID).Scan(&lockedID); err != nil {
+		return Attempt{}, fmt.Errorf("certificates: lock final test: %w", err)
+	}
+	var used int
+	if err := tx.QueryRow(ctx,
+		`SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND assessment_id = $2`,
+		userID, assessmentID,
+	).Scan(&used); err != nil {
+		return Attempt{}, fmt.Errorf("certificates: count attempts: %w", err)
+	}
+	if used >= maxAttempts {
+		return Attempt{}, ErrAttemptsExhausted
+	}
+
 	var a Attempt
-	err := r.pool.QueryRow(ctx,
+	err = tx.QueryRow(ctx,
 		`INSERT INTO assessment_attempts (user_id, assessment_id, answers, score, total, passed)
 		 VALUES ($1, $2, $3, $4, $5, $6)
 		 RETURNING id, user_id, assessment_id, answers, score, total, passed, completed_at`,
@@ -109,6 +134,9 @@ func (r *Repo) CreateAttempt(ctx context.Context, userID, assessmentID string, a
 	).Scan(&a.ID, &a.UserID, &a.AssessmentID, &a.Answers, &a.Score, &a.Total, &a.Passed, &a.CompletedAt)
 	if err != nil {
 		return Attempt{}, fmt.Errorf("certificates: create attempt: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Attempt{}, fmt.Errorf("certificates: commit attempt: %w", err)
 	}
 	return a, nil
 }
@@ -134,17 +162,23 @@ func (r *Repo) GetCertificateForCourse(ctx context.Context, userID, courseID str
 	return c, nil
 }
 
-// IssueCertificate inserts a new certificate row. attemptID is set only for
-// the final-test path (nil for manual/threshold); issuedBy is set only for
-// the manual path (nil otherwise).
+// IssueCertificate inserts a new certificate row, or returns the learner's
+// existing one if a concurrent caller already issued it (the partial unique
+// index uq_certificates_user_course makes this race-free). attemptID is set
+// only for the final-test path (nil for manual/threshold); issuedBy is set
+// only for the manual path (nil otherwise).
 func (r *Repo) IssueCertificate(ctx context.Context, userID, courseID string, attemptID, issuedBy *string, issueType string) (Certificate, error) {
 	var c Certificate
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO certificates (user_id, course_id, assessment_attempt_id, issue_type, issued_by)
 		 VALUES ($1, $2, $3, $4, $5)
+		 ON CONFLICT (user_id, course_id) WHERE course_id IS NOT NULL DO NOTHING
 		 RETURNING id, user_id, course_id, assessment_attempt_id, issued_at, cert_uuid, issue_type, issued_by`,
 		userID, courseID, attemptID, issueType, issuedBy,
 	).Scan(&c.ID, &c.UserID, &c.CourseID, &c.AssessmentAttemptID, &c.IssuedAt, &c.CertUUID, &c.IssueType, &c.IssuedBy)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r.GetCertificateForCourse(ctx, userID, courseID)
+	}
 	if err != nil {
 		return Certificate{}, fmt.Errorf("certificates: issue certificate: %w", err)
 	}
