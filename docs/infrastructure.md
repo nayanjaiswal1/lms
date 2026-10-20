@@ -211,6 +211,7 @@ Spaced repetition (SM-2): pure math — no AI.
 
 **Current limits** (configured via env):
 - `AUTH_RATE_LIMIT_MAX` — max requests per window on `/api/auth/*` (default 10)
+- `MFA_FAIL_MAX` — wrong 2FA codes per account per 24h before MFA verify is refused and challenges invalidated (default 10)
 - `AUTH_RATE_LIMIT_WINDOW` — window duration (default 1m)
 - `PUBLIC_RATE_LIMIT_MAX` / `PUBLIC_RATE_LIMIT_WINDOW` — per-IP budget on unauthenticated routes (`/oauth/*`, `/mcp`, `/api/p/`, `/api/public/`, `/api/certificates/`, `/api/invitations/`, the ICS feed) (default 120 / 1m)
 - `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` — dynamic client registration `/oauth/register` (default 10 / 1h)

@@ -135,6 +135,9 @@ type Config struct {
 	Workspace           WorkspaceLimits
 	AuthRateLimitMax    int
 	AuthRateLimitWindow time.Duration
+	// MFAFailMax is the wrong second-factor codes an account may accumulate in
+	// 24h before MFA verification is refused and its challenges are dead.
+	MFAFailMax int
 
 	// Public (unauthenticated) per-IP budgets, authenticated per-user budget
 	// and per-user LLM call caps. See api.NewRouter and ai.QuotaProvider.
@@ -506,6 +509,7 @@ func Load() *Config {
 
 	// Parse rate limit config
 	cfg.AuthRateLimitMax = getEnvInt("AUTH_RATE_LIMIT_MAX", 10)
+	cfg.MFAFailMax = getEnvInt("MFA_FAIL_MAX", 10)
 	cfg.Workspace = WorkspaceLimits{
 		CreatePerUserDay:         getEnvInt("WORKSPACE_CREATE_PER_USER_DAY", 10),
 		PublicViewPerIPMinute:    getEnvInt("WORKSPACE_PUBLIC_VIEW_PER_IP_MINUTE", 60),

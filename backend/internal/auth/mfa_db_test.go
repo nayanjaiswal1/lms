@@ -7,9 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/testdb"
 )
@@ -27,7 +29,9 @@ func newMFAHandler(t *testing.T) (*Handler, string) {
 	).Scan(&userID); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
-	return &Handler{pool: pool, vault: vault}, userID
+	// Unreachable Redis: failure counters fail open, the limiter uses its in-process window.
+	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 50 * time.Millisecond, MaxRetries: -1})
+	return &Handler{pool: pool, vault: vault, cfg: &config.Config{MFAFailMax: 10}, rdb: rdb, limiter: ratelimit.New(rdb)}, userID
 }
 
 // enrol runs setup + confirm using the TOTP step one period behind now, so a
