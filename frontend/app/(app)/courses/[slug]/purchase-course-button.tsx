@@ -9,7 +9,7 @@ import { startCheckoutAction, previewCouponAction } from "@/lib/mentoring/action
 import type { CouponPreview } from "@/lib/server/mentoring";
 import { useMoney } from "@/lib/currency-context";
 import ROUTES from "@/lib/routes";
-import { RazorpayScript, openRazorpayCheckout } from "./razorpay-checkout";
+import { RazorpayScript, openRazorpayCheckout } from "@/components/shared/razorpay-checkout";
 
 interface PurchaseCourseButtonProps {
   courseId: string;
