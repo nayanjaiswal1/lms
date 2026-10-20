@@ -452,11 +452,11 @@ func (h *Handler) GetSpaceOKF(w http.ResponseWriter, r *http.Request) {
 // ─── Search ───────────────────────────────────────────────────────────────────
 
 func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
-	claims, _, ok := h.requireMember(w, r)
+	claims, acc, ok := h.requireMember(w, r)
 	if !ok {
 		return
 	}
-	results, err := h.service.Search(r.Context(), claims.OrgID, r.URL.Query().Get("q"), optionalQueryParam(r, "space"))
+	results, err := h.service.Search(r.Context(), claims.OrgID, claims.UserID, acc, r.URL.Query().Get("q"), optionalQueryParam(r, "space"))
 	if err != nil {
 		writeDomainError(w, err)
 		return

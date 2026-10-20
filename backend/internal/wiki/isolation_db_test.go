@@ -112,3 +112,38 @@ func TestWiki_TemplateTenantIsolation(t *testing.T) {
 		t.Fatalf("ListTemplates org A = %d err=%v, want 1", len(got), err)
 	}
 }
+
+// Search and similarity only see the spaces the caller is allowed to read.
+func TestWiki_SearchRespectsSpaceList(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var org, userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('srch-a', 'srch-a') RETURNING id`).Scan(&org); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('srch@`+testdomain.Domain+`', 'S') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	space, err := repo.CreateSpace(ctx, org, "Private", "private", nil, nil, nil, "members", userID)
+	if err != nil {
+		t.Fatalf("create space: %v", err)
+	}
+	pg, err := repo.CreatePage(ctx, space.ID, "Zebracorn plan", "zebracorn", nil, nil, json.RawMessage(`{}`), "zebracorn secret", userID)
+	if err != nil {
+		t.Fatalf("create page: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE wiki_pages SET status='published' WHERE id=$1`, pg.ID); err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+	if got, err := repo.Search(ctx, org, []string{}, "zebracorn", nil); err != nil || len(got) != 0 {
+		t.Fatalf("Search with no readable spaces = %d err=%v, want 0", len(got), err)
+	}
+	if got, err := repo.Search(ctx, org, []string{space.ID}, "zebracorn", nil); err != nil || len(got) != 1 {
+		t.Fatalf("Search with readable space = %d err=%v, want 1", len(got), err)
+	}
+	if got, err := repo.FindSimilarPages(ctx, org, []string{}, true, nil, "Zebracorn plan zebracorn secret", 0.1, 5); err != nil || len(got) != 0 {
+		t.Fatalf("FindSimilarPages with no readable spaces = %d err=%v, want 0", len(got), err)
+	}
+}

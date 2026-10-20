@@ -2195,7 +2195,11 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.wikiSvc.Search(ctx, id.OrgID, query, optString(args, "space"))
+			acc, err := resolveWikiAccess(ctx, rt, id)
+			if err != nil {
+				return nil, err
+			}
+			return rt.wikiSvc.Search(ctx, id.OrgID, id.UserID, acc, query, optString(args, "space"))
 		},
 	},
 	{
@@ -2215,7 +2219,11 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.wikiSvc.FindSimilarByText(ctx, id.OrgID, text)
+			acc, err := resolveWikiAccess(ctx, rt, id)
+			if err != nil {
+				return nil, err
+			}
+			return rt.wikiSvc.FindSimilarByText(ctx, id.OrgID, id.UserID, acc, text)
 		},
 	},
 	{
