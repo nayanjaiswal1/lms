@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -61,12 +62,26 @@ type ActionLogPage struct {
 // JSON-tags one). Deliberately does NOT check course_id/target_course_id/
 // sheet_id: those args name a *parent* or *destination* row, never the thing
 // a revert would actually act on.
-func extractTargetID(args map[string]any, result any) string {
+//
+// Tools that create a row (create_/combine_/add_ prefix) take the target from
+// their own result first: their args are caller-controlled and not
+// schema-validated, so an extra "event_id" arg must not redirect a later
+// revert at someone else's row.
+func extractTargetID(toolName string, args map[string]any, result any) string {
+	if strings.HasPrefix(toolName, "create_") || strings.HasPrefix(toolName, "combine_") || strings.HasPrefix(toolName, "add_") {
+		if id := resultID(result); id != "" {
+			return id
+		}
+	}
 	for _, key := range []string{"attempt_id", "module_id", "event_id", "topic_tag"} {
 		if v, ok := args[key].(string); ok && v != "" {
 			return v
 		}
 	}
+	return resultID(result)
+}
+
+func resultID(result any) string {
 	b, err := json.Marshal(result)
 	if err != nil {
 		return ""
@@ -117,7 +132,7 @@ func (rt *Router) logAction(ctx context.Context, id mcpIdentity, tool mcpTool, a
 	entry := ActionLogEntry{
 		OrgID: id.OrgID, UserID: id.UserID, ConnectionID: id.ConnectionID,
 		ToolName: tool.Name, Args: args, TargetType: tool.TargetType,
-		TargetID: extractTargetID(args, result), BeforeState: beforePtr, AfterState: &result,
+		TargetID: extractTargetID(tool.Name, args, result), BeforeState: beforePtr, AfterState: &result,
 		Revertible: revertible,
 	}
 	if err := rt.repo.InsertActionLog(ctx, entry); err != nil {

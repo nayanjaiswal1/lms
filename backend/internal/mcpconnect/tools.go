@@ -1196,6 +1196,9 @@ var tools = []mcpTool{
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			if err := requireSheetOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
+				return err
+			}
 			return rt.sheetsRepo.DeleteSheet(ctx, entry.TargetID)
 		},
 	},
@@ -1290,6 +1293,9 @@ var tools = []mcpTool{
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			if err := requireSheetOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
+				return err
+			}
 			return rt.sheetsRepo.DeleteSheet(ctx, entry.TargetID)
 		},
 	},
