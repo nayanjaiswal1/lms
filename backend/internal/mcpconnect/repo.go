@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/auth"
 )
 
 var (
@@ -104,7 +105,7 @@ func (r *Repo) InsertAuthCode(ctx context.Context, code AuthCode) error {
 	_, err = r.pool.Exec(ctx,
 		`INSERT INTO auth_tokens (purpose, token_hash, org_id, user_id, payload, expires_at)
 		 VALUES ('mcp_auth_code', $1, $2, $3, $4::jsonb, $5)`,
-		code.Code, code.OrgID, code.UserID, string(payloadJSON), code.ExpiresAt,
+		auth.HashToken(code.Code), code.OrgID, code.UserID, string(payloadJSON), code.ExpiresAt,
 	)
 	if err != nil {
 		return fmt.Errorf("mcpconnect: insert auth code: %w", err)
@@ -120,7 +121,7 @@ func (r *Repo) ConsumeAuthCode(ctx context.Context, code string) (AuthCode, erro
 	err := r.pool.QueryRow(ctx,
 		`DELETE FROM auth_tokens WHERE purpose = 'mcp_auth_code' AND token_hash = $1
 		 RETURNING token_hash, org_id, user_id, payload, expires_at`,
-		code,
+		auth.HashToken(code),
 	).Scan(&ac.Code, &ac.OrgID, &ac.UserID, &payloadRaw, &ac.ExpiresAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -128,6 +129,7 @@ func (r *Repo) ConsumeAuthCode(ctx context.Context, code string) (AuthCode, erro
 		}
 		return AuthCode{}, fmt.Errorf("mcpconnect: consume auth code: %w", err)
 	}
+	ac.Code = code
 	if time.Now().After(ac.ExpiresAt) {
 		return AuthCode{}, ErrExpired
 	}

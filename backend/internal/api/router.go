@@ -383,11 +383,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// cookie-authenticated (see RegisterPublicRoutes' own comment).
 	mcpConnectRouter.RegisterPublicRoutes(r)
 
-	// GitLab OAuth callback — authenticated via the gitlab_oauth_states row
-	// matched by the state param, not a session cookie, since PKCE's
-	// verifier must survive a cross-site top-level redirect back from the
-	// GitLab instance.
-	gitlabRouter.RegisterPublicRoutes(r)
+	// GitLab OAuth callback — the gitlab_oauth_states row (matched by the
+	// state param) must belong to the signed-in session user; the Lax session
+	// cookie is sent on the top-level redirect back from the GitLab instance.
+	gitlabRouter.RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
 	// Public certificate verification — no auth, proof of access is the
 	// cert_uuid itself.

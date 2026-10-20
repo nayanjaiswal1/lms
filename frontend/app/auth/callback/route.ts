@@ -18,7 +18,9 @@ export async function GET(req: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.url;
   const loginUrl = new URL(ROUTES.LOGIN, appUrl);
 
-  if (!token) {
+  const nonce = req.cookies.get("oauth_nonce")?.value;
+
+  if (!token || !nonce) {
     loginUrl.searchParams.set("error", "missing_token");
     return NextResponse.redirect(loginUrl);
   }
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
     const forwarded = req.headers.get("x-forwarded-for");
     const result = await authFetchWithCookies(
       "/api/auth/social/exchange",
-      { token },
+      { token, nonce },
       forwarded ? { headers: { "X-Forwarded-For": forwarded } } : undefined,
     );
     res = result.response;
