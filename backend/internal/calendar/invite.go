@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/mindforge/backend/internal/auth"
 )
 
 // inviteTokenTTL mirrors orgs.InviteService's 7-day org-invite window
@@ -54,31 +53,33 @@ func newFeedToken(userID, orgID string) (rawToken, hash string, err error) {
 // InviteExternal issues a bare-email invite to eventID. Only an existing
 // owner/editor attendee or a calendar.events.manage holder may invite others
 // (same gate as any other mutation on the event — an invite changes who can
-// see/edit it, so it IS a mutation). Returns the created invite row and the
-// one-time deliverable token (id:rawHex) — the caller is responsible for
-// sending it (email, UI copy-link, etc.); only its hash is ever stored.
-func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, email, role string) (EventInvite, string, error) {
+// see/edit it, so it IS a mutation). The one-time token (id:rawHex) is emailed
+// to the invited address and never returned to the inviter; only its hash is
+// stored. If the email cannot be sent the invite is removed and the error
+// returned, so no orphaned pending invite remains.
+func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, email, role string) (EventInvite, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" {
-		return EventInvite{}, "", fmt.Errorf("%w: email is required", ErrInvalid)
+		return EventInvite{}, fmt.Errorf("%w: email is required", ErrInvalid)
 	}
 	if !IsValidInviteRole(role) {
-		return EventInvite{}, "", fmt.Errorf("%w: role must be editor or viewer", ErrInvalid)
+		return EventInvite{}, fmt.Errorf("%w: role must be editor or viewer", ErrInvalid)
 	}
 
 	// Confirms eventID actually belongs to orgID before anything else — the
 	// same order UpdateEvent/DeleteEvent use (org-scoped existence check
 	// before the mutate-permission check).
-	if _, err := s.repo.GetByID(ctx, orgID, eventID); err != nil {
-		return EventInvite{}, "", fmt.Errorf("calendar.InviteExternal: %w", err)
+	event, err := s.repo.GetByID(ctx, orgID, eventID)
+	if err != nil {
+		return EventInvite{}, fmt.Errorf("calendar.InviteExternal: %w", err)
 	}
 
 	allowed, err := s.canMutate(ctx, orgID, eventID, callerID)
 	if err != nil {
-		return EventInvite{}, "", fmt.Errorf("calendar.InviteExternal: %w", err)
+		return EventInvite{}, fmt.Errorf("calendar.InviteExternal: %w", err)
 	}
 	if !allowed {
-		return EventInvite{}, "", ErrForbidden
+		return EventInvite{}, ErrForbidden
 	}
 
 	// Inserted with a placeholder hash first (mirrors orgs.InviteService.Create)
@@ -88,36 +89,45 @@ func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, 
 		EventID:   eventID,
 		Email:     email,
 		Role:      role,
-		TokenHash: "pending",
 		ExpiresAt: time.Now().Add(inviteTokenTTL),
 	})
 	if err != nil {
-		return EventInvite{}, "", fmt.Errorf("calendar.InviteExternal: %w", err)
+		return EventInvite{}, fmt.Errorf("calendar.InviteExternal: %w", err)
 	}
 
 	rawHex, err := generateRawToken()
 	if err != nil {
-		return EventInvite{}, "", fmt.Errorf("calendar: generate invite token: %w", err)
+		return EventInvite{}, fmt.Errorf("calendar: generate invite token: %w", err)
 	}
 	deliverableToken := created.ID + ":" + rawHex
 	tokenHash := hashToken(deliverableToken)
 
 	created, err = s.repo.SetInviteTokenHash(ctx, created.ID, tokenHash)
 	if err != nil {
-		return EventInvite{}, "", fmt.Errorf("calendar.InviteExternal: %w", err)
+		return EventInvite{}, fmt.Errorf("calendar.InviteExternal: %w", err)
 	}
 
-	return created, deliverableToken, nil
+	if err := s.sendInvite(email, event.Title, deliverableToken); err != nil {
+		if delErr := s.repo.DeleteInvite(ctx, created.ID, tokenHash); delErr != nil {
+			slog.Error("calendar: invite email failed and cleanup failed", "invite_id", created.ID, "error", delErr)
+		}
+		return EventInvite{}, fmt.Errorf("calendar.InviteExternal: send invite email: %w", err)
+	}
+
+	return created, nil
 }
 
-// AcceptInvite validates rawToken ("inviteID:rawHex"), provisions a minimal
-// passwordless account for the invited email if none exists yet (reusing
-// auth.FindOrCreateUserByEmail — see that function's doc comment for why this
-// is not a second ad-hoc user-creation path), adds that user as an attendee
-// of the invite's event with the invite's role, and marks the invite
-// accepted. All of the attendee insert + accepted-at update happens in one
-// transaction.
-func (s *Service) AcceptInvite(ctx context.Context, rawToken string) (Event, error) {
+// AcceptInvite validates rawToken ("inviteID:rawHex") and adds the calling
+// user as an attendee of the invite's event with the invite's role. The caller
+// must be signed in with a verified email equal to the invited address: the
+// token alone is not proof of identity, no account is created here, and no org
+// membership is granted. The attendee insert and token consumption happen in
+// one transaction, and the token can be consumed only once.
+//
+// ponytail: an invitee who is not a member of the event's org becomes an
+// attendee row but cannot open the event through the org-scoped calendar API;
+// cross-org attendee viewing is a product change, not part of this fix.
+func (s *Service) AcceptInvite(ctx context.Context, userID, rawToken string) (Event, error) {
 	parts := strings.SplitN(rawToken, ":", 2)
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
 		return Event{}, fmt.Errorf("%w: invalid invite token", ErrInvalid)
@@ -129,9 +139,7 @@ func (s *Service) AcceptInvite(ctx context.Context, rawToken string) (Event, err
 	if err != nil {
 		return Event{}, fmt.Errorf("calendar.AcceptInvite: %w", err)
 	}
-	if inv.ID != inviteID {
-		return Event{}, fmt.Errorf("%w: invalid invite token", ErrInvalid)
-	}
+	inv.ID = inviteID // bound by the hash match above
 	if inv.AcceptedAt != nil {
 		return Event{}, fmt.Errorf("%w: invite already accepted", ErrInvalid)
 	}
@@ -139,20 +147,26 @@ func (s *Service) AcceptInvite(ctx context.Context, rawToken string) (Event, err
 		return Event{}, fmt.Errorf("%w: invite expired", ErrInvalid)
 	}
 
+	var email string
+	var verified bool
+	if err := s.repo.pool.QueryRow(ctx,
+		`SELECT lower(email), email_verified FROM users WHERE id = $1 AND status = 'active'`, userID,
+	).Scan(&email, &verified); err != nil {
+		return Event{}, fmt.Errorf("calendar.AcceptInvite: load caller: %w", err)
+	}
+	if !verified || email != strings.ToLower(inv.Email) {
+		return Event{}, ErrForbidden
+	}
+
 	event, err := s.repo.GetEventUnscoped(ctx, inv.EventID)
 	if err != nil {
 		return Event{}, fmt.Errorf("calendar.AcceptInvite: %w", err)
 	}
 
-	userID, err := auth.FindOrCreateUserByEmail(ctx, s.repo.pool, event.OrgID, inv.Email, nameFromEmail(inv.Email))
-	if err != nil {
-		return Event{}, fmt.Errorf("calendar: accept invite: provision user: %w", err)
-	}
-	if err := s.authzSvc.InvalidateUser(ctx, userID, event.OrgID); err != nil {
-		slog.Warn("calendar: accept invite: invalidate permission cache", "user_id", userID, "org_id", event.OrgID, "error", err)
-	}
-
 	err = s.repo.tx(ctx, func(tx pgx.Tx) error {
+		if txErr := s.repo.ConsumeInviteTokenTx(ctx, tx, expectedHash); txErr != nil {
+			return txErr
+		}
 		if txErr := s.repo.AddAttendeeTx(ctx, tx, event.ID, userID, inv.Role); txErr != nil {
 			return txErr
 		}
@@ -162,14 +176,4 @@ func (s *Service) AcceptInvite(ctx context.Context, rawToken string) (Event, err
 		return Event{}, fmt.Errorf("calendar.AcceptInvite: %w", err)
 	}
 	return event, nil
-}
-
-// nameFromEmail derives a display name from a bare-email invite (no real
-// name is known until the invited user sets one) — the local-part of the
-// address, e.g. "jane.doe" from "jane.doe@domain".
-func nameFromEmail(email string) string {
-	if at := strings.IndexByte(email, '@'); at > 0 {
-		return email[:at]
-	}
-	return email
 }
