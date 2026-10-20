@@ -320,6 +320,10 @@ func (h *Handler) handleJoin(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusConflict, "This invite has already been accepted.")
 		case "invite_email_mismatch":
 			httputil.WriteError(w, http.StatusForbidden, "This invite was sent to a different email address. Sign in with that email to accept it.")
+		case "membership_suspended":
+			httputil.WriteError(w, http.StatusForbidden, "Your membership in this organization is suspended.")
+		case "invite_inviter_unauthorized":
+			httputil.WriteError(w, http.StatusGone, "This invite is no longer valid. Ask for a new one.")
 		default:
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to join organization.")
 		}
