@@ -27,6 +27,13 @@ func oauthStateCookie(provider string) string { return "oauth_state_" + provider
 // the provider round trip, so it is on record before an account is created.
 func oauthAgeCookie(provider string) string { return "oauth_age_" + provider }
 
+// oauthNonceCookie binds the exchange token to the browser that started the
+// flow: only its hash is stored with the token, and the Next.js callback
+// forwards the cookie value on exchange. Without it an attacker could finish
+// their own OAuth flow and plant the resulting exchange token in a victim's
+// browser (login CSRF).
+const oauthNonceCookie = "oauth_nonce"
+
 // errAgeDeclarationRequired stops a first-time social sign-in that did not
 // declare 18+ before any account row is written.
 var errAgeDeclarationRequired = errors.New("age declaration required")
@@ -93,6 +100,12 @@ func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 		// The cookie name carries the provider so a state minted by one
 		// provider's redirect cannot satisfy another provider's callback.
 		h.setOAuthCookie(w, oauthStateCookie(provider), state, 300)
+		nonce, err := randomHex(16)
+		if err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Failed to initiate login.")
+			return
+		}
+		h.setOAuthCookie(w, oauthNonceCookie, nonce, 300)
 		if r.URL.Query().Get("age_declared") == "1" {
 			h.setOAuthCookie(w, oauthAgeCookie(provider), "1", 300)
 		}
@@ -123,6 +136,11 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 		}
 
 		h.setOAuthCookie(w, oauthStateCookie(provider), "", -1)
+		nonceCookie, err := r.Cookie(oauthNonceCookie)
+		if err != nil || nonceCookie.Value == "" {
+			errRedirect("state_mismatch")
+			return
+		}
 		ageCookie, _ := r.Cookie(oauthAgeCookie(provider))
 		ageDeclared := ageCookie != nil && ageCookie.Value == "1"
 		h.setOAuthCookie(w, oauthAgeCookie(provider), "", -1)
@@ -171,7 +189,10 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			return
 		}
 
-		payload, err := json.Marshal(map[string]bool{"onboarding_completed": onboardingCompleted})
+		payload, err := json.Marshal(map[string]any{
+			"onboarding_completed": onboardingCompleted,
+			"nonce_hash":           HashToken(nonceCookie.Value),
+		})
 		if err != nil {
 			slog.Error("auth: oauth callback marshal payload", "error", err)
 			errRedirect("server_error")
@@ -200,11 +221,12 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Token string `json:"token"`
+		Nonce string `json:"nonce"`
 	}
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if req.Token == "" {
+	if req.Token == "" || req.Nonce == "" {
 		httputil.WriteError(w, http.StatusBadRequest, "Token is required.")
 		return
 	}
@@ -225,11 +247,16 @@ func (h *Handler) HandleSocialExchange(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var payloadFields struct {
-		OnboardingCompleted bool `json:"onboarding_completed"`
+		OnboardingCompleted bool   `json:"onboarding_completed"`
+		NonceHash           string `json:"nonce_hash"`
 	}
 	if err := json.Unmarshal(payload, &payloadFields); err != nil {
 		slog.Error("auth: social exchange unmarshal payload", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Exchange failed.")
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(payloadFields.NonceHash), []byte(HashToken(req.Nonce))) != 1 {
+		httputil.WriteError(w, http.StatusUnauthorized, "Invalid or expired exchange token.")
 		return
 	}
 	onboardingCompleted := payloadFields.OnboardingCompleted

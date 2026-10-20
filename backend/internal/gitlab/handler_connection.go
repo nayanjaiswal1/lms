@@ -323,8 +323,9 @@ func (h *Handler) Disconnect(w http.ResponseWriter, r *http.Request) {
 
 // Callback handles GET /api/gitlab/callback — the GitLab instance's redirect
 // back after consent. Authenticated via the gitlab_oauth_states row matched
-// by the state param (not a session cookie), since PKCE's verifier must
-// survive a cross-site top-level redirect. Public route — see routes.go.
+// by the state param AND the session user, which must be the user who
+// started the flow (otherwise an attacker could land a victim's callback on
+// the attacker's connection). Registered with optional auth — see routes.go.
 func (h *Handler) Callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	state := q.Get("state")
@@ -343,7 +344,13 @@ func (h *Handler) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	purpose, err := h.service.CompleteCallback(r.Context(), state, code)
+	claims, ok := auth.GetClaims(r.Context())
+	if !ok {
+		errRedirect("login_required")
+		return
+	}
+
+	purpose, err := h.service.CompleteCallback(r.Context(), claims.UserID, state, code)
 	if err != nil {
 		reason := "connection_failed"
 		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrStateExpired) {
