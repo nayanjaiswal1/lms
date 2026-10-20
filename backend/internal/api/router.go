@@ -88,6 +88,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// TRUSTED_PROXY_CIDRS.
 	r.Use(apimiddleware.RealIP(cfg))
 	r.Use(apimiddleware.RedactRequestURI)
+	httputil.SetMaxJSONBody(cfg.MaxBodyBytes)
 	r.Use(apimiddleware.SecureHeaders, apimiddleware.MaxBody(cfg.MaxBodyBytes))
 	r.Use(chimiddleware.Logger)
 	// No global chimiddleware.Timeout: it force-writes a 504 the instant its

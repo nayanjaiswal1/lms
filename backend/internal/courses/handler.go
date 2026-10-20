@@ -3,6 +3,7 @@ package courses
 import (
 	"context"
 	"errors"
+	"io"
 	"github.com/redis/go-redis/v9"
 	"net/http"
 	"time"
@@ -694,6 +695,10 @@ func (h *Handler) GetUploadURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uploadURL, fields, key, err := h.service.PresignedUploadURL(r.Context(), claims.OrgID, req.CourseID, req.ModuleID, req.MimeType)
+	if errors.Is(err, ErrUnsupportedMime) {
+		httputil.WriteError(w, http.StatusUnsupportedMediaType, "Unsupported file type.")
+		return
+	}
 	if err != nil {
 		httputil.WriteError(w, http.StatusServiceUnavailable, "Storage unavailable.")
 		return
@@ -720,11 +725,22 @@ func (h *Handler) UploadAsset(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	contentType := header.Header.Get("Content-Type")
-	if contentType == "" {
-		contentType = "application/octet-stream"
+	head := make([]byte, 512)
+	n, err := io.ReadFull(file, head)
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
+		httputil.WriteError(w, http.StatusBadRequest, "Failed to read file.")
+		return
 	}
-	url, key, err := h.service.UploadAsset(r.Context(), claims.OrgID, header.Filename, contentType, header.Size, file)
+	contentType, err := CheckUploadMime(header.Header.Get("Content-Type"), head[:n])
+	if err != nil {
+		httputil.WriteError(w, http.StatusUnsupportedMediaType, "Unsupported file type.")
+		return
+	}
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, "Failed to read file.")
+		return
+	}
+	url, key, err := h.service.UploadAsset(r.Context(), claims.OrgID, contentType, header.Size, file)
 	if err != nil {
 		httputil.WriteError(w, http.StatusServiceUnavailable, "Storage unavailable.")
 		return

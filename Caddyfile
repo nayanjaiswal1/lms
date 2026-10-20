@@ -24,7 +24,15 @@
 	# MinIO S3 API — presigned PUT/GET URLs and public-read object fetches are
 	# signed against {$MINIO_PUBLIC_ENDPOINT}, so the bucket path must be
 	# proxied through unmodified (no prefix stripping) for signatures to verify.
-	reverse_proxy /{$MINIO_BUCKET}/* minio:9000
+	# Uploads are user-controlled: never render them on the app origin.
+	handle /{$MINIO_BUCKET}/* {
+		header {
+			X-Content-Type-Options "nosniff"
+			Content-Disposition "attachment"
+			Content-Security-Policy "sandbox"
+		}
+		reverse_proxy minio:9000
+	}
 
 	# All other requests go to the Next.js frontend
 	reverse_proxy frontend:3000

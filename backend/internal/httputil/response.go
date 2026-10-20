@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"sync/atomic"
 )
 
 func writeEnvelope(w http.ResponseWriter, status int, body any) {
@@ -46,11 +47,25 @@ func WriteErrorCode(w http.ResponseWriter, status int, code, message string) {
 	writeEnvelope(w, status, map[string]any{"error": message, "code": code})
 }
 
+var maxJSONBody atomic.Int64
+
+// SetMaxJSONBody sets the byte cap DecodeJSON enforces itself (MAX_BODY_BYTES),
+// independent of middleware.MaxBody, which skips requests that merely claim a
+// multipart Content-Type. 0 means no cap.
+func SetMaxJSONBody(n int64) { maxJSONBody.Store(n) }
+
+func limitBody(w http.ResponseWriter, r *http.Request) io.Reader {
+	if n := maxJSONBody.Load(); n > 0 {
+		return http.MaxBytesReader(w, r.Body, n)
+	}
+	return r.Body
+}
+
 // DecodeJSON decodes the request body as JSON into dst. On failure it writes
 // a 400 {"error": "Invalid request body."} envelope and returns false, so
 // handlers can `if !DecodeJSON(w, r, &req) { return }`.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
-	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+	if err := json.NewDecoder(limitBody(w, r)).Decode(dst); err != nil {
 		WriteError(w, http.StatusBadRequest, "Invalid request body.")
 		return false
 	}
@@ -61,7 +76,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 // empty body decodes to dst's zero value instead of a 400. Malformed JSON is
 // still rejected the same way.
 func DecodeJSONAllowEmpty(w http.ResponseWriter, r *http.Request, dst any) bool {
-	if err := json.NewDecoder(r.Body).Decode(dst); err != nil && !errors.Is(err, io.EOF) {
+	if err := json.NewDecoder(limitBody(w, r)).Decode(dst); err != nil && !errors.Is(err, io.EOF) {
 		WriteError(w, http.StatusBadRequest, "Invalid request body.")
 		return false
 	}

@@ -28,7 +28,15 @@
 		}
 	}
 
-	reverse_proxy /mindforge/* minio:9000
+	# Uploads are user-controlled: never render them on the app origin.
+	handle /mindforge/* {
+		header {
+			X-Content-Type-Options "nosniff"
+			Content-Disposition "attachment"
+			Content-Security-Policy "sandbox"
+		}
+		reverse_proxy minio:9000
+	}
 
 	reverse_proxy frontend:3000
 }
