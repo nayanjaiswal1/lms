@@ -457,7 +457,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Assessment & Evaluation Management System — question bank, assessments,
 		// batches, assignment, attempts, anti-cheat, and analytics. Role guards are
 		// applied per sub-group inside RegisterRoutes.
-		assessmentHandler.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("assessments"))
+			assessmentHandler.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Profile — authenticated routes (me, skills, avatar, admin user lookup).
 		profileHandler.RegisterRoutes(r, authzHandler.Service())
@@ -608,11 +611,17 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// System Design — per-question Excalidraw whiteboard attempts, AI
 		// clarifying-question chat, and AI feedback on course modules of
 		// type='system_design'.
-		systemDesignRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("system_design"))
+			systemDesignRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Certificates — course final test (MCQ + coding), grading, and
 		// certificate issuance/verification.
-		certificatesRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("certificates"))
+			certificatesRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Labs — interactive sandboxed lab environments (terminal, code, guided, playground).
 		// gitlabRouter.Service() is labs.New's Batch 3 RepoPreparer slot — built
@@ -672,7 +681,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// GitLab integration — installation management (admin-only) and
 		// per-user connect/status/disconnect (any org member).
-		gitlabRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("gitlab_integration"))
+			gitlabRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Project Workspaces — every route resolves the caller's project role
 		// live (workspace.RequireProjectRole); creation needs projects.create.
