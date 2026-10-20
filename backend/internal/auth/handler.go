@@ -376,6 +376,8 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if exists {
+		// Equalize timing with the new-email path, which pays for a cost-12 bcrypt.
+		_ = bcrypt.CompareHashAndPassword([]byte(dummyBcryptHash), []byte(req.Password))
 		// Anti-enumeration: never reveal that the email is already registered.
 		// Respond exactly as a fresh registration would and notify the existing
 		// account holder out-of-band. This is unconditional — the previous
@@ -885,6 +887,9 @@ func revokeAllSessions(ctx context.Context, pool *pgxpool.Pool, userID string) e
 	); err != nil {
 		return fmt.Errorf("auth: bump session_version: %w", err)
 	}
+	if err := revokeMCPConnections(ctx, tx, userID); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("auth: commit logout-all tx: %w", err)
 	}
@@ -1192,6 +1197,11 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		userID,
 	); err != nil {
 		slog.Error("auth: reset-password revoke refresh tokens", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Password reset failed.")
+		return
+	}
+	if err := revokeMCPConnections(r.Context(), tx, userID); err != nil {
+		slog.Error("auth: reset-password revoke mcp connections", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Password reset failed.")
 		return
 	}
