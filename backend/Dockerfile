@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-s -w" -o /bin/coursegen ./cmd/coursegen
 
 # ─── Stage 2: Minimal runtime ────────────────────────────────────────────────
-FROM alpine:3.19
+FROM alpine:3.22
 
 # CA certs for outbound HTTPS (OAuth, SMTP, MaxMind), timezone data, the
 # docker CLI (the server shells out to `docker` — internal/labs/container.go —
