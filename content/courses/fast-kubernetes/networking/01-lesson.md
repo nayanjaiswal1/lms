@@ -4,13 +4,382 @@ id_key: k8s/networking/lesson
 course: fast-kubernetes
 section: networking
 section_title: Services & Networking
-section_position: 4
+section_position: 5
 title: Services, DNS and Ingress
 position: 0
-estimated_minutes: 55
+estimated_minutes: 110
 source:
   - K8s-Service-App.md
   - K8s-Ingress.md
+lab:
+  lab_type: terminal
+  environment: mindforge/lab-k8s:1.31
+  max_duration: 105
+  max_resets: 3
+  hint_penalty_pct: 10
+  is_required: true
+  setup_script: |
+    #!/bin/bash
+    set -euo pipefail
+    kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
+  files:
+  - path: deploy.yaml
+    content: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: frontend
+        labels:
+          team: development
+      spec:
+        replicas: 3
+        selector:
+          matchLabels:
+            app: frontend
+        template:
+          metadata:
+            labels:
+              app: frontend
+          spec:
+            containers:
+            - name: frontend
+              image: nginx:1.27
+              ports:
+              - containerPort: 80
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: backend
+        labels:
+          team: development
+      spec:
+        replicas: 3
+        selector:
+          matchLabels:
+            app: backend
+        template:
+          metadata:
+            labels:
+              app: backend
+          spec:
+            containers:
+            - name: backend
+              image: ozgurozturknet/k8s:backend
+              ports:
+              - containerPort: 5000
+  - path: backend_clusterip.yaml
+    content: |
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: backend
+      spec:
+        type: ClusterIP
+        selector:
+          app: backend
+        ports:
+        - protocol: TCP
+          port: 5000
+          targetPort: 5000
+  - path: frontend_lb.yaml
+    content: |
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: frontendlb
+      spec:
+        type: LoadBalancer
+        selector:
+          app: frontend
+        ports:
+        - protocol: TCP
+          port: 80
+          targetPort: 80
+  - path: broken-svc.yaml
+    content: |
+      # This Service "doesn't work". Find out why and fix it.
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: api
+      spec:
+        selector:
+          app: backnd
+        ports:
+        - port: 80
+          targetPort: 5000
+  - path: ingress-deploy.yaml
+    content: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: blueapp
+        labels:
+          app: blue
+      spec:
+        replicas: 2
+        selector:
+          matchLabels:
+            app: blue
+        template:
+          metadata:
+            labels:
+              app: blue
+          spec:
+            containers:
+            - name: blueapp
+              image: ozgurozturknet/k8s:blue
+              ports:
+              - containerPort: 80
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: bluesvc
+      spec:
+        selector:
+          app: blue
+        ports:
+        - protocol: TCP
+          port: 80
+          targetPort: 80
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: greenapp
+        labels:
+          app: green
+      spec:
+        replicas: 2
+        selector:
+          matchLabels:
+            app: green
+        template:
+          metadata:
+            labels:
+              app: green
+          spec:
+            containers:
+            - name: greenapp
+              image: ozgurozturknet/k8s:green
+              ports:
+              - containerPort: 80
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: greensvc
+      spec:
+        selector:
+          app: green
+        ports:
+        - protocol: TCP
+          port: 80
+          targetPort: 80
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: todoapp
+        labels:
+          app: todo
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: todo
+        template:
+          metadata:
+            labels:
+              app: todo
+          spec:
+            containers:
+            - name: todoapp
+              image: ozgurozturknet/samplewebapp:latest
+              ports:
+              - containerPort: 80
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: todosvc
+      spec:
+        selector:
+          app: todo
+        ports:
+        - protocol: TCP
+          port: 80
+          targetPort: 80
+  - path: appingress.yaml
+    content: |
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: appingress
+      spec:
+        ingressClassName: nginx
+        rules:
+        - host: webapp.com
+          http:
+            paths:
+            - path: /blue
+              pathType: Prefix
+              backend:
+                service:
+                  name: bluesvc
+                  port:
+                    number: 80
+            - path: /green
+              pathType: Prefix
+              backend:
+                service:
+                  name: greensvc
+                  port:
+                    number: 80
+  tasks:
+  - id_key: create-deployments
+    title: Create the frontend and backend
+    points: 5
+    is_stateful: true
+    description: Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
+      test "$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')" = "3"
+    hint_context: '`kubectl apply -f deploy.yaml`'
+    explanation_context: Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.
+    solution_script: kubectl apply -f deploy.yaml
+  - id_key: clusterip-service
+    title: Put a ClusterIP Service in front of the backend
+    points: 15
+    is_stateful: true
+    description: Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get svc backend -o jsonpath='{.spec.type}')" = "ClusterIP" || exit 1
+      test "$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
+    hint_context: '`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.'
+    explanation_context: The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.
+    solution_script: kubectl apply -f backend_clusterip.yaml
+  - id_key: nodeport-expose
+    title: Expose the frontend with a NodePort
+    points: 15
+    is_stateful: false
+    description: Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')" = "NodePort 80 frontend" || exit 1
+      P=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ "$P" -ge 30000 ] && [ "$P" -le 32767 ]
+    hint_context: '`kubectl expose deployment <name> --type=NodePort --port=<port>`'
+    explanation_context: expose copied the Deployment's selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.
+    solution_script: kubectl expose deployment frontend --type=NodePort --port=80
+  - id_key: loadbalancer-service
+    title: Create a LoadBalancer Service
+    points: 10
+    is_stateful: false
+    description: Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `<pending>`?
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')" = "LoadBalancer"
+    hint_context: '`kubectl apply -f frontend_lb.yaml`'
+    explanation_context: There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.
+    solution_script: kubectl apply -f frontend_lb.yaml
+  - id_key: fix-broken-service
+    title: Debug a broken Service
+    points: 20
+    is_stateful: false
+    description: |
+      Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
+    hint_context: Compare the Service's selector with the labels on the backend pods (`kubectl get pods --show-labels`).
+    explanation_context: The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service "does not work".
+    solution_script: |
+      sed -i 's/app: backnd/app: backend/' broken-svc.yaml
+      kubectl apply -f broken-svc.yaml
+  - id_key: create-backends
+    title: Create the apps and their Services
+    points: 5
+    is_stateful: true
+    description: Apply `ingress-deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.
+    verification_script: |
+      #!/bin/bash
+      for s in bluesvc greensvc todosvc; do
+        test -n "$(kubectl get endpoints $s -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null)" || exit 1
+      done
+    hint_context: '`kubectl apply -f ingress-deploy.yaml`'
+    explanation_context: All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.
+    solution_script: kubectl apply -f ingress-deploy.yaml
+  - id_key: path-ingress
+    title: Route by path
+    points: 15
+    is_stateful: true
+    description: |
+      Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.
+
+      This sandbox has no ingress controller, so the ADDRESS column stays empty and no traffic flows. The rules are still stored and validated, exactly as on a real cluster.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get ingress appingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[*].backend.service.name}')" = "webapp.com bluesvc greensvc"
+    hint_context: '`kubectl apply -f appingress.yaml`'
+    explanation_context: One host, two paths, two Services. An ingress controller (installed once per cluster) would read these rules and route traffic.
+    solution_script: kubectl apply -f appingress.yaml
+  - id_key: host-ingress
+    title: Write a host-based Ingress
+    points: 20
+    is_stateful: true
+    description: |
+      Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get ingress todoingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[0].path} {.spec.rules[0].http.paths[0].pathType} {.spec.rules[0].http.paths[0].backend.service.name} {.spec.rules[0].http.paths[0].backend.service.port.number}')" = "todoapp.com / Prefix todosvc 80"
+    hint_context: Copy the structure of appingress.yaml. Use path `/` with pathType `Prefix` to match everything.
+    explanation_context: '`path: /` with `pathType: Prefix` matches every URL on that host. Different hosts can share one ingress controller and one public IP.'
+    solution_script: |
+      cat > todoingress.yaml <<'Y'
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: todoingress
+      spec:
+        ingressClassName: nginx
+        rules:
+        - host: todoapp.com
+          http:
+            paths:
+            - path: /
+              pathType: Prefix
+              backend:
+                service:
+                  name: todosvc
+                  port:
+                    number: 80
+      Y
+      kubectl apply -f todoingress.yaml
+  - id_key: tls-ingress
+    title: Add HTTPS
+    points: 20
+    is_stateful: false
+    description: |
+      Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:
+      ```
+      openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj "/CN=todoapp.com"
+      kubectl create secret tls todo-tls --cert=tls.crt --key=tls.key
+      ```
+      Then add a `tls` section to `todoingress` for host `todoapp.com` using that Secret, and apply it again.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get secret todo-tls -o jsonpath='{.type}')" = "kubernetes.io/tls" || exit 1
+      test "$(kubectl get ingress todoingress -o jsonpath='{.spec.tls[0].secretName} {.spec.tls[0].hosts[0]}')" = "todo-tls todoapp.com"
+    hint_context: 'Under `spec`, add `tls:` with a list item that has `hosts: ["todoapp.com"]` and `secretName: todo-tls`.'
+    explanation_context: The ingress controller would serve HTTPS for todoapp.com with that certificate. In real clusters cert-manager creates and renews these Secrets for you.
+    solution_script: |
+      openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj "/CN=todoapp.com" 2>/dev/null
+      kubectl create secret tls todo-tls --cert=tls.crt --key=tls.key
+      kubectl patch ingress todoingress --type=merge -p '{"spec":{"tls":[{"hosts":["todoapp.com"],"secretName":"todo-tls"}]}}'
 ---
 
 Pods get a new IP address every time they are recreated, and a Deployment may have many of them. So how does a frontend find its backend, and how do users on the internet reach your app? This lesson answers both: **Services** inside the cluster and **Ingress** (or Gateway API) at the edge.
@@ -424,3 +793,31 @@ DNS record, Ingress host rule and TLS Secret must all match the domain; with cer
   ]
 }
 ```
+
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+### Services
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+
+### Ingress
+
+[[lab-task:6]]
+
+[[lab-task:7]]
+
+[[lab-task:8]]
+
+[[lab-task:9]]

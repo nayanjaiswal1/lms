@@ -4,14 +4,443 @@ id_key: k8s/scheduling/lesson
 course: fast-kubernetes
 section: scheduling
 section_title: Health, Resources & Scheduling
-section_position: 7
+section_position: 8
 title: Health Probes, Resources and Scheduling Rules
 position: 0
-estimated_minutes: 60
+estimated_minutes: 140
 source:
   - K8s-Liveness-App.md
   - K8s-Node-Affinity.md
   - K8s-Taint-Toleration.md
+lab:
+  lab_type: terminal
+  environment: mindforge/lab-k8s:1.31
+  max_duration: 135
+  max_resets: 3
+  hint_penalty_pct: 10
+  is_required: true
+  setup_script: |
+    #!/bin/bash
+    set -euo pipefail
+    kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
+  files:
+  - path: liveness.yaml
+    content: |
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        labels:
+          test: liveness
+        name: liveness-http
+      spec:
+        containers:
+        - name: liveness
+          image: registry.k8s.io/e2e-test-images/agnhost:2.40
+          args: ["liveness"]
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+              httpHeaders:
+              - name: Custom-Header
+                value: Awesome
+            initialDelaySeconds: 3
+            periodSeconds: 3
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        labels:
+          test: liveness
+        name: liveness-exec
+      spec:
+        containers:
+        - name: liveness
+          image: busybox:1.36
+          args:
+          - /bin/sh
+          - -c
+          - touch /tmp/healthy; sleep 30; rm -f /tmp/healthy; sleep 600
+          livenessProbe:
+            exec:
+              command:
+              - cat
+              - /tmp/healthy
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: goproxy
+        labels:
+          app: goproxy
+      spec:
+        containers:
+        - name: goproxy
+          image: registry.k8s.io/goproxy:0.1
+          ports:
+          - containerPort: 8080
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+  - path: web.yaml
+    content: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+      spec:
+        replicas: 2
+        selector:
+          matchLabels:
+            app: web
+        template:
+          metadata:
+            labels:
+              app: web
+          spec:
+            containers:
+            - name: nginx
+              image: nginx:1.27
+              ports:
+              - containerPort: 80
+  - path: podnodeaffinity.yaml
+    content: |
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: nodeaffinitypod1
+      spec:
+        containers:
+        - name: nodeaffinity1
+          image: nginx:1.27
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - production
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: nodeaffinitypod2
+      spec:
+        containers:
+        - name: nodeaffinity2
+          image: nginx:1.27
+        affinity:
+          nodeAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 1
+              preference:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - production
+            - weight: 2
+              preference:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - test
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: nodeaffinitypod3
+      spec:
+        containers:
+        - name: nodeaffinity3
+          image: nginx:1.27
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+              - matchExpressions:
+                - key: app
+                  operator: Exists
+  - path: podtoleration.yaml
+    content: |
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: toleratedpod1
+        labels:
+          env: test
+      spec:
+        containers:
+        - name: toleratedcontainer1
+          image: nginx:1.27
+        tolerations:
+        - key: "app"
+          operator: "Equal"
+          value: "production"
+          effect: "NoSchedule"
+      ---
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: toleratedpod2
+        labels:
+          env: test
+      spec:
+        containers:
+        - name: toleratedcontainer2
+          image: nginx:1.27
+        tolerations:
+        - key: "app"
+          operator: "Exists"
+          effect: "NoSchedule"
+  tasks:
+  - id_key: apply-liveness
+    title: Create pods with the three probe types
+    points: 10
+    is_stateful: true
+    description: |
+      Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.
+
+      On a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.
+    verification_script: |
+      #!/bin/bash
+      kubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1
+      kubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1
+      kubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080
+    hint_context: '`kubectl apply -f liveness.yaml`'
+    explanation_context: httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.
+    solution_script: kubectl apply -f liveness.yaml
+  - id_key: add-probes
+    title: Add readiness and liveness probes to a Deployment
+    points: 20
+    is_stateful: true
+    description: |
+      Edit `web.yaml` so the `nginx` container has:
+      - a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`
+      - a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`
+
+      Apply it.
+    verification_script: |
+      #!/bin/bash
+      C='{.spec.template.spec.containers[0]'
+      test "$(kubectl get deploy web -o jsonpath="$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}")" = "/|80|5" || exit 1
+      test "$(kubectl get deploy web -o jsonpath="$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}")" = "80|10"
+    hint_context: Both probes go inside the container entry, at the same level as `image` and `ports`.
+    explanation_context: Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.
+    solution_script: |
+      cat > web.yaml <<'Y'
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: web
+      spec:
+        replicas: 2
+        selector:
+          matchLabels:
+            app: web
+        template:
+          metadata:
+            labels:
+              app: web
+          spec:
+            containers:
+            - name: nginx
+              image: nginx:1.27
+              ports:
+              - containerPort: 80
+              readinessProbe:
+                httpGet:
+                  path: /
+                  port: 80
+                periodSeconds: 5
+              livenessProbe:
+                tcpSocket:
+                  port: 80
+                initialDelaySeconds: 10
+      Y
+      kubectl apply -f web.yaml
+  - id_key: set-resources
+    title: Give the Deployment the Guaranteed QoS class
+    points: 20
+    is_stateful: true
+    description: |
+      Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')" = "250m|128Mi" || exit 1
+      Q=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{"\n"}{end}' | sort -u)
+      test "$Q" = "Guaranteed"
+    hint_context: '`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.'
+    explanation_context: Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.
+    solution_script: |
+      kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi
+      kubectl rollout status deployment/web --timeout=60s
+      sleep 5
+  - id_key: pending-too-big
+    title: Ask for more than any node has
+    points: 15
+    is_stateful: false
+    description: |
+      Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get pod hungry -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+      kubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi 'insufficient cpu'
+    hint_context: '`kubectl run hungry --image=nginx:1.27 --overrides=''{"spec":{"containers":[{"name":"hungry","image":"nginx:1.27","resources":{"requests":{"cpu":"64"}}}]}}''`, or write a small YAML file.'
+    explanation_context: The scheduler only places a pod where its requests fit. The Events show "Insufficient cpu", the message you will see on real clusters when nodes are full.
+    solution_script: |
+      cat > hungry.yaml <<'Y'
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: hungry
+      spec:
+        containers:
+        - name: hungry
+          image: nginx:1.27
+          resources:
+            requests:
+              cpu: "64"
+      Y
+      kubectl apply -f hungry.yaml
+  - id_key: apply-affinity-pods
+    title: Create pods with affinity rules
+    points: 10
+    is_stateful: true
+    description: |
+      Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+      test "$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+      test "$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')" = "Running"
+    hint_context: '`kubectl apply -f podnodeaffinity.yaml`'
+    explanation_context: Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.
+    solution_script: kubectl apply -f podnodeaffinity.yaml
+  - id_key: label-node-production
+    title: Label the node so the pending pods can run
+    points: 15
+    is_stateful: true
+    description: Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.
+    verification_script: |
+      #!/bin/bash
+      for p in nodeaffinitypod1 nodeaffinitypod3; do
+        test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
+      done
+    hint_context: '`kubectl label node kwok-node app=production`'
+    explanation_context: Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.
+    solution_script: kubectl label node kwok-node app=production
+  - id_key: remove-label-ignored
+    title: Remove the label again
+    points: 10
+    is_stateful: true
+    description: Remove the `app` label from `kwok-node`. Are the pods evicted?
+    verification_script: |
+      #!/bin/bash
+      test -z "$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')" || exit 1
+      test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Running"
+    hint_context: '`kubectl label node kwok-node app-` (the trailing minus removes a label)'
+    explanation_context: The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.
+    solution_script: kubectl label node kwok-node app-
+  - id_key: nodeselector-pod
+    title: Use a nodeSelector
+    points: 15
+    is_stateful: false
+    description: |
+      Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')" = "ssd kwok-node Running"
+    hint_context: '`nodeSelector:` goes under the pod''s `spec`, with `disktype: ssd` below it.'
+    explanation_context: nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.
+    solution_script: |
+      kubectl label node kwok-node disktype=ssd
+      cat > ssd-pod.yaml <<'Y'
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: ssd-pod
+      spec:
+        nodeSelector:
+          disktype: ssd
+        containers:
+        - name: nginx
+          image: nginx:1.27
+      Y
+      kubectl apply -f ssd-pod.yaml
+  - id_key: taint-node
+    title: Taint the node
+    points: 10
+    is_stateful: true
+    description: Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.
+    verification_script: |
+      #!/bin/bash
+      kubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}={.value}:{.effect}{"\n"}{end}' | grep -qx 'app=production:NoSchedule'
+    hint_context: '`kubectl taint node <node> key=value:Effect`'
+    explanation_context: From now on, new pods without a matching toleration cannot be scheduled on kwok-node.
+    solution_script: kubectl taint node kwok-node app=production:NoSchedule
+  - id_key: untolerated-pending
+    title: Watch an untolerated pod wait
+    points: 10
+    is_stateful: true
+    description: Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.
+    verification_script: |
+      #!/bin/bash
+      test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+      kubectl get pod test -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi taint
+    hint_context: '`kubectl run test --image=nginx:1.27`'
+    explanation_context: The only node has a taint the pod does not tolerate, so the scheduler reports "untolerated taint" and the pod waits.
+    solution_script: kubectl run test --image=nginx:1.27
+  - id_key: tolerated-pods
+    title: Run pods that tolerate the taint
+    points: 15
+    is_stateful: true
+    description: Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.
+    verification_script: |
+      #!/bin/bash
+      for p in toleratedpod1 toleratedpod2; do
+        test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
+      done
+      test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Pending"
+    hint_context: '`kubectl apply -f podtoleration.yaml`'
+    explanation_context: toleratedpod1 matches key, value and effect exactly (Equal). toleratedpod2 tolerates any value of the key app (Exists).
+    solution_script: kubectl apply -f podtoleration.yaml
+  - id_key: noexecute-evicts
+    title: Evict running pods with NoExecute
+    points: 20
+    is_stateful: true
+    description: |
+      Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?
+    verification_script: |
+      #!/bin/bash
+      kubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}' | grep -qx 'version:NoExecute' || exit 1
+      ! kubectl get pod toleratedpod1 >/dev/null 2>&1 && ! kubectl get pod toleratedpod2 >/dev/null 2>&1
+    hint_context: Same `kubectl taint` command with the NoExecute effect. Give it a few seconds.
+    explanation_context: NoExecute evicts running pods that do not tolerate it. NoSchedule never touches pods that are already running. Bare pods are gone after eviction; pods from a Deployment would be recreated on another node.
+    solution_script: |
+      kubectl taint node kwok-node version=new:NoExecute
+      for i in $(seq 1 30); do kubectl get pod toleratedpod1 >/dev/null 2>&1 || break; sleep 1; done
+  - id_key: remove-taints
+    title: Remove the taints
+    points: 10
+    is_stateful: false
+    description: Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.
+    verification_script: |
+      #!/bin/bash
+      test -z "$(kubectl get node kwok-node -o jsonpath='{.spec.taints}')" || exit 1
+      test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Running"
+    hint_context: '`kubectl taint node kwok-node app-` removes every taint with key app. Do the same for version.'
+    explanation_context: With no taints left, the scheduler placed the pending pod. A pending pod is retried automatically; you never have to recreate it.
+    solution_script: |
+      kubectl taint node kwok-node app-
+      kubectl taint node kwok-node version-
 ---
 
 So far Kubernetes has placed pods wherever it liked and assumed they were healthy as long as the process was running. Real apps need more: detecting a frozen app, not sending traffic to a pod that is still starting, reserving enough CPU and memory, and keeping certain pods on certain machines. This lesson covers all four.
@@ -507,3 +936,41 @@ They were all scheduled on the same node. Add topologySpreadConstraints or pod a
   ]
 }
 ```
+
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+### Probes and Resources
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+### Node Selection and Affinity
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+
+[[lab-task:7]]
+
+[[lab-task:8]]
+
+### Taints and Tolerations
+
+[[lab-task:9]]
+
+[[lab-task:10]]
+
+[[lab-task:11]]
+
+[[lab-task:12]]
+
+[[lab-task:13]]

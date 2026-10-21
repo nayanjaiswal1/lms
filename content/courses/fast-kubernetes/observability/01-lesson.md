@@ -4,7 +4,7 @@ id_key: k8s/observability/lesson
 course: fast-kubernetes
 section: observability
 section_title: Monitoring, Logging & Autoscaling
-section_position: 9
+section_position: 11
 title: Monitoring, Logging and Autoscaling
 position: 0
 estimated_minutes: 50

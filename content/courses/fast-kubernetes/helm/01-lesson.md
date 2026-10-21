@@ -4,7 +4,7 @@ id_key: k8s/helm/lesson
 course: fast-kubernetes
 section: helm
 section_title: 'Helm: Packaging Applications'
-section_position: 8
+section_position: 10
 title: Helm Charts, Releases and Values
 position: 0
 estimated_minutes: 50

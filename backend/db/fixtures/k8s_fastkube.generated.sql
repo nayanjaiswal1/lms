@@ -2,12 +2,12 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-21T17:42:20Z
+-- Generated at: 2026-10-21T17:58:12Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 -- ─── Course: Kubernetes from Zero to Production ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours)
-VALUES ('36d5d8be-468e-5eb6-b650-0f5c827cb390', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Kubernetes from Zero to Production', 'fast-kubernetes', 'Learn Kubernetes from the very first idea to running real workloads in production. Starts with what a cluster is and how it works, then builds up step by step: pods, Deployments and rolling updates, DaemonSets, StatefulSets, Jobs and CronJobs, Services, DNS, Ingress and Gateway API, ConfigMaps and Secrets, persistent storage, health probes, resources and scheduling, Helm, monitoring and autoscaling, building a real cluster with kubeadm, RBAC and node maintenance. Every lesson has quick knowledge checks, interview questions with answers, and real-world troubleshooting scenarios, and every section has hands-on labs in a live Kubernetes terminal.', '/course-covers/fast-kubernetes.svg', 'beginner', ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 'published', true, false, 20.5)
+VALUES ('36d5d8be-468e-5eb6-b650-0f5c827cb390', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Kubernetes from Zero to Production', 'fast-kubernetes', 'Learn Kubernetes from the very first idea to running real workloads in production. Starts with what a cluster is and how it works, then builds up step by step: pods, Deployments and rolling updates, DaemonSets, StatefulSets, Jobs and CronJobs, Services, DNS, Ingress and Gateway API, ConfigMaps and Secrets, persistent storage, health probes, resources and scheduling, Helm, monitoring and autoscaling, building a real cluster with kubeadm, RBAC and node maintenance. Every lesson has quick knowledge checks, interview questions with answers, and real-world troubleshooting scenarios, and every lesson ends with hands-on exercises in a live Kubernetes terminal on the same page. Three revision checkpoints (after Foundations, after Networking to Scheduling, and at the end) recap the topics and test you with a quiz.', '/course-covers/fast-kubernetes.svg', 'beginner', ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 'published', true, false, 22.7)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390';
@@ -599,92 +599,6 @@ WHERE id = '97d72332-3dbc-59da-8e6a-28c158220138' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='97d72332-3dbc-59da-8e6a-28c158220138', lab_is_required=false WHERE id='75e5690e-cdcb-5a0f-befa-1e97e0d99175';
 
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('0cbe2e73-2b17-5899-98ae-2a6cfd9a0920', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the job of the kube-apiserver?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('8601d97c-dae7-5505-b8b0-961767d021c4', '0cbe2e73-2b17-5899-98ae-2a6cfd9a0920', 1, $json${"prompt":"What is the job of the kube-apiserver?","multiple":false,"options":[{"id":"a","text":"It runs containers on each node","is_correct":false},{"id":"b","text":"It is the single entry point for every read and write to the cluster state","is_correct":true},{"id":"c","text":"It balances network traffic between pods","is_correct":false},{"id":"d","text":"It builds container images","is_correct":false}],"explanation":"Every client (kubectl, controllers, the scheduler, kubelets) talks to the API server. It validates requests and is the only component that reads and writes etcd directly."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('72273b5c-9278-5dd1-9321-8151d0eb2d07', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which component runs on every worker node and makes sure the pods assigned to...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('0790820b-ec96-5e0f-a171-6fd699a7d6f8', '72273b5c-9278-5dd1-9321-8151d0eb2d07', 1, $json${"prompt":"Which component runs on every worker node and makes sure the pods assigned to that node are running?","multiple":false,"options":[{"id":"a","text":"kube-scheduler","is_correct":false},{"id":"b","text":"etcd","is_correct":false},{"id":"c","text":"kubelet","is_correct":true},{"id":"d","text":"kube-controller-manager","is_correct":false}],"explanation":"The kubelet is the node agent. It watches for pods assigned to its node and asks the container runtime to start and restart their containers."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('4b5c922d-e8d0-5a14-9c1f-e1f73c4e9127', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does "desired state" mean in Kubernetes?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e89d3fc9-21c9-5a26-b9db-67572ba438da', '4b5c922d-e8d0-5a14-9c1f-e1f73c4e9127', 1, $json${"prompt":"What does \"desired state\" mean in Kubernetes?","multiple":false,"options":[{"id":"a","text":"The state the cluster was in when it was first created","is_correct":false},{"id":"b","text":"What you declared you want (for example, 3 replicas), which controllers keep comparing with reality and enforcing","is_correct":true},{"id":"c","text":"The fastest possible configuration for your app","is_correct":false},{"id":"d","text":"A backup of etcd","is_correct":false}],"explanation":"You declare what you want in spec. Controllers run a reconcile loop that compares desired with actual state and acts whenever they differ."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('36c3e61a-25b6-54cb-9eff-eb25a6418499', '00000000-0000-0000-0000-000000000001', 'mcq', 'In a manifest, which field is written by Kubernetes rather than by you?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('176f2576-75c7-5db1-bffc-7643e738ca15', '36c3e61a-25b6-54cb-9eff-eb25a6418499', 1, $json${"prompt":"In a manifest, which field is written by Kubernetes rather than by you?","multiple":false,"options":[{"id":"a","text":"spec","is_correct":false},{"id":"b","text":"metadata.name","is_correct":false},{"id":"c","text":"kind","is_correct":false},{"id":"d","text":"status","is_correct":true}],"explanation":"status reports the actual state and is maintained by the cluster. You write apiVersion, kind, metadata and spec."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('dfe03da8-fdbe-5c19-9bc5-7c9da2ba6252', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which command lists pods in every namespace?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('46553d31-db26-55c0-8fe1-b05e1b977aa2', 'dfe03da8-fdbe-5c19-9bc5-7c9da2ba6252', 1, $json${"prompt":"Which command lists pods in every namespace?","multiple":false,"options":[{"id":"a","text":"kubectl get pods --all","is_correct":false},{"id":"b","text":"kubectl get pods -A","is_correct":true},{"id":"c","text":"kubectl get pods -n all","is_correct":false},{"id":"d","text":"kubectl get namespaces --pods","is_correct":false}],"explanation":"-A is short for --all-namespaces. -n \u003cname\u003e selects one specific namespace."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('58fadce8-a26d-501b-9898-bbb399f095ce', '00000000-0000-0000-0000-000000000001', 'mcq', 'How does a Service know which pods to send traffic to?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('a2046784-0e57-577a-834b-93ea83005370', '58fadce8-a26d-501b-9898-bbb399f095ce', 1, $json${"prompt":"How does a Service know which pods to send traffic to?","multiple":false,"options":[{"id":"a","text":"By pod name prefix","is_correct":false},{"id":"b","text":"By matching its label selector against pod labels","is_correct":true},{"id":"c","text":"By creation time","is_correct":false},{"id":"d","text":"It sends traffic to every pod in the namespace","is_correct":false}],"explanation":"Selectors match labels. Deployments find their pods and Services find their backends the same way."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('bec29041-4413-5e2f-a983-14fef3b4d295', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `kubectl create deployment web --image=nginx --dry-run=client -o ya...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('28ca9a43-a39e-5102-bd77-a85a0447d652', 'bec29041-4413-5e2f-a983-14fef3b4d295', 1, $json${"prompt":"What does `kubectl create deployment web --image=nginx --dry-run=client -o yaml` do?","multiple":false,"options":[{"id":"a","text":"Creates the deployment and prints it","is_correct":false},{"id":"b","text":"Prints the YAML for the deployment without creating anything in the cluster","is_correct":true},{"id":"c","text":"Validates an existing deployment called web","is_correct":false},{"id":"d","text":"Deletes the deployment and prints its last YAML","is_correct":false}],"explanation":"--dry-run=client builds the object on your machine only. It is the usual way to generate a starting manifest."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('c1aa1187-0f55-5d14-ac68-2bb49147d434', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which of these objects is cluster-wide, meaning it does not belong to any nam...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('4503123d-2c1b-519f-9327-7ec26b9ecb02', 'c1aa1187-0f55-5d14-ac68-2bb49147d434', 1, $json${"prompt":"Which of these objects is cluster-wide, meaning it does not belong to any namespace?","multiple":false,"options":[{"id":"a","text":"Pod","is_correct":false},{"id":"b","text":"Service","is_correct":false},{"id":"c","text":"Node","is_correct":true},{"id":"d","text":"ConfigMap","is_correct":false}],"explanation":"Nodes, PersistentVolumes, Namespaces and StorageClasses are cluster-scoped. `kubectl api-resources --namespaced=false` lists them all."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('d790eaba-01f1-5073-b491-1b027a3489ec', '00000000-0000-0000-0000-000000000001', 'Quiz: Kubernetes Basics', 'k8s-basics-quiz', 'Quiz covering Kubernetes Basics.', 'mcq', 'published', 'module', '4ef990d4-eedb-566d-b6d3-5ad316996fc0', 15, 70, 5, 8, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = 'd790eaba-01f1-5073-b491-1b027a3489ec' AND question_id NOT IN ('0cbe2e73-2b17-5899-98ae-2a6cfd9a0920', '72273b5c-9278-5dd1-9321-8151d0eb2d07', '4b5c922d-e8d0-5a14-9c1f-e1f73c4e9127', '36c3e61a-25b6-54cb-9eff-eb25a6418499', 'dfe03da8-fdbe-5c19-9bc5-7c9da2ba6252', '58fadce8-a26d-501b-9898-bbb399f095ce', 'bec29041-4413-5e2f-a983-14fef3b4d295', 'c1aa1187-0f55-5d14-ac68-2bb49147d434');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('920907eb-5d04-5d34-9f4b-279f70c8b487', 'd790eaba-01f1-5073-b491-1b027a3489ec', '0cbe2e73-2b17-5899-98ae-2a6cfd9a0920', '8601d97c-dae7-5505-b8b0-961767d021c4', 0, 1),
-('272d7752-39f8-50de-a6f4-09742bd3fd18', 'd790eaba-01f1-5073-b491-1b027a3489ec', '72273b5c-9278-5dd1-9321-8151d0eb2d07', '0790820b-ec96-5e0f-a171-6fd699a7d6f8', 1, 1),
-('b8a1a212-86c8-52ec-a967-1026ee016b04', 'd790eaba-01f1-5073-b491-1b027a3489ec', '4b5c922d-e8d0-5a14-9c1f-e1f73c4e9127', 'e89d3fc9-21c9-5a26-b9db-67572ba438da', 2, 1),
-('ba9a37bd-021f-5f83-81d7-b9c5b4540233', 'd790eaba-01f1-5073-b491-1b027a3489ec', '36c3e61a-25b6-54cb-9eff-eb25a6418499', '176f2576-75c7-5db1-bffc-7643e738ca15', 3, 1),
-('f70d967c-16c2-5ea1-95e6-9b81c8f5f7e2', 'd790eaba-01f1-5073-b491-1b027a3489ec', 'dfe03da8-fdbe-5c19-9bc5-7c9da2ba6252', '46553d31-db26-55c0-8fe1-b05e1b977aa2', 4, 1),
-('d86995b8-9d18-5158-a484-3173ee365b07', 'd790eaba-01f1-5073-b491-1b027a3489ec', '58fadce8-a26d-501b-9898-bbb399f095ce', 'a2046784-0e57-577a-834b-93ea83005370', 5, 1),
-('4fc46716-ee34-54f5-a1c7-42be308f153b', 'd790eaba-01f1-5073-b491-1b027a3489ec', 'bec29041-4413-5e2f-a983-14fef3b4d295', '28ca9a43-a39e-5102-bd77-a85a0447d652', 6, 1),
-('0d9bb982-3cd0-59bb-9a99-8e8ca8344ae4', 'd790eaba-01f1-5073-b491-1b027a3489ec', 'c1aa1187-0f55-5d14-ac68-2bb49147d434', '4503123d-2c1b-519f-9327-7ec26b9ecb02', 7, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('4ef990d4-eedb-566d-b6d3-5ad316996fc0', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '85bd3d1f-d6a7-55f2-a8f2-52ff1a44d37b', 'Quiz: Kubernetes Basics', 'assessment', 1, 10, 'd790eaba-01f1-5073-b491-1b027a3489ec')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
-
 -- Section: Pods
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('375a87e0-e417-5b1c-8bc5-3852ed089e52', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Pods', 2, NULL)
@@ -1129,11 +1043,10 @@ The change is lost at the next restart, and nobody can review it. Fix it in the 
   ]
 }
 ```
-$md$, 50, $json$[{"id":"k8s-pod-what-q1","type":"mcq","correct":"a"},{"id":"k8s-pod-what-q2","type":"mcq","correct":"b"},{"id":"k8s-pod-imperative-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-yaml-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-debug-q1","type":"mcq","correct":"a"},{"id":"k8s-pod-lifecycle-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-lifecycle-q2","type":"mcq","correct":"c"},{"id":"k8s-pod-sidecar-q1","type":"mcq","correct":"c"},{"id":"k8s-pod-sidecar-q2","type":"mcq","correct":"b"},{"id":"k8s-pod-init-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-portfwd-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-bare-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('d9f9a269-17b3-56ec-9885-3b8af346cd13', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '375a87e0-e417-5b1c-8bc5-3852ed089e52', 'Lab: Create and Inspect Pods', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
 
@@ -1148,11 +1061,11 @@ VALUES ('d9f9a269-17b3-56ec-9885-3b8af346cd13', '36d5d8be-468e-5eb6-b650-0f5c827
 [[lab-task:5]]
 
 [[lab-task:6]]
-$md$, 25, $json$[]$json$::jsonb)
+$md$, 75, $json$[{"id":"k8s-pod-what-q1","type":"mcq","correct":"a"},{"id":"k8s-pod-what-q2","type":"mcq","correct":"b"},{"id":"k8s-pod-imperative-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-yaml-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-debug-q1","type":"mcq","correct":"a"},{"id":"k8s-pod-lifecycle-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-lifecycle-q2","type":"mcq","correct":"c"},{"id":"k8s-pod-sidecar-q1","type":"mcq","correct":"c"},{"id":"k8s-pod-sidecar-q2","type":"mcq","correct":"b"},{"id":"k8s-pod-init-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-portfwd-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-bare-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('3a2dfb5c-a7c1-589b-814e-0179fd5221b3', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'd9f9a269-17b3-56ec-9885-3b8af346cd13', 'module', 'Lab: Create and Inspect Pods', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('0c4817e3-32ed-5658-8562-37cb28d45818', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '6d93934c-2315-5e0e-adcc-774073f33cd5', 'module', 'Pods, the Smallest Unit in Kubernetes', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/pod1.yaml <<'MFEOF'
 apiVersion: v1
 kind: Pod
@@ -1205,31 +1118,31 @@ kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
 $script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = '56093b77-4d3c-5060-90f2-2a7b752fb261' AND id NOT IN ('084a2d90-3178-5d67-8e78-cce1957a1156', '40c1ec45-4276-5cf7-8bbf-bc3d5176cc11', 'cacfe6ba-16ca-5de0-9ef7-52bd4304a853', '0d80a6c7-ad16-503b-bac2-97b49ecbac45', 'c69f5061-bbfd-5a96-9adc-9bb89f2849a3', '06dd3706-3cb8-5887-8c81-17c1b76d6d98');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '56093b77-4d3c-5060-90f2-2a7b752fb261';
-DELETE FROM lab_tasks WHERE lab_id = '3a2dfb5c-a7c1-589b-814e-0179fd5221b3' AND id NOT IN ('51c3cdd8-23d3-5852-acdd-f54faa1f693f', 'f88262b7-ca3b-52e0-bb25-061104763aa4', 'd2c42c3c-036c-5e3a-be5d-4b15eba02e29', 'ed999a30-a452-5ac0-ab00-2965b568bbd7', '05663f5e-e3bb-5874-bab0-0c64fe456a46', '3af9977b-b6fa-5651-b0f6-b7c6e97200d7');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '3a2dfb5c-a7c1-589b-814e-0179fd5221b3';
+DELETE FROM lab_task_version_items WHERE task_version_id = 'e3adbf71-62b2-5099-956f-18233506723a' AND id NOT IN ('ccc81f17-caad-527b-beac-2ba7e29f32df', '2017fc18-904f-50e8-b946-e586f40d1c0e', '1dbf7171-4da7-5a46-992a-99d623108f77', 'd0969da2-ee31-523a-91b0-f113a9d546bb', '63525dbd-5d8c-5b30-8d20-2c75d7587c1a', 'e8df8b04-24bb-5e11-8254-37963301e099');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'e3adbf71-62b2-5099-956f-18233506723a';
+DELETE FROM lab_tasks WHERE lab_id = '0c4817e3-32ed-5658-8562-37cb28d45818' AND id NOT IN ('3e466192-3e14-5d90-9a18-6e1c045c33b5', '3edcb4d2-034d-51c3-be66-d346c973646a', 'd080f923-a70a-50be-af11-a47e12834677', 'b43e3a10-3e88-54e2-95f9-a847fa6005f1', '255792c7-bd66-5a6c-84b2-d197b988befa', '284e079a-6aa2-5fbe-bc46-b86d9f9f6470');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '0c4817e3-32ed-5658-8562-37cb28d45818';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('51c3cdd8-23d3-5852-acdd-f54faa1f693f', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 1, 'Run a pod with one command', $md$Create a pod called `mypod` from the image `nginx:1.27` using `kubectl run`. Then look at it with `kubectl get pods -o wide`.
+('3e466192-3e14-5d90-9a18-6e1c045c33b5', '0c4817e3-32ed-5658-8562-37cb28d45818', 1, 'Run a pod with one command', $md$Create a pod called `mypod` from the image `nginx:1.27` using `kubectl run`. Then look at it with `kubectl get pods -o wide`.
 
 Note: nodes in this sandbox are simulated. Pods really get scheduled and become `Running`, but no real process runs inside them, so `kubectl logs`, `exec` and `port-forward` will not work here.
 $md$, $script$#!/bin/bash
 kubectl get pod mypod -o jsonpath='{.spec.containers[0].image} {.status.phase}' | grep -qx 'nginx:1.27 Running'
 $script$, '`kubectl run <name> --image=<image>`', '`kubectl run mypod --image=nginx:1.27` creates a Pod object. The scheduler assigns it to a node and the node reports it as Running.', 10, false, true),
-('f88262b7-ca3b-52e0-bb25-061104763aa4', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 2, 'Create a pod from a YAML file', $md$Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.$md$, $script$#!/bin/bash
+('3edcb4d2-034d-51c3-be66-d346c973646a', '0c4817e3-32ed-5658-8562-37cb28d45818', 2, 'Create a pod from a YAML file', $md$Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.$md$, $script$#!/bin/bash
 kubectl get pod firstpod -o jsonpath='{.metadata.labels.app} {.spec.containers[0].env[?(@.name=="USER")].value} {.status.phase}' | grep -qx 'frontend username Running'
 $script$, '`kubectl apply -f <file>`', '`kubectl apply -f pod1.yaml` sends the manifest to the API server. Because it is a file, you can apply it again later and get the same pod.', 10, false, true),
-('d2c42c3c-036c-5e3a-be5d-4b15eba02e29', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 3, 'Add a label to a running pod', $md$Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.$md$, $script$#!/bin/bash
+('d080f923-a70a-50be-af11-a47e12834677', '0c4817e3-32ed-5658-8562-37cb28d45818', 3, 'Add a label to a running pod', $md$Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.$md$, $script$#!/bin/bash
 kubectl get pods -l tier=web -o name | grep -qx pod/firstpod
 $script$, '`kubectl label pod <name> key=value`, then `kubectl get pods -l key=value`.', 'Labels can be added or removed at any time without restarting the pod. Selectors like `-l tier=web` are exactly how Services and Deployments find pods.', 10, false, false),
-('ed999a30-a452-5ac0-ab00-2965b568bbd7', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 4, 'Run a pod with a sidecar container', $md$Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.$md$, $script$#!/bin/bash
+('b43e3a10-3e88-54e2-95f9-a847fa6005f1', '0c4817e3-32ed-5658-8562-37cb28d45818', 4, 'Run a pod with a sidecar container', $md$Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.$md$, $script$#!/bin/bash
 kubectl get pod multicontainer -o jsonpath='{.spec.containers[*].name}' | grep -qx 'webcontainer sidecarcontainer' || exit 1
 kubectl get pod multicontainer -o jsonpath='{.spec.volumes[0].emptyDir}' | grep -q '{}' || exit 1
 kubectl get pod multicontainer -o jsonpath='{.status.phase}' | grep -qx Running
 $script$, 'Apply the file the same way as `pod1.yaml`.', 'Both containers mount the `sharedvolume` emptyDir, so a file written by the sidecar is served by nginx. READY 2/2 means both containers are ready.', 15, false, true),
-('05663f5e-e3bb-5874-bab0-0c64fe456a46', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 5, 'Write a pod with an init container', $md$Write your own manifest `initpod.yaml` for a pod named `initpod` that has:
+('255792c7-bd66-5a6c-84b2-d197b988befa', '0c4817e3-32ed-5658-8562-37cb28d45818', 5, 'Write a pod with an init container', $md$Write your own manifest `initpod.yaml` for a pod named `initpod` that has:
 - an init container named `setup` using image `busybox:1.36` with command `["sh", "-c", "echo preparing"]`
 - an app container named `app` using image `nginx:1.27`
 
@@ -1237,36 +1150,36 @@ Apply it. Tip: start from `kubectl run initpod --image=nginx:1.27 --dry-run=clie
 $md$, $script$#!/bin/bash
 kubectl get pod initpod -o jsonpath='{.spec.initContainers[0].name} {.spec.initContainers[0].image} {.spec.containers[0].image}' | grep -qx 'setup busybox:1.36 nginx:1.27'
 $script$, '`initContainers` is a list at the same level as `containers` inside `spec`, and each entry has name, image and command.', 'Init containers run to completion, one by one, before any app container starts. They are the right place for setup work such as waiting for a dependency.', 20, false, false),
-('3af9977b-b6fa-5651-b0f6-b7c6e97200d7', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 6, 'Delete a pod', $md$Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.$md$, $script$#!/bin/bash
+('284e079a-6aa2-5fbe-bc46-b86d9f9f6470', '0c4817e3-32ed-5658-8562-37cb28d45818', 6, 'Delete a pod', $md$Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.$md$, $script$#!/bin/bash
 kubectl get pod firstpod >/dev/null 2>&1 || exit 1
 ! kubectl get pod mypod >/dev/null 2>&1
 $script$, '`kubectl delete pod <name>`', 'A bare pod is gone for good once deleted. In the next section a Deployment will recreate deleted pods automatically.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('56093b77-4d3c-5060-90f2-2a7b752fb261', '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', 1, $json$[{"id":"51c3cdd8-23d3-5852-acdd-f54faa1f693f","lab_id":"3a2dfb5c-a7c1-589b-814e-0179fd5221b3","position":1,"title":"Run a pod with one command","description":"Create a pod called `mypod` from the image `nginx:1.27` using `kubectl run`. Then look at it with `kubectl get pods -o wide`.\n\nNote: nodes in this sandbox are simulated. Pods really get scheduled and become `Running`, but no real process runs inside them, so `kubectl logs`, `exec` and `port-forward` will not work here.\n","verification_script":"#!/bin/bash\nkubectl get pod mypod -o jsonpath='{.spec.containers[0].image} {.status.phase}' | grep -qx 'nginx:1.27 Running'\n","hint_context":"`kubectl run \u003cname\u003e --image=\u003cimage\u003e`","explanation_context":"`kubectl run mypod --image=nginx:1.27` creates a Pod object. The scheduler assigns it to a node and the node reports it as Running.","points":10,"is_optional":false,"is_stateful":true},{"id":"f88262b7-ca3b-52e0-bb25-061104763aa4","lab_id":"3a2dfb5c-a7c1-589b-814e-0179fd5221b3","position":2,"title":"Create a pod from a YAML file","description":"Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.","verification_script":"#!/bin/bash\nkubectl get pod firstpod -o jsonpath='{.metadata.labels.app} {.spec.containers[0].env[?(@.name==\"USER\")].value} {.status.phase}' | grep -qx 'frontend username Running'\n","hint_context":"`kubectl apply -f \u003cfile\u003e`","explanation_context":"`kubectl apply -f pod1.yaml` sends the manifest to the API server. Because it is a file, you can apply it again later and get the same pod.","points":10,"is_optional":false,"is_stateful":true},{"id":"d2c42c3c-036c-5e3a-be5d-4b15eba02e29","lab_id":"3a2dfb5c-a7c1-589b-814e-0179fd5221b3","position":3,"title":"Add a label to a running pod","description":"Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.","verification_script":"#!/bin/bash\nkubectl get pods -l tier=web -o name | grep -qx pod/firstpod\n","hint_context":"`kubectl label pod \u003cname\u003e key=value`, then `kubectl get pods -l key=value`.","explanation_context":"Labels can be added or removed at any time without restarting the pod. Selectors like `-l tier=web` are exactly how Services and Deployments find pods.","points":10,"is_optional":false,"is_stateful":false},{"id":"ed999a30-a452-5ac0-ab00-2965b568bbd7","lab_id":"3a2dfb5c-a7c1-589b-814e-0179fd5221b3","position":4,"title":"Run a pod with a sidecar container","description":"Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.","verification_script":"#!/bin/bash\nkubectl get pod multicontainer -o jsonpath='{.spec.containers[*].name}' | grep -qx 'webcontainer sidecarcontainer' || exit 1\nkubectl get pod multicontainer -o jsonpath='{.spec.volumes[0].emptyDir}' | grep -q '{}' || exit 1\nkubectl get pod multicontainer -o jsonpath='{.status.phase}' | grep -qx Running\n","hint_context":"Apply the file the same way as `pod1.yaml`.","explanation_context":"Both containers mount the `sharedvolume` emptyDir, so a file written by the sidecar is served by nginx. READY 2/2 means both containers are ready.","points":15,"is_optional":false,"is_stateful":true},{"id":"05663f5e-e3bb-5874-bab0-0c64fe456a46","lab_id":"3a2dfb5c-a7c1-589b-814e-0179fd5221b3","position":5,"title":"Write a pod with an init container","description":"Write your own manifest `initpod.yaml` for a pod named `initpod` that has:\n- an init container named `setup` using image `busybox:1.36` with command `[\"sh\", \"-c\", \"echo preparing\"]`\n- an app container named `app` using image `nginx:1.27`\n\nApply it. Tip: start from `kubectl run initpod --image=nginx:1.27 --dry-run=client -o yaml \u003e initpod.yaml` and add the `initContainers` list under `spec`.\n","verification_script":"#!/bin/bash\nkubectl get pod initpod -o jsonpath='{.spec.initContainers[0].name} {.spec.initContainers[0].image} {.spec.containers[0].image}' | grep -qx 'setup busybox:1.36 nginx:1.27'\n","hint_context":"`initContainers` is a list at the same level as `containers` inside `spec`, and each entry has name, image and command.","explanation_context":"Init containers run to completion, one by one, before any app container starts. They are the right place for setup work such as waiting for a dependency.","points":20,"is_optional":false,"is_stateful":false},{"id":"3af9977b-b6fa-5651-b0f6-b7c6e97200d7","lab_id":"3a2dfb5c-a7c1-589b-814e-0179fd5221b3","position":6,"title":"Delete a pod","description":"Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.","verification_script":"#!/bin/bash\nkubectl get pod firstpod \u003e/dev/null 2\u003e\u00261 || exit 1\n! kubectl get pod mypod \u003e/dev/null 2\u003e\u00261\n","hint_context":"`kubectl delete pod \u003cname\u003e`","explanation_context":"A bare pod is gone for good once deleted. In the next section a Deployment will recreate deleted pods automatically.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('e3adbf71-62b2-5099-956f-18233506723a', '0c4817e3-32ed-5658-8562-37cb28d45818', 1, $json$[{"id":"3e466192-3e14-5d90-9a18-6e1c045c33b5","lab_id":"0c4817e3-32ed-5658-8562-37cb28d45818","position":1,"title":"Run a pod with one command","description":"Create a pod called `mypod` from the image `nginx:1.27` using `kubectl run`. Then look at it with `kubectl get pods -o wide`.\n\nNote: nodes in this sandbox are simulated. Pods really get scheduled and become `Running`, but no real process runs inside them, so `kubectl logs`, `exec` and `port-forward` will not work here.\n","verification_script":"#!/bin/bash\nkubectl get pod mypod -o jsonpath='{.spec.containers[0].image} {.status.phase}' | grep -qx 'nginx:1.27 Running'\n","hint_context":"`kubectl run \u003cname\u003e --image=\u003cimage\u003e`","explanation_context":"`kubectl run mypod --image=nginx:1.27` creates a Pod object. The scheduler assigns it to a node and the node reports it as Running.","points":10,"is_optional":false,"is_stateful":true},{"id":"3edcb4d2-034d-51c3-be66-d346c973646a","lab_id":"0c4817e3-32ed-5658-8562-37cb28d45818","position":2,"title":"Create a pod from a YAML file","description":"Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.","verification_script":"#!/bin/bash\nkubectl get pod firstpod -o jsonpath='{.metadata.labels.app} {.spec.containers[0].env[?(@.name==\"USER\")].value} {.status.phase}' | grep -qx 'frontend username Running'\n","hint_context":"`kubectl apply -f \u003cfile\u003e`","explanation_context":"`kubectl apply -f pod1.yaml` sends the manifest to the API server. Because it is a file, you can apply it again later and get the same pod.","points":10,"is_optional":false,"is_stateful":true},{"id":"d080f923-a70a-50be-af11-a47e12834677","lab_id":"0c4817e3-32ed-5658-8562-37cb28d45818","position":3,"title":"Add a label to a running pod","description":"Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.","verification_script":"#!/bin/bash\nkubectl get pods -l tier=web -o name | grep -qx pod/firstpod\n","hint_context":"`kubectl label pod \u003cname\u003e key=value`, then `kubectl get pods -l key=value`.","explanation_context":"Labels can be added or removed at any time without restarting the pod. Selectors like `-l tier=web` are exactly how Services and Deployments find pods.","points":10,"is_optional":false,"is_stateful":false},{"id":"b43e3a10-3e88-54e2-95f9-a847fa6005f1","lab_id":"0c4817e3-32ed-5658-8562-37cb28d45818","position":4,"title":"Run a pod with a sidecar container","description":"Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.","verification_script":"#!/bin/bash\nkubectl get pod multicontainer -o jsonpath='{.spec.containers[*].name}' | grep -qx 'webcontainer sidecarcontainer' || exit 1\nkubectl get pod multicontainer -o jsonpath='{.spec.volumes[0].emptyDir}' | grep -q '{}' || exit 1\nkubectl get pod multicontainer -o jsonpath='{.status.phase}' | grep -qx Running\n","hint_context":"Apply the file the same way as `pod1.yaml`.","explanation_context":"Both containers mount the `sharedvolume` emptyDir, so a file written by the sidecar is served by nginx. READY 2/2 means both containers are ready.","points":15,"is_optional":false,"is_stateful":true},{"id":"255792c7-bd66-5a6c-84b2-d197b988befa","lab_id":"0c4817e3-32ed-5658-8562-37cb28d45818","position":5,"title":"Write a pod with an init container","description":"Write your own manifest `initpod.yaml` for a pod named `initpod` that has:\n- an init container named `setup` using image `busybox:1.36` with command `[\"sh\", \"-c\", \"echo preparing\"]`\n- an app container named `app` using image `nginx:1.27`\n\nApply it. Tip: start from `kubectl run initpod --image=nginx:1.27 --dry-run=client -o yaml \u003e initpod.yaml` and add the `initContainers` list under `spec`.\n","verification_script":"#!/bin/bash\nkubectl get pod initpod -o jsonpath='{.spec.initContainers[0].name} {.spec.initContainers[0].image} {.spec.containers[0].image}' | grep -qx 'setup busybox:1.36 nginx:1.27'\n","hint_context":"`initContainers` is a list at the same level as `containers` inside `spec`, and each entry has name, image and command.","explanation_context":"Init containers run to completion, one by one, before any app container starts. They are the right place for setup work such as waiting for a dependency.","points":20,"is_optional":false,"is_stateful":false},{"id":"284e079a-6aa2-5fbe-bc46-b86d9f9f6470","lab_id":"0c4817e3-32ed-5658-8562-37cb28d45818","position":6,"title":"Delete a pod","description":"Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.","verification_script":"#!/bin/bash\nkubectl get pod firstpod \u003e/dev/null 2\u003e\u00261 || exit 1\n! kubectl get pod mypod \u003e/dev/null 2\u003e\u00261\n","hint_context":"`kubectl delete pod \u003cname\u003e`","explanation_context":"A bare pod is gone for good once deleted. In the next section a Deployment will recreate deleted pods automatically.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('084a2d90-3178-5d67-8e78-cce1957a1156', '56093b77-4d3c-5060-90f2-2a7b752fb261', '51c3cdd8-23d3-5852-acdd-f54faa1f693f', 1, 'Run a pod with one command', $md$Create a pod called `mypod` from the image `nginx:1.27` using `kubectl run`. Then look at it with `kubectl get pods -o wide`.
+('ccc81f17-caad-527b-beac-2ba7e29f32df', 'e3adbf71-62b2-5099-956f-18233506723a', '3e466192-3e14-5d90-9a18-6e1c045c33b5', 1, 'Run a pod with one command', $md$Create a pod called `mypod` from the image `nginx:1.27` using `kubectl run`. Then look at it with `kubectl get pods -o wide`.
 
 Note: nodes in this sandbox are simulated. Pods really get scheduled and become `Running`, but no real process runs inside them, so `kubectl logs`, `exec` and `port-forward` will not work here.
 $md$, $script$#!/bin/bash
 kubectl get pod mypod -o jsonpath='{.spec.containers[0].image} {.status.phase}' | grep -qx 'nginx:1.27 Running'
 $script$, '`kubectl run <name> --image=<image>`', '`kubectl run mypod --image=nginx:1.27` creates a Pod object. The scheduler assigns it to a node and the node reports it as Running.', 10, false, true),
-('40c1ec45-4276-5cf7-8bbf-bc3d5176cc11', '56093b77-4d3c-5060-90f2-2a7b752fb261', 'f88262b7-ca3b-52e0-bb25-061104763aa4', 2, 'Create a pod from a YAML file', $md$Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.$md$, $script$#!/bin/bash
+('2017fc18-904f-50e8-b946-e586f40d1c0e', 'e3adbf71-62b2-5099-956f-18233506723a', '3edcb4d2-034d-51c3-be66-d346c973646a', 2, 'Create a pod from a YAML file', $md$Your work folder already has `pod1.yaml`. Read it with `cat pod1.yaml`, then create the pod from it. Use `kubectl describe pod firstpod` to find its labels and environment variables.$md$, $script$#!/bin/bash
 kubectl get pod firstpod -o jsonpath='{.metadata.labels.app} {.spec.containers[0].env[?(@.name=="USER")].value} {.status.phase}' | grep -qx 'frontend username Running'
 $script$, '`kubectl apply -f <file>`', '`kubectl apply -f pod1.yaml` sends the manifest to the API server. Because it is a file, you can apply it again later and get the same pod.', 10, false, true),
-('cacfe6ba-16ca-5de0-9ef7-52bd4304a853', '56093b77-4d3c-5060-90f2-2a7b752fb261', 'd2c42c3c-036c-5e3a-be5d-4b15eba02e29', 3, 'Add a label to a running pod', $md$Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.$md$, $script$#!/bin/bash
+('1dbf7171-4da7-5a46-992a-99d623108f77', 'e3adbf71-62b2-5099-956f-18233506723a', 'd080f923-a70a-50be-af11-a47e12834677', 3, 'Add a label to a running pod', $md$Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.$md$, $script$#!/bin/bash
 kubectl get pods -l tier=web -o name | grep -qx pod/firstpod
 $script$, '`kubectl label pod <name> key=value`, then `kubectl get pods -l key=value`.', 'Labels can be added or removed at any time without restarting the pod. Selectors like `-l tier=web` are exactly how Services and Deployments find pods.', 10, false, false),
-('0d80a6c7-ad16-503b-bac2-97b49ecbac45', '56093b77-4d3c-5060-90f2-2a7b752fb261', 'ed999a30-a452-5ac0-ab00-2965b568bbd7', 4, 'Run a pod with a sidecar container', $md$Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.$md$, $script$#!/bin/bash
+('d0969da2-ee31-523a-91b0-f113a9d546bb', 'e3adbf71-62b2-5099-956f-18233506723a', 'b43e3a10-3e88-54e2-95f9-a847fa6005f1', 4, 'Run a pod with a sidecar container', $md$Create the pod in `multicontainer.yaml`. Check that it shows `READY 2/2`, and use `kubectl describe pod multicontainer` to see that both containers mount the same `sharedvolume`.$md$, $script$#!/bin/bash
 kubectl get pod multicontainer -o jsonpath='{.spec.containers[*].name}' | grep -qx 'webcontainer sidecarcontainer' || exit 1
 kubectl get pod multicontainer -o jsonpath='{.spec.volumes[0].emptyDir}' | grep -q '{}' || exit 1
 kubectl get pod multicontainer -o jsonpath='{.status.phase}' | grep -qx Running
 $script$, 'Apply the file the same way as `pod1.yaml`.', 'Both containers mount the `sharedvolume` emptyDir, so a file written by the sidecar is served by nginx. READY 2/2 means both containers are ready.', 15, false, true),
-('c69f5061-bbfd-5a96-9adc-9bb89f2849a3', '56093b77-4d3c-5060-90f2-2a7b752fb261', '05663f5e-e3bb-5874-bab0-0c64fe456a46', 5, 'Write a pod with an init container', $md$Write your own manifest `initpod.yaml` for a pod named `initpod` that has:
+('63525dbd-5d8c-5b30-8d20-2c75d7587c1a', 'e3adbf71-62b2-5099-956f-18233506723a', '255792c7-bd66-5a6c-84b2-d197b988befa', 5, 'Write a pod with an init container', $md$Write your own manifest `initpod.yaml` for a pod named `initpod` that has:
 - an init container named `setup` using image `busybox:1.36` with command `["sh", "-c", "echo preparing"]`
 - an app container named `app` using image `nginx:1.27`
 
@@ -1274,103 +1187,17 @@ Apply it. Tip: start from `kubectl run initpod --image=nginx:1.27 --dry-run=clie
 $md$, $script$#!/bin/bash
 kubectl get pod initpod -o jsonpath='{.spec.initContainers[0].name} {.spec.initContainers[0].image} {.spec.containers[0].image}' | grep -qx 'setup busybox:1.36 nginx:1.27'
 $script$, '`initContainers` is a list at the same level as `containers` inside `spec`, and each entry has name, image and command.', 'Init containers run to completion, one by one, before any app container starts. They are the right place for setup work such as waiting for a dependency.', 20, false, false),
-('06dd3706-3cb8-5887-8c81-17c1b76d6d98', '56093b77-4d3c-5060-90f2-2a7b752fb261', '3af9977b-b6fa-5651-b0f6-b7c6e97200d7', 6, 'Delete a pod', $md$Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.$md$, $script$#!/bin/bash
+('e8df8b04-24bb-5e11-8254-37963301e099', 'e3adbf71-62b2-5099-956f-18233506723a', '284e079a-6aa2-5fbe-bc46-b86d9f9f6470', 6, 'Delete a pod', $md$Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.$md$, $script$#!/bin/bash
 kubectl get pod firstpod >/dev/null 2>&1 || exit 1
 ! kubectl get pod mypod >/dev/null 2>&1
 $script$, '`kubectl delete pod <name>`', 'A bare pod is gone for good once deleted. In the next section a Deployment will recreate deleted pods automatically.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = '56093b77-4d3c-5060-90f2-2a7b752fb261', updated_at = now()
-WHERE id = '3a2dfb5c-a7c1-589b-814e-0179fd5221b3' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = 'e3adbf71-62b2-5099-956f-18233506723a', updated_at = now()
+WHERE id = '0c4817e3-32ed-5658-8562-37cb28d45818' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='3a2dfb5c-a7c1-589b-814e-0179fd5221b3', lab_is_required=true WHERE id='d9f9a269-17b3-56ec-9885-3b8af346cd13';
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('ed5daec9-cbbf-522a-82dc-99453e20dd44', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which statement best describes a pod?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('dd355da9-cdb5-5eea-ac7d-9aca920d93c9', 'ed5daec9-cbbf-522a-82dc-99453e20dd44', 1, $json${"prompt":"Which statement best describes a pod?","multiple":false,"options":[{"id":"a","text":"A virtual machine that runs one container","is_correct":false},{"id":"b","text":"One or more containers that are scheduled together and share an IP address and volumes","is_correct":true},{"id":"c","text":"A group of nodes","is_correct":false},{"id":"d","text":"A saved copy of a container image","is_correct":false}],"explanation":"A pod is the smallest deployable unit. Its containers share one network namespace (one IP, localhost between them) and can share volumes."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('a9efe830-6e2c-5102-8b10-4bbeae811655', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod stays in CrashLoopBackOff. Which command is the best first step to find...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('84a4c890-2e0d-561c-bd7c-555968d87a4f', 'a9efe830-6e2c-5102-8b10-4bbeae811655', 1, $json${"prompt":"A pod stays in CrashLoopBackOff. Which command is the best first step to find out why the app dies?","multiple":false,"options":[{"id":"a","text":"kubectl logs \u003cpod\u003e --previous","is_correct":true},{"id":"b","text":"kubectl get nodes","is_correct":false},{"id":"c","text":"kubectl delete pod \u003cpod\u003e","is_correct":false},{"id":"d","text":"kubectl scale --replicas=0","is_correct":false}],"explanation":"CrashLoopBackOff means the process keeps exiting. The logs of the previous (crashed) container usually show the error."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('dd94a27e-2662-562a-9a21-dfd675dc4585', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod has been Pending for 10 minutes. What does that usually mean?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('f6b76fdc-0f6e-59b8-a94f-d4f7e60a452c', 'dd94a27e-2662-562a-9a21-dfd675dc4585', 1, $json${"prompt":"A pod has been Pending for 10 minutes. What does that usually mean?","multiple":false,"options":[{"id":"a","text":"The app inside is crashing","is_correct":false},{"id":"b","text":"It has not started yet, often because no node has enough resources or no node matches its scheduling rules","is_correct":true},{"id":"c","text":"The pod finished its work successfully","is_correct":false},{"id":"d","text":"The pod is being deleted","is_correct":false}],"explanation":"Pending means the pod is not running yet. `kubectl describe pod` shows the scheduler's reason in Events, for example \"0/3 nodes are available: insufficient memory\"."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('6f028f35-5362-57c2-8196-d0ceb24978b9', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the sidecar pattern?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('1b7a8394-a794-5c04-9df6-f4ee049e5a91', '6f028f35-5362-57c2-8196-d0ceb24978b9', 1, $json${"prompt":"What is the sidecar pattern?","multiple":false,"options":[{"id":"a","text":"Running two copies of the same app in different pods","is_correct":false},{"id":"b","text":"A helper container in the same pod as the main app, for example a log shipper or proxy","is_correct":true},{"id":"c","text":"A pod that runs only on the control plane","is_correct":false},{"id":"d","text":"A backup node for a failed node","is_correct":false}],"explanation":"A sidecar lives in the same pod so it shares the app's network and volumes."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('2597e234-622b-557c-8553-b187981d0ea5', '00000000-0000-0000-0000-000000000001', 'mcq', 'What happens to data in an emptyDir volume when one container in the pod rest...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('16c40eb0-56cf-5a4b-bf56-05686a43ff65', '2597e234-622b-557c-8553-b187981d0ea5', 1, $json${"prompt":"What happens to data in an emptyDir volume when one container in the pod restarts (but the pod is not deleted)?","multiple":false,"options":[{"id":"a","text":"The data is lost","is_correct":false},{"id":"b","text":"The data is kept, because emptyDir lives as long as the pod","is_correct":true},{"id":"c","text":"The data is moved to etcd","is_correct":false},{"id":"d","text":"The whole pod is recreated","is_correct":false}],"explanation":"emptyDir belongs to the pod, not the container. It survives container restarts and is removed only when the pod is removed from the node."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('da4dba26-9511-5712-a310-b2a29596e17a', '00000000-0000-0000-0000-000000000001', 'mcq', 'When do init containers run?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('2c6eb29a-7a96-5c91-a6b5-a57d629fc08e', 'da4dba26-9511-5712-a310-b2a29596e17a', 1, $json${"prompt":"When do init containers run?","multiple":false,"options":[{"id":"a","text":"In parallel with the app containers","is_correct":false},{"id":"b","text":"Before the app containers, one at a time, and each must succeed","is_correct":true},{"id":"c","text":"After the app containers exit","is_correct":false},{"id":"d","text":"Only when the pod is deleted","is_correct":false}],"explanation":"Init containers run sequentially to completion before any app container starts."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('52d4ccb2-d3ea-59b2-86a1-2b5bfd84e9b6', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which restartPolicy should a long-running web server use?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('73d747ad-a053-5c9a-b8c3-6e8236a2556c', '52d4ccb2-d3ea-59b2-86a1-2b5bfd84e9b6', 1, $json${"prompt":"Which restartPolicy should a long-running web server use?","multiple":false,"options":[{"id":"a","text":"Never","is_correct":false},{"id":"b","text":"OnFailure","is_correct":false},{"id":"c","text":"Always","is_correct":true},{"id":"d","text":"OnSuccess","is_correct":false}],"explanation":"A server should always come back if it exits. Always is also the default."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('d8660631-ad48-5049-925b-661c84c15cc3', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `kubectl port-forward pod/web 9000:80` do?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('2230f6b2-5d14-5be6-8cb3-4a776724d550', 'd8660631-ad48-5049-925b-661c84c15cc3', 1, $json${"prompt":"What does `kubectl port-forward pod/web 9000:80` do?","multiple":false,"options":[{"id":"a","text":"Changes the pod's container port to 9000","is_correct":false},{"id":"b","text":"Opens port 9000 on your machine and tunnels it to port 80 of the pod","is_correct":true},{"id":"c","text":"Creates a Service on port 9000","is_correct":false},{"id":"d","text":"Opens port 9000 on every node","is_correct":false}],"explanation":"port-forward is a temporary tunnel for testing. It creates no Kubernetes object."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('5e2d8ed2-43f0-5529-b423-1c1399dde5df', '00000000-0000-0000-0000-000000000001', 'Quiz: Pods', 'k8s-pod-fundamentals-quiz', 'Quiz covering Pods.', 'mcq', 'published', 'module', 'f9a32647-aa50-5e64-beaf-e8af561b8c06', 15, 70, 5, 8, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = '5e2d8ed2-43f0-5529-b423-1c1399dde5df' AND question_id NOT IN ('ed5daec9-cbbf-522a-82dc-99453e20dd44', 'a9efe830-6e2c-5102-8b10-4bbeae811655', 'dd94a27e-2662-562a-9a21-dfd675dc4585', '6f028f35-5362-57c2-8196-d0ceb24978b9', '2597e234-622b-557c-8553-b187981d0ea5', 'da4dba26-9511-5712-a310-b2a29596e17a', '52d4ccb2-d3ea-59b2-86a1-2b5bfd84e9b6', 'd8660631-ad48-5049-925b-661c84c15cc3');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('99374a14-302e-514d-8603-54c5b697d9bf', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', 'ed5daec9-cbbf-522a-82dc-99453e20dd44', 'dd355da9-cdb5-5eea-ac7d-9aca920d93c9', 0, 1),
-('358ba2f1-beaf-5b72-9110-0b935e6edbb0', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', 'a9efe830-6e2c-5102-8b10-4bbeae811655', '84a4c890-2e0d-561c-bd7c-555968d87a4f', 1, 1),
-('98ab90a1-dead-5b34-ad46-319d526dfd0a', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', 'dd94a27e-2662-562a-9a21-dfd675dc4585', 'f6b76fdc-0f6e-59b8-a94f-d4f7e60a452c', 2, 1),
-('77628c63-2d96-557b-aeb9-9e57c7bb0ec9', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', '6f028f35-5362-57c2-8196-d0ceb24978b9', '1b7a8394-a794-5c04-9df6-f4ee049e5a91', 3, 1),
-('47ce488f-9121-5841-a376-300a118b80d1', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', '2597e234-622b-557c-8553-b187981d0ea5', '16c40eb0-56cf-5a4b-bf56-05686a43ff65', 4, 1),
-('c58a1460-f985-5408-bde2-d63e926f1106', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', 'da4dba26-9511-5712-a310-b2a29596e17a', '2c6eb29a-7a96-5c91-a6b5-a57d629fc08e', 5, 1),
-('af9ffebe-0655-5440-99ca-12025a77a2f9', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', '52d4ccb2-d3ea-59b2-86a1-2b5bfd84e9b6', '73d747ad-a053-5c9a-b8c3-6e8236a2556c', 6, 1),
-('86194555-3384-5b29-ab3d-a3774664715b', '5e2d8ed2-43f0-5529-b423-1c1399dde5df', 'd8660631-ad48-5049-925b-661c84c15cc3', '2230f6b2-5d14-5be6-8cb3-4a776724d550', 7, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('f9a32647-aa50-5e64-beaf-e8af561b8c06', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '375a87e0-e417-5b1c-8bc5-3852ed089e52', 'Quiz: Pods', 'assessment', 2, 10, '5e2d8ed2-43f0-5529-b423-1c1399dde5df')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+UPDATE course_modules SET lab_id='0c4817e3-32ed-5658-8562-37cb28d45818', lab_is_required=true WHERE id='6d93934c-2315-5e0e-adcc-774073f33cd5';
 
 -- Section: Deployments & Workload Controllers
 INSERT INTO course_sections (id, course_id, title, position, group_title)
@@ -1702,11 +1529,10 @@ No readiness probe, or no graceful shutdown. Add readiness, handle SIGTERM, add 
   ]
 }
 ```
-$md$, 50, $json$[{"id":"k8s-deploy-layers-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-yaml-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-scale-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-strategy-q1","type":"mcq","correct":"a"},{"id":"k8s-deploy-strategy-q2","type":"mcq","correct":"b"},{"id":"k8s-deploy-rollout-q1","type":"mcq","correct":"a"},{"id":"k8s-deploy-rollback-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-rollback-q2","type":"mcq","correct":"b"},{"id":"k8s-deploy-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('ca5caa6c-ca1c-5408-8c6d-f0028b82abac', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: Deployments, Scaling and Rollbacks', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
 
@@ -1721,11 +1547,11 @@ VALUES ('ca5caa6c-ca1c-5408-8c6d-f0028b82abac', '36d5d8be-468e-5eb6-b650-0f5c827
 [[lab-task:5]]
 
 [[lab-task:6]]
-$md$, 30, $json$[]$json$::jsonb)
+$md$, 80, $json$[{"id":"k8s-deploy-layers-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-yaml-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-scale-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-strategy-q1","type":"mcq","correct":"a"},{"id":"k8s-deploy-strategy-q2","type":"mcq","correct":"b"},{"id":"k8s-deploy-rollout-q1","type":"mcq","correct":"a"},{"id":"k8s-deploy-rollback-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-rollback-q2","type":"mcq","correct":"b"},{"id":"k8s-deploy-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('8a39f024-139f-52e2-ba2a-2c6c4c5cc370', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'ca5caa6c-ca1c-5408-8c6d-f0028b82abac', 'module', 'Lab: Deployments, Scaling and Rollbacks', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('b80905dc-10b3-5611-b80b-6e37deb790f1', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '66141cf6-373d-5e3a-a4f6-ebaa45838fba', 'module', 'Deployments: Scaling, Self-Healing and Rolling Updates', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/deployment1.yaml <<'MFEOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -1814,17 +1640,17 @@ kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
 $script$, NULL, 60, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = '8d979332-41b9-5f85-9a37-e15f4ff97ee9' AND id NOT IN ('31bb207c-d890-52e3-9140-c64a2ea42c14', '38f9d731-d10a-57d4-9b94-d31797e53457', 'e78da87e-2f38-5bc1-a5e3-ca26aa50eea2', '92369458-3e6b-57b4-ae61-e55cab32afba', '18a007dd-519a-5ea9-a655-c144b8e1d2ee', '82e25035-3b27-57db-a47e-4a088d9c68ec');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '8d979332-41b9-5f85-9a37-e15f4ff97ee9';
-DELETE FROM lab_tasks WHERE lab_id = '8a39f024-139f-52e2-ba2a-2c6c4c5cc370' AND id NOT IN ('52cb3ef5-079c-578d-977e-a70de95582f1', '6b7d707d-d3f3-5de0-a2b4-044bac4dd169', '99af70a6-4bb2-5391-8051-f4745a08d4f9', '290cf43b-259f-5243-9df9-82784e361822', 'ca0df642-b6ec-5669-a908-c9c0ad20e66c', 'd6b461f9-2669-58fb-b3bd-b2c9c780f174');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '8a39f024-139f-52e2-ba2a-2c6c4c5cc370';
+DELETE FROM lab_task_version_items WHERE task_version_id = '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852' AND id NOT IN ('fe507c8c-61e2-5f71-b92b-19ef4f2a35ab', '4ff30c6c-2cb7-5157-b0ab-2034385cf7e9', 'aaaa9abe-c4ed-58d7-981f-b20823cca31b', '2e88f7a6-f264-53f2-893a-a87fc6291c82', '4b2bbabd-2c56-5a04-97a1-4ee6b0464ad7', '11e34221-6132-580f-aa14-af030d7c84ae');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852';
+DELETE FROM lab_tasks WHERE lab_id = 'b80905dc-10b3-5611-b80b-6e37deb790f1' AND id NOT IN ('3c35ab42-5326-5c12-a998-19c2aa94011c', '7f039fd5-6165-579c-b904-ef5e2b9ee639', 'bd8b9c82-ef8d-5ced-bc27-94648815846c', '5a652acc-849b-5207-96db-5f0773cca01f', '61926464-4719-58eb-b932-00655f4eb0b0', '4e6a225b-f01e-5eaa-a467-710c51aeedc7');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'b80905dc-10b3-5611-b80b-6e37deb790f1';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('52cb3ef5-079c-578d-977e-a70de95582f1', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 1, 'Create a Deployment', $md$Apply `deployment1.yaml`. Check that `kubectl get deployments` shows `3/3` ready and look at the ReplicaSet it created with `kubectl get rs`.$md$, $script$#!/bin/bash
+('3c35ab42-5326-5c12-a998-19c2aa94011c', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 1, 'Create a Deployment', $md$Apply `deployment1.yaml`. Check that `kubectl get deployments` shows `3/3` ready and look at the ReplicaSet it created with `kubectl get rs`.$md$, $script$#!/bin/bash
 test "$(kubectl get deployment firstdeployment -o jsonpath='{.status.readyReplicas}')" = "3"
 $script$, '`kubectl apply -f deployment1.yaml`', 'The Deployment created a ReplicaSet, and the ReplicaSet created 3 pods with the `app=frontend` label.', 10, false, true),
-('6b7d707d-d3f3-5de0-a2b4-044bac4dd169', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 2, 'Watch a Deployment heal itself', $md$Write down the pod names (`kubectl get pods -l app=frontend`), then delete **all** of them with one command:
+('7f039fd5-6165-579c-b904-ef5e2b9ee639', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 2, 'Watch a Deployment heal itself', $md$Write down the pod names (`kubectl get pods -l app=frontend`), then delete **all** of them with one command:
 `kubectl delete pods -l app=frontend`. Run `kubectl get pods -l app=frontend` again and compare the names.
 $md$, $script$#!/bin/bash
 # every current frontend pod must be younger than the deployment by a few seconds (i.e. replacements)
@@ -1832,34 +1658,34 @@ D=$(date -d "$(kubectl get deployment firstdeployment -o jsonpath='{.metadata.cr
 N=$(kubectl get pods -l app=frontend -o jsonpath='{range .items[*]}{.metadata.creationTimestamp}{"\n"}{end}' | while read t; do [ $(( $(date -d "$t" +%s) - D )) -ge 3 ] && echo new; done | wc -l)
 test "$N" -ge 3
 $script$, 'Deleting by label selector (`-l`) removes every matching pod at once.', 'The ReplicaSet saw 0 of 3 pods and immediately created 3 new ones with new names. This is the reconcile loop at work.', 10, false, true),
-('99af70a6-4bb2-5391-8051-f4745a08d4f9', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 3, 'Scale up', $md$Scale `firstdeployment` to 5 replicas.$md$, $script$#!/bin/bash
+('bd8b9c82-ef8d-5ced-bc27-94648815846c', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 3, 'Scale up', $md$Scale `firstdeployment` to 5 replicas.$md$, $script$#!/bin/bash
 test "$(kubectl get deployment firstdeployment -o jsonpath='{.spec.replicas}/{.status.readyReplicas}')" = "5/5"
 $script$, '`kubectl scale deployment <name> --replicas=<n>`', 'Scaling only changes `spec.replicas`. The ReplicaSet then creates the missing pods.', 10, false, true),
-('290cf43b-259f-5243-9df9-82784e361822', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 4, 'Roll out a new image', $md$Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.
+('5a652acc-849b-5207-96db-5f0773cca01f', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 4, 'Roll out a new image', $md$Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.
 $md$, $script$#!/bin/bash
 test "$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')" = "httpd:2.4" || exit 1
 test "$(kubectl get rs -l app=rolling --no-headers | wc -l)" -ge 2 || exit 1
 test "$(kubectl get deployment rolldeployment -o jsonpath='{.status.updatedReplicas}')" = "10"
 $script$, '`kubectl set image deployment/rolldeployment nginx=httpd:2.4`', 'The new image created a second ReplicaSet. The Deployment moved pods over at most 2 at a time. The old ReplicaSet stays at 0 replicas so you can roll back.', 15, false, true),
-('ca0df642-b6ec-5669-a908-c9c0ad20e66c', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 5, 'Roll back', $md$The new version is "broken". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.$md$, $script$#!/bin/bash
+('61926464-4719-58eb-b932-00655f4eb0b0', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 5, 'Roll back', $md$The new version is "broken". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.$md$, $script$#!/bin/bash
 test "$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')" = "nginx:1.27" || exit 1
 kubectl rollout history deployment/rolldeployment | grep -q '^3 '
 $script$, '`kubectl rollout undo deployment/<name>`', 'The rollback reused the old ReplicaSet''s template. It shows up as a new revision (3) in the history, because a rollback is just another rollout.', 15, false, true),
-('d6b461f9-2669-58fb-b3bd-b2c9c780f174', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 6, 'Use the Recreate strategy', $md$Apply `recreate-deployment.yaml`, then change its image to `httpd:2.4`. Run `kubectl get pods -l app=recreate -w` right after the change to see all old pods terminate before new ones start (Ctrl+C to stop watching).$md$, $script$#!/bin/bash
+('4e6a225b-f01e-5eaa-a467-710c51aeedc7', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 6, 'Use the Recreate strategy', $md$Apply `recreate-deployment.yaml`, then change its image to `httpd:2.4`. Run `kubectl get pods -l app=recreate -w` right after the change to see all old pods terminate before new ones start (Ctrl+C to stop watching).$md$, $script$#!/bin/bash
 kubectl get deployment rcdeployment -o jsonpath='{.spec.strategy.type} {.spec.template.spec.containers[0].image}' | grep -qx 'Recreate httpd:2.4'
 $script$, 'Same `kubectl set image` command, but with the deployment `rcdeployment`.', 'With Recreate there is a gap where no pods run. That is why RollingUpdate is the default.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('8d979332-41b9-5f85-9a37-e15f4ff97ee9', '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', 1, $json$[{"id":"52cb3ef5-079c-578d-977e-a70de95582f1","lab_id":"8a39f024-139f-52e2-ba2a-2c6c4c5cc370","position":1,"title":"Create a Deployment","description":"Apply `deployment1.yaml`. Check that `kubectl get deployments` shows `3/3` ready and look at the ReplicaSet it created with `kubectl get rs`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment firstdeployment -o jsonpath='{.status.readyReplicas}')\" = \"3\"\n","hint_context":"`kubectl apply -f deployment1.yaml`","explanation_context":"The Deployment created a ReplicaSet, and the ReplicaSet created 3 pods with the `app=frontend` label.","points":10,"is_optional":false,"is_stateful":true},{"id":"6b7d707d-d3f3-5de0-a2b4-044bac4dd169","lab_id":"8a39f024-139f-52e2-ba2a-2c6c4c5cc370","position":2,"title":"Watch a Deployment heal itself","description":"Write down the pod names (`kubectl get pods -l app=frontend`), then delete **all** of them with one command:\n`kubectl delete pods -l app=frontend`. Run `kubectl get pods -l app=frontend` again and compare the names.\n","verification_script":"#!/bin/bash\n# every current frontend pod must be younger than the deployment by a few seconds (i.e. replacements)\nD=$(date -d \"$(kubectl get deployment firstdeployment -o jsonpath='{.metadata.creationTimestamp}')\" +%s)\nN=$(kubectl get pods -l app=frontend -o jsonpath='{range .items[*]}{.metadata.creationTimestamp}{\"\\n\"}{end}' | while read t; do [ $(( $(date -d \"$t\" +%s) - D )) -ge 3 ] \u0026\u0026 echo new; done | wc -l)\ntest \"$N\" -ge 3\n","hint_context":"Deleting by label selector (`-l`) removes every matching pod at once.","explanation_context":"The ReplicaSet saw 0 of 3 pods and immediately created 3 new ones with new names. This is the reconcile loop at work.","points":10,"is_optional":false,"is_stateful":true},{"id":"99af70a6-4bb2-5391-8051-f4745a08d4f9","lab_id":"8a39f024-139f-52e2-ba2a-2c6c4c5cc370","position":3,"title":"Scale up","description":"Scale `firstdeployment` to 5 replicas.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment firstdeployment -o jsonpath='{.spec.replicas}/{.status.readyReplicas}')\" = \"5/5\"\n","hint_context":"`kubectl scale deployment \u003cname\u003e --replicas=\u003cn\u003e`","explanation_context":"Scaling only changes `spec.replicas`. The ReplicaSet then creates the missing pods.","points":10,"is_optional":false,"is_stateful":true},{"id":"290cf43b-259f-5243-9df9-82784e361822","lab_id":"8a39f024-139f-52e2-ba2a-2c6c4c5cc370","position":4,"title":"Roll out a new image","description":"Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')\" = \"httpd:2.4\" || exit 1\ntest \"$(kubectl get rs -l app=rolling --no-headers | wc -l)\" -ge 2 || exit 1\ntest \"$(kubectl get deployment rolldeployment -o jsonpath='{.status.updatedReplicas}')\" = \"10\"\n","hint_context":"`kubectl set image deployment/rolldeployment nginx=httpd:2.4`","explanation_context":"The new image created a second ReplicaSet. The Deployment moved pods over at most 2 at a time. The old ReplicaSet stays at 0 replicas so you can roll back.","points":15,"is_optional":false,"is_stateful":true},{"id":"ca0df642-b6ec-5669-a908-c9c0ad20e66c","lab_id":"8a39f024-139f-52e2-ba2a-2c6c4c5cc370","position":5,"title":"Roll back","description":"The new version is \"broken\". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')\" = \"nginx:1.27\" || exit 1\nkubectl rollout history deployment/rolldeployment | grep -q '^3 '\n","hint_context":"`kubectl rollout undo deployment/\u003cname\u003e`","explanation_context":"The rollback reused the old ReplicaSet's template. It shows up as a new revision (3) in the history, because a rollback is just another rollout.","points":15,"is_optional":false,"is_stateful":true},{"id":"d6b461f9-2669-58fb-b3bd-b2c9c780f174","lab_id":"8a39f024-139f-52e2-ba2a-2c6c4c5cc370","position":6,"title":"Use the Recreate strategy","description":"Apply `recreate-deployment.yaml`, then change its image to `httpd:2.4`. Run `kubectl get pods -l app=recreate -w` right after the change to see all old pods terminate before new ones start (Ctrl+C to stop watching).","verification_script":"#!/bin/bash\nkubectl get deployment rcdeployment -o jsonpath='{.spec.strategy.type} {.spec.template.spec.containers[0].image}' | grep -qx 'Recreate httpd:2.4'\n","hint_context":"Same `kubectl set image` command, but with the deployment `rcdeployment`.","explanation_context":"With Recreate there is a gap where no pods run. That is why RollingUpdate is the default.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', 'b80905dc-10b3-5611-b80b-6e37deb790f1', 1, $json$[{"id":"3c35ab42-5326-5c12-a998-19c2aa94011c","lab_id":"b80905dc-10b3-5611-b80b-6e37deb790f1","position":1,"title":"Create a Deployment","description":"Apply `deployment1.yaml`. Check that `kubectl get deployments` shows `3/3` ready and look at the ReplicaSet it created with `kubectl get rs`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment firstdeployment -o jsonpath='{.status.readyReplicas}')\" = \"3\"\n","hint_context":"`kubectl apply -f deployment1.yaml`","explanation_context":"The Deployment created a ReplicaSet, and the ReplicaSet created 3 pods with the `app=frontend` label.","points":10,"is_optional":false,"is_stateful":true},{"id":"7f039fd5-6165-579c-b904-ef5e2b9ee639","lab_id":"b80905dc-10b3-5611-b80b-6e37deb790f1","position":2,"title":"Watch a Deployment heal itself","description":"Write down the pod names (`kubectl get pods -l app=frontend`), then delete **all** of them with one command:\n`kubectl delete pods -l app=frontend`. Run `kubectl get pods -l app=frontend` again and compare the names.\n","verification_script":"#!/bin/bash\n# every current frontend pod must be younger than the deployment by a few seconds (i.e. replacements)\nD=$(date -d \"$(kubectl get deployment firstdeployment -o jsonpath='{.metadata.creationTimestamp}')\" +%s)\nN=$(kubectl get pods -l app=frontend -o jsonpath='{range .items[*]}{.metadata.creationTimestamp}{\"\\n\"}{end}' | while read t; do [ $(( $(date -d \"$t\" +%s) - D )) -ge 3 ] \u0026\u0026 echo new; done | wc -l)\ntest \"$N\" -ge 3\n","hint_context":"Deleting by label selector (`-l`) removes every matching pod at once.","explanation_context":"The ReplicaSet saw 0 of 3 pods and immediately created 3 new ones with new names. This is the reconcile loop at work.","points":10,"is_optional":false,"is_stateful":true},{"id":"bd8b9c82-ef8d-5ced-bc27-94648815846c","lab_id":"b80905dc-10b3-5611-b80b-6e37deb790f1","position":3,"title":"Scale up","description":"Scale `firstdeployment` to 5 replicas.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment firstdeployment -o jsonpath='{.spec.replicas}/{.status.readyReplicas}')\" = \"5/5\"\n","hint_context":"`kubectl scale deployment \u003cname\u003e --replicas=\u003cn\u003e`","explanation_context":"Scaling only changes `spec.replicas`. The ReplicaSet then creates the missing pods.","points":10,"is_optional":false,"is_stateful":true},{"id":"5a652acc-849b-5207-96db-5f0773cca01f","lab_id":"b80905dc-10b3-5611-b80b-6e37deb790f1","position":4,"title":"Roll out a new image","description":"Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')\" = \"httpd:2.4\" || exit 1\ntest \"$(kubectl get rs -l app=rolling --no-headers | wc -l)\" -ge 2 || exit 1\ntest \"$(kubectl get deployment rolldeployment -o jsonpath='{.status.updatedReplicas}')\" = \"10\"\n","hint_context":"`kubectl set image deployment/rolldeployment nginx=httpd:2.4`","explanation_context":"The new image created a second ReplicaSet. The Deployment moved pods over at most 2 at a time. The old ReplicaSet stays at 0 replicas so you can roll back.","points":15,"is_optional":false,"is_stateful":true},{"id":"61926464-4719-58eb-b932-00655f4eb0b0","lab_id":"b80905dc-10b3-5611-b80b-6e37deb790f1","position":5,"title":"Roll back","description":"The new version is \"broken\". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')\" = \"nginx:1.27\" || exit 1\nkubectl rollout history deployment/rolldeployment | grep -q '^3 '\n","hint_context":"`kubectl rollout undo deployment/\u003cname\u003e`","explanation_context":"The rollback reused the old ReplicaSet's template. It shows up as a new revision (3) in the history, because a rollback is just another rollout.","points":15,"is_optional":false,"is_stateful":true},{"id":"4e6a225b-f01e-5eaa-a467-710c51aeedc7","lab_id":"b80905dc-10b3-5611-b80b-6e37deb790f1","position":6,"title":"Use the Recreate strategy","description":"Apply `recreate-deployment.yaml`, then change its image to `httpd:2.4`. Run `kubectl get pods -l app=recreate -w` right after the change to see all old pods terminate before new ones start (Ctrl+C to stop watching).","verification_script":"#!/bin/bash\nkubectl get deployment rcdeployment -o jsonpath='{.spec.strategy.type} {.spec.template.spec.containers[0].image}' | grep -qx 'Recreate httpd:2.4'\n","hint_context":"Same `kubectl set image` command, but with the deployment `rcdeployment`.","explanation_context":"With Recreate there is a gap where no pods run. That is why RollingUpdate is the default.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('31bb207c-d890-52e3-9140-c64a2ea42c14', '8d979332-41b9-5f85-9a37-e15f4ff97ee9', '52cb3ef5-079c-578d-977e-a70de95582f1', 1, 'Create a Deployment', $md$Apply `deployment1.yaml`. Check that `kubectl get deployments` shows `3/3` ready and look at the ReplicaSet it created with `kubectl get rs`.$md$, $script$#!/bin/bash
+('fe507c8c-61e2-5f71-b92b-19ef4f2a35ab', '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', '3c35ab42-5326-5c12-a998-19c2aa94011c', 1, 'Create a Deployment', $md$Apply `deployment1.yaml`. Check that `kubectl get deployments` shows `3/3` ready and look at the ReplicaSet it created with `kubectl get rs`.$md$, $script$#!/bin/bash
 test "$(kubectl get deployment firstdeployment -o jsonpath='{.status.readyReplicas}')" = "3"
 $script$, '`kubectl apply -f deployment1.yaml`', 'The Deployment created a ReplicaSet, and the ReplicaSet created 3 pods with the `app=frontend` label.', 10, false, true),
-('38f9d731-d10a-57d4-9b94-d31797e53457', '8d979332-41b9-5f85-9a37-e15f4ff97ee9', '6b7d707d-d3f3-5de0-a2b4-044bac4dd169', 2, 'Watch a Deployment heal itself', $md$Write down the pod names (`kubectl get pods -l app=frontend`), then delete **all** of them with one command:
+('4ff30c6c-2cb7-5157-b0ab-2034385cf7e9', '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', '7f039fd5-6165-579c-b904-ef5e2b9ee639', 2, 'Watch a Deployment heal itself', $md$Write down the pod names (`kubectl get pods -l app=frontend`), then delete **all** of them with one command:
 `kubectl delete pods -l app=frontend`. Run `kubectl get pods -l app=frontend` again and compare the names.
 $md$, $script$#!/bin/bash
 # every current frontend pod must be younger than the deployment by a few seconds (i.e. replacements)
@@ -1867,29 +1693,29 @@ D=$(date -d "$(kubectl get deployment firstdeployment -o jsonpath='{.metadata.cr
 N=$(kubectl get pods -l app=frontend -o jsonpath='{range .items[*]}{.metadata.creationTimestamp}{"\n"}{end}' | while read t; do [ $(( $(date -d "$t" +%s) - D )) -ge 3 ] && echo new; done | wc -l)
 test "$N" -ge 3
 $script$, 'Deleting by label selector (`-l`) removes every matching pod at once.', 'The ReplicaSet saw 0 of 3 pods and immediately created 3 new ones with new names. This is the reconcile loop at work.', 10, false, true),
-('e78da87e-2f38-5bc1-a5e3-ca26aa50eea2', '8d979332-41b9-5f85-9a37-e15f4ff97ee9', '99af70a6-4bb2-5391-8051-f4745a08d4f9', 3, 'Scale up', $md$Scale `firstdeployment` to 5 replicas.$md$, $script$#!/bin/bash
+('aaaa9abe-c4ed-58d7-981f-b20823cca31b', '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', 'bd8b9c82-ef8d-5ced-bc27-94648815846c', 3, 'Scale up', $md$Scale `firstdeployment` to 5 replicas.$md$, $script$#!/bin/bash
 test "$(kubectl get deployment firstdeployment -o jsonpath='{.spec.replicas}/{.status.readyReplicas}')" = "5/5"
 $script$, '`kubectl scale deployment <name> --replicas=<n>`', 'Scaling only changes `spec.replicas`. The ReplicaSet then creates the missing pods.', 10, false, true),
-('92369458-3e6b-57b4-ae61-e55cab32afba', '8d979332-41b9-5f85-9a37-e15f4ff97ee9', '290cf43b-259f-5243-9df9-82784e361822', 4, 'Roll out a new image', $md$Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.
+('2e88f7a6-f264-53f2-893a-a87fc6291c82', '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', '5a652acc-849b-5207-96db-5f0773cca01f', 4, 'Roll out a new image', $md$Apply `rolling-deployment.yaml` (10 replicas, maxSurge 2, maxUnavailable 2). When it is ready, change the image of its `nginx` container to `httpd:2.4` with `kubectl set image`. Watch it with `kubectl rollout status deployment/rolldeployment` and `kubectl get rs`.
 $md$, $script$#!/bin/bash
 test "$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')" = "httpd:2.4" || exit 1
 test "$(kubectl get rs -l app=rolling --no-headers | wc -l)" -ge 2 || exit 1
 test "$(kubectl get deployment rolldeployment -o jsonpath='{.status.updatedReplicas}')" = "10"
 $script$, '`kubectl set image deployment/rolldeployment nginx=httpd:2.4`', 'The new image created a second ReplicaSet. The Deployment moved pods over at most 2 at a time. The old ReplicaSet stays at 0 replicas so you can roll back.', 15, false, true),
-('18a007dd-519a-5ea9-a655-c144b8e1d2ee', '8d979332-41b9-5f85-9a37-e15f4ff97ee9', 'ca0df642-b6ec-5669-a908-c9c0ad20e66c', 5, 'Roll back', $md$The new version is "broken". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.$md$, $script$#!/bin/bash
+('4b2bbabd-2c56-5a04-97a1-4ee6b0464ad7', '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', '61926464-4719-58eb-b932-00655f4eb0b0', 5, 'Roll back', $md$The new version is "broken". Look at `kubectl rollout history deployment/rolldeployment`, then roll back to the previous revision.$md$, $script$#!/bin/bash
 test "$(kubectl get deployment rolldeployment -o jsonpath='{.spec.template.spec.containers[0].image}')" = "nginx:1.27" || exit 1
 kubectl rollout history deployment/rolldeployment | grep -q '^3 '
 $script$, '`kubectl rollout undo deployment/<name>`', 'The rollback reused the old ReplicaSet''s template. It shows up as a new revision (3) in the history, because a rollback is just another rollout.', 15, false, true),
-('82e25035-3b27-57db-a47e-4a088d9c68ec', '8d979332-41b9-5f85-9a37-e15f4ff97ee9', 'd6b461f9-2669-58fb-b3bd-b2c9c780f174', 6, 'Use the Recreate strategy', $md$Apply `recreate-deployment.yaml`, then change its image to `httpd:2.4`. Run `kubectl get pods -l app=recreate -w` right after the change to see all old pods terminate before new ones start (Ctrl+C to stop watching).$md$, $script$#!/bin/bash
+('11e34221-6132-580f-aa14-af030d7c84ae', '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', '4e6a225b-f01e-5eaa-a467-710c51aeedc7', 6, 'Use the Recreate strategy', $md$Apply `recreate-deployment.yaml`, then change its image to `httpd:2.4`. Run `kubectl get pods -l app=recreate -w` right after the change to see all old pods terminate before new ones start (Ctrl+C to stop watching).$md$, $script$#!/bin/bash
 kubectl get deployment rcdeployment -o jsonpath='{.spec.strategy.type} {.spec.template.spec.containers[0].image}' | grep -qx 'Recreate httpd:2.4'
 $script$, 'Same `kubectl set image` command, but with the deployment `rcdeployment`.', 'With Recreate there is a gap where no pods run. That is why RollingUpdate is the default.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = '8d979332-41b9-5f85-9a37-e15f4ff97ee9', updated_at = now()
-WHERE id = '8a39f024-139f-52e2-ba2a-2c6c4c5cc370' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = '86ee3f0e-c12e-53e5-bafb-1bab8a9ea852', updated_at = now()
+WHERE id = 'b80905dc-10b3-5611-b80b-6e37deb790f1' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='8a39f024-139f-52e2-ba2a-2c6c4c5cc370', lab_is_required=true WHERE id='ca5caa6c-ca1c-5408-8c6d-f0028b82abac';
+UPDATE course_modules SET lab_id='b80905dc-10b3-5611-b80b-6e37deb790f1', lab_is_required=true WHERE id='66141cf6-373d-5e3a-a4f6-ebaa45838fba';
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('fa6ae011-5484-5ad3-961c-b85aad331271', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'DaemonSets, StatefulSets, Jobs and CronJobs', 'notes', 2, $md$A Deployment is right for stateless apps where every copy is the same and can run anywhere. Some workloads need different rules:
@@ -2255,24 +2081,55 @@ Set `ttlSecondsAfterFinished` on Jobs, and history limits on CronJobs.
   ]
 }
 ```
-$md$, 50, $json$[{"id":"k8s-ctrl-ds-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-ds-q2","type":"mcq","correct":"b"},{"id":"k8s-ctrl-sts-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-sts-q2","type":"mcq","correct":"b"},{"id":"k8s-ctrl-job-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-job-q2","type":"mcq","correct":"a"},{"id":"k8s-ctrl-cron-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-cron-q2","type":"mcq","correct":"a"},{"id":"k8s-ctrl-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('18597e54-2b4f-598f-9f1f-86857c5162e6', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: DaemonSet', 'notes', 3, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
+
+### DaemonSet
 
 [[lab-task:1]]
 
 [[lab-task:2]]
 
 [[lab-task:3]]
-$md$, 20, $json$[]$json$::jsonb)
+
+### StatefulSet
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+
+[[lab-task:7]]
+
+[[lab-task:8]]
+
+### Job
+
+[[lab-task:9]]
+
+[[lab-task:10]]
+
+[[lab-task:11]]
+
+### CronJob
+
+[[lab-task:12]]
+
+[[lab-task:13]]
+
+[[lab-task:14]]
+
+[[lab-task:15]]
+$md$, 125, $json$[{"id":"k8s-ctrl-ds-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-ds-q2","type":"mcq","correct":"b"},{"id":"k8s-ctrl-sts-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-sts-q2","type":"mcq","correct":"b"},{"id":"k8s-ctrl-job-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-job-q2","type":"mcq","correct":"a"},{"id":"k8s-ctrl-cron-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-cron-q2","type":"mcq","correct":"a"},{"id":"k8s-ctrl-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('bb0913dc-02d9-580b-95e0-0023ff31b9ea', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '18597e54-2b4f-598f-9f1f-86857c5162e6', 'module', 'Lab: DaemonSet', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('3a989962-9698-5e2c-b6d8-c0086953d1da', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'fa6ae011-5484-5ad3-961c-b85aad331271', 'module', 'DaemonSets, StatefulSets, Jobs and CronJobs', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/daemonset.yaml <<'MFEOF'
 apiVersion: apps/v1
 kind: DaemonSet
@@ -2343,78 +2200,6 @@ status:
 
 MFEOF
 chmod 666 /home/labuser/work/node2.yaml
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f' AND id NOT IN ('27928b62-72dd-50f5-945f-2c8dbc7da8a6', '719d64a9-512e-5a25-ab20-38a9a75ad22c', 'b38c2129-211c-5cbf-9061-32f0fe1696df');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f';
-DELETE FROM lab_tasks WHERE lab_id = 'bb0913dc-02d9-580b-95e0-0023ff31b9ea' AND id NOT IN ('12e46192-0803-53cb-854c-b6e8de646a15', '626905e6-ad51-5ca8-9c63-57348ea490f6', '4a7455b2-4a7f-5783-a0ee-c0891cf83aa9');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'bb0913dc-02d9-580b-95e0-0023ff31b9ea';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('12e46192-0803-53cb-854c-b6e8de646a15', 'bb0913dc-02d9-580b-95e0-0023ff31b9ea', 1, 'Create the DaemonSet', $md$Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?$md$, $script$#!/bin/bash
-test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "1"
-$script$, '`kubectl apply -f daemonset.yaml`', 'The cluster has one node, so the DaemonSet runs exactly one pod. There is no replicas field; the number of nodes decides.', 10, false, true),
-('626905e6-ad51-5ca8-9c63-57348ea490f6', 'bb0913dc-02d9-580b-95e0-0023ff31b9ea', 2, 'Add a node and watch the DaemonSet follow', $md$Register a second node with `kubectl apply -f node2.yaml`. Wait a few seconds, then check `kubectl get nodes` and `kubectl get pods -o wide` again.$md$, $script$#!/bin/bash
-test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "2" || exit 1
-kubectl get pods -l name=fluentd-elasticsearch -o jsonpath='{.items[*].spec.nodeName}' | grep -q node2
-$script$, 'Apply the node file, then give the DaemonSet controller a few seconds.', 'As soon as node2 was Ready, the DaemonSet controller created a pod for it. You did not change the DaemonSet at all.', 15, false, true),
-('4a7455b2-4a7f-5783-a0ee-c0891cf83aa9', 'bb0913dc-02d9-580b-95e0-0023ff31b9ea', 3, 'Delete a DaemonSet pod', $md$Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.$md$, $script$#!/bin/bash
-P=$(kubectl get pods -l name=fluentd-elasticsearch --field-selector spec.nodeName=node2 -o jsonpath='{.items[0].metadata.creationTimestamp}')
-N=$(kubectl get node node2 -o jsonpath='{.metadata.creationTimestamp}')
-test -n "$P" && [ $(( $(date -d "$P" +%s) - $(date -d "$N" +%s) )) -ge 3 ]
-$script$, '`kubectl get pods -o wide` shows the node of each pod; then `kubectl delete pod <name>`.', 'The DaemonSet saw node2 without its pod and created a new one there.', 10, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f', 'bb0913dc-02d9-580b-95e0-0023ff31b9ea', 1, $json$[{"id":"12e46192-0803-53cb-854c-b6e8de646a15","lab_id":"bb0913dc-02d9-580b-95e0-0023ff31b9ea","position":1,"title":"Create the DaemonSet","description":"Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?","verification_script":"#!/bin/bash\ntest \"$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')\" = \"1\"\n","hint_context":"`kubectl apply -f daemonset.yaml`","explanation_context":"The cluster has one node, so the DaemonSet runs exactly one pod. There is no replicas field; the number of nodes decides.","points":10,"is_optional":false,"is_stateful":true},{"id":"626905e6-ad51-5ca8-9c63-57348ea490f6","lab_id":"bb0913dc-02d9-580b-95e0-0023ff31b9ea","position":2,"title":"Add a node and watch the DaemonSet follow","description":"Register a second node with `kubectl apply -f node2.yaml`. Wait a few seconds, then check `kubectl get nodes` and `kubectl get pods -o wide` again.","verification_script":"#!/bin/bash\ntest \"$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')\" = \"2\" || exit 1\nkubectl get pods -l name=fluentd-elasticsearch -o jsonpath='{.items[*].spec.nodeName}' | grep -q node2\n","hint_context":"Apply the node file, then give the DaemonSet controller a few seconds.","explanation_context":"As soon as node2 was Ready, the DaemonSet controller created a pod for it. You did not change the DaemonSet at all.","points":15,"is_optional":false,"is_stateful":true},{"id":"4a7455b2-4a7f-5783-a0ee-c0891cf83aa9","lab_id":"bb0913dc-02d9-580b-95e0-0023ff31b9ea","position":3,"title":"Delete a DaemonSet pod","description":"Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.","verification_script":"#!/bin/bash\nP=$(kubectl get pods -l name=fluentd-elasticsearch --field-selector spec.nodeName=node2 -o jsonpath='{.items[0].metadata.creationTimestamp}')\nN=$(kubectl get node node2 -o jsonpath='{.metadata.creationTimestamp}')\ntest -n \"$P\" \u0026\u0026 [ $(( $(date -d \"$P\" +%s) - $(date -d \"$N\" +%s) )) -ge 3 ]\n","hint_context":"`kubectl get pods -o wide` shows the node of each pod; then `kubectl delete pod \u003cname\u003e`.","explanation_context":"The DaemonSet saw node2 without its pod and created a new one there.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('27928b62-72dd-50f5-945f-2c8dbc7da8a6', 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f', '12e46192-0803-53cb-854c-b6e8de646a15', 1, 'Create the DaemonSet', $md$Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?$md$, $script$#!/bin/bash
-test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "1"
-$script$, '`kubectl apply -f daemonset.yaml`', 'The cluster has one node, so the DaemonSet runs exactly one pod. There is no replicas field; the number of nodes decides.', 10, false, true),
-('719d64a9-512e-5a25-ab20-38a9a75ad22c', 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f', '626905e6-ad51-5ca8-9c63-57348ea490f6', 2, 'Add a node and watch the DaemonSet follow', $md$Register a second node with `kubectl apply -f node2.yaml`. Wait a few seconds, then check `kubectl get nodes` and `kubectl get pods -o wide` again.$md$, $script$#!/bin/bash
-test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "2" || exit 1
-kubectl get pods -l name=fluentd-elasticsearch -o jsonpath='{.items[*].spec.nodeName}' | grep -q node2
-$script$, 'Apply the node file, then give the DaemonSet controller a few seconds.', 'As soon as node2 was Ready, the DaemonSet controller created a pod for it. You did not change the DaemonSet at all.', 15, false, true),
-('b38c2129-211c-5cbf-9061-32f0fe1696df', 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f', '4a7455b2-4a7f-5783-a0ee-c0891cf83aa9', 3, 'Delete a DaemonSet pod', $md$Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.$md$, $script$#!/bin/bash
-P=$(kubectl get pods -l name=fluentd-elasticsearch --field-selector spec.nodeName=node2 -o jsonpath='{.items[0].metadata.creationTimestamp}')
-N=$(kubectl get node node2 -o jsonpath='{.metadata.creationTimestamp}')
-test -n "$P" && [ $(( $(date -d "$P" +%s) - $(date -d "$N" +%s) )) -ge 3 ]
-$script$, '`kubectl get pods -o wide` shows the node of each pod; then `kubectl delete pod <name>`.', 'The DaemonSet saw node2 without its pod and created a new one there.', 10, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f', updated_at = now()
-WHERE id = 'bb0913dc-02d9-580b-95e0-0023ff31b9ea' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='bb0913dc-02d9-580b-95e0-0023ff31b9ea', lab_is_required=true WHERE id='18597e54-2b4f-598f-9f1f-86857c5162e6';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('eef498be-cf84-549f-bcc0-9d59d5bc9f8d', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: StatefulSet', 'notes', 4, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-
-[[lab-task:4]]
-
-[[lab-task:5]]
-$md$, 25, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('7827e8aa-3e5c-54a0-b5b6-c88138a496d6', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'eef498be-cf84-549f-bcc0-9d59d5bc9f8d', 'module', 'Lab: StatefulSet', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/pvs.yaml <<'MFEOF'
 # This sandbox has no storage provisioner, so we create the disks (PersistentVolumes)
 # up front. On a cloud cluster a StorageClass creates them on demand.
@@ -2514,94 +2299,6 @@ spec:
 
 MFEOF
 chmod 666 /home/labuser/work/statefulset.yaml
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = '987d401f-cc6f-50ca-a164-a92877c81d76' AND id NOT IN ('e1cf7846-ff25-5401-a6ca-eb268674579c', '993dfdba-a888-5f5a-a360-9a09f2463cf9', '935083f8-1518-56bf-9c75-4396cc4b3e7b', '03d110fc-06db-5e94-a414-9b3abb9d565a', 'b7d751dc-9888-5e80-9a06-2a786d6bc903');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '987d401f-cc6f-50ca-a164-a92877c81d76';
-DELETE FROM lab_tasks WHERE lab_id = '7827e8aa-3e5c-54a0-b5b6-c88138a496d6' AND id NOT IN ('2b493bc6-8bbe-5d12-ab23-3f4f33776d7f', 'e4901865-4f54-58d8-bfc5-f8d6df97a7b7', '9c7bbf21-e831-5f1f-9ae4-729bcb328798', 'f0bb6b3b-9e01-5d40-ade1-a6c9adaf6a15', 'becfbf81-c33b-5530-b209-bdd463a1112b');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '7827e8aa-3e5c-54a0-b5b6-c88138a496d6';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('2b493bc6-8bbe-5d12-ab23-3f4f33776d7f', '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', 1, 'Create the disks', $md$Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.$md$, $script$#!/bin/bash
-test "$(kubectl get pv pv-1 pv-2 pv-3 pv-4 --no-headers 2>/dev/null | wc -l)" = "4"
-$script$, '`kubectl apply -f pvs.yaml`', 'A PersistentVolume is a piece of storage in the cluster. The storage section covers them in detail.', 5, false, true),
-('e4901865-4f54-58d8-bfc5-f8d6df97a7b7', '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', 2, 'Create the StatefulSet', $md$Apply `statefulset.yaml`. Look at the pod names (`kubectl get pods`) and the claims (`kubectl get pvc`). Notice the pattern `web-0`, `web-1`, `web-2` and `www-web-0`, `www-web-1`, `www-web-2`.$md$, $script$#!/bin/bash
-test "$(kubectl get statefulset web -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
-for i in 0 1 2; do kubectl get pvc www-web-$i -o jsonpath='{.status.phase}' | grep -qx Bound || exit 1; done
-kubectl get svc nginx -o jsonpath='{.spec.clusterIP}' | grep -qx None
-$script$, '`kubectl apply -f statefulset.yaml`, then `kubectl get pods,pvc`', 'Each pod got a stable numbered name and its own PVC from the volumeClaimTemplate. The headless Service (clusterIP None) gives each pod a DNS name like web-0.nginx.', 15, false, true),
-('9c7bbf21-e831-5f1f-9ae4-729bcb328798', '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', 3, 'Scale up', $md$Scale the StatefulSet `web` to 4 replicas. What is the new pod called?$md$, $script$#!/bin/bash
-kubectl get pod web-3 -o jsonpath='{.status.phase}' | grep -qx Running && kubectl get pvc www-web-3 >/dev/null 2>&1
-$script$, '`kubectl scale statefulset web --replicas=4`', 'The next number is used (web-3), never a random name, and it gets its own claim www-web-3.', 10, false, true),
-('f0bb6b3b-9e01-5d40-ade1-a6c9adaf6a15', '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', 4, 'Scale down and keep the data', $md$Scale `web` down to 2 replicas. Which pods were removed? Now check `kubectl get pvc`. Were any claims deleted?$md$, $script$#!/bin/bash
-! kubectl get pod web-2 >/dev/null 2>&1 || exit 1
-! kubectl get pod web-3 >/dev/null 2>&1 || exit 1
-kubectl get pvc www-web-2 www-web-3 >/dev/null 2>&1
-$script$, 'Scale the same way. Scaling down removes the highest numbers first.', 'web-3 and web-2 were removed (highest first), but their claims still exist. Scale back up and those pods get their old data back.', 15, false, true),
-('becfbf81-c33b-5530-b209-bdd463a1112b', '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', 5, 'Delete a pod and check its identity', $md$Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.$md$, $script$#!/bin/bash
-S=$(kubectl get statefulset web -o jsonpath='{.metadata.creationTimestamp}')
-P=$(kubectl get pod web-0 -o jsonpath='{.metadata.creationTimestamp}')
-[ $(( $(date -d "$P" +%s) - $(date -d "$S" +%s) )) -ge 3 ] || exit 1
-kubectl get pod web-0 -o jsonpath='{.spec.volumes[?(@.name=="www")].persistentVolumeClaim.claimName}' | grep -qx www-web-0
-$script$, '`kubectl delete pod web-0`', 'The new pod has the same name (web-0) and reattached the same claim (www-web-0). This stable identity is what databases need.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('987d401f-cc6f-50ca-a164-a92877c81d76', '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', 1, $json$[{"id":"2b493bc6-8bbe-5d12-ab23-3f4f33776d7f","lab_id":"7827e8aa-3e5c-54a0-b5b6-c88138a496d6","position":1,"title":"Create the disks","description":"Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get pv pv-1 pv-2 pv-3 pv-4 --no-headers 2\u003e/dev/null | wc -l)\" = \"4\"\n","hint_context":"`kubectl apply -f pvs.yaml`","explanation_context":"A PersistentVolume is a piece of storage in the cluster. The storage section covers them in detail.","points":5,"is_optional":false,"is_stateful":true},{"id":"e4901865-4f54-58d8-bfc5-f8d6df97a7b7","lab_id":"7827e8aa-3e5c-54a0-b5b6-c88138a496d6","position":2,"title":"Create the StatefulSet","description":"Apply `statefulset.yaml`. Look at the pod names (`kubectl get pods`) and the claims (`kubectl get pvc`). Notice the pattern `web-0`, `web-1`, `web-2` and `www-web-0`, `www-web-1`, `www-web-2`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get statefulset web -o jsonpath='{.status.readyReplicas}')\" = \"3\" || exit 1\nfor i in 0 1 2; do kubectl get pvc www-web-$i -o jsonpath='{.status.phase}' | grep -qx Bound || exit 1; done\nkubectl get svc nginx -o jsonpath='{.spec.clusterIP}' | grep -qx None\n","hint_context":"`kubectl apply -f statefulset.yaml`, then `kubectl get pods,pvc`","explanation_context":"Each pod got a stable numbered name and its own PVC from the volumeClaimTemplate. The headless Service (clusterIP None) gives each pod a DNS name like web-0.nginx.","points":15,"is_optional":false,"is_stateful":true},{"id":"9c7bbf21-e831-5f1f-9ae4-729bcb328798","lab_id":"7827e8aa-3e5c-54a0-b5b6-c88138a496d6","position":3,"title":"Scale up","description":"Scale the StatefulSet `web` to 4 replicas. What is the new pod called?","verification_script":"#!/bin/bash\nkubectl get pod web-3 -o jsonpath='{.status.phase}' | grep -qx Running \u0026\u0026 kubectl get pvc www-web-3 \u003e/dev/null 2\u003e\u00261\n","hint_context":"`kubectl scale statefulset web --replicas=4`","explanation_context":"The next number is used (web-3), never a random name, and it gets its own claim www-web-3.","points":10,"is_optional":false,"is_stateful":true},{"id":"f0bb6b3b-9e01-5d40-ade1-a6c9adaf6a15","lab_id":"7827e8aa-3e5c-54a0-b5b6-c88138a496d6","position":4,"title":"Scale down and keep the data","description":"Scale `web` down to 2 replicas. Which pods were removed? Now check `kubectl get pvc`. Were any claims deleted?","verification_script":"#!/bin/bash\n! kubectl get pod web-2 \u003e/dev/null 2\u003e\u00261 || exit 1\n! kubectl get pod web-3 \u003e/dev/null 2\u003e\u00261 || exit 1\nkubectl get pvc www-web-2 www-web-3 \u003e/dev/null 2\u003e\u00261\n","hint_context":"Scale the same way. Scaling down removes the highest numbers first.","explanation_context":"web-3 and web-2 were removed (highest first), but their claims still exist. Scale back up and those pods get their old data back.","points":15,"is_optional":false,"is_stateful":true},{"id":"becfbf81-c33b-5530-b209-bdd463a1112b","lab_id":"7827e8aa-3e5c-54a0-b5b6-c88138a496d6","position":5,"title":"Delete a pod and check its identity","description":"Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.","verification_script":"#!/bin/bash\nS=$(kubectl get statefulset web -o jsonpath='{.metadata.creationTimestamp}')\nP=$(kubectl get pod web-0 -o jsonpath='{.metadata.creationTimestamp}')\n[ $(( $(date -d \"$P\" +%s) - $(date -d \"$S\" +%s) )) -ge 3 ] || exit 1\nkubectl get pod web-0 -o jsonpath='{.spec.volumes[?(@.name==\"www\")].persistentVolumeClaim.claimName}' | grep -qx www-web-0\n","hint_context":"`kubectl delete pod web-0`","explanation_context":"The new pod has the same name (web-0) and reattached the same claim (www-web-0). This stable identity is what databases need.","points":15,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('e1cf7846-ff25-5401-a6ca-eb268674579c', '987d401f-cc6f-50ca-a164-a92877c81d76', '2b493bc6-8bbe-5d12-ab23-3f4f33776d7f', 1, 'Create the disks', $md$Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.$md$, $script$#!/bin/bash
-test "$(kubectl get pv pv-1 pv-2 pv-3 pv-4 --no-headers 2>/dev/null | wc -l)" = "4"
-$script$, '`kubectl apply -f pvs.yaml`', 'A PersistentVolume is a piece of storage in the cluster. The storage section covers them in detail.', 5, false, true),
-('993dfdba-a888-5f5a-a360-9a09f2463cf9', '987d401f-cc6f-50ca-a164-a92877c81d76', 'e4901865-4f54-58d8-bfc5-f8d6df97a7b7', 2, 'Create the StatefulSet', $md$Apply `statefulset.yaml`. Look at the pod names (`kubectl get pods`) and the claims (`kubectl get pvc`). Notice the pattern `web-0`, `web-1`, `web-2` and `www-web-0`, `www-web-1`, `www-web-2`.$md$, $script$#!/bin/bash
-test "$(kubectl get statefulset web -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
-for i in 0 1 2; do kubectl get pvc www-web-$i -o jsonpath='{.status.phase}' | grep -qx Bound || exit 1; done
-kubectl get svc nginx -o jsonpath='{.spec.clusterIP}' | grep -qx None
-$script$, '`kubectl apply -f statefulset.yaml`, then `kubectl get pods,pvc`', 'Each pod got a stable numbered name and its own PVC from the volumeClaimTemplate. The headless Service (clusterIP None) gives each pod a DNS name like web-0.nginx.', 15, false, true),
-('935083f8-1518-56bf-9c75-4396cc4b3e7b', '987d401f-cc6f-50ca-a164-a92877c81d76', '9c7bbf21-e831-5f1f-9ae4-729bcb328798', 3, 'Scale up', $md$Scale the StatefulSet `web` to 4 replicas. What is the new pod called?$md$, $script$#!/bin/bash
-kubectl get pod web-3 -o jsonpath='{.status.phase}' | grep -qx Running && kubectl get pvc www-web-3 >/dev/null 2>&1
-$script$, '`kubectl scale statefulset web --replicas=4`', 'The next number is used (web-3), never a random name, and it gets its own claim www-web-3.', 10, false, true),
-('03d110fc-06db-5e94-a414-9b3abb9d565a', '987d401f-cc6f-50ca-a164-a92877c81d76', 'f0bb6b3b-9e01-5d40-ade1-a6c9adaf6a15', 4, 'Scale down and keep the data', $md$Scale `web` down to 2 replicas. Which pods were removed? Now check `kubectl get pvc`. Were any claims deleted?$md$, $script$#!/bin/bash
-! kubectl get pod web-2 >/dev/null 2>&1 || exit 1
-! kubectl get pod web-3 >/dev/null 2>&1 || exit 1
-kubectl get pvc www-web-2 www-web-3 >/dev/null 2>&1
-$script$, 'Scale the same way. Scaling down removes the highest numbers first.', 'web-3 and web-2 were removed (highest first), but their claims still exist. Scale back up and those pods get their old data back.', 15, false, true),
-('b7d751dc-9888-5e80-9a06-2a786d6bc903', '987d401f-cc6f-50ca-a164-a92877c81d76', 'becfbf81-c33b-5530-b209-bdd463a1112b', 5, 'Delete a pod and check its identity', $md$Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.$md$, $script$#!/bin/bash
-S=$(kubectl get statefulset web -o jsonpath='{.metadata.creationTimestamp}')
-P=$(kubectl get pod web-0 -o jsonpath='{.metadata.creationTimestamp}')
-[ $(( $(date -d "$P" +%s) - $(date -d "$S" +%s) )) -ge 3 ] || exit 1
-kubectl get pod web-0 -o jsonpath='{.spec.volumes[?(@.name=="www")].persistentVolumeClaim.claimName}' | grep -qx www-web-0
-$script$, '`kubectl delete pod web-0`', 'The new pod has the same name (web-0) and reattached the same claim (www-web-0). This stable identity is what databases need.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = '987d401f-cc6f-50ca-a164-a92877c81d76', updated_at = now()
-WHERE id = '7827e8aa-3e5c-54a0-b5b6-c88138a496d6' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='7827e8aa-3e5c-54a0-b5b6-c88138a496d6', lab_is_required=true WHERE id='eef498be-cf84-549f-bcc0-9d59d5bc9f8d';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('1ae9f3c3-5b51-5732-a08b-48e8b115298f', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: Job', 'notes', 5, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-$md$, 15, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('d332d18e-88f9-526f-99bb-c69f6206ab46', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1ae9f3c3-5b51-5732-a08b-48e8b115298f', 'module', 'Lab: Job', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/job.yaml <<'MFEOF'
 apiVersion: batch/v1
 kind: Job
@@ -2622,72 +2319,6 @@ spec:
 
 MFEOF
 chmod 666 /home/labuser/work/job.yaml
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 30, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d' AND id NOT IN ('19a2795e-296e-59b5-b4da-bc0d4525db1e', '358b2255-cf96-5a72-8485-66547246c224', 'ae5f6610-3062-57f3-bebc-8a65413a185f');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d';
-DELETE FROM lab_tasks WHERE lab_id = 'd332d18e-88f9-526f-99bb-c69f6206ab46' AND id NOT IN ('f3c090cb-7432-58ca-a1f4-8da72876a15b', '438df35d-d585-534e-82fa-b2b1c6f9e5bc', '19e5c461-1eb1-53e9-9664-b9543a5dc986');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'd332d18e-88f9-526f-99bb-c69f6206ab46';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('f3c090cb-7432-58ca-a1f4-8da72876a15b', 'd332d18e-88f9-526f-99bb-c69f6206ab46', 1, 'Run a Job to completion', $md$Apply `job.yaml`, then watch it with `kubectl get jobs -w` (Ctrl+C to stop) and `kubectl get pods`. Wait until COMPLETIONS shows `10/10`.$md$, $script$#!/bin/bash
-test "$(kubectl get job pi -o jsonpath='{.status.succeeded}')" = "10"
-$script$, '`kubectl apply -f job.yaml`', 'The Job ran at most 2 pods at a time (parallelism) until 10 had succeeded (completions). Finished pods stay in Completed state so you can read their logs.', 15, false, true),
-('438df35d-d585-534e-82fa-b2b1c6f9e5bc', 'd332d18e-88f9-526f-99bb-c69f6206ab46', 2, 'Create a Job with one command', $md$Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.$md$, $script$#!/bin/bash
-kubectl get job hello -o jsonpath='{.spec.template.spec.containers[0].image} {.status.succeeded}' | grep -qx 'busybox:1.36 1'
-$script$, '`kubectl create job <name> --image=<image> -- <command>`. Everything after `--` is the command.', '`kubectl create job hello --image=busybox:1.36 -- echo hello` builds a Job that needs one successful run and uses restartPolicy Never.', 10, false, false),
-('19e5c461-1eb1-53e9-9664-b9543a5dc986', 'd332d18e-88f9-526f-99bb-c69f6206ab46', 3, 'Clean up finished Jobs automatically', $md$Write `cleanup-job.yaml` for a Job named `cleanup` (image `busybox:1.36`, command `["sh", "-c", "echo done"]`, restartPolicy `Never`) that deletes itself **300 seconds** after it finishes. Apply it.
-$md$, $script$#!/bin/bash
-kubectl get job cleanup -o jsonpath='{.spec.ttlSecondsAfterFinished}' 2>/dev/null | grep -qx 300
-$script$, 'The field is `ttlSecondsAfterFinished`, directly under the Job''s `spec`.', 'The TTL controller deletes the Job and its pods once the TTL has passed after completion, so finished Jobs do not pile up.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('b3f5113a-31a6-5c85-9cda-1dc46de7f15d', 'd332d18e-88f9-526f-99bb-c69f6206ab46', 1, $json$[{"id":"f3c090cb-7432-58ca-a1f4-8da72876a15b","lab_id":"d332d18e-88f9-526f-99bb-c69f6206ab46","position":1,"title":"Run a Job to completion","description":"Apply `job.yaml`, then watch it with `kubectl get jobs -w` (Ctrl+C to stop) and `kubectl get pods`. Wait until COMPLETIONS shows `10/10`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get job pi -o jsonpath='{.status.succeeded}')\" = \"10\"\n","hint_context":"`kubectl apply -f job.yaml`","explanation_context":"The Job ran at most 2 pods at a time (parallelism) until 10 had succeeded (completions). Finished pods stay in Completed state so you can read their logs.","points":15,"is_optional":false,"is_stateful":true},{"id":"438df35d-d585-534e-82fa-b2b1c6f9e5bc","lab_id":"d332d18e-88f9-526f-99bb-c69f6206ab46","position":2,"title":"Create a Job with one command","description":"Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.","verification_script":"#!/bin/bash\nkubectl get job hello -o jsonpath='{.spec.template.spec.containers[0].image} {.status.succeeded}' | grep -qx 'busybox:1.36 1'\n","hint_context":"`kubectl create job \u003cname\u003e --image=\u003cimage\u003e -- \u003ccommand\u003e`. Everything after `--` is the command.","explanation_context":"`kubectl create job hello --image=busybox:1.36 -- echo hello` builds a Job that needs one successful run and uses restartPolicy Never.","points":10,"is_optional":false,"is_stateful":false},{"id":"19e5c461-1eb1-53e9-9664-b9543a5dc986","lab_id":"d332d18e-88f9-526f-99bb-c69f6206ab46","position":3,"title":"Clean up finished Jobs automatically","description":"Write `cleanup-job.yaml` for a Job named `cleanup` (image `busybox:1.36`, command `[\"sh\", \"-c\", \"echo done\"]`, restartPolicy `Never`) that deletes itself **300 seconds** after it finishes. Apply it.\n","verification_script":"#!/bin/bash\nkubectl get job cleanup -o jsonpath='{.spec.ttlSecondsAfterFinished}' 2\u003e/dev/null | grep -qx 300\n","hint_context":"The field is `ttlSecondsAfterFinished`, directly under the Job's `spec`.","explanation_context":"The TTL controller deletes the Job and its pods once the TTL has passed after completion, so finished Jobs do not pile up.","points":15,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('19a2795e-296e-59b5-b4da-bc0d4525db1e', 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d', 'f3c090cb-7432-58ca-a1f4-8da72876a15b', 1, 'Run a Job to completion', $md$Apply `job.yaml`, then watch it with `kubectl get jobs -w` (Ctrl+C to stop) and `kubectl get pods`. Wait until COMPLETIONS shows `10/10`.$md$, $script$#!/bin/bash
-test "$(kubectl get job pi -o jsonpath='{.status.succeeded}')" = "10"
-$script$, '`kubectl apply -f job.yaml`', 'The Job ran at most 2 pods at a time (parallelism) until 10 had succeeded (completions). Finished pods stay in Completed state so you can read their logs.', 15, false, true),
-('358b2255-cf96-5a72-8485-66547246c224', 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d', '438df35d-d585-534e-82fa-b2b1c6f9e5bc', 2, 'Create a Job with one command', $md$Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.$md$, $script$#!/bin/bash
-kubectl get job hello -o jsonpath='{.spec.template.spec.containers[0].image} {.status.succeeded}' | grep -qx 'busybox:1.36 1'
-$script$, '`kubectl create job <name> --image=<image> -- <command>`. Everything after `--` is the command.', '`kubectl create job hello --image=busybox:1.36 -- echo hello` builds a Job that needs one successful run and uses restartPolicy Never.', 10, false, false),
-('ae5f6610-3062-57f3-bebc-8a65413a185f', 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d', '19e5c461-1eb1-53e9-9664-b9543a5dc986', 3, 'Clean up finished Jobs automatically', $md$Write `cleanup-job.yaml` for a Job named `cleanup` (image `busybox:1.36`, command `["sh", "-c", "echo done"]`, restartPolicy `Never`) that deletes itself **300 seconds** after it finishes. Apply it.
-$md$, $script$#!/bin/bash
-kubectl get job cleanup -o jsonpath='{.spec.ttlSecondsAfterFinished}' 2>/dev/null | grep -qx 300
-$script$, 'The field is `ttlSecondsAfterFinished`, directly under the Job''s `spec`.', 'The TTL controller deletes the Job and its pods once the TTL has passed after completion, so finished Jobs do not pile up.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d', updated_at = now()
-WHERE id = 'd332d18e-88f9-526f-99bb-c69f6206ab46' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='d332d18e-88f9-526f-99bb-c69f6206ab46', lab_is_required=true WHERE id='1ae9f3c3-5b51-5732-a08b-48e8b115298f';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('c71cf669-6e2e-5dc6-b600-981dc4f3f7f0', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: CronJob', 'notes', 6, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-
-[[lab-task:4]]
-$md$, 15, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('18a5fbe4-abd9-5cff-aea3-8f2c6215da35', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c71cf669-6e2e-5dc6-b600-981dc4f3f7f0', 'module', 'Lab: CronJob', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/cronjob.yaml <<'MFEOF'
 apiVersion: batch/v1
 kind: CronJob
@@ -2714,27 +2345,71 @@ chmod 666 /home/labuser/work/cronjob.yaml
 #!/bin/bash
 set -euo pipefail
 kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 30, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
+$script$, NULL, 150, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = '3546b028-3c3a-521c-899a-588034d65714' AND id NOT IN ('f48eda54-748b-56b8-92d6-3f0bdd429567', '1f063cff-11de-50ea-abfe-8a8e7b131527', '246155de-5d8b-53f8-b623-0759586d276a', 'd2e66e37-e4f0-5588-a41d-bb32d78da1a4');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '3546b028-3c3a-521c-899a-588034d65714';
-DELETE FROM lab_tasks WHERE lab_id = '18a5fbe4-abd9-5cff-aea3-8f2c6215da35' AND id NOT IN ('1d9fa5df-6a76-51ee-a9d1-3f4307f2ca8b', '2dd482a8-cb5c-51de-950c-60398a6b4087', '02d64332-20e9-5268-93d9-ffae71da44d3', '498b9bb7-6f25-53cd-950b-be341e8bdd16');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '18a5fbe4-abd9-5cff-aea3-8f2c6215da35';
+DELETE FROM lab_task_version_items WHERE task_version_id = 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22' AND id NOT IN ('6806d3cc-2954-582f-93d1-0dfdadf5240c', 'fb9a1f57-32c5-569a-ba6d-4b5423f82298', '3d227ddb-0dc3-5199-a73f-3fde67401061', '20cf5bf5-2b8d-5c2d-84d3-fd4a187bb0d1', '7e888cd8-68df-5f4d-ae21-caa58c1d064f', '523a86ae-efed-500b-bc4e-7a760d9a2c81', '1197c08c-61c1-537b-907f-224007b9d52f', '250b2a74-224a-5c50-8ab7-d1dcc7ecb23c', 'b46a02c9-5111-522f-b44e-13cfec2abb49', 'febe2875-96d7-5eee-a988-076ccfee79df', '2427c742-7b9e-5ad8-a7d6-46468e8a94f1', 'c733aaec-fe96-57bf-8fe5-6fa6fd3f7f85', 'f7eec6f8-5412-5b14-afa4-88e30db79007', 'ccf4c919-f4cd-5f5c-a71f-46df6e42a862', '15d687be-a1bf-591c-b0f6-7edb9f0e9027');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22';
+DELETE FROM lab_tasks WHERE lab_id = '3a989962-9698-5e2c-b6d8-c0086953d1da' AND id NOT IN ('d8df80fa-cd02-5abf-8caf-720926443295', 'da3f10a5-8fd1-5515-beb5-40ab8f90d46a', '5cdf060f-c3fb-58f3-a895-cec039bd071f', 'd574927a-b150-5c0c-92a9-56b6e83d7d9d', '7c912c1f-eef7-58e0-a2f8-fc7a65f2ddd6', 'a5120f94-7a9d-54ea-b9e1-c7b44825efd5', '7f50b8fa-aad4-551b-b0bc-be0e3255dbd7', '5f5eb23f-e7fc-5994-b122-75f629a8619f', 'f198c878-44e4-58f9-b85f-a0150e6f828e', '529aa04a-574b-5bf0-8f5c-0bddb71eb166', 'b0f22bb5-5b11-521b-ba67-103899cb5437', '15a1e132-e252-57a4-84e8-be0acc2f974f', 'd837ddca-5d72-5b80-b52d-1a1032f91d9b', 'dce46bc6-e608-558d-b3cb-8a00da76d284', '2a733f15-fa66-5cef-8622-525f5632628c');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '3a989962-9698-5e2c-b6d8-c0086953d1da';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('1d9fa5df-6a76-51ee-a9d1-3f4307f2ca8b', '18a5fbe4-abd9-5cff-aea3-8f2c6215da35', 1, 'Create a CronJob', $md$Apply `cronjob.yaml`, then run `kubectl get cronjobs` and `kubectl get jobs -w`. Within about a minute a Job named `hello-<number>` appears.$md$, $script$#!/bin/bash
+('d8df80fa-cd02-5abf-8caf-720926443295', '3a989962-9698-5e2c-b6d8-c0086953d1da', 1, 'Create the DaemonSet', $md$Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?$md$, $script$#!/bin/bash
+test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "1"
+$script$, '`kubectl apply -f daemonset.yaml`', 'The cluster has one node, so the DaemonSet runs exactly one pod. There is no replicas field; the number of nodes decides.', 10, false, true),
+('da3f10a5-8fd1-5515-beb5-40ab8f90d46a', '3a989962-9698-5e2c-b6d8-c0086953d1da', 2, 'Add a node and watch the DaemonSet follow', $md$Register a second node with `kubectl apply -f node2.yaml`. Wait a few seconds, then check `kubectl get nodes` and `kubectl get pods -o wide` again.$md$, $script$#!/bin/bash
+test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "2" || exit 1
+kubectl get pods -l name=fluentd-elasticsearch -o jsonpath='{.items[*].spec.nodeName}' | grep -q node2
+$script$, 'Apply the node file, then give the DaemonSet controller a few seconds.', 'As soon as node2 was Ready, the DaemonSet controller created a pod for it. You did not change the DaemonSet at all.', 15, false, true),
+('5cdf060f-c3fb-58f3-a895-cec039bd071f', '3a989962-9698-5e2c-b6d8-c0086953d1da', 3, 'Delete a DaemonSet pod', $md$Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.$md$, $script$#!/bin/bash
+P=$(kubectl get pods -l name=fluentd-elasticsearch --field-selector spec.nodeName=node2 -o jsonpath='{.items[0].metadata.creationTimestamp}')
+N=$(kubectl get node node2 -o jsonpath='{.metadata.creationTimestamp}')
+test -n "$P" && [ $(( $(date -d "$P" +%s) - $(date -d "$N" +%s) )) -ge 3 ]
+$script$, '`kubectl get pods -o wide` shows the node of each pod; then `kubectl delete pod <name>`.', 'The DaemonSet saw node2 without its pod and created a new one there.', 10, false, false),
+('d574927a-b150-5c0c-92a9-56b6e83d7d9d', '3a989962-9698-5e2c-b6d8-c0086953d1da', 4, 'Create the disks', $md$Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.$md$, $script$#!/bin/bash
+test "$(kubectl get pv pv-1 pv-2 pv-3 pv-4 --no-headers 2>/dev/null | wc -l)" = "4"
+$script$, '`kubectl apply -f pvs.yaml`', 'A PersistentVolume is a piece of storage in the cluster. The storage section covers them in detail.', 5, false, true),
+('7c912c1f-eef7-58e0-a2f8-fc7a65f2ddd6', '3a989962-9698-5e2c-b6d8-c0086953d1da', 5, 'Create the StatefulSet', $md$Apply `statefulset.yaml`. Look at the pod names (`kubectl get pods`) and the claims (`kubectl get pvc`). Notice the pattern `web-0`, `web-1`, `web-2` and `www-web-0`, `www-web-1`, `www-web-2`.$md$, $script$#!/bin/bash
+test "$(kubectl get statefulset web -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
+for i in 0 1 2; do kubectl get pvc www-web-$i -o jsonpath='{.status.phase}' | grep -qx Bound || exit 1; done
+kubectl get svc nginx -o jsonpath='{.spec.clusterIP}' | grep -qx None
+$script$, '`kubectl apply -f statefulset.yaml`, then `kubectl get pods,pvc`', 'Each pod got a stable numbered name and its own PVC from the volumeClaimTemplate. The headless Service (clusterIP None) gives each pod a DNS name like web-0.nginx.', 15, false, true),
+('a5120f94-7a9d-54ea-b9e1-c7b44825efd5', '3a989962-9698-5e2c-b6d8-c0086953d1da', 6, 'Scale up', $md$Scale the StatefulSet `web` to 4 replicas. What is the new pod called?$md$, $script$#!/bin/bash
+kubectl get pod web-3 -o jsonpath='{.status.phase}' | grep -qx Running && kubectl get pvc www-web-3 >/dev/null 2>&1
+$script$, '`kubectl scale statefulset web --replicas=4`', 'The next number is used (web-3), never a random name, and it gets its own claim www-web-3.', 10, false, true),
+('7f50b8fa-aad4-551b-b0bc-be0e3255dbd7', '3a989962-9698-5e2c-b6d8-c0086953d1da', 7, 'Scale down and keep the data', $md$Scale `web` down to 2 replicas. Which pods were removed? Now check `kubectl get pvc`. Were any claims deleted?$md$, $script$#!/bin/bash
+! kubectl get pod web-2 >/dev/null 2>&1 || exit 1
+! kubectl get pod web-3 >/dev/null 2>&1 || exit 1
+kubectl get pvc www-web-2 www-web-3 >/dev/null 2>&1
+$script$, 'Scale the same way. Scaling down removes the highest numbers first.', 'web-3 and web-2 were removed (highest first), but their claims still exist. Scale back up and those pods get their old data back.', 15, false, true),
+('5f5eb23f-e7fc-5994-b122-75f629a8619f', '3a989962-9698-5e2c-b6d8-c0086953d1da', 8, 'Delete a pod and check its identity', $md$Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.$md$, $script$#!/bin/bash
+S=$(kubectl get statefulset web -o jsonpath='{.metadata.creationTimestamp}')
+P=$(kubectl get pod web-0 -o jsonpath='{.metadata.creationTimestamp}')
+[ $(( $(date -d "$P" +%s) - $(date -d "$S" +%s) )) -ge 3 ] || exit 1
+kubectl get pod web-0 -o jsonpath='{.spec.volumes[?(@.name=="www")].persistentVolumeClaim.claimName}' | grep -qx www-web-0
+$script$, '`kubectl delete pod web-0`', 'The new pod has the same name (web-0) and reattached the same claim (www-web-0). This stable identity is what databases need.', 15, false, false),
+('f198c878-44e4-58f9-b85f-a0150e6f828e', '3a989962-9698-5e2c-b6d8-c0086953d1da', 9, 'Run a Job to completion', $md$Apply `job.yaml`, then watch it with `kubectl get jobs -w` (Ctrl+C to stop) and `kubectl get pods`. Wait until COMPLETIONS shows `10/10`.$md$, $script$#!/bin/bash
+test "$(kubectl get job pi -o jsonpath='{.status.succeeded}')" = "10"
+$script$, '`kubectl apply -f job.yaml`', 'The Job ran at most 2 pods at a time (parallelism) until 10 had succeeded (completions). Finished pods stay in Completed state so you can read their logs.', 15, false, true),
+('529aa04a-574b-5bf0-8f5c-0bddb71eb166', '3a989962-9698-5e2c-b6d8-c0086953d1da', 10, 'Create a Job with one command', $md$Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.$md$, $script$#!/bin/bash
+kubectl get job hello -o jsonpath='{.spec.template.spec.containers[0].image} {.status.succeeded}' | grep -qx 'busybox:1.36 1'
+$script$, '`kubectl create job <name> --image=<image> -- <command>`. Everything after `--` is the command.', '`kubectl create job hello --image=busybox:1.36 -- echo hello` builds a Job that needs one successful run and uses restartPolicy Never.', 10, false, false),
+('b0f22bb5-5b11-521b-ba67-103899cb5437', '3a989962-9698-5e2c-b6d8-c0086953d1da', 11, 'Clean up finished Jobs automatically', $md$Write `cleanup-job.yaml` for a Job named `cleanup` (image `busybox:1.36`, command `["sh", "-c", "echo done"]`, restartPolicy `Never`) that deletes itself **300 seconds** after it finishes. Apply it.
+$md$, $script$#!/bin/bash
+kubectl get job cleanup -o jsonpath='{.spec.ttlSecondsAfterFinished}' 2>/dev/null | grep -qx 300
+$script$, 'The field is `ttlSecondsAfterFinished`, directly under the Job''s `spec`.', 'The TTL controller deletes the Job and its pods once the TTL has passed after completion, so finished Jobs do not pile up.', 15, false, false),
+('15a1e132-e252-57a4-84e8-be0acc2f974f', '3a989962-9698-5e2c-b6d8-c0086953d1da', 12, 'Create a CronJob', $md$Apply `cronjob.yaml`, then run `kubectl get cronjobs` and `kubectl get jobs -w`. Within about a minute a Job named `hello-<number>` appears.$md$, $script$#!/bin/bash
 test "$(kubectl get cronjob hello -o jsonpath='{.spec.schedule}')" = "*/1 * * * *" || exit 1
 kubectl get jobs -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].name}{"\n"}{end}' | grep -qx hello
 $script$, 'Apply the file, then wait up to one minute for the first scheduled run.', 'At each scheduled time the CronJob controller creates a normal Job from jobTemplate. The number in the Job name encodes the scheduled time.', 10, false, true),
-('2dd482a8-cb5c-51de-950c-60398a6b4087', '18a5fbe4-abd9-5cff-aea3-8f2c6215da35', 2, 'Trigger a run now', $md$Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.$md$, $script$#!/bin/bash
+('d837ddca-5d72-5b80-b52d-1a1032f91d9b', '3a989962-9698-5e2c-b6d8-c0086953d1da', 13, 'Trigger a run now', $md$Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.$md$, $script$#!/bin/bash
 kubectl get job manual -o jsonpath='{.metadata.annotations.cronjob\.kubernetes\.io/instantiate}' | grep -qx manual
 $script$, '`kubectl create job <name> --from=cronjob/<cronjob-name>`', '`--from=cronjob/hello` copies the CronJob''s jobTemplate into a new Job. It is handy for testing a schedule without waiting.', 10, false, false),
-('02d64332-20e9-5268-93d9-ffae71da44d3', '18a5fbe4-abd9-5cff-aea3-8f2c6215da35', 3, 'Pause the schedule', $md$Suspend the CronJob `hello` so it stops creating new Jobs.$md$, $script$#!/bin/bash
+('dce46bc6-e608-558d-b3cb-8a00da76d284', '3a989962-9698-5e2c-b6d8-c0086953d1da', 14, 'Pause the schedule', $md$Suspend the CronJob `hello` so it stops creating new Jobs.$md$, $script$#!/bin/bash
 kubectl get cronjob hello -o jsonpath='{.spec.suspend}' | grep -qx true
 $script$, 'Set `spec.suspend` to true, for example: `kubectl patch cronjob hello -p ''{"spec":{"suspend":true}}''`', 'A suspended CronJob keeps its definition but creates no new Jobs until suspend is set back to false.', 10, false, false),
-('498b9bb7-6f25-53cd-950b-be341e8bdd16', '18a5fbe4-abd9-5cff-aea3-8f2c6215da35', 4, 'Write a nightly backup CronJob', $md$Write and apply a CronJob named `backup` that:
+('2a733f15-fa66-5cef-8622-525f5632628c', '3a989962-9698-5e2c-b6d8-c0086953d1da', 15, 'Write a nightly backup CronJob', $md$Write and apply a CronJob named `backup` that:
 - runs every day at **02:30**
 - never runs two copies at the same time
 - uses image `busybox:1.36` with command `["sh", "-c", "echo backing up"]` and restartPolicy `OnFailure`
@@ -2744,22 +2419,66 @@ $script$, 'Cron fields are minute, hour, day of month, month, day of week. The f
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('3546b028-3c3a-521c-899a-588034d65714', '18a5fbe4-abd9-5cff-aea3-8f2c6215da35', 1, $json$[{"id":"1d9fa5df-6a76-51ee-a9d1-3f4307f2ca8b","lab_id":"18a5fbe4-abd9-5cff-aea3-8f2c6215da35","position":1,"title":"Create a CronJob","description":"Apply `cronjob.yaml`, then run `kubectl get cronjobs` and `kubectl get jobs -w`. Within about a minute a Job named `hello-\u003cnumber\u003e` appears.","verification_script":"#!/bin/bash\ntest \"$(kubectl get cronjob hello -o jsonpath='{.spec.schedule}')\" = \"*/1 * * * *\" || exit 1\nkubectl get jobs -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].name}{\"\\n\"}{end}' | grep -qx hello\n","hint_context":"Apply the file, then wait up to one minute for the first scheduled run.","explanation_context":"At each scheduled time the CronJob controller creates a normal Job from jobTemplate. The number in the Job name encodes the scheduled time.","points":10,"is_optional":false,"is_stateful":true},{"id":"2dd482a8-cb5c-51de-950c-60398a6b4087","lab_id":"18a5fbe4-abd9-5cff-aea3-8f2c6215da35","position":2,"title":"Trigger a run now","description":"Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.","verification_script":"#!/bin/bash\nkubectl get job manual -o jsonpath='{.metadata.annotations.cronjob\\.kubernetes\\.io/instantiate}' | grep -qx manual\n","hint_context":"`kubectl create job \u003cname\u003e --from=cronjob/\u003ccronjob-name\u003e`","explanation_context":"`--from=cronjob/hello` copies the CronJob's jobTemplate into a new Job. It is handy for testing a schedule without waiting.","points":10,"is_optional":false,"is_stateful":false},{"id":"02d64332-20e9-5268-93d9-ffae71da44d3","lab_id":"18a5fbe4-abd9-5cff-aea3-8f2c6215da35","position":3,"title":"Pause the schedule","description":"Suspend the CronJob `hello` so it stops creating new Jobs.","verification_script":"#!/bin/bash\nkubectl get cronjob hello -o jsonpath='{.spec.suspend}' | grep -qx true\n","hint_context":"Set `spec.suspend` to true, for example: `kubectl patch cronjob hello -p '{\"spec\":{\"suspend\":true}}'`","explanation_context":"A suspended CronJob keeps its definition but creates no new Jobs until suspend is set back to false.","points":10,"is_optional":false,"is_stateful":false},{"id":"498b9bb7-6f25-53cd-950b-be341e8bdd16","lab_id":"18a5fbe4-abd9-5cff-aea3-8f2c6215da35","position":4,"title":"Write a nightly backup CronJob","description":"Write and apply a CronJob named `backup` that:\n- runs every day at **02:30**\n- never runs two copies at the same time\n- uses image `busybox:1.36` with command `[\"sh\", \"-c\", \"echo backing up\"]` and restartPolicy `OnFailure`\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get cronjob backup -o jsonpath='{.spec.schedule}|{.spec.concurrencyPolicy}|{.spec.jobTemplate.spec.template.spec.containers[0].image}')\" = \"30 2 * * *|Forbid|busybox:1.36\"\n","hint_context":"Cron fields are minute, hour, day of month, month, day of week. The field that prevents overlapping runs is `concurrencyPolicy`.","explanation_context":"`30 2 * * *` means minute 30 of hour 2, every day. `concurrencyPolicy: Forbid` skips a run while the previous Job is still active.","points":20,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('d58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '3a989962-9698-5e2c-b6d8-c0086953d1da', 1, $json$[{"id":"d8df80fa-cd02-5abf-8caf-720926443295","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":1,"title":"Create the DaemonSet","description":"Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?","verification_script":"#!/bin/bash\ntest \"$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')\" = \"1\"\n","hint_context":"`kubectl apply -f daemonset.yaml`","explanation_context":"The cluster has one node, so the DaemonSet runs exactly one pod. There is no replicas field; the number of nodes decides.","points":10,"is_optional":false,"is_stateful":true},{"id":"da3f10a5-8fd1-5515-beb5-40ab8f90d46a","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":2,"title":"Add a node and watch the DaemonSet follow","description":"Register a second node with `kubectl apply -f node2.yaml`. Wait a few seconds, then check `kubectl get nodes` and `kubectl get pods -o wide` again.","verification_script":"#!/bin/bash\ntest \"$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')\" = \"2\" || exit 1\nkubectl get pods -l name=fluentd-elasticsearch -o jsonpath='{.items[*].spec.nodeName}' | grep -q node2\n","hint_context":"Apply the node file, then give the DaemonSet controller a few seconds.","explanation_context":"As soon as node2 was Ready, the DaemonSet controller created a pod for it. You did not change the DaemonSet at all.","points":15,"is_optional":false,"is_stateful":true},{"id":"5cdf060f-c3fb-58f3-a895-cec039bd071f","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":3,"title":"Delete a DaemonSet pod","description":"Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.","verification_script":"#!/bin/bash\nP=$(kubectl get pods -l name=fluentd-elasticsearch --field-selector spec.nodeName=node2 -o jsonpath='{.items[0].metadata.creationTimestamp}')\nN=$(kubectl get node node2 -o jsonpath='{.metadata.creationTimestamp}')\ntest -n \"$P\" \u0026\u0026 [ $(( $(date -d \"$P\" +%s) - $(date -d \"$N\" +%s) )) -ge 3 ]\n","hint_context":"`kubectl get pods -o wide` shows the node of each pod; then `kubectl delete pod \u003cname\u003e`.","explanation_context":"The DaemonSet saw node2 without its pod and created a new one there.","points":10,"is_optional":false,"is_stateful":false},{"id":"d574927a-b150-5c0c-92a9-56b6e83d7d9d","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":4,"title":"Create the disks","description":"Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get pv pv-1 pv-2 pv-3 pv-4 --no-headers 2\u003e/dev/null | wc -l)\" = \"4\"\n","hint_context":"`kubectl apply -f pvs.yaml`","explanation_context":"A PersistentVolume is a piece of storage in the cluster. The storage section covers them in detail.","points":5,"is_optional":false,"is_stateful":true},{"id":"7c912c1f-eef7-58e0-a2f8-fc7a65f2ddd6","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":5,"title":"Create the StatefulSet","description":"Apply `statefulset.yaml`. Look at the pod names (`kubectl get pods`) and the claims (`kubectl get pvc`). Notice the pattern `web-0`, `web-1`, `web-2` and `www-web-0`, `www-web-1`, `www-web-2`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get statefulset web -o jsonpath='{.status.readyReplicas}')\" = \"3\" || exit 1\nfor i in 0 1 2; do kubectl get pvc www-web-$i -o jsonpath='{.status.phase}' | grep -qx Bound || exit 1; done\nkubectl get svc nginx -o jsonpath='{.spec.clusterIP}' | grep -qx None\n","hint_context":"`kubectl apply -f statefulset.yaml`, then `kubectl get pods,pvc`","explanation_context":"Each pod got a stable numbered name and its own PVC from the volumeClaimTemplate. The headless Service (clusterIP None) gives each pod a DNS name like web-0.nginx.","points":15,"is_optional":false,"is_stateful":true},{"id":"a5120f94-7a9d-54ea-b9e1-c7b44825efd5","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":6,"title":"Scale up","description":"Scale the StatefulSet `web` to 4 replicas. What is the new pod called?","verification_script":"#!/bin/bash\nkubectl get pod web-3 -o jsonpath='{.status.phase}' | grep -qx Running \u0026\u0026 kubectl get pvc www-web-3 \u003e/dev/null 2\u003e\u00261\n","hint_context":"`kubectl scale statefulset web --replicas=4`","explanation_context":"The next number is used (web-3), never a random name, and it gets its own claim www-web-3.","points":10,"is_optional":false,"is_stateful":true},{"id":"7f50b8fa-aad4-551b-b0bc-be0e3255dbd7","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":7,"title":"Scale down and keep the data","description":"Scale `web` down to 2 replicas. Which pods were removed? Now check `kubectl get pvc`. Were any claims deleted?","verification_script":"#!/bin/bash\n! kubectl get pod web-2 \u003e/dev/null 2\u003e\u00261 || exit 1\n! kubectl get pod web-3 \u003e/dev/null 2\u003e\u00261 || exit 1\nkubectl get pvc www-web-2 www-web-3 \u003e/dev/null 2\u003e\u00261\n","hint_context":"Scale the same way. Scaling down removes the highest numbers first.","explanation_context":"web-3 and web-2 were removed (highest first), but their claims still exist. Scale back up and those pods get their old data back.","points":15,"is_optional":false,"is_stateful":true},{"id":"5f5eb23f-e7fc-5994-b122-75f629a8619f","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":8,"title":"Delete a pod and check its identity","description":"Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.","verification_script":"#!/bin/bash\nS=$(kubectl get statefulset web -o jsonpath='{.metadata.creationTimestamp}')\nP=$(kubectl get pod web-0 -o jsonpath='{.metadata.creationTimestamp}')\n[ $(( $(date -d \"$P\" +%s) - $(date -d \"$S\" +%s) )) -ge 3 ] || exit 1\nkubectl get pod web-0 -o jsonpath='{.spec.volumes[?(@.name==\"www\")].persistentVolumeClaim.claimName}' | grep -qx www-web-0\n","hint_context":"`kubectl delete pod web-0`","explanation_context":"The new pod has the same name (web-0) and reattached the same claim (www-web-0). This stable identity is what databases need.","points":15,"is_optional":false,"is_stateful":false},{"id":"f198c878-44e4-58f9-b85f-a0150e6f828e","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":9,"title":"Run a Job to completion","description":"Apply `job.yaml`, then watch it with `kubectl get jobs -w` (Ctrl+C to stop) and `kubectl get pods`. Wait until COMPLETIONS shows `10/10`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get job pi -o jsonpath='{.status.succeeded}')\" = \"10\"\n","hint_context":"`kubectl apply -f job.yaml`","explanation_context":"The Job ran at most 2 pods at a time (parallelism) until 10 had succeeded (completions). Finished pods stay in Completed state so you can read their logs.","points":15,"is_optional":false,"is_stateful":true},{"id":"529aa04a-574b-5bf0-8f5c-0bddb71eb166","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":10,"title":"Create a Job with one command","description":"Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.","verification_script":"#!/bin/bash\nkubectl get job hello -o jsonpath='{.spec.template.spec.containers[0].image} {.status.succeeded}' | grep -qx 'busybox:1.36 1'\n","hint_context":"`kubectl create job \u003cname\u003e --image=\u003cimage\u003e -- \u003ccommand\u003e`. Everything after `--` is the command.","explanation_context":"`kubectl create job hello --image=busybox:1.36 -- echo hello` builds a Job that needs one successful run and uses restartPolicy Never.","points":10,"is_optional":false,"is_stateful":false},{"id":"b0f22bb5-5b11-521b-ba67-103899cb5437","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":11,"title":"Clean up finished Jobs automatically","description":"Write `cleanup-job.yaml` for a Job named `cleanup` (image `busybox:1.36`, command `[\"sh\", \"-c\", \"echo done\"]`, restartPolicy `Never`) that deletes itself **300 seconds** after it finishes. Apply it.\n","verification_script":"#!/bin/bash\nkubectl get job cleanup -o jsonpath='{.spec.ttlSecondsAfterFinished}' 2\u003e/dev/null | grep -qx 300\n","hint_context":"The field is `ttlSecondsAfterFinished`, directly under the Job's `spec`.","explanation_context":"The TTL controller deletes the Job and its pods once the TTL has passed after completion, so finished Jobs do not pile up.","points":15,"is_optional":false,"is_stateful":false},{"id":"15a1e132-e252-57a4-84e8-be0acc2f974f","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":12,"title":"Create a CronJob","description":"Apply `cronjob.yaml`, then run `kubectl get cronjobs` and `kubectl get jobs -w`. Within about a minute a Job named `hello-\u003cnumber\u003e` appears.","verification_script":"#!/bin/bash\ntest \"$(kubectl get cronjob hello -o jsonpath='{.spec.schedule}')\" = \"*/1 * * * *\" || exit 1\nkubectl get jobs -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].name}{\"\\n\"}{end}' | grep -qx hello\n","hint_context":"Apply the file, then wait up to one minute for the first scheduled run.","explanation_context":"At each scheduled time the CronJob controller creates a normal Job from jobTemplate. The number in the Job name encodes the scheduled time.","points":10,"is_optional":false,"is_stateful":true},{"id":"d837ddca-5d72-5b80-b52d-1a1032f91d9b","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":13,"title":"Trigger a run now","description":"Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.","verification_script":"#!/bin/bash\nkubectl get job manual -o jsonpath='{.metadata.annotations.cronjob\\.kubernetes\\.io/instantiate}' | grep -qx manual\n","hint_context":"`kubectl create job \u003cname\u003e --from=cronjob/\u003ccronjob-name\u003e`","explanation_context":"`--from=cronjob/hello` copies the CronJob's jobTemplate into a new Job. It is handy for testing a schedule without waiting.","points":10,"is_optional":false,"is_stateful":false},{"id":"dce46bc6-e608-558d-b3cb-8a00da76d284","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":14,"title":"Pause the schedule","description":"Suspend the CronJob `hello` so it stops creating new Jobs.","verification_script":"#!/bin/bash\nkubectl get cronjob hello -o jsonpath='{.spec.suspend}' | grep -qx true\n","hint_context":"Set `spec.suspend` to true, for example: `kubectl patch cronjob hello -p '{\"spec\":{\"suspend\":true}}'`","explanation_context":"A suspended CronJob keeps its definition but creates no new Jobs until suspend is set back to false.","points":10,"is_optional":false,"is_stateful":false},{"id":"2a733f15-fa66-5cef-8622-525f5632628c","lab_id":"3a989962-9698-5e2c-b6d8-c0086953d1da","position":15,"title":"Write a nightly backup CronJob","description":"Write and apply a CronJob named `backup` that:\n- runs every day at **02:30**\n- never runs two copies at the same time\n- uses image `busybox:1.36` with command `[\"sh\", \"-c\", \"echo backing up\"]` and restartPolicy `OnFailure`\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get cronjob backup -o jsonpath='{.spec.schedule}|{.spec.concurrencyPolicy}|{.spec.jobTemplate.spec.template.spec.containers[0].image}')\" = \"30 2 * * *|Forbid|busybox:1.36\"\n","hint_context":"Cron fields are minute, hour, day of month, month, day of week. The field that prevents overlapping runs is `concurrencyPolicy`.","explanation_context":"`30 2 * * *` means minute 30 of hour 2, every day. `concurrencyPolicy: Forbid` skips a run while the previous Job is still active.","points":20,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('f48eda54-748b-56b8-92d6-3f0bdd429567', '3546b028-3c3a-521c-899a-588034d65714', '1d9fa5df-6a76-51ee-a9d1-3f4307f2ca8b', 1, 'Create a CronJob', $md$Apply `cronjob.yaml`, then run `kubectl get cronjobs` and `kubectl get jobs -w`. Within about a minute a Job named `hello-<number>` appears.$md$, $script$#!/bin/bash
+('6806d3cc-2954-582f-93d1-0dfdadf5240c', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'd8df80fa-cd02-5abf-8caf-720926443295', 1, 'Create the DaemonSet', $md$Apply `daemonset.yaml`. Run `kubectl get daemonset` and `kubectl get pods -o wide`. How many pods are there, and on which node?$md$, $script$#!/bin/bash
+test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "1"
+$script$, '`kubectl apply -f daemonset.yaml`', 'The cluster has one node, so the DaemonSet runs exactly one pod. There is no replicas field; the number of nodes decides.', 10, false, true),
+('fb9a1f57-32c5-569a-ba6d-4b5423f82298', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'da3f10a5-8fd1-5515-beb5-40ab8f90d46a', 2, 'Add a node and watch the DaemonSet follow', $md$Register a second node with `kubectl apply -f node2.yaml`. Wait a few seconds, then check `kubectl get nodes` and `kubectl get pods -o wide` again.$md$, $script$#!/bin/bash
+test "$(kubectl get daemonset logdaemonset -o jsonpath='{.status.numberReady}')" = "2" || exit 1
+kubectl get pods -l name=fluentd-elasticsearch -o jsonpath='{.items[*].spec.nodeName}' | grep -q node2
+$script$, 'Apply the node file, then give the DaemonSet controller a few seconds.', 'As soon as node2 was Ready, the DaemonSet controller created a pod for it. You did not change the DaemonSet at all.', 15, false, true),
+('3d227ddb-0dc3-5199-a73f-3fde67401061', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '5cdf060f-c3fb-58f3-a895-cec039bd071f', 3, 'Delete a DaemonSet pod', $md$Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.$md$, $script$#!/bin/bash
+P=$(kubectl get pods -l name=fluentd-elasticsearch --field-selector spec.nodeName=node2 -o jsonpath='{.items[0].metadata.creationTimestamp}')
+N=$(kubectl get node node2 -o jsonpath='{.metadata.creationTimestamp}')
+test -n "$P" && [ $(( $(date -d "$P" +%s) - $(date -d "$N" +%s) )) -ge 3 ]
+$script$, '`kubectl get pods -o wide` shows the node of each pod; then `kubectl delete pod <name>`.', 'The DaemonSet saw node2 without its pod and created a new one there.', 10, false, false),
+('20cf5bf5-2b8d-5c2d-84d3-fd4a187bb0d1', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'd574927a-b150-5c0c-92a9-56b6e83d7d9d', 4, 'Create the disks', $md$Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.$md$, $script$#!/bin/bash
+test "$(kubectl get pv pv-1 pv-2 pv-3 pv-4 --no-headers 2>/dev/null | wc -l)" = "4"
+$script$, '`kubectl apply -f pvs.yaml`', 'A PersistentVolume is a piece of storage in the cluster. The storage section covers them in detail.', 5, false, true),
+('7e888cd8-68df-5f4d-ae21-caa58c1d064f', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '7c912c1f-eef7-58e0-a2f8-fc7a65f2ddd6', 5, 'Create the StatefulSet', $md$Apply `statefulset.yaml`. Look at the pod names (`kubectl get pods`) and the claims (`kubectl get pvc`). Notice the pattern `web-0`, `web-1`, `web-2` and `www-web-0`, `www-web-1`, `www-web-2`.$md$, $script$#!/bin/bash
+test "$(kubectl get statefulset web -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
+for i in 0 1 2; do kubectl get pvc www-web-$i -o jsonpath='{.status.phase}' | grep -qx Bound || exit 1; done
+kubectl get svc nginx -o jsonpath='{.spec.clusterIP}' | grep -qx None
+$script$, '`kubectl apply -f statefulset.yaml`, then `kubectl get pods,pvc`', 'Each pod got a stable numbered name and its own PVC from the volumeClaimTemplate. The headless Service (clusterIP None) gives each pod a DNS name like web-0.nginx.', 15, false, true),
+('523a86ae-efed-500b-bc4e-7a760d9a2c81', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'a5120f94-7a9d-54ea-b9e1-c7b44825efd5', 6, 'Scale up', $md$Scale the StatefulSet `web` to 4 replicas. What is the new pod called?$md$, $script$#!/bin/bash
+kubectl get pod web-3 -o jsonpath='{.status.phase}' | grep -qx Running && kubectl get pvc www-web-3 >/dev/null 2>&1
+$script$, '`kubectl scale statefulset web --replicas=4`', 'The next number is used (web-3), never a random name, and it gets its own claim www-web-3.', 10, false, true),
+('1197c08c-61c1-537b-907f-224007b9d52f', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '7f50b8fa-aad4-551b-b0bc-be0e3255dbd7', 7, 'Scale down and keep the data', $md$Scale `web` down to 2 replicas. Which pods were removed? Now check `kubectl get pvc`. Were any claims deleted?$md$, $script$#!/bin/bash
+! kubectl get pod web-2 >/dev/null 2>&1 || exit 1
+! kubectl get pod web-3 >/dev/null 2>&1 || exit 1
+kubectl get pvc www-web-2 www-web-3 >/dev/null 2>&1
+$script$, 'Scale the same way. Scaling down removes the highest numbers first.', 'web-3 and web-2 were removed (highest first), but their claims still exist. Scale back up and those pods get their old data back.', 15, false, true),
+('250b2a74-224a-5c50-8ab7-d1dcc7ecb23c', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '5f5eb23f-e7fc-5994-b122-75f629a8619f', 8, 'Delete a pod and check its identity', $md$Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.$md$, $script$#!/bin/bash
+S=$(kubectl get statefulset web -o jsonpath='{.metadata.creationTimestamp}')
+P=$(kubectl get pod web-0 -o jsonpath='{.metadata.creationTimestamp}')
+[ $(( $(date -d "$P" +%s) - $(date -d "$S" +%s) )) -ge 3 ] || exit 1
+kubectl get pod web-0 -o jsonpath='{.spec.volumes[?(@.name=="www")].persistentVolumeClaim.claimName}' | grep -qx www-web-0
+$script$, '`kubectl delete pod web-0`', 'The new pod has the same name (web-0) and reattached the same claim (www-web-0). This stable identity is what databases need.', 15, false, false),
+('b46a02c9-5111-522f-b44e-13cfec2abb49', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'f198c878-44e4-58f9-b85f-a0150e6f828e', 9, 'Run a Job to completion', $md$Apply `job.yaml`, then watch it with `kubectl get jobs -w` (Ctrl+C to stop) and `kubectl get pods`. Wait until COMPLETIONS shows `10/10`.$md$, $script$#!/bin/bash
+test "$(kubectl get job pi -o jsonpath='{.status.succeeded}')" = "10"
+$script$, '`kubectl apply -f job.yaml`', 'The Job ran at most 2 pods at a time (parallelism) until 10 had succeeded (completions). Finished pods stay in Completed state so you can read their logs.', 15, false, true),
+('febe2875-96d7-5eee-a988-076ccfee79df', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '529aa04a-574b-5bf0-8f5c-0bddb71eb166', 10, 'Create a Job with one command', $md$Create a Job called `hello` from `busybox:1.36` that runs `echo hello`, using `kubectl create job`. Check that it completes.$md$, $script$#!/bin/bash
+kubectl get job hello -o jsonpath='{.spec.template.spec.containers[0].image} {.status.succeeded}' | grep -qx 'busybox:1.36 1'
+$script$, '`kubectl create job <name> --image=<image> -- <command>`. Everything after `--` is the command.', '`kubectl create job hello --image=busybox:1.36 -- echo hello` builds a Job that needs one successful run and uses restartPolicy Never.', 10, false, false),
+('2427c742-7b9e-5ad8-a7d6-46468e8a94f1', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'b0f22bb5-5b11-521b-ba67-103899cb5437', 11, 'Clean up finished Jobs automatically', $md$Write `cleanup-job.yaml` for a Job named `cleanup` (image `busybox:1.36`, command `["sh", "-c", "echo done"]`, restartPolicy `Never`) that deletes itself **300 seconds** after it finishes. Apply it.
+$md$, $script$#!/bin/bash
+kubectl get job cleanup -o jsonpath='{.spec.ttlSecondsAfterFinished}' 2>/dev/null | grep -qx 300
+$script$, 'The field is `ttlSecondsAfterFinished`, directly under the Job''s `spec`.', 'The TTL controller deletes the Job and its pods once the TTL has passed after completion, so finished Jobs do not pile up.', 15, false, false),
+('c733aaec-fe96-57bf-8fe5-6fa6fd3f7f85', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '15a1e132-e252-57a4-84e8-be0acc2f974f', 12, 'Create a CronJob', $md$Apply `cronjob.yaml`, then run `kubectl get cronjobs` and `kubectl get jobs -w`. Within about a minute a Job named `hello-<number>` appears.$md$, $script$#!/bin/bash
 test "$(kubectl get cronjob hello -o jsonpath='{.spec.schedule}')" = "*/1 * * * *" || exit 1
 kubectl get jobs -o jsonpath='{range .items[*]}{.metadata.ownerReferences[0].name}{"\n"}{end}' | grep -qx hello
 $script$, 'Apply the file, then wait up to one minute for the first scheduled run.', 'At each scheduled time the CronJob controller creates a normal Job from jobTemplate. The number in the Job name encodes the scheduled time.', 10, false, true),
-('1f063cff-11de-50ea-abfe-8a8e7b131527', '3546b028-3c3a-521c-899a-588034d65714', '2dd482a8-cb5c-51de-950c-60398a6b4087', 2, 'Trigger a run now', $md$Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.$md$, $script$#!/bin/bash
+('f7eec6f8-5412-5b14-afa4-88e30db79007', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'd837ddca-5d72-5b80-b52d-1a1032f91d9b', 13, 'Trigger a run now', $md$Do not wait for the schedule. Create a Job named `manual` from the CronJob `hello`.$md$, $script$#!/bin/bash
 kubectl get job manual -o jsonpath='{.metadata.annotations.cronjob\.kubernetes\.io/instantiate}' | grep -qx manual
 $script$, '`kubectl create job <name> --from=cronjob/<cronjob-name>`', '`--from=cronjob/hello` copies the CronJob''s jobTemplate into a new Job. It is handy for testing a schedule without waiting.', 10, false, false),
-('246155de-5d8b-53f8-b623-0759586d276a', '3546b028-3c3a-521c-899a-588034d65714', '02d64332-20e9-5268-93d9-ffae71da44d3', 3, 'Pause the schedule', $md$Suspend the CronJob `hello` so it stops creating new Jobs.$md$, $script$#!/bin/bash
+('ccf4c919-f4cd-5f5c-a71f-46df6e42a862', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', 'dce46bc6-e608-558d-b3cb-8a00da76d284', 14, 'Pause the schedule', $md$Suspend the CronJob `hello` so it stops creating new Jobs.$md$, $script$#!/bin/bash
 kubectl get cronjob hello -o jsonpath='{.spec.suspend}' | grep -qx true
 $script$, 'Set `spec.suspend` to true, for example: `kubectl patch cronjob hello -p ''{"spec":{"suspend":true}}''`', 'A suspended CronJob keeps its definition but creates no new Jobs until suspend is set back to false.', 10, false, false),
-('d2e66e37-e4f0-5588-a41d-bb32d78da1a4', '3546b028-3c3a-521c-899a-588034d65714', '498b9bb7-6f25-53cd-950b-be341e8bdd16', 4, 'Write a nightly backup CronJob', $md$Write and apply a CronJob named `backup` that:
+('15d687be-a1bf-591c-b0f6-7edb9f0e9027', 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', '2a733f15-fa66-5cef-8622-525f5632628c', 15, 'Write a nightly backup CronJob', $md$Write and apply a CronJob named `backup` that:
 - runs every day at **02:30**
 - never runs two copies at the same time
 - uses image `busybox:1.36` with command `["sh", "-c", "echo backing up"]` and restartPolicy `OnFailure`
@@ -2769,109 +2488,317 @@ $script$, 'Cron fields are minute, hour, day of month, month, day of week. The f
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = '3546b028-3c3a-521c-899a-588034d65714', updated_at = now()
-WHERE id = '18a5fbe4-abd9-5cff-aea3-8f2c6215da35' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = 'd58a94c8-65d7-52a7-8c0b-b1e7fda9ce22', updated_at = now()
+WHERE id = '3a989962-9698-5e2c-b6d8-c0086953d1da' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='18a5fbe4-abd9-5cff-aea3-8f2c6215da35', lab_is_required=true WHERE id='c71cf669-6e2e-5dc6-b600-981dc4f3f7f0';
+UPDATE course_modules SET lab_id='3a989962-9698-5e2c-b6d8-c0086953d1da', lab_is_required=true WHERE id='fa6ae011-5484-5ad3-961c-b85aad331271';
+
+-- Section: Revision & Test 1
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('2160240b-8a9a-5132-b02f-7f7cd2ba94cf', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Revision & Test 1', 4, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('c0e80c43-72e7-5d3a-a2a3-ba3d4f758e72', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '2160240b-8a9a-5132-b02f-7f7cd2ba94cf', 'Revision 1: Foundations', 'notes', 0, $md$Time to consolidate. Read the recap of each lesson below, redo the labs you found hardest, then take the test at the end of this section.
+
+## What Kubernetes Is and How It Works
+
+- **First, what is a container?**: Think about packing a tiffin box before a train journey.
+- **Why Kubernetes exists**: A container packages an app with everything it needs (code, runtime, libraries).
+- **The cluster: control plane and worker nodes**: A Kubernetes **cluster** is a group of machines (physical or virtual) that work together.
+- **Desired state and the reconcile loop**: This is the most important idea in Kubernetes.
+- **YAML in 5 minutes**: Kubernetes manifests are written in **YAML**, a plain-text format for describing data with almost no punctuation.
+- **Objects and YAML manifests**: Everything you create in Kubernetes is an **object**: a Pod, a Deployment, a Service, a Secret, and so on.
+- **kubectl: talking to the cluster**: `kubectl` is the command-line client for the API server.
+- **Imperative vs declarative**: There are two ways to make changes.
+- **Namespaces**: A **namespace** divides one cluster into separate areas, like folders.
+- **Labels and selectors**: A **label** is a `key: value` tag on any object, for example `app: web` or `env: prod`.
+- **Where to run Kubernetes**: For learning you need a small cluster:
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (4 tasks) and redo it.
+
+## Pods, the Smallest Unit in Kubernetes
+
+- **What a pod is**: Think of a tiffin carrier with two or three stacked compartments (dabbas).
+- **Creating a pod the imperative way**: The quickest way to start a pod is `kubectl run`:
+- **Creating a pod from a YAML file**: Save this as `pod1.yaml`:
+- **Inspecting and debugging a pod**: These commands answer almost every "why is my pod broken?" question:
+- **Pod lifecycle and common statuses**: A pod moves through **phases**:
+- **Multi-container pods: sidecars and shared volumes**: Sometimes a helper process must run right next to the main app.
+- **Init containers**: Like a society watchman who checks every visitor's ID before opening the gate, and only then lets them walk in: nobody reaches the flat before the watchman is done.
+- **Reaching a pod from your laptop: port-forward**: `kubectl port-forward` opens a tunnel from a port on your machine to a port on a pod.
+- **Why you rarely create bare pods**: A pod created on its own (a "bare" pod) is **not** recreated if its node dies, and you cannot do rolling updates with it.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (6 tasks) and redo it.
+
+## Deployments: Scaling, Self-Healing and Rolling Updates
+
+- **Deployment, ReplicaSet and Pod**: There are three layers, each managing the one below it:
+- **Writing a Deployment**: The one rule people get wrong: **`spec.selector.matchLabels` must match `spec.template.metadata.labels`**.
+- **Self-healing and scaling**: Delete one of the pods and watch:
+- **Update strategies: Recreate and RollingUpdate**: When the pod template changes, the Deployment replaces old pods with new ones.
+- **Rolling out a new version**: Three ways to change the image:
+- **Rollback, history, pause and resume**: Every template change creates a new **revision**.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (6 tasks) and redo it.
+
+## DaemonSets, StatefulSets, Jobs and CronJobs
+
+- **DaemonSet: one pod per node**: Like a housing society that posts exactly one security guard at every gate, not three guards at one gate and none at the others, a **DaemonSet** runs exactly one copy of a pod on every node (or every node that matches a 
+- **StatefulSet: stable names and their own storage**: Think of numbered lockers at a gym: locker 7 is always locker 7, and whoever is assigned to it keeps using the same locker with the same contents inside, even if it is a different day.
+- **Job: run to completion**: A **Job** runs pods until a task finishes successfully, and then stops.
+- **CronJob: run a Job on a schedule**: A **CronJob** creates a new Job at times you choose, using the standard cron format:
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (15 tasks) and redo it.
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('09be7e35-f8da-59d2-a7f4-24dbdcd43335', '00000000-0000-0000-0000-000000000001', 'mcq', 'What object does a Deployment create directly to keep the right number of pod...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('a233bf73-2704-50fb-81dd-b37b91a8cd25', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the job of the kube-apiserver?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('eaed8dfc-499f-5871-a5c7-ac01c78fe4ad', '09be7e35-f8da-59d2-a7f4-24dbdcd43335', 1, $json${"prompt":"What object does a Deployment create directly to keep the right number of pods running?","multiple":false,"options":[{"id":"a","text":"A StatefulSet","is_correct":false},{"id":"b","text":"A ReplicaSet","is_correct":true},{"id":"c","text":"A DaemonSet","is_correct":false},{"id":"d","text":"A Job","is_correct":false}],"explanation":"Deployment → ReplicaSet → Pods. Each version of the pod template gets its own ReplicaSet."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('d1e1e71a-e901-5fe5-8de9-540eac98435a', 'a233bf73-2704-50fb-81dd-b37b91a8cd25', 1, $json${"prompt":"What is the job of the kube-apiserver?","multiple":false,"options":[{"id":"a","text":"It runs containers on each node","is_correct":false},{"id":"b","text":"It is the single entry point for every read and write to the cluster state","is_correct":true},{"id":"c","text":"It balances network traffic between pods","is_correct":false},{"id":"d","text":"It builds container images","is_correct":false}],"explanation":"Every client (kubectl, controllers, the scheduler, kubelets) talks to the API server. It validates requests and is the only component that reads and writes etcd directly."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('53a5f4f4-3355-57f1-b1b4-093b3c6eeea6', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Deployment with 4 replicas uses RollingUpdate with maxSurge 1 and maxUnavai...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('ab904bc0-bb35-58b8-b0f1-ff5bd671980b', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which component runs on every worker node and makes sure the pods assigned to...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('476fa969-ea25-5fac-98a6-63975ea89561', '53a5f4f4-3355-57f1-b1b4-093b3c6eeea6', 1, $json${"prompt":"A Deployment with 4 replicas uses RollingUpdate with maxSurge 1 and maxUnavailable 0. What does that guarantee during an update?","multiple":false,"options":[{"id":"a","text":"All 4 pods are replaced at the same moment","is_correct":false},{"id":"b","text":"There are always at least 4 ready pods; one extra new pod is started and must be ready before an old one is removed","is_correct":true},{"id":"c","text":"Only one pod runs during the update","is_correct":false},{"id":"d","text":"The update is paused until you resume it","is_correct":false}],"explanation":"maxUnavailable 0 keeps capacity at 4 ready pods; maxSurge 1 allows one extra pod at a time. This is the safest, slowest setting."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('e50287b7-a895-5fb8-acba-133bff9a2cb0', 'ab904bc0-bb35-58b8-b0f1-ff5bd671980b', 1, $json${"prompt":"Which component runs on every worker node and makes sure the pods assigned to that node are running?","multiple":false,"options":[{"id":"a","text":"kube-scheduler","is_correct":false},{"id":"b","text":"etcd","is_correct":false},{"id":"c","text":"kubelet","is_correct":true},{"id":"d","text":"kube-controller-manager","is_correct":false}],"explanation":"The kubelet is the node agent. It watches for pods assigned to its node and asks the container runtime to start and restart their containers."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('2893878f-2d3d-564b-ac4b-b57da7b7f42b', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which command returns a Deployment to its previous version?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('deb62a38-3308-5a78-bf16-d3d8d4592b3e', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does "desired state" mean in Kubernetes?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('c962e5ca-3d77-5bdc-a8e8-fa38a77b2f22', '2893878f-2d3d-564b-ac4b-b57da7b7f42b', 1, $json${"prompt":"Which command returns a Deployment to its previous version?","multiple":false,"options":[{"id":"a","text":"kubectl rollout undo deployment/web","is_correct":true},{"id":"b","text":"kubectl rollout pause deployment/web","is_correct":false},{"id":"c","text":"kubectl rollback web","is_correct":false},{"id":"d","text":"kubectl apply --previous -f web.yaml","is_correct":false}],"explanation":"rollout undo switches back to the previous ReplicaSet's template (or a specific one with --to-revision)."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('09573429-badd-5ae4-95f1-4112cda957af', 'deb62a38-3308-5a78-bf16-d3d8d4592b3e', 1, $json${"prompt":"What does \"desired state\" mean in Kubernetes?","multiple":false,"options":[{"id":"a","text":"The state the cluster was in when it was first created","is_correct":false},{"id":"b","text":"What you declared you want (for example, 3 replicas), which controllers keep comparing with reality and enforcing","is_correct":true},{"id":"c","text":"The fastest possible configuration for your app","is_correct":false},{"id":"d","text":"A backup of etcd","is_correct":false}],"explanation":"You declare what you want in spec. Controllers run a reconcile loop that compares desired with actual state and acts whenever they differ."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('4e139855-4418-53ab-b335-13e415c0afb9', '00000000-0000-0000-0000-000000000001', 'mcq', 'You need a monitoring agent on every node, including nodes added later. Which...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('750a1ad0-c5d3-5267-8bf5-6292f1d632d7', '00000000-0000-0000-0000-000000000001', 'mcq', 'In a manifest, which field is written by Kubernetes rather than by you?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('5249f0e7-3fdc-5478-8878-34b006ab20cf', '4e139855-4418-53ab-b335-13e415c0afb9', 1, $json${"prompt":"You need a monitoring agent on every node, including nodes added later. Which workload do you use?","multiple":false,"options":[{"id":"a","text":"Deployment","is_correct":false},{"id":"b","text":"DaemonSet","is_correct":true},{"id":"c","text":"CronJob","is_correct":false},{"id":"d","text":"StatefulSet","is_correct":false}],"explanation":"A DaemonSet runs one pod per eligible node and follows nodes as they join and leave."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('d40c4e8a-c5e4-569f-83cc-37b517408b45', '750a1ad0-c5d3-5267-8bf5-6292f1d632d7', 1, $json${"prompt":"In a manifest, which field is written by Kubernetes rather than by you?","multiple":false,"options":[{"id":"a","text":"spec","is_correct":false},{"id":"b","text":"metadata.name","is_correct":false},{"id":"c","text":"kind","is_correct":false},{"id":"d","text":"status","is_correct":true}],"explanation":"status reports the actual state and is maintained by the cluster. You write apiVersion, kind, metadata and spec."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('ab44ea45-6f0b-51dc-8046-ed1568fa5aab', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which feature does a StatefulSet provide that a Deployment does not?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('688828f7-318e-5510-aa45-1667b3ba9edf', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which command lists pods in every namespace?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('41cc5d98-281a-5daa-b081-afea5eb26e74', 'ab44ea45-6f0b-51dc-8046-ed1568fa5aab', 1, $json${"prompt":"Which feature does a StatefulSet provide that a Deployment does not?","multiple":false,"options":[{"id":"a","text":"Automatic data replication between pods","is_correct":false},{"id":"b","text":"Stable pod names (app-0, app-1) and a separate PersistentVolumeClaim per pod","is_correct":true},{"id":"c","text":"Running one pod on every node","is_correct":false},{"id":"d","text":"Automatic scaling based on CPU","is_correct":false}],"explanation":"StatefulSets give identity and per-pod storage. Replication between members is the application's own job."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('7053f8b8-ce03-58ff-a354-e9573a47f91a', '688828f7-318e-5510-aa45-1667b3ba9edf', 1, $json${"prompt":"Which command lists pods in every namespace?","multiple":false,"options":[{"id":"a","text":"kubectl get pods --all","is_correct":false},{"id":"b","text":"kubectl get pods -A","is_correct":true},{"id":"c","text":"kubectl get pods -n all","is_correct":false},{"id":"d","text":"kubectl get namespaces --pods","is_correct":false}],"explanation":"-A is short for --all-namespaces. -n \u003cname\u003e selects one specific namespace."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('4ea8b71c-7c28-55c0-9cea-515cf6995714', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a headless Service?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('40039023-8ada-5f12-b965-081184e2a731', '00000000-0000-0000-0000-000000000001', 'mcq', 'How does a Service know which pods to send traffic to?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('8528bfe0-b683-5913-8a0d-2dc0775049eb', '4ea8b71c-7c28-55c0-9cea-515cf6995714', 1, $json${"prompt":"What is a headless Service?","multiple":false,"options":[{"id":"a","text":"A Service with clusterIP None, whose DNS name returns the pod IPs directly","is_correct":true},{"id":"b","text":"A Service without a selector","is_correct":false},{"id":"c","text":"A Service that is only reachable from outside the cluster","is_correct":false},{"id":"d","text":"A Service without ports","is_correct":false}],"explanation":"Headless Services skip the virtual IP. StatefulSets use them so each pod gets its own DNS name, like web-0.nginx."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('d30d84a5-c582-55ad-8dab-bc9d8e715179', '40039023-8ada-5f12-b965-081184e2a731', 1, $json${"prompt":"How does a Service know which pods to send traffic to?","multiple":false,"options":[{"id":"a","text":"By pod name prefix","is_correct":false},{"id":"b","text":"By matching its label selector against pod labels","is_correct":true},{"id":"c","text":"By creation time","is_correct":false},{"id":"d","text":"It sends traffic to every pod in the namespace","is_correct":false}],"explanation":"Selectors match labels. Deployments find their pods and Services find their backends the same way."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('529b15ab-41f7-51e7-b111-d368be573f44', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Job has completions 5 and parallelism 5. What happens?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('7c6a0039-4188-5dcc-8cad-947a682f3211', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `kubectl create deployment web --image=nginx --dry-run=client -o ya...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('3279eda2-ffef-5abb-81e1-b3686d99a674', '529b15ab-41f7-51e7-b111-d368be573f44', 1, $json${"prompt":"A Job has completions 5 and parallelism 5. What happens?","multiple":false,"options":[{"id":"a","text":"5 pods run at the same time, and the Job is complete when all 5 succeed","is_correct":true},{"id":"b","text":"1 pod runs 5 times in a row","is_correct":false},{"id":"c","text":"25 pods are created","is_correct":false},{"id":"d","text":"The pods run forever","is_correct":false}],"explanation":"parallelism is how many run at once; completions is how many successes are needed."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('ec34f04b-45a1-53ab-8e13-661ea7b44028', '7c6a0039-4188-5dcc-8cad-947a682f3211', 1, $json${"prompt":"What does `kubectl create deployment web --image=nginx --dry-run=client -o yaml` do?","multiple":false,"options":[{"id":"a","text":"Creates the deployment and prints it","is_correct":false},{"id":"b","text":"Prints the YAML for the deployment without creating anything in the cluster","is_correct":true},{"id":"c","text":"Validates an existing deployment called web","is_correct":false},{"id":"d","text":"Deletes the deployment and prints its last YAML","is_correct":false}],"explanation":"--dry-run=client builds the object on your machine only. It is the usual way to generate a starting manifest."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('8ac55aa8-5c7a-522b-87ae-c79ae090cd7d', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does the cron schedule `0 */6 * * *` mean?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('a5ab47ac-afeb-5115-a20e-be3e1efeebf8', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which of these objects is cluster-wide, meaning it does not belong to any nam...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('2154e190-50c8-58fb-b94c-63957e5c773f', '8ac55aa8-5c7a-522b-87ae-c79ae090cd7d', 1, $json${"prompt":"What does the cron schedule `0 */6 * * *` mean?","multiple":false,"options":[{"id":"a","text":"Every 6 minutes","is_correct":false},{"id":"b","text":"At minute 0 of every 6th hour (00:00, 06:00, 12:00, 18:00)","is_correct":true},{"id":"c","text":"On the 6th day of every month","is_correct":false},{"id":"d","text":"Every day at 06:00 only","is_correct":false}],"explanation":"The second field is the hour. */6 means every 6 hours; the first field 0 means at minute 0."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('48b32010-fd91-5ce3-a5ba-0cb649cd35f4', 'a5ab47ac-afeb-5115-a20e-be3e1efeebf8', 1, $json${"prompt":"Which of these objects is cluster-wide, meaning it does not belong to any namespace?","multiple":false,"options":[{"id":"a","text":"Pod","is_correct":false},{"id":"b","text":"Service","is_correct":false},{"id":"c","text":"Node","is_correct":true},{"id":"d","text":"ConfigMap","is_correct":false}],"explanation":"Nodes, PersistentVolumes, Namespaces and StorageClasses are cluster-scoped. `kubectl api-resources --namespaced=false` lists them all."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('5d8ccb6c-19a2-5e6d-87f5-6aa97cd3d35b', '00000000-0000-0000-0000-000000000001', 'mcq', 'You changed a ConfigMap that a Deployment reads as environment variables. How...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('4129e68d-4505-58df-acbf-72496e415532', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which statement best describes a pod?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('8212512f-fa09-5e39-a309-e9239658d2b2', '5d8ccb6c-19a2-5e6d-87f5-6aa97cd3d35b', 1, $json${"prompt":"You changed a ConfigMap that a Deployment reads as environment variables. How do you make the running pods pick up the new values?","multiple":false,"options":[{"id":"a","text":"They update automatically within seconds","is_correct":false},{"id":"b","text":"Run kubectl rollout restart deployment/\u003cname\u003e to replace the pods","is_correct":true},{"id":"c","text":"Run kubectl rollout undo","is_correct":false},{"id":"d","text":"Delete the ConfigMap","is_correct":false}],"explanation":"Environment variables are read only when a container starts. A rollout restart replaces pods gradually so they read the new values."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('8386ec3e-bc19-55e4-a018-aa8e4d934315', '4129e68d-4505-58df-acbf-72496e415532', 1, $json${"prompt":"Which statement best describes a pod?","multiple":false,"options":[{"id":"a","text":"A virtual machine that runs one container","is_correct":false},{"id":"b","text":"One or more containers that are scheduled together and share an IP address and volumes","is_correct":true},{"id":"c","text":"A group of nodes","is_correct":false},{"id":"d","text":"A saved copy of a container image","is_correct":false}],"explanation":"A pod is the smallest deployable unit. Its containers share one network namespace (one IP, localhost between them) and can share volumes."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('81332f0b-e44f-5f4a-82fd-4ed291794991', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod stays in CrashLoopBackOff. Which command is the best first step to find...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('8d0f6078-84e6-5192-9d92-c89f01953801', '81332f0b-e44f-5f4a-82fd-4ed291794991', 1, $json${"prompt":"A pod stays in CrashLoopBackOff. Which command is the best first step to find out why the app dies?","multiple":false,"options":[{"id":"a","text":"kubectl logs \u003cpod\u003e --previous","is_correct":true},{"id":"b","text":"kubectl get nodes","is_correct":false},{"id":"c","text":"kubectl delete pod \u003cpod\u003e","is_correct":false},{"id":"d","text":"kubectl scale --replicas=0","is_correct":false}],"explanation":"CrashLoopBackOff means the process keeps exiting. The logs of the previous (crashed) container usually show the error."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('b916a401-269c-5e8f-83b7-12d93948dbe5', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod has been Pending for 10 minutes. What does that usually mean?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('c8b26835-3348-5025-b97c-e2c53bc80414', 'b916a401-269c-5e8f-83b7-12d93948dbe5', 1, $json${"prompt":"A pod has been Pending for 10 minutes. What does that usually mean?","multiple":false,"options":[{"id":"a","text":"The app inside is crashing","is_correct":false},{"id":"b","text":"It has not started yet, often because no node has enough resources or no node matches its scheduling rules","is_correct":true},{"id":"c","text":"The pod finished its work successfully","is_correct":false},{"id":"d","text":"The pod is being deleted","is_correct":false}],"explanation":"Pending means the pod is not running yet. `kubectl describe pod` shows the scheduler's reason in Events, for example \"0/3 nodes are available: insufficient memory\"."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('19b739e8-e576-5700-ad86-4cb546ebca1e', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the sidecar pattern?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('d5149da4-fa5f-5840-a5ea-3d0a2e2a565b', '19b739e8-e576-5700-ad86-4cb546ebca1e', 1, $json${"prompt":"What is the sidecar pattern?","multiple":false,"options":[{"id":"a","text":"Running two copies of the same app in different pods","is_correct":false},{"id":"b","text":"A helper container in the same pod as the main app, for example a log shipper or proxy","is_correct":true},{"id":"c","text":"A pod that runs only on the control plane","is_correct":false},{"id":"d","text":"A backup node for a failed node","is_correct":false}],"explanation":"A sidecar lives in the same pod so it shares the app's network and volumes."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('371f3250-36c0-528c-b573-42f17d1e3c8a', '00000000-0000-0000-0000-000000000001', 'mcq', 'What happens to data in an emptyDir volume when one container in the pod rest...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('11e21ea0-5126-567d-9a0c-15d4704c8b9f', '371f3250-36c0-528c-b573-42f17d1e3c8a', 1, $json${"prompt":"What happens to data in an emptyDir volume when one container in the pod restarts (but the pod is not deleted)?","multiple":false,"options":[{"id":"a","text":"The data is lost","is_correct":false},{"id":"b","text":"The data is kept, because emptyDir lives as long as the pod","is_correct":true},{"id":"c","text":"The data is moved to etcd","is_correct":false},{"id":"d","text":"The whole pod is recreated","is_correct":false}],"explanation":"emptyDir belongs to the pod, not the container. It survives container restarts and is removed only when the pod is removed from the node."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('c4e23931-b8a9-5d6a-b6e7-638cc34ed8ce', '00000000-0000-0000-0000-000000000001', 'mcq', 'When do init containers run?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('09761668-f159-51dd-995a-c286f15dea07', 'c4e23931-b8a9-5d6a-b6e7-638cc34ed8ce', 1, $json${"prompt":"When do init containers run?","multiple":false,"options":[{"id":"a","text":"In parallel with the app containers","is_correct":false},{"id":"b","text":"Before the app containers, one at a time, and each must succeed","is_correct":true},{"id":"c","text":"After the app containers exit","is_correct":false},{"id":"d","text":"Only when the pod is deleted","is_correct":false}],"explanation":"Init containers run sequentially to completion before any app container starts."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('324415cc-94ba-5180-adcd-886657afa7c2', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which restartPolicy should a long-running web server use?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('5eef8968-e20f-5438-9f44-6d9a7833a1e9', '324415cc-94ba-5180-adcd-886657afa7c2', 1, $json${"prompt":"Which restartPolicy should a long-running web server use?","multiple":false,"options":[{"id":"a","text":"Never","is_correct":false},{"id":"b","text":"OnFailure","is_correct":false},{"id":"c","text":"Always","is_correct":true},{"id":"d","text":"OnSuccess","is_correct":false}],"explanation":"A server should always come back if it exits. Always is also the default."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('d745e9cc-8114-5a10-95aa-50d4c7c69306', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `kubectl port-forward pod/web 9000:80` do?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('5a1290fd-f2c4-5eb0-aa8b-cf80324ff5bd', 'd745e9cc-8114-5a10-95aa-50d4c7c69306', 1, $json${"prompt":"What does `kubectl port-forward pod/web 9000:80` do?","multiple":false,"options":[{"id":"a","text":"Changes the pod's container port to 9000","is_correct":false},{"id":"b","text":"Opens port 9000 on your machine and tunnels it to port 80 of the pod","is_correct":true},{"id":"c","text":"Creates a Service on port 9000","is_correct":false},{"id":"d","text":"Opens port 9000 on every node","is_correct":false}],"explanation":"port-forward is a temporary tunnel for testing. It creates no Kubernetes object."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('c8919256-e697-58d2-be11-8cc83b7efd92', '00000000-0000-0000-0000-000000000001', 'mcq', 'What object does a Deployment create directly to keep the right number of pod...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('219377f0-f59e-5598-8213-e9f445ffb23e', 'c8919256-e697-58d2-be11-8cc83b7efd92', 1, $json${"prompt":"What object does a Deployment create directly to keep the right number of pods running?","multiple":false,"options":[{"id":"a","text":"A StatefulSet","is_correct":false},{"id":"b","text":"A ReplicaSet","is_correct":true},{"id":"c","text":"A DaemonSet","is_correct":false},{"id":"d","text":"A Job","is_correct":false}],"explanation":"Deployment → ReplicaSet → Pods. Each version of the pod template gets its own ReplicaSet."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('4f0ad36d-1090-54cc-a67f-6e62c2fe38d7', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Deployment with 4 replicas uses RollingUpdate with maxSurge 1 and maxUnavai...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('b7a866db-e3f8-55f9-b547-9b5cf58b0a0b', '4f0ad36d-1090-54cc-a67f-6e62c2fe38d7', 1, $json${"prompt":"A Deployment with 4 replicas uses RollingUpdate with maxSurge 1 and maxUnavailable 0. What does that guarantee during an update?","multiple":false,"options":[{"id":"a","text":"All 4 pods are replaced at the same moment","is_correct":false},{"id":"b","text":"There are always at least 4 ready pods; one extra new pod is started and must be ready before an old one is removed","is_correct":true},{"id":"c","text":"Only one pod runs during the update","is_correct":false},{"id":"d","text":"The update is paused until you resume it","is_correct":false}],"explanation":"maxUnavailable 0 keeps capacity at 4 ready pods; maxSurge 1 allows one extra pod at a time. This is the safest, slowest setting."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('50047982-c8ac-5991-a209-95e34bfa584d', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which command returns a Deployment to its previous version?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('7ecc5a17-722e-5171-ac7f-3742906b2a3b', '50047982-c8ac-5991-a209-95e34bfa584d', 1, $json${"prompt":"Which command returns a Deployment to its previous version?","multiple":false,"options":[{"id":"a","text":"kubectl rollout undo deployment/web","is_correct":true},{"id":"b","text":"kubectl rollout pause deployment/web","is_correct":false},{"id":"c","text":"kubectl rollback web","is_correct":false},{"id":"d","text":"kubectl apply --previous -f web.yaml","is_correct":false}],"explanation":"rollout undo switches back to the previous ReplicaSet's template (or a specific one with --to-revision)."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('72f4329d-e7b4-596a-9242-e2389b76c2ca', '00000000-0000-0000-0000-000000000001', 'mcq', 'You need a monitoring agent on every node, including nodes added later. Which...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('38bc2a15-7efc-56f8-8c77-d98df9282d6c', '72f4329d-e7b4-596a-9242-e2389b76c2ca', 1, $json${"prompt":"You need a monitoring agent on every node, including nodes added later. Which workload do you use?","multiple":false,"options":[{"id":"a","text":"Deployment","is_correct":false},{"id":"b","text":"DaemonSet","is_correct":true},{"id":"c","text":"CronJob","is_correct":false},{"id":"d","text":"StatefulSet","is_correct":false}],"explanation":"A DaemonSet runs one pod per eligible node and follows nodes as they join and leave."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('2bafd413-2b36-5136-a8d7-c00b0fce14f8', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which feature does a StatefulSet provide that a Deployment does not?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('7533acf2-a6ca-5489-b7bc-abadfdcd850e', '2bafd413-2b36-5136-a8d7-c00b0fce14f8', 1, $json${"prompt":"Which feature does a StatefulSet provide that a Deployment does not?","multiple":false,"options":[{"id":"a","text":"Automatic data replication between pods","is_correct":false},{"id":"b","text":"Stable pod names (app-0, app-1) and a separate PersistentVolumeClaim per pod","is_correct":true},{"id":"c","text":"Running one pod on every node","is_correct":false},{"id":"d","text":"Automatic scaling based on CPU","is_correct":false}],"explanation":"StatefulSets give identity and per-pod storage. Replication between members is the application's own job."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('6151c787-38b7-545d-836a-f88cd38e9fda', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a headless Service?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('92c93172-0058-563f-9e5f-db2669c9cab0', '6151c787-38b7-545d-836a-f88cd38e9fda', 1, $json${"prompt":"What is a headless Service?","multiple":false,"options":[{"id":"a","text":"A Service with clusterIP None, whose DNS name returns the pod IPs directly","is_correct":true},{"id":"b","text":"A Service without a selector","is_correct":false},{"id":"c","text":"A Service that is only reachable from outside the cluster","is_correct":false},{"id":"d","text":"A Service without ports","is_correct":false}],"explanation":"Headless Services skip the virtual IP. StatefulSets use them so each pod gets its own DNS name, like web-0.nginx."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('88d1d12d-e6eb-5c26-a99b-06328996adf4', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Job has completions 5 and parallelism 5. What happens?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('44da7e64-7b4f-5993-bf87-17ab288d19e8', '88d1d12d-e6eb-5c26-a99b-06328996adf4', 1, $json${"prompt":"A Job has completions 5 and parallelism 5. What happens?","multiple":false,"options":[{"id":"a","text":"5 pods run at the same time, and the Job is complete when all 5 succeed","is_correct":true},{"id":"b","text":"1 pod runs 5 times in a row","is_correct":false},{"id":"c","text":"25 pods are created","is_correct":false},{"id":"d","text":"The pods run forever","is_correct":false}],"explanation":"parallelism is how many run at once; completions is how many successes are needed."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('94f6dad8-4920-5f47-8187-e8cb701c71eb', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does the cron schedule `0 */6 * * *` mean?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('6091ad8c-1f15-52cc-8fc5-8caeca2c02d1', '94f6dad8-4920-5f47-8187-e8cb701c71eb', 1, $json${"prompt":"What does the cron schedule `0 */6 * * *` mean?","multiple":false,"options":[{"id":"a","text":"Every 6 minutes","is_correct":false},{"id":"b","text":"At minute 0 of every 6th hour (00:00, 06:00, 12:00, 18:00)","is_correct":true},{"id":"c","text":"On the 6th day of every month","is_correct":false},{"id":"d","text":"Every day at 06:00 only","is_correct":false}],"explanation":"The second field is the hour. */6 means every 6 hours; the first field 0 means at minute 0."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('9595a149-f6fb-5b0b-98ad-bfafe619d6e8', '00000000-0000-0000-0000-000000000001', 'mcq', 'You changed a ConfigMap that a Deployment reads as environment variables. How...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('88155bdf-307d-5b3c-abcc-f6dec3b7eb0f', '9595a149-f6fb-5b0b-98ad-bfafe619d6e8', 1, $json${"prompt":"You changed a ConfigMap that a Deployment reads as environment variables. How do you make the running pods pick up the new values?","multiple":false,"options":[{"id":"a","text":"They update automatically within seconds","is_correct":false},{"id":"b","text":"Run kubectl rollout restart deployment/\u003cname\u003e to replace the pods","is_correct":true},{"id":"c","text":"Run kubectl rollout undo","is_correct":false},{"id":"d","text":"Delete the ConfigMap","is_correct":false}],"explanation":"Environment variables are read only when a container starts. A rollout restart replaces pods gradually so they read the new values."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('e3a128e6-a878-5c99-8f3d-da4b25e982f7', '00000000-0000-0000-0000-000000000001', 'Quiz: Deployments & Workload Controllers', 'k8s-workloads-quiz', 'Quiz covering Deployments & Workload Controllers.', 'mcq', 'published', 'module', 'bbd43c7b-762f-5386-84d8-19e2c51b38e8', 20, 70, 5, 9, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
+VALUES ('ba5d9da2-5590-5f1d-993c-29d257b329cc', '00000000-0000-0000-0000-000000000001', 'Test 1: Foundations', 'k8s-revision-1-quiz', 'Quiz covering Revision & Test 1.', 'mcq', 'published', 'module', 'd848e3dd-c93a-5796-9742-c224081bd8c9', 42, 70, 5, 25, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
 
-DELETE FROM assessment_questions WHERE assessment_id = 'e3a128e6-a878-5c99-8f3d-da4b25e982f7' AND question_id NOT IN ('09be7e35-f8da-59d2-a7f4-24dbdcd43335', '53a5f4f4-3355-57f1-b1b4-093b3c6eeea6', '2893878f-2d3d-564b-ac4b-b57da7b7f42b', '4e139855-4418-53ab-b335-13e415c0afb9', 'ab44ea45-6f0b-51dc-8046-ed1568fa5aab', '4ea8b71c-7c28-55c0-9cea-515cf6995714', '529b15ab-41f7-51e7-b111-d368be573f44', '8ac55aa8-5c7a-522b-87ae-c79ae090cd7d', '5d8ccb6c-19a2-5e6d-87f5-6aa97cd3d35b');
+DELETE FROM assessment_questions WHERE assessment_id = 'ba5d9da2-5590-5f1d-993c-29d257b329cc' AND question_id NOT IN ('a233bf73-2704-50fb-81dd-b37b91a8cd25', 'ab904bc0-bb35-58b8-b0f1-ff5bd671980b', 'deb62a38-3308-5a78-bf16-d3d8d4592b3e', '750a1ad0-c5d3-5267-8bf5-6292f1d632d7', '688828f7-318e-5510-aa45-1667b3ba9edf', '40039023-8ada-5f12-b965-081184e2a731', '7c6a0039-4188-5dcc-8cad-947a682f3211', 'a5ab47ac-afeb-5115-a20e-be3e1efeebf8', '4129e68d-4505-58df-acbf-72496e415532', '81332f0b-e44f-5f4a-82fd-4ed291794991', 'b916a401-269c-5e8f-83b7-12d93948dbe5', '19b739e8-e576-5700-ad86-4cb546ebca1e', '371f3250-36c0-528c-b573-42f17d1e3c8a', 'c4e23931-b8a9-5d6a-b6e7-638cc34ed8ce', '324415cc-94ba-5180-adcd-886657afa7c2', 'd745e9cc-8114-5a10-95aa-50d4c7c69306', 'c8919256-e697-58d2-be11-8cc83b7efd92', '4f0ad36d-1090-54cc-a67f-6e62c2fe38d7', '50047982-c8ac-5991-a209-95e34bfa584d', '72f4329d-e7b4-596a-9242-e2389b76c2ca', '2bafd413-2b36-5136-a8d7-c00b0fce14f8', '6151c787-38b7-545d-836a-f88cd38e9fda', '88d1d12d-e6eb-5c26-a99b-06328996adf4', '94f6dad8-4920-5f47-8187-e8cb701c71eb', '9595a149-f6fb-5b0b-98ad-bfafe619d6e8');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
-('f3b66a57-0295-508b-9564-825cfe718ab3', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '09be7e35-f8da-59d2-a7f4-24dbdcd43335', 'eaed8dfc-499f-5871-a5c7-ac01c78fe4ad', 0, 1),
-('f17f6eb4-081c-50dd-a8cc-948f4884658c', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '53a5f4f4-3355-57f1-b1b4-093b3c6eeea6', '476fa969-ea25-5fac-98a6-63975ea89561', 1, 1),
-('44446bd8-c192-58f6-a54e-bb93a325f4bc', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '2893878f-2d3d-564b-ac4b-b57da7b7f42b', 'c962e5ca-3d77-5bdc-a8e8-fa38a77b2f22', 2, 1),
-('d3514c01-6ce9-51e9-9dd7-18bf04fd3856', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '4e139855-4418-53ab-b335-13e415c0afb9', '5249f0e7-3fdc-5478-8878-34b006ab20cf', 3, 1),
-('ad7ca22f-92c0-5d2a-bb00-58a9ba8c9f9a', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', 'ab44ea45-6f0b-51dc-8046-ed1568fa5aab', '41cc5d98-281a-5daa-b081-afea5eb26e74', 4, 1),
-('58f53b74-9d92-5417-9f17-6f1a215ad846', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '4ea8b71c-7c28-55c0-9cea-515cf6995714', '8528bfe0-b683-5913-8a0d-2dc0775049eb', 5, 1),
-('872ceecd-f99b-5ae1-ab65-e15b0878dcba', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '529b15ab-41f7-51e7-b111-d368be573f44', '3279eda2-ffef-5abb-81e1-b3686d99a674', 6, 1),
-('6231f7cc-43dd-5bad-ad08-678bfb2108eb', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '8ac55aa8-5c7a-522b-87ae-c79ae090cd7d', '2154e190-50c8-58fb-b94c-63957e5c773f', 7, 1),
-('d7268494-0d2a-57ad-a6f6-8af02fddbc26', 'e3a128e6-a878-5c99-8f3d-da4b25e982f7', '5d8ccb6c-19a2-5e6d-87f5-6aa97cd3d35b', '8212512f-fa09-5e39-a309-e9239658d2b2', 8, 1)
+('572ee6bd-ea09-57bb-b40b-152bbce6cdfc', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'a233bf73-2704-50fb-81dd-b37b91a8cd25', 'd1e1e71a-e901-5fe5-8de9-540eac98435a', 0, 1),
+('0daaa49a-ff49-5a91-856d-f00e5c202d3a', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'ab904bc0-bb35-58b8-b0f1-ff5bd671980b', 'e50287b7-a895-5fb8-acba-133bff9a2cb0', 1, 1),
+('2c62457c-c3b7-5afa-b08a-5e2e6ef2e4dd', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'deb62a38-3308-5a78-bf16-d3d8d4592b3e', '09573429-badd-5ae4-95f1-4112cda957af', 2, 1),
+('df8e3cdb-3296-50e2-8aed-764a53d737e5', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '750a1ad0-c5d3-5267-8bf5-6292f1d632d7', 'd40c4e8a-c5e4-569f-83cc-37b517408b45', 3, 1),
+('2e1a8763-5ce8-5541-b575-06c941302896', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '688828f7-318e-5510-aa45-1667b3ba9edf', '7053f8b8-ce03-58ff-a354-e9573a47f91a', 4, 1),
+('ff663287-f953-5aff-b32b-43ffc6f7e0ce', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '40039023-8ada-5f12-b965-081184e2a731', 'd30d84a5-c582-55ad-8dab-bc9d8e715179', 5, 1),
+('d9531881-4a24-50a4-9623-e9011812d5ff', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '7c6a0039-4188-5dcc-8cad-947a682f3211', 'ec34f04b-45a1-53ab-8e13-661ea7b44028', 6, 1),
+('25b59963-0e19-505b-b99b-bff7e2760ba4', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'a5ab47ac-afeb-5115-a20e-be3e1efeebf8', '48b32010-fd91-5ce3-a5ba-0cb649cd35f4', 7, 1),
+('b7017ccd-adab-5aff-98f9-eab5781f643e', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '4129e68d-4505-58df-acbf-72496e415532', '8386ec3e-bc19-55e4-a018-aa8e4d934315', 8, 1),
+('79830238-75b7-5e3e-96e7-d14963f4971b', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '81332f0b-e44f-5f4a-82fd-4ed291794991', '8d0f6078-84e6-5192-9d92-c89f01953801', 9, 1),
+('1727e044-4710-5177-9bc6-89ac626c7de0', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'b916a401-269c-5e8f-83b7-12d93948dbe5', 'c8b26835-3348-5025-b97c-e2c53bc80414', 10, 1),
+('8cf7b2c4-e970-5e3a-8ff0-4280a7b87665', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '19b739e8-e576-5700-ad86-4cb546ebca1e', 'd5149da4-fa5f-5840-a5ea-3d0a2e2a565b', 11, 1),
+('ad89a073-9893-52be-8b26-03dbff074ca7', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '371f3250-36c0-528c-b573-42f17d1e3c8a', '11e21ea0-5126-567d-9a0c-15d4704c8b9f', 12, 1),
+('eee149d9-828d-57e0-bc2d-f6ac0dff231d', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'c4e23931-b8a9-5d6a-b6e7-638cc34ed8ce', '09761668-f159-51dd-995a-c286f15dea07', 13, 1),
+('9c716113-8ab4-58de-a731-84a5cb3e592a', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '324415cc-94ba-5180-adcd-886657afa7c2', '5eef8968-e20f-5438-9f44-6d9a7833a1e9', 14, 1),
+('aae368a6-f205-5746-9c3f-69e04b2e9183', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'd745e9cc-8114-5a10-95aa-50d4c7c69306', '5a1290fd-f2c4-5eb0-aa8b-cf80324ff5bd', 15, 1),
+('aa452d4d-b8d6-5aff-bfb8-d66f2fcf3b4a', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', 'c8919256-e697-58d2-be11-8cc83b7efd92', '219377f0-f59e-5598-8213-e9f445ffb23e', 16, 1),
+('9a33ede1-8083-55b1-8638-74d2210ed1c1', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '4f0ad36d-1090-54cc-a67f-6e62c2fe38d7', 'b7a866db-e3f8-55f9-b547-9b5cf58b0a0b', 17, 1),
+('e1ddaf8e-3681-58dd-a27c-1f18e6f3a230', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '50047982-c8ac-5991-a209-95e34bfa584d', '7ecc5a17-722e-5171-ac7f-3742906b2a3b', 18, 1),
+('101bce1a-23f0-56d4-b797-4ef736285ae5', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '72f4329d-e7b4-596a-9242-e2389b76c2ca', '38bc2a15-7efc-56f8-8c77-d98df9282d6c', 19, 1),
+('6653bc24-57d7-5625-9da4-344d12844e8d', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '2bafd413-2b36-5136-a8d7-c00b0fce14f8', '7533acf2-a6ca-5489-b7bc-abadfdcd850e', 20, 1),
+('2e31308d-c9bf-5be8-927d-dd64633b4558', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '6151c787-38b7-545d-836a-f88cd38e9fda', '92c93172-0058-563f-9e5f-db2669c9cab0', 21, 1),
+('bfc2db9c-a35e-55e1-b32d-f004bdafd1a4', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '88d1d12d-e6eb-5c26-a99b-06328996adf4', '44da7e64-7b4f-5993-bf87-17ab288d19e8', 22, 1),
+('4d339605-e807-557e-ad91-d622d7f8c97f', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '94f6dad8-4920-5f47-8187-e8cb701c71eb', '6091ad8c-1f15-52cc-8fc5-8caeca2c02d1', 23, 1),
+('64de8df7-d007-5e18-b395-52fda2d3d742', 'ba5d9da2-5590-5f1d-993c-29d257b329cc', '9595a149-f6fb-5b0b-98ad-bfafe619d6e8', '88155bdf-307d-5b3c-abcc-f6dec3b7eb0f', 24, 1)
 ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('bbd43c7b-762f-5386-84d8-19e2c51b38e8', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Quiz: Deployments & Workload Controllers', 'assessment', 7, 12, 'e3a128e6-a878-5c99-8f3d-da4b25e982f7')
+VALUES ('d848e3dd-c93a-5796-9742-c224081bd8c9', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '2160240b-8a9a-5132-b02f-7f7cd2ba94cf', 'Test 1: Foundations', 'assessment', 1, 50, 'ba5d9da2-5590-5f1d-993c-29d257b329cc')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Services & Networking
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Services & Networking', 4, NULL)
+VALUES ('aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Services & Networking', 5, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -3286,13 +3213,14 @@ DNS record, Ingress host rule and TLS Secret must all match the domain; with cer
   ]
 }
 ```
-$md$, 55, $json$[{"id":"k8s-net-model-q1","type":"mcq","correct":"b"},{"id":"k8s-net-svc-q1","type":"mcq","correct":"b"},{"id":"k8s-net-svc-q2","type":"mcq","correct":"b"},{"id":"k8s-net-dns-q1","type":"mcq","correct":"b"},{"id":"k8s-net-types-q1","type":"mcq","correct":"a"},{"id":"k8s-net-types-q2","type":"mcq","correct":"b"},{"id":"k8s-net-ingress-q1","type":"mcq","correct":"b"},{"id":"k8s-net-ingress-q2","type":"mcq","correct":"b"},{"id":"k8s-net-gateway-q1","type":"mcq","correct":"c"},{"id":"k8s-net-netpol-q1","type":"mcq","correct":"c"},{"id":"k8s-net-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('5956dcae-8351-5454-be0e-c6d05eb582ca', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Lab: Services', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
+
+### Services
 
 [[lab-task:1]]
 
@@ -3303,11 +3231,21 @@ VALUES ('5956dcae-8351-5454-be0e-c6d05eb582ca', '36d5d8be-468e-5eb6-b650-0f5c827
 [[lab-task:4]]
 
 [[lab-task:5]]
-$md$, 30, $json$[]$json$::jsonb)
+
+### Ingress
+
+[[lab-task:6]]
+
+[[lab-task:7]]
+
+[[lab-task:8]]
+
+[[lab-task:9]]
+$md$, 110, $json$[{"id":"k8s-net-model-q1","type":"mcq","correct":"b"},{"id":"k8s-net-svc-q1","type":"mcq","correct":"b"},{"id":"k8s-net-svc-q2","type":"mcq","correct":"b"},{"id":"k8s-net-dns-q1","type":"mcq","correct":"b"},{"id":"k8s-net-types-q1","type":"mcq","correct":"a"},{"id":"k8s-net-types-q2","type":"mcq","correct":"b"},{"id":"k8s-net-ingress-q1","type":"mcq","correct":"b"},{"id":"k8s-net-ingress-q2","type":"mcq","correct":"b"},{"id":"k8s-net-gateway-q1","type":"mcq","correct":"c"},{"id":"k8s-net-netpol-q1","type":"mcq","correct":"c"},{"id":"k8s-net-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('e40fae27-5833-5694-8cfc-f35a4bd4756b', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '5956dcae-8351-5454-be0e-c6d05eb582ca', 'module', 'Lab: Services', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('e777015b-fd71-587a-8a6e-bbf7d96a4862', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '21b32b81-f51b-5566-9ed3-ed9d5bebaefe', 'module', 'Services, DNS and Ingress', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/deploy.yaml <<'MFEOF'
 apiVersion: apps/v1
 kind: Deployment
@@ -3402,91 +3340,7 @@ spec:
 
 MFEOF
 chmod 666 /home/labuser/work/broken-svc.yaml
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 60, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = '1986f45e-68ad-5486-9598-8d45ae2ff815' AND id NOT IN ('4b01c601-68e8-5392-8c5c-546ac8365006', '1a1eda22-2bef-5bdc-b7c5-9acc745be576', '47347cd4-7393-528c-ad2d-4ae6eb6ca79d', '4cc8a2a4-c4f8-579b-820a-07153829b0bd', '4883df92-dd35-5626-a57c-fe5c1f472221');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '1986f45e-68ad-5486-9598-8d45ae2ff815';
-DELETE FROM lab_tasks WHERE lab_id = 'e40fae27-5833-5694-8cfc-f35a4bd4756b' AND id NOT IN ('bb2dc2ec-5657-55b7-8aa8-fedf9f983ec0', 'a7ab2c3c-e87a-5dc2-aebf-d2d0d66b88e3', '09dbde47-b782-549b-80c8-b82be18330d1', 'e5220fe9-908b-5f3d-a210-44deb59236c1', 'ec48f616-233c-5cda-bea1-6172ed29d300');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'e40fae27-5833-5694-8cfc-f35a4bd4756b';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('bb2dc2ec-5657-55b7-8aa8-fedf9f983ec0', 'e40fae27-5833-5694-8cfc-f35a4bd4756b', 1, 'Create the frontend and backend', $md$Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.$md$, $script$#!/bin/bash
-test "$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
-test "$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')" = "3"
-$script$, '`kubectl apply -f deploy.yaml`', 'Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.', 5, false, true),
-('a7ab2c3c-e87a-5dc2-aebf-d2d0d66b88e3', 'e40fae27-5833-5694-8cfc-f35a4bd4756b', 2, 'Put a ClusterIP Service in front of the backend', $md$Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.$md$, $script$#!/bin/bash
-test "$(kubectl get svc backend -o jsonpath='{.spec.type}')" = "ClusterIP" || exit 1
-test "$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
-$script$, '`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.', 'The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.', 15, false, true),
-('09dbde47-b782-549b-80c8-b82be18330d1', 'e40fae27-5833-5694-8cfc-f35a4bd4756b', 3, 'Expose the frontend with a NodePort', $md$Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.$md$, $script$#!/bin/bash
-test "$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')" = "NodePort 80 frontend" || exit 1
-P=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ "$P" -ge 30000 ] && [ "$P" -le 32767 ]
-$script$, '`kubectl expose deployment <name> --type=NodePort --port=<port>`', 'expose copied the Deployment''s selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.', 15, false, false),
-('e5220fe9-908b-5f3d-a210-44deb59236c1', 'e40fae27-5833-5694-8cfc-f35a4bd4756b', 4, 'Create a LoadBalancer Service', $md$Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `<pending>`?$md$, $script$#!/bin/bash
-test "$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')" = "LoadBalancer"
-$script$, '`kubectl apply -f frontend_lb.yaml`', 'There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.', 10, false, false),
-('ec48f616-233c-5cda-bea1-6172ed29d300', 'e40fae27-5833-5694-8cfc-f35a4bd4756b', 5, 'Debug a broken Service', $md$Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.
-$md$, $script$#!/bin/bash
-test "$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
-$script$, 'Compare the Service''s selector with the labels on the backend pods (`kubectl get pods --show-labels`).', 'The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service "does not work".', 20, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('1986f45e-68ad-5486-9598-8d45ae2ff815', 'e40fae27-5833-5694-8cfc-f35a4bd4756b', 1, $json$[{"id":"bb2dc2ec-5657-55b7-8aa8-fedf9f983ec0","lab_id":"e40fae27-5833-5694-8cfc-f35a4bd4756b","position":1,"title":"Create the frontend and backend","description":"Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')\" = \"3\" || exit 1\ntest \"$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')\" = \"3\"\n","hint_context":"`kubectl apply -f deploy.yaml`","explanation_context":"Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.","points":5,"is_optional":false,"is_stateful":true},{"id":"a7ab2c3c-e87a-5dc2-aebf-d2d0d66b88e3","lab_id":"e40fae27-5833-5694-8cfc-f35a4bd4756b","position":2,"title":"Put a ClusterIP Service in front of the backend","description":"Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get svc backend -o jsonpath='{.spec.type}')\" = \"ClusterIP\" || exit 1\ntest \"$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)\" = \"3\"\n","hint_context":"`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.","explanation_context":"The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.","points":15,"is_optional":false,"is_stateful":true},{"id":"09dbde47-b782-549b-80c8-b82be18330d1","lab_id":"e40fae27-5833-5694-8cfc-f35a4bd4756b","position":3,"title":"Expose the frontend with a NodePort","description":"Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.","verification_script":"#!/bin/bash\ntest \"$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')\" = \"NodePort 80 frontend\" || exit 1\nP=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ \"$P\" -ge 30000 ] \u0026\u0026 [ \"$P\" -le 32767 ]\n","hint_context":"`kubectl expose deployment \u003cname\u003e --type=NodePort --port=\u003cport\u003e`","explanation_context":"expose copied the Deployment's selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.","points":15,"is_optional":false,"is_stateful":false},{"id":"e5220fe9-908b-5f3d-a210-44deb59236c1","lab_id":"e40fae27-5833-5694-8cfc-f35a4bd4756b","position":4,"title":"Create a LoadBalancer Service","description":"Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `\u003cpending\u003e`?","verification_script":"#!/bin/bash\ntest \"$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')\" = \"LoadBalancer\"\n","hint_context":"`kubectl apply -f frontend_lb.yaml`","explanation_context":"There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.","points":10,"is_optional":false,"is_stateful":false},{"id":"ec48f616-233c-5cda-bea1-6172ed29d300","lab_id":"e40fae27-5833-5694-8cfc-f35a4bd4756b","position":5,"title":"Debug a broken Service","description":"Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)\" = \"3\"\n","hint_context":"Compare the Service's selector with the labels on the backend pods (`kubectl get pods --show-labels`).","explanation_context":"The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service \"does not work\".","points":20,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('4b01c601-68e8-5392-8c5c-546ac8365006', '1986f45e-68ad-5486-9598-8d45ae2ff815', 'bb2dc2ec-5657-55b7-8aa8-fedf9f983ec0', 1, 'Create the frontend and backend', $md$Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.$md$, $script$#!/bin/bash
-test "$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
-test "$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')" = "3"
-$script$, '`kubectl apply -f deploy.yaml`', 'Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.', 5, false, true),
-('1a1eda22-2bef-5bdc-b7c5-9acc745be576', '1986f45e-68ad-5486-9598-8d45ae2ff815', 'a7ab2c3c-e87a-5dc2-aebf-d2d0d66b88e3', 2, 'Put a ClusterIP Service in front of the backend', $md$Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.$md$, $script$#!/bin/bash
-test "$(kubectl get svc backend -o jsonpath='{.spec.type}')" = "ClusterIP" || exit 1
-test "$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
-$script$, '`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.', 'The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.', 15, false, true),
-('47347cd4-7393-528c-ad2d-4ae6eb6ca79d', '1986f45e-68ad-5486-9598-8d45ae2ff815', '09dbde47-b782-549b-80c8-b82be18330d1', 3, 'Expose the frontend with a NodePort', $md$Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.$md$, $script$#!/bin/bash
-test "$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')" = "NodePort 80 frontend" || exit 1
-P=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ "$P" -ge 30000 ] && [ "$P" -le 32767 ]
-$script$, '`kubectl expose deployment <name> --type=NodePort --port=<port>`', 'expose copied the Deployment''s selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.', 15, false, false),
-('4cc8a2a4-c4f8-579b-820a-07153829b0bd', '1986f45e-68ad-5486-9598-8d45ae2ff815', 'e5220fe9-908b-5f3d-a210-44deb59236c1', 4, 'Create a LoadBalancer Service', $md$Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `<pending>`?$md$, $script$#!/bin/bash
-test "$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')" = "LoadBalancer"
-$script$, '`kubectl apply -f frontend_lb.yaml`', 'There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.', 10, false, false),
-('4883df92-dd35-5626-a57c-fe5c1f472221', '1986f45e-68ad-5486-9598-8d45ae2ff815', 'ec48f616-233c-5cda-bea1-6172ed29d300', 5, 'Debug a broken Service', $md$Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.
-$md$, $script$#!/bin/bash
-test "$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
-$script$, 'Compare the Service''s selector with the labels on the backend pods (`kubectl get pods --show-labels`).', 'The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service "does not work".', 20, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = '1986f45e-68ad-5486-9598-8d45ae2ff815', updated_at = now()
-WHERE id = 'e40fae27-5833-5694-8cfc-f35a4bd4756b' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='e40fae27-5833-5694-8cfc-f35a4bd4756b', lab_is_required=true WHERE id='5956dcae-8351-5454-be0e-c6d05eb582ca';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('a3455546-475e-53a2-9b66-2f2582784d4f', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Lab: Ingress', 'notes', 2, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-
-[[lab-task:4]]
-$md$, 25, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('515305f6-49ab-5164-9365-5d57c0e9654b', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'a3455546-475e-53a2-9b66-2f2582784d4f', 'module', 'Lab: Ingress', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
-cat > /home/labuser/work/deploy.yaml <<'MFEOF'
+cat > /home/labuser/work/ingress-deploy.yaml <<'MFEOF'
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -3590,7 +3444,7 @@ spec:
     targetPort: 80
 
 MFEOF
-chmod 666 /home/labuser/work/deploy.yaml
+chmod 666 /home/labuser/work/ingress-deploy.yaml
 cat > /home/labuser/work/appingress.yaml <<'MFEOF'
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -3622,32 +3476,51 @@ chmod 666 /home/labuser/work/appingress.yaml
 #!/bin/bash
 set -euo pipefail
 kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
+$script$, NULL, 105, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39' AND id NOT IN ('74dd584f-3c0c-507a-a7d0-e22587e424c0', '65169414-5093-5d3e-b80f-dd367fe7de59', 'dde498fb-080a-599f-b3ee-e593bf337f79', '81666eed-5018-55c9-be47-d2cf6147c3f6');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39';
-DELETE FROM lab_tasks WHERE lab_id = '515305f6-49ab-5164-9365-5d57c0e9654b' AND id NOT IN ('4123fc6c-d835-5ee8-8e36-5071a10a1060', '8fc3e7ad-e0b4-55d9-b381-fa35ff035feb', '7bf86478-d659-5582-b3af-ba41b72c80d3', '5de9764e-2013-5118-a1f6-ab63e991317c');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '515305f6-49ab-5164-9365-5d57c0e9654b';
+DELETE FROM lab_task_version_items WHERE task_version_id = 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8' AND id NOT IN ('68adcf73-1cf9-5429-88fe-8edf9c101fde', '6e856ea8-7d81-520c-aa50-21b7be5587e5', 'e4538928-15b8-5e52-a04a-61b9bf5bbf9c', '811c0d4e-ed76-5cc5-b2bd-c17de5d71e59', 'ab3302d5-4619-5f85-bfd5-25fa7dff1a86', '4d50a796-87d4-5701-a93c-5b477c05bd3b', '563b1cd9-d121-578a-a712-76e81720e855', '0b366a8a-e440-5dca-922f-289000dc8683', '9889b1c7-af15-5572-8f3b-7f6c176290de');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8';
+DELETE FROM lab_tasks WHERE lab_id = 'e777015b-fd71-587a-8a6e-bbf7d96a4862' AND id NOT IN ('991de9a8-7a6b-55fa-bd9f-19c086809c5f', '335b49a2-8180-566b-b884-fe2ef5d54d50', '59c0ad63-1634-5f33-a21b-35ff0433950f', '7289c54f-4dc1-566d-8d72-02a97a904f8e', 'b1b810c0-11b8-56d5-bb0d-2172a9a95dff', 'fdc3959c-b535-51e8-b116-11190f54c84a', '235ab8c6-7517-51ff-b494-5e595550d892', '11da2a4c-fc32-5495-9751-005e6eb4ce6c', '28a8ed71-6b30-51b1-a5df-0c7148fc935d');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'e777015b-fd71-587a-8a6e-bbf7d96a4862';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('4123fc6c-d835-5ee8-8e36-5071a10a1060', '515305f6-49ab-5164-9365-5d57c0e9654b', 1, 'Create the apps and their Services', $md$Apply `deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.$md$, $script$#!/bin/bash
+('991de9a8-7a6b-55fa-bd9f-19c086809c5f', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 1, 'Create the frontend and backend', $md$Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.$md$, $script$#!/bin/bash
+test "$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
+test "$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')" = "3"
+$script$, '`kubectl apply -f deploy.yaml`', 'Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.', 5, false, true),
+('335b49a2-8180-566b-b884-fe2ef5d54d50', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 2, 'Put a ClusterIP Service in front of the backend', $md$Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.$md$, $script$#!/bin/bash
+test "$(kubectl get svc backend -o jsonpath='{.spec.type}')" = "ClusterIP" || exit 1
+test "$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
+$script$, '`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.', 'The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.', 15, false, true),
+('59c0ad63-1634-5f33-a21b-35ff0433950f', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 3, 'Expose the frontend with a NodePort', $md$Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.$md$, $script$#!/bin/bash
+test "$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')" = "NodePort 80 frontend" || exit 1
+P=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ "$P" -ge 30000 ] && [ "$P" -le 32767 ]
+$script$, '`kubectl expose deployment <name> --type=NodePort --port=<port>`', 'expose copied the Deployment''s selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.', 15, false, false),
+('7289c54f-4dc1-566d-8d72-02a97a904f8e', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 4, 'Create a LoadBalancer Service', $md$Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `<pending>`?$md$, $script$#!/bin/bash
+test "$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')" = "LoadBalancer"
+$script$, '`kubectl apply -f frontend_lb.yaml`', 'There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.', 10, false, false),
+('b1b810c0-11b8-56d5-bb0d-2172a9a95dff', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 5, 'Debug a broken Service', $md$Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.
+$md$, $script$#!/bin/bash
+test "$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
+$script$, 'Compare the Service''s selector with the labels on the backend pods (`kubectl get pods --show-labels`).', 'The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service "does not work".', 20, false, false),
+('fdc3959c-b535-51e8-b116-11190f54c84a', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 6, 'Create the apps and their Services', $md$Apply `ingress-deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.$md$, $script$#!/bin/bash
 for s in bluesvc greensvc todosvc; do
   test -n "$(kubectl get endpoints $s -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null)" || exit 1
 done
-$script$, '`kubectl apply -f deploy.yaml`', 'All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.', 5, false, true),
-('8fc3e7ad-e0b4-55d9-b381-fa35ff035feb', '515305f6-49ab-5164-9365-5d57c0e9654b', 2, 'Route by path', $md$Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.
+$script$, '`kubectl apply -f ingress-deploy.yaml`', 'All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.', 5, false, true),
+('235ab8c6-7517-51ff-b494-5e595550d892', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 7, 'Route by path', $md$Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.
 
 This sandbox has no ingress controller, so the ADDRESS column stays empty and no traffic flows. The rules are still stored and validated, exactly as on a real cluster.
 $md$, $script$#!/bin/bash
 test "$(kubectl get ingress appingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[*].backend.service.name}')" = "webapp.com bluesvc greensvc"
 $script$, '`kubectl apply -f appingress.yaml`', 'One host, two paths, two Services. An ingress controller (installed once per cluster) would read these rules and route traffic.', 15, false, true),
-('7bf86478-d659-5582-b3af-ba41b72c80d3', '515305f6-49ab-5164-9365-5d57c0e9654b', 3, 'Write a host-based Ingress', $md$Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.
+('11da2a4c-fc32-5495-9751-005e6eb4ce6c', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 8, 'Write a host-based Ingress', $md$Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.
 $md$, $script$#!/bin/bash
 test "$(kubectl get ingress todoingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[0].path} {.spec.rules[0].http.paths[0].pathType} {.spec.rules[0].http.paths[0].backend.service.name} {.spec.rules[0].http.paths[0].backend.service.port.number}')" = "todoapp.com / Prefix todosvc 80"
 $script$, 'Copy the structure of appingress.yaml. Use path `/` with pathType `Prefix` to match everything.', '`path: /` with `pathType: Prefix` matches every URL on that host. Different hosts can share one ingress controller and one public IP.', 20, false, true),
-('5de9764e-2013-5118-a1f6-ab63e991317c', '515305f6-49ab-5164-9365-5d57c0e9654b', 4, 'Add HTTPS', $md$Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:
+('28a8ed71-6b30-51b1-a5df-0c7148fc935d', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 9, 'Add HTTPS', $md$Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:
 ```
 openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj "/CN=todoapp.com"
 kubectl create secret tls todo-tls --cert=tls.crt --key=tls.key
@@ -3660,27 +3533,46 @@ $script$, 'Under `spec`, add `tls:` with a list item that has `hosts: ["todoapp.
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', '515305f6-49ab-5164-9365-5d57c0e9654b', 1, $json$[{"id":"4123fc6c-d835-5ee8-8e36-5071a10a1060","lab_id":"515305f6-49ab-5164-9365-5d57c0e9654b","position":1,"title":"Create the apps and their Services","description":"Apply `deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.","verification_script":"#!/bin/bash\nfor s in bluesvc greensvc todosvc; do\n  test -n \"$(kubectl get endpoints $s -o jsonpath='{.subsets[0].addresses[0].ip}' 2\u003e/dev/null)\" || exit 1\ndone\n","hint_context":"`kubectl apply -f deploy.yaml`","explanation_context":"All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.","points":5,"is_optional":false,"is_stateful":true},{"id":"8fc3e7ad-e0b4-55d9-b381-fa35ff035feb","lab_id":"515305f6-49ab-5164-9365-5d57c0e9654b","position":2,"title":"Route by path","description":"Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.\n\nThis sandbox has no ingress controller, so the ADDRESS column stays empty and no traffic flows. The rules are still stored and validated, exactly as on a real cluster.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get ingress appingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[*].backend.service.name}')\" = \"webapp.com bluesvc greensvc\"\n","hint_context":"`kubectl apply -f appingress.yaml`","explanation_context":"One host, two paths, two Services. An ingress controller (installed once per cluster) would read these rules and route traffic.","points":15,"is_optional":false,"is_stateful":true},{"id":"7bf86478-d659-5582-b3af-ba41b72c80d3","lab_id":"515305f6-49ab-5164-9365-5d57c0e9654b","position":3,"title":"Write a host-based Ingress","description":"Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get ingress todoingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[0].path} {.spec.rules[0].http.paths[0].pathType} {.spec.rules[0].http.paths[0].backend.service.name} {.spec.rules[0].http.paths[0].backend.service.port.number}')\" = \"todoapp.com / Prefix todosvc 80\"\n","hint_context":"Copy the structure of appingress.yaml. Use path `/` with pathType `Prefix` to match everything.","explanation_context":"`path: /` with `pathType: Prefix` matches every URL on that host. Different hosts can share one ingress controller and one public IP.","points":20,"is_optional":false,"is_stateful":true},{"id":"5de9764e-2013-5118-a1f6-ab63e991317c","lab_id":"515305f6-49ab-5164-9365-5d57c0e9654b","position":4,"title":"Add HTTPS","description":"Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:\n```\nopenssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj \"/CN=todoapp.com\"\nkubectl create secret tls todo-tls --cert=tls.crt --key=tls.key\n```\nThen add a `tls` section to `todoingress` for host `todoapp.com` using that Secret, and apply it again.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get secret todo-tls -o jsonpath='{.type}')\" = \"kubernetes.io/tls\" || exit 1\ntest \"$(kubectl get ingress todoingress -o jsonpath='{.spec.tls[0].secretName} {.spec.tls[0].hosts[0]}')\" = \"todo-tls todoapp.com\"\n","hint_context":"Under `spec`, add `tls:` with a list item that has `hosts: [\"todoapp.com\"]` and `secretName: todo-tls`.","explanation_context":"The ingress controller would serve HTTPS for todoapp.com with that certificate. In real clusters cert-manager creates and renews these Secrets for you.","points":20,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', 'e777015b-fd71-587a-8a6e-bbf7d96a4862', 1, $json$[{"id":"991de9a8-7a6b-55fa-bd9f-19c086809c5f","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":1,"title":"Create the frontend and backend","description":"Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')\" = \"3\" || exit 1\ntest \"$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')\" = \"3\"\n","hint_context":"`kubectl apply -f deploy.yaml`","explanation_context":"Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.","points":5,"is_optional":false,"is_stateful":true},{"id":"335b49a2-8180-566b-b884-fe2ef5d54d50","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":2,"title":"Put a ClusterIP Service in front of the backend","description":"Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get svc backend -o jsonpath='{.spec.type}')\" = \"ClusterIP\" || exit 1\ntest \"$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)\" = \"3\"\n","hint_context":"`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.","explanation_context":"The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.","points":15,"is_optional":false,"is_stateful":true},{"id":"59c0ad63-1634-5f33-a21b-35ff0433950f","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":3,"title":"Expose the frontend with a NodePort","description":"Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.","verification_script":"#!/bin/bash\ntest \"$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')\" = \"NodePort 80 frontend\" || exit 1\nP=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ \"$P\" -ge 30000 ] \u0026\u0026 [ \"$P\" -le 32767 ]\n","hint_context":"`kubectl expose deployment \u003cname\u003e --type=NodePort --port=\u003cport\u003e`","explanation_context":"expose copied the Deployment's selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.","points":15,"is_optional":false,"is_stateful":false},{"id":"7289c54f-4dc1-566d-8d72-02a97a904f8e","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":4,"title":"Create a LoadBalancer Service","description":"Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `\u003cpending\u003e`?","verification_script":"#!/bin/bash\ntest \"$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')\" = \"LoadBalancer\"\n","hint_context":"`kubectl apply -f frontend_lb.yaml`","explanation_context":"There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.","points":10,"is_optional":false,"is_stateful":false},{"id":"b1b810c0-11b8-56d5-bb0d-2172a9a95dff","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":5,"title":"Debug a broken Service","description":"Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)\" = \"3\"\n","hint_context":"Compare the Service's selector with the labels on the backend pods (`kubectl get pods --show-labels`).","explanation_context":"The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service \"does not work\".","points":20,"is_optional":false,"is_stateful":false},{"id":"fdc3959c-b535-51e8-b116-11190f54c84a","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":6,"title":"Create the apps and their Services","description":"Apply `ingress-deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.","verification_script":"#!/bin/bash\nfor s in bluesvc greensvc todosvc; do\n  test -n \"$(kubectl get endpoints $s -o jsonpath='{.subsets[0].addresses[0].ip}' 2\u003e/dev/null)\" || exit 1\ndone\n","hint_context":"`kubectl apply -f ingress-deploy.yaml`","explanation_context":"All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.","points":5,"is_optional":false,"is_stateful":true},{"id":"235ab8c6-7517-51ff-b494-5e595550d892","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":7,"title":"Route by path","description":"Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.\n\nThis sandbox has no ingress controller, so the ADDRESS column stays empty and no traffic flows. The rules are still stored and validated, exactly as on a real cluster.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get ingress appingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[*].backend.service.name}')\" = \"webapp.com bluesvc greensvc\"\n","hint_context":"`kubectl apply -f appingress.yaml`","explanation_context":"One host, two paths, two Services. An ingress controller (installed once per cluster) would read these rules and route traffic.","points":15,"is_optional":false,"is_stateful":true},{"id":"11da2a4c-fc32-5495-9751-005e6eb4ce6c","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":8,"title":"Write a host-based Ingress","description":"Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get ingress todoingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[0].path} {.spec.rules[0].http.paths[0].pathType} {.spec.rules[0].http.paths[0].backend.service.name} {.spec.rules[0].http.paths[0].backend.service.port.number}')\" = \"todoapp.com / Prefix todosvc 80\"\n","hint_context":"Copy the structure of appingress.yaml. Use path `/` with pathType `Prefix` to match everything.","explanation_context":"`path: /` with `pathType: Prefix` matches every URL on that host. Different hosts can share one ingress controller and one public IP.","points":20,"is_optional":false,"is_stateful":true},{"id":"28a8ed71-6b30-51b1-a5df-0c7148fc935d","lab_id":"e777015b-fd71-587a-8a6e-bbf7d96a4862","position":9,"title":"Add HTTPS","description":"Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:\n```\nopenssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj \"/CN=todoapp.com\"\nkubectl create secret tls todo-tls --cert=tls.crt --key=tls.key\n```\nThen add a `tls` section to `todoingress` for host `todoapp.com` using that Secret, and apply it again.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get secret todo-tls -o jsonpath='{.type}')\" = \"kubernetes.io/tls\" || exit 1\ntest \"$(kubectl get ingress todoingress -o jsonpath='{.spec.tls[0].secretName} {.spec.tls[0].hosts[0]}')\" = \"todo-tls todoapp.com\"\n","hint_context":"Under `spec`, add `tls:` with a list item that has `hosts: [\"todoapp.com\"]` and `secretName: todo-tls`.","explanation_context":"The ingress controller would serve HTTPS for todoapp.com with that certificate. In real clusters cert-manager creates and renews these Secrets for you.","points":20,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('74dd584f-3c0c-507a-a7d0-e22587e424c0', '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', '4123fc6c-d835-5ee8-8e36-5071a10a1060', 1, 'Create the apps and their Services', $md$Apply `deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.$md$, $script$#!/bin/bash
+('68adcf73-1cf9-5429-88fe-8edf9c101fde', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '991de9a8-7a6b-55fa-bd9f-19c086809c5f', 1, 'Create the frontend and backend', $md$Apply `deploy.yaml`. It creates two Deployments with 3 pods each. Run `kubectl get pods -o wide --show-labels` and note that each pod has its own IP.$md$, $script$#!/bin/bash
+test "$(kubectl get deployment frontend -o jsonpath='{.status.readyReplicas}')" = "3" || exit 1
+test "$(kubectl get deployment backend -o jsonpath='{.status.readyReplicas}')" = "3"
+$script$, '`kubectl apply -f deploy.yaml`', 'Six pods, six different IPs. These IPs change whenever pods are replaced, which is why you need Services.', 5, false, true),
+('6e856ea8-7d81-520c-aa50-21b7be5587e5', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '335b49a2-8180-566b-b884-fe2ef5d54d50', 2, 'Put a ClusterIP Service in front of the backend', $md$Apply `backend_clusterip.yaml`. Then run `kubectl get endpoints backend` and compare the IPs with `kubectl get pods -l app=backend -o wide`.$md$, $script$#!/bin/bash
+test "$(kubectl get svc backend -o jsonpath='{.spec.type}')" = "ClusterIP" || exit 1
+test "$(kubectl get endpoints backend -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
+$script$, '`kubectl apply -f backend_clusterip.yaml`, then `kubectl get endpoints backend`.', 'The Service matched the 3 pods labeled app=backend. Their IPs appear as endpoints. Inside the cluster, other pods can now call http://backend:5000.', 15, false, true),
+('e4538928-15b8-5e52-a04a-61b9bf5bbf9c', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '59c0ad63-1634-5f33-a21b-35ff0433950f', 3, 'Expose the frontend with a NodePort', $md$Create a NodePort Service named `frontend` for the `frontend` Deployment on port 80, using `kubectl expose`. Look at the PORT(S) column of `kubectl get svc frontend` to find the node port it got.$md$, $script$#!/bin/bash
+test "$(kubectl get svc frontend -o jsonpath='{.spec.type} {.spec.ports[0].port} {.spec.selector.app}')" = "NodePort 80 frontend" || exit 1
+P=$(kubectl get svc frontend -o jsonpath='{.spec.ports[0].nodePort}'); [ "$P" -ge 30000 ] && [ "$P" -le 32767 ]
+$script$, '`kubectl expose deployment <name> --type=NodePort --port=<port>`', 'expose copied the Deployment''s selector (app=frontend). The PORT(S) column shows 80:3xxxx, meaning Service port 80 and node port 3xxxx, which is opened on every node.', 15, false, false),
+('811c0d4e-ed76-5cc5-b2bd-c17de5d71e59', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '7289c54f-4dc1-566d-8d72-02a97a904f8e', 4, 'Create a LoadBalancer Service', $md$Apply `frontend_lb.yaml` and look at `kubectl get svc frontendlb`. Why is EXTERNAL-IP stuck on `<pending>`?$md$, $script$#!/bin/bash
+test "$(kubectl get svc frontendlb -o jsonpath='{.spec.type}')" = "LoadBalancer"
+$script$, '`kubectl apply -f frontend_lb.yaml`', 'There is no cloud provider in this sandbox (or on a laptop), so nobody creates the external load balancer. On EKS/GKE/AKS a public IP would appear within a minute or two.', 10, false, false),
+('ab3302d5-4619-5f85-bfd5-25fa7dff1a86', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', 'b1b810c0-11b8-56d5-bb0d-2172a9a95dff', 5, 'Debug a broken Service', $md$Apply `broken-svc.yaml`. The `api` Service should send traffic to the backend pods, but `kubectl get endpoints api` is empty. Find the bug, fix the file, and apply it again.
+$md$, $script$#!/bin/bash
+test "$(kubectl get endpoints api -o jsonpath='{.subsets[0].addresses[*].ip}' | wc -w)" = "3"
+$script$, 'Compare the Service''s selector with the labels on the backend pods (`kubectl get pods --show-labels`).', 'The selector said `app=backnd` (a typo), which matches no pods, so the Service had no endpoints. Label/selector mismatches are the most common reason a Service "does not work".', 20, false, false),
+('4d50a796-87d4-5701-a93c-5b477c05bd3b', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', 'fdc3959c-b535-51e8-b116-11190f54c84a', 6, 'Create the apps and their Services', $md$Apply `ingress-deploy.yaml`. It creates three apps (blue, green, todo), each with a ClusterIP Service. Check with `kubectl get deploy,svc`.$md$, $script$#!/bin/bash
 for s in bluesvc greensvc todosvc; do
   test -n "$(kubectl get endpoints $s -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null)" || exit 1
 done
-$script$, '`kubectl apply -f deploy.yaml`', 'All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.', 5, false, true),
-('65169414-5093-5d3e-b80f-dd367fe7de59', '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', '8fc3e7ad-e0b4-55d9-b381-fa35ff035feb', 2, 'Route by path', $md$Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.
+$script$, '`kubectl apply -f ingress-deploy.yaml`', 'All three Services are ClusterIP, so none of them is reachable from outside yet. The Ingress will be the single way in.', 5, false, true),
+('563b1cd9-d121-578a-a712-76e81720e855', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '235ab8c6-7517-51ff-b494-5e595550d892', 7, 'Route by path', $md$Apply `appingress.yaml` and run `kubectl describe ingress appingress` to read its rules: `webapp.com/blue` goes to `bluesvc` and `webapp.com/green` to `greensvc`.
 
 This sandbox has no ingress controller, so the ADDRESS column stays empty and no traffic flows. The rules are still stored and validated, exactly as on a real cluster.
 $md$, $script$#!/bin/bash
 test "$(kubectl get ingress appingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[*].backend.service.name}')" = "webapp.com bluesvc greensvc"
 $script$, '`kubectl apply -f appingress.yaml`', 'One host, two paths, two Services. An ingress controller (installed once per cluster) would read these rules and route traffic.', 15, false, true),
-('dde498fb-080a-599f-b3ee-e593bf337f79', '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', '7bf86478-d659-5582-b3af-ba41b72c80d3', 3, 'Write a host-based Ingress', $md$Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.
+('0b366a8a-e440-5dca-922f-289000dc8683', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '11da2a4c-fc32-5495-9751-005e6eb4ce6c', 8, 'Write a host-based Ingress', $md$Write `todoingress.yaml`: an Ingress named `todoingress` with `ingressClassName: nginx` that sends **all** paths of the host `todoapp.com` to the Service `todosvc` on port 80. Apply it.
 $md$, $script$#!/bin/bash
 test "$(kubectl get ingress todoingress -o jsonpath='{.spec.rules[0].host} {.spec.rules[0].http.paths[0].path} {.spec.rules[0].http.paths[0].pathType} {.spec.rules[0].http.paths[0].backend.service.name} {.spec.rules[0].http.paths[0].backend.service.port.number}')" = "todoapp.com / Prefix todosvc 80"
 $script$, 'Copy the structure of appingress.yaml. Use path `/` with pathType `Prefix` to match everything.', '`path: /` with `pathType: Prefix` matches every URL on that host. Different hosts can share one ingress controller and one public IP.', 20, false, true),
-('81666eed-5018-55c9-be47-d2cf6147c3f6', '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', '5de9764e-2013-5118-a1f6-ab63e991317c', 4, 'Add HTTPS', $md$Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:
+('9889b1c7-af15-5572-8f3b-7f6c176290de', 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', '28a8ed71-6b30-51b1-a5df-0c7148fc935d', 9, 'Add HTTPS', $md$Create a self-signed certificate and store it in a TLS Secret named `todo-tls`:
 ```
 openssl req -x509 -nodes -days 30 -newkey rsa:2048 -keyout tls.key -out tls.crt -subj "/CN=todoapp.com"
 kubectl create secret tls todo-tls --cert=tls.crt --key=tls.key
@@ -3693,100 +3585,14 @@ $script$, 'Under `spec`, add `tls:` with a list item that has `hosts: ["todoapp.
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', updated_at = now()
-WHERE id = '515305f6-49ab-5164-9365-5d57c0e9654b' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = 'be0a7a08-25c0-5fd8-bae4-d7ab86eef2c8', updated_at = now()
+WHERE id = 'e777015b-fd71-587a-8a6e-bbf7d96a4862' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='515305f6-49ab-5164-9365-5d57c0e9654b', lab_is_required=true WHERE id='a3455546-475e-53a2-9b66-2f2582784d4f';
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('86dec0bf-a9ce-507f-8319-df849b4f01d6', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the main job of a Service?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('a3e36abf-bc69-581d-b10b-52565db1e066', '86dec0bf-a9ce-507f-8319-df849b4f01d6', 1, $json${"prompt":"What is the main job of a Service?","multiple":false,"options":[{"id":"a","text":"To build container images","is_correct":false},{"id":"b","text":"To give a changing group of pods one stable IP address and DNS name","is_correct":true},{"id":"c","text":"To store configuration files","is_correct":false},{"id":"d","text":"To schedule pods on nodes","is_correct":false}],"explanation":"Pods come and go with new IPs. A Service selects them by label and gives clients a fixed address."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('d7012580-149a-58f3-bd4d-8e982b3b5c72', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which Service type is the default?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('5f54da96-9c5b-53bc-aa95-ec867fd8743a', 'd7012580-149a-58f3-bd4d-8e982b3b5c72', 1, $json${"prompt":"Which Service type is the default?","multiple":false,"options":[{"id":"a","text":"NodePort","is_correct":false},{"id":"b","text":"LoadBalancer","is_correct":false},{"id":"c","text":"ClusterIP","is_correct":true},{"id":"d","text":"ExternalName","is_correct":false}],"explanation":"ClusterIP is the default and is only reachable inside the cluster."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('2d38036d-37e1-569a-9720-81444f8d4bf3', '00000000-0000-0000-0000-000000000001', 'mcq', 'What port range does Kubernetes use for NodePort by default?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('9369c413-692c-5868-8189-f3e0e1fa455b', '2d38036d-37e1-569a-9720-81444f8d4bf3', 1, $json${"prompt":"What port range does Kubernetes use for NodePort by default?","multiple":false,"options":[{"id":"a","text":"1–1024","is_correct":false},{"id":"b","text":"8000–9000","is_correct":false},{"id":"c","text":"30000–32767","is_correct":true},{"id":"d","text":"Any port","is_correct":false}],"explanation":"NodePorts are allocated from 30000–32767 unless the cluster is configured otherwise."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('82155f3a-7b31-5655-a83b-babd5038161a', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod in namespace `shop` calls `http://payments`. The payments Service is in...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('1d1e600a-8545-5d31-8470-b01b98858ed7', '82155f3a-7b31-5655-a83b-babd5038161a', 1, $json${"prompt":"A pod in namespace `shop` calls `http://payments`. The payments Service is in namespace `billing`. What happens?","multiple":false,"options":[{"id":"a","text":"It works, because DNS searches all namespaces","is_correct":false},{"id":"b","text":"It fails to resolve; the pod must use payments.billing (or the full name)","is_correct":true},{"id":"c","text":"It reaches a random Service called payments","is_correct":false},{"id":"d","text":"Kubernetes blocks cross-namespace calls","is_correct":false}],"explanation":"Short names resolve within the caller's own namespace. Use \u003cservice\u003e.\u003cnamespace\u003e across namespaces."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('6675ad7d-c359-52ac-9502-2925102489f6', '00000000-0000-0000-0000-000000000001', 'mcq', 'What must be running in the cluster for Ingress rules to route real traffic?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('74a97644-7869-5398-b1b6-5c99bf02567b', '6675ad7d-c359-52ac-9502-2925102489f6', 1, $json${"prompt":"What must be running in the cluster for Ingress rules to route real traffic?","multiple":false,"options":[{"id":"a","text":"An ingress controller","is_correct":true},{"id":"b","text":"A DaemonSet named ingress","is_correct":false},{"id":"c","text":"CoreDNS only","is_correct":false},{"id":"d","text":"A StatefulSet for each backend","is_correct":false}],"explanation":"Ingress objects are only rules. An ingress controller (Traefik, HAProxy, a cloud controller, ...) reads them and routes traffic."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('f47618b6-e6ce-547f-a53c-a9146d079048', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which Ingress rule sends every URL of shop.com to the Service shop-svc?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('0feb662c-710b-5845-95c0-dc308a166cc3', 'f47618b6-e6ce-547f-a53c-a9146d079048', 1, $json${"prompt":"Which Ingress rule sends every URL of shop.com to the Service shop-svc?","multiple":false,"options":[{"id":"a","text":"host shop.com, path /, pathType Prefix, backend shop-svc","is_correct":true},{"id":"b","text":"host shop.com, path /*, pathType Exact, backend shop-svc","is_correct":false},{"id":"c","text":"host *, path shop.com, backend shop-svc","is_correct":false},{"id":"d","text":"host shop-svc, path /, backend shop.com","is_correct":false}],"explanation":"Prefix / matches every path. Exact would only match the literal path."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('14820f6c-e609-5277-b0ea-2ff9e30ab4e8', '00000000-0000-0000-0000-000000000001', 'mcq', 'In Gateway API, which object defines the routing rules that attach to a Gateway?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('264f642a-ca12-5bf6-9025-57ed44dd39db', '14820f6c-e609-5277-b0ea-2ff9e30ab4e8', 1, $json${"prompt":"In Gateway API, which object defines the routing rules that attach to a Gateway?","multiple":false,"options":[{"id":"a","text":"GatewayClass","is_correct":false},{"id":"b","text":"HTTPRoute","is_correct":true},{"id":"c","text":"IngressClass","is_correct":false},{"id":"d","text":"EndpointSlice","is_correct":false}],"explanation":"GatewayClass picks the implementation, Gateway is the entry point, and HTTPRoute holds the rules."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('421aff99-230f-5255-8f07-c3ef520c74fa', '00000000-0000-0000-0000-000000000001', 'mcq', 'Without any NetworkPolicy, what traffic between pods is allowed?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('167c53b1-ee5b-54a4-bb8f-f4b72d67c190', '421aff99-230f-5255-8f07-c3ef520c74fa', 1, $json${"prompt":"Without any NetworkPolicy, what traffic between pods is allowed?","multiple":false,"options":[{"id":"a","text":"None","is_correct":false},{"id":"b","text":"Only traffic within one namespace","is_correct":false},{"id":"c","text":"All pod-to-pod traffic in the cluster","is_correct":true},{"id":"d","text":"Only traffic through Services","is_correct":false}],"explanation":"Kubernetes networking is open by default. NetworkPolicies (enforced by the network plugin) restrict it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '00000000-0000-0000-0000-000000000001', 'Quiz: Services & Networking', 'k8s-networking-quiz', 'Quiz covering Services & Networking.', 'mcq', 'published', 'module', '7386fddf-29fb-53da-be8b-aa6c29ccd4a3', 15, 70, 5, 8, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = '466e4c8d-1056-5385-bf0c-f1f7cabfdae9' AND question_id NOT IN ('86dec0bf-a9ce-507f-8319-df849b4f01d6', 'd7012580-149a-58f3-bd4d-8e982b3b5c72', '2d38036d-37e1-569a-9720-81444f8d4bf3', '82155f3a-7b31-5655-a83b-babd5038161a', '6675ad7d-c359-52ac-9502-2925102489f6', 'f47618b6-e6ce-547f-a53c-a9146d079048', '14820f6c-e609-5277-b0ea-2ff9e30ab4e8', '421aff99-230f-5255-8f07-c3ef520c74fa');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('7dcb58be-cef3-54fe-9ed3-8668705c4274', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '86dec0bf-a9ce-507f-8319-df849b4f01d6', 'a3e36abf-bc69-581d-b10b-52565db1e066', 0, 1),
-('d0a35a28-a6e7-50e9-8635-c4ad37c18daf', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', 'd7012580-149a-58f3-bd4d-8e982b3b5c72', '5f54da96-9c5b-53bc-aa95-ec867fd8743a', 1, 1),
-('b1fb5cec-c572-50b5-8db6-3b00e3dd08f5', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '2d38036d-37e1-569a-9720-81444f8d4bf3', '9369c413-692c-5868-8189-f3e0e1fa455b', 2, 1),
-('d4b354df-6c73-5050-8fad-1ae3c3336822', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '82155f3a-7b31-5655-a83b-babd5038161a', '1d1e600a-8545-5d31-8470-b01b98858ed7', 3, 1),
-('c3d214da-08c2-53b6-a969-eb7353346975', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '6675ad7d-c359-52ac-9502-2925102489f6', '74a97644-7869-5398-b1b6-5c99bf02567b', 4, 1),
-('b4247c46-a57f-516e-9c05-8cd274adbc63', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', 'f47618b6-e6ce-547f-a53c-a9146d079048', '0feb662c-710b-5845-95c0-dc308a166cc3', 5, 1),
-('5ee6aa00-d095-538b-8980-2ae5562c1b7a', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '14820f6c-e609-5277-b0ea-2ff9e30ab4e8', '264f642a-ca12-5bf6-9025-57ed44dd39db', 6, 1),
-('09bf1d12-93e4-5a92-b6ff-58c6e345e914', '466e4c8d-1056-5385-bf0c-f1f7cabfdae9', '421aff99-230f-5255-8f07-c3ef520c74fa', '167c53b1-ee5b-54a4-bb8f-f4b72d67c190', 7, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('7386fddf-29fb-53da-be8b-aa6c29ccd4a3', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Quiz: Services & Networking', 'assessment', 3, 10, '466e4c8d-1056-5385-bf0c-f1f7cabfdae9')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+UPDATE course_modules SET lab_id='e777015b-fd71-587a-8a6e-bbf7d96a4862', lab_is_required=true WHERE id='21b32b81-f51b-5566-9ed3-ed9d5bebaefe';
 
 -- Section: ConfigMaps & Secrets
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'ConfigMaps & Secrets', 5, NULL)
+VALUES ('1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'ConfigMaps & Secrets', 6, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -4116,13 +3922,14 @@ The new version references a ConfigMap key or Secret that was not created in tha
   ]
 }
 ```
-$md$, 40, $json$[{"id":"k8s-cfg-why-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-create-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-use-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-use-q2","type":"mcq","correct":"b"},{"id":"k8s-cfg-secret-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-usesecret-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-safe-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('f97ad7c6-5f3b-5436-a684-62af7d559bf1', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Lab: ConfigMaps', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
+
+### ConfigMaps
 
 [[lab-task:1]]
 
@@ -4131,11 +3938,23 @@ VALUES ('f97ad7c6-5f3b-5436-a684-62af7d559bf1', '36d5d8be-468e-5eb6-b650-0f5c827
 [[lab-task:3]]
 
 [[lab-task:4]]
-$md$, 20, $json$[]$json$::jsonb)
+
+### Secrets
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+
+[[lab-task:7]]
+
+[[lab-task:8]]
+
+[[lab-task:9]]
+$md$, 85, $json$[{"id":"k8s-cfg-why-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-create-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-use-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-use-q2","type":"mcq","correct":"b"},{"id":"k8s-cfg-secret-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-usesecret-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-safe-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('bb31fffe-f318-5c57-9ae9-962aacef59ab', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'f97ad7c6-5f3b-5436-a684-62af7d559bf1', 'module', 'Lab: ConfigMaps', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('4c798c09-6c21-573d-96fd-a3896dc99b0d', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '146803ef-fe94-5911-83c6-a3d8d609fe6a', 'module', 'ConfigMaps and Secrets', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/configmap.yaml <<'MFEOF'
 apiVersion: v1
 kind: ConfigMap
@@ -4183,84 +4002,6 @@ theme=dark
 
 MFEOF
 chmod 666 /home/labuser/work/theme.txt
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = 'fd4caf13-2929-514d-8218-f5e95e207bfc' AND id NOT IN ('10733d0b-1f4b-5b44-925a-92438ad6d182', '683307b0-6ab2-5d63-b926-cb4ed993df35', 'ec1ff47c-c4a9-57ef-8349-b825f872365f', '746d26a8-8f4a-5c1b-a686-55fa7c4ed621');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'fd4caf13-2929-514d-8218-f5e95e207bfc';
-DELETE FROM lab_tasks WHERE lab_id = 'bb31fffe-f318-5c57-9ae9-962aacef59ab' AND id NOT IN ('3052f764-ca31-50d7-a6ed-5fc58d80d448', 'cb43fb10-ec1f-5950-a5a0-2481403a1b71', '5709b3e1-d062-53a7-9799-c82458aaf1de', 'ed16f611-e951-5718-aea6-7269dc059f2c');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'bb31fffe-f318-5c57-9ae9-962aacef59ab';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('3052f764-ca31-50d7-a6ed-5fc58d80d448', 'bb31fffe-f318-5c57-9ae9-962aacef59ab', 1, 'Create a ConfigMap and a pod that uses it', $md$Apply `configmap.yaml`. Then run `kubectl describe configmap myconfigmap` and `kubectl describe pod configmappod`. Find where the pod gets `DB_SERVER` from and where `/config` is mounted.$md$, $script$#!/bin/bash
-test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db.mindforge.test" || exit 1
-test "$(kubectl get pod configmappod -o jsonpath='{.status.phase}')" = "Running"
-$script$, '`kubectl apply -f configmap.yaml`', 'On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.', 10, false, true),
-('cb43fb10-ec1f-5950-a5a0-2481403a1b71', 'bb31fffe-f318-5c57-9ae9-962aacef59ab', 2, 'Create a ConfigMap from the command line', $md$Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.$md$, $script$#!/bin/bash
-test "$(kubectl get configmap myconfigmap2 -o jsonpath='{.data.background}')" = "red" || exit 1
-kubectl get configmap myconfigmap2 -o jsonpath='{.data.theme\.txt}' | grep -qx 'theme=dark'
-$script$, '`kubectl create configmap <name> --from-literal=key=value --from-file=<file>`', '--from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.', 15, false, true),
-('5709b3e1-d062-53a7-9799-c82458aaf1de', 'bb31fffe-f318-5c57-9ae9-962aacef59ab', 3, 'Load every key as environment variables', $md$Write and apply a pod named `envpod` (image `nginx:1.27`, container name `app`) that loads **all** keys of `myconfigmap2` as environment variables with `envFrom`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod envpod -o jsonpath='{.spec.containers[0].envFrom[0].configMapRef.name}')" = "myconfigmap2"
-$script$, 'Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.', 'envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.', 20, false, false),
-('ed16f611-e951-5718-aea6-7269dc059f2c', 'bb31fffe-f318-5c57-9ae9-962aacef59ab', 4, 'Change a value', $md$Change `db_server` in `myconfigmap` to `db2.mindforge.test` (edit the file and re-apply, or use `kubectl edit configmap myconfigmap`).$md$, $script$#!/bin/bash
-test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db2.mindforge.test"
-$script$, 'Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.', 'The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.', 10, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('fd4caf13-2929-514d-8218-f5e95e207bfc', 'bb31fffe-f318-5c57-9ae9-962aacef59ab', 1, $json$[{"id":"3052f764-ca31-50d7-a6ed-5fc58d80d448","lab_id":"bb31fffe-f318-5c57-9ae9-962aacef59ab","position":1,"title":"Create a ConfigMap and a pod that uses it","description":"Apply `configmap.yaml`. Then run `kubectl describe configmap myconfigmap` and `kubectl describe pod configmappod`. Find where the pod gets `DB_SERVER` from and where `/config` is mounted.","verification_script":"#!/bin/bash\ntest \"$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')\" = \"db.mindforge.test\" || exit 1\ntest \"$(kubectl get pod configmappod -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl apply -f configmap.yaml`","explanation_context":"On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.","points":10,"is_optional":false,"is_stateful":true},{"id":"cb43fb10-ec1f-5950-a5a0-2481403a1b71","lab_id":"bb31fffe-f318-5c57-9ae9-962aacef59ab","position":2,"title":"Create a ConfigMap from the command line","description":"Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get configmap myconfigmap2 -o jsonpath='{.data.background}')\" = \"red\" || exit 1\nkubectl get configmap myconfigmap2 -o jsonpath='{.data.theme\\.txt}' | grep -qx 'theme=dark'\n","hint_context":"`kubectl create configmap \u003cname\u003e --from-literal=key=value --from-file=\u003cfile\u003e`","explanation_context":"--from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.","points":15,"is_optional":false,"is_stateful":true},{"id":"5709b3e1-d062-53a7-9799-c82458aaf1de","lab_id":"bb31fffe-f318-5c57-9ae9-962aacef59ab","position":3,"title":"Load every key as environment variables","description":"Write and apply a pod named `envpod` (image `nginx:1.27`, container name `app`) that loads **all** keys of `myconfigmap2` as environment variables with `envFrom`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod envpod -o jsonpath='{.spec.containers[0].envFrom[0].configMapRef.name}')\" = \"myconfigmap2\"\n","hint_context":"Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.","explanation_context":"envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.","points":20,"is_optional":false,"is_stateful":false},{"id":"ed16f611-e951-5718-aea6-7269dc059f2c","lab_id":"bb31fffe-f318-5c57-9ae9-962aacef59ab","position":4,"title":"Change a value","description":"Change `db_server` in `myconfigmap` to `db2.mindforge.test` (edit the file and re-apply, or use `kubectl edit configmap myconfigmap`).","verification_script":"#!/bin/bash\ntest \"$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')\" = \"db2.mindforge.test\"\n","hint_context":"Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.","explanation_context":"The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('10733d0b-1f4b-5b44-925a-92438ad6d182', 'fd4caf13-2929-514d-8218-f5e95e207bfc', '3052f764-ca31-50d7-a6ed-5fc58d80d448', 1, 'Create a ConfigMap and a pod that uses it', $md$Apply `configmap.yaml`. Then run `kubectl describe configmap myconfigmap` and `kubectl describe pod configmappod`. Find where the pod gets `DB_SERVER` from and where `/config` is mounted.$md$, $script$#!/bin/bash
-test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db.mindforge.test" || exit 1
-test "$(kubectl get pod configmappod -o jsonpath='{.status.phase}')" = "Running"
-$script$, '`kubectl apply -f configmap.yaml`', 'On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.', 10, false, true),
-('683307b0-6ab2-5d63-b926-cb4ed993df35', 'fd4caf13-2929-514d-8218-f5e95e207bfc', 'cb43fb10-ec1f-5950-a5a0-2481403a1b71', 2, 'Create a ConfigMap from the command line', $md$Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.$md$, $script$#!/bin/bash
-test "$(kubectl get configmap myconfigmap2 -o jsonpath='{.data.background}')" = "red" || exit 1
-kubectl get configmap myconfigmap2 -o jsonpath='{.data.theme\.txt}' | grep -qx 'theme=dark'
-$script$, '`kubectl create configmap <name> --from-literal=key=value --from-file=<file>`', '--from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.', 15, false, true),
-('ec1ff47c-c4a9-57ef-8349-b825f872365f', 'fd4caf13-2929-514d-8218-f5e95e207bfc', '5709b3e1-d062-53a7-9799-c82458aaf1de', 3, 'Load every key as environment variables', $md$Write and apply a pod named `envpod` (image `nginx:1.27`, container name `app`) that loads **all** keys of `myconfigmap2` as environment variables with `envFrom`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod envpod -o jsonpath='{.spec.containers[0].envFrom[0].configMapRef.name}')" = "myconfigmap2"
-$script$, 'Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.', 'envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.', 20, false, false),
-('746d26a8-8f4a-5c1b-a686-55fa7c4ed621', 'fd4caf13-2929-514d-8218-f5e95e207bfc', 'ed16f611-e951-5718-aea6-7269dc059f2c', 4, 'Change a value', $md$Change `db_server` in `myconfigmap` to `db2.mindforge.test` (edit the file and re-apply, or use `kubectl edit configmap myconfigmap`).$md$, $script$#!/bin/bash
-test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db2.mindforge.test"
-$script$, 'Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.', 'The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.', 10, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = 'fd4caf13-2929-514d-8218-f5e95e207bfc', updated_at = now()
-WHERE id = 'bb31fffe-f318-5c57-9ae9-962aacef59ab' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='bb31fffe-f318-5c57-9ae9-962aacef59ab', lab_is_required=true WHERE id='f97ad7c6-5f3b-5436-a684-62af7d559bf1';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('f5cb494b-5f41-5bc2-8998-b2f459c08c19', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Lab: Secrets', 'notes', 2, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-
-[[lab-task:4]]
-
-[[lab-task:5]]
-$md$, 25, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('c33cca04-5574-5f1d-91e9-6a696002a5a1', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'f5cb494b-5f41-5bc2-8998-b2f459c08c19', 'module', 'Lab: Secrets', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/secret.yaml <<'MFEOF'
 apiVersion: v1
 kind: Secret
@@ -4352,34 +4093,49 @@ chmod 666 /home/labuser/work/config.json
 #!/bin/bash
 set -euo pipefail
 kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
+$script$, NULL, 90, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8' AND id NOT IN ('5210a5d5-5bcc-5301-8096-a2f6a9be0154', '3a8548f0-3591-5893-aa47-3cc697a8c5d8', '6031ae16-96a9-56c3-bb7d-e5c387597482', '0bcf1715-3626-5d2b-9598-906a525900cf', '7504af5c-3988-5e75-86d6-15452e825895');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8';
-DELETE FROM lab_tasks WHERE lab_id = 'c33cca04-5574-5f1d-91e9-6a696002a5a1' AND id NOT IN ('9fcedf71-93a8-5fdd-83b0-49f603a7a16c', 'bcf541a2-1286-55ce-8f89-9af6a8e07395', '587f1b83-3f4c-5ab2-afa8-4d3855bcb7c6', '504d8159-4e74-5547-a0ad-f38c0948ed4f', 'c4f64420-31e5-5fd9-992e-3b42afbae065');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'c33cca04-5574-5f1d-91e9-6a696002a5a1';
+DELETE FROM lab_task_version_items WHERE task_version_id = 'e728d97c-90d4-52a9-b077-57402b339178' AND id NOT IN ('3b574820-6f87-5629-a726-00cee6a167d5', '32031078-e900-5c84-99cf-af86e23da781', 'fcc61c97-61d3-562c-96c7-2b783b25c235', '47843b1e-6845-5952-9a04-9726e0b69a8e', 'f3401411-95ad-5ec9-949e-180013002f9d', 'b00727b5-cd07-5d41-84aa-5669224ac1d4', 'cdb9ea63-c4f8-58b3-907f-6a374fb44c47', '32111e6a-ca8b-56c8-9c83-a64ef0327f87', 'dfa34188-4058-58ab-8883-3a92f19ee2d0');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'e728d97c-90d4-52a9-b077-57402b339178';
+DELETE FROM lab_tasks WHERE lab_id = '4c798c09-6c21-573d-96fd-a3896dc99b0d' AND id NOT IN ('a500026a-525f-5033-a88c-060d3e1de46d', 'ecad8fa4-4e02-5634-a6b5-ebe137410c45', 'ae5ac6da-6973-5ec2-865c-6c47db68cc8e', '338678c3-0437-5cc0-9214-8ca55114dede', '476f9969-dd7a-557f-989e-0e7fb3bfa10a', '71521f26-1348-5e9d-ab35-460d438cd2d0', '5e8ad9c5-51f0-5c37-9ced-6dfd2bef6f86', '77a1fc9a-f160-5feb-b5b4-27caeabe4b96', '52c59ebc-0917-5fb2-820c-5e2c7abbde04');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '4c798c09-6c21-573d-96fd-a3896dc99b0d';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('9fcedf71-93a8-5fdd-83b0-49f603a7a16c', 'c33cca04-5574-5f1d-91e9-6a696002a5a1', 1, 'Create a Secret and three pods that use it', $md$Apply `secret.yaml`, then `secret-pods.yaml`. The three pods read the same Secret as files, as chosen variables, and as all variables. Run `kubectl describe secret mysecret`. Notice it shows sizes, not values.$md$, $script$#!/bin/bash
+('a500026a-525f-5033-a88c-060d3e1de46d', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 1, 'Create a ConfigMap and a pod that uses it', $md$Apply `configmap.yaml`. Then run `kubectl describe configmap myconfigmap` and `kubectl describe pod configmappod`. Find where the pod gets `DB_SERVER` from and where `/config` is mounted.$md$, $script$#!/bin/bash
+test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db.mindforge.test" || exit 1
+test "$(kubectl get pod configmappod -o jsonpath='{.status.phase}')" = "Running"
+$script$, '`kubectl apply -f configmap.yaml`', 'On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.', 10, false, true),
+('ecad8fa4-4e02-5634-a6b5-ebe137410c45', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 2, 'Create a ConfigMap from the command line', $md$Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.$md$, $script$#!/bin/bash
+test "$(kubectl get configmap myconfigmap2 -o jsonpath='{.data.background}')" = "red" || exit 1
+kubectl get configmap myconfigmap2 -o jsonpath='{.data.theme\.txt}' | grep -qx 'theme=dark'
+$script$, '`kubectl create configmap <name> --from-literal=key=value --from-file=<file>`', '--from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.', 15, false, true),
+('ae5ac6da-6973-5ec2-865c-6c47db68cc8e', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 3, 'Load every key as environment variables', $md$Write and apply a pod named `envpod` (image `nginx:1.27`, container name `app`) that loads **all** keys of `myconfigmap2` as environment variables with `envFrom`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod envpod -o jsonpath='{.spec.containers[0].envFrom[0].configMapRef.name}')" = "myconfigmap2"
+$script$, 'Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.', 'envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.', 20, false, false),
+('338678c3-0437-5cc0-9214-8ca55114dede', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 4, 'Change a value', $md$Change `db_server` in `myconfigmap` to `db2.mindforge.test` (edit the file and re-apply, or use `kubectl edit configmap myconfigmap`).$md$, $script$#!/bin/bash
+test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db2.mindforge.test"
+$script$, 'Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.', 'The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.', 10, false, false),
+('476f9969-dd7a-557f-989e-0e7fb3bfa10a', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 5, 'Create a Secret and three pods that use it', $md$Apply `secret.yaml`, then `secret-pods.yaml`. The three pods read the same Secret as files, as chosen variables, and as all variables. Run `kubectl describe secret mysecret`. Notice it shows sizes, not values.$md$, $script$#!/bin/bash
 kubectl get secret mysecret >/dev/null 2>&1 || exit 1
 for p in secretvolumepod secretenvpod secretenvallpod; do
   test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
 done
 $script$, 'Apply both files with `kubectl apply -f`, secret first.', 'On a real cluster, `kubectl exec secretvolumepod -- cat /secret/db_password` and `kubectl exec secretenvpod -- printenv password` both show the password.', 10, false, true),
-('bcf541a2-1286-55ce-8f89-9af6a8e07395', 'c33cca04-5574-5f1d-91e9-6a696002a5a1', 2, 'See that base64 is not encryption', $md$Read the stored password with `kubectl get secret mysecret -o jsonpath='{.data.db_password}'` and decode it with `base64 -d`. Save the decoded value to `~/work/decoded.txt`.
+('71521f26-1348-5e9d-ab35-460d438cd2d0', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 6, 'See that base64 is not encryption', $md$Read the stored password with `kubectl get secret mysecret -o jsonpath='{.data.db_password}'` and decode it with `base64 -d`. Save the decoded value to `~/work/decoded.txt`.
 $md$, $script$#!/bin/bash
 grep -qx 'P@ssw0rd!' /home/labuser/work/decoded.txt
 $script$, 'Pipe the jsonpath output into `base64 -d` and redirect it to decoded.txt.', 'Anyone with read access to Secrets can decode them in one line. That is why access to Secrets must be limited with RBAC, and real values must not be stored in Git as plain manifests.', 10, false, false),
-('587f1b83-3f4c-5ab2-afa8-4d3855bcb7c6', 'c33cca04-5574-5f1d-91e9-6a696002a5a1', 3, 'Create a Secret from files', $md$Create a Secret named `mysecret3` with the keys `db_server`, `db_username` and `db_password`, taken from `server.txt`, `username.txt` and `password.txt`. This keeps the password out of your shell history.$md$, $script$#!/bin/bash
+('5e8ad9c5-51f0-5c37-9ced-6dfd2bef6f86', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 7, 'Create a Secret from files', $md$Create a Secret named `mysecret3` with the keys `db_server`, `db_username` and `db_password`, taken from `server.txt`, `username.txt` and `password.txt`. This keeps the password out of your shell history.$md$, $script$#!/bin/bash
 test "$(kubectl get secret mysecret3 -o jsonpath='{.data.db_password}' | base64 -d)" = "S3cure-Pa55" || exit 1
 test "$(kubectl get secret mysecret3 -o jsonpath='{.data.db_username}' | base64 -d)" = "admin"
 $script$, '`--from-file=<key>=<file>` sets the key name. Repeat it for each key.', '`kubectl create secret generic mysecret3 --from-file=db_server=server.txt --from-file=db_username=username.txt --from-file=db_password=password.txt`', 15, false, false),
-('504d8159-4e74-5547-a0ad-f38c0948ed4f', 'c33cca04-5574-5f1d-91e9-6a696002a5a1', 4, 'Store a whole file as a Secret', $md$Create a Secret named `mysecret4` from `config.json` (the key should be the file name).$md$, $script$#!/bin/bash
+('77a1fc9a-f160-5feb-b5b4-27caeabe4b96', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 8, 'Store a whole file as a Secret', $md$Create a Secret named `mysecret4` from `config.json` (the key should be the file name).$md$, $script$#!/bin/bash
 kubectl get secret mysecret4 -o jsonpath='{.data.config\.json}' | base64 -d | grep -q apiKey
 $script$, '`kubectl create secret generic <name> --from-file=<file>`', 'Mounted as a volume, this becomes a file config.json that the app can read directly.', 10, false, false),
-('c4f64420-31e5-5fd9-992e-3b42afbae065', 'c33cca04-5574-5f1d-91e9-6a696002a5a1', 5, 'Create a registry login Secret', $md$Create a `docker-registry` Secret named `regcred` for the server `registry.mindforge.test`, user `ci`, password `token123`. Then create a pod `private-pod` (image `registry.mindforge.test/team/app:1.0`) that uses it through `imagePullSecrets`.
+('52c59ebc-0917-5fb2-820c-5e2c7abbde04', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 9, 'Create a registry login Secret', $md$Create a `docker-registry` Secret named `regcred` for the server `registry.mindforge.test`, user `ci`, password `token123`. Then create a pod `private-pod` (image `registry.mindforge.test/team/app:1.0`) that uses it through `imagePullSecrets`.
 $md$, $script$#!/bin/bash
 test "$(kubectl get secret regcred -o jsonpath='{.type}')" = "kubernetes.io/dockerconfigjson" || exit 1
 test "$(kubectl get pod private-pod -o jsonpath='{.spec.imagePullSecrets[0].name}')" = "regcred"
@@ -4387,29 +4143,44 @@ $script$, '`kubectl create secret docker-registry regcred --docker-server=... --
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', 'c33cca04-5574-5f1d-91e9-6a696002a5a1', 1, $json$[{"id":"9fcedf71-93a8-5fdd-83b0-49f603a7a16c","lab_id":"c33cca04-5574-5f1d-91e9-6a696002a5a1","position":1,"title":"Create a Secret and three pods that use it","description":"Apply `secret.yaml`, then `secret-pods.yaml`. The three pods read the same Secret as files, as chosen variables, and as all variables. Run `kubectl describe secret mysecret`. Notice it shows sizes, not values.","verification_script":"#!/bin/bash\nkubectl get secret mysecret \u003e/dev/null 2\u003e\u00261 || exit 1\nfor p in secretvolumepod secretenvpod secretenvallpod; do\n  test \"$(kubectl get pod $p -o jsonpath='{.status.phase}')\" = \"Running\" || exit 1\ndone\n","hint_context":"Apply both files with `kubectl apply -f`, secret first.","explanation_context":"On a real cluster, `kubectl exec secretvolumepod -- cat /secret/db_password` and `kubectl exec secretenvpod -- printenv password` both show the password.","points":10,"is_optional":false,"is_stateful":true},{"id":"bcf541a2-1286-55ce-8f89-9af6a8e07395","lab_id":"c33cca04-5574-5f1d-91e9-6a696002a5a1","position":2,"title":"See that base64 is not encryption","description":"Read the stored password with `kubectl get secret mysecret -o jsonpath='{.data.db_password}'` and decode it with `base64 -d`. Save the decoded value to `~/work/decoded.txt`.\n","verification_script":"#!/bin/bash\ngrep -qx 'P@ssw0rd!' /home/labuser/work/decoded.txt\n","hint_context":"Pipe the jsonpath output into `base64 -d` and redirect it to decoded.txt.","explanation_context":"Anyone with read access to Secrets can decode them in one line. That is why access to Secrets must be limited with RBAC, and real values must not be stored in Git as plain manifests.","points":10,"is_optional":false,"is_stateful":false},{"id":"587f1b83-3f4c-5ab2-afa8-4d3855bcb7c6","lab_id":"c33cca04-5574-5f1d-91e9-6a696002a5a1","position":3,"title":"Create a Secret from files","description":"Create a Secret named `mysecret3` with the keys `db_server`, `db_username` and `db_password`, taken from `server.txt`, `username.txt` and `password.txt`. This keeps the password out of your shell history.","verification_script":"#!/bin/bash\ntest \"$(kubectl get secret mysecret3 -o jsonpath='{.data.db_password}' | base64 -d)\" = \"S3cure-Pa55\" || exit 1\ntest \"$(kubectl get secret mysecret3 -o jsonpath='{.data.db_username}' | base64 -d)\" = \"admin\"\n","hint_context":"`--from-file=\u003ckey\u003e=\u003cfile\u003e` sets the key name. Repeat it for each key.","explanation_context":"`kubectl create secret generic mysecret3 --from-file=db_server=server.txt --from-file=db_username=username.txt --from-file=db_password=password.txt`","points":15,"is_optional":false,"is_stateful":false},{"id":"504d8159-4e74-5547-a0ad-f38c0948ed4f","lab_id":"c33cca04-5574-5f1d-91e9-6a696002a5a1","position":4,"title":"Store a whole file as a Secret","description":"Create a Secret named `mysecret4` from `config.json` (the key should be the file name).","verification_script":"#!/bin/bash\nkubectl get secret mysecret4 -o jsonpath='{.data.config\\.json}' | base64 -d | grep -q apiKey\n","hint_context":"`kubectl create secret generic \u003cname\u003e --from-file=\u003cfile\u003e`","explanation_context":"Mounted as a volume, this becomes a file config.json that the app can read directly.","points":10,"is_optional":false,"is_stateful":false},{"id":"c4f64420-31e5-5fd9-992e-3b42afbae065","lab_id":"c33cca04-5574-5f1d-91e9-6a696002a5a1","position":5,"title":"Create a registry login Secret","description":"Create a `docker-registry` Secret named `regcred` for the server `registry.mindforge.test`, user `ci`, password `token123`. Then create a pod `private-pod` (image `registry.mindforge.test/team/app:1.0`) that uses it through `imagePullSecrets`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get secret regcred -o jsonpath='{.type}')\" = \"kubernetes.io/dockerconfigjson\" || exit 1\ntest \"$(kubectl get pod private-pod -o jsonpath='{.spec.imagePullSecrets[0].name}')\" = \"regcred\"\n","hint_context":"`kubectl create secret docker-registry regcred --docker-server=... --docker-username=... --docker-password=...`. In the pod spec, `imagePullSecrets:` is a list of `- name:` entries at the same level as `containers`.","explanation_context":"The kubelet uses the credentials in regcred to pull the private image. Without it the pod would end up in ImagePullBackOff.","points":15,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('e728d97c-90d4-52a9-b077-57402b339178', '4c798c09-6c21-573d-96fd-a3896dc99b0d', 1, $json$[{"id":"a500026a-525f-5033-a88c-060d3e1de46d","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":1,"title":"Create a ConfigMap and a pod that uses it","description":"Apply `configmap.yaml`. Then run `kubectl describe configmap myconfigmap` and `kubectl describe pod configmappod`. Find where the pod gets `DB_SERVER` from and where `/config` is mounted.","verification_script":"#!/bin/bash\ntest \"$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')\" = \"db.mindforge.test\" || exit 1\ntest \"$(kubectl get pod configmappod -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl apply -f configmap.yaml`","explanation_context":"On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.","points":10,"is_optional":false,"is_stateful":true},{"id":"ecad8fa4-4e02-5634-a6b5-ebe137410c45","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":2,"title":"Create a ConfigMap from the command line","description":"Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get configmap myconfigmap2 -o jsonpath='{.data.background}')\" = \"red\" || exit 1\nkubectl get configmap myconfigmap2 -o jsonpath='{.data.theme\\.txt}' | grep -qx 'theme=dark'\n","hint_context":"`kubectl create configmap \u003cname\u003e --from-literal=key=value --from-file=\u003cfile\u003e`","explanation_context":"--from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.","points":15,"is_optional":false,"is_stateful":true},{"id":"ae5ac6da-6973-5ec2-865c-6c47db68cc8e","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":3,"title":"Load every key as environment variables","description":"Write and apply a pod named `envpod` (image `nginx:1.27`, container name `app`) that loads **all** keys of `myconfigmap2` as environment variables with `envFrom`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod envpod -o jsonpath='{.spec.containers[0].envFrom[0].configMapRef.name}')\" = \"myconfigmap2\"\n","hint_context":"Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.","explanation_context":"envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.","points":20,"is_optional":false,"is_stateful":false},{"id":"338678c3-0437-5cc0-9214-8ca55114dede","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":4,"title":"Change a value","description":"Change `db_server` in `myconfigmap` to `db2.mindforge.test` (edit the file and re-apply, or use `kubectl edit configmap myconfigmap`).","verification_script":"#!/bin/bash\ntest \"$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')\" = \"db2.mindforge.test\"\n","hint_context":"Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.","explanation_context":"The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.","points":10,"is_optional":false,"is_stateful":false},{"id":"476f9969-dd7a-557f-989e-0e7fb3bfa10a","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":5,"title":"Create a Secret and three pods that use it","description":"Apply `secret.yaml`, then `secret-pods.yaml`. The three pods read the same Secret as files, as chosen variables, and as all variables. Run `kubectl describe secret mysecret`. Notice it shows sizes, not values.","verification_script":"#!/bin/bash\nkubectl get secret mysecret \u003e/dev/null 2\u003e\u00261 || exit 1\nfor p in secretvolumepod secretenvpod secretenvallpod; do\n  test \"$(kubectl get pod $p -o jsonpath='{.status.phase}')\" = \"Running\" || exit 1\ndone\n","hint_context":"Apply both files with `kubectl apply -f`, secret first.","explanation_context":"On a real cluster, `kubectl exec secretvolumepod -- cat /secret/db_password` and `kubectl exec secretenvpod -- printenv password` both show the password.","points":10,"is_optional":false,"is_stateful":true},{"id":"71521f26-1348-5e9d-ab35-460d438cd2d0","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":6,"title":"See that base64 is not encryption","description":"Read the stored password with `kubectl get secret mysecret -o jsonpath='{.data.db_password}'` and decode it with `base64 -d`. Save the decoded value to `~/work/decoded.txt`.\n","verification_script":"#!/bin/bash\ngrep -qx 'P@ssw0rd!' /home/labuser/work/decoded.txt\n","hint_context":"Pipe the jsonpath output into `base64 -d` and redirect it to decoded.txt.","explanation_context":"Anyone with read access to Secrets can decode them in one line. That is why access to Secrets must be limited with RBAC, and real values must not be stored in Git as plain manifests.","points":10,"is_optional":false,"is_stateful":false},{"id":"5e8ad9c5-51f0-5c37-9ced-6dfd2bef6f86","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":7,"title":"Create a Secret from files","description":"Create a Secret named `mysecret3` with the keys `db_server`, `db_username` and `db_password`, taken from `server.txt`, `username.txt` and `password.txt`. This keeps the password out of your shell history.","verification_script":"#!/bin/bash\ntest \"$(kubectl get secret mysecret3 -o jsonpath='{.data.db_password}' | base64 -d)\" = \"S3cure-Pa55\" || exit 1\ntest \"$(kubectl get secret mysecret3 -o jsonpath='{.data.db_username}' | base64 -d)\" = \"admin\"\n","hint_context":"`--from-file=\u003ckey\u003e=\u003cfile\u003e` sets the key name. Repeat it for each key.","explanation_context":"`kubectl create secret generic mysecret3 --from-file=db_server=server.txt --from-file=db_username=username.txt --from-file=db_password=password.txt`","points":15,"is_optional":false,"is_stateful":false},{"id":"77a1fc9a-f160-5feb-b5b4-27caeabe4b96","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":8,"title":"Store a whole file as a Secret","description":"Create a Secret named `mysecret4` from `config.json` (the key should be the file name).","verification_script":"#!/bin/bash\nkubectl get secret mysecret4 -o jsonpath='{.data.config\\.json}' | base64 -d | grep -q apiKey\n","hint_context":"`kubectl create secret generic \u003cname\u003e --from-file=\u003cfile\u003e`","explanation_context":"Mounted as a volume, this becomes a file config.json that the app can read directly.","points":10,"is_optional":false,"is_stateful":false},{"id":"52c59ebc-0917-5fb2-820c-5e2c7abbde04","lab_id":"4c798c09-6c21-573d-96fd-a3896dc99b0d","position":9,"title":"Create a registry login Secret","description":"Create a `docker-registry` Secret named `regcred` for the server `registry.mindforge.test`, user `ci`, password `token123`. Then create a pod `private-pod` (image `registry.mindforge.test/team/app:1.0`) that uses it through `imagePullSecrets`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get secret regcred -o jsonpath='{.type}')\" = \"kubernetes.io/dockerconfigjson\" || exit 1\ntest \"$(kubectl get pod private-pod -o jsonpath='{.spec.imagePullSecrets[0].name}')\" = \"regcred\"\n","hint_context":"`kubectl create secret docker-registry regcred --docker-server=... --docker-username=... --docker-password=...`. In the pod spec, `imagePullSecrets:` is a list of `- name:` entries at the same level as `containers`.","explanation_context":"The kubelet uses the credentials in regcred to pull the private image. Without it the pod would end up in ImagePullBackOff.","points":15,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('5210a5d5-5bcc-5301-8096-a2f6a9be0154', 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', '9fcedf71-93a8-5fdd-83b0-49f603a7a16c', 1, 'Create a Secret and three pods that use it', $md$Apply `secret.yaml`, then `secret-pods.yaml`. The three pods read the same Secret as files, as chosen variables, and as all variables. Run `kubectl describe secret mysecret`. Notice it shows sizes, not values.$md$, $script$#!/bin/bash
+('3b574820-6f87-5629-a726-00cee6a167d5', 'e728d97c-90d4-52a9-b077-57402b339178', 'a500026a-525f-5033-a88c-060d3e1de46d', 1, 'Create a ConfigMap and a pod that uses it', $md$Apply `configmap.yaml`. Then run `kubectl describe configmap myconfigmap` and `kubectl describe pod configmappod`. Find where the pod gets `DB_SERVER` from and where `/config` is mounted.$md$, $script$#!/bin/bash
+test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db.mindforge.test" || exit 1
+test "$(kubectl get pod configmappod -o jsonpath='{.status.phase}')" = "Running"
+$script$, '`kubectl apply -f configmap.yaml`', 'On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.', 10, false, true),
+('32031078-e900-5c84-99cf-af86e23da781', 'e728d97c-90d4-52a9-b077-57402b339178', 'ecad8fa4-4e02-5634-a6b5-ebe137410c45', 2, 'Create a ConfigMap from the command line', $md$Create a ConfigMap named `myconfigmap2` with a literal key `background=red` and the file `theme.txt`.$md$, $script$#!/bin/bash
+test "$(kubectl get configmap myconfigmap2 -o jsonpath='{.data.background}')" = "red" || exit 1
+kubectl get configmap myconfigmap2 -o jsonpath='{.data.theme\.txt}' | grep -qx 'theme=dark'
+$script$, '`kubectl create configmap <name> --from-literal=key=value --from-file=<file>`', '--from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.', 15, false, true),
+('fcc61c97-61d3-562c-96c7-2b783b25c235', 'e728d97c-90d4-52a9-b077-57402b339178', 'ae5ac6da-6973-5ec2-865c-6c47db68cc8e', 3, 'Load every key as environment variables', $md$Write and apply a pod named `envpod` (image `nginx:1.27`, container name `app`) that loads **all** keys of `myconfigmap2` as environment variables with `envFrom`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod envpod -o jsonpath='{.spec.containers[0].envFrom[0].configMapRef.name}')" = "myconfigmap2"
+$script$, 'Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.', 'envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.', 20, false, false),
+('47843b1e-6845-5952-9a04-9726e0b69a8e', 'e728d97c-90d4-52a9-b077-57402b339178', '338678c3-0437-5cc0-9214-8ca55114dede', 4, 'Change a value', $md$Change `db_server` in `myconfigmap` to `db2.mindforge.test` (edit the file and re-apply, or use `kubectl edit configmap myconfigmap`).$md$, $script$#!/bin/bash
+test "$(kubectl get configmap myconfigmap -o jsonpath='{.data.db_server}')" = "db2.mindforge.test"
+$script$, 'Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.', 'The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.', 10, false, false),
+('f3401411-95ad-5ec9-949e-180013002f9d', 'e728d97c-90d4-52a9-b077-57402b339178', '476f9969-dd7a-557f-989e-0e7fb3bfa10a', 5, 'Create a Secret and three pods that use it', $md$Apply `secret.yaml`, then `secret-pods.yaml`. The three pods read the same Secret as files, as chosen variables, and as all variables. Run `kubectl describe secret mysecret`. Notice it shows sizes, not values.$md$, $script$#!/bin/bash
 kubectl get secret mysecret >/dev/null 2>&1 || exit 1
 for p in secretvolumepod secretenvpod secretenvallpod; do
   test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
 done
 $script$, 'Apply both files with `kubectl apply -f`, secret first.', 'On a real cluster, `kubectl exec secretvolumepod -- cat /secret/db_password` and `kubectl exec secretenvpod -- printenv password` both show the password.', 10, false, true),
-('3a8548f0-3591-5893-aa47-3cc697a8c5d8', 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', 'bcf541a2-1286-55ce-8f89-9af6a8e07395', 2, 'See that base64 is not encryption', $md$Read the stored password with `kubectl get secret mysecret -o jsonpath='{.data.db_password}'` and decode it with `base64 -d`. Save the decoded value to `~/work/decoded.txt`.
+('b00727b5-cd07-5d41-84aa-5669224ac1d4', 'e728d97c-90d4-52a9-b077-57402b339178', '71521f26-1348-5e9d-ab35-460d438cd2d0', 6, 'See that base64 is not encryption', $md$Read the stored password with `kubectl get secret mysecret -o jsonpath='{.data.db_password}'` and decode it with `base64 -d`. Save the decoded value to `~/work/decoded.txt`.
 $md$, $script$#!/bin/bash
 grep -qx 'P@ssw0rd!' /home/labuser/work/decoded.txt
 $script$, 'Pipe the jsonpath output into `base64 -d` and redirect it to decoded.txt.', 'Anyone with read access to Secrets can decode them in one line. That is why access to Secrets must be limited with RBAC, and real values must not be stored in Git as plain manifests.', 10, false, false),
-('6031ae16-96a9-56c3-bb7d-e5c387597482', 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', '587f1b83-3f4c-5ab2-afa8-4d3855bcb7c6', 3, 'Create a Secret from files', $md$Create a Secret named `mysecret3` with the keys `db_server`, `db_username` and `db_password`, taken from `server.txt`, `username.txt` and `password.txt`. This keeps the password out of your shell history.$md$, $script$#!/bin/bash
+('cdb9ea63-c4f8-58b3-907f-6a374fb44c47', 'e728d97c-90d4-52a9-b077-57402b339178', '5e8ad9c5-51f0-5c37-9ced-6dfd2bef6f86', 7, 'Create a Secret from files', $md$Create a Secret named `mysecret3` with the keys `db_server`, `db_username` and `db_password`, taken from `server.txt`, `username.txt` and `password.txt`. This keeps the password out of your shell history.$md$, $script$#!/bin/bash
 test "$(kubectl get secret mysecret3 -o jsonpath='{.data.db_password}' | base64 -d)" = "S3cure-Pa55" || exit 1
 test "$(kubectl get secret mysecret3 -o jsonpath='{.data.db_username}' | base64 -d)" = "admin"
 $script$, '`--from-file=<key>=<file>` sets the key name. Repeat it for each key.', '`kubectl create secret generic mysecret3 --from-file=db_server=server.txt --from-file=db_username=username.txt --from-file=db_password=password.txt`', 15, false, false),
-('0bcf1715-3626-5d2b-9598-906a525900cf', 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', '504d8159-4e74-5547-a0ad-f38c0948ed4f', 4, 'Store a whole file as a Secret', $md$Create a Secret named `mysecret4` from `config.json` (the key should be the file name).$md$, $script$#!/bin/bash
+('32111e6a-ca8b-56c8-9c83-a64ef0327f87', 'e728d97c-90d4-52a9-b077-57402b339178', '77a1fc9a-f160-5feb-b5b4-27caeabe4b96', 8, 'Store a whole file as a Secret', $md$Create a Secret named `mysecret4` from `config.json` (the key should be the file name).$md$, $script$#!/bin/bash
 kubectl get secret mysecret4 -o jsonpath='{.data.config\.json}' | base64 -d | grep -q apiKey
 $script$, '`kubectl create secret generic <name> --from-file=<file>`', 'Mounted as a volume, this becomes a file config.json that the app can read directly.', 10, false, false),
-('7504af5c-3988-5e75-86d6-15452e825895', 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', 'c4f64420-31e5-5fd9-992e-3b42afbae065', 5, 'Create a registry login Secret', $md$Create a `docker-registry` Secret named `regcred` for the server `registry.mindforge.test`, user `ci`, password `token123`. Then create a pod `private-pod` (image `registry.mindforge.test/team/app:1.0`) that uses it through `imagePullSecrets`.
+('dfa34188-4058-58ab-8883-3a92f19ee2d0', 'e728d97c-90d4-52a9-b077-57402b339178', '52c59ebc-0917-5fb2-820c-5e2c7abbde04', 9, 'Create a registry login Secret', $md$Create a `docker-registry` Secret named `regcred` for the server `registry.mindforge.test`, user `ci`, password `token123`. Then create a pod `private-pod` (image `registry.mindforge.test/team/app:1.0`) that uses it through `imagePullSecrets`.
 $md$, $script$#!/bin/bash
 test "$(kubectl get secret regcred -o jsonpath='{.type}')" = "kubernetes.io/dockerconfigjson" || exit 1
 test "$(kubectl get pod private-pod -o jsonpath='{.spec.imagePullSecrets[0].name}')" = "regcred"
@@ -4417,91 +4188,14 @@ $script$, '`kubectl create secret docker-registry regcred --docker-server=... --
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', updated_at = now()
-WHERE id = 'c33cca04-5574-5f1d-91e9-6a696002a5a1' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = 'e728d97c-90d4-52a9-b077-57402b339178', updated_at = now()
+WHERE id = '4c798c09-6c21-573d-96fd-a3896dc99b0d' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='c33cca04-5574-5f1d-91e9-6a696002a5a1', lab_is_required=true WHERE id='f5cb494b-5f41-5bc2-8998-b2f459c08c19';
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('b98911f2-3918-5112-a7a1-d4b569468700', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which object should hold a feature setting like LOG_LEVEL=debug?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('9e851561-b24f-51fd-8b67-07327b340f06', 'b98911f2-3918-5112-a7a1-d4b569468700', 1, $json${"prompt":"Which object should hold a feature setting like LOG_LEVEL=debug?","multiple":false,"options":[{"id":"a","text":"Secret","is_correct":false},{"id":"b","text":"ConfigMap","is_correct":true},{"id":"c","text":"PersistentVolume","is_correct":false},{"id":"d","text":"Service","is_correct":false}],"explanation":"Non-sensitive settings belong in a ConfigMap. Secrets are for passwords, tokens and keys."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('bcd94f8c-fe61-591e-a445-b02c500762bb', '00000000-0000-0000-0000-000000000001', 'mcq', 'What are the two ways a pod can consume a ConfigMap or Secret?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('db69d9bb-e1b7-52fa-9419-d5e0cfd67ae1', 'bcd94f8c-fe61-591e-a445-b02c500762bb', 1, $json${"prompt":"What are the two ways a pod can consume a ConfigMap or Secret?","multiple":false,"options":[{"id":"a","text":"As environment variables or as files in a mounted volume","is_correct":true},{"id":"b","text":"As a Service or as an Ingress","is_correct":false},{"id":"c","text":"As a label or as an annotation","is_correct":false},{"id":"d","text":"Only through the Kubernetes API from inside the app","is_correct":false}],"explanation":"env/envFrom for variables, and a configMap/secret volume for files."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('e50c0c8b-84f4-5238-b9e6-cc75f834780b', '00000000-0000-0000-0000-000000000001', 'mcq', 'A ConfigMap is mounted as a volume (without subPath). You change one of its v...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('bf5e41cc-9875-5160-8b2e-b2c626bcd1ae', 'e50c0c8b-84f4-5238-b9e6-cc75f834780b', 1, $json${"prompt":"A ConfigMap is mounted as a volume (without subPath). You change one of its values. What happens to the file in the running pod?","multiple":false,"options":[{"id":"a","text":"It never changes","is_correct":false},{"id":"b","text":"It is updated automatically after a short delay","is_correct":true},{"id":"c","text":"The pod is restarted automatically","is_correct":false},{"id":"d","text":"The file is deleted","is_correct":false}],"explanation":"The kubelet refreshes mounted ConfigMap files, usually within a minute. Environment variables and subPath mounts do not update."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('fa329e24-636f-559d-aa32-248e7be615ca', '00000000-0000-0000-0000-000000000001', 'mcq', 'How are values stored in the `data` field of a Secret?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('0a204587-e4b2-5ccb-a728-a75251d864fe', 'fa329e24-636f-559d-aa32-248e7be615ca', 1, $json${"prompt":"How are values stored in the `data` field of a Secret?","multiple":false,"options":[{"id":"a","text":"Encrypted with AES","is_correct":false},{"id":"b","text":"Base64-encoded, which anyone with read access can decode","is_correct":true},{"id":"c","text":"Hashed, so they cannot be read back","is_correct":false},{"id":"d","text":"As plain text","is_correct":false}],"explanation":"base64 is just encoding. Protect Secrets with RBAC, encryption at rest, and external secret tools."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('382303a5-6d3c-5106-9d26-cb7434340d97', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod references a ConfigMap key that does not exist, and the reference is no...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('bf5b476d-b98b-5be6-aee9-36341ac442be', '382303a5-6d3c-5106-9d26-cb7434340d97', 1, $json${"prompt":"A pod references a ConfigMap key that does not exist, and the reference is not optional. What happens?","multiple":false,"options":[{"id":"a","text":"The variable is set to an empty string","is_correct":false},{"id":"b","text":"The container does not start (CreateContainerConfigError)","is_correct":true},{"id":"c","text":"Kubernetes creates the key with a default value","is_correct":false},{"id":"d","text":"The pod runs on a different node","is_correct":false}],"explanation":"Missing required config keeps the container from starting. Mark the reference optional true if it may be absent."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('cd8da69a-b630-5456-a30a-0f567d234ede', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which Secret type lets the kubelet pull images from a private registry?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('6546fd4f-9c47-5ba0-acfa-4cc7cc29565c', 'cd8da69a-b630-5456-a30a-0f567d234ede', 1, $json${"prompt":"Which Secret type lets the kubelet pull images from a private registry?","multiple":false,"options":[{"id":"a","text":"kubernetes.io/tls","is_correct":false},{"id":"b","text":"kubernetes.io/dockerconfigjson, referenced in imagePullSecrets","is_correct":true},{"id":"c","text":"Opaque, referenced in envFrom","is_correct":false},{"id":"d","text":"kubernetes.io/service-account-token","is_correct":false}],"explanation":"Create it with kubectl create secret docker-registry and list it under imagePullSecrets in the pod spec."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('9914a896-b5c8-5c84-a70f-47af332fc721', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a safe way to keep Secret definitions in Git?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e73f8d33-c1af-54df-8547-5f571d1faa7c', '9914a896-b5c8-5c84-a70f-47af332fc721', 1, $json${"prompt":"What is a safe way to keep Secret definitions in Git?","multiple":false,"options":[{"id":"a","text":"Commit the Secret YAML with base64 values","is_correct":false},{"id":"b","text":"Use Sealed Secrets, SOPS, or the External Secrets Operator with a vault","is_correct":true},{"id":"c","text":"Put passwords in a ConfigMap instead","is_correct":false},{"id":"d","text":"Rename the file to .secret.yaml","is_correct":false}],"explanation":"These tools keep only encrypted data or references in Git; the real values are decrypted or fetched inside the cluster."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('fe1bed1e-2b1d-539a-a462-4086d2e16717', '00000000-0000-0000-0000-000000000001', 'Quiz: ConfigMaps & Secrets', 'k8s-config-secrets-quiz', 'Quiz covering ConfigMaps & Secrets.', 'mcq', 'published', 'module', '3dc9739f-6e70-5ded-b51f-d43242453e28', 15, 70, 5, 7, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = 'fe1bed1e-2b1d-539a-a462-4086d2e16717' AND question_id NOT IN ('b98911f2-3918-5112-a7a1-d4b569468700', 'bcd94f8c-fe61-591e-a445-b02c500762bb', 'e50c0c8b-84f4-5238-b9e6-cc75f834780b', 'fa329e24-636f-559d-aa32-248e7be615ca', '382303a5-6d3c-5106-9d26-cb7434340d97', 'cd8da69a-b630-5456-a30a-0f567d234ede', '9914a896-b5c8-5c84-a70f-47af332fc721');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('3c009860-1a7e-5946-82c9-1cbf5dc0218a', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', 'b98911f2-3918-5112-a7a1-d4b569468700', '9e851561-b24f-51fd-8b67-07327b340f06', 0, 1),
-('237b8a02-a28c-5879-8cf7-ad0f9071b1d4', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', 'bcd94f8c-fe61-591e-a445-b02c500762bb', 'db69d9bb-e1b7-52fa-9419-d5e0cfd67ae1', 1, 1),
-('7e72ef39-7bbc-5eca-82ca-de157d9fc59b', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', 'e50c0c8b-84f4-5238-b9e6-cc75f834780b', 'bf5e41cc-9875-5160-8b2e-b2c626bcd1ae', 2, 1),
-('975ceb59-b7ba-5925-8784-3b1e287a5eaa', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', 'fa329e24-636f-559d-aa32-248e7be615ca', '0a204587-e4b2-5ccb-a728-a75251d864fe', 3, 1),
-('7babdd3d-91be-5270-8ecf-0cecdd76ef08', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', '382303a5-6d3c-5106-9d26-cb7434340d97', 'bf5b476d-b98b-5be6-aee9-36341ac442be', 4, 1),
-('4123ecb2-a741-5432-8c59-1ed5c127d996', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', 'cd8da69a-b630-5456-a30a-0f567d234ede', '6546fd4f-9c47-5ba0-acfa-4cc7cc29565c', 5, 1),
-('05243053-f6ec-58ec-a382-55df82bb9fd7', 'fe1bed1e-2b1d-539a-a462-4086d2e16717', '9914a896-b5c8-5c84-a70f-47af332fc721', 'e73f8d33-c1af-54df-8547-5f571d1faa7c', 6, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('3dc9739f-6e70-5ded-b51f-d43242453e28', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Quiz: ConfigMaps & Secrets', 'assessment', 3, 10, 'fe1bed1e-2b1d-539a-a462-4086d2e16717')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+UPDATE course_modules SET lab_id='4c798c09-6c21-573d-96fd-a3896dc99b0d', lab_is_required=true WHERE id='146803ef-fe94-5911-83c6-a3d8d609fe6a';
 
 -- Section: Storage
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('45cb3c88-5b2a-5385-98b6-2763f2717d95', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Storage', 6, NULL)
+VALUES ('45cb3c88-5b2a-5385-98b6-2763f2717d95', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Storage', 7, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -4833,11 +4527,10 @@ The PVCs were deleted with the namespace and the StorageClass policy was Delete.
   ]
 }
 ```
-$md$, 40, $json$[{"id":"k8s-storage-types-q1","type":"mcq","correct":"c"},{"id":"k8s-storage-pvpvc-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-pvpvc-q2","type":"mcq","correct":"b"},{"id":"k8s-storage-access-q1","type":"mcq","correct":"c"},{"id":"k8s-storage-reclaim-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-sc-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-deploy-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('2c9b8b98-04e3-5f3b-9ad0-d613679763a1', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '45cb3c88-5b2a-5385-98b6-2763f2717d95', 'Lab: PersistentVolumes and Claims', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
 
@@ -4852,11 +4545,11 @@ VALUES ('2c9b8b98-04e3-5f3b-9ad0-d613679763a1', '36d5d8be-468e-5eb6-b650-0f5c827
 [[lab-task:5]]
 
 [[lab-task:6]]
-$md$, 25, $json$[]$json$::jsonb)
+$md$, 65, $json$[{"id":"k8s-storage-types-q1","type":"mcq","correct":"c"},{"id":"k8s-storage-pvpvc-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-pvpvc-q2","type":"mcq","correct":"b"},{"id":"k8s-storage-access-q1","type":"mcq","correct":"c"},{"id":"k8s-storage-reclaim-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-sc-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-deploy-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('200053ab-0b4e-5000-8c2b-101de471d95c', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '2c9b8b98-04e3-5f3b-9ad0-d613679763a1', 'module', 'Lab: PersistentVolumes and Claims', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('af8a26fa-5b48-57f4-b80d-a070124b52f9', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'dbe8d427-ccc5-5398-b1f8-26ead5653c4f', 'module', 'Volumes, PersistentVolumes and PersistentVolumeClaims', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/pv.yaml <<'MFEOF'
 apiVersion: v1
 kind: PersistentVolume
@@ -4965,157 +4658,80 @@ kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
 $script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = '582e46bf-67ec-589b-aed3-09966b1e8e3a' AND id NOT IN ('9bf5b8fe-3f93-5f11-ab0e-6fa03838c292', '57c68976-6ad6-5b0b-814a-ebe9b8d9ee0a', 'b636ec7c-5ee6-547d-b81a-bf9397612a05', '109b2bc0-561a-5ce3-9e52-cf96ee7f948c', 'd5601179-2015-57c1-8bde-8ef0754fda73', '4623c937-d74b-5b32-b500-b9d82256e6c2');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '582e46bf-67ec-589b-aed3-09966b1e8e3a';
-DELETE FROM lab_tasks WHERE lab_id = '200053ab-0b4e-5000-8c2b-101de471d95c' AND id NOT IN ('3dc812fa-ef5f-5f55-a6f5-ba5a593cead8', 'b7d4926f-3e95-5287-9e31-ab128892d724', '74cc3177-d1a9-5d5f-9ef5-3e7ff49f1bb2', 'a391dd55-31e7-5087-94bb-fc4bfbb37fc0', '14b26edf-2c03-5938-b218-eddab2b6f962', '8d9ba1b3-d5a7-51d0-af6c-8b2f7c12803f');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '200053ab-0b4e-5000-8c2b-101de471d95c';
+DELETE FROM lab_task_version_items WHERE task_version_id = '326ff1b4-258a-560f-ae2d-21c32c35cbd9' AND id NOT IN ('a3ebec9a-018a-5cf1-878e-36e06b2fa981', '756c4692-7ef8-582e-8f54-d6846454eb37', 'e0185c82-a250-563e-891f-a2e55eea1a86', 'b8375524-5bed-5c28-881c-b874dcfa423c', 'de45d0c9-9866-5927-87c9-f516700182ab', 'e31dd62e-c6e6-5815-87f1-0d5f48aa4732');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '326ff1b4-258a-560f-ae2d-21c32c35cbd9';
+DELETE FROM lab_tasks WHERE lab_id = 'af8a26fa-5b48-57f4-b80d-a070124b52f9' AND id NOT IN ('e5b8d6d3-17d7-53bc-9a57-f813ce4b3153', '4528f7ba-8e1d-5610-811b-3d709e850ab4', '9e45e9aa-2d6d-57bb-b474-685175669df8', 'ed887146-756d-5f6c-8ef0-ab40acf6a241', '39740f03-e79c-5e2c-bff9-f47744316144', 'aef5fbf0-6e9a-5eba-a7e7-294951d9ca93');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'af8a26fa-5b48-57f4-b80d-a070124b52f9';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('3dc812fa-ef5f-5f55-a6f5-ba5a593cead8', '200053ab-0b4e-5000-8c2b-101de471d95c', 1, 'Create a PersistentVolume', $md$Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.$md$, $script$#!/bin/bash
+('e5b8d6d3-17d7-53bc-9a57-f813ce4b3153', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 1, 'Create a PersistentVolume', $md$Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.$md$, $script$#!/bin/bash
 kubectl get pv mysqlpv -o jsonpath='{.spec.capacity.storage} {.spec.persistentVolumeReclaimPolicy}' | grep -qx '5Gi Retain'
 $script$, '`kubectl apply -f pv.yaml`', 'The PV is Available, meaning it exists but no claim uses it yet.', 10, false, true),
-('b7d4926f-3e95-5287-9e31-ab128892d724', '200053ab-0b4e-5000-8c2b-101de471d95c', 2, 'Claim it', $md$Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.$md$, $script$#!/bin/bash
+('4528f7ba-8e1d-5610-811b-3d709e850ab4', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 2, 'Claim it', $md$Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.$md$, $script$#!/bin/bash
 test "$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')" = "Bound mysqlpv"
 $script$, '`kubectl apply -f pvc.yaml`', 'The claim asked for 5Gi, RWO, no storage class, and a PV labeled app=mysql. mysqlpv matched all four, so they were bound one-to-one.', 15, false, true),
-('74cc3177-d1a9-5d5f-9ef5-3e7ff49f1bb2', '200053ab-0b4e-5000-8c2b-101de471d95c', 3, 'Run MySQL on the claim', $md$Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?$md$, $script$#!/bin/bash
+('9e45e9aa-2d6d-57bb-b474-685175669df8', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 3, 'Run MySQL on the claim', $md$Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?$md$, $script$#!/bin/bash
 test "$(kubectl get deployment mysqldeployment -o jsonpath='{.status.readyReplicas}')" = "1" || exit 1
 kubectl get pods -l app=mysql -o jsonpath='{.items[0].spec.volumes[?(@.name=="mysqlvolume")].persistentVolumeClaim.claimName}' | grep -qx mysqlclaim
 $script$, '`kubectl apply -f deploy.yaml`', 'The pod only knows the claim name. Where the data really lives (here an NFS share) is hidden behind the PV.', 15, false, true),
-('a391dd55-31e7-5087-94bb-fc4bfbb37fc0', '200053ab-0b4e-5000-8c2b-101de471d95c', 4, 'Replace the pod and keep the storage', $md$Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.$md$, $script$#!/bin/bash
+('ed887146-756d-5f6c-8ef0-ab40acf6a241', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 4, 'Replace the pod and keep the storage', $md$Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.$md$, $script$#!/bin/bash
 D=$(date -d "$(kubectl get deployment mysqldeployment -o jsonpath='{.metadata.creationTimestamp}')" +%s)
 P=$(date -d "$(kubectl get pods -l app=mysql -o jsonpath='{.items[0].metadata.creationTimestamp}')" +%s)
 [ $((P - D)) -ge 3 ] || exit 1
 test "$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')" = "Bound mysqlpv"
 $script$, '`kubectl delete pod -l app=mysql`', 'The new pod mounted the same claim, so on a real cluster MySQL would find all its data again.', 10, false, true),
-('14b26edf-2c03-5938-b218-eddab2b6f962', '200053ab-0b4e-5000-8c2b-101de471d95c', 5, 'Debug a Pending claim', $md$Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.
+('39740f03-e79c-5e2c-bff9-f47744316144', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 5, 'Debug a Pending claim', $md$Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.
 $md$, $script$#!/bin/bash
 test "$(kubectl get pvc bigclaim -o jsonpath='{.status.phase} {.spec.volumeName}')" = "Bound bigpv"
 $script$, 'The claim needs at least 50Gi, access mode ReadWriteMany, and no storage class. Your PV must offer all of that.', 'A claim binds only when a PV satisfies size, access mode and storage class. mysqlpv was too small, RWO only, and already bound, so nothing matched until you added a suitable PV.', 20, false, false),
-('8d9ba1b3-d5a7-51d0-af6c-8b2f7c12803f', '200053ab-0b4e-5000-8c2b-101de471d95c', 6, 'See what Retain does', $md$Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?$md$, $script$#!/bin/bash
+('aef5fbf0-6e9a-5eba-a7e7-294951d9ca93', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 6, 'See what Retain does', $md$Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?$md$, $script$#!/bin/bash
 ! kubectl get pvc mysqlclaim >/dev/null 2>&1 || exit 1
 test "$(kubectl get pv mysqlpv -o jsonpath='{.status.phase}')" = "Released"
 $script$, '`kubectl delete deployment mysqldeployment`, then `kubectl delete pvc mysqlclaim`.', 'With Retain, the PV and its data are kept but the PV becomes Released and is not reused. An admin decides what to do with the data. With Delete, the disk would have been destroyed.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('582e46bf-67ec-589b-aed3-09966b1e8e3a', '200053ab-0b4e-5000-8c2b-101de471d95c', 1, $json$[{"id":"3dc812fa-ef5f-5f55-a6f5-ba5a593cead8","lab_id":"200053ab-0b4e-5000-8c2b-101de471d95c","position":1,"title":"Create a PersistentVolume","description":"Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.","verification_script":"#!/bin/bash\nkubectl get pv mysqlpv -o jsonpath='{.spec.capacity.storage} {.spec.persistentVolumeReclaimPolicy}' | grep -qx '5Gi Retain'\n","hint_context":"`kubectl apply -f pv.yaml`","explanation_context":"The PV is Available, meaning it exists but no claim uses it yet.","points":10,"is_optional":false,"is_stateful":true},{"id":"b7d4926f-3e95-5287-9e31-ab128892d724","lab_id":"200053ab-0b4e-5000-8c2b-101de471d95c","position":2,"title":"Claim it","description":"Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')\" = \"Bound mysqlpv\"\n","hint_context":"`kubectl apply -f pvc.yaml`","explanation_context":"The claim asked for 5Gi, RWO, no storage class, and a PV labeled app=mysql. mysqlpv matched all four, so they were bound one-to-one.","points":15,"is_optional":false,"is_stateful":true},{"id":"74cc3177-d1a9-5d5f-9ef5-3e7ff49f1bb2","lab_id":"200053ab-0b4e-5000-8c2b-101de471d95c","position":3,"title":"Run MySQL on the claim","description":"Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment mysqldeployment -o jsonpath='{.status.readyReplicas}')\" = \"1\" || exit 1\nkubectl get pods -l app=mysql -o jsonpath='{.items[0].spec.volumes[?(@.name==\"mysqlvolume\")].persistentVolumeClaim.claimName}' | grep -qx mysqlclaim\n","hint_context":"`kubectl apply -f deploy.yaml`","explanation_context":"The pod only knows the claim name. Where the data really lives (here an NFS share) is hidden behind the PV.","points":15,"is_optional":false,"is_stateful":true},{"id":"a391dd55-31e7-5087-94bb-fc4bfbb37fc0","lab_id":"200053ab-0b4e-5000-8c2b-101de471d95c","position":4,"title":"Replace the pod and keep the storage","description":"Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.","verification_script":"#!/bin/bash\nD=$(date -d \"$(kubectl get deployment mysqldeployment -o jsonpath='{.metadata.creationTimestamp}')\" +%s)\nP=$(date -d \"$(kubectl get pods -l app=mysql -o jsonpath='{.items[0].metadata.creationTimestamp}')\" +%s)\n[ $((P - D)) -ge 3 ] || exit 1\ntest \"$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')\" = \"Bound mysqlpv\"\n","hint_context":"`kubectl delete pod -l app=mysql`","explanation_context":"The new pod mounted the same claim, so on a real cluster MySQL would find all its data again.","points":10,"is_optional":false,"is_stateful":true},{"id":"14b26edf-2c03-5938-b218-eddab2b6f962","lab_id":"200053ab-0b4e-5000-8c2b-101de471d95c","position":5,"title":"Debug a Pending claim","description":"Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pvc bigclaim -o jsonpath='{.status.phase} {.spec.volumeName}')\" = \"Bound bigpv\"\n","hint_context":"The claim needs at least 50Gi, access mode ReadWriteMany, and no storage class. Your PV must offer all of that.","explanation_context":"A claim binds only when a PV satisfies size, access mode and storage class. mysqlpv was too small, RWO only, and already bound, so nothing matched until you added a suitable PV.","points":20,"is_optional":false,"is_stateful":false},{"id":"8d9ba1b3-d5a7-51d0-af6c-8b2f7c12803f","lab_id":"200053ab-0b4e-5000-8c2b-101de471d95c","position":6,"title":"See what Retain does","description":"Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?","verification_script":"#!/bin/bash\n! kubectl get pvc mysqlclaim \u003e/dev/null 2\u003e\u00261 || exit 1\ntest \"$(kubectl get pv mysqlpv -o jsonpath='{.status.phase}')\" = \"Released\"\n","hint_context":"`kubectl delete deployment mysqldeployment`, then `kubectl delete pvc mysqlclaim`.","explanation_context":"With Retain, the PV and its data are kept but the PV becomes Released and is not reused. An admin decides what to do with the data. With Delete, the disk would have been destroyed.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('326ff1b4-258a-560f-ae2d-21c32c35cbd9', 'af8a26fa-5b48-57f4-b80d-a070124b52f9', 1, $json$[{"id":"e5b8d6d3-17d7-53bc-9a57-f813ce4b3153","lab_id":"af8a26fa-5b48-57f4-b80d-a070124b52f9","position":1,"title":"Create a PersistentVolume","description":"Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.","verification_script":"#!/bin/bash\nkubectl get pv mysqlpv -o jsonpath='{.spec.capacity.storage} {.spec.persistentVolumeReclaimPolicy}' | grep -qx '5Gi Retain'\n","hint_context":"`kubectl apply -f pv.yaml`","explanation_context":"The PV is Available, meaning it exists but no claim uses it yet.","points":10,"is_optional":false,"is_stateful":true},{"id":"4528f7ba-8e1d-5610-811b-3d709e850ab4","lab_id":"af8a26fa-5b48-57f4-b80d-a070124b52f9","position":2,"title":"Claim it","description":"Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')\" = \"Bound mysqlpv\"\n","hint_context":"`kubectl apply -f pvc.yaml`","explanation_context":"The claim asked for 5Gi, RWO, no storage class, and a PV labeled app=mysql. mysqlpv matched all four, so they were bound one-to-one.","points":15,"is_optional":false,"is_stateful":true},{"id":"9e45e9aa-2d6d-57bb-b474-685175669df8","lab_id":"af8a26fa-5b48-57f4-b80d-a070124b52f9","position":3,"title":"Run MySQL on the claim","description":"Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?","verification_script":"#!/bin/bash\ntest \"$(kubectl get deployment mysqldeployment -o jsonpath='{.status.readyReplicas}')\" = \"1\" || exit 1\nkubectl get pods -l app=mysql -o jsonpath='{.items[0].spec.volumes[?(@.name==\"mysqlvolume\")].persistentVolumeClaim.claimName}' | grep -qx mysqlclaim\n","hint_context":"`kubectl apply -f deploy.yaml`","explanation_context":"The pod only knows the claim name. Where the data really lives (here an NFS share) is hidden behind the PV.","points":15,"is_optional":false,"is_stateful":true},{"id":"ed887146-756d-5f6c-8ef0-ab40acf6a241","lab_id":"af8a26fa-5b48-57f4-b80d-a070124b52f9","position":4,"title":"Replace the pod and keep the storage","description":"Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.","verification_script":"#!/bin/bash\nD=$(date -d \"$(kubectl get deployment mysqldeployment -o jsonpath='{.metadata.creationTimestamp}')\" +%s)\nP=$(date -d \"$(kubectl get pods -l app=mysql -o jsonpath='{.items[0].metadata.creationTimestamp}')\" +%s)\n[ $((P - D)) -ge 3 ] || exit 1\ntest \"$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')\" = \"Bound mysqlpv\"\n","hint_context":"`kubectl delete pod -l app=mysql`","explanation_context":"The new pod mounted the same claim, so on a real cluster MySQL would find all its data again.","points":10,"is_optional":false,"is_stateful":true},{"id":"39740f03-e79c-5e2c-bff9-f47744316144","lab_id":"af8a26fa-5b48-57f4-b80d-a070124b52f9","position":5,"title":"Debug a Pending claim","description":"Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pvc bigclaim -o jsonpath='{.status.phase} {.spec.volumeName}')\" = \"Bound bigpv\"\n","hint_context":"The claim needs at least 50Gi, access mode ReadWriteMany, and no storage class. Your PV must offer all of that.","explanation_context":"A claim binds only when a PV satisfies size, access mode and storage class. mysqlpv was too small, RWO only, and already bound, so nothing matched until you added a suitable PV.","points":20,"is_optional":false,"is_stateful":false},{"id":"aef5fbf0-6e9a-5eba-a7e7-294951d9ca93","lab_id":"af8a26fa-5b48-57f4-b80d-a070124b52f9","position":6,"title":"See what Retain does","description":"Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?","verification_script":"#!/bin/bash\n! kubectl get pvc mysqlclaim \u003e/dev/null 2\u003e\u00261 || exit 1\ntest \"$(kubectl get pv mysqlpv -o jsonpath='{.status.phase}')\" = \"Released\"\n","hint_context":"`kubectl delete deployment mysqldeployment`, then `kubectl delete pvc mysqlclaim`.","explanation_context":"With Retain, the PV and its data are kept but the PV becomes Released and is not reused. An admin decides what to do with the data. With Delete, the disk would have been destroyed.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('9bf5b8fe-3f93-5f11-ab0e-6fa03838c292', '582e46bf-67ec-589b-aed3-09966b1e8e3a', '3dc812fa-ef5f-5f55-a6f5-ba5a593cead8', 1, 'Create a PersistentVolume', $md$Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.$md$, $script$#!/bin/bash
+('a3ebec9a-018a-5cf1-878e-36e06b2fa981', '326ff1b4-258a-560f-ae2d-21c32c35cbd9', 'e5b8d6d3-17d7-53bc-9a57-f813ce4b3153', 1, 'Create a PersistentVolume', $md$Apply `pv.yaml` and run `kubectl get pv`. What is its STATUS? Notice that PVs are cluster-wide, so `-n` does not apply to them.$md$, $script$#!/bin/bash
 kubectl get pv mysqlpv -o jsonpath='{.spec.capacity.storage} {.spec.persistentVolumeReclaimPolicy}' | grep -qx '5Gi Retain'
 $script$, '`kubectl apply -f pv.yaml`', 'The PV is Available, meaning it exists but no claim uses it yet.', 10, false, true),
-('57c68976-6ad6-5b0b-814a-ebe9b8d9ee0a', '582e46bf-67ec-589b-aed3-09966b1e8e3a', 'b7d4926f-3e95-5287-9e31-ab128892d724', 2, 'Claim it', $md$Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.$md$, $script$#!/bin/bash
+('756c4692-7ef8-582e-8f54-d6846454eb37', '326ff1b4-258a-560f-ae2d-21c32c35cbd9', '4528f7ba-8e1d-5610-811b-3d709e850ab4', 2, 'Claim it', $md$Apply `pvc.yaml`. Check `kubectl get pv,pvc`. Both should now show `Bound`, and the claim's VOLUME column should name `mysqlpv`.$md$, $script$#!/bin/bash
 test "$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')" = "Bound mysqlpv"
 $script$, '`kubectl apply -f pvc.yaml`', 'The claim asked for 5Gi, RWO, no storage class, and a PV labeled app=mysql. mysqlpv matched all four, so they were bound one-to-one.', 15, false, true),
-('b636ec7c-5ee6-547d-b81a-bf9397612a05', '582e46bf-67ec-589b-aed3-09966b1e8e3a', '74cc3177-d1a9-5d5f-9ef5-3e7ff49f1bb2', 3, 'Run MySQL on the claim', $md$Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?$md$, $script$#!/bin/bash
+('e0185c82-a250-563e-891f-a2e55eea1a86', '326ff1b4-258a-560f-ae2d-21c32c35cbd9', '9e45e9aa-2d6d-57bb-b474-685175669df8', 3, 'Run MySQL on the claim', $md$Apply `deploy.yaml` (a Secret plus a MySQL Deployment). Use `kubectl describe pod -l app=mysql` and find the `Volumes:` section. Which claim does it use?$md$, $script$#!/bin/bash
 test "$(kubectl get deployment mysqldeployment -o jsonpath='{.status.readyReplicas}')" = "1" || exit 1
 kubectl get pods -l app=mysql -o jsonpath='{.items[0].spec.volumes[?(@.name=="mysqlvolume")].persistentVolumeClaim.claimName}' | grep -qx mysqlclaim
 $script$, '`kubectl apply -f deploy.yaml`', 'The pod only knows the claim name. Where the data really lives (here an NFS share) is hidden behind the PV.', 15, false, true),
-('109b2bc0-561a-5ce3-9e52-cf96ee7f948c', '582e46bf-67ec-589b-aed3-09966b1e8e3a', 'a391dd55-31e7-5087-94bb-fc4bfbb37fc0', 4, 'Replace the pod and keep the storage', $md$Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.$md$, $script$#!/bin/bash
+('b8375524-5bed-5c28-881c-b874dcfa423c', '326ff1b4-258a-560f-ae2d-21c32c35cbd9', 'ed887146-756d-5f6c-8ef0-ab40acf6a241', 4, 'Replace the pod and keep the storage', $md$Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.$md$, $script$#!/bin/bash
 D=$(date -d "$(kubectl get deployment mysqldeployment -o jsonpath='{.metadata.creationTimestamp}')" +%s)
 P=$(date -d "$(kubectl get pods -l app=mysql -o jsonpath='{.items[0].metadata.creationTimestamp}')" +%s)
 [ $((P - D)) -ge 3 ] || exit 1
 test "$(kubectl get pvc mysqlclaim -o jsonpath='{.status.phase} {.spec.volumeName}')" = "Bound mysqlpv"
 $script$, '`kubectl delete pod -l app=mysql`', 'The new pod mounted the same claim, so on a real cluster MySQL would find all its data again.', 10, false, true),
-('d5601179-2015-57c1-8bde-8ef0754fda73', '582e46bf-67ec-589b-aed3-09966b1e8e3a', '14b26edf-2c03-5938-b218-eddab2b6f962', 5, 'Debug a Pending claim', $md$Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.
+('de45d0c9-9866-5927-87c9-f516700182ab', '326ff1b4-258a-560f-ae2d-21c32c35cbd9', '39740f03-e79c-5e2c-bff9-f47744316144', 5, 'Debug a Pending claim', $md$Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.
 $md$, $script$#!/bin/bash
 test "$(kubectl get pvc bigclaim -o jsonpath='{.status.phase} {.spec.volumeName}')" = "Bound bigpv"
 $script$, 'The claim needs at least 50Gi, access mode ReadWriteMany, and no storage class. Your PV must offer all of that.', 'A claim binds only when a PV satisfies size, access mode and storage class. mysqlpv was too small, RWO only, and already bound, so nothing matched until you added a suitable PV.', 20, false, false),
-('4623c937-d74b-5b32-b500-b9d82256e6c2', '582e46bf-67ec-589b-aed3-09966b1e8e3a', '8d9ba1b3-d5a7-51d0-af6c-8b2f7c12803f', 6, 'See what Retain does', $md$Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?$md$, $script$#!/bin/bash
+('e31dd62e-c6e6-5815-87f1-0d5f48aa4732', '326ff1b4-258a-560f-ae2d-21c32c35cbd9', 'aef5fbf0-6e9a-5eba-a7e7-294951d9ca93', 6, 'See what Retain does', $md$Delete the Deployment `mysqldeployment` and then the claim `mysqlclaim`. Check `kubectl get pv mysqlpv`. What is its STATUS now, and does a new claim get it automatically?$md$, $script$#!/bin/bash
 ! kubectl get pvc mysqlclaim >/dev/null 2>&1 || exit 1
 test "$(kubectl get pv mysqlpv -o jsonpath='{.status.phase}')" = "Released"
 $script$, '`kubectl delete deployment mysqldeployment`, then `kubectl delete pvc mysqlclaim`.', 'With Retain, the PV and its data are kept but the PV becomes Released and is not reused. An admin decides what to do with the data. With Delete, the disk would have been destroyed.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = '582e46bf-67ec-589b-aed3-09966b1e8e3a', updated_at = now()
-WHERE id = '200053ab-0b4e-5000-8c2b-101de471d95c' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = '326ff1b4-258a-560f-ae2d-21c32c35cbd9', updated_at = now()
+WHERE id = 'af8a26fa-5b48-57f4-b80d-a070124b52f9' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='200053ab-0b4e-5000-8c2b-101de471d95c', lab_is_required=true WHERE id='2c9b8b98-04e3-5f3b-9ad0-d613679763a1';
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('06227c73-9418-59e7-8361-7ee37e05c62a', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which object does a pod reference to use persistent storage?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('b7d6d2d4-6a9f-5109-8003-f05f0f969d5c', '06227c73-9418-59e7-8361-7ee37e05c62a', 1, $json${"prompt":"Which object does a pod reference to use persistent storage?","multiple":false,"options":[{"id":"a","text":"The PersistentVolume, by name","is_correct":false},{"id":"b","text":"The PersistentVolumeClaim, by name","is_correct":true},{"id":"c","text":"The StorageClass","is_correct":false},{"id":"d","text":"The node's disk path","is_correct":false}],"explanation":"Pods reference claims. The claim is bound to a PV, which hides the storage details."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('bfb4ca2f-579f-54ff-bf4b-fb7ae9d08efa', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which of these is namespaced?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('1d69e022-4e5b-51f8-87e4-cb5fed1acb13', 'bfb4ca2f-579f-54ff-bf4b-fb7ae9d08efa', 1, $json${"prompt":"Which of these is namespaced?","multiple":false,"options":[{"id":"a","text":"PersistentVolume","is_correct":false},{"id":"b","text":"StorageClass","is_correct":false},{"id":"c","text":"PersistentVolumeClaim","is_correct":true},{"id":"d","text":"Node","is_correct":false}],"explanation":"PVCs live in a namespace next to the pods that use them. PVs and StorageClasses are cluster-wide."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('b180b6b4-ded9-5236-98d6-7d0d2824bcf5', '00000000-0000-0000-0000-000000000001', 'mcq', 'A PVC stays Pending and no StorageClass provisioner exists. Which is a likely...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('440877c9-d08c-5990-b21c-c2e925bb1c00', 'b180b6b4-ded9-5236-98d6-7d0d2824bcf5', 1, $json${"prompt":"A PVC stays Pending and no StorageClass provisioner exists. Which is a likely cause?","multiple":false,"options":[{"id":"a","text":"No PV offers enough capacity with a matching access mode and storage class","is_correct":true},{"id":"b","text":"The pod has too many containers","is_correct":false},{"id":"c","text":"The namespace has no Service","is_correct":false},{"id":"d","text":"The PVC name is too long","is_correct":false}],"explanation":"Static binding needs a PV that satisfies size, access mode, class, and any label selector."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('547627d1-cadc-581a-add7-20cd36e743f2', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which access mode lets pods on several nodes write to the same volume?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('9f45fff2-7d6c-53c7-863a-cbf933c5de0e', '547627d1-cadc-581a-add7-20cd36e743f2', 1, $json${"prompt":"Which access mode lets pods on several nodes write to the same volume?","multiple":false,"options":[{"id":"a","text":"ReadWriteOnce","is_correct":false},{"id":"b","text":"ReadOnlyMany","is_correct":false},{"id":"c","text":"ReadWriteMany","is_correct":true},{"id":"d","text":"ReadWriteOncePod","is_correct":false}],"explanation":"RWX allows read-write from many nodes; the backend (for example NFS) must support it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('c066eff2-6290-5ee0-96a8-dcc11a9c097a', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does the Retain reclaim policy do when the PVC is deleted?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('f0204c10-eeaa-51a1-b745-38d7e68d03b2', 'c066eff2-6290-5ee0-96a8-dcc11a9c097a', 1, $json${"prompt":"What does the Retain reclaim policy do when the PVC is deleted?","multiple":false,"options":[{"id":"a","text":"Deletes the disk immediately","is_correct":false},{"id":"b","text":"Keeps the PV and its data; the PV becomes Released and must be handled by an admin","is_correct":true},{"id":"c","text":"Binds the PV to the next PVC automatically","is_correct":false},{"id":"d","text":"Wipes the data but keeps the PV Available","is_correct":false}],"explanation":"Retain protects the data. A Released PV is not reused until an admin cleans it up."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('396d86b7-bd9b-50dd-9a6c-08fba7b4d3ad', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does a StorageClass enable?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e5d3f35b-6dd8-5016-9123-8b7828a62613', '396d86b7-bd9b-50dd-9a6c-08fba7b4d3ad', 1, $json${"prompt":"What does a StorageClass enable?","multiple":false,"options":[{"id":"a","text":"Dynamic provisioning, where a PV is created automatically for each matching PVC","is_correct":true},{"id":"b","text":"Encryption of Secrets","is_correct":false},{"id":"c","text":"Sharing emptyDir between pods","is_correct":false},{"id":"d","text":"Faster container startup","is_correct":false}],"explanation":"The StorageClass's provisioner (a CSI driver) creates volumes on demand."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('68a4ffba-9464-5bdc-8e1e-e93fc68b76c7', '00000000-0000-0000-0000-000000000001', 'mcq', 'Can you shrink a PVC from 20Gi to 10Gi by editing it?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('78dde602-63c2-55af-b45e-f6431ed94eda', '68a4ffba-9464-5bdc-8e1e-e93fc68b76c7', 1, $json${"prompt":"Can you shrink a PVC from 20Gi to 10Gi by editing it?","multiple":false,"options":[{"id":"a","text":"Yes, always","is_correct":false},{"id":"b","text":"No; volumes can only be expanded (if the StorageClass allows it), never shrunk","is_correct":true},{"id":"c","text":"Yes, but only for NFS","is_correct":false},{"id":"d","text":"Only by deleting the StorageClass","is_correct":false}],"explanation":"allowVolumeExpansion lets you grow a claim. Shrinking is not supported; copy the data to a new, smaller volume instead."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('3c9d30f7-da68-5b39-b515-dcb22b6001a8', '00000000-0000-0000-0000-000000000001', 'Quiz: Storage', 'k8s-storage-quiz', 'Quiz covering Storage.', 'mcq', 'published', 'module', '84d409b8-6874-55e2-baad-70c3d9ca0b97', 15, 70, 5, 7, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = '3c9d30f7-da68-5b39-b515-dcb22b6001a8' AND question_id NOT IN ('06227c73-9418-59e7-8361-7ee37e05c62a', 'bfb4ca2f-579f-54ff-bf4b-fb7ae9d08efa', 'b180b6b4-ded9-5236-98d6-7d0d2824bcf5', '547627d1-cadc-581a-add7-20cd36e743f2', 'c066eff2-6290-5ee0-96a8-dcc11a9c097a', '396d86b7-bd9b-50dd-9a6c-08fba7b4d3ad', '68a4ffba-9464-5bdc-8e1e-e93fc68b76c7');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('d52130d0-e7ac-5c75-8fbf-5237e7ab0c6c', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', '06227c73-9418-59e7-8361-7ee37e05c62a', 'b7d6d2d4-6a9f-5109-8003-f05f0f969d5c', 0, 1),
-('ca2ba92b-a7b6-5f0e-8158-9670951897cd', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', 'bfb4ca2f-579f-54ff-bf4b-fb7ae9d08efa', '1d69e022-4e5b-51f8-87e4-cb5fed1acb13', 1, 1),
-('648e4a7a-38be-50d6-a639-78049f6950b7', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', 'b180b6b4-ded9-5236-98d6-7d0d2824bcf5', '440877c9-d08c-5990-b21c-c2e925bb1c00', 2, 1),
-('1c4c2709-eb58-5afd-900d-7c4306b7b51c', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', '547627d1-cadc-581a-add7-20cd36e743f2', '9f45fff2-7d6c-53c7-863a-cbf933c5de0e', 3, 1),
-('109ff01c-a662-56ae-81ad-df4b1b4a8c5f', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', 'c066eff2-6290-5ee0-96a8-dcc11a9c097a', 'f0204c10-eeaa-51a1-b745-38d7e68d03b2', 4, 1),
-('22309358-3545-54b1-8bfc-a1a77431d453', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', '396d86b7-bd9b-50dd-9a6c-08fba7b4d3ad', 'e5d3f35b-6dd8-5016-9123-8b7828a62613', 5, 1),
-('e28048d5-7643-55d4-bafa-db2035880fc6', '3c9d30f7-da68-5b39-b515-dcb22b6001a8', '68a4ffba-9464-5bdc-8e1e-e93fc68b76c7', '78dde602-63c2-55af-b45e-f6431ed94eda', 6, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('84d409b8-6874-55e2-baad-70c3d9ca0b97', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '45cb3c88-5b2a-5385-98b6-2763f2717d95', 'Quiz: Storage', 'assessment', 2, 10, '3c9d30f7-da68-5b39-b515-dcb22b6001a8')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+UPDATE course_modules SET lab_id='af8a26fa-5b48-57f4-b80d-a070124b52f9', lab_is_required=true WHERE id='dbe8d427-ccc5-5398-b1f8-26ead5653c4f';
 
 -- Section: Health, Resources & Scheduling
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('52756a52-681c-5932-95e7-9e7f879beff3', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Health, Resources & Scheduling', 7, NULL)
+VALUES ('52756a52-681c-5932-95e7-9e7f879beff3', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Health, Resources & Scheduling', 8, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -5612,13 +5228,14 @@ They were all scheduled on the same node. Add topologySpreadConstraints or pod a
   ]
 }
 ```
-$md$, 60, $json$[{"id":"k8s-sched-probes-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-probes-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-writeprobe-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-writeprobe-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q3","type":"mcq","correct":"c"},{"id":"k8s-sched-quota-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-quota-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-affinity-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-affinity-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-spread-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-taint-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-taint-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('3f32decd-a21f-5364-9ff2-51fb58bd6ade', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Probes and Resources', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+## Hands-on practice
+
+Do these exercises in a live Kubernetes terminal. Launch the lab, work through each task, and use **Check my progress** after every step.
 
 [[lab]]
+
+### Probes and Resources
 
 [[lab-task:1]]
 
@@ -5627,11 +5244,33 @@ VALUES ('3f32decd-a21f-5364-9ff2-51fb58bd6ade', '36d5d8be-468e-5eb6-b650-0f5c827
 [[lab-task:3]]
 
 [[lab-task:4]]
-$md$, 30, $json$[]$json$::jsonb)
+
+### Node Selection and Affinity
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+
+[[lab-task:7]]
+
+[[lab-task:8]]
+
+### Taints and Tolerations
+
+[[lab-task:9]]
+
+[[lab-task:10]]
+
+[[lab-task:11]]
+
+[[lab-task:12]]
+
+[[lab-task:13]]
+$md$, 140, $json$[{"id":"k8s-sched-probes-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-probes-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-writeprobe-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-writeprobe-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q3","type":"mcq","correct":"c"},{"id":"k8s-sched-quota-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-quota-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-affinity-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-affinity-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-spread-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-taint-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-taint-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('7c9b2dc7-980f-5474-b333-061e60f64c3c', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '3f32decd-a21f-5364-9ff2-51fb58bd6ade', 'module', 'Lab: Probes and Resources', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
+VALUES ('0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'f4456cb5-eba5-5925-9b53-bb8b6b2f4ded', 'module', 'Health Probes, Resources and Scheduling Rules', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/liveness.yaml <<'MFEOF'
 apiVersion: v1
 kind: Pod
@@ -5719,110 +5358,6 @@ spec:
 
 MFEOF
 chmod 666 /home/labuser/work/web.yaml
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2' AND id NOT IN ('0cb87f5b-0be7-5f20-8b8d-c851b98912a5', 'f63f868f-5287-5003-b8fe-74fae6a4f292', '8ce9bb2a-4e04-5caf-a6ae-954ee7db4060', '890511b5-7ff7-571e-b79e-a475e5522767');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2';
-DELETE FROM lab_tasks WHERE lab_id = '7c9b2dc7-980f-5474-b333-061e60f64c3c' AND id NOT IN ('2339060a-3baf-5a6a-adaf-69b537bf8fcf', 'cac9fb1a-68fc-5986-8307-e4ee33390667', '8e441491-4802-58be-92b2-258e120e82c5', '5c18bba2-3f17-55e0-becb-a7a04645523c');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '7c9b2dc7-980f-5474-b333-061e60f64c3c';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('2339060a-3baf-5a6a-adaf-69b537bf8fcf', '7c9b2dc7-980f-5474-b333-061e60f64c3c', 1, 'Create pods with the three probe types', $md$Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.
-
-On a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.
-$md$, $script$#!/bin/bash
-kubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1
-kubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1
-kubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080
-$script$, '`kubectl apply -f liveness.yaml`', 'httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.', 10, false, true),
-('cac9fb1a-68fc-5986-8307-e4ee33390667', '7c9b2dc7-980f-5474-b333-061e60f64c3c', 2, 'Add readiness and liveness probes to a Deployment', $md$Edit `web.yaml` so the `nginx` container has:
-- a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`
-- a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`
-
-Apply it.
-$md$, $script$#!/bin/bash
-C='{.spec.template.spec.containers[0]'
-test "$(kubectl get deploy web -o jsonpath="$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}")" = "/|80|5" || exit 1
-test "$(kubectl get deploy web -o jsonpath="$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}")" = "80|10"
-$script$, 'Both probes go inside the container entry, at the same level as `image` and `ports`.', 'Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.', 20, false, true),
-('8e441491-4802-58be-92b2-258e120e82c5', '7c9b2dc7-980f-5474-b333-061e60f64c3c', 3, 'Give the Deployment the Guaranteed QoS class', $md$Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')" = "250m|128Mi" || exit 1
-Q=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{"\n"}{end}' | sort -u)
-test "$Q" = "Guaranteed"
-$script$, '`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.', 'Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.', 20, false, true),
-('5c18bba2-3f17-55e0-becb-a7a04645523c', '7c9b2dc7-980f-5474-b333-061e60f64c3c', 4, 'Ask for more than any node has', $md$Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod hungry -o jsonpath='{.status.phase}')" = "Pending" || exit 1
-kubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi 'insufficient cpu'
-$script$, '`kubectl run hungry --image=nginx:1.27 --overrides=''{"spec":{"containers":[{"name":"hungry","image":"nginx:1.27","resources":{"requests":{"cpu":"64"}}}]}}''`, or write a small YAML file.', 'The scheduler only places a pod where its requests fit. The Events show "Insufficient cpu", the message you will see on real clusters when nodes are full.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', '7c9b2dc7-980f-5474-b333-061e60f64c3c', 1, $json$[{"id":"2339060a-3baf-5a6a-adaf-69b537bf8fcf","lab_id":"7c9b2dc7-980f-5474-b333-061e60f64c3c","position":1,"title":"Create pods with the three probe types","description":"Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.\n\nOn a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.\n","verification_script":"#!/bin/bash\nkubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1\nkubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1\nkubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080\n","hint_context":"`kubectl apply -f liveness.yaml`","explanation_context":"httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.","points":10,"is_optional":false,"is_stateful":true},{"id":"cac9fb1a-68fc-5986-8307-e4ee33390667","lab_id":"7c9b2dc7-980f-5474-b333-061e60f64c3c","position":2,"title":"Add readiness and liveness probes to a Deployment","description":"Edit `web.yaml` so the `nginx` container has:\n- a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`\n- a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`\n\nApply it.\n","verification_script":"#!/bin/bash\nC='{.spec.template.spec.containers[0]'\ntest \"$(kubectl get deploy web -o jsonpath=\"$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}\")\" = \"/|80|5\" || exit 1\ntest \"$(kubectl get deploy web -o jsonpath=\"$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}\")\" = \"80|10\"\n","hint_context":"Both probes go inside the container entry, at the same level as `image` and `ports`.","explanation_context":"Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.","points":20,"is_optional":false,"is_stateful":true},{"id":"8e441491-4802-58be-92b2-258e120e82c5","lab_id":"7c9b2dc7-980f-5474-b333-061e60f64c3c","position":3,"title":"Give the Deployment the Guaranteed QoS class","description":"Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')\" = \"250m|128Mi\" || exit 1\nQ=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{\"\\n\"}{end}' | sort -u)\ntest \"$Q\" = \"Guaranteed\"\n","hint_context":"`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.","explanation_context":"Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.","points":20,"is_optional":false,"is_stateful":true},{"id":"5c18bba2-3f17-55e0-becb-a7a04645523c","lab_id":"7c9b2dc7-980f-5474-b333-061e60f64c3c","position":4,"title":"Ask for more than any node has","description":"Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod hungry -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\nkubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].message}' | grep -qi 'insufficient cpu'\n","hint_context":"`kubectl run hungry --image=nginx:1.27 --overrides='{\"spec\":{\"containers\":[{\"name\":\"hungry\",\"image\":\"nginx:1.27\",\"resources\":{\"requests\":{\"cpu\":\"64\"}}}]}}'`, or write a small YAML file.","explanation_context":"The scheduler only places a pod where its requests fit. The Events show \"Insufficient cpu\", the message you will see on real clusters when nodes are full.","points":15,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('0cb87f5b-0be7-5f20-8b8d-c851b98912a5', '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', '2339060a-3baf-5a6a-adaf-69b537bf8fcf', 1, 'Create pods with the three probe types', $md$Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.
-
-On a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.
-$md$, $script$#!/bin/bash
-kubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1
-kubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1
-kubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080
-$script$, '`kubectl apply -f liveness.yaml`', 'httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.', 10, false, true),
-('f63f868f-5287-5003-b8fe-74fae6a4f292', '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', 'cac9fb1a-68fc-5986-8307-e4ee33390667', 2, 'Add readiness and liveness probes to a Deployment', $md$Edit `web.yaml` so the `nginx` container has:
-- a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`
-- a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`
-
-Apply it.
-$md$, $script$#!/bin/bash
-C='{.spec.template.spec.containers[0]'
-test "$(kubectl get deploy web -o jsonpath="$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}")" = "/|80|5" || exit 1
-test "$(kubectl get deploy web -o jsonpath="$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}")" = "80|10"
-$script$, 'Both probes go inside the container entry, at the same level as `image` and `ports`.', 'Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.', 20, false, true),
-('8ce9bb2a-4e04-5caf-a6ae-954ee7db4060', '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', '8e441491-4802-58be-92b2-258e120e82c5', 3, 'Give the Deployment the Guaranteed QoS class', $md$Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')" = "250m|128Mi" || exit 1
-Q=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{"\n"}{end}' | sort -u)
-test "$Q" = "Guaranteed"
-$script$, '`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.', 'Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.', 20, false, true),
-('890511b5-7ff7-571e-b79e-a475e5522767', '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', '5c18bba2-3f17-55e0-becb-a7a04645523c', 4, 'Ask for more than any node has', $md$Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod hungry -o jsonpath='{.status.phase}')" = "Pending" || exit 1
-kubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi 'insufficient cpu'
-$script$, '`kubectl run hungry --image=nginx:1.27 --overrides=''{"spec":{"containers":[{"name":"hungry","image":"nginx:1.27","resources":{"requests":{"cpu":"64"}}}]}}''`, or write a small YAML file.', 'The scheduler only places a pod where its requests fit. The Events show "Insufficient cpu", the message you will see on real clusters when nodes are full.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', updated_at = now()
-WHERE id = '7c9b2dc7-980f-5474-b333-061e60f64c3c' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='7c9b2dc7-980f-5474-b333-061e60f64c3c', lab_is_required=true WHERE id='3f32decd-a21f-5364-9ff2-51fb58bd6ade';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('3a44e100-25c4-5b5c-bff7-79071fdc86ae', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Node Selection and Affinity', 'notes', 2, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-
-[[lab-task:4]]
-$md$, 25, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('618e6f99-3c6f-59bb-8306-a2af680012b8', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '3a44e100-25c4-5b5c-bff7-79071fdc86ae', 'module', 'Lab: Node Selection and Affinity', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/podnodeaffinity.yaml <<'MFEOF'
 apiVersion: v1
 kind: Pod
@@ -5886,92 +5421,6 @@ spec:
 
 MFEOF
 chmod 666 /home/labuser/work/podnodeaffinity.yaml
-#!/bin/bash
-set -euo pipefail
-kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
-
-DELETE FROM lab_task_version_items WHERE task_version_id = '1d2949c0-a5df-546e-9d12-fa20bb497bf6' AND id NOT IN ('38845ed4-8c0c-5b5c-998e-c1157870b73e', 'fa677b4b-c95c-56a9-b1f6-3f3ecbcc0d9f', 'f0331ae0-ed8d-5793-b23c-2300cb6e881d', 'fb5cf453-8c11-5814-9092-847db357706e');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '1d2949c0-a5df-546e-9d12-fa20bb497bf6';
-DELETE FROM lab_tasks WHERE lab_id = '618e6f99-3c6f-59bb-8306-a2af680012b8' AND id NOT IN ('7bbe5fda-fd0b-5855-9b10-3339ad34d49c', 'df5885a8-4dc5-5eba-a00e-d3e8dab1d0da', '36b5460a-5c0a-5762-93b2-186553173018', 'b5b92658-52d4-597e-a995-8cfbf3b11045');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '618e6f99-3c6f-59bb-8306-a2af680012b8';
-
-INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('7bbe5fda-fd0b-5855-9b10-3339ad34d49c', '618e6f99-3c6f-59bb-8306-a2af680012b8', 1, 'Create pods with affinity rules', $md$Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
-test "$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
-test "$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')" = "Running"
-$script$, '`kubectl apply -f podnodeaffinity.yaml`', 'Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.', 10, false, true),
-('df5885a8-4dc5-5eba-a00e-d3e8dab1d0da', '618e6f99-3c6f-59bb-8306-a2af680012b8', 2, 'Label the node so the pending pods can run', $md$Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.$md$, $script$#!/bin/bash
-for p in nodeaffinitypod1 nodeaffinitypod3; do
-  test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
-done
-$script$, '`kubectl label node kwok-node app=production`', 'Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.', 15, false, true),
-('36b5460a-5c0a-5762-93b2-186553173018', '618e6f99-3c6f-59bb-8306-a2af680012b8', 3, 'Remove the label again', $md$Remove the `app` label from `kwok-node`. Are the pods evicted?$md$, $script$#!/bin/bash
-test -z "$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')" || exit 1
-test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Running"
-$script$, '`kubectl label node kwok-node app-` (the trailing minus removes a label)', 'The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.', 10, false, true),
-('b5b92658-52d4-597e-a995-8cfbf3b11045', '618e6f99-3c6f-59bb-8306-a2af680012b8', 4, 'Use a nodeSelector', $md$Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')" = "ssd kwok-node Running"
-$script$, '`nodeSelector:` goes under the pod''s `spec`, with `disktype: ssd` below it.', 'nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('1d2949c0-a5df-546e-9d12-fa20bb497bf6', '618e6f99-3c6f-59bb-8306-a2af680012b8', 1, $json$[{"id":"7bbe5fda-fd0b-5855-9b10-3339ad34d49c","lab_id":"618e6f99-3c6f-59bb-8306-a2af680012b8","position":1,"title":"Create pods with affinity rules","description":"Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\ntest \"$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\ntest \"$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl apply -f podnodeaffinity.yaml`","explanation_context":"Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.","points":10,"is_optional":false,"is_stateful":true},{"id":"df5885a8-4dc5-5eba-a00e-d3e8dab1d0da","lab_id":"618e6f99-3c6f-59bb-8306-a2af680012b8","position":2,"title":"Label the node so the pending pods can run","description":"Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.","verification_script":"#!/bin/bash\nfor p in nodeaffinitypod1 nodeaffinitypod3; do\n  test \"$(kubectl get pod $p -o jsonpath='{.status.phase}')\" = \"Running\" || exit 1\ndone\n","hint_context":"`kubectl label node kwok-node app=production`","explanation_context":"Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.","points":15,"is_optional":false,"is_stateful":true},{"id":"36b5460a-5c0a-5762-93b2-186553173018","lab_id":"618e6f99-3c6f-59bb-8306-a2af680012b8","position":3,"title":"Remove the label again","description":"Remove the `app` label from `kwok-node`. Are the pods evicted?","verification_script":"#!/bin/bash\ntest -z \"$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')\" || exit 1\ntest \"$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl label node kwok-node app-` (the trailing minus removes a label)","explanation_context":"The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.","points":10,"is_optional":false,"is_stateful":true},{"id":"b5b92658-52d4-597e-a995-8cfbf3b11045","lab_id":"618e6f99-3c6f-59bb-8306-a2af680012b8","position":4,"title":"Use a nodeSelector","description":"Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')\" = \"ssd kwok-node Running\"\n","hint_context":"`nodeSelector:` goes under the pod's `spec`, with `disktype: ssd` below it.","explanation_context":"nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.","points":15,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
-
-INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
-VALUES
-('38845ed4-8c0c-5b5c-998e-c1157870b73e', '1d2949c0-a5df-546e-9d12-fa20bb497bf6', '7bbe5fda-fd0b-5855-9b10-3339ad34d49c', 1, 'Create pods with affinity rules', $md$Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
-test "$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
-test "$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')" = "Running"
-$script$, '`kubectl apply -f podnodeaffinity.yaml`', 'Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.', 10, false, true),
-('fa677b4b-c95c-56a9-b1f6-3f3ecbcc0d9f', '1d2949c0-a5df-546e-9d12-fa20bb497bf6', 'df5885a8-4dc5-5eba-a00e-d3e8dab1d0da', 2, 'Label the node so the pending pods can run', $md$Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.$md$, $script$#!/bin/bash
-for p in nodeaffinitypod1 nodeaffinitypod3; do
-  test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
-done
-$script$, '`kubectl label node kwok-node app=production`', 'Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.', 15, false, true),
-('f0331ae0-ed8d-5793-b23c-2300cb6e881d', '1d2949c0-a5df-546e-9d12-fa20bb497bf6', '36b5460a-5c0a-5762-93b2-186553173018', 3, 'Remove the label again', $md$Remove the `app` label from `kwok-node`. Are the pods evicted?$md$, $script$#!/bin/bash
-test -z "$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')" || exit 1
-test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Running"
-$script$, '`kubectl label node kwok-node app-` (the trailing minus removes a label)', 'The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.', 10, false, true),
-('fb5cf453-8c11-5814-9092-847db357706e', '1d2949c0-a5df-546e-9d12-fa20bb497bf6', 'b5b92658-52d4-597e-a995-8cfbf3b11045', 4, 'Use a nodeSelector', $md$Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.
-$md$, $script$#!/bin/bash
-test "$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')" = "ssd kwok-node Running"
-$script$, '`nodeSelector:` goes under the pod''s `spec`, with `disktype: ssd` below it.', 'nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.', 15, false, false)
-ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
-
-UPDATE lab_definitions
-SET is_published = true, published_version_id = '1d2949c0-a5df-546e-9d12-fa20bb497bf6', updated_at = now()
-WHERE id = '618e6f99-3c6f-59bb-8306-a2af680012b8' AND published_version_id IS NULL;
-
-UPDATE course_modules SET lab_id='618e6f99-3c6f-59bb-8306-a2af680012b8', lab_is_required=true WHERE id='3a44e100-25c4-5b5c-bff7-79071fdc86ae';
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('6dc582d6-8698-52e1-a43f-45df751a2bd2', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Taints and Tolerations', 'notes', 3, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
-
-[[lab]]
-
-[[lab-task:1]]
-
-[[lab-task:2]]
-
-[[lab-task:3]]
-
-[[lab-task:4]]
-
-[[lab-task:5]]
-$md$, 25, $json$[]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
-
-INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('adc92324-910d-51f4-8ec4-017096717a93', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '6dc582d6-8698-52e1-a43f-45df751a2bd2', 'module', 'Lab: Taints and Tolerations', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
 cat > /home/labuser/work/podtoleration.yaml <<'MFEOF'
 apiVersion: v1
 kind: Pod
@@ -6009,165 +5458,519 @@ chmod 666 /home/labuser/work/podtoleration.yaml
 #!/bin/bash
 set -euo pipefail
 kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-$script$, NULL, 45, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
+$script$, NULL, 135, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
-DELETE FROM lab_task_version_items WHERE task_version_id = '18637ca0-9a1d-534a-b3f6-1e2a9243075e' AND id NOT IN ('fd393fdc-e91f-52cc-a607-0a4f1a5fa354', 'f6554354-eb73-5da1-b2ca-1531f0ccbe72', 'bffda884-85c2-55f6-8124-3910f4a6ab51', 'd568b596-ece4-5b5a-bb69-bb2684ae0751', '14b3cc5f-904e-52d5-b6b4-b1e609aeda3d');
-UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = '18637ca0-9a1d-534a-b3f6-1e2a9243075e';
-DELETE FROM lab_tasks WHERE lab_id = 'adc92324-910d-51f4-8ec4-017096717a93' AND id NOT IN ('033968d9-b8a3-53a1-90b7-302d7b16eb9b', '771b2a68-87ef-54ec-983a-3e523a657304', '616676a7-ae8f-5e99-85ea-91ee0e2835b4', '4a344ad8-0ef8-586d-b84e-5c3a8df0f6ee', 'd2b8c960-6442-5783-83f3-3b38be2b6991');
-UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'adc92324-910d-51f4-8ec4-017096717a93';
+DELETE FROM lab_task_version_items WHERE task_version_id = 'b994c36c-5dd4-586d-8573-10066d11bcdf' AND id NOT IN ('f7cd5e3b-b215-5f37-99c0-3f5fffd622b4', '73d30be9-0dc8-527c-8ac1-a50eb532d145', '4f8ccd6c-5bbf-5855-951b-1e3ee0d1bd0e', '221a4915-3798-5530-9691-3ef1b113bdf6', '53454f67-9a81-5572-b55a-da6292059365', '2d58a103-ec14-55d8-acbc-3554be3a0a27', '15d8cbec-5733-5c73-9398-d4161ddffca0', 'e66e15bc-7a76-5151-a21c-d6bef95dcd64', 'a1384693-6998-5a81-be27-e8424273e3bd', 'ddc01993-4a78-558e-930e-3341eec82462', '7c6b76e2-3670-5147-89fd-8a035d6ce0bf', '6d1dc6c2-fd28-559f-b691-33e7cd4078cf', 'c0221c34-7637-5cd6-b7a7-cfde2803e033');
+UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = 'b994c36c-5dd4-586d-8573-10066d11bcdf';
+DELETE FROM lab_tasks WHERE lab_id = '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882' AND id NOT IN ('75e63882-ee51-52c3-a8d0-90632ec84880', 'bea9bce3-6c1e-55c8-a8b9-b78553a39780', 'bf12f986-cd3a-5c1f-8aac-a244f8e182e6', '31fda7f7-4653-599a-a945-5e8697ec7f02', '21332c93-2af4-5132-855c-394aa5a0ce8e', 'e8f4ebaf-037a-5d78-b04f-63a5b2ca919c', '6de61acf-89ca-5c83-bde1-ba2d75375604', '719b906d-f60c-5a81-ae50-9c1ee5009f7b', 'a3572dec-5023-5076-87e7-345660e472e4', 'e663a27c-ab55-5bb3-8bd8-bd13df0cf556', '12dd4ec4-e8a5-5e8c-9008-6aa5c6455bbf', 'b2b36d41-59c5-550c-b3eb-345ba805e027', '03a46474-d4e0-55ff-baa0-ca37a40dd134');
+UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882';
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('033968d9-b8a3-53a1-90b7-302d7b16eb9b', 'adc92324-910d-51f4-8ec4-017096717a93', 1, 'Taint the node', $md$Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.$md$, $script$#!/bin/bash
+('75e63882-ee51-52c3-a8d0-90632ec84880', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 1, 'Create pods with the three probe types', $md$Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.
+
+On a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.
+$md$, $script$#!/bin/bash
+kubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1
+kubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1
+kubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080
+$script$, '`kubectl apply -f liveness.yaml`', 'httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.', 10, false, true),
+('bea9bce3-6c1e-55c8-a8b9-b78553a39780', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 2, 'Add readiness and liveness probes to a Deployment', $md$Edit `web.yaml` so the `nginx` container has:
+- a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`
+- a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`
+
+Apply it.
+$md$, $script$#!/bin/bash
+C='{.spec.template.spec.containers[0]'
+test "$(kubectl get deploy web -o jsonpath="$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}")" = "/|80|5" || exit 1
+test "$(kubectl get deploy web -o jsonpath="$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}")" = "80|10"
+$script$, 'Both probes go inside the container entry, at the same level as `image` and `ports`.', 'Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.', 20, false, true),
+('bf12f986-cd3a-5c1f-8aac-a244f8e182e6', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 3, 'Give the Deployment the Guaranteed QoS class', $md$Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')" = "250m|128Mi" || exit 1
+Q=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{"\n"}{end}' | sort -u)
+test "$Q" = "Guaranteed"
+$script$, '`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.', 'Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.', 20, false, true),
+('31fda7f7-4653-599a-a945-5e8697ec7f02', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 4, 'Ask for more than any node has', $md$Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod hungry -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+kubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi 'insufficient cpu'
+$script$, '`kubectl run hungry --image=nginx:1.27 --overrides=''{"spec":{"containers":[{"name":"hungry","image":"nginx:1.27","resources":{"requests":{"cpu":"64"}}}]}}''`, or write a small YAML file.', 'The scheduler only places a pod where its requests fit. The Events show "Insufficient cpu", the message you will see on real clusters when nodes are full.', 15, false, false),
+('21332c93-2af4-5132-855c-394aa5a0ce8e', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 5, 'Create pods with affinity rules', $md$Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+test "$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+test "$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')" = "Running"
+$script$, '`kubectl apply -f podnodeaffinity.yaml`', 'Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.', 10, false, true),
+('e8f4ebaf-037a-5d78-b04f-63a5b2ca919c', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 6, 'Label the node so the pending pods can run', $md$Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.$md$, $script$#!/bin/bash
+for p in nodeaffinitypod1 nodeaffinitypod3; do
+  test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
+done
+$script$, '`kubectl label node kwok-node app=production`', 'Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.', 15, false, true),
+('6de61acf-89ca-5c83-bde1-ba2d75375604', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 7, 'Remove the label again', $md$Remove the `app` label from `kwok-node`. Are the pods evicted?$md$, $script$#!/bin/bash
+test -z "$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')" || exit 1
+test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Running"
+$script$, '`kubectl label node kwok-node app-` (the trailing minus removes a label)', 'The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.', 10, false, true),
+('719b906d-f60c-5a81-ae50-9c1ee5009f7b', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 8, 'Use a nodeSelector', $md$Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')" = "ssd kwok-node Running"
+$script$, '`nodeSelector:` goes under the pod''s `spec`, with `disktype: ssd` below it.', 'nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.', 15, false, false),
+('a3572dec-5023-5076-87e7-345660e472e4', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 9, 'Taint the node', $md$Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.$md$, $script$#!/bin/bash
 kubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}={.value}:{.effect}{"\n"}{end}' | grep -qx 'app=production:NoSchedule'
 $script$, '`kubectl taint node <node> key=value:Effect`', 'From now on, new pods without a matching toleration cannot be scheduled on kwok-node.', 10, false, true),
-('771b2a68-87ef-54ec-983a-3e523a657304', 'adc92324-910d-51f4-8ec4-017096717a93', 2, 'Watch an untolerated pod wait', $md$Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.$md$, $script$#!/bin/bash
+('e663a27c-ab55-5bb3-8bd8-bd13df0cf556', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 10, 'Watch an untolerated pod wait', $md$Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.$md$, $script$#!/bin/bash
 test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Pending" || exit 1
 kubectl get pod test -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi taint
 $script$, '`kubectl run test --image=nginx:1.27`', 'The only node has a taint the pod does not tolerate, so the scheduler reports "untolerated taint" and the pod waits.', 10, false, true),
-('616676a7-ae8f-5e99-85ea-91ee0e2835b4', 'adc92324-910d-51f4-8ec4-017096717a93', 3, 'Run pods that tolerate the taint', $md$Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.$md$, $script$#!/bin/bash
+('12dd4ec4-e8a5-5e8c-9008-6aa5c6455bbf', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 11, 'Run pods that tolerate the taint', $md$Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.$md$, $script$#!/bin/bash
 for p in toleratedpod1 toleratedpod2; do
   test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
 done
 test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Pending"
 $script$, '`kubectl apply -f podtoleration.yaml`', 'toleratedpod1 matches key, value and effect exactly (Equal). toleratedpod2 tolerates any value of the key app (Exists).', 15, false, true),
-('4a344ad8-0ef8-586d-b84e-5c3a8df0f6ee', 'adc92324-910d-51f4-8ec4-017096717a93', 4, 'Evict running pods with NoExecute', $md$Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?
+('b2b36d41-59c5-550c-b3eb-345ba805e027', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 12, 'Evict running pods with NoExecute', $md$Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?
 $md$, $script$#!/bin/bash
 kubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}' | grep -qx 'version:NoExecute' || exit 1
 ! kubectl get pod toleratedpod1 >/dev/null 2>&1 && ! kubectl get pod toleratedpod2 >/dev/null 2>&1
 $script$, 'Same `kubectl taint` command with the NoExecute effect. Give it a few seconds.', 'NoExecute evicts running pods that do not tolerate it. NoSchedule never touches pods that are already running. Bare pods are gone after eviction; pods from a Deployment would be recreated on another node.', 20, false, true),
-('d2b8c960-6442-5783-83f3-3b38be2b6991', 'adc92324-910d-51f4-8ec4-017096717a93', 5, 'Remove the taints', $md$Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.$md$, $script$#!/bin/bash
+('03a46474-d4e0-55ff-baa0-ca37a40dd134', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 13, 'Remove the taints', $md$Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.$md$, $script$#!/bin/bash
 test -z "$(kubectl get node kwok-node -o jsonpath='{.spec.taints}')" || exit 1
 test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Running"
 $script$, '`kubectl taint node kwok-node app-` removes every taint with key app. Do the same for version.', 'With no taints left, the scheduler placed the pending pod. A pending pod is retried automatically; you never have to recreate it.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('18637ca0-9a1d-534a-b3f6-1e2a9243075e', 'adc92324-910d-51f4-8ec4-017096717a93', 1, $json$[{"id":"033968d9-b8a3-53a1-90b7-302d7b16eb9b","lab_id":"adc92324-910d-51f4-8ec4-017096717a93","position":1,"title":"Taint the node","description":"Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.","verification_script":"#!/bin/bash\nkubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}={.value}:{.effect}{\"\\n\"}{end}' | grep -qx 'app=production:NoSchedule'\n","hint_context":"`kubectl taint node \u003cnode\u003e key=value:Effect`","explanation_context":"From now on, new pods without a matching toleration cannot be scheduled on kwok-node.","points":10,"is_optional":false,"is_stateful":true},{"id":"771b2a68-87ef-54ec-983a-3e523a657304","lab_id":"adc92324-910d-51f4-8ec4-017096717a93","position":2,"title":"Watch an untolerated pod wait","description":"Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod test -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\nkubectl get pod test -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].message}' | grep -qi taint\n","hint_context":"`kubectl run test --image=nginx:1.27`","explanation_context":"The only node has a taint the pod does not tolerate, so the scheduler reports \"untolerated taint\" and the pod waits.","points":10,"is_optional":false,"is_stateful":true},{"id":"616676a7-ae8f-5e99-85ea-91ee0e2835b4","lab_id":"adc92324-910d-51f4-8ec4-017096717a93","position":3,"title":"Run pods that tolerate the taint","description":"Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.","verification_script":"#!/bin/bash\nfor p in toleratedpod1 toleratedpod2; do\n  test \"$(kubectl get pod $p -o jsonpath='{.status.phase}')\" = \"Running\" || exit 1\ndone\ntest \"$(kubectl get pod test -o jsonpath='{.status.phase}')\" = \"Pending\"\n","hint_context":"`kubectl apply -f podtoleration.yaml`","explanation_context":"toleratedpod1 matches key, value and effect exactly (Equal). toleratedpod2 tolerates any value of the key app (Exists).","points":15,"is_optional":false,"is_stateful":true},{"id":"4a344ad8-0ef8-586d-b84e-5c3a8df0f6ee","lab_id":"adc92324-910d-51f4-8ec4-017096717a93","position":4,"title":"Evict running pods with NoExecute","description":"Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?\n","verification_script":"#!/bin/bash\nkubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}' | grep -qx 'version:NoExecute' || exit 1\n! kubectl get pod toleratedpod1 \u003e/dev/null 2\u003e\u00261 \u0026\u0026 ! kubectl get pod toleratedpod2 \u003e/dev/null 2\u003e\u00261\n","hint_context":"Same `kubectl taint` command with the NoExecute effect. Give it a few seconds.","explanation_context":"NoExecute evicts running pods that do not tolerate it. NoSchedule never touches pods that are already running. Bare pods are gone after eviction; pods from a Deployment would be recreated on another node.","points":20,"is_optional":false,"is_stateful":true},{"id":"d2b8c960-6442-5783-83f3-3b38be2b6991","lab_id":"adc92324-910d-51f4-8ec4-017096717a93","position":5,"title":"Remove the taints","description":"Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.","verification_script":"#!/bin/bash\ntest -z \"$(kubectl get node kwok-node -o jsonpath='{.spec.taints}')\" || exit 1\ntest \"$(kubectl get pod test -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl taint node kwok-node app-` removes every taint with key app. Do the same for version.","explanation_context":"With no taints left, the scheduler placed the pending pod. A pending pod is retried automatically; you never have to recreate it.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('b994c36c-5dd4-586d-8573-10066d11bcdf', '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', 1, $json$[{"id":"75e63882-ee51-52c3-a8d0-90632ec84880","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":1,"title":"Create pods with the three probe types","description":"Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.\n\nOn a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.\n","verification_script":"#!/bin/bash\nkubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1\nkubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1\nkubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080\n","hint_context":"`kubectl apply -f liveness.yaml`","explanation_context":"httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.","points":10,"is_optional":false,"is_stateful":true},{"id":"bea9bce3-6c1e-55c8-a8b9-b78553a39780","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":2,"title":"Add readiness and liveness probes to a Deployment","description":"Edit `web.yaml` so the `nginx` container has:\n- a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`\n- a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`\n\nApply it.\n","verification_script":"#!/bin/bash\nC='{.spec.template.spec.containers[0]'\ntest \"$(kubectl get deploy web -o jsonpath=\"$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}\")\" = \"/|80|5\" || exit 1\ntest \"$(kubectl get deploy web -o jsonpath=\"$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}\")\" = \"80|10\"\n","hint_context":"Both probes go inside the container entry, at the same level as `image` and `ports`.","explanation_context":"Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.","points":20,"is_optional":false,"is_stateful":true},{"id":"bf12f986-cd3a-5c1f-8aac-a244f8e182e6","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":3,"title":"Give the Deployment the Guaranteed QoS class","description":"Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')\" = \"250m|128Mi\" || exit 1\nQ=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{\"\\n\"}{end}' | sort -u)\ntest \"$Q\" = \"Guaranteed\"\n","hint_context":"`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.","explanation_context":"Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.","points":20,"is_optional":false,"is_stateful":true},{"id":"31fda7f7-4653-599a-a945-5e8697ec7f02","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":4,"title":"Ask for more than any node has","description":"Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod hungry -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\nkubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].message}' | grep -qi 'insufficient cpu'\n","hint_context":"`kubectl run hungry --image=nginx:1.27 --overrides='{\"spec\":{\"containers\":[{\"name\":\"hungry\",\"image\":\"nginx:1.27\",\"resources\":{\"requests\":{\"cpu\":\"64\"}}}]}}'`, or write a small YAML file.","explanation_context":"The scheduler only places a pod where its requests fit. The Events show \"Insufficient cpu\", the message you will see on real clusters when nodes are full.","points":15,"is_optional":false,"is_stateful":false},{"id":"21332c93-2af4-5132-855c-394aa5a0ce8e","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":5,"title":"Create pods with affinity rules","description":"Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\ntest \"$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\ntest \"$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl apply -f podnodeaffinity.yaml`","explanation_context":"Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.","points":10,"is_optional":false,"is_stateful":true},{"id":"e8f4ebaf-037a-5d78-b04f-63a5b2ca919c","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":6,"title":"Label the node so the pending pods can run","description":"Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.","verification_script":"#!/bin/bash\nfor p in nodeaffinitypod1 nodeaffinitypod3; do\n  test \"$(kubectl get pod $p -o jsonpath='{.status.phase}')\" = \"Running\" || exit 1\ndone\n","hint_context":"`kubectl label node kwok-node app=production`","explanation_context":"Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.","points":15,"is_optional":false,"is_stateful":true},{"id":"6de61acf-89ca-5c83-bde1-ba2d75375604","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":7,"title":"Remove the label again","description":"Remove the `app` label from `kwok-node`. Are the pods evicted?","verification_script":"#!/bin/bash\ntest -z \"$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')\" || exit 1\ntest \"$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl label node kwok-node app-` (the trailing minus removes a label)","explanation_context":"The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.","points":10,"is_optional":false,"is_stateful":true},{"id":"719b906d-f60c-5a81-ae50-9c1ee5009f7b","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":8,"title":"Use a nodeSelector","description":"Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.\n","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')\" = \"ssd kwok-node Running\"\n","hint_context":"`nodeSelector:` goes under the pod's `spec`, with `disktype: ssd` below it.","explanation_context":"nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.","points":15,"is_optional":false,"is_stateful":false},{"id":"a3572dec-5023-5076-87e7-345660e472e4","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":9,"title":"Taint the node","description":"Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.","verification_script":"#!/bin/bash\nkubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}={.value}:{.effect}{\"\\n\"}{end}' | grep -qx 'app=production:NoSchedule'\n","hint_context":"`kubectl taint node \u003cnode\u003e key=value:Effect`","explanation_context":"From now on, new pods without a matching toleration cannot be scheduled on kwok-node.","points":10,"is_optional":false,"is_stateful":true},{"id":"e663a27c-ab55-5bb3-8bd8-bd13df0cf556","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":10,"title":"Watch an untolerated pod wait","description":"Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.","verification_script":"#!/bin/bash\ntest \"$(kubectl get pod test -o jsonpath='{.status.phase}')\" = \"Pending\" || exit 1\nkubectl get pod test -o jsonpath='{.status.conditions[?(@.type==\"PodScheduled\")].message}' | grep -qi taint\n","hint_context":"`kubectl run test --image=nginx:1.27`","explanation_context":"The only node has a taint the pod does not tolerate, so the scheduler reports \"untolerated taint\" and the pod waits.","points":10,"is_optional":false,"is_stateful":true},{"id":"12dd4ec4-e8a5-5e8c-9008-6aa5c6455bbf","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":11,"title":"Run pods that tolerate the taint","description":"Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.","verification_script":"#!/bin/bash\nfor p in toleratedpod1 toleratedpod2; do\n  test \"$(kubectl get pod $p -o jsonpath='{.status.phase}')\" = \"Running\" || exit 1\ndone\ntest \"$(kubectl get pod test -o jsonpath='{.status.phase}')\" = \"Pending\"\n","hint_context":"`kubectl apply -f podtoleration.yaml`","explanation_context":"toleratedpod1 matches key, value and effect exactly (Equal). toleratedpod2 tolerates any value of the key app (Exists).","points":15,"is_optional":false,"is_stateful":true},{"id":"b2b36d41-59c5-550c-b3eb-345ba805e027","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":12,"title":"Evict running pods with NoExecute","description":"Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?\n","verification_script":"#!/bin/bash\nkubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{\"\\n\"}{end}' | grep -qx 'version:NoExecute' || exit 1\n! kubectl get pod toleratedpod1 \u003e/dev/null 2\u003e\u00261 \u0026\u0026 ! kubectl get pod toleratedpod2 \u003e/dev/null 2\u003e\u00261\n","hint_context":"Same `kubectl taint` command with the NoExecute effect. Give it a few seconds.","explanation_context":"NoExecute evicts running pods that do not tolerate it. NoSchedule never touches pods that are already running. Bare pods are gone after eviction; pods from a Deployment would be recreated on another node.","points":20,"is_optional":false,"is_stateful":true},{"id":"03a46474-d4e0-55ff-baa0-ca37a40dd134","lab_id":"0ca1af76-3a68-5e6d-88cb-a22cdb4e8882","position":13,"title":"Remove the taints","description":"Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.","verification_script":"#!/bin/bash\ntest -z \"$(kubectl get node kwok-node -o jsonpath='{.spec.taints}')\" || exit 1\ntest \"$(kubectl get pod test -o jsonpath='{.status.phase}')\" = \"Running\"\n","hint_context":"`kubectl taint node kwok-node app-` removes every taint with key app. Do the same for version.","explanation_context":"With no taints left, the scheduler placed the pending pod. A pending pod is retried automatically; you never have to recreate it.","points":10,"is_optional":false,"is_stateful":false}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)
 VALUES
-('fd393fdc-e91f-52cc-a607-0a4f1a5fa354', '18637ca0-9a1d-534a-b3f6-1e2a9243075e', '033968d9-b8a3-53a1-90b7-302d7b16eb9b', 1, 'Taint the node', $md$Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.$md$, $script$#!/bin/bash
+('f7cd5e3b-b215-5f37-99c0-3f5fffd622b4', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '75e63882-ee51-52c3-a8d0-90632ec84880', 1, 'Create pods with the three probe types', $md$Apply `liveness.yaml`. Use `kubectl describe pod liveness-http`, `liveness-exec` and `goproxy` and find the `Liveness:` line for each: HTTP, exec and TCP.
+
+On a real cluster, `liveness-exec` deletes its health file after 30 seconds, so its RESTARTS counter starts climbing. Simulated nodes do not run probes, so here you only inspect the configuration.
+$md$, $script$#!/bin/bash
+kubectl get pod liveness-http -o jsonpath='{.spec.containers[0].livenessProbe.httpGet.path}' | grep -qx /healthz || exit 1
+kubectl get pod liveness-exec -o jsonpath='{.spec.containers[0].livenessProbe.exec.command[1]}' | grep -qx /tmp/healthy || exit 1
+kubectl get pod goproxy -o jsonpath='{.spec.containers[0].livenessProbe.tcpSocket.port}' | grep -qx 8080
+$script$, '`kubectl apply -f liveness.yaml`', 'httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.', 10, false, true),
+('73d30be9-0dc8-527c-8ac1-a50eb532d145', 'b994c36c-5dd4-586d-8573-10066d11bcdf', 'bea9bce3-6c1e-55c8-a8b9-b78553a39780', 2, 'Add readiness and liveness probes to a Deployment', $md$Edit `web.yaml` so the `nginx` container has:
+- a **readinessProbe**: `httpGet` on path `/` port `80`, `periodSeconds: 5`
+- a **livenessProbe**: `tcpSocket` on port `80`, `initialDelaySeconds: 10`
+
+Apply it.
+$md$, $script$#!/bin/bash
+C='{.spec.template.spec.containers[0]'
+test "$(kubectl get deploy web -o jsonpath="$C.readinessProbe.httpGet.path}|$C.readinessProbe.httpGet.port}|$C.readinessProbe.periodSeconds}")" = "/|80|5" || exit 1
+test "$(kubectl get deploy web -o jsonpath="$C.livenessProbe.tcpSocket.port}|$C.livenessProbe.initialDelaySeconds}")" = "80|10"
+$script$, 'Both probes go inside the container entry, at the same level as `image` and `ports`.', 'Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.', 20, false, true),
+('4f8ccd6c-5bbf-5855-951b-1e3ee0d1bd0e', 'b994c36c-5dd4-586d-8573-10066d11bcdf', 'bf12f986-cd3a-5c1f-8aac-a244f8e182e6', 3, 'Give the Deployment the Guaranteed QoS class', $md$Set resources on the `nginx` container of `web` so its pods get the **Guaranteed** QoS class: CPU `250m` and memory `128Mi` for both requests and limits. Check with `kubectl get pods -l app=web -o jsonpath='{.items[*].status.qosClass}'`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].resources.limits.cpu}|{.spec.template.spec.containers[0].resources.limits.memory}')" = "250m|128Mi" || exit 1
+Q=$(kubectl get pods -l app=web -o jsonpath='{range .items[*]}{.status.qosClass}{"\n"}{end}' | sort -u)
+test "$Q" = "Guaranteed"
+$script$, '`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.', 'Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.', 20, false, true),
+('221a4915-3798-5530-9691-3ef1b113bdf6', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '31fda7f7-4653-599a-a945-5e8697ec7f02', 4, 'Ask for more than any node has', $md$Create a pod `hungry` (image `nginx:1.27`) that requests `cpu: 64`. Nodes here have 32 CPUs. Check its status and read the reason in `kubectl describe pod hungry`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod hungry -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+kubectl get pod hungry -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi 'insufficient cpu'
+$script$, '`kubectl run hungry --image=nginx:1.27 --overrides=''{"spec":{"containers":[{"name":"hungry","image":"nginx:1.27","resources":{"requests":{"cpu":"64"}}}]}}''`, or write a small YAML file.', 'The scheduler only places a pod where its requests fit. The Events show "Insufficient cpu", the message you will see on real clusters when nodes are full.', 15, false, false),
+('53454f67-9a81-5572-b55a-da6292059365', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '21332c93-2af4-5132-855c-394aa5a0ce8e', 5, 'Create pods with affinity rules', $md$Apply `podnodeaffinity.yaml` and run `kubectl get pods`. Two pods stay `Pending` and one runs. Use `kubectl describe pod nodeaffinitypod1` to read why.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+test "$(kubectl get pod nodeaffinitypod3 -o jsonpath='{.status.phase}')" = "Pending" || exit 1
+test "$(kubectl get pod nodeaffinitypod2 -o jsonpath='{.status.phase}')" = "Running"
+$script$, '`kubectl apply -f podnodeaffinity.yaml`', 'Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.', 10, false, true),
+('2d58a103-ec14-55d8-acbc-3554be3a0a27', 'b994c36c-5dd4-586d-8573-10066d11bcdf', 'e8f4ebaf-037a-5d78-b04f-63a5b2ca919c', 6, 'Label the node so the pending pods can run', $md$Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.$md$, $script$#!/bin/bash
+for p in nodeaffinitypod1 nodeaffinitypod3; do
+  test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
+done
+$script$, '`kubectl label node kwok-node app=production`', 'Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.', 15, false, true),
+('15d8cbec-5733-5c73-9398-d4161ddffca0', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '6de61acf-89ca-5c83-bde1-ba2d75375604', 7, 'Remove the label again', $md$Remove the `app` label from `kwok-node`. Are the pods evicted?$md$, $script$#!/bin/bash
+test -z "$(kubectl get node kwok-node -o jsonpath='{.metadata.labels.app}')" || exit 1
+test "$(kubectl get pod nodeaffinitypod1 -o jsonpath='{.status.phase}')" = "Running"
+$script$, '`kubectl label node kwok-node app-` (the trailing minus removes a label)', 'The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.', 10, false, true),
+('e66e15bc-7a76-5151-a21c-d6bef95dcd64', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '719b906d-f60c-5a81-ae50-9c1ee5009f7b', 8, 'Use a nodeSelector', $md$Label `kwok-node` with `disktype=ssd`. Then create a pod `ssd-pod` (image `nginx:1.27`) that may only run on nodes with that label, using `nodeSelector`.
+$md$, $script$#!/bin/bash
+test "$(kubectl get pod ssd-pod -o jsonpath='{.spec.nodeSelector.disktype} {.spec.nodeName} {.status.phase}')" = "ssd kwok-node Running"
+$script$, '`nodeSelector:` goes under the pod''s `spec`, with `disktype: ssd` below it.', 'nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.', 15, false, false),
+('a1384693-6998-5a81-be27-e8424273e3bd', 'b994c36c-5dd4-586d-8573-10066d11bcdf', 'a3572dec-5023-5076-87e7-345660e472e4', 9, 'Taint the node', $md$Check the node's taints with `kubectl describe node kwok-node | grep Taints`. Then add the taint `app=production:NoSchedule`.$md$, $script$#!/bin/bash
 kubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}={.value}:{.effect}{"\n"}{end}' | grep -qx 'app=production:NoSchedule'
 $script$, '`kubectl taint node <node> key=value:Effect`', 'From now on, new pods without a matching toleration cannot be scheduled on kwok-node.', 10, false, true),
-('f6554354-eb73-5da1-b2ca-1531f0ccbe72', '18637ca0-9a1d-534a-b3f6-1e2a9243075e', '771b2a68-87ef-54ec-983a-3e523a657304', 2, 'Watch an untolerated pod wait', $md$Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.$md$, $script$#!/bin/bash
+('ddc01993-4a78-558e-930e-3341eec82462', 'b994c36c-5dd4-586d-8573-10066d11bcdf', 'e663a27c-ab55-5bb3-8bd8-bd13df0cf556', 10, 'Watch an untolerated pod wait', $md$Run a plain pod `test` from `nginx:1.27`. It stays `Pending`. Read why in `kubectl describe pod test`.$md$, $script$#!/bin/bash
 test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Pending" || exit 1
 kubectl get pod test -o jsonpath='{.status.conditions[?(@.type=="PodScheduled")].message}' | grep -qi taint
 $script$, '`kubectl run test --image=nginx:1.27`', 'The only node has a taint the pod does not tolerate, so the scheduler reports "untolerated taint" and the pod waits.', 10, false, true),
-('bffda884-85c2-55f6-8124-3910f4a6ab51', '18637ca0-9a1d-534a-b3f6-1e2a9243075e', '616676a7-ae8f-5e99-85ea-91ee0e2835b4', 3, 'Run pods that tolerate the taint', $md$Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.$md$, $script$#!/bin/bash
+('7c6b76e2-3670-5147-89fd-8a035d6ce0bf', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '12dd4ec4-e8a5-5e8c-9008-6aa5c6455bbf', 11, 'Run pods that tolerate the taint', $md$Apply `podtoleration.yaml`. Both pods should run while `test` keeps waiting. Compare the two tolerations. One uses `Equal`, the other `Exists`.$md$, $script$#!/bin/bash
 for p in toleratedpod1 toleratedpod2; do
   test "$(kubectl get pod $p -o jsonpath='{.status.phase}')" = "Running" || exit 1
 done
 test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Pending"
 $script$, '`kubectl apply -f podtoleration.yaml`', 'toleratedpod1 matches key, value and effect exactly (Equal). toleratedpod2 tolerates any value of the key app (Exists).', 15, false, true),
-('d568b596-ece4-5b5a-bb69-bb2684ae0751', '18637ca0-9a1d-534a-b3f6-1e2a9243075e', '4a344ad8-0ef8-586d-b84e-5c3a8df0f6ee', 4, 'Evict running pods with NoExecute', $md$Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?
+('6d1dc6c2-fd28-559f-b691-33e7cd4078cf', 'b994c36c-5dd4-586d-8573-10066d11bcdf', 'b2b36d41-59c5-550c-b3eb-345ba805e027', 12, 'Evict running pods with NoExecute', $md$Add a second taint `version=new:NoExecute` to `kwok-node`. Watch `kubectl get pods`: the running pods do not tolerate this one. What happens to them?
 $md$, $script$#!/bin/bash
 kubectl get node kwok-node -o jsonpath='{range .spec.taints[*]}{.key}:{.effect}{"\n"}{end}' | grep -qx 'version:NoExecute' || exit 1
 ! kubectl get pod toleratedpod1 >/dev/null 2>&1 && ! kubectl get pod toleratedpod2 >/dev/null 2>&1
 $script$, 'Same `kubectl taint` command with the NoExecute effect. Give it a few seconds.', 'NoExecute evicts running pods that do not tolerate it. NoSchedule never touches pods that are already running. Bare pods are gone after eviction; pods from a Deployment would be recreated on another node.', 20, false, true),
-('14b3cc5f-904e-52d5-b6b4-b1e609aeda3d', '18637ca0-9a1d-534a-b3f6-1e2a9243075e', 'd2b8c960-6442-5783-83f3-3b38be2b6991', 5, 'Remove the taints', $md$Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.$md$, $script$#!/bin/bash
+('c0221c34-7637-5cd6-b7a7-cfde2803e033', 'b994c36c-5dd4-586d-8573-10066d11bcdf', '03a46474-d4e0-55ff-baa0-ca37a40dd134', 13, 'Remove the taints', $md$Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.$md$, $script$#!/bin/bash
 test -z "$(kubectl get node kwok-node -o jsonpath='{.spec.taints}')" || exit 1
 test "$(kubectl get pod test -o jsonpath='{.status.phase}')" = "Running"
 $script$, '`kubectl taint node kwok-node app-` removes every taint with key app. Do the same for version.', 'With no taints left, the scheduler placed the pending pod. A pending pod is retried automatically; you never have to recreate it.', 10, false, false)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;
 
 UPDATE lab_definitions
-SET is_published = true, published_version_id = '18637ca0-9a1d-534a-b3f6-1e2a9243075e', updated_at = now()
-WHERE id = 'adc92324-910d-51f4-8ec4-017096717a93' AND published_version_id IS NULL;
+SET is_published = true, published_version_id = 'b994c36c-5dd4-586d-8573-10066d11bcdf', updated_at = now()
+WHERE id = '0ca1af76-3a68-5e6d-88cb-a22cdb4e8882' AND published_version_id IS NULL;
 
-UPDATE course_modules SET lab_id='adc92324-910d-51f4-8ec4-017096717a93', lab_is_required=true WHERE id='6dc582d6-8698-52e1-a43f-45df751a2bd2';
+UPDATE course_modules SET lab_id='0ca1af76-3a68-5e6d-88cb-a22cdb4e8882', lab_is_required=true WHERE id='f4456cb5-eba5-5925-9b53-bb8b6b2f4ded';
+
+-- Section: Revision & Test 2
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('3c78a4f0-115a-5618-a774-2c954bf44c8b', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Revision & Test 2', 9, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('e6442aa0-6c09-581d-b388-41cbd296cc2a', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '3c78a4f0-115a-5618-a774-2c954bf44c8b', 'Revision 2: Networking, Config, Storage and Scheduling', 'notes', 0, $md$Time to consolidate. Read the recap of each lesson below, redo the labs you found hardest, then take the test at the end of this section.
+
+## Services, DNS and Ingress
+
+- **The Kubernetes network model**: A few rules hold in every Kubernetes cluster:
+- **What a Service is**: Think of a company's single reception phone number.
+- **Service DNS names**: Every cluster runs a DNS server (CoreDNS).
+- **Service types**: On minikube, `minikube service frontend --url` gives you a reachable address.
+- **Ingress: many apps behind one entry point**: One LoadBalancer per service gets expensive and messy.
+- **Gateway API: the successor to Ingress**: It supports things Ingress needed vendor annotations for, such as header matching and weighted traffic splitting (useful for canary releases).
+- **NetworkPolicy: controlling who can talk to whom**: By default **every pod can reach every other pod** in the cluster, across namespaces.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (9 tasks) and redo it.
+
+## ConfigMaps and Secrets
+
+- **Why configuration lives outside the image**: If you bake a database host into the image, you need a new image for each environment, and a password inside an image can be read by anyone who can pull it.
+- **Creating a ConfigMap**: Think of a notice board in a society lobby versus a locked drawer in the watchman's cabin.
+- **Using a ConfigMap in a pod**: Inside the container, `echo $DB_SERVER` prints `db.mindforge.test`, and `cat /config/site.settings` prints the settings file.
+- **Secrets**: A **Secret** works like a ConfigMap but is meant for sensitive values: passwords, tokens, keys, certificates.
+- **Using Secrets in a pod**: Exactly like ConfigMaps, with `secretKeyRef`, `secretRef` and `secret` volumes:
+- **Keeping Secrets actually secret**
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (9 tasks) and redo it.
+
+## Volumes, PersistentVolumes and PersistentVolumeClaims
+
+- **Volume types at a glance**: A **volume** is a directory that containers in a pod can mount.
+- **PersistentVolume and PersistentVolumeClaim**: Kubernetes separates *providing* storage from *using* it:
+- **Access modes**: Access modes describe what the storage backend *can* do.
+- **Reclaim policy: what happens when the claim is deleted**: `persistentVolumeReclaimPolicy` decides what happens to the PV (and its data) after its PVC is deleted:
+- **StorageClass and dynamic provisioning**: Creating every PV by hand does not scale.
+- **Using a PVC in a Deployment**: Refer to the claim in `volumes`, then mount it:
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (6 tasks) and redo it.
+
+## Health Probes, Resources and Scheduling Rules
+
+- **Health probes: liveness, readiness and startup**: The kubelet can check your container in three different ways, each answering a different question:
+- **Writing probes**: Every probe uses one of four check types:
+- **Resource requests and limits**: Think of an Indian Railways ticket.
+- **Namespace limits: ResourceQuota and LimitRange**: Requests and limits control one container.
+- **Choosing nodes: nodeSelector and node affinity**: By default the scheduler may place a pod on any node with enough room.
+- **Spreading pods: pod anti-affinity and topology spread**: Three replicas on the same node do not protect you when that node dies.
+- **Taints and tolerations**: Affinity *attracts* pods to nodes.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (13 tasks) and redo it.
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('b9747857-d195-5477-aac3-67e7241b0bac', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does Kubernetes do when a liveness probe keeps failing?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('4dd05bdb-5fde-5bdd-9152-cdba28e931d6', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the main job of a Service?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('9819dea7-a4c6-5546-befd-52076472867f', 'b9747857-d195-5477-aac3-67e7241b0bac', 1, $json${"prompt":"What does Kubernetes do when a liveness probe keeps failing?","multiple":false,"options":[{"id":"a","text":"Removes the pod from Service endpoints","is_correct":false},{"id":"b","text":"Restarts the container","is_correct":true},{"id":"c","text":"Moves the pod to another node","is_correct":false},{"id":"d","text":"Nothing","is_correct":false}],"explanation":"Liveness failures restart the container. Readiness failures only remove the pod from endpoints."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('dd28decd-d7a0-5997-9043-f92751bad746', '4dd05bdb-5fde-5bdd-9152-cdba28e931d6', 1, $json${"prompt":"What is the main job of a Service?","multiple":false,"options":[{"id":"a","text":"To build container images","is_correct":false},{"id":"b","text":"To give a changing group of pods one stable IP address and DNS name","is_correct":true},{"id":"c","text":"To store configuration files","is_correct":false},{"id":"d","text":"To schedule pods on nodes","is_correct":false}],"explanation":"Pods come and go with new IPs. A Service selects them by label and gives clients a fixed address."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('c69b273d-100c-5a0b-8f46-f0ae653b2a97', '00000000-0000-0000-0000-000000000001', 'mcq', 'During a rolling update, why does a readiness probe make the update safer?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('cc494406-f220-5599-8368-4d64063154b0', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which Service type is the default?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('90e0dca9-963f-5044-9bd0-40cedb8e5056', 'c69b273d-100c-5a0b-8f46-f0ae653b2a97', 1, $json${"prompt":"During a rolling update, why does a readiness probe make the update safer?","multiple":false,"options":[{"id":"a","text":"It makes images download faster","is_correct":false},{"id":"b","text":"New pods only receive traffic, and only count as available, once they report ready","is_correct":true},{"id":"c","text":"It prevents old pods from being deleted","is_correct":false},{"id":"d","text":"It increases maxSurge","is_correct":false}],"explanation":"Without readiness, a pod is considered ready as soon as its container starts, even if the app cannot serve yet."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('2a0a6e04-8770-5bb8-99ab-b2294a3dfcf9', 'cc494406-f220-5599-8368-4d64063154b0', 1, $json${"prompt":"Which Service type is the default?","multiple":false,"options":[{"id":"a","text":"NodePort","is_correct":false},{"id":"b","text":"LoadBalancer","is_correct":false},{"id":"c","text":"ClusterIP","is_correct":true},{"id":"d","text":"ExternalName","is_correct":false}],"explanation":"ClusterIP is the default and is only reachable inside the cluster."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('368ee26f-aec5-56c5-984f-c9a32e9313eb', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `cpu 500m` mean?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('e60edae3-a70c-5697-9f40-a3dcc924328c', '00000000-0000-0000-0000-000000000001', 'mcq', 'What port range does Kubernetes use for NodePort by default?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('55e7f6f4-f6bc-5183-850b-ca4521bd4f15', '368ee26f-aec5-56c5-984f-c9a32e9313eb', 1, $json${"prompt":"What does `cpu 500m` mean?","multiple":false,"options":[{"id":"a","text":"500 CPU cores","is_correct":false},{"id":"b","text":"Half of one CPU core","is_correct":true},{"id":"c","text":"500 megabytes","is_correct":false},{"id":"d","text":"500 milliseconds per request","is_correct":false}],"explanation":"m means millicores; 1000m is one core."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('4d2f14de-40c4-53d5-8fb3-3c3d9c0ea5b0', 'e60edae3-a70c-5697-9f40-a3dcc924328c', 1, $json${"prompt":"What port range does Kubernetes use for NodePort by default?","multiple":false,"options":[{"id":"a","text":"1–1024","is_correct":false},{"id":"b","text":"8000–9000","is_correct":false},{"id":"c","text":"30000–32767","is_correct":true},{"id":"d","text":"Any port","is_correct":false}],"explanation":"NodePorts are allocated from 30000–32767 unless the cluster is configured otherwise."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('79daaa89-2a3f-5dd9-8d63-067061bb670d', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which setting does the scheduler use to decide whether a pod fits on a node?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('f7bfbfbc-f2aa-5e6c-988a-9862c3153715', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod in namespace `shop` calls `http://payments`. The payments Service is in...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('1113d12d-f875-50b1-9416-d1a2b4a57576', '79daaa89-2a3f-5dd9-8d63-067061bb670d', 1, $json${"prompt":"Which setting does the scheduler use to decide whether a pod fits on a node?","multiple":false,"options":[{"id":"a","text":"Resource limits","is_correct":false},{"id":"b","text":"Resource requests","is_correct":true},{"id":"c","text":"The image size","is_correct":false},{"id":"d","text":"The number of labels","is_correct":false}],"explanation":"Scheduling is based on requests. Limits are enforced later, at runtime."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('ef4340bc-ce92-5bf2-b197-0eeeb56c894c', 'f7bfbfbc-f2aa-5e6c-988a-9862c3153715', 1, $json${"prompt":"A pod in namespace `shop` calls `http://payments`. The payments Service is in namespace `billing`. What happens?","multiple":false,"options":[{"id":"a","text":"It works, because DNS searches all namespaces","is_correct":false},{"id":"b","text":"It fails to resolve; the pod must use payments.billing (or the full name)","is_correct":true},{"id":"c","text":"It reaches a random Service called payments","is_correct":false},{"id":"d","text":"Kubernetes blocks cross-namespace calls","is_correct":false}],"explanation":"Short names resolve within the caller's own namespace. Use \u003cservice\u003e.\u003cnamespace\u003e across namespaces."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('8d19a7d1-da89-551b-8c71-8d6df710f830', '00000000-0000-0000-0000-000000000001', 'mcq', 'A node runs out of memory. Pods of which QoS class are evicted first?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('1fae42f5-947a-56c4-850b-21a79ef9363d', '00000000-0000-0000-0000-000000000001', 'mcq', 'What must be running in the cluster for Ingress rules to route real traffic?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('8b622860-3199-5439-b157-993f01465b48', '8d19a7d1-da89-551b-8c71-8d6df710f830', 1, $json${"prompt":"A node runs out of memory. Pods of which QoS class are evicted first?","multiple":false,"options":[{"id":"a","text":"Guaranteed","is_correct":false},{"id":"b","text":"Burstable","is_correct":false},{"id":"c","text":"BestEffort","is_correct":true},{"id":"d","text":"All at the same time","is_correct":false}],"explanation":"BestEffort pods (no requests or limits) go first, Guaranteed pods last."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('b2ede41f-cf95-55da-94ea-07c8598cc2b6', '1fae42f5-947a-56c4-850b-21a79ef9363d', 1, $json${"prompt":"What must be running in the cluster for Ingress rules to route real traffic?","multiple":false,"options":[{"id":"a","text":"An ingress controller","is_correct":true},{"id":"b","text":"A DaemonSet named ingress","is_correct":false},{"id":"c","text":"CoreDNS only","is_correct":false},{"id":"d","text":"A StatefulSet for each backend","is_correct":false}],"explanation":"Ingress objects are only rules. An ingress controller (Traefik, HAProxy, a cloud controller, ...) reads them and routes traffic."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('58e70f84-34d5-57ab-be37-bead81eddd50', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the difference between required and preferred node affinity?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('80db5446-1a4b-54f1-915d-fc86e1899cb4', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which Ingress rule sends every URL of shop.com to the Service shop-svc?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('766fa279-0a02-5963-b5e5-9069f7e52dae', '58e70f84-34d5-57ab-be37-bead81eddd50', 1, $json${"prompt":"What is the difference between required and preferred node affinity?","multiple":false,"options":[{"id":"a","text":"Required must be satisfied or the pod stays Pending; preferred is a wish the scheduler tries to honor","is_correct":true},{"id":"b","text":"Required is checked continuously; preferred only once","is_correct":false},{"id":"c","text":"Preferred evicts running pods","is_correct":false},{"id":"d","text":"There is no difference","is_correct":false}],"explanation":"required... is a hard constraint, preferred... is weighted scoring."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('5d124b89-741e-5ca8-b6d2-ce725fb72a27', '80db5446-1a4b-54f1-915d-fc86e1899cb4', 1, $json${"prompt":"Which Ingress rule sends every URL of shop.com to the Service shop-svc?","multiple":false,"options":[{"id":"a","text":"host shop.com, path /, pathType Prefix, backend shop-svc","is_correct":true},{"id":"b","text":"host shop.com, path /*, pathType Exact, backend shop-svc","is_correct":false},{"id":"c","text":"host *, path shop.com, backend shop-svc","is_correct":false},{"id":"d","text":"host shop-svc, path /, backend shop.com","is_correct":false}],"explanation":"Prefix / matches every path. Exact would only match the literal path."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('5a3ad4ba-d179-5010-b9e5-edb603708cf3', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which taint effect also evicts pods that are already running on the node?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('004244cf-6acc-5d73-9add-fbc85edeb50d', '00000000-0000-0000-0000-000000000001', 'mcq', 'In Gateway API, which object defines the routing rules that attach to a Gateway?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('b9cd6781-fc81-5da6-bdc0-9a8e6662c9df', '5a3ad4ba-d179-5010-b9e5-edb603708cf3', 1, $json${"prompt":"Which taint effect also evicts pods that are already running on the node?","multiple":false,"options":[{"id":"a","text":"NoSchedule","is_correct":false},{"id":"b","text":"PreferNoSchedule","is_correct":false},{"id":"c","text":"NoExecute","is_correct":true},{"id":"d","text":"NoRestart","is_correct":false}],"explanation":"NoExecute blocks new pods and evicts running pods without a matching toleration."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('ec3fc1e0-795a-5177-9613-0816f5ab4955', '004244cf-6acc-5d73-9add-fbc85edeb50d', 1, $json${"prompt":"In Gateway API, which object defines the routing rules that attach to a Gateway?","multiple":false,"options":[{"id":"a","text":"GatewayClass","is_correct":false},{"id":"b","text":"HTTPRoute","is_correct":true},{"id":"c","text":"IngressClass","is_correct":false},{"id":"d","text":"EndpointSlice","is_correct":false}],"explanation":"GatewayClass picks the implementation, Gateway is the entry point, and HTTPRoute holds the rules."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('2b0e52cf-18c3-5354-87f8-c7b0b6810a57', '00000000-0000-0000-0000-000000000001', 'mcq', 'You want GPU nodes used only by ML pods, and ML pods to run only on GPU nodes...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('4fab5905-d0e2-5fe2-800c-152ebb9c82ad', '00000000-0000-0000-0000-000000000001', 'mcq', 'Without any NetworkPolicy, what traffic between pods is allowed?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('a0d681a4-3755-5a14-8ab7-76d039edaf0e', '2b0e52cf-18c3-5354-87f8-c7b0b6810a57', 1, $json${"prompt":"You want GPU nodes used only by ML pods, and ML pods to run only on GPU nodes. What do you need?","multiple":false,"options":[{"id":"a","text":"Only a toleration on the ML pods","is_correct":false},{"id":"b","text":"A taint on the GPU nodes plus a toleration and node affinity on the ML pods","is_correct":true},{"id":"c","text":"Only node affinity on the ML pods","is_correct":false},{"id":"d","text":"A DaemonSet for the ML pods","is_correct":false}],"explanation":"The taint keeps other pods off, the toleration lets ML pods on, and node affinity makes ML pods go there."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('1de3cd8d-8738-5c07-976e-a21eebb255ce', '4fab5905-d0e2-5fe2-800c-152ebb9c82ad', 1, $json${"prompt":"Without any NetworkPolicy, what traffic between pods is allowed?","multiple":false,"options":[{"id":"a","text":"None","is_correct":false},{"id":"b","text":"Only traffic within one namespace","is_correct":false},{"id":"c","text":"All pod-to-pod traffic in the cluster","is_correct":true},{"id":"d","text":"Only traffic through Services","is_correct":false}],"explanation":"Kubernetes networking is open by default. NetworkPolicies (enforced by the network plugin) restrict it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('c2dbe653-1426-5f99-bb62-19e7b638f73d', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which object should hold a feature setting like LOG_LEVEL=debug?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('d719dc31-8a79-5b40-9697-f395d9b19bf3', 'c2dbe653-1426-5f99-bb62-19e7b638f73d', 1, $json${"prompt":"Which object should hold a feature setting like LOG_LEVEL=debug?","multiple":false,"options":[{"id":"a","text":"Secret","is_correct":false},{"id":"b","text":"ConfigMap","is_correct":true},{"id":"c","text":"PersistentVolume","is_correct":false},{"id":"d","text":"Service","is_correct":false}],"explanation":"Non-sensitive settings belong in a ConfigMap. Secrets are for passwords, tokens and keys."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('404f9ac8-de14-5e46-8cd5-deb954e57a9f', '00000000-0000-0000-0000-000000000001', 'mcq', 'What are the two ways a pod can consume a ConfigMap or Secret?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('ab91cee6-0d1e-5ab4-b913-2155c5ac489a', '404f9ac8-de14-5e46-8cd5-deb954e57a9f', 1, $json${"prompt":"What are the two ways a pod can consume a ConfigMap or Secret?","multiple":false,"options":[{"id":"a","text":"As environment variables or as files in a mounted volume","is_correct":true},{"id":"b","text":"As a Service or as an Ingress","is_correct":false},{"id":"c","text":"As a label or as an annotation","is_correct":false},{"id":"d","text":"Only through the Kubernetes API from inside the app","is_correct":false}],"explanation":"env/envFrom for variables, and a configMap/secret volume for files."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('5eed60b2-f974-5ec9-8c0a-981eb02a7223', '00000000-0000-0000-0000-000000000001', 'mcq', 'A ConfigMap is mounted as a volume (without subPath). You change one of its v...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('ac7a738a-4945-589a-8d94-749ecd663909', '5eed60b2-f974-5ec9-8c0a-981eb02a7223', 1, $json${"prompt":"A ConfigMap is mounted as a volume (without subPath). You change one of its values. What happens to the file in the running pod?","multiple":false,"options":[{"id":"a","text":"It never changes","is_correct":false},{"id":"b","text":"It is updated automatically after a short delay","is_correct":true},{"id":"c","text":"The pod is restarted automatically","is_correct":false},{"id":"d","text":"The file is deleted","is_correct":false}],"explanation":"The kubelet refreshes mounted ConfigMap files, usually within a minute. Environment variables and subPath mounts do not update."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('80abbe67-90b8-5bd2-91c6-59274430daa8', '00000000-0000-0000-0000-000000000001', 'mcq', 'How are values stored in the `data` field of a Secret?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('4f14ddb4-32d7-537a-b342-1956f2ae5369', '80abbe67-90b8-5bd2-91c6-59274430daa8', 1, $json${"prompt":"How are values stored in the `data` field of a Secret?","multiple":false,"options":[{"id":"a","text":"Encrypted with AES","is_correct":false},{"id":"b","text":"Base64-encoded, which anyone with read access can decode","is_correct":true},{"id":"c","text":"Hashed, so they cannot be read back","is_correct":false},{"id":"d","text":"As plain text","is_correct":false}],"explanation":"base64 is just encoding. Protect Secrets with RBAC, encryption at rest, and external secret tools."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('0b9d3cbf-421a-5c2b-80a8-0694022dec4e', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pod references a ConfigMap key that does not exist, and the reference is no...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('43c92bcf-91b8-513e-9364-84e8e10f21e2', '0b9d3cbf-421a-5c2b-80a8-0694022dec4e', 1, $json${"prompt":"A pod references a ConfigMap key that does not exist, and the reference is not optional. What happens?","multiple":false,"options":[{"id":"a","text":"The variable is set to an empty string","is_correct":false},{"id":"b","text":"The container does not start (CreateContainerConfigError)","is_correct":true},{"id":"c","text":"Kubernetes creates the key with a default value","is_correct":false},{"id":"d","text":"The pod runs on a different node","is_correct":false}],"explanation":"Missing required config keeps the container from starting. Mark the reference optional true if it may be absent."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('a81d63d4-47e7-528f-bba9-eeb7830568ea', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which Secret type lets the kubelet pull images from a private registry?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('01ef69ab-5d97-561a-9783-fad2b5cdca51', 'a81d63d4-47e7-528f-bba9-eeb7830568ea', 1, $json${"prompt":"Which Secret type lets the kubelet pull images from a private registry?","multiple":false,"options":[{"id":"a","text":"kubernetes.io/tls","is_correct":false},{"id":"b","text":"kubernetes.io/dockerconfigjson, referenced in imagePullSecrets","is_correct":true},{"id":"c","text":"Opaque, referenced in envFrom","is_correct":false},{"id":"d","text":"kubernetes.io/service-account-token","is_correct":false}],"explanation":"Create it with kubectl create secret docker-registry and list it under imagePullSecrets in the pod spec."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('494f9d8f-73c3-5f26-a75c-305d6b974735', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a safe way to keep Secret definitions in Git?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('7759ef83-ed8b-574e-bd38-2498929f3b0c', '494f9d8f-73c3-5f26-a75c-305d6b974735', 1, $json${"prompt":"What is a safe way to keep Secret definitions in Git?","multiple":false,"options":[{"id":"a","text":"Commit the Secret YAML with base64 values","is_correct":false},{"id":"b","text":"Use Sealed Secrets, SOPS, or the External Secrets Operator with a vault","is_correct":true},{"id":"c","text":"Put passwords in a ConfigMap instead","is_correct":false},{"id":"d","text":"Rename the file to .secret.yaml","is_correct":false}],"explanation":"These tools keep only encrypted data or references in Git; the real values are decrypted or fetched inside the cluster."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('7e7b2f60-d466-5122-931b-853271fcf755', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which object does a pod reference to use persistent storage?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('9f7e79ca-9a5e-5573-ade1-13656854ce5f', '7e7b2f60-d466-5122-931b-853271fcf755', 1, $json${"prompt":"Which object does a pod reference to use persistent storage?","multiple":false,"options":[{"id":"a","text":"The PersistentVolume, by name","is_correct":false},{"id":"b","text":"The PersistentVolumeClaim, by name","is_correct":true},{"id":"c","text":"The StorageClass","is_correct":false},{"id":"d","text":"The node's disk path","is_correct":false}],"explanation":"Pods reference claims. The claim is bound to a PV, which hides the storage details."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('668dc8ba-a6b8-5d17-bfad-94a1010a4710', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which of these is namespaced?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('34b3f5c6-de9d-51ed-826a-4f733e37f120', '668dc8ba-a6b8-5d17-bfad-94a1010a4710', 1, $json${"prompt":"Which of these is namespaced?","multiple":false,"options":[{"id":"a","text":"PersistentVolume","is_correct":false},{"id":"b","text":"StorageClass","is_correct":false},{"id":"c","text":"PersistentVolumeClaim","is_correct":true},{"id":"d","text":"Node","is_correct":false}],"explanation":"PVCs live in a namespace next to the pods that use them. PVs and StorageClasses are cluster-wide."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('6a5254b9-b4cd-586e-bba2-f602fe2c88fa', '00000000-0000-0000-0000-000000000001', 'mcq', 'A PVC stays Pending and no StorageClass provisioner exists. Which is a likely...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('91638b18-8561-582a-b251-548aeacfa836', '6a5254b9-b4cd-586e-bba2-f602fe2c88fa', 1, $json${"prompt":"A PVC stays Pending and no StorageClass provisioner exists. Which is a likely cause?","multiple":false,"options":[{"id":"a","text":"No PV offers enough capacity with a matching access mode and storage class","is_correct":true},{"id":"b","text":"The pod has too many containers","is_correct":false},{"id":"c","text":"The namespace has no Service","is_correct":false},{"id":"d","text":"The PVC name is too long","is_correct":false}],"explanation":"Static binding needs a PV that satisfies size, access mode, class, and any label selector."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('2a7169a3-57de-5d35-beb0-de9382109767', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which access mode lets pods on several nodes write to the same volume?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('4db6c8d2-8a2c-566e-89ac-494a78d4eeb0', '2a7169a3-57de-5d35-beb0-de9382109767', 1, $json${"prompt":"Which access mode lets pods on several nodes write to the same volume?","multiple":false,"options":[{"id":"a","text":"ReadWriteOnce","is_correct":false},{"id":"b","text":"ReadOnlyMany","is_correct":false},{"id":"c","text":"ReadWriteMany","is_correct":true},{"id":"d","text":"ReadWriteOncePod","is_correct":false}],"explanation":"RWX allows read-write from many nodes; the backend (for example NFS) must support it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('8db33d7d-4528-59cb-87f8-b94755208723', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does the Retain reclaim policy do when the PVC is deleted?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('da303d06-dfda-55e8-a56f-f2578b896949', '8db33d7d-4528-59cb-87f8-b94755208723', 1, $json${"prompt":"What does the Retain reclaim policy do when the PVC is deleted?","multiple":false,"options":[{"id":"a","text":"Deletes the disk immediately","is_correct":false},{"id":"b","text":"Keeps the PV and its data; the PV becomes Released and must be handled by an admin","is_correct":true},{"id":"c","text":"Binds the PV to the next PVC automatically","is_correct":false},{"id":"d","text":"Wipes the data but keeps the PV Available","is_correct":false}],"explanation":"Retain protects the data. A Released PV is not reused until an admin cleans it up."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('bdd5263f-78ed-5f2a-b2da-d1433d9e4c83', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does a StorageClass enable?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('3feb2520-59c1-532d-9a7c-5f027509108e', 'bdd5263f-78ed-5f2a-b2da-d1433d9e4c83', 1, $json${"prompt":"What does a StorageClass enable?","multiple":false,"options":[{"id":"a","text":"Dynamic provisioning, where a PV is created automatically for each matching PVC","is_correct":true},{"id":"b","text":"Encryption of Secrets","is_correct":false},{"id":"c","text":"Sharing emptyDir between pods","is_correct":false},{"id":"d","text":"Faster container startup","is_correct":false}],"explanation":"The StorageClass's provisioner (a CSI driver) creates volumes on demand."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('3127a884-c6be-5824-b353-21787cc1f6e8', '00000000-0000-0000-0000-000000000001', 'mcq', 'Can you shrink a PVC from 20Gi to 10Gi by editing it?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('218b1ec6-fd74-5853-be2b-15825542d49c', '3127a884-c6be-5824-b353-21787cc1f6e8', 1, $json${"prompt":"Can you shrink a PVC from 20Gi to 10Gi by editing it?","multiple":false,"options":[{"id":"a","text":"Yes, always","is_correct":false},{"id":"b","text":"No; volumes can only be expanded (if the StorageClass allows it), never shrunk","is_correct":true},{"id":"c","text":"Yes, but only for NFS","is_correct":false},{"id":"d","text":"Only by deleting the StorageClass","is_correct":false}],"explanation":"allowVolumeExpansion lets you grow a claim. Shrinking is not supported; copy the data to a new, smaller volume instead."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('7bf9629c-0026-59ff-9180-3fdc4b84a6f9', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does Kubernetes do when a liveness probe keeps failing?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('2124d65c-6f51-5456-ae44-588fd7696a6a', '7bf9629c-0026-59ff-9180-3fdc4b84a6f9', 1, $json${"prompt":"What does Kubernetes do when a liveness probe keeps failing?","multiple":false,"options":[{"id":"a","text":"Removes the pod from Service endpoints","is_correct":false},{"id":"b","text":"Restarts the container","is_correct":true},{"id":"c","text":"Moves the pod to another node","is_correct":false},{"id":"d","text":"Nothing","is_correct":false}],"explanation":"Liveness failures restart the container. Readiness failures only remove the pod from endpoints."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('7cffba91-683b-5dd5-b2c7-3f659ccc1840', '00000000-0000-0000-0000-000000000001', 'mcq', 'During a rolling update, why does a readiness probe make the update safer?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('a3ae7285-4f09-5354-ace6-32f0be818d3f', '7cffba91-683b-5dd5-b2c7-3f659ccc1840', 1, $json${"prompt":"During a rolling update, why does a readiness probe make the update safer?","multiple":false,"options":[{"id":"a","text":"It makes images download faster","is_correct":false},{"id":"b","text":"New pods only receive traffic, and only count as available, once they report ready","is_correct":true},{"id":"c","text":"It prevents old pods from being deleted","is_correct":false},{"id":"d","text":"It increases maxSurge","is_correct":false}],"explanation":"Without readiness, a pod is considered ready as soon as its container starts, even if the app cannot serve yet."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('3001c002-cff8-54ef-90fd-25938d55358d', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `cpu 500m` mean?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('5174555b-1398-5b65-8b6a-9dd984c1b973', '3001c002-cff8-54ef-90fd-25938d55358d', 1, $json${"prompt":"What does `cpu 500m` mean?","multiple":false,"options":[{"id":"a","text":"500 CPU cores","is_correct":false},{"id":"b","text":"Half of one CPU core","is_correct":true},{"id":"c","text":"500 megabytes","is_correct":false},{"id":"d","text":"500 milliseconds per request","is_correct":false}],"explanation":"m means millicores; 1000m is one core."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('586d54ef-1f9d-5fca-9ac3-9a8d237e4117', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which setting does the scheduler use to decide whether a pod fits on a node?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('266c5516-cbbf-516d-a83b-bb4988fb1950', '586d54ef-1f9d-5fca-9ac3-9a8d237e4117', 1, $json${"prompt":"Which setting does the scheduler use to decide whether a pod fits on a node?","multiple":false,"options":[{"id":"a","text":"Resource limits","is_correct":false},{"id":"b","text":"Resource requests","is_correct":true},{"id":"c","text":"The image size","is_correct":false},{"id":"d","text":"The number of labels","is_correct":false}],"explanation":"Scheduling is based on requests. Limits are enforced later, at runtime."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('676424c3-de58-53e4-a5ec-7e617d7f46a0', '00000000-0000-0000-0000-000000000001', 'mcq', 'A node runs out of memory. Pods of which QoS class are evicted first?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('7cf0cca1-2ec6-5839-b6e8-a11dbddcf3fd', '676424c3-de58-53e4-a5ec-7e617d7f46a0', 1, $json${"prompt":"A node runs out of memory. Pods of which QoS class are evicted first?","multiple":false,"options":[{"id":"a","text":"Guaranteed","is_correct":false},{"id":"b","text":"Burstable","is_correct":false},{"id":"c","text":"BestEffort","is_correct":true},{"id":"d","text":"All at the same time","is_correct":false}],"explanation":"BestEffort pods (no requests or limits) go first, Guaranteed pods last."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('ad30663e-db97-5e69-b487-01a4849fe281', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the difference between required and preferred node affinity?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('93a5653a-b678-503e-8e3a-fcec6bdee651', 'ad30663e-db97-5e69-b487-01a4849fe281', 1, $json${"prompt":"What is the difference between required and preferred node affinity?","multiple":false,"options":[{"id":"a","text":"Required must be satisfied or the pod stays Pending; preferred is a wish the scheduler tries to honor","is_correct":true},{"id":"b","text":"Required is checked continuously; preferred only once","is_correct":false},{"id":"c","text":"Preferred evicts running pods","is_correct":false},{"id":"d","text":"There is no difference","is_correct":false}],"explanation":"required... is a hard constraint, preferred... is weighted scoring."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('d8b5f1c6-d412-576e-a85c-aefd26f6e55e', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which taint effect also evicts pods that are already running on the node?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('aa8d6a12-ade7-558e-ae65-772c78a8a8c9', 'd8b5f1c6-d412-576e-a85c-aefd26f6e55e', 1, $json${"prompt":"Which taint effect also evicts pods that are already running on the node?","multiple":false,"options":[{"id":"a","text":"NoSchedule","is_correct":false},{"id":"b","text":"PreferNoSchedule","is_correct":false},{"id":"c","text":"NoExecute","is_correct":true},{"id":"d","text":"NoRestart","is_correct":false}],"explanation":"NoExecute blocks new pods and evicts running pods without a matching toleration."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('46bce69e-1952-5d7b-bc3a-797bda7e72d2', '00000000-0000-0000-0000-000000000001', 'mcq', 'You want GPU nodes used only by ML pods, and ML pods to run only on GPU nodes...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('c7c35727-d6bd-5d9b-ac7a-3394be86a273', '46bce69e-1952-5d7b-bc3a-797bda7e72d2', 1, $json${"prompt":"You want GPU nodes used only by ML pods, and ML pods to run only on GPU nodes. What do you need?","multiple":false,"options":[{"id":"a","text":"Only a toleration on the ML pods","is_correct":false},{"id":"b","text":"A taint on the GPU nodes plus a toleration and node affinity on the ML pods","is_correct":true},{"id":"c","text":"Only node affinity on the ML pods","is_correct":false},{"id":"d","text":"A DaemonSet for the ML pods","is_correct":false}],"explanation":"The taint keeps other pods off, the toleration lets ML pods on, and node affinity makes ML pods go there."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('32bb1357-1742-5b32-b579-7eaab7d3a64b', '00000000-0000-0000-0000-000000000001', 'Quiz: Health, Resources & Scheduling', 'k8s-scheduling-quiz', 'Quiz covering Health, Resources & Scheduling.', 'mcq', 'published', 'module', '6aaf7df2-aa2a-5abc-99b4-63d92491ceca', 20, 70, 5, 8, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
+VALUES ('6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '00000000-0000-0000-0000-000000000001', 'Test 2: Networking, Config, Storage and Scheduling', 'k8s-revision-2-quiz', 'Quiz covering Revision & Test 2.', 'mcq', 'published', 'module', '77c85b29-59db-50b1-bd55-deb96bab0c59', 51, 70, 5, 30, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
 
-DELETE FROM assessment_questions WHERE assessment_id = '32bb1357-1742-5b32-b579-7eaab7d3a64b' AND question_id NOT IN ('b9747857-d195-5477-aac3-67e7241b0bac', 'c69b273d-100c-5a0b-8f46-f0ae653b2a97', '368ee26f-aec5-56c5-984f-c9a32e9313eb', '79daaa89-2a3f-5dd9-8d63-067061bb670d', '8d19a7d1-da89-551b-8c71-8d6df710f830', '58e70f84-34d5-57ab-be37-bead81eddd50', '5a3ad4ba-d179-5010-b9e5-edb603708cf3', '2b0e52cf-18c3-5354-87f8-c7b0b6810a57');
+DELETE FROM assessment_questions WHERE assessment_id = '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd' AND question_id NOT IN ('4dd05bdb-5fde-5bdd-9152-cdba28e931d6', 'cc494406-f220-5599-8368-4d64063154b0', 'e60edae3-a70c-5697-9f40-a3dcc924328c', 'f7bfbfbc-f2aa-5e6c-988a-9862c3153715', '1fae42f5-947a-56c4-850b-21a79ef9363d', '80db5446-1a4b-54f1-915d-fc86e1899cb4', '004244cf-6acc-5d73-9add-fbc85edeb50d', '4fab5905-d0e2-5fe2-800c-152ebb9c82ad', 'c2dbe653-1426-5f99-bb62-19e7b638f73d', '404f9ac8-de14-5e46-8cd5-deb954e57a9f', '5eed60b2-f974-5ec9-8c0a-981eb02a7223', '80abbe67-90b8-5bd2-91c6-59274430daa8', '0b9d3cbf-421a-5c2b-80a8-0694022dec4e', 'a81d63d4-47e7-528f-bba9-eeb7830568ea', '494f9d8f-73c3-5f26-a75c-305d6b974735', '7e7b2f60-d466-5122-931b-853271fcf755', '668dc8ba-a6b8-5d17-bfad-94a1010a4710', '6a5254b9-b4cd-586e-bba2-f602fe2c88fa', '2a7169a3-57de-5d35-beb0-de9382109767', '8db33d7d-4528-59cb-87f8-b94755208723', 'bdd5263f-78ed-5f2a-b2da-d1433d9e4c83', '3127a884-c6be-5824-b353-21787cc1f6e8', '7bf9629c-0026-59ff-9180-3fdc4b84a6f9', '7cffba91-683b-5dd5-b2c7-3f659ccc1840', '3001c002-cff8-54ef-90fd-25938d55358d', '586d54ef-1f9d-5fca-9ac3-9a8d237e4117', '676424c3-de58-53e4-a5ec-7e617d7f46a0', 'ad30663e-db97-5e69-b487-01a4849fe281', 'd8b5f1c6-d412-576e-a85c-aefd26f6e55e', '46bce69e-1952-5d7b-bc3a-797bda7e72d2');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
-('5d4e0e37-1cb6-50cc-9632-325170d78cc0', '32bb1357-1742-5b32-b579-7eaab7d3a64b', 'b9747857-d195-5477-aac3-67e7241b0bac', '9819dea7-a4c6-5546-befd-52076472867f', 0, 1),
-('bd45d1f2-57c3-5288-a83e-05ae4a6bfd3d', '32bb1357-1742-5b32-b579-7eaab7d3a64b', 'c69b273d-100c-5a0b-8f46-f0ae653b2a97', '90e0dca9-963f-5044-9bd0-40cedb8e5056', 1, 1),
-('49eee541-c9e2-5d11-b72f-a6e1446316cc', '32bb1357-1742-5b32-b579-7eaab7d3a64b', '368ee26f-aec5-56c5-984f-c9a32e9313eb', '55e7f6f4-f6bc-5183-850b-ca4521bd4f15', 2, 1),
-('b9efd1b2-bf54-5916-b3ee-394ac258deeb', '32bb1357-1742-5b32-b579-7eaab7d3a64b', '79daaa89-2a3f-5dd9-8d63-067061bb670d', '1113d12d-f875-50b1-9416-d1a2b4a57576', 3, 1),
-('d73aa67c-492d-5b48-ba76-5426cddf1291', '32bb1357-1742-5b32-b579-7eaab7d3a64b', '8d19a7d1-da89-551b-8c71-8d6df710f830', '8b622860-3199-5439-b157-993f01465b48', 4, 1),
-('9a58588b-79b4-5665-b67b-8d4b6b957e9b', '32bb1357-1742-5b32-b579-7eaab7d3a64b', '58e70f84-34d5-57ab-be37-bead81eddd50', '766fa279-0a02-5963-b5e5-9069f7e52dae', 5, 1),
-('e9f63862-21b4-56a3-9d13-f886ba9d56ec', '32bb1357-1742-5b32-b579-7eaab7d3a64b', '5a3ad4ba-d179-5010-b9e5-edb603708cf3', 'b9cd6781-fc81-5da6-bdc0-9a8e6662c9df', 6, 1),
-('562f16c4-8e0d-513a-8168-9bb0cfe15cd5', '32bb1357-1742-5b32-b579-7eaab7d3a64b', '2b0e52cf-18c3-5354-87f8-c7b0b6810a57', 'a0d681a4-3755-5a14-8ab7-76d039edaf0e', 7, 1)
+('9681b031-6fef-5d9d-8fe1-2f2d742bf9bd', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '4dd05bdb-5fde-5bdd-9152-cdba28e931d6', 'dd28decd-d7a0-5997-9043-f92751bad746', 0, 1),
+('1c5d9241-0f19-5172-865b-6c8b4c1c3b68', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'cc494406-f220-5599-8368-4d64063154b0', '2a0a6e04-8770-5bb8-99ab-b2294a3dfcf9', 1, 1),
+('9c311be0-eec3-5487-b4e6-72e1b86d9098', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'e60edae3-a70c-5697-9f40-a3dcc924328c', '4d2f14de-40c4-53d5-8fb3-3c3d9c0ea5b0', 2, 1),
+('3ce40fa6-ad6c-55f0-bc80-2cabffa28605', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'f7bfbfbc-f2aa-5e6c-988a-9862c3153715', 'ef4340bc-ce92-5bf2-b197-0eeeb56c894c', 3, 1),
+('7e4a4364-3ac8-54e7-a0a0-af18bddb7eb0', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '1fae42f5-947a-56c4-850b-21a79ef9363d', 'b2ede41f-cf95-55da-94ea-07c8598cc2b6', 4, 1),
+('dd1e952b-f8ba-5f2d-b05d-eaf7c81236c3', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '80db5446-1a4b-54f1-915d-fc86e1899cb4', '5d124b89-741e-5ca8-b6d2-ce725fb72a27', 5, 1),
+('abac8efb-678d-59e4-b462-073a4c5d388c', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '004244cf-6acc-5d73-9add-fbc85edeb50d', 'ec3fc1e0-795a-5177-9613-0816f5ab4955', 6, 1),
+('bc278ba5-bcbb-577c-845d-f8ce2e658ee0', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '4fab5905-d0e2-5fe2-800c-152ebb9c82ad', '1de3cd8d-8738-5c07-976e-a21eebb255ce', 7, 1),
+('1dab3233-0527-576b-8fdc-91b3fbc5d249', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'c2dbe653-1426-5f99-bb62-19e7b638f73d', 'd719dc31-8a79-5b40-9697-f395d9b19bf3', 8, 1),
+('06020d8f-afa4-50ee-928e-203cf1e8fac9', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '404f9ac8-de14-5e46-8cd5-deb954e57a9f', 'ab91cee6-0d1e-5ab4-b913-2155c5ac489a', 9, 1),
+('9ef575bf-8d6a-5b27-bf15-fd4d803bdd5f', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '5eed60b2-f974-5ec9-8c0a-981eb02a7223', 'ac7a738a-4945-589a-8d94-749ecd663909', 10, 1),
+('41653dd8-be08-511f-9732-7718c764dbf7', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '80abbe67-90b8-5bd2-91c6-59274430daa8', '4f14ddb4-32d7-537a-b342-1956f2ae5369', 11, 1),
+('49b5a460-76a1-5dc1-ae28-4b16819c0e67', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '0b9d3cbf-421a-5c2b-80a8-0694022dec4e', '43c92bcf-91b8-513e-9364-84e8e10f21e2', 12, 1),
+('1900ab51-2e7d-55eb-b2ed-6ea73a54020e', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'a81d63d4-47e7-528f-bba9-eeb7830568ea', '01ef69ab-5d97-561a-9783-fad2b5cdca51', 13, 1),
+('e7c31149-3d52-5525-a4de-d0a2c5ddf269', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '494f9d8f-73c3-5f26-a75c-305d6b974735', '7759ef83-ed8b-574e-bd38-2498929f3b0c', 14, 1),
+('f5394a26-6f98-5f80-b8c2-a54208d40915', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '7e7b2f60-d466-5122-931b-853271fcf755', '9f7e79ca-9a5e-5573-ade1-13656854ce5f', 15, 1),
+('52294d2e-c870-5b30-8714-f9a210499e2a', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '668dc8ba-a6b8-5d17-bfad-94a1010a4710', '34b3f5c6-de9d-51ed-826a-4f733e37f120', 16, 1),
+('410d1c90-feb5-5fc7-8798-dab2154f32e8', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '6a5254b9-b4cd-586e-bba2-f602fe2c88fa', '91638b18-8561-582a-b251-548aeacfa836', 17, 1),
+('e815e947-e755-58cc-bd0f-e677ae915609', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '2a7169a3-57de-5d35-beb0-de9382109767', '4db6c8d2-8a2c-566e-89ac-494a78d4eeb0', 18, 1),
+('461ca1f7-db64-5168-8e43-20d29f625723', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '8db33d7d-4528-59cb-87f8-b94755208723', 'da303d06-dfda-55e8-a56f-f2578b896949', 19, 1),
+('9089e394-7f9d-5869-9e2c-83ae87bfce12', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'bdd5263f-78ed-5f2a-b2da-d1433d9e4c83', '3feb2520-59c1-532d-9a7c-5f027509108e', 20, 1),
+('a474973e-2a86-5c7a-8d03-394ff0a6063e', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '3127a884-c6be-5824-b353-21787cc1f6e8', '218b1ec6-fd74-5853-be2b-15825542d49c', 21, 1),
+('840ad1c8-3331-542a-90a1-b237af0794c3', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '7bf9629c-0026-59ff-9180-3fdc4b84a6f9', '2124d65c-6f51-5456-ae44-588fd7696a6a', 22, 1),
+('c20eb592-918c-5c64-9c62-8cb097e90480', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '7cffba91-683b-5dd5-b2c7-3f659ccc1840', 'a3ae7285-4f09-5354-ace6-32f0be818d3f', 23, 1),
+('de8c291b-d572-5358-9ffd-39f852110b20', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '3001c002-cff8-54ef-90fd-25938d55358d', '5174555b-1398-5b65-8b6a-9dd984c1b973', 24, 1),
+('73ffdc1c-5b75-5bb3-8604-bb99c2161c8d', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '586d54ef-1f9d-5fca-9ac3-9a8d237e4117', '266c5516-cbbf-516d-a83b-bb4988fb1950', 25, 1),
+('2a749a5c-3a7e-5272-8c4b-abd6f7901793', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '676424c3-de58-53e4-a5ec-7e617d7f46a0', '7cf0cca1-2ec6-5839-b6e8-a11dbddcf3fd', 26, 1),
+('d7f95a28-b331-594f-9c62-4fdfc0bd9a12', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'ad30663e-db97-5e69-b487-01a4849fe281', '93a5653a-b678-503e-8e3a-fcec6bdee651', 27, 1),
+('037059ee-4f7d-5017-8406-c9597464d6fa', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', 'd8b5f1c6-d412-576e-a85c-aefd26f6e55e', 'aa8d6a12-ade7-558e-ae65-772c78a8a8c9', 28, 1),
+('a971a8f0-c67a-5607-b5c0-4e686413d942', '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd', '46bce69e-1952-5d7b-bc3a-797bda7e72d2', 'c7c35727-d6bd-5d9b-ac7a-3394be86a273', 29, 1)
 ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('6aaf7df2-aa2a-5abc-99b4-63d92491ceca', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Quiz: Health, Resources & Scheduling', 'assessment', 4, 12, '32bb1357-1742-5b32-b579-7eaab7d3a64b')
+VALUES ('77c85b29-59db-50b1-bd55-deb96bab0c59', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '3c78a4f0-115a-5618-a774-2c954bf44c8b', 'Test 2: Networking, Config, Storage and Scheduling', 'assessment', 1, 60, '6bfdb9c6-a81e-5de6-9a01-a60d0bf1d2cd')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Helm: Packaging Applications
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('8c7e60f0-4e81-55a1-b5d2-e985155f8562', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Helm: Packaging Applications', 8, NULL)
+VALUES ('8c7e60f0-4e81-55a1-b5d2-e985155f8562', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Helm: Packaging Applications', 10, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -6618,86 +6421,9 @@ WHERE id = '4d838c97-594e-5ea9-b6a8-e8158aac778f' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='4d838c97-594e-5ea9-b6a8-e8158aac778f', lab_is_required=false WHERE id='4c83f344-4fc6-528b-ad75-f64acb9e916a';
 
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('9bd279a5-00b1-5953-a418-99a84c50d2fe', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a Helm release?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('c98ef511-5868-5f18-a22c-8a4008340717', '9bd279a5-00b1-5953-a418-99a84c50d2fe', 1, $json${"prompt":"What is a Helm release?","multiple":false,"options":[{"id":"a","text":"A new version of Helm itself","is_correct":false},{"id":"b","text":"One installed instance of a chart in a cluster, with its own name and revision history","is_correct":true},{"id":"c","text":"A chart repository","is_correct":false},{"id":"d","text":"A Docker image","is_correct":false}],"explanation":"Installing a chart creates a release. Upgrades and rollbacks add revisions to it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('d8df29c2-ea6c-5add-81af-35be37ab6a31', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which file in a chart holds the default settings?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('abf969a7-dd92-518f-80ee-1c17527d9f34', 'd8df29c2-ea6c-5add-81af-35be37ab6a31', 1, $json${"prompt":"Which file in a chart holds the default settings?","multiple":false,"options":[{"id":"a","text":"Chart.yaml","is_correct":false},{"id":"b","text":"values.yaml","is_correct":true},{"id":"c","text":"templates/_helpers.tpl","is_correct":false},{"id":"d","text":"NOTES.txt","is_correct":false}],"explanation":"values.yaml has the defaults; Chart.yaml has metadata such as name, version and appVersion."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('aca724bd-e499-56f0-b936-8b920fbfb20f', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the difference between `version` and `appVersion` in Chart.yaml?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('7aaca806-36fc-5546-870e-9da02407ac70', 'aca724bd-e499-56f0-b936-8b920fbfb20f', 1, $json${"prompt":"What is the difference between `version` and `appVersion` in Chart.yaml?","multiple":false,"options":[{"id":"a","text":"They must always be equal","is_correct":false},{"id":"b","text":"version is the chart package's version; appVersion is the version of the application it deploys","is_correct":true},{"id":"c","text":"version is for Helm 2, appVersion for Helm 3","is_correct":false},{"id":"d","text":"appVersion is the Kubernetes version","is_correct":false}],"explanation":"Bump version whenever the chart changes; appVersion tracks the app (often the default image tag)."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('1d417470-d6f1-5122-8985-736cc6481556', '00000000-0000-0000-0000-000000000001', 'mcq', 'Where does Helm 3 store release history?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('0f0f7c97-ec74-50a5-987d-9e559651ef91', '1d417470-d6f1-5122-8985-736cc6481556', 1, $json${"prompt":"Where does Helm 3 store release history?","multiple":false,"options":[{"id":"a","text":"In Tiller running in kube-system","is_correct":false},{"id":"b","text":"As Secrets in the release's namespace","is_correct":true},{"id":"c","text":"In ~/.helm on your laptop only","is_correct":false},{"id":"d","text":"In the chart repository","is_correct":false}],"explanation":"Helm 3 has no server component; release data lives in the cluster as Secrets."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('0b5dbf6d-dcb1-5c22-8cdf-0e3b967c253f', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which flag makes `helm upgrade` roll back automatically if the upgrade fails?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('f72595ba-6124-53fd-9d0f-35e96d532e41', '0b5dbf6d-dcb1-5c22-8cdf-0e3b967c253f', 1, $json${"prompt":"Which flag makes `helm upgrade` roll back automatically if the upgrade fails?","multiple":false,"options":[{"id":"a","text":"--force","is_correct":false},{"id":"b","text":"--atomic","is_correct":true},{"id":"c","text":"--dry-run","is_correct":false},{"id":"d","text":"--reuse-values","is_correct":false}],"explanation":"--atomic waits for the upgrade to succeed and rolls back if it does not."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('ad915452-6dd3-529a-b90f-c7e14e622ba6', '00000000-0000-0000-0000-000000000001', 'mcq', 'A release is behaving strangely. Which command shows the manifests Helm actua...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('557cdf94-d7c5-559e-bc72-33f44717d281', 'ad915452-6dd3-529a-b90f-c7e14e622ba6', 1, $json${"prompt":"A release is behaving strangely. Which command shows the manifests Helm actually applied?","multiple":false,"options":[{"id":"a","text":"helm get manifest \u003crelease\u003e","is_correct":true},{"id":"b","text":"helm repo list","is_correct":false},{"id":"c","text":"helm search hub","is_correct":false},{"id":"d","text":"helm version","is_correct":false}],"explanation":"helm get manifest prints the rendered YAML of the current revision."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('598a1352-17a6-57de-939a-c8a6fa46b197', '00000000-0000-0000-0000-000000000001', 'mcq', 'After `helm uninstall db`, the PostgreSQL data is still on disk. Why?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('cad50a57-6572-5c5a-a403-d9090e558614', '598a1352-17a6-57de-939a-c8a6fa46b197', 1, $json${"prompt":"After `helm uninstall db`, the PostgreSQL data is still on disk. Why?","multiple":false,"options":[{"id":"a","text":"Helm uninstall is broken","is_correct":false},{"id":"b","text":"PVCs created from a StatefulSet's volumeClaimTemplates are not owned by the release, so they are kept","is_correct":true},{"id":"c","text":"Helm moves the data to etcd","is_correct":false},{"id":"d","text":"The data is in a ConfigMap","is_correct":false}],"explanation":"This protects data by default. Delete the PVCs manually if you really want the data gone."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', '00000000-0000-0000-0000-000000000001', 'Quiz: Helm', 'k8s-helm-quiz', 'Quiz covering Helm: Packaging Applications.', 'mcq', 'published', 'module', '8daa77a0-ae8d-5f35-aff4-2cda833e53e7', 15, 70, 5, 7, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09' AND question_id NOT IN ('9bd279a5-00b1-5953-a418-99a84c50d2fe', 'd8df29c2-ea6c-5add-81af-35be37ab6a31', 'aca724bd-e499-56f0-b936-8b920fbfb20f', '1d417470-d6f1-5122-8985-736cc6481556', '0b5dbf6d-dcb1-5c22-8cdf-0e3b967c253f', 'ad915452-6dd3-529a-b90f-c7e14e622ba6', '598a1352-17a6-57de-939a-c8a6fa46b197');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('f3c98495-af04-507e-b009-8cb61ae20d9d', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', '9bd279a5-00b1-5953-a418-99a84c50d2fe', 'c98ef511-5868-5f18-a22c-8a4008340717', 0, 1),
-('67b5dc0f-77ec-54c7-98a0-f899837e5c3f', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', 'd8df29c2-ea6c-5add-81af-35be37ab6a31', 'abf969a7-dd92-518f-80ee-1c17527d9f34', 1, 1),
-('78c375ff-af31-5b38-93c5-e4c69151c52e', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', 'aca724bd-e499-56f0-b936-8b920fbfb20f', '7aaca806-36fc-5546-870e-9da02407ac70', 2, 1),
-('db8341c9-1c4a-5beb-b331-9fc73091af3a', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', '1d417470-d6f1-5122-8985-736cc6481556', '0f0f7c97-ec74-50a5-987d-9e559651ef91', 3, 1),
-('fb09641d-5715-5bd1-b90e-1f1f586fd259', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', '0b5dbf6d-dcb1-5c22-8cdf-0e3b967c253f', 'f72595ba-6124-53fd-9d0f-35e96d532e41', 4, 1),
-('a9f2bd1a-e4bf-596e-abe0-15f670beb68e', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', 'ad915452-6dd3-529a-b90f-c7e14e622ba6', '557cdf94-d7c5-559e-bc72-33f44717d281', 5, 1),
-('115148d5-5dea-5514-9694-9d68637c5e1b', '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09', '598a1352-17a6-57de-939a-c8a6fa46b197', 'cad50a57-6572-5c5a-a403-d9090e558614', 6, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('8daa77a0-ae8d-5f35-aff4-2cda833e53e7', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '8c7e60f0-4e81-55a1-b5d2-e985155f8562', 'Quiz: Helm', 'assessment', 1, 8, '4918b4f2-671c-5a78-b8ba-3e00a1f9fb09')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
-
 -- Section: Monitoring, Logging & Autoscaling
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b5b0d081-fa01-57fe-860d-388f86b35cd6', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Monitoring, Logging & Autoscaling', 9, NULL)
+VALUES ('b5b0d081-fa01-57fe-860d-388f86b35cd6', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Monitoring, Logging & Autoscaling', 11, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -7125,77 +6851,9 @@ WHERE id = '46582c8d-a427-51e9-9843-8a5346e1f69e' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='46582c8d-a427-51e9-9843-8a5346e1f69e', lab_is_required=false WHERE id='19c963d4-687d-5ae5-9936-3faef76f4bb5';
 
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('b964ad06-9027-50bb-b745-db1cf31522d1', '00000000-0000-0000-0000-000000000001', 'mcq', 'What happens to a pod''s logs on the node when the pod is deleted?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('5b2f8fd9-b01b-516e-96c2-62727f1a1948', 'b964ad06-9027-50bb-b745-db1cf31522d1', 1, $json${"prompt":"What happens to a pod's logs on the node when the pod is deleted?","multiple":false,"options":[{"id":"a","text":"They are kept forever in etcd","is_correct":false},{"id":"b","text":"They are removed, which is why logs are shipped to a central store","is_correct":true},{"id":"c","text":"They move to the next pod","is_correct":false},{"id":"d","text":"They are emailed to the admin","is_correct":false}],"explanation":"Node logs belong to the container. A log agent DaemonSet ships them to Loki, Elasticsearch or a cloud service."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('58b33983-df98-5fce-ad49-8e63a570a219', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the typical way to run a log collector like Fluent Bit?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('c9939bba-627e-540b-8cde-4dc98c7f7e8d', '58b33983-df98-5fce-ad49-8e63a570a219', 1, $json${"prompt":"What is the typical way to run a log collector like Fluent Bit?","multiple":false,"options":[{"id":"a","text":"As a DaemonSet, one pod per node","is_correct":true},{"id":"b","text":"As a CronJob","is_correct":false},{"id":"c","text":"Inside every application image","is_correct":false},{"id":"d","text":"As a single Deployment replica","is_correct":false}],"explanation":"Each node has its own container log files, so the collector must run on every node."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('76a60d18-2c8c-5a64-9053-e85d3356cbd7', '00000000-0000-0000-0000-000000000001', 'mcq', 'An HPA shows TARGETS <unknown>/60%. What is the most likely cause?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e7dc0b90-e9e2-578b-af4e-9560c966ba99', '76a60d18-2c8c-5a64-9053-e85d3356cbd7', 1, $json${"prompt":"An HPA shows TARGETS \u003cunknown\u003e/60%. What is the most likely cause?","multiple":false,"options":[{"id":"a","text":"The Deployment has too many replicas","is_correct":false},{"id":"b","text":"metrics-server is missing, or the pods have no CPU requests","is_correct":true},{"id":"c","text":"The HPA must be created with Helm","is_correct":false},{"id":"d","text":"The Service is ClusterIP","is_correct":false}],"explanation":"The HPA needs usage data from metrics-server and computes utilization against requests."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('ebb78675-5d33-5c6a-9f96-ab7e2e01b005', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which tool is used to build dashboards on top of Prometheus data?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('c21015dd-f301-5f2d-a6a2-0388317c0377', 'ebb78675-5d33-5c6a-9f96-ab7e2e01b005', 1, $json${"prompt":"Which tool is used to build dashboards on top of Prometheus data?","multiple":false,"options":[{"id":"a","text":"Alertmanager","is_correct":false},{"id":"b","text":"Grafana","is_correct":true},{"id":"c","text":"kube-proxy","is_correct":false},{"id":"d","text":"etcd","is_correct":false}],"explanation":"Grafana visualizes; Prometheus stores and queries; Alertmanager routes alerts."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('027197af-7f46-5906-8551-ecfdef3ef0a2', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does the Cluster Autoscaler react to?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('ee280f3a-1494-5f14-836f-8a4646bc7912', '027197af-7f46-5906-8551-ecfdef3ef0a2', 1, $json${"prompt":"What does the Cluster Autoscaler react to?","multiple":false,"options":[{"id":"a","text":"High CPU usage on a single pod","is_correct":false},{"id":"b","text":"Pods that stay Pending because no node has room (and underused nodes it can remove)","is_correct":true},{"id":"c","text":"Failed liveness probes","is_correct":false},{"id":"d","text":"New Helm releases","is_correct":false}],"explanation":"It adds nodes for unschedulable pods and removes nodes that are mostly empty."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('a52a095e-a582-5a27-b3fd-0fcef9a73700', '00000000-0000-0000-0000-000000000001', 'mcq', 'Your app exposes /metrics. With kube-prometheus-stack installed, how do you m...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('4a2da0ef-43fc-53d0-aa89-8b76b2cc848e', 'a52a095e-a582-5a27-b3fd-0fcef9a73700', 1, $json${"prompt":"Your app exposes /metrics. With kube-prometheus-stack installed, how do you make Prometheus scrape it?","multiple":false,"options":[{"id":"a","text":"Restart Prometheus","is_correct":false},{"id":"b","text":"Create a ServiceMonitor that selects your app's Service","is_correct":true},{"id":"c","text":"Add the app to kube-system","is_correct":false},{"id":"d","text":"Run kubectl top","is_correct":false}],"explanation":"The Prometheus Operator watches ServiceMonitor objects and adds matching Services as scrape targets."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('0e885af3-4393-5331-a0f9-7441054ab6c7', '00000000-0000-0000-0000-000000000001', 'Quiz: Monitoring, Logging & Autoscaling', 'k8s-observability-quiz', 'Quiz covering Monitoring, Logging & Autoscaling.', 'mcq', 'published', 'module', '404642ba-977e-5b0c-b766-59e027ff951b', 15, 70, 5, 6, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = '0e885af3-4393-5331-a0f9-7441054ab6c7' AND question_id NOT IN ('b964ad06-9027-50bb-b745-db1cf31522d1', '58b33983-df98-5fce-ad49-8e63a570a219', '76a60d18-2c8c-5a64-9053-e85d3356cbd7', 'ebb78675-5d33-5c6a-9f96-ab7e2e01b005', '027197af-7f46-5906-8551-ecfdef3ef0a2', 'a52a095e-a582-5a27-b3fd-0fcef9a73700');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('fa23e644-9e1b-560e-916f-f4118cc520db', '0e885af3-4393-5331-a0f9-7441054ab6c7', 'b964ad06-9027-50bb-b745-db1cf31522d1', '5b2f8fd9-b01b-516e-96c2-62727f1a1948', 0, 1),
-('d54da056-7670-5bcb-848b-b7d8dfff5d3a', '0e885af3-4393-5331-a0f9-7441054ab6c7', '58b33983-df98-5fce-ad49-8e63a570a219', 'c9939bba-627e-540b-8cde-4dc98c7f7e8d', 1, 1),
-('d55b0dad-49e7-5c7c-8d2d-903e665b9d8e', '0e885af3-4393-5331-a0f9-7441054ab6c7', '76a60d18-2c8c-5a64-9053-e85d3356cbd7', 'e7dc0b90-e9e2-578b-af4e-9560c966ba99', 2, 1),
-('fbeba547-2bdf-562a-adc9-0abd6564966c', '0e885af3-4393-5331-a0f9-7441054ab6c7', 'ebb78675-5d33-5c6a-9f96-ab7e2e01b005', 'c21015dd-f301-5f2d-a6a2-0388317c0377', 3, 1),
-('5b619d49-bfe1-5099-b2e1-6a9b85389c0c', '0e885af3-4393-5331-a0f9-7441054ab6c7', '027197af-7f46-5906-8551-ecfdef3ef0a2', 'ee280f3a-1494-5f14-836f-8a4646bc7912', 4, 1),
-('361cf64a-850e-5a68-ab9e-79612d81748c', '0e885af3-4393-5331-a0f9-7441054ab6c7', 'a52a095e-a582-5a27-b3fd-0fcef9a73700', '4a2da0ef-43fc-53d0-aa89-8b76b2cc848e', 5, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('404642ba-977e-5b0c-b766-59e027ff951b', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'b5b0d081-fa01-57fe-860d-388f86b35cd6', 'Quiz: Monitoring, Logging & Autoscaling', 'assessment', 1, 8, '0e885af3-4393-5331-a0f9-7441054ab6c7')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
-
 -- Section: Real Clusters: Setup, Security and Operations
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('a6a3c179-127f-5a21-b823-1ddb520e36eb', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Real Clusters: Setup, Security and Operations', 10, NULL)
+VALUES ('a6a3c179-127f-5a21-b823-1ddb520e36eb', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Real Clusters: Setup, Security and Operations', 12, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -8339,104 +7997,9 @@ WHERE id = '612bc750-1403-592d-b53b-bbab3900bf52' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='612bc750-1403-592d-b53b-bbab3900bf52', lab_is_required=false WHERE id='c1e1534c-188f-5750-a204-686ad4001fe4';
 
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('b12db871-05a7-5d91-a355-7cf5f23f4d02', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why must containerd be configured with SystemdCgroup = true on a kubeadm clus...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('92a34821-4c7b-5e72-bc67-ebd4844a617b', 'b12db871-05a7-5d91-a355-7cf5f23f4d02', 1, $json${"prompt":"Why must containerd be configured with SystemdCgroup = true on a kubeadm cluster?","multiple":false,"options":[{"id":"a","text":"It makes images download faster","is_correct":false},{"id":"b","text":"The kubelet uses the systemd cgroup driver, and the runtime must use the same one or pods and the control plane become unstable","is_correct":true},{"id":"c","text":"It enables NetworkPolicy","is_correct":false},{"id":"d","text":"It is only needed on Windows","is_correct":false}],"explanation":"Mismatched cgroup drivers are a classic cause of random restarts on new kubeadm clusters."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('3f32bc90-e94e-514f-bf99-df566fb31e0f', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which command prints a fresh join command for adding a worker node?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('4b56242b-a64c-5a12-a3a7-13e596da2f33', '3f32bc90-e94e-514f-bf99-df566fb31e0f', 1, $json${"prompt":"Which command prints a fresh join command for adding a worker node?","multiple":false,"options":[{"id":"a","text":"kubeadm init --join","is_correct":false},{"id":"b","text":"kubeadm token create --print-join-command","is_correct":true},{"id":"c","text":"kubectl join node","is_correct":false},{"id":"d","text":"kubeadm reset","is_correct":false}],"explanation":"Join tokens expire after 24 hours; this creates a new token and prints the full command."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('e9f93475-c462-5e72-ac02-d71264f4b5fd', '00000000-0000-0000-0000-000000000001', 'mcq', 'A RoleBinding in namespace dev references the ClusterRole admin. What can its...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('f7296826-36e8-5e08-bcb9-cca399f0bd2e', 'e9f93475-c462-5e72-ac02-d71264f4b5fd', 1, $json${"prompt":"A RoleBinding in namespace dev references the ClusterRole admin. What can its subjects do?","multiple":false,"options":[{"id":"a","text":"Administer the whole cluster","is_correct":false},{"id":"b","text":"Administer objects in namespace dev only","is_correct":true},{"id":"c","text":"Nothing, because the kinds do not match","is_correct":false},{"id":"d","text":"Only read objects","is_correct":false}],"explanation":"RoleBindings scope a ClusterRole's permissions to their own namespace."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('35f9ed93-6297-579e-a6cd-c887aa43e122', '00000000-0000-0000-0000-000000000001', 'mcq', 'An app never calls the Kubernetes API. What is a good hardening step for its ...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('449adc58-823f-5144-b4e1-bc94bc59a367', '35f9ed93-6297-579e-a6cd-c887aa43e122', 1, $json${"prompt":"An app never calls the Kubernetes API. What is a good hardening step for its pods?","multiple":false,"options":[{"id":"a","text":"Give it cluster-admin just in case","is_correct":false},{"id":"b","text":"Set automountServiceAccountToken false","is_correct":true},{"id":"c","text":"Run it as root","is_correct":false},{"id":"d","text":"Use hostNetwork","is_correct":false}],"explanation":"Without a mounted token, an attacker in the container cannot use it to talk to the API."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('70e9dae2-55a7-5da4-9718-477b58985c4d', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `kubectl drain node1 --ignore-daemonsets` do?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('2a908a11-dfd5-512f-87b2-1a73beb4eeb3', '70e9dae2-55a7-5da4-9718-477b58985c4d', 1, $json${"prompt":"What does `kubectl drain node1 --ignore-daemonsets` do?","multiple":false,"options":[{"id":"a","text":"Deletes node1 from the cluster","is_correct":false},{"id":"b","text":"Marks node1 unschedulable and evicts its pods (except DaemonSet pods) so they move elsewhere","is_correct":true},{"id":"c","text":"Restarts all containers on node1","is_correct":false},{"id":"d","text":"Upgrades the kubelet","is_correct":false}],"explanation":"Drain prepares a node for maintenance. Uncordon it afterwards."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('18217f74-c267-572a-b43b-eaffea658cf5', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does a PodDisruptionBudget protect against?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e048b21b-45af-5813-afdc-28a58fef4f4c', '18217f74-c267-572a-b43b-eaffea658cf5', 1, $json${"prompt":"What does a PodDisruptionBudget protect against?","multiple":false,"options":[{"id":"a","text":"Node hardware failures","is_correct":false},{"id":"b","text":"Too many pods of an app being evicted at once during voluntary disruptions such as drains and upgrades","is_correct":true},{"id":"c","text":"Pods using too much memory","is_correct":false},{"id":"d","text":"Image pull errors","is_correct":false}],"explanation":"PDBs only cover voluntary evictions. Crashes and node failures are involuntary."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('7d5d2d20-64f8-5e9f-b8b4-88f00e479b5f', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the correct order when upgrading a kubeadm cluster by one minor version?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('863b72ba-d318-5acd-b03c-05904172605b', '7d5d2d20-64f8-5e9f-b8b4-88f00e479b5f', 1, $json${"prompt":"What is the correct order when upgrading a kubeadm cluster by one minor version?","multiple":false,"options":[{"id":"a","text":"Workers first, then the control plane","is_correct":false},{"id":"b","text":"Control plane first (kubeadm upgrade apply), then each worker one at a time (drain, upgrade, uncordon)","is_correct":true},{"id":"c","text":"All nodes at the same moment","is_correct":false},{"id":"d","text":"Only the kubelets need upgrading","is_correct":false}],"explanation":"Kubelets must never be newer than the API server, so the control plane goes first."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('7b7733f4-f301-5b7c-a9b1-dad6fe8448cd', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does an etcd snapshot let you recover?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('0bce5b6e-f71e-5cba-807f-559a817c2724', '7b7733f4-f301-5b7c-a9b1-dad6fe8448cd', 1, $json${"prompt":"What does an etcd snapshot let you recover?","multiple":false,"options":[{"id":"a","text":"The cluster's objects (Deployments, Services, Secrets, RBAC)","is_correct":true},{"id":"b","text":"The files stored in PersistentVolumes","is_correct":false},{"id":"c","text":"Container images","is_correct":false},{"id":"d","text":"Node operating systems","is_correct":false}],"explanation":"etcd stores the API objects. Volume contents and images need separate backups."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('8be46d53-4a2e-51e3-b0ca-5f918002e7f3', '00000000-0000-0000-0000-000000000001', 'mcq', 'A namespace should reject pods that run as root or keep all capabilities. Whi...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
-
-INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e048ed6b-f36b-5e59-a66b-e4cd462299aa', '8be46d53-4a2e-51e3-b0ca-5f918002e7f3', 1, $json${"prompt":"A namespace should reject pods that run as root or keep all capabilities. Which built-in feature does this?","multiple":false,"options":[{"id":"a","text":"NetworkPolicy","is_correct":false},{"id":"b","text":"Pod Security Admission with enforce=restricted on the namespace","is_correct":true},{"id":"c","text":"ResourceQuota","is_correct":false},{"id":"d","text":"PodDisruptionBudget","is_correct":false}],"explanation":"Labeling the namespace with the restricted Pod Security Standard makes the API server reject non-compliant pods."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
-
-INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('c78fe849-5b5e-594f-833a-731b252a7a3e', '00000000-0000-0000-0000-000000000001', 'Quiz: Real Clusters', 'k8s-cluster-ops-quiz', 'Quiz covering Real Clusters: Setup, Security and Operations.', 'mcq', 'published', 'module', '0bfbb16a-6679-565f-9573-e306d6c30409', 20, 70, 5, 9, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
-
-DELETE FROM assessment_questions WHERE assessment_id = 'c78fe849-5b5e-594f-833a-731b252a7a3e' AND question_id NOT IN ('b12db871-05a7-5d91-a355-7cf5f23f4d02', '3f32bc90-e94e-514f-bf99-df566fb31e0f', 'e9f93475-c462-5e72-ac02-d71264f4b5fd', '35f9ed93-6297-579e-a6cd-c887aa43e122', '70e9dae2-55a7-5da4-9718-477b58985c4d', '18217f74-c267-572a-b43b-eaffea658cf5', '7d5d2d20-64f8-5e9f-b8b4-88f00e479b5f', '7b7733f4-f301-5b7c-a9b1-dad6fe8448cd', '8be46d53-4a2e-51e3-b0ca-5f918002e7f3');
-
-INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
-VALUES
-('ae5425d2-aea3-5453-b309-dd3f6fa25992', 'c78fe849-5b5e-594f-833a-731b252a7a3e', 'b12db871-05a7-5d91-a355-7cf5f23f4d02', '92a34821-4c7b-5e72-bc67-ebd4844a617b', 0, 1),
-('dc9ec86a-6dd0-5352-9219-e3640c98aced', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '3f32bc90-e94e-514f-bf99-df566fb31e0f', '4b56242b-a64c-5a12-a3a7-13e596da2f33', 1, 1),
-('ec18e6c3-a069-5507-8277-90c5b0e6a0f2', 'c78fe849-5b5e-594f-833a-731b252a7a3e', 'e9f93475-c462-5e72-ac02-d71264f4b5fd', 'f7296826-36e8-5e08-bcb9-cca399f0bd2e', 2, 1),
-('74422129-2cfa-5004-9c63-b795d0a5d632', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '35f9ed93-6297-579e-a6cd-c887aa43e122', '449adc58-823f-5144-b4e1-bc94bc59a367', 3, 1),
-('a2eefe95-3d4a-513f-8057-dc1c6c98159f', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '70e9dae2-55a7-5da4-9718-477b58985c4d', '2a908a11-dfd5-512f-87b2-1a73beb4eeb3', 4, 1),
-('e3591243-63c0-50d1-a59c-7f8f4f4e7f0f', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '18217f74-c267-572a-b43b-eaffea658cf5', 'e048b21b-45af-5813-afdc-28a58fef4f4c', 5, 1),
-('83f11bd9-d537-59f1-b5e4-dff1b65b3d1f', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '7d5d2d20-64f8-5e9f-b8b4-88f00e479b5f', '863b72ba-d318-5acd-b03c-05904172605b', 6, 1),
-('b2e2e031-6bba-58c4-9bc0-0c9397854886', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '7b7733f4-f301-5b7c-a9b1-dad6fe8448cd', '0bce5b6e-f71e-5cba-807f-559a817c2724', 7, 1),
-('36924bbf-3cee-51d5-a483-e39f40dcee05', 'c78fe849-5b5e-594f-833a-731b252a7a3e', '8be46d53-4a2e-51e3-b0ca-5f918002e7f3', 'e048ed6b-f36b-5e59-a66b-e4cd462299aa', 8, 1)
-ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
-
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('0bfbb16a-6679-565f-9573-e306d6c30409', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'a6a3c179-127f-5a21-b823-1ddb520e36eb', 'Quiz: Real Clusters', 'assessment', 3, 12, 'c78fe849-5b5e-594f-833a-731b252a7a3e')
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
-
 -- Section: Cheat Sheet
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e4330df2-0c59-592e-be64-093765351ea3', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Cheat Sheet', 11, NULL)
+VALUES ('e4330df2-0c59-592e-be64-093765351ea3', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Cheat Sheet', 13, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -8675,7 +8238,7 @@ ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.ti
 
 -- Section: Interview Prep & Production Troubleshooting
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('050f01cb-eacf-550f-8789-c0f2b5a3fc5e', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Interview Prep & Production Troubleshooting', 12, NULL)
+VALUES ('050f01cb-eacf-550f-8789-c0f2b5a3fc5e', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Interview Prep & Production Troubleshooting', 14, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -9285,159 +8848,429 @@ WHERE id = '462aa580-f30d-5ba1-b3fa-6cb30780fa10' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='462aa580-f30d-5ba1-b3fa-6cb30780fa10', lab_is_required=false WHERE id='fbd8c935-e981-592c-b6fe-bbfe798e1a87';
 
+-- Section: Revision & Test 3
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('fbc285df-5951-5ba4-b3a2-3a59be3c058c', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'Revision & Test 3', 15, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('d9b17dce-269f-5c02-a944-07b71d5c191b', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'fbc285df-5951-5ba4-b3a2-3a59be3c058c', 'Revision 3: Helm, Observability, Cluster Operations and Final Exam', 'notes', 0, $md$Time to consolidate. Read the recap of each lesson below, redo the labs you found hardest, then take the test at the end of this section.
+
+## Helm Charts, Releases and Values
+
+- **What Helm does**: A Helm chart is like a thali menu at a restaurant: the fixed items (rice, dal, sabzi) are the manifests, and the spice-level or portion-size choice at the counter is what you override in `values.yaml`.
+- **Installing Helm and using public charts**: Working with repositories:
+- **Inside a chart**: `helm create webapp` generates this layout:
+- **Checking a chart before installing it**: Never install blind.
+- **Install, upgrade, rollback, uninstall**: Useful flags for real deployments:
+- **Overriding values**: Values are merged in this order (later wins):
+- **Real example: Jenkins with Helm**: Installing a CI server shows why Helm is popular.
+- **Extending Kubernetes: CRDs and operators**: Kubernetes ships with built-in kinds: Pod, Deployment, Service, and so on.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (5 tasks) and redo it.
+
+## Monitoring, Logging and Autoscaling
+
+- **Looking at the cluster with kubectl**: Before any fancy tool, kubectl answers most questions:
+- **Logs**: Kubernetes expects apps to write logs to **stdout and stderr**, not to files.
+- **Metrics: metrics-server and kubectl top**: If you get `error: Metrics API not available`, metrics-server is not installed.
+- **Prometheus and Grafana**: The standard monitoring stack:
+- **The Kubernetes Dashboard**: The **Kubernetes Dashboard** is a web UI to browse and edit cluster objects.
+- **Autoscaling**: Picture a restaurant kitchen on a busy Saturday night.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (3 tasks) and redo it.
+
+## Building a Cluster with kubeadm
+
+- **Managed or self-managed?**: The plan for the rest of this lesson: 1 control-plane node + workers, Ubuntu, containerd as the runtime, Calico as the network plugin.
+- **Step 1: prepare every node**: Run on **all** nodes (control plane and workers).
+- **Step 2: install the container runtime (containerd)**: On all nodes:
+- **Step 3: install kubeadm, kubelet and kubectl**: On all nodes.
+- **Step 4: create the control plane**: On the **control-plane node** only:
+- **Step 5: install the network plugin (CNI)**: Pods cannot talk to each other until a **CNI plugin** is installed.
+- **Step 6: join worker nodes**: Think of this join command as a guest Wi-Fi password: it lets a new device onto the network, but it expires after a day so it cannot be reused by just anyone who once saw it.
+- **Private registries, NFS storage and Windows nodes**: A registry without TLS must be explicitly trusted by containerd on every node (in `/etc/containerd/certs.d/<host:port>/hosts.toml`, then restart containerd).
+- **Interview questions and real-world scenarios**
+
+## Security with RBAC, ServiceAccounts and Pod Security
+
+- **Authentication vs authorization**: Every request to the API server goes through two checks, then admission:
+- **RBAC: Roles and bindings**: Think of an office ID card system.
+- **ServiceAccounts: identities for pods**: Every pod runs as a **ServiceAccount** (the `default` one in its namespace unless you set `serviceAccountName`).
+- **Security context: what a container may do**: By default many images run as **root**.
+- **Pod Security Standards and admission**: Kubernetes defines three **Pod Security Standards**:
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (5 tasks) and redo it.
+
+## Day-2 Operations: Maintenance, Upgrades and Backups
+
+- **Node maintenance: cordon, drain, uncordon**: Think of a bank closing one teller counter for the day while keeping the branch open.
+- **PodDisruptionBudgets**: Like a bank's rule that at least 3 tellers must always be on duty no matter how many are on tea break at once, a **PodDisruptionBudget (PDB)** limits how many pods of an app may be down at the same time because of **volu
+- **Removing a node for good**: On managed clusters, you scale the node group instead and the provider drains the node for you.
+- **Upgrading a kubeadm cluster**: Kubernetes releases a new minor version about three times a year, and each is supported for about 14 months.
+- **Backing up etcd and certificates**: An etcd backup is not an application-data backup.
+- **Interview questions and real-world scenarios**
+
+Test yourself again: open the **Hands-on practice** lab at the end of this lesson (6 tasks) and redo it.
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('a21affb9-feae-5408-a45c-2bb1795e5a20', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which component is the only one that talks to etcd directly?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('f8549651-bb39-53cd-afca-fe4de90ca9e1', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a Helm release?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('edf894aa-f1a9-5248-b0bd-7e83ac332614', 'a21affb9-feae-5408-a45c-2bb1795e5a20', 1, $json${"prompt":"Which component is the only one that talks to etcd directly?","multiple":false,"options":[{"id":"a","text":"kubelet","is_correct":false},{"id":"b","text":"kube-apiserver","is_correct":true},{"id":"c","text":"kube-scheduler","is_correct":false},{"id":"d","text":"kube-proxy","is_correct":false}],"explanation":"Every other component goes through the API server."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('3494037c-2581-5676-bd34-a443ae3de256', 'f8549651-bb39-53cd-afca-fe4de90ca9e1', 1, $json${"prompt":"What is a Helm release?","multiple":false,"options":[{"id":"a","text":"A new version of Helm itself","is_correct":false},{"id":"b","text":"One installed instance of a chart in a cluster, with its own name and revision history","is_correct":true},{"id":"c","text":"A chart repository","is_correct":false},{"id":"d","text":"A Docker image","is_correct":false}],"explanation":"Installing a chart creates a release. Upgrades and rollbacks add revisions to it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('6112872c-a732-592e-8fea-94b3d9f9075a', '00000000-0000-0000-0000-000000000001', 'mcq', 'You deleted a pod that belongs to a Deployment with 3 replicas. What happens?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('93dcc5e1-6bf4-5749-9725-4286620fd81a', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which file in a chart holds the default settings?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('e175ebe4-4363-5f07-a876-f81784156e95', '6112872c-a732-592e-8fea-94b3d9f9075a', 1, $json${"prompt":"You deleted a pod that belongs to a Deployment with 3 replicas. What happens?","multiple":false,"options":[{"id":"a","text":"The Deployment now has 2 replicas","is_correct":false},{"id":"b","text":"The ReplicaSet creates a replacement pod to get back to 3","is_correct":true},{"id":"c","text":"The Deployment is deleted too","is_correct":false},{"id":"d","text":"The node restarts","is_correct":false}],"explanation":"The desired state is still 3, so the controller recreates the missing pod."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('64aa3435-89f9-5063-97e2-630dd76f3b73', '93dcc5e1-6bf4-5749-9725-4286620fd81a', 1, $json${"prompt":"Which file in a chart holds the default settings?","multiple":false,"options":[{"id":"a","text":"Chart.yaml","is_correct":false},{"id":"b","text":"values.yaml","is_correct":true},{"id":"c","text":"templates/_helpers.tpl","is_correct":false},{"id":"d","text":"NOTES.txt","is_correct":false}],"explanation":"values.yaml has the defaults; Chart.yaml has metadata such as name, version and appVersion."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('596d4539-0763-56c2-8e7f-823632628407', '00000000-0000-0000-0000-000000000001', 'mcq', 'New pods of a rollout are Running but never get traffic, and the rollout does...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('ed274eb0-d152-57f0-911c-1323f8f2644b', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the difference between `version` and `appVersion` in Chart.yaml?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('23345282-ab19-54f4-93de-c23ae5664268', '596d4539-0763-56c2-8e7f-823632628407', 1, $json${"prompt":"New pods of a rollout are Running but never get traffic, and the rollout does not progress. What is the most likely reason?","multiple":false,"options":[{"id":"a","text":"The readiness probe is failing","is_correct":true},{"id":"b","text":"The liveness probe is missing","is_correct":false},{"id":"c","text":"The Service type is ClusterIP","is_correct":false},{"id":"d","text":"The image is too small","is_correct":false}],"explanation":"Pods that never become ready are not added to endpoints and do not count as available, so the rollout waits."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('16f12c52-f156-54fb-8c51-5ccf78785fe7', 'ed274eb0-d152-57f0-911c-1323f8f2644b', 1, $json${"prompt":"What is the difference between `version` and `appVersion` in Chart.yaml?","multiple":false,"options":[{"id":"a","text":"They must always be equal","is_correct":false},{"id":"b","text":"version is the chart package's version; appVersion is the version of the application it deploys","is_correct":true},{"id":"c","text":"version is for Helm 2, appVersion for Helm 3","is_correct":false},{"id":"d","text":"appVersion is the Kubernetes version","is_correct":false}],"explanation":"Bump version whenever the chart changes; appVersion tracks the app (often the default image tag)."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('7b891573-104a-5bb0-aa29-ad469c553aff', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which workload gives each replica a stable name and its own PersistentVolumeC...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('c013228f-41ba-5ae6-9534-7f9106ba3d19', '00000000-0000-0000-0000-000000000001', 'mcq', 'Where does Helm 3 store release history?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('20d47cc7-5604-566a-b223-9d218e387cfc', '7b891573-104a-5bb0-aa29-ad469c553aff', 1, $json${"prompt":"Which workload gives each replica a stable name and its own PersistentVolumeClaim?","multiple":false,"options":[{"id":"a","text":"Deployment","is_correct":false},{"id":"b","text":"DaemonSet","is_correct":false},{"id":"c","text":"StatefulSet","is_correct":true},{"id":"d","text":"Job","is_correct":false}],"explanation":"StatefulSets use volumeClaimTemplates and ordinal names."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('c958d33f-fa61-5b76-a185-396afd3a73fe', 'c013228f-41ba-5ae6-9534-7f9106ba3d19', 1, $json${"prompt":"Where does Helm 3 store release history?","multiple":false,"options":[{"id":"a","text":"In Tiller running in kube-system","is_correct":false},{"id":"b","text":"As Secrets in the release's namespace","is_correct":true},{"id":"c","text":"In ~/.helm on your laptop only","is_correct":false},{"id":"d","text":"In the chart repository","is_correct":false}],"explanation":"Helm 3 has no server component; release data lives in the cluster as Secrets."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('69c93329-2555-5a67-80b8-bc3f4c8ea3a4', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the full DNS name of Service api in namespace prod?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('c8468d03-91f3-51d2-b5c8-7ca5d02c76e2', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which flag makes `helm upgrade` roll back automatically if the upgrade fails?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('0eace016-f7bb-5293-8d24-e43c110b7d17', '69c93329-2555-5a67-80b8-bc3f4c8ea3a4', 1, $json${"prompt":"What is the full DNS name of Service api in namespace prod?","multiple":false,"options":[{"id":"a","text":"api.prod.svc.cluster.local","is_correct":true},{"id":"b","text":"prod.api.cluster.local","is_correct":false},{"id":"c","text":"api.svc.prod","is_correct":false},{"id":"d","text":"api.cluster.prod.local","is_correct":false}],"explanation":"\u003cservice\u003e.\u003cnamespace\u003e.svc.\u003ccluster-domain\u003e, usually cluster.local."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('bd146acb-7268-5406-a46c-84b9b7d15453', 'c8468d03-91f3-51d2-b5c8-7ca5d02c76e2', 1, $json${"prompt":"Which flag makes `helm upgrade` roll back automatically if the upgrade fails?","multiple":false,"options":[{"id":"a","text":"--force","is_correct":false},{"id":"b","text":"--atomic","is_correct":true},{"id":"c","text":"--dry-run","is_correct":false},{"id":"d","text":"--reuse-values","is_correct":false}],"explanation":"--atomic waits for the upgrade to succeed and rolls back if it does not."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('fda08c20-ed46-5191-b96d-7c745f0f35c1', '00000000-0000-0000-0000-000000000001', 'mcq', 'A container''s CPU usage goes above its CPU limit. What happens?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('036d41ac-5da7-5729-b759-3a1b52c368ba', '00000000-0000-0000-0000-000000000001', 'mcq', 'A release is behaving strangely. Which command shows the manifests Helm actua...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('54bfd7d4-c045-57f2-909c-68fd33f057d2', 'fda08c20-ed46-5191-b96d-7c745f0f35c1', 1, $json${"prompt":"A container's CPU usage goes above its CPU limit. What happens?","multiple":false,"options":[{"id":"a","text":"It is OOMKilled","is_correct":false},{"id":"b","text":"It is throttled","is_correct":true},{"id":"c","text":"It is moved to another node","is_correct":false},{"id":"d","text":"Nothing","is_correct":false}],"explanation":"CPU is compressible and gets throttled; memory is not and gets OOMKilled."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('3133e544-8f9e-5f8c-b4e3-87c148f4e953', '036d41ac-5da7-5729-b759-3a1b52c368ba', 1, $json${"prompt":"A release is behaving strangely. Which command shows the manifests Helm actually applied?","multiple":false,"options":[{"id":"a","text":"helm get manifest \u003crelease\u003e","is_correct":true},{"id":"b","text":"helm repo list","is_correct":false},{"id":"c","text":"helm search hub","is_correct":false},{"id":"d","text":"helm version","is_correct":false}],"explanation":"helm get manifest prints the rendered YAML of the current revision."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('2f661d13-98fa-5b88-9138-613564cce077', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which is true about Kubernetes Secrets by default?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('7c11c1b7-d429-56d9-bcc1-ef5943792cda', '00000000-0000-0000-0000-000000000001', 'mcq', 'After `helm uninstall db`, the PostgreSQL data is still on disk. Why?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('884e109d-b440-5ab2-aebe-eb4724cc5d0f', '2f661d13-98fa-5b88-9138-613564cce077', 1, $json${"prompt":"Which is true about Kubernetes Secrets by default?","multiple":false,"options":[{"id":"a","text":"They are encrypted with a cluster key","is_correct":false},{"id":"b","text":"They are base64-encoded and must be protected with RBAC and encryption at rest","is_correct":true},{"id":"c","text":"They cannot be read once created","is_correct":false},{"id":"d","text":"They are stored only on nodes, not in etcd","is_correct":false}],"explanation":"base64 is encoding. Restrict access and enable encryption at rest."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('ab371086-8bca-5009-a8e7-b529b4389704', '7c11c1b7-d429-56d9-bcc1-ef5943792cda', 1, $json${"prompt":"After `helm uninstall db`, the PostgreSQL data is still on disk. Why?","multiple":false,"options":[{"id":"a","text":"Helm uninstall is broken","is_correct":false},{"id":"b","text":"PVCs created from a StatefulSet's volumeClaimTemplates are not owned by the release, so they are kept","is_correct":true},{"id":"c","text":"Helm moves the data to etcd","is_correct":false},{"id":"d","text":"The data is in a ConfigMap","is_correct":false}],"explanation":"This protects data by default. Delete the PVCs manually if you really want the data gone."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('3b87a45d-f335-51f4-aa35-231ff310bc76', '00000000-0000-0000-0000-000000000001', 'mcq', 'A PVC with storageClassName fast-ssd stays Pending in a cluster without that ...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('76fa274b-cdc3-5192-aca9-14a3b3cd838c', '00000000-0000-0000-0000-000000000001', 'mcq', 'What happens to a pod''s logs on the node when the pod is deleted?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('f0ef3627-5835-5a1a-a20f-461a6b9e0d17', '3b87a45d-f335-51f4-aa35-231ff310bc76', 1, $json${"prompt":"A PVC with storageClassName fast-ssd stays Pending in a cluster without that StorageClass. What is the fix?","multiple":false,"options":[{"id":"a","text":"Edit storageClassName on the existing PVC","is_correct":false},{"id":"b","text":"Recreate the PVC with an existing class (or \"\" to bind a pre-created PV), since the field is immutable","is_correct":true},{"id":"c","text":"Restart the kubelet","is_correct":false},{"id":"d","text":"Add a toleration","is_correct":false}],"explanation":"PVC classes cannot be changed after creation."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('8213db5b-1608-5b09-9cd5-a0ef6916f5cc', '76fa274b-cdc3-5192-aca9-14a3b3cd838c', 1, $json${"prompt":"What happens to a pod's logs on the node when the pod is deleted?","multiple":false,"options":[{"id":"a","text":"They are kept forever in etcd","is_correct":false},{"id":"b","text":"They are removed, which is why logs are shipped to a central store","is_correct":true},{"id":"c","text":"They move to the next pod","is_correct":false},{"id":"d","text":"They are emailed to the admin","is_correct":false}],"explanation":"Node logs belong to the container. A log agent DaemonSet ships them to Loki, Elasticsearch or a cloud service."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('060edafb-3eab-5a36-9a0d-7835b16e5c10', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does a taint with effect NoExecute do to running pods that do not tolera...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('5f1fc7e3-7fa7-5806-91d9-2a3b58d543e9', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the typical way to run a log collector like Fluent Bit?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('c2ec1d5f-bf20-5e50-922f-fe4acc446002', '060edafb-3eab-5a36-9a0d-7835b16e5c10', 1, $json${"prompt":"What does a taint with effect NoExecute do to running pods that do not tolerate it?","multiple":false,"options":[{"id":"a","text":"Nothing","is_correct":false},{"id":"b","text":"Evicts them","is_correct":true},{"id":"c","text":"Restarts their containers","is_correct":false},{"id":"d","text":"Lowers their priority","is_correct":false}],"explanation":"NoExecute both blocks scheduling and evicts non-tolerating pods."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('44c7e5d1-22a7-5db2-a007-c29466fa464f', '5f1fc7e3-7fa7-5806-91d9-2a3b58d543e9', 1, $json${"prompt":"What is the typical way to run a log collector like Fluent Bit?","multiple":false,"options":[{"id":"a","text":"As a DaemonSet, one pod per node","is_correct":true},{"id":"b","text":"As a CronJob","is_correct":false},{"id":"c","text":"Inside every application image","is_correct":false},{"id":"d","text":"As a single Deployment replica","is_correct":false}],"explanation":"Each node has its own container log files, so the collector must run on every node."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('f02af5af-b019-508b-9c4a-74281c7f2116', '00000000-0000-0000-0000-000000000001', 'mcq', 'An Ingress has no ADDRESS and routes nothing. What is most likely missing?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('d6b40621-ee9b-53a1-94ec-7f8202af1c00', '00000000-0000-0000-0000-000000000001', 'mcq', 'An HPA shows TARGETS <unknown>/60%. What is the most likely cause?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('19db18c4-44ec-5889-b2ed-4f309c4c7cfd', 'f02af5af-b019-508b-9c4a-74281c7f2116', 1, $json${"prompt":"An Ingress has no ADDRESS and routes nothing. What is most likely missing?","multiple":false,"options":[{"id":"a","text":"An ingress controller, or the correct ingressClassName","is_correct":true},{"id":"b","text":"A StatefulSet","is_correct":false},{"id":"c","text":"A ConfigMap","is_correct":false},{"id":"d","text":"A PodDisruptionBudget","is_correct":false}],"explanation":"Ingress objects are only rules; a controller implements them."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('15265781-2fcb-526a-89a0-2b1f06b2e79a', 'd6b40621-ee9b-53a1-94ec-7f8202af1c00', 1, $json${"prompt":"An HPA shows TARGETS \u003cunknown\u003e/60%. What is the most likely cause?","multiple":false,"options":[{"id":"a","text":"The Deployment has too many replicas","is_correct":false},{"id":"b","text":"metrics-server is missing, or the pods have no CPU requests","is_correct":true},{"id":"c","text":"The HPA must be created with Helm","is_correct":false},{"id":"d","text":"The Service is ClusterIP","is_correct":false}],"explanation":"The HPA needs usage data from metrics-server and computes utilization against requests."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('7db2eade-4fff-5a9f-a27f-e610faa2f474', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the purpose of a PodDisruptionBudget?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('33897eb7-8dbf-52be-9595-d11640827a48', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which tool is used to build dashboards on top of Prometheus data?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('84ade001-7904-51fc-ae7b-93a62305d186', '7db2eade-4fff-5a9f-a27f-e610faa2f474', 1, $json${"prompt":"What is the purpose of a PodDisruptionBudget?","multiple":false,"options":[{"id":"a","text":"Limit how many pods of an app voluntary disruptions (drains, upgrades) may take down at once","is_correct":true},{"id":"b","text":"Limit CPU usage","is_correct":false},{"id":"c","text":"Prevent node crashes","is_correct":false},{"id":"d","text":"Schedule pods on specific nodes","is_correct":false}],"explanation":"PDBs protect availability during planned maintenance."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('14a0f6ee-c06f-53f7-8345-2510f76b9c02', '33897eb7-8dbf-52be-9595-d11640827a48', 1, $json${"prompt":"Which tool is used to build dashboards on top of Prometheus data?","multiple":false,"options":[{"id":"a","text":"Alertmanager","is_correct":false},{"id":"b","text":"Grafana","is_correct":true},{"id":"c","text":"kube-proxy","is_correct":false},{"id":"d","text":"etcd","is_correct":false}],"explanation":"Grafana visualizes; Prometheus stores and queries; Alertmanager routes alerts."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('3c7ccd50-113a-5795-b6a9-2f50be97117c', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why run 3 etcd members instead of 2?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('b2876871-c2e0-51b8-a01e-7c4034f7ff80', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does the Cluster Autoscaler react to?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('75bbf298-a158-59ad-90cf-1dd989b78869', '3c7ccd50-113a-5795-b6a9-2f50be97117c', 1, $json${"prompt":"Why run 3 etcd members instead of 2?","multiple":false,"options":[{"id":"a","text":"3 members can lose one and keep quorum; 2 members cannot lose any","is_correct":true},{"id":"b","text":"etcd cannot run with 2 members at all","is_correct":false},{"id":"c","text":"Reads are 3x faster","is_correct":false},{"id":"d","text":"kubeadm requires exactly 3","is_correct":false}],"explanation":"Quorum is a majority, floor(n/2)+1."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('d284efa3-11f0-531f-9f5b-1610e5cbb379', 'b2876871-c2e0-51b8-a01e-7c4034f7ff80', 1, $json${"prompt":"What does the Cluster Autoscaler react to?","multiple":false,"options":[{"id":"a","text":"High CPU usage on a single pod","is_correct":false},{"id":"b","text":"Pods that stay Pending because no node has room (and underused nodes it can remove)","is_correct":true},{"id":"c","text":"Failed liveness probes","is_correct":false},{"id":"d","text":"New Helm releases","is_correct":false}],"explanation":"It adds nodes for unschedulable pods and removes nodes that are mostly empty."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('3c791252-29c0-5125-bc6d-35506fd778ad', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the correct upgrade path from 1.30 to 1.32 on a kubeadm cluster?', 'advanced', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('b93d7099-f53f-511e-addc-3e1d9795f609', '00000000-0000-0000-0000-000000000001', 'mcq', 'Your app exposes /metrics. With kube-prometheus-stack installed, how do you m...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('ca7308fb-d34c-5b35-a8f2-79b7352be674', '3c791252-29c0-5125-bc6d-35506fd778ad', 1, $json${"prompt":"What is the correct upgrade path from 1.30 to 1.32 on a kubeadm cluster?","multiple":false,"options":[{"id":"a","text":"1.30 → 1.32 in one step, workers first","is_correct":false},{"id":"b","text":"1.30 → 1.31 → 1.32, control plane first then workers at each step","is_correct":true},{"id":"c","text":"Upgrade only the kubelets","is_correct":false},{"id":"d","text":"Reinstall the cluster on 1.32","is_correct":false}],"explanation":"One minor version at a time, and kubelets must never be newer than the API server."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('fa7c2d6f-9faf-5914-9a26-5f53d98da404', 'b93d7099-f53f-511e-addc-3e1d9795f609', 1, $json${"prompt":"Your app exposes /metrics. With kube-prometheus-stack installed, how do you make Prometheus scrape it?","multiple":false,"options":[{"id":"a","text":"Restart Prometheus","is_correct":false},{"id":"b","text":"Create a ServiceMonitor that selects your app's Service","is_correct":true},{"id":"c","text":"Add the app to kube-system","is_correct":false},{"id":"d","text":"Run kubectl top","is_correct":false}],"explanation":"The Prometheus Operator watches ServiceMonitor objects and adds matching Services as scrape targets."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('878eefda-a2b4-5212-acf8-506318dbbbbc', '00000000-0000-0000-0000-000000000001', 'mcq', 'An HPA shows TARGETS <unknown>. Which two things should you check?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('62e5a106-364f-5b1c-bc52-af2be5b5c36a', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why must containerd be configured with SystemdCgroup = true on a kubeadm clus...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('2e7e4af9-7941-5134-8c4e-161d4a7fa082', '878eefda-a2b4-5212-acf8-506318dbbbbc', 1, $json${"prompt":"An HPA shows TARGETS \u003cunknown\u003e. Which two things should you check?","multiple":false,"options":[{"id":"a","text":"That metrics-server is installed and the pods have CPU requests","is_correct":true},{"id":"b","text":"That the Service is NodePort and the image is small","is_correct":false},{"id":"c","text":"That etcd has 3 members and Helm is installed","is_correct":false},{"id":"d","text":"That the namespace has a ResourceQuota and a PDB","is_correct":false}],"explanation":"The HPA needs usage metrics and computes utilization against requests."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('210991e4-10fd-5b26-a9f7-5836e7d63053', '62e5a106-364f-5b1c-bc52-af2be5b5c36a', 1, $json${"prompt":"Why must containerd be configured with SystemdCgroup = true on a kubeadm cluster?","multiple":false,"options":[{"id":"a","text":"It makes images download faster","is_correct":false},{"id":"b","text":"The kubelet uses the systemd cgroup driver, and the runtime must use the same one or pods and the control plane become unstable","is_correct":true},{"id":"c","text":"It enables NetworkPolicy","is_correct":false},{"id":"d","text":"It is only needed on Windows","is_correct":false}],"explanation":"Mismatched cgroup drivers are a classic cause of random restarts on new kubeadm clusters."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
-VALUES ('e9a46c74-1f55-5e02-96f6-e4f9c39c3ab7', '00000000-0000-0000-0000-000000000001', 'mcq', 'A team needs to read pods and logs in namespace team-a only. Which RBAC setup...', 'advanced', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+VALUES ('41b379f9-004c-5745-bf74-ff459754cd3e', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which command prints a fresh join command for adding a worker node?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
-VALUES ('3249fc1f-666e-5133-b6e4-8f746d2ea333', 'e9a46c74-1f55-5e02-96f6-e4f9c39c3ab7', 1, $json${"prompt":"A team needs to read pods and logs in namespace team-a only. Which RBAC setup is right?","multiple":false,"options":[{"id":"a","text":"ClusterRoleBinding to cluster-admin","is_correct":false},{"id":"b","text":"A Role with get/list/watch on pods and pods/log in team-a, bound with a RoleBinding in team-a","is_correct":true},{"id":"c","text":"A ClusterRole bound with a ClusterRoleBinding for all namespaces","is_correct":false},{"id":"d","text":"Give them the kubeadm admin.conf","is_correct":false}],"explanation":"Least privilege, scoped to one namespace."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('2601ceda-2be2-52b3-ae4e-aa7ce6de4ea7', '41b379f9-004c-5745-bf74-ff459754cd3e', 1, $json${"prompt":"Which command prints a fresh join command for adding a worker node?","multiple":false,"options":[{"id":"a","text":"kubeadm init --join","is_correct":false},{"id":"b","text":"kubeadm token create --print-join-command","is_correct":true},{"id":"c","text":"kubectl join node","is_correct":false},{"id":"d","text":"kubeadm reset","is_correct":false}],"explanation":"Join tokens expire after 24 hours; this creates a new token and prints the full command."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('2b86914a-41c8-560b-a01a-084a711a961a', '00000000-0000-0000-0000-000000000001', 'mcq', 'A RoleBinding in namespace dev references the ClusterRole admin. What can its...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('b9996b02-8750-58f6-91d0-705f91332f2e', '2b86914a-41c8-560b-a01a-084a711a961a', 1, $json${"prompt":"A RoleBinding in namespace dev references the ClusterRole admin. What can its subjects do?","multiple":false,"options":[{"id":"a","text":"Administer the whole cluster","is_correct":false},{"id":"b","text":"Administer objects in namespace dev only","is_correct":true},{"id":"c","text":"Nothing, because the kinds do not match","is_correct":false},{"id":"d","text":"Only read objects","is_correct":false}],"explanation":"RoleBindings scope a ClusterRole's permissions to their own namespace."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('ce64aa0c-6d9e-52ba-bca2-c3c56423dd24', '00000000-0000-0000-0000-000000000001', 'mcq', 'An app never calls the Kubernetes API. What is a good hardening step for its ...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('b54583d8-773e-5750-92c8-e2eb7b62697f', 'ce64aa0c-6d9e-52ba-bca2-c3c56423dd24', 1, $json${"prompt":"An app never calls the Kubernetes API. What is a good hardening step for its pods?","multiple":false,"options":[{"id":"a","text":"Give it cluster-admin just in case","is_correct":false},{"id":"b","text":"Set automountServiceAccountToken false","is_correct":true},{"id":"c","text":"Run it as root","is_correct":false},{"id":"d","text":"Use hostNetwork","is_correct":false}],"explanation":"Without a mounted token, an attacker in the container cannot use it to talk to the API."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('cb6988d6-27e7-5ee4-a444-b31ccac6e455', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does `kubectl drain node1 --ignore-daemonsets` do?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('2003af6d-4edd-5e60-b738-32f871e5107f', 'cb6988d6-27e7-5ee4-a444-b31ccac6e455', 1, $json${"prompt":"What does `kubectl drain node1 --ignore-daemonsets` do?","multiple":false,"options":[{"id":"a","text":"Deletes node1 from the cluster","is_correct":false},{"id":"b","text":"Marks node1 unschedulable and evicts its pods (except DaemonSet pods) so they move elsewhere","is_correct":true},{"id":"c","text":"Restarts all containers on node1","is_correct":false},{"id":"d","text":"Upgrades the kubelet","is_correct":false}],"explanation":"Drain prepares a node for maintenance. Uncordon it afterwards."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('cc9c4e9b-eadb-51c9-9dce-41d590aa5689', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does a PodDisruptionBudget protect against?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('4335cfa6-9959-54dd-a18e-becf13bba6f0', 'cc9c4e9b-eadb-51c9-9dce-41d590aa5689', 1, $json${"prompt":"What does a PodDisruptionBudget protect against?","multiple":false,"options":[{"id":"a","text":"Node hardware failures","is_correct":false},{"id":"b","text":"Too many pods of an app being evicted at once during voluntary disruptions such as drains and upgrades","is_correct":true},{"id":"c","text":"Pods using too much memory","is_correct":false},{"id":"d","text":"Image pull errors","is_correct":false}],"explanation":"PDBs only cover voluntary evictions. Crashes and node failures are involuntary."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('cf6de9d5-e43b-52c2-ac6f-3a15b1bb66ee', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the correct order when upgrading a kubeadm cluster by one minor version?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('8484b0e3-a683-54b2-a8d9-11cae4120c5c', 'cf6de9d5-e43b-52c2-ac6f-3a15b1bb66ee', 1, $json${"prompt":"What is the correct order when upgrading a kubeadm cluster by one minor version?","multiple":false,"options":[{"id":"a","text":"Workers first, then the control plane","is_correct":false},{"id":"b","text":"Control plane first (kubeadm upgrade apply), then each worker one at a time (drain, upgrade, uncordon)","is_correct":true},{"id":"c","text":"All nodes at the same moment","is_correct":false},{"id":"d","text":"Only the kubelets need upgrading","is_correct":false}],"explanation":"Kubelets must never be newer than the API server, so the control plane goes first."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('85fae7df-a741-5e3a-b233-be63db7c1244', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does an etcd snapshot let you recover?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('0734d479-39a1-5507-87ed-997b8ef2c854', '85fae7df-a741-5e3a-b233-be63db7c1244', 1, $json${"prompt":"What does an etcd snapshot let you recover?","multiple":false,"options":[{"id":"a","text":"The cluster's objects (Deployments, Services, Secrets, RBAC)","is_correct":true},{"id":"b","text":"The files stored in PersistentVolumes","is_correct":false},{"id":"c","text":"Container images","is_correct":false},{"id":"d","text":"Node operating systems","is_correct":false}],"explanation":"etcd stores the API objects. Volume contents and images need separate backups."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('4dcda89d-26f8-56e3-9de0-ecada27447f3', '00000000-0000-0000-0000-000000000001', 'mcq', 'A namespace should reject pods that run as root or keep all capabilities. Whi...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('1660ee9e-6190-5042-9721-276b854fcb04', '4dcda89d-26f8-56e3-9de0-ecada27447f3', 1, $json${"prompt":"A namespace should reject pods that run as root or keep all capabilities. Which built-in feature does this?","multiple":false,"options":[{"id":"a","text":"NetworkPolicy","is_correct":false},{"id":"b","text":"Pod Security Admission with enforce=restricted on the namespace","is_correct":true},{"id":"c","text":"ResourceQuota","is_correct":false},{"id":"d","text":"PodDisruptionBudget","is_correct":false}],"explanation":"Labeling the namespace with the restricted Pod Security Standard makes the API server reject non-compliant pods."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('02dbfb01-d56f-532b-a128-483ebc99b1bd', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which component is the only one that talks to etcd directly?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('a2690f40-1d93-5daa-ae29-2afc0cd07169', '02dbfb01-d56f-532b-a128-483ebc99b1bd', 1, $json${"prompt":"Which component is the only one that talks to etcd directly?","multiple":false,"options":[{"id":"a","text":"kubelet","is_correct":false},{"id":"b","text":"kube-apiserver","is_correct":true},{"id":"c","text":"kube-scheduler","is_correct":false},{"id":"d","text":"kube-proxy","is_correct":false}],"explanation":"Every other component goes through the API server."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('6e6d18dc-33e9-53d8-b7d0-89d6f09c335d', '00000000-0000-0000-0000-000000000001', 'mcq', 'You deleted a pod that belongs to a Deployment with 3 replicas. What happens?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('85a94508-0760-51df-adad-040870d5185c', '6e6d18dc-33e9-53d8-b7d0-89d6f09c335d', 1, $json${"prompt":"You deleted a pod that belongs to a Deployment with 3 replicas. What happens?","multiple":false,"options":[{"id":"a","text":"The Deployment now has 2 replicas","is_correct":false},{"id":"b","text":"The ReplicaSet creates a replacement pod to get back to 3","is_correct":true},{"id":"c","text":"The Deployment is deleted too","is_correct":false},{"id":"d","text":"The node restarts","is_correct":false}],"explanation":"The desired state is still 3, so the controller recreates the missing pod."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('0b9250e1-0bb4-5951-a4da-2aa5c8c859fd', '00000000-0000-0000-0000-000000000001', 'mcq', 'New pods of a rollout are Running but never get traffic, and the rollout does...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('226250d7-e4d4-54cd-aac0-4896f58bc28e', '0b9250e1-0bb4-5951-a4da-2aa5c8c859fd', 1, $json${"prompt":"New pods of a rollout are Running but never get traffic, and the rollout does not progress. What is the most likely reason?","multiple":false,"options":[{"id":"a","text":"The readiness probe is failing","is_correct":true},{"id":"b","text":"The liveness probe is missing","is_correct":false},{"id":"c","text":"The Service type is ClusterIP","is_correct":false},{"id":"d","text":"The image is too small","is_correct":false}],"explanation":"Pods that never become ready are not added to endpoints and do not count as available, so the rollout waits."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('04c1d7b4-56bc-5cd9-a59d-1a39b2323e26', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which workload gives each replica a stable name and its own PersistentVolumeC...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('9eb21c5d-e069-5579-86b9-1ccfde73e29d', '04c1d7b4-56bc-5cd9-a59d-1a39b2323e26', 1, $json${"prompt":"Which workload gives each replica a stable name and its own PersistentVolumeClaim?","multiple":false,"options":[{"id":"a","text":"Deployment","is_correct":false},{"id":"b","text":"DaemonSet","is_correct":false},{"id":"c","text":"StatefulSet","is_correct":true},{"id":"d","text":"Job","is_correct":false}],"explanation":"StatefulSets use volumeClaimTemplates and ordinal names."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('9a1a769d-33bc-5b77-8087-686e114c86b6', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the full DNS name of Service api in namespace prod?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('022f421a-a55e-54cc-83d8-068482867236', '9a1a769d-33bc-5b77-8087-686e114c86b6', 1, $json${"prompt":"What is the full DNS name of Service api in namespace prod?","multiple":false,"options":[{"id":"a","text":"api.prod.svc.cluster.local","is_correct":true},{"id":"b","text":"prod.api.cluster.local","is_correct":false},{"id":"c","text":"api.svc.prod","is_correct":false},{"id":"d","text":"api.cluster.prod.local","is_correct":false}],"explanation":"\u003cservice\u003e.\u003cnamespace\u003e.svc.\u003ccluster-domain\u003e, usually cluster.local."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('c620954b-c9f6-5c4d-b6a1-e4624fc92f07', '00000000-0000-0000-0000-000000000001', 'mcq', 'A container''s CPU usage goes above its CPU limit. What happens?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('3821b407-c495-56e3-864d-822619ed868e', 'c620954b-c9f6-5c4d-b6a1-e4624fc92f07', 1, $json${"prompt":"A container's CPU usage goes above its CPU limit. What happens?","multiple":false,"options":[{"id":"a","text":"It is OOMKilled","is_correct":false},{"id":"b","text":"It is throttled","is_correct":true},{"id":"c","text":"It is moved to another node","is_correct":false},{"id":"d","text":"Nothing","is_correct":false}],"explanation":"CPU is compressible and gets throttled; memory is not and gets OOMKilled."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('f89c24ed-56ef-5f7f-ac2a-dc2591c80578', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which is true about Kubernetes Secrets by default?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('c157a2b4-83ec-54a0-97aa-8ea34368aea7', 'f89c24ed-56ef-5f7f-ac2a-dc2591c80578', 1, $json${"prompt":"Which is true about Kubernetes Secrets by default?","multiple":false,"options":[{"id":"a","text":"They are encrypted with a cluster key","is_correct":false},{"id":"b","text":"They are base64-encoded and must be protected with RBAC and encryption at rest","is_correct":true},{"id":"c","text":"They cannot be read once created","is_correct":false},{"id":"d","text":"They are stored only on nodes, not in etcd","is_correct":false}],"explanation":"base64 is encoding. Restrict access and enable encryption at rest."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('5270a027-5df4-5b67-9d9c-edce56685674', '00000000-0000-0000-0000-000000000001', 'mcq', 'A PVC with storageClassName fast-ssd stays Pending in a cluster without that ...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('b749cb56-dfe4-561c-a078-37f9e3057cba', '5270a027-5df4-5b67-9d9c-edce56685674', 1, $json${"prompt":"A PVC with storageClassName fast-ssd stays Pending in a cluster without that StorageClass. What is the fix?","multiple":false,"options":[{"id":"a","text":"Edit storageClassName on the existing PVC","is_correct":false},{"id":"b","text":"Recreate the PVC with an existing class (or \"\" to bind a pre-created PV), since the field is immutable","is_correct":true},{"id":"c","text":"Restart the kubelet","is_correct":false},{"id":"d","text":"Add a toleration","is_correct":false}],"explanation":"PVC classes cannot be changed after creation."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('425d8c12-23ca-5161-a9b9-527ee87d0304', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does a taint with effect NoExecute do to running pods that do not tolera...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('f265c769-81b2-5f4a-bfe2-acd7510d7459', '425d8c12-23ca-5161-a9b9-527ee87d0304', 1, $json${"prompt":"What does a taint with effect NoExecute do to running pods that do not tolerate it?","multiple":false,"options":[{"id":"a","text":"Nothing","is_correct":false},{"id":"b","text":"Evicts them","is_correct":true},{"id":"c","text":"Restarts their containers","is_correct":false},{"id":"d","text":"Lowers their priority","is_correct":false}],"explanation":"NoExecute both blocks scheduling and evicts non-tolerating pods."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('e29aef4e-d40a-5c69-86a2-984a45849e33', '00000000-0000-0000-0000-000000000001', 'mcq', 'An Ingress has no ADDRESS and routes nothing. What is most likely missing?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('bd3caea3-c48d-5ff7-8914-fc4c294c6e50', 'e29aef4e-d40a-5c69-86a2-984a45849e33', 1, $json${"prompt":"An Ingress has no ADDRESS and routes nothing. What is most likely missing?","multiple":false,"options":[{"id":"a","text":"An ingress controller, or the correct ingressClassName","is_correct":true},{"id":"b","text":"A StatefulSet","is_correct":false},{"id":"c","text":"A ConfigMap","is_correct":false},{"id":"d","text":"A PodDisruptionBudget","is_correct":false}],"explanation":"Ingress objects are only rules; a controller implements them."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('c68f1f4c-025a-5805-97cb-2c9edf00eef3', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the purpose of a PodDisruptionBudget?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('ecc4f631-45c9-5db1-9a17-778cb46a0ad8', 'c68f1f4c-025a-5805-97cb-2c9edf00eef3', 1, $json${"prompt":"What is the purpose of a PodDisruptionBudget?","multiple":false,"options":[{"id":"a","text":"Limit how many pods of an app voluntary disruptions (drains, upgrades) may take down at once","is_correct":true},{"id":"b","text":"Limit CPU usage","is_correct":false},{"id":"c","text":"Prevent node crashes","is_correct":false},{"id":"d","text":"Schedule pods on specific nodes","is_correct":false}],"explanation":"PDBs protect availability during planned maintenance."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('5f25ed5e-1975-56e4-9e65-2cd220368605', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why run 3 etcd members instead of 2?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('b361174f-1d99-5ada-b743-c21afbe7a425', '5f25ed5e-1975-56e4-9e65-2cd220368605', 1, $json${"prompt":"Why run 3 etcd members instead of 2?","multiple":false,"options":[{"id":"a","text":"3 members can lose one and keep quorum; 2 members cannot lose any","is_correct":true},{"id":"b","text":"etcd cannot run with 2 members at all","is_correct":false},{"id":"c","text":"Reads are 3x faster","is_correct":false},{"id":"d","text":"kubeadm requires exactly 3","is_correct":false}],"explanation":"Quorum is a majority, floor(n/2)+1."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('1275ad85-dc90-52bd-b193-f186531c2bc6', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the correct upgrade path from 1.30 to 1.32 on a kubeadm cluster?', 'advanced', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('9149bb80-a48e-540c-97dd-d92c38ce90bd', '1275ad85-dc90-52bd-b193-f186531c2bc6', 1, $json${"prompt":"What is the correct upgrade path from 1.30 to 1.32 on a kubeadm cluster?","multiple":false,"options":[{"id":"a","text":"1.30 → 1.32 in one step, workers first","is_correct":false},{"id":"b","text":"1.30 → 1.31 → 1.32, control plane first then workers at each step","is_correct":true},{"id":"c","text":"Upgrade only the kubelets","is_correct":false},{"id":"d","text":"Reinstall the cluster on 1.32","is_correct":false}],"explanation":"One minor version at a time, and kubelets must never be newer than the API server."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('a6d82378-4f0c-526a-8ee8-4237fddf17a4', '00000000-0000-0000-0000-000000000001', 'mcq', 'An HPA shows TARGETS <unknown>. Which two things should you check?', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('d89eec43-fccd-5f9e-9ced-f0cfbc256596', 'a6d82378-4f0c-526a-8ee8-4237fddf17a4', 1, $json${"prompt":"An HPA shows TARGETS \u003cunknown\u003e. Which two things should you check?","multiple":false,"options":[{"id":"a","text":"That metrics-server is installed and the pods have CPU requests","is_correct":true},{"id":"b","text":"That the Service is NodePort and the image is small","is_correct":false},{"id":"c","text":"That etcd has 3 members and Helm is installed","is_correct":false},{"id":"d","text":"That the namespace has a ResourceQuota and a PDB","is_correct":false}],"explanation":"The HPA needs usage metrics and computes utilization against requests."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('97085695-19a1-526c-b44b-d79ea7c4870c', '00000000-0000-0000-0000-000000000001', 'mcq', 'A team needs to read pods and logs in namespace team-a only. Which RBAC setup...', 'advanced', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('112ef1ea-3a46-5226-90c8-86a9443d10e7', '97085695-19a1-526c-b44b-d79ea7c4870c', 1, $json${"prompt":"A team needs to read pods and logs in namespace team-a only. Which RBAC setup is right?","multiple":false,"options":[{"id":"a","text":"ClusterRoleBinding to cluster-admin","is_correct":false},{"id":"b","text":"A Role with get/list/watch on pods and pods/log in team-a, bound with a RoleBinding in team-a","is_correct":true},{"id":"c","text":"A ClusterRole bound with a ClusterRoleBinding for all namespaces","is_correct":false},{"id":"d","text":"Give them the kubeadm admin.conf","is_correct":false}],"explanation":"Least privilege, scoped to one namespace."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('ddff4236-5438-5a4c-9a5e-a4844295dcf9', '00000000-0000-0000-0000-000000000001', 'Final Exam: Kubernetes from Zero to Production', 'k8s-interview-prep-quiz', 'Quiz covering Interview Prep & Production Troubleshooting.', 'mcq', 'published', 'module', '41f0d05d-57a8-5380-9c27-c27f7de3119c', 35, 75, 5, 15, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
+VALUES ('233db802-408a-535b-9bc5-4e70c7aa864d', '00000000-0000-0000-0000-000000000001', 'Test 3: Helm, Observability, Cluster Operations and Final Exam', 'k8s-revision-3-quiz', 'Quiz covering Revision & Test 3.', 'mcq', 'published', 'module', '9e137eb5-4076-540c-bc97-8f07858405d7', 62, 75, 5, 37, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
 
-DELETE FROM assessment_questions WHERE assessment_id = 'ddff4236-5438-5a4c-9a5e-a4844295dcf9' AND question_id NOT IN ('a21affb9-feae-5408-a45c-2bb1795e5a20', '6112872c-a732-592e-8fea-94b3d9f9075a', '596d4539-0763-56c2-8e7f-823632628407', '7b891573-104a-5bb0-aa29-ad469c553aff', '69c93329-2555-5a67-80b8-bc3f4c8ea3a4', 'fda08c20-ed46-5191-b96d-7c745f0f35c1', '2f661d13-98fa-5b88-9138-613564cce077', '3b87a45d-f335-51f4-aa35-231ff310bc76', '060edafb-3eab-5a36-9a0d-7835b16e5c10', 'f02af5af-b019-508b-9c4a-74281c7f2116', '7db2eade-4fff-5a9f-a27f-e610faa2f474', '3c7ccd50-113a-5795-b6a9-2f50be97117c', '3c791252-29c0-5125-bc6d-35506fd778ad', '878eefda-a2b4-5212-acf8-506318dbbbbc', 'e9a46c74-1f55-5e02-96f6-e4f9c39c3ab7');
+DELETE FROM assessment_questions WHERE assessment_id = '233db802-408a-535b-9bc5-4e70c7aa864d' AND question_id NOT IN ('f8549651-bb39-53cd-afca-fe4de90ca9e1', '93dcc5e1-6bf4-5749-9725-4286620fd81a', 'ed274eb0-d152-57f0-911c-1323f8f2644b', 'c013228f-41ba-5ae6-9534-7f9106ba3d19', 'c8468d03-91f3-51d2-b5c8-7ca5d02c76e2', '036d41ac-5da7-5729-b759-3a1b52c368ba', '7c11c1b7-d429-56d9-bcc1-ef5943792cda', '76fa274b-cdc3-5192-aca9-14a3b3cd838c', '5f1fc7e3-7fa7-5806-91d9-2a3b58d543e9', 'd6b40621-ee9b-53a1-94ec-7f8202af1c00', '33897eb7-8dbf-52be-9595-d11640827a48', 'b2876871-c2e0-51b8-a01e-7c4034f7ff80', 'b93d7099-f53f-511e-addc-3e1d9795f609', '62e5a106-364f-5b1c-bc52-af2be5b5c36a', '41b379f9-004c-5745-bf74-ff459754cd3e', '2b86914a-41c8-560b-a01a-084a711a961a', 'ce64aa0c-6d9e-52ba-bca2-c3c56423dd24', 'cb6988d6-27e7-5ee4-a444-b31ccac6e455', 'cc9c4e9b-eadb-51c9-9dce-41d590aa5689', 'cf6de9d5-e43b-52c2-ac6f-3a15b1bb66ee', '85fae7df-a741-5e3a-b233-be63db7c1244', '4dcda89d-26f8-56e3-9de0-ecada27447f3', '02dbfb01-d56f-532b-a128-483ebc99b1bd', '6e6d18dc-33e9-53d8-b7d0-89d6f09c335d', '0b9250e1-0bb4-5951-a4da-2aa5c8c859fd', '04c1d7b4-56bc-5cd9-a59d-1a39b2323e26', '9a1a769d-33bc-5b77-8087-686e114c86b6', 'c620954b-c9f6-5c4d-b6a1-e4624fc92f07', 'f89c24ed-56ef-5f7f-ac2a-dc2591c80578', '5270a027-5df4-5b67-9d9c-edce56685674', '425d8c12-23ca-5161-a9b9-527ee87d0304', 'e29aef4e-d40a-5c69-86a2-984a45849e33', 'c68f1f4c-025a-5805-97cb-2c9edf00eef3', '5f25ed5e-1975-56e4-9e65-2cd220368605', '1275ad85-dc90-52bd-b193-f186531c2bc6', 'a6d82378-4f0c-526a-8ee8-4237fddf17a4', '97085695-19a1-526c-b44b-d79ea7c4870c');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
-('3ae8c829-5047-5d2a-8c75-0864baa94612', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', 'a21affb9-feae-5408-a45c-2bb1795e5a20', 'edf894aa-f1a9-5248-b0bd-7e83ac332614', 0, 1),
-('fd5a3fe1-9092-5fda-a0c1-458fec3ac005', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '6112872c-a732-592e-8fea-94b3d9f9075a', 'e175ebe4-4363-5f07-a876-f81784156e95', 1, 1),
-('f4b38470-95e9-51d9-bb3e-4158dc5748b4', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '596d4539-0763-56c2-8e7f-823632628407', '23345282-ab19-54f4-93de-c23ae5664268', 2, 1),
-('659fda1a-97e7-510f-9da8-4d428a2784eb', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '7b891573-104a-5bb0-aa29-ad469c553aff', '20d47cc7-5604-566a-b223-9d218e387cfc', 3, 1),
-('730e1f7c-909d-5a30-874b-d3812b7e7a21', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '69c93329-2555-5a67-80b8-bc3f4c8ea3a4', '0eace016-f7bb-5293-8d24-e43c110b7d17', 4, 1),
-('e8983b40-d9c1-52be-8e0b-dc0344860386', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', 'fda08c20-ed46-5191-b96d-7c745f0f35c1', '54bfd7d4-c045-57f2-909c-68fd33f057d2', 5, 1),
-('a734d834-8e88-5be1-a14e-786e265a9476', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '2f661d13-98fa-5b88-9138-613564cce077', '884e109d-b440-5ab2-aebe-eb4724cc5d0f', 6, 1),
-('04109f32-199e-5860-962c-eb74b9e5de70', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '3b87a45d-f335-51f4-aa35-231ff310bc76', 'f0ef3627-5835-5a1a-a20f-461a6b9e0d17', 7, 1),
-('287e5351-da45-5f38-ab96-0bc231cf4afd', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '060edafb-3eab-5a36-9a0d-7835b16e5c10', 'c2ec1d5f-bf20-5e50-922f-fe4acc446002', 8, 1),
-('5afdf119-55e9-5df4-b96c-b99f26daabef', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', 'f02af5af-b019-508b-9c4a-74281c7f2116', '19db18c4-44ec-5889-b2ed-4f309c4c7cfd', 9, 1),
-('36620cb9-a7ce-5646-a7ba-737574b196e7', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '7db2eade-4fff-5a9f-a27f-e610faa2f474', '84ade001-7904-51fc-ae7b-93a62305d186', 10, 1),
-('2e5aa706-87b5-5f0e-8ed3-4371d5f4a29a', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '3c7ccd50-113a-5795-b6a9-2f50be97117c', '75bbf298-a158-59ad-90cf-1dd989b78869', 11, 1),
-('ae767045-a1be-5583-b8f7-22b4577bd016', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '3c791252-29c0-5125-bc6d-35506fd778ad', 'ca7308fb-d34c-5b35-a8f2-79b7352be674', 12, 1),
-('d143083f-4c68-5b58-9c69-33482859cf72', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', '878eefda-a2b4-5212-acf8-506318dbbbbc', '2e7e4af9-7941-5134-8c4e-161d4a7fa082', 13, 1),
-('f1589942-8bae-52a3-b6d2-2fadadbeb43e', 'ddff4236-5438-5a4c-9a5e-a4844295dcf9', 'e9a46c74-1f55-5e02-96f6-e4f9c39c3ab7', '3249fc1f-666e-5133-b6e4-8f746d2ea333', 14, 1)
+('93264c17-09d6-5ab3-b962-07eb516222a5', '233db802-408a-535b-9bc5-4e70c7aa864d', 'f8549651-bb39-53cd-afca-fe4de90ca9e1', '3494037c-2581-5676-bd34-a443ae3de256', 0, 1),
+('28604e05-4382-5dac-b1d3-1165db09761f', '233db802-408a-535b-9bc5-4e70c7aa864d', '93dcc5e1-6bf4-5749-9725-4286620fd81a', '64aa3435-89f9-5063-97e2-630dd76f3b73', 1, 1),
+('ab260dc5-6611-53a3-bcbb-8a8bf54cd54d', '233db802-408a-535b-9bc5-4e70c7aa864d', 'ed274eb0-d152-57f0-911c-1323f8f2644b', '16f12c52-f156-54fb-8c51-5ccf78785fe7', 2, 1),
+('e621cee6-ca46-5ba2-9331-b50c9f492386', '233db802-408a-535b-9bc5-4e70c7aa864d', 'c013228f-41ba-5ae6-9534-7f9106ba3d19', 'c958d33f-fa61-5b76-a185-396afd3a73fe', 3, 1),
+('bd41e2e2-ffc8-502c-904c-df977f0e153c', '233db802-408a-535b-9bc5-4e70c7aa864d', 'c8468d03-91f3-51d2-b5c8-7ca5d02c76e2', 'bd146acb-7268-5406-a46c-84b9b7d15453', 4, 1),
+('3ad5f29a-e531-5185-b466-548cd26c019a', '233db802-408a-535b-9bc5-4e70c7aa864d', '036d41ac-5da7-5729-b759-3a1b52c368ba', '3133e544-8f9e-5f8c-b4e3-87c148f4e953', 5, 1),
+('7d3a5601-3827-581a-8d52-f85e193516aa', '233db802-408a-535b-9bc5-4e70c7aa864d', '7c11c1b7-d429-56d9-bcc1-ef5943792cda', 'ab371086-8bca-5009-a8e7-b529b4389704', 6, 1),
+('a78ba0ec-bf9b-52de-984b-c9e4b7fa4bcc', '233db802-408a-535b-9bc5-4e70c7aa864d', '76fa274b-cdc3-5192-aca9-14a3b3cd838c', '8213db5b-1608-5b09-9cd5-a0ef6916f5cc', 7, 1),
+('74e9eba4-d717-509a-902e-e76a72515ea2', '233db802-408a-535b-9bc5-4e70c7aa864d', '5f1fc7e3-7fa7-5806-91d9-2a3b58d543e9', '44c7e5d1-22a7-5db2-a007-c29466fa464f', 8, 1),
+('9aced84d-8846-55ad-8ce4-8d1a0b308201', '233db802-408a-535b-9bc5-4e70c7aa864d', 'd6b40621-ee9b-53a1-94ec-7f8202af1c00', '15265781-2fcb-526a-89a0-2b1f06b2e79a', 9, 1),
+('ac9a69f3-efb9-54e8-84a9-784fdbfd78bc', '233db802-408a-535b-9bc5-4e70c7aa864d', '33897eb7-8dbf-52be-9595-d11640827a48', '14a0f6ee-c06f-53f7-8345-2510f76b9c02', 10, 1),
+('08e7c045-10d8-5888-ac88-0060ad2f5805', '233db802-408a-535b-9bc5-4e70c7aa864d', 'b2876871-c2e0-51b8-a01e-7c4034f7ff80', 'd284efa3-11f0-531f-9f5b-1610e5cbb379', 11, 1),
+('b19162f6-802d-5972-9c7d-4b95ff6ac68a', '233db802-408a-535b-9bc5-4e70c7aa864d', 'b93d7099-f53f-511e-addc-3e1d9795f609', 'fa7c2d6f-9faf-5914-9a26-5f53d98da404', 12, 1),
+('79d12fb1-0a2e-5fb3-838e-ab6950f288f5', '233db802-408a-535b-9bc5-4e70c7aa864d', '62e5a106-364f-5b1c-bc52-af2be5b5c36a', '210991e4-10fd-5b26-a9f7-5836e7d63053', 13, 1),
+('01fbd967-0d2d-56b8-bfc8-459f94a308bb', '233db802-408a-535b-9bc5-4e70c7aa864d', '41b379f9-004c-5745-bf74-ff459754cd3e', '2601ceda-2be2-52b3-ae4e-aa7ce6de4ea7', 14, 1),
+('6e87bdc8-a95b-5bb3-8226-1e2f05c20904', '233db802-408a-535b-9bc5-4e70c7aa864d', '2b86914a-41c8-560b-a01a-084a711a961a', 'b9996b02-8750-58f6-91d0-705f91332f2e', 15, 1),
+('a87e6e86-562e-5fb7-8e87-e6e61d24c5fc', '233db802-408a-535b-9bc5-4e70c7aa864d', 'ce64aa0c-6d9e-52ba-bca2-c3c56423dd24', 'b54583d8-773e-5750-92c8-e2eb7b62697f', 16, 1),
+('6d769890-4246-5845-a636-28f28bd217a3', '233db802-408a-535b-9bc5-4e70c7aa864d', 'cb6988d6-27e7-5ee4-a444-b31ccac6e455', '2003af6d-4edd-5e60-b738-32f871e5107f', 17, 1),
+('3366ca53-e997-55c7-9ca6-6757a6bf7a69', '233db802-408a-535b-9bc5-4e70c7aa864d', 'cc9c4e9b-eadb-51c9-9dce-41d590aa5689', '4335cfa6-9959-54dd-a18e-becf13bba6f0', 18, 1),
+('96c610cf-56ff-570f-9c8a-a1a103e374bb', '233db802-408a-535b-9bc5-4e70c7aa864d', 'cf6de9d5-e43b-52c2-ac6f-3a15b1bb66ee', '8484b0e3-a683-54b2-a8d9-11cae4120c5c', 19, 1),
+('2390c6bc-23ff-52af-aa57-e038409022a3', '233db802-408a-535b-9bc5-4e70c7aa864d', '85fae7df-a741-5e3a-b233-be63db7c1244', '0734d479-39a1-5507-87ed-997b8ef2c854', 20, 1),
+('931f7f61-1096-5430-93ce-f56f1aac48d7', '233db802-408a-535b-9bc5-4e70c7aa864d', '4dcda89d-26f8-56e3-9de0-ecada27447f3', '1660ee9e-6190-5042-9721-276b854fcb04', 21, 1),
+('17002eeb-5c7d-5243-bfc5-a310387f4ae7', '233db802-408a-535b-9bc5-4e70c7aa864d', '02dbfb01-d56f-532b-a128-483ebc99b1bd', 'a2690f40-1d93-5daa-ae29-2afc0cd07169', 22, 1),
+('a3e23ecf-03fe-5710-899e-57b86684aa80', '233db802-408a-535b-9bc5-4e70c7aa864d', '6e6d18dc-33e9-53d8-b7d0-89d6f09c335d', '85a94508-0760-51df-adad-040870d5185c', 23, 1),
+('b1074e64-aeca-546f-9bb0-9386fb3d5c2e', '233db802-408a-535b-9bc5-4e70c7aa864d', '0b9250e1-0bb4-5951-a4da-2aa5c8c859fd', '226250d7-e4d4-54cd-aac0-4896f58bc28e', 24, 1),
+('6ffc20a8-57cb-50cc-a146-a38354a186ce', '233db802-408a-535b-9bc5-4e70c7aa864d', '04c1d7b4-56bc-5cd9-a59d-1a39b2323e26', '9eb21c5d-e069-5579-86b9-1ccfde73e29d', 25, 1),
+('c25297ed-0ef6-515c-a042-fe2f0d75ce9f', '233db802-408a-535b-9bc5-4e70c7aa864d', '9a1a769d-33bc-5b77-8087-686e114c86b6', '022f421a-a55e-54cc-83d8-068482867236', 26, 1),
+('2cb3e389-1ac2-5641-a0f5-c2db66eff1c7', '233db802-408a-535b-9bc5-4e70c7aa864d', 'c620954b-c9f6-5c4d-b6a1-e4624fc92f07', '3821b407-c495-56e3-864d-822619ed868e', 27, 1),
+('e1e201b8-5b83-54b1-9c78-6a1ac69adcc5', '233db802-408a-535b-9bc5-4e70c7aa864d', 'f89c24ed-56ef-5f7f-ac2a-dc2591c80578', 'c157a2b4-83ec-54a0-97aa-8ea34368aea7', 28, 1),
+('a690694d-fdfa-5c5d-92dc-6da34ddd3067', '233db802-408a-535b-9bc5-4e70c7aa864d', '5270a027-5df4-5b67-9d9c-edce56685674', 'b749cb56-dfe4-561c-a078-37f9e3057cba', 29, 1),
+('e0b6a3f4-0127-5ccb-930b-0c0fdc165932', '233db802-408a-535b-9bc5-4e70c7aa864d', '425d8c12-23ca-5161-a9b9-527ee87d0304', 'f265c769-81b2-5f4a-bfe2-acd7510d7459', 30, 1),
+('701f5574-bdef-5500-81fb-024468457fd3', '233db802-408a-535b-9bc5-4e70c7aa864d', 'e29aef4e-d40a-5c69-86a2-984a45849e33', 'bd3caea3-c48d-5ff7-8914-fc4c294c6e50', 31, 1),
+('99bb34af-e6f7-50d0-a69a-1fe050845dc7', '233db802-408a-535b-9bc5-4e70c7aa864d', 'c68f1f4c-025a-5805-97cb-2c9edf00eef3', 'ecc4f631-45c9-5db1-9a17-778cb46a0ad8', 32, 1),
+('af3881b2-446c-5f2f-98ff-97e39121dc26', '233db802-408a-535b-9bc5-4e70c7aa864d', '5f25ed5e-1975-56e4-9e65-2cd220368605', 'b361174f-1d99-5ada-b743-c21afbe7a425', 33, 1),
+('22181199-c699-5484-84e7-f2508156040f', '233db802-408a-535b-9bc5-4e70c7aa864d', '1275ad85-dc90-52bd-b193-f186531c2bc6', '9149bb80-a48e-540c-97dd-d92c38ce90bd', 34, 1),
+('660cccd9-ca48-5b62-963e-17df2c84b935', '233db802-408a-535b-9bc5-4e70c7aa864d', 'a6d82378-4f0c-526a-8ee8-4237fddf17a4', 'd89eec43-fccd-5f9e-9ced-f0cfbc256596', 35, 1),
+('ac8e4baf-2087-54ca-a620-714bae35f956', '233db802-408a-535b-9bc5-4e70c7aa864d', '97085695-19a1-526c-b44b-d79ea7c4870c', '112ef1ea-3a46-5226-90c8-86a9443d10e7', 36, 1)
 ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
-VALUES ('41f0d05d-57a8-5380-9c27-c27f7de3119c', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '050f01cb-eacf-550f-8789-c0f2b5a3fc5e', 'Final Exam: Kubernetes from Zero to Production', 'assessment', 2, 25, 'ddff4236-5438-5a4c-9a5e-a4844295dcf9')
+VALUES ('9e137eb5-4076-540c-bc97-8f07858405d7', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'fbc285df-5951-5ba4-b3a2-3a59be3c058c', 'Test 3: Helm, Observability, Cluster Operations and Final Exam', 'assessment', 1, 74, '233db802-408a-535b-9bc5-4e70c7aa864d')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('b76c3962-dcf2-5631-869c-8e2310f740dc', '00000000-0000-0000-0000-000000000014', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-DELETE FROM course_modules WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390' AND id NOT IN ('75e5690e-cdcb-5a0f-befa-1e97e0d99175', '4ef990d4-eedb-566d-b6d3-5ad316996fc0', '6d93934c-2315-5e0e-adcc-774073f33cd5', 'd9f9a269-17b3-56ec-9885-3b8af346cd13', 'f9a32647-aa50-5e64-beaf-e8af561b8c06', '66141cf6-373d-5e3a-a4f6-ebaa45838fba', 'ca5caa6c-ca1c-5408-8c6d-f0028b82abac', 'fa6ae011-5484-5ad3-961c-b85aad331271', '18597e54-2b4f-598f-9f1f-86857c5162e6', 'eef498be-cf84-549f-bcc0-9d59d5bc9f8d', '1ae9f3c3-5b51-5732-a08b-48e8b115298f', 'c71cf669-6e2e-5dc6-b600-981dc4f3f7f0', 'bbd43c7b-762f-5386-84d8-19e2c51b38e8', '21b32b81-f51b-5566-9ed3-ed9d5bebaefe', '5956dcae-8351-5454-be0e-c6d05eb582ca', 'a3455546-475e-53a2-9b66-2f2582784d4f', '7386fddf-29fb-53da-be8b-aa6c29ccd4a3', '146803ef-fe94-5911-83c6-a3d8d609fe6a', 'f97ad7c6-5f3b-5436-a684-62af7d559bf1', 'f5cb494b-5f41-5bc2-8998-b2f459c08c19', '3dc9739f-6e70-5ded-b51f-d43242453e28', 'dbe8d427-ccc5-5398-b1f8-26ead5653c4f', '2c9b8b98-04e3-5f3b-9ad0-d613679763a1', '84d409b8-6874-55e2-baad-70c3d9ca0b97', 'f4456cb5-eba5-5925-9b53-bb8b6b2f4ded', '3f32decd-a21f-5364-9ff2-51fb58bd6ade', '3a44e100-25c4-5b5c-bff7-79071fdc86ae', '6dc582d6-8698-52e1-a43f-45df751a2bd2', '6aaf7df2-aa2a-5abc-99b4-63d92491ceca', '4c83f344-4fc6-528b-ad75-f64acb9e916a', '8daa77a0-ae8d-5f35-aff4-2cda833e53e7', '19c963d4-687d-5ae5-9936-3faef76f4bb5', '404642ba-977e-5b0c-b766-59e027ff951b', '2c2863cc-1d25-5e1c-8281-0616c84947ec', 'd9affb68-e253-5271-b35e-3c0b8488c4b0', 'c1e1534c-188f-5750-a204-686ad4001fe4', '0bfbb16a-6679-565f-9573-e306d6c30409', 'f533fd17-715c-5f6f-bffe-a29bef310af2', '3c1c626d-4fb2-52b5-b3c6-8b211a42e0f9', 'fbd8c935-e981-592c-b6fe-bbfe798e1a87', '41f0d05d-57a8-5380-9c27-c27f7de3119c');
-DELETE FROM course_sections WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390' AND id NOT IN ('85bd3d1f-d6a7-55f2-a8f2-52ff1a44d37b', '375a87e0-e417-5b1c-8bc5-3852ed089e52', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', '45cb3c88-5b2a-5385-98b6-2763f2717d95', '52756a52-681c-5932-95e7-9e7f879beff3', '8c7e60f0-4e81-55a1-b5d2-e985155f8562', 'b5b0d081-fa01-57fe-860d-388f86b35cd6', 'a6a3c179-127f-5a21-b823-1ddb520e36eb', 'e4330df2-0c59-592e-be64-093765351ea3', '050f01cb-eacf-550f-8789-c0f2b5a3fc5e');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390' AND id NOT IN ('75e5690e-cdcb-5a0f-befa-1e97e0d99175', '6d93934c-2315-5e0e-adcc-774073f33cd5', '66141cf6-373d-5e3a-a4f6-ebaa45838fba', 'fa6ae011-5484-5ad3-961c-b85aad331271', 'c0e80c43-72e7-5d3a-a2a3-ba3d4f758e72', 'd848e3dd-c93a-5796-9742-c224081bd8c9', '21b32b81-f51b-5566-9ed3-ed9d5bebaefe', '146803ef-fe94-5911-83c6-a3d8d609fe6a', 'dbe8d427-ccc5-5398-b1f8-26ead5653c4f', 'f4456cb5-eba5-5925-9b53-bb8b6b2f4ded', 'e6442aa0-6c09-581d-b388-41cbd296cc2a', '77c85b29-59db-50b1-bd55-deb96bab0c59', '4c83f344-4fc6-528b-ad75-f64acb9e916a', '19c963d4-687d-5ae5-9936-3faef76f4bb5', '2c2863cc-1d25-5e1c-8281-0616c84947ec', 'd9affb68-e253-5271-b35e-3c0b8488c4b0', 'c1e1534c-188f-5750-a204-686ad4001fe4', 'f533fd17-715c-5f6f-bffe-a29bef310af2', '3c1c626d-4fb2-52b5-b3c6-8b211a42e0f9', 'fbd8c935-e981-592c-b6fe-bbfe798e1a87', 'd9b17dce-269f-5c02-a944-07b71d5c191b', '9e137eb5-4076-540c-bc97-8f07858405d7') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390' AND id NOT IN ('75e5690e-cdcb-5a0f-befa-1e97e0d99175', '6d93934c-2315-5e0e-adcc-774073f33cd5', '66141cf6-373d-5e3a-a4f6-ebaa45838fba', 'fa6ae011-5484-5ad3-961c-b85aad331271', 'c0e80c43-72e7-5d3a-a2a3-ba3d4f758e72', 'd848e3dd-c93a-5796-9742-c224081bd8c9', '21b32b81-f51b-5566-9ed3-ed9d5bebaefe', '146803ef-fe94-5911-83c6-a3d8d609fe6a', 'dbe8d427-ccc5-5398-b1f8-26ead5653c4f', 'f4456cb5-eba5-5925-9b53-bb8b6b2f4ded', 'e6442aa0-6c09-581d-b388-41cbd296cc2a', '77c85b29-59db-50b1-bd55-deb96bab0c59', '4c83f344-4fc6-528b-ad75-f64acb9e916a', '19c963d4-687d-5ae5-9936-3faef76f4bb5', '2c2863cc-1d25-5e1c-8281-0616c84947ec', 'd9affb68-e253-5271-b35e-3c0b8488c4b0', 'c1e1534c-188f-5750-a204-686ad4001fe4', 'f533fd17-715c-5f6f-bffe-a29bef310af2', '3c1c626d-4fb2-52b5-b3c6-8b211a42e0f9', 'fbd8c935-e981-592c-b6fe-bbfe798e1a87', 'd9b17dce-269f-5c02-a944-07b71d5c191b', '9e137eb5-4076-540c-bc97-8f07858405d7')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390' AND id NOT IN ('75e5690e-cdcb-5a0f-befa-1e97e0d99175', '6d93934c-2315-5e0e-adcc-774073f33cd5', '66141cf6-373d-5e3a-a4f6-ebaa45838fba', 'fa6ae011-5484-5ad3-961c-b85aad331271', 'c0e80c43-72e7-5d3a-a2a3-ba3d4f758e72', 'd848e3dd-c93a-5796-9742-c224081bd8c9', '21b32b81-f51b-5566-9ed3-ed9d5bebaefe', '146803ef-fe94-5911-83c6-a3d8d609fe6a', 'dbe8d427-ccc5-5398-b1f8-26ead5653c4f', 'f4456cb5-eba5-5925-9b53-bb8b6b2f4ded', 'e6442aa0-6c09-581d-b388-41cbd296cc2a', '77c85b29-59db-50b1-bd55-deb96bab0c59', '4c83f344-4fc6-528b-ad75-f64acb9e916a', '19c963d4-687d-5ae5-9936-3faef76f4bb5', '2c2863cc-1d25-5e1c-8281-0616c84947ec', 'd9affb68-e253-5271-b35e-3c0b8488c4b0', 'c1e1534c-188f-5750-a204-686ad4001fe4', 'f533fd17-715c-5f6f-bffe-a29bef310af2', '3c1c626d-4fb2-52b5-b3c6-8b211a42e0f9', 'fbd8c935-e981-592c-b6fe-bbfe798e1a87', 'd9b17dce-269f-5c02-a944-07b71d5c191b', '9e137eb5-4076-540c-bc97-8f07858405d7');
+DELETE FROM course_sections WHERE course_id = '36d5d8be-468e-5eb6-b650-0f5c827cb390' AND id NOT IN ('85bd3d1f-d6a7-55f2-a8f2-52ff1a44d37b', '375a87e0-e417-5b1c-8bc5-3852ed089e52', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', '2160240b-8a9a-5132-b02f-7f7cd2ba94cf', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', '45cb3c88-5b2a-5385-98b6-2763f2717d95', '52756a52-681c-5932-95e7-9e7f879beff3', '3c78a4f0-115a-5618-a774-2c954bf44c8b', '8c7e60f0-4e81-55a1-b5d2-e985155f8562', 'b5b0d081-fa01-57fe-860d-388f86b35cd6', 'a6a3c179-127f-5a21-b823-1ddb520e36eb', 'e4330df2-0c59-592e-be64-093765351ea3', '050f01cb-eacf-550f-8789-c0f2b5a3fc5e', 'fbc285df-5951-5ba4-b3a2-3a59be3c058c');
 

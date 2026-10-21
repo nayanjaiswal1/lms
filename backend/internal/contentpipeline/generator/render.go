@@ -192,6 +192,15 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 	// was just re-homed onto its live section by the upserts above, so by
 	// the time stale sections are deleted next, no live module can still be
 	// pointing at one.
+	// A pruned module's own lab (lab_definitions.module_id has no cascade) goes
+	// with it, but only when no learner session ever used it: a lab with
+	// history keeps the delete failing loudly instead of erasing that history.
+	// course_modules.lab_id is ON DELETE RESTRICT (checked immediately even
+	// though DEFERRABLE), so the stale modules are un-linked from their lab first.
+	fmt.Fprintf(out, "UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = %s AND id NOT IN (%s) AND lab_id IS NOT NULL;\n",
+		sqlString(courseID), strings.Join(moduleIDs, ", "))
+	fmt.Fprintf(out, "DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = %s AND id NOT IN (%s)) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);\n",
+		sqlString(courseID), strings.Join(moduleIDs, ", "))
 	fmt.Fprintf(out, "DELETE FROM course_modules WHERE course_id = %s AND id NOT IN (%s);\n",
 		sqlString(courseID), strings.Join(moduleIDs, ", "))
 	fmt.Fprintf(out, "DELETE FROM course_sections WHERE course_id = %s AND id NOT IN (%s);\n\n",
