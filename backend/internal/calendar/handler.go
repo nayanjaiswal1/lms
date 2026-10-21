@@ -382,23 +382,24 @@ func (h *Handler) InviteExternal(w http.ResponseWriter, r *http.Request) {
 	if req.Role == "" {
 		req.Role = AttendeeRoleViewer
 	}
-	invite, token, err := h.service.InviteExternal(r.Context(), claims.OrgID, httputil.URLParam(r, "eventID"), claims.UserID, req.Email, req.Role)
+	invite, err := h.service.InviteExternal(r.Context(), claims.OrgID, httputil.URLParam(r, "eventID"), claims.UserID, req.Email, req.Role)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
-		"invite": invite,
-		"token":  token,
-	})
+	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"invite": invite})
 }
 
-// ─── GET /api/calendar/invites/{token}/accept ───────────────────────────────
-// No auth required — the token itself is the proof of access. Mounted via
-// RegisterPublicRoutes.
+// ─── POST /api/calendar/invites/{token}/accept ──────────────────────────────
+// Requires a session whose verified email equals the invited address; the
+// token alone is not proof of access.
 
 func (h *Handler) AcceptInvite(w http.ResponseWriter, r *http.Request) {
-	event, err := h.service.AcceptInvite(r.Context(), httputil.URLParam(r, "token"))
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	event, err := h.service.AcceptInvite(r.Context(), claims.UserID, httputil.URLParam(r, "token"))
 	if err != nil {
 		writeDomainError(w, err)
 		return

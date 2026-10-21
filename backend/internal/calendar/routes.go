@@ -22,7 +22,7 @@ type Router struct {
 // attendee role).
 func New(pool *pgxpool.Pool, authzSvc *authz.Service, cfg *config.Config) *Router {
 	repo := NewRepo(pool)
-	service := NewService(repo, authzSvc)
+	service := NewService(repo, authzSvc, cfg)
 	return &Router{handler: &Handler{service: service, cfg: cfg}, Service: service}
 }
 
@@ -41,14 +41,13 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Patch("/api/calendar/events/{eventID}/complete", rt.handler.SetCompleted)
 	r.Post("/api/calendar/events/{eventID}/rsvp", rt.handler.RSVP)
 	r.Post("/api/calendar/events/{eventID}/invite", rt.handler.InviteExternal)
+	r.Post("/api/calendar/invites/{token}/accept", rt.handler.AcceptInvite)
 	r.Post("/api/calendar/events.ics/token", rt.handler.MintFeedToken)
 }
 
 // RegisterPublicRoutes mounts routes that do not require authentication: the
-// invite-accept link (proof of access is the token itself) and the personal
-// ICS feed (external calendar clients cannot carry session cookies; proof of
+// personal ICS feed (external calendar clients cannot carry session cookies; proof of
 // access is the ?token= query param).
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
-	r.Get("/api/calendar/invites/{token}/accept", rt.handler.AcceptInvite)
 	r.Get("/api/calendar/events.ics", rt.handler.EventsICS)
 }

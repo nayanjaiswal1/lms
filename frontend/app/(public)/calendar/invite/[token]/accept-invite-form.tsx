@@ -46,10 +46,15 @@ export function AcceptInviteForm({ token }: AcceptInviteFormProps) {
       <div>
         <h1 className="page-title">Calendar invite</h1>
         <p className="mt-2 text-muted-foreground">
-          Accept to join this event. If you don&apos;t have a MindForge account yet, one will be created for you.
+          Sign in with the email address this invite was sent to, then accept to join this event.
         </p>
       </div>
       {state.error && <p className="auth-error">{state.error}</p>}
+      {state.status === 401 && (
+        <Link href={`${ROUTES.LOGIN}?next=${encodeURIComponent(`/calendar/invite/${token}`)}`}>
+          <Button type="button" variant="outline">Sign in</Button>
+        </Link>
+      )}
       <Button disabled={pending} size="lg" type="submit">
         {pending ? "Accepting…" : "Accept invite"}
       </Button>

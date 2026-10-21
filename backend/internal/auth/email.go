@@ -45,6 +45,23 @@ func SendPasswordReset(cfg *config.Config, to, token string) error {
 	return sendSMTP(cfg, to, subject, body)
 }
 
+// SendCalendarInvite emails the one-time accept link for a calendar event
+// invite to the invited address. The token only ever travels by email, so
+// the inviter cannot redeem it. In local dev it logs instead of using SMTP
+// unless `to` is allow-listed (see Config.ShouldSendRealEmail).
+func SendCalendarInvite(cfg *config.Config, to, eventTitle, token string) error {
+	if !cfg.ShouldSendRealEmail(to) {
+		slog.Info("DEV EMAIL: calendar invite suppressed (dev)", "to", to)
+		return nil
+	}
+	subject := "You're invited to a MindForge calendar event"
+	link := cfg.FrontendURL + "/calendar/invite/" + token
+	body := "You have been invited to \"" + eventTitle + "\".\n\n" +
+		"Sign in to MindForge with this email address, then open the link below to accept:\n\n" + link +
+		"\n\nThis link expires in 7 days and only works for " + to + "."
+	return sendSMTP(cfg, to, subject, body)
+}
+
 // DuplicateRegistrationMessage is the email sent to an existing account holder
 // when someone attempts to register with their address. It is sent instead of
 // revealing the account's existence in the registration API response

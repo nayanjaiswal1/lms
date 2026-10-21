@@ -160,8 +160,7 @@ func (s *Service) GetFinalTestForStudent(ctx context.Context, userID, courseID s
 // the injected executor — same Piston/Judge0 path assessment attempts use),
 // then issues a certificate the first time a learner passes. A learner who
 // already has a certificate for this course is not re-issued a second one on
-// a later passing attempt (ON CONFLICT-free by construction: the caller
-// checks GetCertificateForCourse first).
+// a later passing attempt (IssueCertificate is idempotent per user+course).
 func (s *Service) SubmitAttempt(ctx context.Context, orgID, userID, courseID string, req SubmitAttemptRequest) (SubmitAttemptResponse, error) {
 	if err := s.completionGate(ctx, userID, courseID); err != nil {
 		return SubmitAttemptResponse{}, fmt.Errorf("certificates.SubmitAttempt: %w", err)
@@ -232,26 +231,21 @@ func (s *Service) SubmitAttempt(ctx context.Context, orgID, userID, courseID str
 	if err != nil {
 		return SubmitAttemptResponse{}, fmt.Errorf("certificates: marshal answers: %w", err)
 	}
-	attempt, err := s.repo.CreateAttempt(ctx, userID, ft.ID, answersRaw, score, total, passed)
+	attempt, err := s.repo.CreateAttemptCapped(ctx, userID, ft.ID, ft.MaxAttempts, answersRaw, score, total, passed)
 	if err != nil {
+		if errors.Is(err, ErrAttemptsExhausted) {
+			return SubmitAttemptResponse{}, ErrAttemptsExhausted
+		}
 		return SubmitAttemptResponse{}, fmt.Errorf("certificates.SubmitAttempt: %w", err)
 	}
 
 	resp := SubmitAttemptResponse{Attempt: attempt}
 	if passed {
-		existing, err := s.repo.GetCertificateForCourse(ctx, userID, courseID)
-		switch {
-		case errors.Is(err, ErrNotFound):
-			cert, err := s.repo.IssueCertificate(ctx, userID, courseID, &attempt.ID, nil, IssueTypeFinalTest)
-			if err != nil {
-				return SubmitAttemptResponse{}, fmt.Errorf("certificates.SubmitAttempt: %w", err)
-			}
-			resp.Certificate = &cert
-		case err != nil:
-			return SubmitAttemptResponse{}, err
-		default:
-			resp.Certificate = &existing
+		cert, err := s.repo.IssueCertificate(ctx, userID, courseID, &attempt.ID, nil, IssueTypeFinalTest)
+		if err != nil {
+			return SubmitAttemptResponse{}, fmt.Errorf("certificates.SubmitAttempt: %w", err)
 		}
+		resp.Certificate = &cert
 	}
 	return resp, nil
 }

@@ -75,3 +75,75 @@ func TestWiki_TenantIsolation(t *testing.T) {
 		t.Fatalf("org A page = %+v err=%v, want unchanged", gotPage, err)
 	}
 }
+
+// Tenant B must not list, fetch or delete tenant A's templates.
+func TestWiki_TemplateTenantIsolation(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var orgA, orgB, userID string
+	for slug, dst := range map[string]*string{"tpl-a": &orgA, "tpl-b": &orgB} {
+		if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ($1, $1) RETURNING id`, slug).Scan(dst); err != nil {
+			t.Fatalf("seed org %s: %v", slug, err)
+		}
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('tpl@`+testdomain.Domain+`', 'Tpl') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+
+	tpl, err := repo.CreateTemplate(ctx, orgA, "Runbook", nil, json.RawMessage(`{}`), userID)
+	if err != nil {
+		t.Fatalf("create template: %v", err)
+	}
+	if tpl.OrgID == nil || *tpl.OrgID != orgA {
+		t.Fatalf("template org = %v, want %s", tpl.OrgID, orgA)
+	}
+	if got, err := repo.ListTemplates(ctx, orgB); err != nil || len(got) != 0 {
+		t.Fatalf("ListTemplates org B = %d err=%v, want 0", len(got), err)
+	}
+	if _, err := repo.GetTemplate(ctx, orgB, tpl.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("GetTemplate org B: err=%v, want ErrNotFound", err)
+	}
+	if err := repo.DeleteTemplate(ctx, orgB, tpl.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("DeleteTemplate org B: err=%v, want ErrNotFound", err)
+	}
+	if got, err := repo.ListTemplates(ctx, orgA); err != nil || len(got) != 1 {
+		t.Fatalf("ListTemplates org A = %d err=%v, want 1", len(got), err)
+	}
+}
+
+// Search and similarity only see the spaces the caller is allowed to read.
+func TestWiki_SearchRespectsSpaceList(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var org, userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('srch-a', 'srch-a') RETURNING id`).Scan(&org); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('srch@`+testdomain.Domain+`', 'S') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	space, err := repo.CreateSpace(ctx, org, "Private", "private", nil, nil, nil, "members", userID)
+	if err != nil {
+		t.Fatalf("create space: %v", err)
+	}
+	pg, err := repo.CreatePage(ctx, space.ID, "Zebracorn plan", "zebracorn", nil, nil, json.RawMessage(`{}`), "zebracorn secret", userID)
+	if err != nil {
+		t.Fatalf("create page: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE wiki_pages SET status='published' WHERE id=$1`, pg.ID); err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+	if got, err := repo.Search(ctx, org, []string{}, "zebracorn", nil); err != nil || len(got) != 0 {
+		t.Fatalf("Search with no readable spaces = %d err=%v, want 0", len(got), err)
+	}
+	if got, err := repo.Search(ctx, org, []string{space.ID}, "zebracorn", nil); err != nil || len(got) != 1 {
+		t.Fatalf("Search with readable space = %d err=%v, want 1", len(got), err)
+	}
+	if got, err := repo.FindSimilarPages(ctx, org, []string{}, true, nil, "Zebracorn plan zebracorn secret", 0.1, 5); err != nil || len(got) != 0 {
+		t.Fatalf("FindSimilarPages with no readable spaces = %d err=%v, want 0", len(got), err)
+	}
+}

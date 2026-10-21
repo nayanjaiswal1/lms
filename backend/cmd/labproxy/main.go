@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -59,6 +60,13 @@ func main() {
 
 	handler := NewProxyHandler(pool, rdb, jwtSecret, jwtIssuer, previewDomain, allowedOrigins)
 	handler.publicPathPrefix = strings.TrimRight(os.Getenv("LABPROXY_PUBLIC_PATH_PREFIX"), "/")
+	// Path-mode IDE shares the app origin; enable only on hosts with no
+	// wildcard preview DNS (dev boxes), never alongside real preview subdomains.
+	idePathMode, err := strconv.ParseBool(getEnv("LABPROXY_IDE_PATH_MODE", "false"))
+	if err != nil {
+		fatal("labproxy: invalid LABPROXY_IDE_PATH_MODE", "error", err)
+	}
+	handler.idePathMode = idePathMode
 
 	srv := &http.Server{
 		Addr:    ":" + port,

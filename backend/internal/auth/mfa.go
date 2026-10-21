@@ -26,6 +26,10 @@ const (
 	mfaChallengeTTL = 5 * time.Minute
 	mfaVerifyMax    = 5
 	mfaVerifyWindow = 5 * time.Minute
+	// mfaFailWindow is how long wrong codes count toward cfg.MFAFailMax.
+	mfaFailWindow = 24 * time.Hour
+	// mfaChallengeFailMax is the wrong codes one challenge survives.
+	mfaChallengeFailMax = 3
 )
 
 var (
@@ -117,7 +121,49 @@ func (h *Handler) peekChallenge(w http.ResponseWriter, r *http.Request, token st
 		httputil.WriteError(w, http.StatusUnauthorized, "Sign-in expired. Please sign in again.")
 		return ch, false
 	}
+	// A locked account's outstanding challenges are dead.
+	if h.mfaLocked(r.Context(), ch.UserID) {
+		h.consumeChallenge(r.Context(), token)
+		httputil.WriteError(w, http.StatusUnauthorized, "Sign-in expired. Please sign in again.")
+		return ch, false
+	}
 	return ch, true
+}
+
+func mfaFailKey(userID string) string { return "mfa:fail:" + userID }
+
+// mfaLocked reports whether the account has hit its 24h wrong-code ceiling.
+func (h *Handler) mfaLocked(ctx context.Context, userID string) bool {
+	n, err := h.rdb.Get(ctx, mfaFailKey(userID)).Int()
+	return err == nil && n >= h.cfg.MFAFailMax
+}
+
+// recordMFAFailure counts one wrong second-factor code against the account.
+func (h *Handler) recordMFAFailure(ctx context.Context, userID string) {
+	key := mfaFailKey(userID)
+	n, err := h.rdb.Incr(ctx, key).Result()
+	if err != nil {
+		slog.WarnContext(ctx, "auth: record mfa failure", "err", err)
+		return
+	}
+	if n == 1 {
+		h.rdb.Expire(ctx, key, mfaFailWindow)
+	}
+}
+
+// failChallenge counts a wrong code against one challenge and spends it after
+// mfaChallengeFailMax, so a stolen first factor cannot be used to guess codes.
+func (h *Handler) failChallenge(ctx context.Context, token string) {
+	key := "mfa:chfail:" + HashToken(token)
+	n, err := h.rdb.Incr(ctx, key).Result()
+	if err != nil {
+		slog.WarnContext(ctx, "auth: record challenge failure", "err", err)
+		return
+	}
+	h.rdb.Expire(ctx, key, mfaChallengeTTL)
+	if n >= mfaChallengeFailMax {
+		h.consumeChallenge(ctx, token)
+	}
 }
 
 // consumeChallenge atomically spends the challenge; false means another
@@ -129,6 +175,10 @@ func (h *Handler) consumeChallenge(ctx context.Context, token string) bool {
 // mfaLimited applies the per-account verify limit (shared by every code-checking
 // endpoint) and writes the 429 when exceeded.
 func (h *Handler) mfaLimited(w http.ResponseWriter, r *http.Request, userID string) bool {
+	if h.mfaLocked(r.Context(), userID) {
+		httputil.WriteError(w, http.StatusTooManyRequests, "Too many failed attempts. Please try again later.")
+		return true
+	}
 	allowed, retry := h.limiter.Allow(r.Context(), "rl:mfa:"+userID, mfaVerifyMax, mfaVerifyWindow)
 	if allowed {
 		return false
@@ -187,6 +237,7 @@ func (h *Handler) confirmMFA(ctx context.Context, userID, code string) ([]string
 	}
 	step, ok := verifyTOTP(secret, code, time.Now(), last)
 	if !ok {
+		h.recordMFAFailure(ctx, userID)
 		return nil, errMFABadCode
 	}
 	plain, hashes, err := newRecoveryCodes()
@@ -251,6 +302,14 @@ func (h *Handler) regenerateRecoveryCodes(ctx context.Context, userID, code stri
 // checkSecondFactor validates a TOTP or recovery code for an MFA-enabled user.
 // recovery reports which kind was spent.
 func (h *Handler) checkSecondFactor(ctx context.Context, userID, code string) (recovery bool, err error) {
+	recovery, err = h.verifySecondFactor(ctx, userID, code)
+	if errors.Is(err, errMFABadCode) {
+		h.recordMFAFailure(ctx, userID)
+	}
+	return recovery, err
+}
+
+func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (recovery bool, err error) {
 	if !looksLikeTOTP(code) {
 		tag, err := h.pool.Exec(ctx,
 			`UPDATE user_mfa_recovery_codes SET used_at = now()
@@ -344,6 +403,7 @@ func (h *Handler) HandleMFAVerify(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if errors.Is(err, errMFABadCode) {
 			authevents.Emit(r.Context(), h.pool, r, ch.UserID, authevents.MFAFailed)
+			h.failChallenge(r.Context(), req.Challenge)
 		}
 		secondFactorFailed(w, err, "mfa verify")
 		return
@@ -387,6 +447,9 @@ func (h *Handler) HandleMFAEnrollFinish(w http.ResponseWriter, r *http.Request) 
 	}
 	codes, err := h.confirmMFA(r.Context(), ch.UserID, req.Code)
 	if err != nil {
+		if errors.Is(err, errMFABadCode) {
+			h.failChallenge(r.Context(), req.Challenge)
+		}
 		h.enrolFailed(w, r, ch.UserID, err)
 		return
 	}
@@ -462,7 +525,7 @@ func (h *Handler) HandleMFAStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) HandleMFASetup(w http.ResponseWriter, r *http.Request) {
-	if claims, ok := RequireClaims(w, r); ok {
+	if claims, ok := RequireClaims(w, r); ok && h.requireStepUp(w, r, claims.UserID) {
 		h.writeSetup(w, r, claims.UserID)
 	}
 }

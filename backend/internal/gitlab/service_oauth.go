@@ -149,10 +149,13 @@ func (s *Service) startOAuthFlow(ctx context.Context, orgID, userID, purpose str
 // OAuth Application credentials, verifies the resulting identity, and
 // persists the installation or connection row accordingly. Returns the
 // purpose so the HTTP handler knows which frontend page to redirect back to.
-func (s *Service) CompleteCallback(ctx context.Context, state, code string) (purpose string, err error) {
+func (s *Service) CompleteCallback(ctx context.Context, sessionUserID, state, code string) (purpose string, err error) {
 	st, err := s.repo.GetOAuthState(ctx, state)
 	if err != nil {
 		return "", fmt.Errorf("gitlab.CompleteCallback: %w", err)
+	}
+	if st.UserID != sessionUserID {
+		return "", fmt.Errorf("gitlab.CompleteCallback: state belongs to another user: %w", ErrNotFound)
 	}
 	if st.BaseURL == nil || st.OAuthClientID == nil {
 		return "", fmt.Errorf("gitlab: oauth state missing base_url/client_id")

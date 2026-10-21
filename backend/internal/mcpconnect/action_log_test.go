@@ -39,3 +39,19 @@ func TestIsRevertible(t *testing.T) {
 		})
 	}
 }
+
+// A caller-supplied event_id/module_id arg must not redirect the revert target
+// of a create tool; update tools still take the target from their args.
+func TestExtractTargetID_CreateToolsUseResultID(t *testing.T) {
+	result := map[string]any{"id": "real-id"}
+	spoof := map[string]any{"event_id": "victim-id"}
+	if got := extractTargetID("create_sheet", spoof, result); got != "real-id" {
+		t.Fatalf("create_sheet target = %q, want real-id", got)
+	}
+	if got := extractTargetID("add_sheet_item", spoof, result); got != "real-id" {
+		t.Fatalf("add_sheet_item target = %q, want real-id", got)
+	}
+	if got := extractTargetID("update_calendar_event", spoof, result); got != "victim-id" {
+		t.Fatalf("update_calendar_event target = %q, want victim-id (args authoritative)", got)
+	}
+}

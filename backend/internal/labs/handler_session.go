@@ -112,6 +112,21 @@ func BuildStudentPreview(lab *LabDefinition, tasks []TaskSnapshot) any {
 
 // ─── Handlers ────────────────────────────────────────────────────────────────
 
+// requireLabAccess writes a 403/500 and returns false unless the caller may
+// open lab (see Repo.CanAccessLab).
+func (h *Handler) requireLabAccess(w http.ResponseWriter, r *http.Request, claims *auth.Claims, lab *LabDefinition, moduleID *string) bool {
+	ok, err := h.repo.CanAccessLab(r.Context(), claims.UserID, claims.OrgID, lab, moduleID)
+	if err != nil {
+		writeDomainError(w, err)
+		return false
+	}
+	if !ok {
+		writeDomainError(w, ErrForbidden)
+		return false
+	}
+	return true
+}
+
 // HandleGetLab returns lab metadata and a student-safe task list.
 //
 //	GET /api/labs/{labID}
@@ -125,6 +140,10 @@ func (h *Handler) HandleGetLab(w http.ResponseWriter, r *http.Request) {
 	lab, err := h.repo.GetLab(r.Context(), labID, claims.OrgID)
 	if err != nil {
 		writeDomainError(w, err)
+		return
+	}
+
+	if !h.requireLabAccess(w, r, claims, lab, nil) {
 		return
 	}
 
@@ -184,6 +203,10 @@ func (h *Handler) HandleGetLabByModule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !h.requireLabAccess(w, r, claims, lab, &moduleID) {
+		return
+	}
+
 	resp := newLabStudentResponse(lab)
 
 	if lab.IsPublished && lab.PublishedVersionID != nil {
@@ -234,6 +257,11 @@ func (h *Handler) HandleStartSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	startLab, err := h.repo.GetLabForPlacement(r.Context(), labID, claims.OrgID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	var moduleID *string
 	if body.ModuleID != "" {
 		// Confirm this module placement actually links to the lab the caller
@@ -245,6 +273,9 @@ func (h *Handler) HandleStartSession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		moduleID = &body.ModuleID
+	}
+	if !h.requireLabAccess(w, r, claims, startLab, moduleID) {
+		return
 	}
 
 	session, err := h.service.StartSession(r.Context(), labID, claims.UserID, claims.OrgID, false, idempotencyKey, moduleID)
