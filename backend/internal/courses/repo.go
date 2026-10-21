@@ -1560,3 +1560,14 @@ func (r *Repo) GetTopicsInterest(ctx context.Context, userID string) ([]string, 
 	}
 	return tags, nil
 }
+
+// AssessmentInOrg reports whether assessmentID belongs to orgID.
+func (r *Repo) AssessmentInOrg(ctx context.Context, orgID, assessmentID string) (bool, error) {
+	var ok bool
+	err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM assessments WHERE id=$1 AND org_id=$2)`, assessmentID, orgID).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("courses.Repo.AssessmentInOrg: %w", err)
+	}
+	return ok, nil
+}

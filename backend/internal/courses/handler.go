@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"io"
+	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
@@ -525,6 +527,35 @@ type moduleCreateReq struct {
 	EndsAt           *time.Time `json:"ends_at"`
 }
 
+// validStorageKey reports whether key is an object key inside orgID's own
+// prefix. Keys minted by PresignedUploadURL/UploadAsset always are; anything
+// else would let an author point a module at another tenant's object.
+func validStorageKey(orgID, key string) bool {
+	return strings.HasPrefix(key, "orgs/"+orgID+"/") && !strings.Contains(key, "..")
+}
+
+// checkModuleRefs records field errors for a storage_key outside the caller's
+// org prefix or an assessment_id that is not in the caller's org.
+func (h *Handler) checkModuleRefs(ctx context.Context, orgID string, req moduleCreateReq, fields map[string]string) error {
+	if req.StorageKey != nil && *req.StorageKey != "" && !validStorageKey(orgID, *req.StorageKey) {
+		fields["storage_key"] = "Invalid storage key."
+	}
+	if req.AssessmentID != nil && *req.AssessmentID != "" {
+		if _, err := uuid.Parse(*req.AssessmentID); err != nil {
+			fields["assessment_id"] = "Invalid assessment."
+			return nil
+		}
+		ok, err := h.repo.AssessmentInOrg(ctx, orgID, *req.AssessmentID)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			fields["assessment_id"] = "Invalid assessment."
+		}
+	}
+	return nil
+}
+
 func (h *Handler) CreateModule(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -543,6 +574,10 @@ func (h *Handler) CreateModule(w http.ResponseWriter, r *http.Request) {
 		fields["type"] = "Type must be video, pdf, notes, or assessment."
 	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
+	if err := h.checkModuleRefs(r.Context(), claims.OrgID, req, fields); err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
@@ -598,6 +633,10 @@ func (h *Handler) UpdateModule(w http.ResponseWriter, r *http.Request) {
 		fields["type"] = "Type must be video, pdf, notes, assessment, or lab."
 	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
+	if err := h.checkModuleRefs(r.Context(), claims.OrgID, req, fields); err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
