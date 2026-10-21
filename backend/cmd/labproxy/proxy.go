@@ -16,6 +16,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -331,17 +332,16 @@ func validateWSToken(tokenStr, secret, issuer string) (*wsClaims, error) {
 // a student's app can easily fire many requests per second.
 const previewHeartbeatDebounce = 5 * time.Second
 
-// writeHeartbeat unconditionally sets last_active_at=now() for sessionID.
-// Called on the terminal relay's own ticker (already interval-bound, so no
-// further debounce needed there) and, via heartbeatPreview below, once per
-// debounce window for preview traffic. A failed write is logged and
-// swallowed — a heartbeat miss costs nothing worse than a session idle-
-// pausing a little earlier than ideal, never a failed request.
+// writeHeartbeat records activity for sessionID in Redis (labheartbeat),
+// which the server's lab jobs flush to last_active_at once a minute. Called on
+// the terminal relay's own ticker (already interval-bound, so no further
+// debounce needed there) and, via heartbeatPreview below, once per debounce
+// window for preview traffic. A failed write is logged and swallowed — a
+// heartbeat miss costs nothing worse than a session idle-pausing a little
+// earlier than ideal, never a failed request.
 func (h *ProxyHandler) writeHeartbeat(ctx context.Context, sessionID string) {
-	if _, err := h.pool.Exec(ctx,
-		`UPDATE lab_sessions SET last_active_at=now() WHERE id=$1`, sessionID,
-	); err != nil {
-		slog.Warn("labproxy: heartbeat update", "session", sessionID, "error", err)
+	if err := labheartbeat.Touch(ctx, h.rdb, h.pool, sessionID); err != nil {
+		slog.Warn("labproxy: heartbeat", "session", sessionID, "error", err)
 	}
 }
 

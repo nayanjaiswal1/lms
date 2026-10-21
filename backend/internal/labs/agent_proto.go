@@ -12,6 +12,7 @@ const (
 	AgentSuffixRunning     = "/running"
 	AgentSuffixPause       = "/pause"
 	AgentSuffixUnpause     = "/unpause"
+	AgentSuffixStats       = "/stats"
 )
 
 // Container start kinds; they select the name prefix on the agent.
@@ -67,6 +68,10 @@ type AgentExecResponse struct {
 
 type AgentRunningResponse struct {
 	Running bool `json:"running"`
+}
+
+type AgentStatsResponse struct {
+	CPUPercent float64 `json:"cpu_percent"`
 }
 
 type AgentContainerInfo struct {

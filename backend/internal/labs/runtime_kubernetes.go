@@ -406,6 +406,12 @@ func (k *KubernetesContainerService) Pause(ctx context.Context, containerID stri
 	return ErrPauseUnsupported
 }
 
+// CPUPercent reports ErrStatsUnsupported: per-Pod CPU needs the cluster
+// metrics API, which this runtime does not depend on.
+func (k *KubernetesContainerService) CPUPercent(ctx context.Context, containerID string) (float64, error) {
+	return 0, ErrStatsUnsupported
+}
+
 // Unpause is a no-op: this runtime never pauses (see Pause above), so there
 // is never anything to resume.
 func (k *KubernetesContainerService) Unpause(ctx context.Context, containerID string) error {

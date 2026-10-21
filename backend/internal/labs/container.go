@@ -330,6 +330,20 @@ func (c *DockerContainerService) Pause(ctx context.Context, containerID string) 
 	return nil
 }
 
+// CPUPercent returns the container's current CPU use from `docker stats`
+// (100 = one core).
+func (c *DockerContainerService) CPUPercent(ctx context.Context, containerID string) (float64, error) {
+	out, err := runCmd(ctx, "docker", "stats", "--no-stream", "--format", "{{.CPUPerc}}", containerID)
+	if err != nil {
+		return 0, fmt.Errorf("labs.DockerContainerService.CPUPercent: %w", err)
+	}
+	pct, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(out), "%"), 64)
+	if err != nil {
+		return 0, fmt.Errorf("labs.DockerContainerService.CPUPercent: parse %q: %w", strings.TrimSpace(out), err)
+	}
+	return pct, nil
+}
+
 // Unpause resumes a paused container.
 func (c *DockerContainerService) Unpause(ctx context.Context, containerID string) error {
 	if _, err := runCmd(ctx, "docker", "unpause", containerID); err != nil {

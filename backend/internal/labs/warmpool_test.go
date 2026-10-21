@@ -288,8 +288,11 @@ func (f *fakeRuntime) Start(context.Context, string, int, string) (string, strin
 func (f *fakeRuntime) StartWarm(context.Context, string, string) (string, string, error) {
 	return "", "", nil
 }
-func (f *fakeRuntime) Kill(context.Context, string) error    { return nil }
-func (f *fakeRuntime) Pause(context.Context, string) error   { return nil }
+func (f *fakeRuntime) Kill(context.Context, string) error  { return nil }
+func (f *fakeRuntime) Pause(context.Context, string) error { return nil }
+func (f *fakeRuntime) CPUPercent(context.Context, string) (float64, error) {
+	return 0, ErrStatsUnsupported
+}
 func (f *fakeRuntime) Unpause(context.Context, string) error { return nil }
 func (f *fakeRuntime) ExecStdin(context.Context, string, string, []byte, int) (string, string, int, error) {
 	return "", "", 0, nil

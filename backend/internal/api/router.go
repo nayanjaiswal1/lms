@@ -631,9 +631,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// never nil here since gitlab.Service always exists once an org has an
 		// installation; it's still a nil-safe optional dependency to labs
 		// itself (empty script -> skip) when no installation/connection exists.
-		labsHandler := labs.New(pool, rdb, cfg.LabTokenSecret, "mindforge-labproxy", cfg.PistonURL, cfg.PistonTimeout, cfg.LabSnippetDailyLimit, coursesSvc, labsRuntime, gitlabRouter.Service(), notificationsRouter.Service, entitlementsRouter.Service, aiProvider, labsPrivateStore, cfg.LabsGradeTimeout)
+		labsHandler := labs.New(pool, rdb, cfg.LabTokenSecret, "mindforge-labproxy", cfg.PistonURL, cfg.PistonTimeout, cfg.LabSnippetDailyLimit, cfg.LabsFreePoolMaxConcurrent, coursesSvc, labsRuntime, gitlabRouter.Service(), notificationsRouter.Service, entitlementsRouter.Service, aiProvider, labsPrivateStore, cfg.LabsGradeTimeout)
 		labsHandler.RegisterRoutes(r, authzHandler.Service())
 		labsHandler.RegisterAdminRoutes(r, authzHandler.Service())
+		labsHandler.RegisterPlatformRoutes(r, cfg.LabsHostMonthlyCostPaise, cfg.LabsFreePoolMaxConcurrent)
 
 		// Lab authoring — block library, recipe CRUD, composition validator and
 		// AI ticket drafts (kind-agnostic engine; docs/debug-labs.md Part 2).

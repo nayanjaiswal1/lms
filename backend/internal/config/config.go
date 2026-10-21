@@ -196,6 +196,13 @@ type Config struct {
 	PistonTimeout time.Duration
 	// LabSnippetDailyLimit caps POST /api/labs/run executions per user per 24h.
 	LabSnippetDailyLimit int
+	// LabsFreePoolMaxConcurrent caps concurrent hosted lab sessions started by
+	// free-tier individuals (LABS_FREE_POOL_MAX_CONCURRENT); 0 disables the cap.
+	LabsFreePoolMaxConcurrent int
+	// LabsHostMonthlyCostPaise is the fixed monthly cost of the lab host in
+	// paise (LABS_HOST_MONTHLY_COST_PAISE); the lab-economics page divides it
+	// by usage to get cost per lab-hour and per learner. 0 = not declared.
+	LabsHostMonthlyCostPaise int64
 	Judge0URL     string
 	Judge0Token   string
 	Judge0Timeout time.Duration
@@ -564,6 +571,8 @@ func Load() *Config {
 	cfg.PistonURL = strings.TrimRight(os.Getenv("PISTON_URL"), "/")
 	cfg.PistonTimeout = parseDuration("PISTON_TIMEOUT", "30s")
 	cfg.LabSnippetDailyLimit = getEnvInt("LABS_SNIPPET_DAILY_LIMIT", 200)
+	cfg.LabsFreePoolMaxConcurrent = getEnvInt("LABS_FREE_POOL_MAX_CONCURRENT", 30)
+	cfg.LabsHostMonthlyCostPaise = int64(getEnvInt("LABS_HOST_MONTHLY_COST_PAISE", 0))
 	cfg.Judge0URL = strings.TrimRight(os.Getenv("JUDGE0_URL"), "/")
 	cfg.Judge0Token = os.Getenv("JUDGE0_TOKEN")
 	cfg.Judge0Timeout = parseDuration("JUDGE0_TIMEOUT", "30s")

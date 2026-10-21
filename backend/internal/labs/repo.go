@@ -389,7 +389,7 @@ func (r *Repo) GetActiveSessionForLab(ctx context.Context, userID, labID string)
 // UpdateSessionRunning marks a session as running and records its container coordinates.
 func (r *Repo) UpdateSessionRunning(ctx context.Context, sessionID, containerID, containerHost string) error {
 	if _, err := r.pool.Exec(ctx,
-		"UPDATE lab_sessions SET status='running', container_id=$2, container_host=$3, last_active_at=now() WHERE id=$1",
+		"UPDATE lab_sessions SET status='running', container_id=$2, container_host=$3, last_active_at=now(), running_at=now() WHERE id=$1",
 		sessionID, containerID, containerHost,
 	); err != nil {
 		return fmt.Errorf("labs.Repo.UpdateSessionRunning: %w", err)
@@ -614,16 +614,6 @@ func (r *Repo) CountRecentProvisionFailures(ctx context.Context, labID string, w
 		return 0, fmt.Errorf("labs.Repo.CountRecentProvisionFailures: %w", err)
 	}
 	return n, nil
-}
-
-// UpdateLastActiveAt bumps the last_active_at heartbeat timestamp.
-func (r *Repo) UpdateLastActiveAt(ctx context.Context, sessionID string) error {
-	if _, err := r.pool.Exec(ctx,
-		"UPDATE lab_sessions SET last_active_at=now() WHERE id=$1", sessionID,
-	); err != nil {
-		return fmt.Errorf("labs.Repo.UpdateLastActiveAt: %w", err)
-	}
-	return nil
 }
 
 // ResetTaskCompletions deletes all task completion rows for a session within a tx.

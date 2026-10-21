@@ -172,6 +172,7 @@ const ROUTES = {
   PLATFORM_HIGHLIGHTS_BY_MODEL:   "/platform/highlights/by-model",
   PLATFORM_FEATURES:       "/platform/features",
   PLATFORM_PRICING:        "/platform/pricing",
+  PLATFORM_LAB_ECONOMICS:  "/platform/lab-economics",
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
   platformJob:             (id: string) => `/platform/jobs/${id}`,
   platformOrgQuotas:       (orgID: string) => `/platform/orgs/${orgID}/quotas`,

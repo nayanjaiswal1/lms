@@ -80,7 +80,7 @@ func writeErr(w http.ResponseWriter, err error) {
 		}
 	}
 	for _, e := range []error{library.ErrNotFound, library.ErrInvalidKind, library.ErrItemNotEligible, courses.ErrNotFound,
-		labs.ErrImageNotAllowed, labs.ErrLabNotPublished, labs.ErrCapacityReached, labs.ErrUserHasActiveSession,
+		labs.ErrImageNotAllowed, labs.ErrLabNotPublished, labs.ErrCapacityReached, labs.ErrFreePoolFull, labs.ErrUserHasActiveSession,
 		labs.ErrSessionActive, labs.ErrLabProvisioningUnstable, labs.ErrPlanQuotaExceeded} {
 		if errors.Is(err, e) {
 			library.WriteError(w, err)

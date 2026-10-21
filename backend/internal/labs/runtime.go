@@ -109,6 +109,11 @@ type ContainerRuntime interface {
 	// attach. A no-op on runtimes that never pause.
 	Unpause(ctx context.Context, containerID string) error
 
+	// CPUPercent returns the sandbox's current CPU use on the docker-stats
+	// scale (100 = one full core). Runtimes with no such counter report
+	// ErrStatsUnsupported; lab.monitor_resources skips them.
+	CPUPercent(ctx context.Context, containerID string) (float64, error)
+
 	// List returns every live sandbox whose name starts with namePrefix (e.g.
 	// "mindforge-lab-" or "mindforge-validate-") — used by LabCleanupHandler
 	// to find and remove sandboxes with no corresponding active session row.
