@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation"
 import { Loader2, Terminal } from "lucide-react"
 import { Button, type ButtonProps } from "@/components/ui/button"
 import { toast } from "sonner"
-import { startLabSessionAction, endLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
+import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
+import { startLabSessionQueued } from "@/lib/labs/start-with-queue"
 import { useLabProvisioning } from "@/lib/labs/provisioning-context"
 import { cn } from "@/lib/utils"
 import ROUTES from "@/lib/routes"
@@ -49,7 +50,7 @@ export function LabStartButton({ lab, className, label = "Launch Lab", idleVaria
     const idempotencyKey = crypto.randomUUID()
 
     try {
-      const result = await startLabSessionAction(lab.id, idempotencyKey)
+      const result = await startLabSessionQueued(lab.id, idempotencyKey)
       if (result.error || !result.data) {
         toast.error(result.error ?? "Failed to start lab session.")
         setIsStarting(false)

@@ -66,7 +66,21 @@ const (
 	// — but the student gets a wide window to come back to it, which the old
 	// "kill at 15 minutes" behavior did not give them. expires_at still caps
 	// the whole thing regardless.
-	IdleReapMinutes = 120
+	IdleReapMinutes = 30
+	// FreeTierID is the pricing tier whose running hosted sessions count
+	// against the free-pool cap (LABS_FREE_POOL_MAX_CONCURRENT).
+	FreeTierID = "individual_free"
+	// FreePoolRetryAfterSeconds is the Retry-After sent when the free pool is full.
+	FreePoolRetryAfterSeconds = 60
+	// AbuseCPUPercent / AbuseStrikeLimit / AbuseIdleMinutes: a container at or
+	// above AbuseCPUPercent (docker stats scale, 100 = one core) for
+	// AbuseStrikeLimit consecutive one-minute ticks, with no student activity
+	// for AbuseIdleMinutes, is killed as a miner/runaway.
+	// ponytail: one threshold for every image profile; per-profile limits if a
+	// legitimately multi-core profile trips it.
+	AbuseCPUPercent  = 90.0
+	AbuseStrikeLimit = 5
+	AbuseIdleMinutes = 3
 	// MaxExecOutputBytes caps how much stdout (and, separately, stderr) is
 	// captured from a single sandbox exec. Without a cap, a student can point
 	// any exec-backed endpoint (file read, resources, verify, run) at a
@@ -320,6 +334,9 @@ const (
 	// already gone at that point, so leaving the session "running" would hand
 	// the student a terminal wired to nothing.
 	EndReasonResetFailed = "reset_failed"
+	// EndReasonCPUAbuse marks a session killed by lab.monitor_resources for
+	// sustained unattended high CPU; its status is SessionStatusTerminatedAbuse.
+	EndReasonCPUAbuse = "cpu_abuse"
 
 	// Task completion statuses
 	TaskStatusPending = "pending"

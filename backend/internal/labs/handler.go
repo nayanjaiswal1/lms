@@ -103,6 +103,14 @@ var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went 
 		return true
 	},
 	func(w http.ResponseWriter, err error) bool {
+		if !errors.Is(err, ErrFreePoolFull) {
+			return false
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(FreePoolRetryAfterSeconds))
+		httputil.WriteErrorCode(w, http.StatusTooManyRequests, CodeCapacityReached, "Free labs are busy right now. We'll keep trying — or try again in a minute.")
+		return true
+	},
+	func(w http.ResponseWriter, err error) bool {
 		if !errors.Is(err, ErrRateLimited) {
 			return false
 		}

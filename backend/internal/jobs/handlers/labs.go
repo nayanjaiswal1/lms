@@ -12,8 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/notifications"
+	"github.com/redis/go-redis/v9"
 )
 
 const (
@@ -24,6 +26,7 @@ const (
 // LabExpireHandler marks stale lab sessions as expired and removes their containers.
 type LabExpireHandler struct {
 	pool          *pgxpool.Pool
+	rdb           *redis.Client
 	runtime       labs.ContainerRuntime
 	repo          *labs.Repo
 	closer        *labs.SandboxCloser
@@ -33,9 +36,9 @@ type LabExpireHandler struct {
 // NewLabExpireHandler constructs a LabExpireHandler. notifSvc backs the
 // repeated-provisioning-failure admin alert reapStuckProvisioning fires —
 // see that method's own doc comment.
-func NewLabExpireHandler(pool *pgxpool.Pool, runtime labs.ContainerRuntime, notifSvc *notifications.Service) *LabExpireHandler {
+func NewLabExpireHandler(pool *pgxpool.Pool, rdb *redis.Client, runtime labs.ContainerRuntime, notifSvc *notifications.Service) *LabExpireHandler {
 	repo := labs.NewRepo(pool)
-	return &LabExpireHandler{pool: pool, runtime: runtime, repo: repo, closer: labs.NewSandboxCloser(repo, runtime), notifications: notifSvc}
+	return &LabExpireHandler{pool: pool, rdb: rdb, runtime: runtime, repo: repo, closer: labs.NewSandboxCloser(repo, runtime), notifications: notifSvc}
 }
 
 // Handle runs three passes every tick, in order:
@@ -59,6 +62,11 @@ func NewLabExpireHandler(pool *pgxpool.Pool, runtime labs.ContainerRuntime, noti
 //     come back to it — the old behavior destroyed their work at 15 minutes
 //     flat.
 func (h *LabExpireHandler) Handle(ctx context.Context, job jobs.Job) error {
+	// Heartbeats live in Redis between ticks; land them in last_active_at
+	// before any pass reads it, or an active session would look idle.
+	if _, err := labheartbeat.Flush(ctx, h.rdb, h.pool); err != nil {
+		slog.Error("lab.expire_sessions: flush heartbeats failed", "error", err)
+	}
 	if err := h.reapStuckProvisioning(ctx); err != nil {
 		// Logged, not returned: a failure here must not stop the passes below.
 		slog.Error("lab.expire_sessions: reap stuck provisioning failed", "error", err)

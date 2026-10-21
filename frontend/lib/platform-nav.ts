@@ -1,4 +1,4 @@
-import { Briefcase, Cpu, FlaskConical, Sparkles, Tag, ToggleLeft, type LucideIcon } from "lucide-react";
+import { Briefcase, Calculator, Cpu, FlaskConical, Sparkles, Tag, ToggleLeft, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 
 interface PlatformNavItem {
@@ -29,6 +29,7 @@ export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
       { label: "Features",      href: ROUTES.PLATFORM_FEATURES,     icon: ToggleLeft },
       { label: "Pricing",       href: ROUTES.PLATFORM_PRICING,      icon: Tag },
       { label: "Platform labs", href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical },
+      { label: "Lab economics", href: ROUTES.PLATFORM_LAB_ECONOMICS, icon: Calculator },
       { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
     ],
   },

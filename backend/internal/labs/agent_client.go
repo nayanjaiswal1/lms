@@ -173,6 +173,14 @@ func (a *AgentClient) Unpause(ctx context.Context, containerID string) error {
 	return a.do(ctx, http.MethodPost, agentContainerPath(containerID, AgentSuffixUnpause), nil, nil)
 }
 
+func (a *AgentClient) CPUPercent(ctx context.Context, containerID string) (float64, error) {
+	var r AgentStatsResponse
+	if err := a.do(ctx, http.MethodGet, agentContainerPath(containerID, AgentSuffixStats), nil, &r); err != nil {
+		return 0, err
+	}
+	return r.CPUPercent, nil
+}
+
 func (a *AgentClient) List(ctx context.Context, namePrefix string) ([]ContainerInfo, error) {
 	var raw []AgentContainerInfo
 	if err := a.do(ctx, http.MethodGet, AgentPathContainers+"?prefix="+url.QueryEscape(namePrefix), nil, &raw); err != nil {

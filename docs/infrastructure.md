@@ -153,6 +153,12 @@ labproxy runs on the lab network and must not be able to forge login tokens or r
 - `LABPROXY_DB_URL` must use the `labproxy` role created (NOLOGIN) by `001_baseline.sql` (end of file): `SELECT` on `lab_sessions`, `lab_definitions`, `lab_build_variants` and `UPDATE(last_active_at)` on `lab_sessions` only. Enable it once per environment, out of band:
   `ALTER ROLE labproxy LOGIN PASSWORD '<value from secrets store>';` then set `LABPROXY_DB_URL=postgres://labproxy:<password>@<host>/<db>` (compose prod: `LABPROXY_DB_PASSWORD`).
 - `LABS_SNIPPET_DAILY_LIMIT` (backend, default 200) caps `POST /api/labs/run` executions per user per rolling 24h (Redis, 429 when exceeded).
+- `LABS_FREE_POOL_MAX_CONCURRENT` (backend, default 30, 0 = off) caps concurrent hosted lab sessions started by free-tier individuals; a new start past the cap gets 429 `lab_capacity_reached` + `Retry-After: 60` and the UI queues and retries. A free user resuming their own session is never blocked.
+- `LABS_HOST_MONTHLY_COST_PAISE` (backend, default 0) is the fixed monthly lab-host cost; `/platform/lab-economics` (super_admin) divides it by `container_seconds` for cost per lab-hour and per learner.
+- `lab.monitor_resources` (every minute) samples `docker stats` CPU per running session via the lab agent (`GET /v1/containers/{id}/stats`). 90%+ CPU with no student activity for 3 min, 5 ticks in a row, sets the session `terminated_abuse` / `cpu_abuse`, writes `lab_abuse_flags`, and kills the container. Kubernetes runtime has no CPU source and is skipped.
+- Idle paused sessions are reaped after 30 minutes (`labs.IdleReapMinutes`).
+- Heartbeats: labproxy and the API write `last_active_at` activity as one Redis `ZADD` (`lab:heartbeats`, package `internal/labheartbeat`), with a direct Postgres write only if Redis fails. `lab.expire_sessions` and `lab.monitor_resources` flush it to `lab_sessions.last_active_at` each minute, so `last_active_at` lags real activity by up to ~1 min.
+- `/platform/lab-economics` also shows p95 lab start time (`lab_sessions.running_at - started_at`) and free-pool queue wait (first `lab_capacity_rejections` row to the start that succeeded).
 - Per-user terminal cap (5) is global across labproxy replicas via the Redis semaphore (`labproxy:conns:<user>` leases, 30s TTL, auto-renewed).
 
 ---
