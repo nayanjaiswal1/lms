@@ -105,7 +105,6 @@
     "dompurify": "^3.4.16",
     "katex": "^0.18.2",
     "lodash-es": "^4.17.24",
-    "nanoid": "^5.1.16",
     "prosemirror-view": "^1.42.3",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.1.0"
   },
