@@ -34,6 +34,7 @@ export function DesignGuidancePanel({ segments }: DesignGuidancePanelProps) {
               />
             );
           case "lab-task":
+          case "lab-launch":
             return null;
         }
       })}

@@ -59,6 +59,8 @@ export function AnonModuleNotes({ segments, isSystemDesign }: AnonModuleNotesPro
               );
             case "lab-task":
               return <SignInToTry key={index} what="this lab task" />;
+            case "lab-launch":
+              return <SignInToTry key={index} what="this lab" />;
           }
         })}
       </div>

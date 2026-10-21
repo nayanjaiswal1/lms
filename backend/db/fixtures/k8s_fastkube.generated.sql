@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-09T17:47:22Z
+-- Generated at: 2026-10-21T17:42:20Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 -- ─── Course: Kubernetes from Zero to Production ─────────────────────────────────────────────
@@ -597,6 +597,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'ed5f91ee-3c0d-52dd-bc40-d669579a174b', updated_at = now()
 WHERE id = '97d72332-3dbc-59da-8e6a-28c158220138' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='97d72332-3dbc-59da-8e6a-28c158220138', lab_is_required=false WHERE id='75e5690e-cdcb-5a0f-befa-1e97e0d99175';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('0cbe2e73-2b17-5899-98ae-2a6cfd9a0920', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the job of the kube-apiserver?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -1130,9 +1132,24 @@ The change is lost at the next restart, and nobody can review it. Fix it in the 
 $md$, 50, $json$[{"id":"k8s-pod-what-q1","type":"mcq","correct":"a"},{"id":"k8s-pod-what-q2","type":"mcq","correct":"b"},{"id":"k8s-pod-imperative-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-yaml-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-debug-q1","type":"mcq","correct":"a"},{"id":"k8s-pod-lifecycle-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-lifecycle-q2","type":"mcq","correct":"c"},{"id":"k8s-pod-sidecar-q1","type":"mcq","correct":"c"},{"id":"k8s-pod-sidecar-q2","type":"mcq","correct":"b"},{"id":"k8s-pod-init-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-portfwd-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-bare-q1","type":"mcq","correct":"b"},{"id":"k8s-pod-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('d9f9a269-17b3-56ec-9885-3b8af346cd13', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '375a87e0-e417-5b1c-8bc5-3852ed089e52', 'Lab: Create and Inspect Pods', 'lab', 1, 25, '3a2dfb5c-a7c1-589b-814e-0179fd5221b3', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('d9f9a269-17b3-56ec-9885-3b8af346cd13', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '375a87e0-e417-5b1c-8bc5-3852ed089e52', 'Lab: Create and Inspect Pods', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('3a2dfb5c-a7c1-589b-814e-0179fd5221b3', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'd9f9a269-17b3-56ec-9885-3b8af346cd13', 'module', 'Lab: Create and Inspect Pods', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -1266,6 +1283,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '56093b77-4d3c-5060-90f2-2a7b752fb261', updated_at = now()
 WHERE id = '3a2dfb5c-a7c1-589b-814e-0179fd5221b3' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='3a2dfb5c-a7c1-589b-814e-0179fd5221b3', lab_is_required=true WHERE id='d9f9a269-17b3-56ec-9885-3b8af346cd13';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('ed5daec9-cbbf-522a-82dc-99453e20dd44', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which statement best describes a pod?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -1686,9 +1705,24 @@ No readiness probe, or no graceful shutdown. Add readiness, handle SIGTERM, add 
 $md$, 50, $json$[{"id":"k8s-deploy-layers-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-yaml-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-scale-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-strategy-q1","type":"mcq","correct":"a"},{"id":"k8s-deploy-strategy-q2","type":"mcq","correct":"b"},{"id":"k8s-deploy-rollout-q1","type":"mcq","correct":"a"},{"id":"k8s-deploy-rollback-q1","type":"mcq","correct":"b"},{"id":"k8s-deploy-rollback-q2","type":"mcq","correct":"b"},{"id":"k8s-deploy-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('ca5caa6c-ca1c-5408-8c6d-f0028b82abac', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: Deployments, Scaling and Rollbacks', 'lab', 1, 30, '8a39f024-139f-52e2-ba2a-2c6c4c5cc370', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('ca5caa6c-ca1c-5408-8c6d-f0028b82abac', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: Deployments, Scaling and Rollbacks', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+$md$, 30, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('8a39f024-139f-52e2-ba2a-2c6c4c5cc370', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'ca5caa6c-ca1c-5408-8c6d-f0028b82abac', 'module', 'Lab: Deployments, Scaling and Rollbacks', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -1854,6 +1888,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '8d979332-41b9-5f85-9a37-e15f4ff97ee9', updated_at = now()
 WHERE id = '8a39f024-139f-52e2-ba2a-2c6c4c5cc370' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='8a39f024-139f-52e2-ba2a-2c6c4c5cc370', lab_is_required=true WHERE id='ca5caa6c-ca1c-5408-8c6d-f0028b82abac';
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('fa6ae011-5484-5ad3-961c-b85aad331271', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'DaemonSets, StatefulSets, Jobs and CronJobs', 'notes', 2, $md$A Deployment is right for stateless apps where every copy is the same and can run anywhere. Some workloads need different rules:
@@ -2222,9 +2258,18 @@ Set `ttlSecondsAfterFinished` on Jobs, and history limits on CronJobs.
 $md$, 50, $json$[{"id":"k8s-ctrl-ds-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-ds-q2","type":"mcq","correct":"b"},{"id":"k8s-ctrl-sts-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-sts-q2","type":"mcq","correct":"b"},{"id":"k8s-ctrl-job-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-job-q2","type":"mcq","correct":"a"},{"id":"k8s-ctrl-cron-q1","type":"mcq","correct":"b"},{"id":"k8s-ctrl-cron-q2","type":"mcq","correct":"a"},{"id":"k8s-ctrl-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('18597e54-2b4f-598f-9f1f-86857c5162e6', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: DaemonSet', 'lab', 3, 20, 'bb0913dc-02d9-580b-95e0-0023ff31b9ea', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('18597e54-2b4f-598f-9f1f-86857c5162e6', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: DaemonSet', 'notes', 3, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+$md$, 20, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('bb0913dc-02d9-580b-95e0-0023ff31b9ea', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '18597e54-2b4f-598f-9f1f-86857c5162e6', 'module', 'Lab: DaemonSet', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -2349,9 +2394,24 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'e858ff7d-9bf2-5c07-b12b-e0ffb4e9af9f', updated_at = now()
 WHERE id = 'bb0913dc-02d9-580b-95e0-0023ff31b9ea' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('eef498be-cf84-549f-bcc0-9d59d5bc9f8d', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: StatefulSet', 'lab', 4, 25, '7827e8aa-3e5c-54a0-b5b6-c88138a496d6', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='bb0913dc-02d9-580b-95e0-0023ff31b9ea', lab_is_required=true WHERE id='18597e54-2b4f-598f-9f1f-86857c5162e6';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('eef498be-cf84-549f-bcc0-9d59d5bc9f8d', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: StatefulSet', 'notes', 4, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('7827e8aa-3e5c-54a0-b5b6-c88138a496d6', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'eef498be-cf84-549f-bcc0-9d59d5bc9f8d', 'module', 'Lab: StatefulSet', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -2525,9 +2585,20 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '987d401f-cc6f-50ca-a164-a92877c81d76', updated_at = now()
 WHERE id = '7827e8aa-3e5c-54a0-b5b6-c88138a496d6' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('1ae9f3c3-5b51-5732-a08b-48e8b115298f', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: Job', 'lab', 5, 15, 'd332d18e-88f9-526f-99bb-c69f6206ab46', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='7827e8aa-3e5c-54a0-b5b6-c88138a496d6', lab_is_required=true WHERE id='eef498be-cf84-549f-bcc0-9d59d5bc9f8d';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('1ae9f3c3-5b51-5732-a08b-48e8b115298f', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: Job', 'notes', 5, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+$md$, 15, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('d332d18e-88f9-526f-99bb-c69f6206ab46', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1ae9f3c3-5b51-5732-a08b-48e8b115298f', 'module', 'Lab: Job', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -2598,9 +2669,22 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'b3f5113a-31a6-5c85-9cda-1dc46de7f15d', updated_at = now()
 WHERE id = 'd332d18e-88f9-526f-99bb-c69f6206ab46' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('c71cf669-6e2e-5dc6-b600-981dc4f3f7f0', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: CronJob', 'lab', 6, 15, '18a5fbe4-abd9-5cff-aea3-8f2c6215da35', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='d332d18e-88f9-526f-99bb-c69f6206ab46', lab_is_required=true WHERE id='1ae9f3c3-5b51-5732-a08b-48e8b115298f';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('c71cf669-6e2e-5dc6-b600-981dc4f3f7f0', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c70cffde-a094-57b7-b0b9-8bbbaa0578e0', 'Lab: CronJob', 'notes', 6, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+$md$, 15, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('18a5fbe4-abd9-5cff-aea3-8f2c6215da35', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'c71cf669-6e2e-5dc6-b600-981dc4f3f7f0', 'module', 'Lab: CronJob', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -2687,6 +2771,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '3546b028-3c3a-521c-899a-588034d65714', updated_at = now()
 WHERE id = '18a5fbe4-abd9-5cff-aea3-8f2c6215da35' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='18a5fbe4-abd9-5cff-aea3-8f2c6215da35', lab_is_required=true WHERE id='c71cf669-6e2e-5dc6-b600-981dc4f3f7f0';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('09be7e35-f8da-59d2-a7f4-24dbdcd43335', '00000000-0000-0000-0000-000000000001', 'mcq', 'What object does a Deployment create directly to keep the right number of pod...', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -3203,9 +3289,22 @@ DNS record, Ingress host rule and TLS Secret must all match the domain; with cer
 $md$, 55, $json$[{"id":"k8s-net-model-q1","type":"mcq","correct":"b"},{"id":"k8s-net-svc-q1","type":"mcq","correct":"b"},{"id":"k8s-net-svc-q2","type":"mcq","correct":"b"},{"id":"k8s-net-dns-q1","type":"mcq","correct":"b"},{"id":"k8s-net-types-q1","type":"mcq","correct":"a"},{"id":"k8s-net-types-q2","type":"mcq","correct":"b"},{"id":"k8s-net-ingress-q1","type":"mcq","correct":"b"},{"id":"k8s-net-ingress-q2","type":"mcq","correct":"b"},{"id":"k8s-net-gateway-q1","type":"mcq","correct":"c"},{"id":"k8s-net-netpol-q1","type":"mcq","correct":"c"},{"id":"k8s-net-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('5956dcae-8351-5454-be0e-c6d05eb582ca', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Lab: Services', 'lab', 1, 30, 'e40fae27-5833-5694-8cfc-f35a4bd4756b', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('5956dcae-8351-5454-be0e-c6d05eb582ca', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Lab: Services', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+$md$, 30, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('e40fae27-5833-5694-8cfc-f35a4bd4756b', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '5956dcae-8351-5454-be0e-c6d05eb582ca', 'module', 'Lab: Services', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -3368,9 +3467,22 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '1986f45e-68ad-5486-9598-8d45ae2ff815', updated_at = now()
 WHERE id = 'e40fae27-5833-5694-8cfc-f35a4bd4756b' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('a3455546-475e-53a2-9b66-2f2582784d4f', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Lab: Ingress', 'lab', 2, 25, '515305f6-49ab-5164-9365-5d57c0e9654b', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='e40fae27-5833-5694-8cfc-f35a4bd4756b', lab_is_required=true WHERE id='5956dcae-8351-5454-be0e-c6d05eb582ca';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('a3455546-475e-53a2-9b66-2f2582784d4f', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'aa6659d6-a9c3-5d97-b61f-bf8f18a918fb', 'Lab: Ingress', 'notes', 2, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('515305f6-49ab-5164-9365-5d57c0e9654b', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'a3455546-475e-53a2-9b66-2f2582784d4f', 'module', 'Lab: Ingress', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -3583,6 +3695,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '2b872fd0-5356-53b5-b6d5-5f5b1a03ce39', updated_at = now()
 WHERE id = '515305f6-49ab-5164-9365-5d57c0e9654b' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='515305f6-49ab-5164-9365-5d57c0e9654b', lab_is_required=true WHERE id='a3455546-475e-53a2-9b66-2f2582784d4f';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('86dec0bf-a9ce-507f-8319-df849b4f01d6', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the main job of a Service?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -4005,9 +4119,20 @@ The new version references a ConfigMap key or Secret that was not created in tha
 $md$, 40, $json$[{"id":"k8s-cfg-why-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-create-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-use-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-use-q2","type":"mcq","correct":"b"},{"id":"k8s-cfg-secret-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-usesecret-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-safe-q1","type":"mcq","correct":"b"},{"id":"k8s-cfg-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('f97ad7c6-5f3b-5436-a684-62af7d559bf1', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Lab: ConfigMaps', 'lab', 1, 20, 'bb31fffe-f318-5c57-9ae9-962aacef59ab', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('f97ad7c6-5f3b-5436-a684-62af7d559bf1', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Lab: ConfigMaps', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+$md$, 20, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('bb31fffe-f318-5c57-9ae9-962aacef59ab', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'f97ad7c6-5f3b-5436-a684-62af7d559bf1', 'module', 'Lab: ConfigMaps', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -4115,9 +4240,24 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'fd4caf13-2929-514d-8218-f5e95e207bfc', updated_at = now()
 WHERE id = 'bb31fffe-f318-5c57-9ae9-962aacef59ab' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('f5cb494b-5f41-5bc2-8998-b2f459c08c19', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Lab: Secrets', 'lab', 2, 25, 'c33cca04-5574-5f1d-91e9-6a696002a5a1', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='bb31fffe-f318-5c57-9ae9-962aacef59ab', lab_is_required=true WHERE id='f97ad7c6-5f3b-5436-a684-62af7d559bf1';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('f5cb494b-5f41-5bc2-8998-b2f459c08c19', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '1c403d8b-6f9e-5fe3-9443-b75a9f3759b4', 'Lab: Secrets', 'notes', 2, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('c33cca04-5574-5f1d-91e9-6a696002a5a1', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'f5cb494b-5f41-5bc2-8998-b2f459c08c19', 'module', 'Lab: Secrets', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -4279,6 +4419,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = 'fe60a567-cf3d-50b9-b98a-b4c9033ad0a8', updated_at = now()
 WHERE id = 'c33cca04-5574-5f1d-91e9-6a696002a5a1' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='c33cca04-5574-5f1d-91e9-6a696002a5a1', lab_is_required=true WHERE id='f5cb494b-5f41-5bc2-8998-b2f459c08c19';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('b98911f2-3918-5112-a7a1-d4b569468700', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which object should hold a feature setting like LOG_LEVEL=debug?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -4694,9 +4836,24 @@ The PVCs were deleted with the namespace and the StorageClass policy was Delete.
 $md$, 40, $json$[{"id":"k8s-storage-types-q1","type":"mcq","correct":"c"},{"id":"k8s-storage-pvpvc-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-pvpvc-q2","type":"mcq","correct":"b"},{"id":"k8s-storage-access-q1","type":"mcq","correct":"c"},{"id":"k8s-storage-reclaim-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-sc-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-deploy-q1","type":"mcq","correct":"b"},{"id":"k8s-storage-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('2c9b8b98-04e3-5f3b-9ad0-d613679763a1', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '45cb3c88-5b2a-5385-98b6-2763f2717d95', 'Lab: PersistentVolumes and Claims', 'lab', 1, 25, '200053ab-0b4e-5000-8c2b-101de471d95c', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('2c9b8b98-04e3-5f3b-9ad0-d613679763a1', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '45cb3c88-5b2a-5385-98b6-2763f2717d95', 'Lab: PersistentVolumes and Claims', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+
+[[lab-task:6]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('200053ab-0b4e-5000-8c2b-101de471d95c', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '2c9b8b98-04e3-5f3b-9ad0-d613679763a1', 'module', 'Lab: PersistentVolumes and Claims', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -4876,6 +5033,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '582e46bf-67ec-589b-aed3-09966b1e8e3a', updated_at = now()
 WHERE id = '200053ab-0b4e-5000-8c2b-101de471d95c' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='200053ab-0b4e-5000-8c2b-101de471d95c', lab_is_required=true WHERE id='2c9b8b98-04e3-5f3b-9ad0-d613679763a1';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('06227c73-9418-59e7-8361-7ee37e05c62a', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which object does a pod reference to use persistent storage?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -5456,9 +5615,20 @@ They were all scheduled on the same node. Add topologySpreadConstraints or pod a
 $md$, 60, $json$[{"id":"k8s-sched-probes-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-probes-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-writeprobe-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-writeprobe-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-resources-q3","type":"mcq","correct":"c"},{"id":"k8s-sched-quota-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-quota-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-affinity-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-affinity-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-spread-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-taint-q1","type":"mcq","correct":"b"},{"id":"k8s-sched-taint-q2","type":"mcq","correct":"b"},{"id":"k8s-sched-int-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('3f32decd-a21f-5364-9ff2-51fb58bd6ade', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Probes and Resources', 'lab', 1, 30, '7c9b2dc7-980f-5474-b333-061e60f64c3c', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('3f32decd-a21f-5364-9ff2-51fb58bd6ade', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Probes and Resources', 'notes', 1, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+$md$, 30, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('7c9b2dc7-980f-5474-b333-061e60f64c3c', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '3f32decd-a21f-5364-9ff2-51fb58bd6ade', 'module', 'Lab: Probes and Resources', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -5634,9 +5804,22 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '0eaedfda-dd2b-59b1-a546-6e2e3c5ac7a2', updated_at = now()
 WHERE id = '7c9b2dc7-980f-5474-b333-061e60f64c3c' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('3a44e100-25c4-5b5c-bff7-79071fdc86ae', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Node Selection and Affinity', 'lab', 2, 25, '618e6f99-3c6f-59bb-8306-a2af680012b8', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='7c9b2dc7-980f-5474-b333-061e60f64c3c', lab_is_required=true WHERE id='3f32decd-a21f-5364-9ff2-51fb58bd6ade';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('3a44e100-25c4-5b5c-bff7-79071fdc86ae', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Node Selection and Affinity', 'notes', 2, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('618e6f99-3c6f-59bb-8306-a2af680012b8', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '3a44e100-25c4-5b5c-bff7-79071fdc86ae', 'module', 'Lab: Node Selection and Affinity', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -5768,9 +5951,24 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '1d2949c0-a5df-546e-9d12-fa20bb497bf6', updated_at = now()
 WHERE id = '618e6f99-3c6f-59bb-8306-a2af680012b8' AND published_version_id IS NULL;
 
-INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)
-VALUES ('6dc582d6-8698-52e1-a43f-45df751a2bd2', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Taints and Tolerations', 'lab', 3, 25, 'adc92324-910d-51f4-8ec4-017096717a93', true)
-ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, lab_id=EXCLUDED.lab_id, lab_is_required=EXCLUDED.lab_is_required, updated_at=now();
+UPDATE course_modules SET lab_id='618e6f99-3c6f-59bb-8306-a2af680012b8', lab_is_required=true WHERE id='3a44e100-25c4-5b5c-bff7-79071fdc86ae';
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('6dc582d6-8698-52e1-a43f-45df751a2bd2', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '52756a52-681c-5932-95e7-9e7f879beff3', 'Lab: Taints and Tolerations', 'notes', 3, $md$Work through this hands-on lab in a live Kubernetes sandbox. Launch it, follow each task, and use **Check my progress** after every step.
+
+[[lab]]
+
+[[lab-task:1]]
+
+[[lab-task:2]]
+
+[[lab-task:3]]
+
+[[lab-task:4]]
+
+[[lab-task:5]]
+$md$, 25, $json$[]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
 VALUES ('adc92324-910d-51f4-8ec4-017096717a93', '00000000-0000-0000-0000-000000000001', '36d5d8be-468e-5eb6-b650-0f5c827cb390', '6dc582d6-8698-52e1-a43f-45df751a2bd2', 'module', 'Lab: Taints and Tolerations', NULL, 'terminal', 'mindforge/lab-k8s:1.31', 0, $script$mkdir -p /home/labuser/work
@@ -5878,6 +6076,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '18637ca0-9a1d-534a-b3f6-1e2a9243075e', updated_at = now()
 WHERE id = 'adc92324-910d-51f4-8ec4-017096717a93' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='adc92324-910d-51f4-8ec4-017096717a93', lab_is_required=true WHERE id='6dc582d6-8698-52e1-a43f-45df751a2bd2';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('b9747857-d195-5477-aac3-67e7241b0bac', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does Kubernetes do when a liveness probe keeps failing?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -6416,6 +6616,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '36c1653f-b6ba-56fb-9006-33e6b1a058d8', updated_at = now()
 WHERE id = '4d838c97-594e-5ea9-b6a8-e8158aac778f' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='4d838c97-594e-5ea9-b6a8-e8158aac778f', lab_is_required=false WHERE id='4c83f344-4fc6-528b-ad75-f64acb9e916a';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('9bd279a5-00b1-5953-a418-99a84c50d2fe', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is a Helm release?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -6920,6 +7122,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '822d8449-3f8a-5eb8-9d32-6e9d72232b4a', updated_at = now()
 WHERE id = '46582c8d-a427-51e9-9843-8a5346e1f69e' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='46582c8d-a427-51e9-9843-8a5346e1f69e', lab_is_required=false WHERE id='19c963d4-687d-5ae5-9936-3faef76f4bb5';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('b964ad06-9027-50bb-b745-db1cf31522d1', '00000000-0000-0000-0000-000000000001', 'mcq', 'What happens to a pod''s logs on the node when the pod is deleted?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -7737,6 +7941,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '4aba4490-e29d-596d-a00d-9960f99fc705', updated_at = now()
 WHERE id = '14fbda20-0a6a-5d2e-a64f-4140e0663233' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='14fbda20-0a6a-5d2e-a64f-4140e0663233', lab_is_required=false WHERE id='d9affb68-e253-5271-b35e-3c0b8488c4b0';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('c1e1534c-188f-5750-a204-686ad4001fe4', '36d5d8be-468e-5eb6-b650-0f5c827cb390', 'a6a3c179-127f-5a21-b823-1ddb520e36eb', 'Day-2 Operations: Maintenance, Upgrades and Backups', 'notes', 2, $md$"Day 1" is building the cluster. "Day 2" is everything after that: patching nodes without downtime, upgrading Kubernetes, backing up, renewing certificates and removing machines. These are the tasks that decide whether production stays up, and they come up often in interviews for DevOps and SRE roles.
 
@@ -8130,6 +8336,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '38246ef5-1088-508a-b562-6bf4f364a2ce', updated_at = now()
 WHERE id = '612bc750-1403-592d-b53b-bbab3900bf52' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='612bc750-1403-592d-b53b-bbab3900bf52', lab_is_required=false WHERE id='c1e1534c-188f-5750-a204-686ad4001fe4';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('b12db871-05a7-5d91-a355-7cf5f23f4d02', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why must containerd be configured with SystemdCgroup = true on a kubeadm clus...', 'intermediate', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
@@ -9074,6 +9282,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '11788130-789d-5e88-bdae-9f104cf40121', updated_at = now()
 WHERE id = '462aa580-f30d-5ba1-b3fa-6cb30780fa10' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='462aa580-f30d-5ba1-b3fa-6cb30780fa10', lab_is_required=false WHERE id='fbd8c935-e981-592c-b6fe-bbfe798e1a87';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('a21affb9-feae-5408-a45c-2bb1795e5a20', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which component is the only one that talks to etcd directly?', 'beginner', 1, ARRAY['kubernetes','k8s','devops','containers','helm','cloud-native','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')

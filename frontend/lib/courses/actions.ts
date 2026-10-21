@@ -207,6 +207,12 @@ export async function updateModuleLabRequiredAction(moduleId: string, isRequired
   return apiAction("PATCH", `/api/modules/${moduleId}/lab-required`, { is_required: isRequired });
 }
 
+// Attaches (or, with null, detaches) the lab a notes lesson launches via its
+// [[lab]] marker or right-rail hero (course_modules.lab_id).
+export async function setNotesModuleLabAction(moduleId: string, labId: string | null): Promise<ActionResult> {
+  return apiAction("PUT", `/api/modules/${moduleId}/lab`, { lab_id: labId });
+}
+
 export async function deleteModuleAction(moduleId: string): Promise<ActionResult> {
   return apiAction("DELETE", `/api/modules/${moduleId}`);
 }
