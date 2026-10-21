@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { RazorpayScript, openRazorpayCheckout } from "@/components/shared/razorpay-checkout";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { buyCreditPackAction, type CreditPack } from "@/lib/server/sessions";
@@ -16,6 +18,7 @@ interface CreditPackCardProps {
  * Intl instead of assuming /100. */
 export function CreditPackCard({ pack }: CreditPackCardProps) {
   const [pending, setPending] = useState(false);
+  const router = useRouter();
 
   async function handleBuy() {
     setPending(true);
@@ -35,13 +38,16 @@ export function CreditPackCard({ pack }: CreditPackCardProps) {
       return;
     }
     if (checkout.client_params) {
-      // ponytail: Razorpay's Checkout.js modal is wired for course purchases
-      // in app/(app)/courses/[slug]/razorpay-checkout.tsx, but that file is
-      // colocated in the courses route (outside the eslint-boundaries
-      // feature graph) specifically so it isn't importable from other
-      // features. Wiring the same modal here is a follow-up: promote it to
-      // a shared-lib helper, then call it from this branch.
-      toast.info("Checkout is opening…");
+      // Credits are granted by the webhook, not this callback — refresh so the
+      // balance shows once it lands (a second refresh covers webhook lag).
+      openRazorpayCheckout(checkout.client_params, {
+        onSuccess: () => {
+          toast.success("Payment received. Credits appear in a moment.");
+          router.refresh();
+          setTimeout(() => router.refresh(), 5_000);
+        },
+        onClose: () => {},
+      });
       return;
     }
     toast.error("Checkout could not be started.");
@@ -49,6 +55,7 @@ export function CreditPackCard({ pack }: CreditPackCardProps) {
 
   return (
     <article className="card-base flex flex-col gap-3">
+      <RazorpayScript />
       <div>
         <h3 className="text-lg font-semibold">{pack.name}</h3>
         {pack.description && <p className="text-sm text-muted-foreground">{pack.description}</p>}
