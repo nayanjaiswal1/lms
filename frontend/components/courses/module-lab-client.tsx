@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { LabReadinessInline } from "@/components/labs/lab-readiness-inline";
 import { LabTimer } from "@/components/labs/lab-timer";
 import { LabWorkspaceContent, isLabAuthError } from "@/components/labs/lab-workspace-content";
-import { startLabSessionAction, endLabSessionAction } from "@/app/(app)/labs/[labId]/actions";
+import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions";
+import { startLabSessionQueued } from "@/lib/labs/start-with-queue";
 import { useLabProvisioning } from "@/lib/labs/provisioning-context";
 import { isLabSessionAlreadyEnded, type GetSessionResponse, type Lab } from "@/lib/labs";
 import ROUTES from "@/lib/routes";
@@ -45,7 +46,7 @@ export function ModuleLabClient({ lab, title, moduleId, initialSession }: Module
     }
 
     startStarting(async () => {
-      const result = await startLabSessionAction(lab.id, crypto.randomUUID(), moduleId);
+      const result = await startLabSessionQueued(lab.id, crypto.randomUUID(), moduleId);
       if (result.error || !result.data) {
         toast.error(result.error ?? "Failed to start lab session.");
         return;

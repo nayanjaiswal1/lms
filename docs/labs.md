@@ -89,7 +89,7 @@ Separate Go binary (`cmd/labproxy`). Responsibilities:
 - Validates token against `lab_sessions` table before upgrading
 - If the session is `paused`, calls the API to `docker unpause` and flip to `running` before upgrading
 - Proxies bytes between browser WS and the container's ttyd WS
-- Reports `last_active_at` heartbeat to DB on each WS message (debounced to ≤1 write/5s per session)
+- Reports a `last_active_at` heartbeat on each WS message (debounced to ≤1 per 5s per session) to Redis (`internal/labheartbeat`); the lab jobs flush it to the DB each minute
 - **Implemented (Phase 0, 2026-09-29):** preview traffic (HTTP passthrough and the WebSocket
   upgrade alike — both resolve through `previewTarget` in `preview.go`) heartbeats the same way.
   Previously only the terminal relay's own ticker wrote `last_active_at`, so a student working only

@@ -34,6 +34,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	labs.ErrImageNotAllowed: {Status: http.StatusForbidden, Message: "This lab is not available for your organization."},
 	labs.ErrLabNotPublished: {Status: http.StatusConflict, Message: "Lab is not published."},
 	labs.ErrCapacityReached: {Status: http.StatusTooManyRequests, Message: "Lab capacity reached, try again shortly."},
+	labs.ErrFreePoolFull: {Status: http.StatusTooManyRequests, Message: "Free labs are busy right now, try again in a minute."},
 	labs.ErrUserHasActiveSession: {Status: http.StatusConflict, Message: "You already have a lab running. End it before trying another."},
 	labs.ErrSessionActive: {Status: http.StatusConflict, Message: "You already have a lab running. End it before trying another."},
 	labs.ErrLabProvisioningUnstable: {Status: http.StatusServiceUnavailable, Message: "This lab is temporarily unavailable."},

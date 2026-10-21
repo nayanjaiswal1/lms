@@ -57,6 +57,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+p+"/{id}"+labs.AgentSuffixRunning, s.owned(s.handleRunning))
 	mux.HandleFunc("POST "+p+"/{id}"+labs.AgentSuffixPause, s.owned(s.handlePause))
 	mux.HandleFunc("POST "+p+"/{id}"+labs.AgentSuffixUnpause, s.owned(s.handleUnpause))
+	mux.HandleFunc("GET "+p+"/{id}"+labs.AgentSuffixStats, s.owned(s.handleStats))
 	return mux
 }
 
@@ -277,6 +278,15 @@ func (s *Server) handleExecCapture(w http.ResponseWriter, r *http.Request, id st
 
 func (s *Server) handleRunning(w http.ResponseWriter, r *http.Request, id string) {
 	writeJSON(w, http.StatusOK, labs.AgentRunningResponse{Running: s.rt.IsRunning(r.Context(), id)})
+}
+
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request, id string) {
+	pct, err := s.rt.CPUPercent(r.Context(), id)
+	if err != nil {
+		writeRuntimeErr(w, "stats", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, labs.AgentStatsResponse{CPUPercent: pct})
 }
 
 func (s *Server) handlePause(w http.ResponseWriter, r *http.Request, id string) {

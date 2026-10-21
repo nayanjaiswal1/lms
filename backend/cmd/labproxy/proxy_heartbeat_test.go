@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/testdomain"
 	"github.com/redis/go-redis/v9"
 )
@@ -46,6 +47,15 @@ func testRedis(t *testing.T) *redis.Client {
 	}
 	t.Cleanup(func() { _ = rdb.Close() })
 	return rdb
+}
+
+// flushHeartbeats lands pending Redis heartbeats in Postgres, as the server's
+// lab jobs do each minute.
+func flushHeartbeats(t *testing.T, rdb *redis.Client, pool *pgxpool.Pool) {
+	t.Helper()
+	if _, err := labheartbeat.Flush(context.Background(), rdb, pool); err != nil {
+		t.Fatalf("flush heartbeats: %v", err)
+	}
 }
 
 // TestHeartbeatPreview_Debounced is the behavior item 3 of Phase 0 exists
@@ -101,6 +111,7 @@ func TestHeartbeatPreview_Debounced(t *testing.T) {
 	h := &ProxyHandler{pool: pool, rdb: rdb}
 
 	h.heartbeatPreview(ctx, sessionID)
+	flushHeartbeats(t, rdb, pool)
 
 	var firstActive time.Time
 	if err := pool.QueryRow(ctx, `SELECT last_active_at FROM lab_sessions WHERE id=$1`, sessionID).Scan(&firstActive); err != nil {
@@ -118,6 +129,7 @@ func TestHeartbeatPreview_Debounced(t *testing.T) {
 		t.Fatalf("rewind last_active_at: %v", err)
 	}
 	h.heartbeatPreview(ctx, sessionID)
+	flushHeartbeats(t, rdb, pool)
 
 	var secondActive time.Time
 	if err := pool.QueryRow(ctx, `SELECT last_active_at FROM lab_sessions WHERE id=$1`, sessionID).Scan(&secondActive); err != nil {

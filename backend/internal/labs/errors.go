@@ -21,6 +21,15 @@ var (
 	// has been reached and no new session can be provisioned.
 	ErrCapacityReached = errors.New("labs: org concurrent session capacity reached")
 
+	// ErrFreePoolFull is returned when the free-tier hosted-session pool is at
+	// LABS_FREE_POOL_MAX_CONCURRENT; the caller should retry after a wait.
+	ErrFreePoolFull = errors.New("labs: free-tier lab pool is full")
+
+	// ErrStatsUnsupported is returned by a ContainerRuntime that cannot report
+	// per-sandbox CPU (Kubernetes without a metrics API). The abuse monitor
+	// skips such runtimes.
+	ErrStatsUnsupported = errors.New("labs: this runtime cannot report sandbox stats")
+
 	// ErrUnschedulable is returned by a runtime when the cluster has no room
 	// for a validation sandbox (Kubernetes PodScheduled=False/Unschedulable for
 	// longer than the configured grace). It is a capacity condition, not a

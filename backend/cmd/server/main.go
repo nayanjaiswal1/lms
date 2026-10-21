@@ -258,7 +258,8 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerPaymentReconcile, handlers.NewPaymentReconcileHandler(
 		mentoring.NewService(mentoring.NewRepo(pool), nil, nil, nil, nil, nil, cfg),
 		time.Duration(cfg.PaymentReconcileStaleMinutes)*time.Minute))
-	jobsRegistry.Register(handlers.HandlerLabExpire, handlers.NewLabExpireHandler(pool, labsRuntime, notificationsSvcForJobs))
+	jobsRegistry.Register(handlers.HandlerLabExpire, handlers.NewLabExpireHandler(pool, rdb, labsRuntime, notificationsSvcForJobs))
+	jobsRegistry.Register(handlers.HandlerLabMonitorResources, handlers.NewLabMonitorHandler(pool, rdb, labsRuntime))
 	jobsRegistry.Register(handlers.HandlerLabCleanup, handlers.NewLabCleanupHandler(pool, labsRuntime))
 	jobsRegistry.Register(handlers.HandlerLabBundleGC, handlers.NewLabBundleGCHandler(pool, privateStore))
 	// Lab-authoring build pipeline (internal/labbuild): render + verify a recipe's
@@ -378,6 +379,7 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerRetentionPurge, Schedule: "15 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		{Handler: handlers.HandlerPaymentReconcile, Schedule: "*/15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerLabExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 30000},
+		{Handler: handlers.HandlerLabMonitorResources, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 55000},
 		{Handler: handlers.HandlerLabCleanup, Schedule: "*/10 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerLabBundleGC, Schedule: "30 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 		// Fail stuck in-flight builds (no live render/verify job), then delete

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/httputil"
@@ -69,6 +70,9 @@ type Service struct {
 	// snippetLimiter/snippetDailyLimit meter POST /api/labs/run per user per day.
 	snippetLimiter    *ratelimit.Limiter
 	snippetDailyLimit int
+	// freePoolMax caps concurrent hosted sessions started by free-tier
+	// individuals (LABS_FREE_POOL_MAX_CONCURRENT); 0 disables the cap.
+	freePoolMax int
 	// aiProvider backs RequestHint (hint.go) — the generic lab hint endpoint
 	// (docs/labs.md "AI Integration" § Hint System).
 	aiProvider ai.LLMProvider
@@ -241,6 +245,7 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 		return nil, fmt.Errorf("labs.Service.StartSession: advisory lock: %w", err)
 	}
 
+	freeTier := false
 	if !isTest {
 		var orgCount int
 		if err := tx.QueryRow(ctx,
@@ -264,6 +269,7 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 			return nil, fmt.Errorf("labs.Service.StartSession: resolve account tier: %w", err)
 		}
 		concurrentLimit := 1
+		freeTier = audience == pricing.AudienceIndividual && tierID == FreeTierID
 		if audience == pricing.AudienceIndividual {
 			if limit, _, found, err := s.entitlements.QuotaLimit(ctx, tierID, "lab_sessions_concurrent"); err != nil {
 				return nil, fmt.Errorf("labs.Service.StartSession: concurrent quota: %w", err)
@@ -320,6 +326,34 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	}
 	if !errors.Is(scanErr, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("labs.Service.StartSession: check active session: %w", scanErr)
+	}
+
+	// Free-pool cap: bounds what the free tier can cost on a fixed lab host.
+	// After the resume path above so a free user can always return to their
+	// own running session; the org advisory lock held here serialises the
+	// count with the insert below.
+	if freeTier && s.freePoolMax > 0 {
+		var freeActive int
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM lab_sessions s
+			 JOIN users u ON u.id = s.user_id
+			 JOIN lab_definitions l ON l.id = s.lab_id
+			 WHERE s.org_id = $1 AND u.tier_id = $2 AND s.is_test = false
+			   AND l.lab_type <> $3 AND s.status IN ('provisioning','running')`,
+			orgID, FreeTierID, LabTypeCode,
+		).Scan(&freeActive); err != nil {
+			return nil, fmt.Errorf("labs.Service.StartSession: count free-pool sessions: %w", err)
+		}
+		if freeActive >= s.freePoolMax {
+			// Own connection: tx rolls back on this return. Best-effort, it
+			// feeds the queue-wait metric only.
+			if _, err := s.pool.Exec(ctx,
+				`INSERT INTO lab_capacity_rejections (user_id, org_id) VALUES ($1, $2)`, userID, orgID,
+			); err != nil {
+				slog.Warn("labs.Service.StartSession: record capacity rejection", "error", err)
+			}
+			return nil, ErrFreePoolFull
+		}
 	}
 
 	// expires_at is the HARD wall-clock deadline described in docs/labs.md:
@@ -1221,7 +1255,7 @@ func (s *Service) requireSessionLive(ctx context.Context, session *LabSession) e
 		// the terminal tab closed, or any code-type lab (no WS at all), read
 		// as idle and got paused/reaped mid-work. Best-effort: a failed
 		// heartbeat write must never fail the request it's riding along with.
-		if err := s.repo.UpdateLastActiveAt(ctx, session.ID); err != nil {
+		if err := labheartbeat.Touch(ctx, s.rdb, s.pool, session.ID); err != nil {
 			slog.Error("labs.Service.requireSessionLive: update heartbeat", "session_id", session.ID, "error", err)
 		}
 		return nil
