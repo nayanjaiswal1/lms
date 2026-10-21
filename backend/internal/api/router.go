@@ -88,6 +88,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// TRUSTED_PROXY_CIDRS.
 	r.Use(apimiddleware.RealIP(cfg))
 	r.Use(apimiddleware.RedactRequestURI)
+	httputil.SetMaxJSONBody(cfg.MaxBodyBytes)
 	r.Use(apimiddleware.SecureHeaders, apimiddleware.MaxBody(cfg.MaxBodyBytes))
 	r.Use(chimiddleware.Logger)
 	// No global chimiddleware.Timeout: it force-writes a 504 the instant its
@@ -114,6 +115,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		{Prefix: "/api/calendar/events.ics", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/certificates/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/invitations/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/api/profile/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/api/roadmaps/discover", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/api/gitlab/callback", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/.well-known/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 	}))
 
 	// ─── Health check ─────────────────────────────────────────────────────────
@@ -382,11 +387,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// cookie-authenticated (see RegisterPublicRoutes' own comment).
 	mcpConnectRouter.RegisterPublicRoutes(r)
 
-	// GitLab OAuth callback — authenticated via the gitlab_oauth_states row
-	// matched by the state param, not a session cookie, since PKCE's
-	// verifier must survive a cross-site top-level redirect back from the
-	// GitLab instance.
-	gitlabRouter.RegisterPublicRoutes(r)
+	// GitLab OAuth callback — the gitlab_oauth_states row (matched by the
+	// state param) must belong to the signed-in session user; the Lax session
+	// cookie is sent on the top-level redirect back from the GitLab instance.
+	gitlabRouter.RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
 	// Public certificate verification — no auth, proof of access is the
 	// cert_uuid itself.
@@ -453,7 +457,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Assessment & Evaluation Management System — question bank, assessments,
 		// batches, assignment, attempts, anti-cheat, and analytics. Role guards are
 		// applied per sub-group inside RegisterRoutes.
-		assessmentHandler.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("assessments"))
+			assessmentHandler.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Profile — authenticated routes (me, skills, avatar, admin user lookup).
 		profileHandler.RegisterRoutes(r, authzHandler.Service())
@@ -604,11 +611,17 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// System Design — per-question Excalidraw whiteboard attempts, AI
 		// clarifying-question chat, and AI feedback on course modules of
 		// type='system_design'.
-		systemDesignRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("system_design"))
+			systemDesignRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Certificates — course final test (MCQ + coding), grading, and
 		// certificate issuance/verification.
-		certificatesRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("certificates"))
+			certificatesRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Labs — interactive sandboxed lab environments (terminal, code, guided, playground).
 		// gitlabRouter.Service() is labs.New's Batch 3 RepoPreparer slot — built
@@ -668,7 +681,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// GitLab integration — installation management (admin-only) and
 		// per-user connect/status/disconnect (any org member).
-		gitlabRouter.RegisterRoutes(r, authzHandler.Service())
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("gitlab_integration"))
+			gitlabRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// Project Workspaces — every route resolves the caller's project role
 		// live (workspace.RequireProjectRole); creation needs projects.create.

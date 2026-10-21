@@ -9,6 +9,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/secrets"
+	"net/http"
 )
 
 // New builds the fully-wired gitlab Handler from the shared pool, config,
@@ -126,11 +127,12 @@ func (h *Handler) RegisterRoutes(r chi.Router, perms *authz.Service) {
 }
 
 // RegisterPublicRoutes mounts the OAuth callback — authenticated via the
-// gitlab_oauth_states row matched by the state param, not a session cookie,
-// since PKCE's verifier must survive a cross-site top-level redirect — and
-// the Batch 3 webhook receiver, authenticated via X-Gitlab-Token instead
+// gitlab_oauth_states row matched by the state param plus the session cookie
+// (SameSite=Lax rides the top-level redirect back; optionalAuth only loads
+// the claims, Callback rejects a missing or mismatched user) — and the
+// Batch 3 webhook receiver, authenticated via X-Gitlab-Token instead
 // (see handler_webhook.go).
-func (h *Handler) RegisterPublicRoutes(r chi.Router) {
-	r.Get("/api/gitlab/callback", h.Callback)
+func (h *Handler) RegisterPublicRoutes(r chi.Router, optionalAuth func(http.Handler) http.Handler) {
+	r.With(optionalAuth).Get("/api/gitlab/callback", h.Callback)
 	r.Post("/api/gitlab/webhook", h.Webhook)
 }

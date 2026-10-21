@@ -30,7 +30,15 @@ const idePathCookiePrefix = "mf_ide_"
 // stored in an HttpOnly cookie; later requests (assets, WebSocket) use the
 // cookie. Ports other than the session's ide_port are rejected: arbitrary
 // previewed apps must keep their isolated subdomain origin.
+//
+// Disabled unless LABPROXY_IDE_PATH_MODE is set (see ProxyHandler.idePathMode):
+// the IDE port serves content a student's container can control, and here it
+// shares the app origin.
 func (h *ProxyHandler) ServeIDEPath(w http.ResponseWriter, r *http.Request) {
+	if !h.idePathMode {
+		writeJSONError(w, http.StatusNotFound, "not found")
+		return
+	}
 	if h.rejectIfDraining(w) {
 		return
 	}

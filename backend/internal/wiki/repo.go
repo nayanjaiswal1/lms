@@ -566,8 +566,8 @@ func (r *Repo) DeleteComment(ctx context.Context, id string) error {
 
 func (r *Repo) ListTemplates(ctx context.Context, orgID string) ([]Template, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, NULL, title, NULL, content, created_by, created_at
-		 FROM wiki_pages WHERE is_template = true AND space_id IS NULL ORDER BY title ASC`)
+		`SELECT id, org_id::text, title, NULL, content, created_by, created_at
+		 FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND org_id = $1 AND deleted_at IS NULL ORDER BY title ASC`, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("wiki: list templates: %w", err)
 	}
@@ -584,10 +584,10 @@ func (r *Repo) ListTemplates(ctx context.Context, orgID string) ([]Template, err
 	return out, rows.Err()
 }
 
-func (r *Repo) GetTemplate(ctx context.Context, id string) (Template, error) {
+func (r *Repo) GetTemplate(ctx context.Context, orgID, id string) (Template, error) {
 	var t Template
 	err := r.pool.QueryRow(ctx,
-		`SELECT id, NULL, title, NULL, content, created_by, created_at FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND id = $1`, id,
+		`SELECT id, org_id::text, title, NULL, content, created_by, created_at FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND org_id = $1 AND id = $2 AND deleted_at IS NULL`, orgID, id,
 	).Scan(&t.ID, &t.OrgID, &t.Name, &t.Description, &t.Content, &t.CreatedBy, &t.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -601,10 +601,10 @@ func (r *Repo) GetTemplate(ctx context.Context, id string) (Template, error) {
 func (r *Repo) CreateTemplate(ctx context.Context, orgID, name string, description *string, content json.RawMessage, createdBy string) (Template, error) {
 	var t Template
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO wiki_pages (space_id, title, slug, content, is_template, created_by)
-		 VALUES (NULL,$1,lower(replace($1, ' ', '-')),$2,true,$3)
-		 RETURNING id, NULL, title, NULL, content, created_by, created_at`,
-		name, content, createdBy,
+		`INSERT INTO wiki_pages (space_id, org_id, title, slug, content, is_template, created_by)
+		 VALUES (NULL,$4,$1,lower(replace($1, ' ', '-')),$2,true,$3)
+		 RETURNING id, org_id::text, title, NULL, content, created_by, created_at`,
+		name, content, createdBy, orgID,
 	).Scan(&t.ID, &t.OrgID, &t.Name, &t.Description, &t.Content, &t.CreatedBy, &t.CreatedAt)
 	if err != nil {
 		return Template{}, fmt.Errorf("wiki: create template: %w", err)
@@ -612,8 +612,8 @@ func (r *Repo) CreateTemplate(ctx context.Context, orgID, name string, descripti
 	return t, nil
 }
 
-func (r *Repo) DeleteTemplate(ctx context.Context, id string) error {
-	tag, err := r.pool.Exec(ctx, `DELETE FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND id = $1`, id)
+func (r *Repo) DeleteTemplate(ctx context.Context, orgID, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM wiki_pages WHERE is_template = true AND space_id IS NULL AND org_id = $1 AND id = $2`, orgID, id)
 	if err != nil {
 		return fmt.Errorf("wiki: delete template: %w", err)
 	}
@@ -638,16 +638,18 @@ func (r *Repo) DeleteTemplate(ctx context.Context, id string) error {
 // separate top-level System Design pages, three separate Universal
 // Financial Parser build-plan versions, all created as drafts and never
 // once flagged against each other.
-func (r *Repo) FindSimilarPages(ctx context.Context, orgID string, excludeID *string, text string, threshold float64, limit int) ([]SimilarPage, error) {
+func (r *Repo) FindSimilarPages(ctx context.Context, orgID string, spaceIDs []string, includeDrafts bool, excludeID *string, text string, threshold float64, limit int) ([]SimilarPage, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT p.id, p.title, s.slug, s.name, similarity(p.title || ' ' || p.search_text, $2) AS sim
 		 FROM wiki_pages p JOIN wiki_spaces s ON s.id = p.space_id
 		 WHERE s.org_id = $1 AND p.deleted_at IS NULL
+		   AND s.id = ANY($6::uuid[])
+		   AND ($7 OR p.status = 'published')
 		   AND ($3::uuid IS NULL OR p.id != $3)
 		   AND similarity(p.title || ' ' || p.search_text, $2) > $4
 		 ORDER BY sim DESC
 		 LIMIT $5`,
-		orgID, text, excludeID, threshold, limit)
+		orgID, text, excludeID, threshold, limit, spaceIDs, includeDrafts)
 	if err != nil {
 		return nil, fmt.Errorf("wiki: find similar pages: %w", err)
 	}
@@ -666,17 +668,18 @@ func (r *Repo) FindSimilarPages(ctx context.Context, orgID string, excludeID *st
 
 // ─── Search ───────────────────────────────────────────────────────────────────
 
-func (r *Repo) Search(ctx context.Context, orgID, query string, spaceSlug *string) ([]SearchResult, error) {
+func (r *Repo) Search(ctx context.Context, orgID string, spaceIDs []string, query string, spaceSlug *string) ([]SearchResult, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT p.id, p.title, s.name, s.slug, p.updated_at,
-		        ts_headline('english', p.search_text, websearch_to_tsquery('english', $2), 'MaxWords=30, MinWords=15, StartSel=, StopSel=')
+		        ts_headline('english', p.search_text, websearch_to_tsquery('english', $2), 'MaxWords=30, MinWords=15, StartSel="", StopSel=""')
 		 FROM wiki_pages p JOIN wiki_spaces s ON s.id = p.space_id
 		 WHERE s.org_id = $1 AND p.deleted_at IS NULL AND p.status = 'published'
 		   AND p.search_vector @@ websearch_to_tsquery('english', $2)
 		   AND ($3::text IS NULL OR s.slug = $3)
+		   AND s.id = ANY($4::uuid[])
 		 ORDER BY ts_rank(p.search_vector, websearch_to_tsquery('english', $2)) DESC
 		 LIMIT 25`,
-		orgID, query, spaceSlug)
+		orgID, query, spaceSlug, spaceIDs)
 	if err != nil {
 		return nil, fmt.Errorf("wiki: search: %w", err)
 	}

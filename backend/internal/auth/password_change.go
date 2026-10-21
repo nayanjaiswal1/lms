@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
 	"golang.org/x/crypto/bcrypt"
@@ -120,8 +121,24 @@ func (h *Handler) applyPasswordChange(ctx context.Context, userID, newHash strin
 	); err != nil {
 		return 0, fmt.Errorf("revoke sessions: %w", err)
 	}
+	if err := revokeMCPConnections(ctx, tx, userID); err != nil {
+		return 0, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return 0, fmt.Errorf("commit: %w", err)
 	}
 	return version, nil
+}
+
+// revokeMCPConnections revokes the user's active MCP connections. They hold
+// their own long-lived refresh tokens, so credential resets and "log out
+// everywhere" must kill them too or a stolen MCP grant survives the reset.
+func revokeMCPConnections(ctx context.Context, tx pgx.Tx, userID string) error {
+	if _, err := tx.Exec(ctx,
+		`UPDATE mcp_connections SET status = 'revoked', revoked_at = now()
+		 WHERE user_id = $1 AND status = 'active'`, userID,
+	); err != nil {
+		return fmt.Errorf("auth: revoke mcp connections: %w", err)
+	}
+	return nil
 }

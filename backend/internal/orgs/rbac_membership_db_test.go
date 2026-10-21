@@ -16,7 +16,7 @@ func rbacSeedUser(t *testing.T, pool *pgxpool.Pool, local string) string {
 	t.Helper()
 	var id string
 	if err := pool.QueryRow(context.Background(),
-		`INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`, local+"@"+testdomain.Domain, local,
+		`INSERT INTO users (email, name, email_verified) VALUES ($1, $2, true) RETURNING id`, local+"@"+testdomain.Domain, local,
 	).Scan(&id); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
@@ -103,13 +103,13 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	}
 	assertRBACRoles(t, pool, org.ID, learner, "member")
 
-	// A suspended admin re-activated through a learner invite takes the
+	// A removed admin re-activated through a learner invite takes the
 	// invite's label, so tenant_admin is swapped for member.
 	suspended := rbacSeedUser(t, pool, "rbac-suspended")
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'admin', 'suspended')`, org.ID, suspended,
+		`INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'admin', 'removed')`, org.ID, suspended,
 	); err != nil {
-		t.Fatalf("seed suspended admin: %v", err)
+		t.Fatalf("seed removed admin: %v", err)
 	}
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO user_roles (user_id, role_id, org_id) SELECT $1, id, $2 FROM roles WHERE name = 'tenant_admin' AND is_system`,
@@ -118,7 +118,7 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 		t.Fatalf("seed tenant_admin: %v", err)
 	}
 	if _, err := invites.Join(ctx, JoinOrgRequest{Token: createJoinToken(t, pool, org.ID, owner, "rbac-suspended@"+testdomain.Domain, RoleLearner)}, suspended); err != nil {
-		t.Fatalf("join suspended: %v", err)
+		t.Fatalf("join removed: %v", err)
 	}
 	assertRBACRoles(t, pool, org.ID, suspended, "member")
 
@@ -155,4 +155,52 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 		t.Fatalf("remove: %v", err)
 	}
 	assertRBACRoles(t, pool, org.ID, learner)
+}
+
+// An invite cannot reactivate a suspended member, be redeemed by another
+// account, or outlive its inviter's authority.
+func TestInviteJoin_Hardening(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+
+	owner := rbacSeedUser(t, pool, "hard-owner")
+	org, err := NewOrgService(pool, nil, nil).Create(ctx, owner, CreateOrgRequest{Name: "Hard Org", Slug: "hard-org"})
+	if err != nil {
+		t.Fatalf("create org: %v", err)
+	}
+	invites := NewInviteService(pool, nil)
+
+	suspended := rbacSeedUser(t, pool, "hard-suspended")
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'learner', 'suspended')`, org.ID, suspended); err != nil {
+		t.Fatalf("seed suspended: %v", err)
+	}
+	tok := createJoinToken(t, pool, org.ID, owner, "hard-suspended@"+testdomain.Domain, RoleLearner)
+	if _, err := invites.Join(ctx, JoinOrgRequest{Token: tok}, suspended); err == nil || err.Error() != "membership_suspended" {
+		t.Fatalf("suspended join: err=%v, want membership_suspended", err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM org_members WHERE org_id=$1 AND user_id=$2`, org.ID, suspended).Scan(&status); err != nil || status != "suspended" {
+		t.Fatalf("status = %q err=%v, want suspended", status, err)
+	}
+
+	other := rbacSeedUser(t, pool, "hard-other")
+	tok = createJoinToken(t, pool, org.ID, owner, "hard-intended@"+testdomain.Domain, RoleLearner)
+	if _, err := invites.Join(ctx, JoinOrgRequest{Token: tok}, other); err == nil || err.Error() != "invite_email_mismatch" {
+		t.Fatalf("wrong-account join: err=%v, want invite_email_mismatch", err)
+	}
+
+	gone := rbacSeedUser(t, pool, "hard-inviter")
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, 'admin', 'active')`, org.ID, gone); err != nil {
+		t.Fatalf("seed inviter: %v", err)
+	}
+	invitee := rbacSeedUser(t, pool, "hard-invitee")
+	tok = createJoinToken(t, pool, org.ID, gone, "hard-invitee@"+testdomain.Domain, RoleLearner)
+	if _, err := pool.Exec(ctx, `UPDATE org_members SET status='removed' WHERE org_id=$1 AND user_id=$2`, org.ID, gone); err != nil {
+		t.Fatalf("remove inviter: %v", err)
+	}
+	if _, err := invites.Join(ctx, JoinOrgRequest{Token: tok}, invitee); err == nil || err.Error() != "invite_inviter_unauthorized" {
+		t.Fatalf("removed-inviter join: err=%v, want invite_inviter_unauthorized", err)
+	}
 }

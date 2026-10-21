@@ -459,24 +459,41 @@ func (s *InviteService) Join(ctx context.Context, req JoinOrgRequest, userID str
 		return nil, fmt.Errorf("orgs: join: mark accepted: %w", err)
 	}
 
-	// Project-linked invites were issued from a specific person's interest
-	// form, so they bind to that email: a forwarded link must not take the
-	// seat (docs/project-workspace-plan/00-decisions.md D16).
+	// Every invite is bound to the invited email: a forwarded or leaked link
+	// must not let a different account take the seat. Login requires a
+	// verified email, but check the flag anyway so an unverified account can
+	// never claim an address it has not proven.
+	var matches bool
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM users WHERE id = $1 AND email_verified AND lower(email) = lower($2))`,
+		userID, inv.Email,
+	).Scan(&matches); err != nil {
+		return nil, fmt.Errorf("orgs: join: check invite email: %w", err)
+	}
+	if !matches {
+		return nil, fmt.Errorf("invite_email_mismatch")
+	}
+
+	// Inviter authority is re-checked at redemption: a demoted, suspended or
+	// removed inviter's outstanding links must not still grant their old reach.
+	var inviterRole string
+	if err := tx.QueryRow(ctx,
+		`SELECT role FROM org_members WHERE org_id = $1 AND user_id = $2 AND status = 'active'`,
+		inv.OrgID, inv.InvitedByID,
+	).Scan(&inviterRole); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("invite_inviter_unauthorized")
+		}
+		return nil, fmt.Errorf("orgs: join: lookup inviter: %w", err)
+	}
+	if !CanGrantRole(inviterRole, inv.Role) {
+		return nil, fmt.Errorf("invite_inviter_unauthorized")
+	}
+
+	// Project-linked invites additionally carry project interests to join.
 	projectLinked, err := inviteHasProjectInterests(ctx, tx, inv.ID)
 	if err != nil {
 		return nil, err
-	}
-	if projectLinked {
-		var matches bool
-		if err := tx.QueryRow(ctx,
-			`SELECT EXISTS(SELECT 1 FROM users WHERE id = $1 AND lower(email) = lower($2))`,
-			userID, inv.Email,
-		).Scan(&matches); err != nil {
-			return nil, fmt.Errorf("orgs: join: check invite email: %w", err)
-		}
-		if !matches {
-			return nil, fmt.Errorf("invite_email_mismatch")
-		}
 	}
 
 	// The label before this join (if any membership row exists), so a
@@ -500,9 +517,13 @@ func (s *InviteService) Join(ctx context.Context, req JoinOrgRequest, userID str
 		 ON CONFLICT (org_id, user_id)
 		 DO UPDATE SET role = CASE WHEN org_members.status = 'active' THEN org_members.role ELSE EXCLUDED.role END,
 		               status = 'active', updated_at = now()
+		 WHERE org_members.status <> 'suspended'
 		 RETURNING role`,
 		inv.OrgID, userID, inv.Role,
 	).Scan(&effectiveRole); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("membership_suspended")
+		}
 		return nil, fmt.Errorf("orgs: join: upsert member: %w", err)
 	}
 

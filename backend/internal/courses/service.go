@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"fmt"
 	"io"
 	"log/slog"
@@ -422,6 +423,9 @@ const MaxPresignedUploadBytes = 2 * 1024 * 1024 * 1024
 // PresignedUploadURL returns a POST-policy upload target (url + form fields)
 // and the resulting storage key for a course asset.
 func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, moduleID, mimeType string) (string, map[string]string, string, error) {
+	if _, err := CheckUploadMime(mimeType, nil); err != nil {
+		return "", nil, "", err
+	}
 	ext := mimeExtension(mimeType)
 	key := "orgs/" + orgID + "/courses/" + courseID + "/modules/" + moduleID + "/" + randomHex(8) + ext
 	url, fields, err := s.store.PresignedPost(ctx, key, mimeType, MaxPresignedUploadBytes)
@@ -432,12 +436,10 @@ func (s *Service) PresignedUploadURL(ctx context.Context, orgID, courseID, modul
 }
 
 // UploadAsset stores an uploaded file and returns its public URL and storage key.
-func (s *Service) UploadAsset(ctx context.Context, orgID, filename, contentType string, size int64, r io.Reader) (string, string, error) {
+func (s *Service) UploadAsset(ctx context.Context, orgID, contentType string, size int64, r io.Reader) (string, string, error) {
 	ext := mimeExtension(contentType)
 	if ext == "" {
-		if i := strings.LastIndex(filename, "."); i >= 0 && i < len(filename)-1 {
-			ext = filename[i:]
-		}
+		return "", "", ErrUnsupportedMime
 	}
 	key := "orgs/" + orgID + "/uploads/" + randomHex(16) + ext
 	url, err := s.store.Upload(ctx, key, contentType, r, size)
@@ -454,6 +456,23 @@ var mimeExtMap = map[string]string{
 	"image/jpeg":      ".jpg",
 	"image/png":       ".png",
 	"image/webp":      ".webp",
+}
+
+// ErrUnsupportedMime means the declared or sniffed type is not in mimeExtMap.
+var ErrUnsupportedMime = errors.New("courses: unsupported file type")
+
+// CheckUploadMime allowlists claimed against mimeExtMap and, when head (the
+// first bytes of the file) is given, requires the sniffed type to match it.
+// Returns the canonical MIME type to store.
+func CheckUploadMime(claimed string, head []byte) (string, error) {
+	mt := strings.ToLower(claimed)
+	if _, ok := mimeExtMap[mt]; !ok {
+		return "", ErrUnsupportedMime
+	}
+	if head != nil && http.DetectContentType(head) != mt {
+		return "", ErrUnsupportedMime
+	}
+	return mt, nil
 }
 
 func mimeExtension(mimeType string) string {

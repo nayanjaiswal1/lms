@@ -97,10 +97,15 @@ type ProxyHandler struct {
 	previewDomain string
 	// publicPathPrefix is the path the edge strips before labproxy (LABPROXY_PUBLIC_PATH_PREFIX, e.g. "/lab-ws"); used only for path-mode IDE URLs.
 	publicPathPrefix string
-	upgrader         websocket.Upgrader
-	wg               sync.WaitGroup
-	draining         atomic.Bool
-	conns            *connLimiter
+	// idePathMode enables /ide/ (ServeIDEPath), which serves student-controlled
+	// IDE content on the app's own origin. Off unless LABPROXY_IDE_PATH_MODE is
+	// set: a container that replaces the IDE process could otherwise run script
+	// with the viewer's app-origin session.
+	idePathMode bool
+	upgrader    websocket.Upgrader
+	wg          sync.WaitGroup
+	draining    atomic.Bool
+	conns       *connLimiter
 }
 
 // NewProxyHandler constructs a ProxyHandler with all dependencies injected.

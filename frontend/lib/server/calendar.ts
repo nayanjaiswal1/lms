@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { apiGet, apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
-import { authFetchWithCookies } from "@/lib/server/auth-fetch";
 import ROUTES from "@/lib/routes";
 
 // ─────────────────────────────────────────────
@@ -188,12 +187,10 @@ export async function rsvpAction(id: string, status: RsvpStatus): Promise<Action
 
 interface InviteResult {
   invite: EventInvite;
-  token: string;
 }
 
-// Returns the created invite record (and its raw, one-time token — not
-// currently surfaced in the UI since the invite email carries the link), not
-// the event itself.
+// Returns the created invite record, not the event itself. The one-time accept
+// token is emailed to the invitee by the backend and never returned here.
 export async function inviteAction(
   id: string,
   email: string,
@@ -207,29 +204,18 @@ export async function inviteAction(
   return result;
 }
 
-// Accepting an external invite is unauthenticated and may bootstrap a brand
-// new session for the invitee (account auto-created + logged in), mirroring
-// the raw-fetch + forwardSetCookies pattern used by app/login/actions.ts and
-// app/demo/actions.ts — apiAction can't be reused here because it only reads
-// existing cookies, it never captures Set-Cookie from the response.
+// Accepting an external invite needs a signed-in session whose verified email
+// matches the invited address; the backend answers 401/403 otherwise.
 export async function acceptCalendarInviteAction(
   token: string,
 ): Promise<ActionResult<CalendarEvent>> {
-  let response: Response;
-  let json: { data?: CalendarEvent; error?: string };
-  try {
-    const result = await authFetchWithCookies(`/api/calendar/invites/${token}/accept`, undefined, {
-      method: "GET",
-    });
-    response = result.response;
-    json = (result.body ?? {}) as { data?: CalendarEvent; error?: string };
-  } catch {
-    return { error: "Network error. Please try again." };
+  const result = await apiAction<CalendarEvent>("POST", `/api/calendar/invites/${encodeURIComponent(token)}/accept`);
+  if (!result.ok && result.status === 401) {
+    return { error: "Sign in with the email address this invite was sent to, then open the link again.", status: 401 };
   }
-
-  // AcceptInvite returns the full joined Event (title, starts_at, …), not a
-  // {event_id, event_title} summary.
-  if (!response.ok) return { error: json.error ?? "This invite link is invalid or has expired." };
-
-  return { ok: true, data: json.data };
+  if (!result.ok && result.status === 403) {
+    return { error: "This invite was sent to a different email address. Sign in with that account to accept it.", status: 403 };
+  }
+  if (result.ok) revalidatePath(ROUTES.CALENDAR);
+  return result;
 }

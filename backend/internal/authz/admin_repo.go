@@ -595,6 +595,23 @@ func (r *AdminRepo) RevokeRole(ctx context.Context, userID, roleID, orgID string
 	return nil
 }
 
+// CountOtherOwnersWithRole counts active owners of orgID, other than
+// excludeUserID, who hold roleID.
+func (r *AdminRepo) CountOtherOwnersWithRole(ctx context.Context, orgID, roleID, excludeUserID string) (int, error) {
+	var n int
+	err := r.pool.QueryRow(ctx,
+		`SELECT count(*) FROM user_roles ur
+		 JOIN org_members m ON m.org_id = ur.org_id AND m.user_id = ur.user_id
+		 WHERE ur.org_id = $1 AND ur.role_id = $2 AND ur.user_id <> $3
+		   AND m.role = 'owner' AND m.status = 'active'`,
+		orgID, roleID, excludeUserID,
+	).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("admin: count other owners with role: %w", err)
+	}
+	return n, nil
+}
+
 // ─── User-permission-override queries ──────────────────────────────────────────
 
 // GetUserPermissionOverrides returns permissions granted directly to userID

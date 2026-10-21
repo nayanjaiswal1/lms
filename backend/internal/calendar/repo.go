@@ -840,9 +840,9 @@ func (r *Repo) GetInviteByTokenHash(ctx context.Context, tokenHash string) (Even
 	var expiresAt time.Time
 
 	err := r.pool.QueryRow(ctx,
-		`SELECT payload, expires_at FROM auth_tokens
+		`SELECT payload, expires_at, consumed_at FROM auth_tokens
 		 WHERE purpose = 'calendar_invite' AND token_hash = $1`,
-		tokenHash).Scan(&payload, &expiresAt)
+		tokenHash).Scan(&payload, &expiresAt, &inv.AcceptedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return EventInvite{}, ErrNotFound
@@ -865,6 +865,35 @@ func (r *Repo) GetInviteByTokenHash(ctx context.Context, tokenHash string) (Even
 	inv.ExpiresAt = expiresAt
 
 	return inv, nil
+}
+
+// ConsumeInviteTokenTx marks the invite token consumed, failing if another
+// request already did, so a token redeems at most once.
+func (r *Repo) ConsumeInviteTokenTx(ctx context.Context, tx pgx.Tx, tokenHash string) error {
+	tag, err := tx.Exec(ctx,
+		`UPDATE auth_tokens SET consumed_at = now()
+		 WHERE purpose = 'calendar_invite' AND token_hash = $1 AND consumed_at IS NULL`, tokenHash)
+	if err != nil {
+		return fmt.Errorf("calendar: consume invite token: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%w: invite already accepted", ErrInvalid)
+	}
+	return nil
+}
+
+// DeleteInvite removes a pending invite (attendee row and token) that was
+// never delivered.
+func (r *Repo) DeleteInvite(ctx context.Context, inviteID, tokenHash string) error {
+	return r.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM auth_tokens WHERE purpose = 'calendar_invite' AND token_hash = $1`, tokenHash); err != nil {
+			return fmt.Errorf("calendar: delete invite token: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM calendar_event_attendees WHERE id = $1 AND rsvp_status = 'pending' AND user_id IS NULL`, inviteID); err != nil {
+			return fmt.Errorf("calendar: delete invite attendee: %w", err)
+		}
+		return nil
+	})
 }
 
 // AcceptInviteTx marks an invite accepted within tx. Updates both the attendee

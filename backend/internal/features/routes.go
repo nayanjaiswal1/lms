@@ -1,6 +1,8 @@
 package features
 
 import (
+	"net/http"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/authz"
@@ -12,6 +14,7 @@ import (
 type Router struct {
 	handler *Handler
 	pool    *pgxpool.Pool
+	service *Service
 }
 
 // New builds the features Router with its full dependency graph.
@@ -20,7 +23,12 @@ type Router struct {
 func New(pool *pgxpool.Pool, entitlementsSvc *ent.Service) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, entitlementsSvc)
-	return &Router{handler: newHandler(service), pool: pool}
+	return &Router{handler: newHandler(service), pool: pool, service: service}
+}
+
+// RequireFeature returns middleware that 403s callers not entitled to key.
+func (rt *Router) RequireFeature(key string) func(http.Handler) http.Handler {
+	return rt.service.RequireFeature(key)
 }
 
 // RegisterRoutes mounts feature endpoints under the caller's authenticated group.

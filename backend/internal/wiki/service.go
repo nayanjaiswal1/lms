@@ -277,7 +277,7 @@ func (s *Service) CreatePage(ctx context.Context, orgID, userID string, acc Acce
 
 	content := emptyDoc
 	if req.TemplateID != nil {
-		tpl, err := s.repo.GetTemplate(ctx, *req.TemplateID)
+		tpl, err := s.repo.GetTemplate(ctx, orgID, *req.TemplateID)
 		if err != nil {
 			return Page{}, err
 		}
@@ -533,7 +533,7 @@ func (s *Service) CreateTemplate(ctx context.Context, orgID, userID string, acc 
 }
 
 func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc Access, id string) error {
-	tpl, err := s.repo.GetTemplate(ctx, id)
+	tpl, err := s.repo.GetTemplate(ctx, orgID, id)
 	if err != nil {
 		return err
 	}
@@ -544,7 +544,7 @@ func (s *Service) DeleteTemplate(ctx context.Context, orgID, userID string, acc 
 	if !acc.Moderate && !isCreator {
 		return ErrForbidden
 	}
-	return s.repo.DeleteTemplate(ctx, id)
+	return s.repo.DeleteTemplate(ctx, orgID, id)
 }
 
 // ─── Similarity (duplicate detection) ──────────────────────────────────────────
@@ -566,27 +566,54 @@ func (s *Service) FindSimilarToPage(ctx context.Context, orgID, userID string, a
 		return nil, err
 	}
 	text := pd.Title + " " + extractText(pd.Content)
-	return s.repo.FindSimilarPages(ctx, orgID, &pageID, text, similarityThreshold, similarityLimit)
+	ids, err := s.readableSpaceIDs(ctx, orgID, userID, acc)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.FindSimilarPages(ctx, orgID, ids, acc.Manage, &pageID, text, similarityThreshold, similarityLimit)
+}
+
+// readableSpaceIDs lists the spaces the caller passes canReadSpace for, so
+// search and similarity queries cannot surface excerpts from project-private
+// or non-enrolled course spaces.
+func (s *Service) readableSpaceIDs(ctx context.Context, orgID, userID string, acc Access) ([]string, error) {
+	spaces, err := s.ListSpaces(ctx, orgID, userID, acc)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(spaces))
+	for i, sp := range spaces {
+		ids[i] = sp.ID
+	}
+	return ids, nil
 }
 
 // FindSimilarByText checks freeform text (e.g. a draft title/summary before
 // a page even exists) against the org's published wiki content.
-func (s *Service) FindSimilarByText(ctx context.Context, orgID, text string) ([]SimilarPage, error) {
+func (s *Service) FindSimilarByText(ctx context.Context, orgID, userID string, acc Access, text string) ([]SimilarPage, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return []SimilarPage{}, nil
 	}
-	return s.repo.FindSimilarPages(ctx, orgID, nil, text, similarityThreshold, similarityLimit)
+	ids, err := s.readableSpaceIDs(ctx, orgID, userID, acc)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.FindSimilarPages(ctx, orgID, ids, acc.Manage, nil, text, similarityThreshold, similarityLimit)
 }
 
 // ─── Search ───────────────────────────────────────────────────────────────────
 
-func (s *Service) Search(ctx context.Context, orgID, query string, spaceSlug *string) ([]SearchResult, error) {
+func (s *Service) Search(ctx context.Context, orgID, userID string, acc Access, query string, spaceSlug *string) ([]SearchResult, error) {
 	q := strings.TrimSpace(query)
 	if q == "" {
 		return []SearchResult{}, nil
 	}
-	return s.repo.Search(ctx, orgID, q, spaceSlug)
+	ids, err := s.readableSpaceIDs(ctx, orgID, userID, acc)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.Search(ctx, orgID, ids, q, spaceSlug)
 }
 
 // ─── OKF export/import (SPEC.md) ───────────────────────────────────────────

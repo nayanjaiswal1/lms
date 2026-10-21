@@ -970,3 +970,46 @@ func (r *Repo) GetModuleCourseID(ctx context.Context, moduleID string) (string, 
 	}
 	return courseID, nil
 }
+
+// CanAccessLab reports whether userID may read or start lab. Labs reached
+// through a course placement (moduleID set) or scoped to a course/module
+// follow the course rule used by courses.GetModuleContent: the caller must be
+// enrolled, the placement must be a free preview, or the caller must hold
+// courses.edit (authors QA the labs they place). Standalone labs with no
+// placement stay open to every org member, as before.
+func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabDefinition, moduleID *string) (bool, error) {
+	var courseID *string
+	freePreview := false
+	switch {
+	case moduleID != nil:
+		var cid string
+		err := r.pool.QueryRow(ctx, `
+			SELECT cm.course_id, cm.is_free_preview
+			FROM course_modules cm JOIN courses c ON c.id = cm.course_id
+			WHERE cm.id=$1 AND cm.deleted_at IS NULL AND c.org_id=$2`,
+			*moduleID, orgID).Scan(&cid, &freePreview)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return false, nil
+			}
+			return false, fmt.Errorf("labs.Repo.CanAccessLab: module: %w", err)
+		}
+		courseID = &cid
+	case lab.Scope != ScopeStandalone:
+		courseID = lab.CourseID
+	default:
+		return true, nil
+	}
+	if freePreview {
+		return true, nil
+	}
+	var ok bool
+	err := r.pool.QueryRow(ctx, `
+		SELECT EXISTS(SELECT 1 FROM effective_permissions WHERE org_id=$1 AND user_id=$2 AND code='courses.edit')
+		    OR ($3::uuid IS NOT NULL AND EXISTS(SELECT 1 FROM enrollments WHERE user_id=$2 AND course_id=$3::uuid))`,
+		orgID, userID, courseID).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("labs.Repo.CanAccessLab: %w", err)
+	}
+	return ok, nil
+}

@@ -171,7 +171,7 @@ func (h *Handler) HandleWebAuthnRegisterBegin(w http.ResponseWriter, r *http.Req
 	}
 
 	claims, ok := RequireClaims(w, r)
-	if !ok {
+	if !ok || !h.requireStepUp(w, r, claims.UserID) {
 		return
 	}
 
@@ -194,7 +194,7 @@ func (h *Handler) HandleWebAuthnRegisterBegin(w http.ResponseWriter, r *http.Req
 		webauthn.WithAuthenticatorSelection(protocol.AuthenticatorSelection{
 			ResidentKey:        protocol.ResidentKeyRequirementRequired,
 			RequireResidentKey: &requireResidentKey,
-			UserVerification:   protocol.VerificationPreferred,
+			UserVerification:   protocol.VerificationRequired,
 		}),
 	)
 	if err != nil {
@@ -473,46 +473,16 @@ func (h *Handler) HandleWebAuthnCredentialDelete(w http.ResponseWriter, r *http.
 
 // ─── HandleWebAuthnLoginBegin / Finish ────────────────────────────────────────
 
-type webauthnLoginBeginRequest struct {
-	Email string `json:"email"`
-}
-
-// HandleWebAuthnLoginBegin starts a login ceremony. With no email (or an
-// unrecognized one), it falls back to a discoverable challenge — the
-// authenticator itself tells the browser which credential to use, so a
-// usernameless flow works and unknown emails never leak account existence.
+// HandleWebAuthnLoginBegin starts a discoverable login ceremony. A request
+// email is deliberately ignored: scoping the challenge to an account's
+// credentials (allowCredentials) would tell an unauthenticated caller whether
+// that account exists and has a passkey. The authenticator picks the credential.
 func (h *Handler) HandleWebAuthnLoginBegin(w http.ResponseWriter, r *http.Request) {
 	if !h.requireWebAuthn(w) {
 		return
 	}
 
-	var req webauthnLoginBeginRequest
-	_ = json.NewDecoder(r.Body).Decode(&req) // an empty body is valid — discoverable login
-	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
-
-	opts := []webauthn.LoginOption{webauthn.WithUserVerification(protocol.VerificationPreferred)}
-
-	var (
-		assertion *protocol.CredentialAssertion
-		session   *webauthn.SessionData
-		err       error
-	)
-
-	if req.Email != "" {
-		var userID string
-		if qerr := h.pool.QueryRow(r.Context(),
-			`SELECT id FROM users WHERE email = $1`, req.Email,
-		).Scan(&userID); qerr == nil {
-			if user, uerr := h.loadWebAuthnUser(r.Context(), userID); uerr == nil && len(user.creds) > 0 {
-				assertion, session, err = h.wa.BeginLogin(user, opts...)
-			}
-		}
-	}
-
-	if assertion == nil {
-		assertion, session, err = h.wa.BeginDiscoverableLogin(opts...)
-	}
-
+	assertion, session, err := h.wa.BeginDiscoverableLogin(webauthn.WithUserVerification(protocol.VerificationRequired))
 	if err != nil {
 		slog.Error("auth: webauthn login begin", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not start passkey sign-in.")

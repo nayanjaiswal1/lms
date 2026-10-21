@@ -7,7 +7,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/validate"
 )
 
@@ -30,10 +32,18 @@ const maxRangeWindow = 366 * 24 * time.Hour
 type Service struct {
 	repo     *Repo
 	authzSvc *authz.Service
+	// sendInvite emails an external invite's accept link to the invited
+	// address; the raw token is never returned to the inviter.
+	sendInvite func(to, eventTitle, token string) error
 }
 
-func NewService(repo *Repo, authzSvc *authz.Service) *Service {
-	return &Service{repo: repo, authzSvc: authzSvc}
+func NewService(repo *Repo, authzSvc *authz.Service, cfg *config.Config) *Service {
+	return &Service{
+		repo: repo, authzSvc: authzSvc,
+		sendInvite: func(to, eventTitle, token string) error {
+			return auth.SendCalendarInvite(cfg, to, eventTitle, token)
+		},
+	}
 }
 
 // normalizeAndValidateEvent defaults an empty Visibility to 'private' and

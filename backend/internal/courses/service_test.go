@@ -52,3 +52,25 @@ func TestRandomTopicAttempts(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckUploadMime(t *testing.T) {
+	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+	html := []byte("<html><script>alert(1)</script>")
+	if _, err := CheckUploadMime("image/png", png); err != nil {
+		t.Fatalf("valid png rejected: %v", err)
+	}
+	for name, c := range map[string]struct {
+		mime string
+		head []byte
+	}{
+		"text/html claimed":      {"text/html", html},
+		"html disguised as png":  {"image/png", html},
+		"svg claimed":            {"image/svg+xml", html},
+		"octet-stream":           {"application/octet-stream", png},
+		"presign html (no head)": {"text/html", nil},
+	} {
+		if _, err := CheckUploadMime(c.mime, c.head); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
