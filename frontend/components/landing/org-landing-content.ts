@@ -1,4 +1,4 @@
-import { Award, Bot, ClipboardCheck, GitBranch, Library, MonitorPlay, ScrollText, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Award, Bot, GitBranch, Library, MonitorPlay, ScrollText } from "lucide-react";
 
 import type { FaqItem } from "@/components/landing/landing-faq";
 import type { SceneTone } from "@/components/landing/landing-scene";
@@ -16,10 +16,10 @@ export const ORG_STATS = [
 ];
 
 export const ORG_STEPS: readonly LoopStep[] = [
-  { icon: UserPlus, label: "Invite", description: "Add members to your organization." },
-  { icon: ShieldCheck, label: "Assign", description: "Give each member a role and group students into batches." },
-  { icon: Users, label: "Run", description: "Courses, batch chat and mentor sessions in one place." },
-  { icon: ClipboardCheck, label: "Prove", description: "Proctored tests, graded on submit." },
+  { label: "Invite", description: "Add members to your organization." },
+  { label: "Assign", description: "Give each member a role and group students into batches." },
+  { label: "Run", description: "Courses, batch chat and mentor sessions in one place." },
+  { label: "Prove", description: "Proctored tests, graded on submit." },
 ];
 
 export type OrgSceneId = "roles" | "batches" | "assessments" | "mentors" | "wiki" | "public-tests";
@@ -42,7 +42,7 @@ export const ORG_SCENES: readonly {
   },
   {
     id: "batches",
-    tone: "brand",
+    tone: "light",
     eyebrow: "Batches",
     headline: "One chat per batch.",
     body: "Group students into batches with their mentors. Each batch has its own chat, and staff can pin or resolve messages.",
@@ -66,7 +66,7 @@ export const ORG_SCENES: readonly {
   },
   {
     id: "wiki",
-    tone: "brand",
+    tone: "light",
     eyebrow: "Shared wiki",
     headline: "One wiki for everyone.",
     body: "Spaces and nested pages with rich text, version history, comments and templates. Make a space for the whole organization or for one course.",

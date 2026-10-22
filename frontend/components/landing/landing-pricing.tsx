@@ -21,27 +21,27 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
   return (
     <section
       aria-labelledby="pricing-heading"
-      className="scroll-mt-16 py-16 sm:py-28"
+      className="scroll-mt-16 py-10 sm:py-12"
       id="pricing"
     >
       <div className="page-container">
         <Reveal>
-          <h2 className="text-balance text-center text-3xl font-extrabold tracking-tight sm:text-5xl" id="pricing-heading">
+          <h2 className="text-balance text-center text-2xl font-extrabold tracking-tight sm:text-3xl" id="pricing-heading">
             {title}
           </h2>
-          <p className="mx-auto mt-5 max-w-xl text-pretty text-center text-lg text-muted-foreground">
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-center text-base text-muted-foreground">
             {subtitle}
           </p>
         </Reveal>
 
-        <div className="mt-14 grid-responsive">
+        <div className="mt-8 grid-responsive">
           {tiers.map((tier, index) => {
             const emphasised = emphasis === "enabled" ? !tier.cta_disabled : tier.highlighted;
             return (
             <Reveal delay={index * 0.08} key={tier.id}>
               <article
                 className={cn(
-                  "card-base flex h-full flex-col gap-4 p-6",
+                  "card-base flex h-full flex-col gap-3 p-5",
                   emphasised && (emphasis === "enabled" ? "border-primary shadow-raised" : "border-primary shadow-raised"),
                 )}
               >
@@ -54,7 +54,7 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
                   <p className="-mb-2 text-xs uppercase tracking-widest text-muted-foreground">Planned</p>
                 )}
                 <div className="flex items-baseline gap-1.5">
-                  <span className={cn("text-2xl font-semibold", emphasis === "enabled" && tier.cta_disabled && "text-muted-foreground")}>
+                  <span className={cn("text-xl font-semibold", emphasis === "enabled" && tier.cta_disabled && "text-muted-foreground")}>
                     {tier.price}
                   </span>
                   <span className="text-sm text-muted-foreground">{tier.billing_note}</span>

@@ -70,3 +70,16 @@ export function StaggerItem({ children, className }: { children: ReactNode; clas
     </motion.div>
   );
 }
+
+// Endless gentle bob; offset the delay per item so a group never moves in lockstep. Reduced motion is handled by LandingMotionConfig.
+export function Float({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  return (
+    <motion.div
+      animate={{ y: [0, -8, 0] }}
+      className={className}
+      transition={{ duration: 4, ease: "easeInOut", repeat: Infinity, delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}

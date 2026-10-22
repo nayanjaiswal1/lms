@@ -42,8 +42,8 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
 export function LandingFooter() {
   return (
     <footer className="border-t border-border bg-muted/40">
-      <div className="page-container py-12">
-        <div className="grid gap-10 md:grid-cols-[1.2fr_3fr]">
+      <div className="page-container py-8">
+        <div className="grid gap-8 md:grid-cols-[1.2fr_3fr]">
           <div className="flex flex-col items-start gap-3">
             <BrandMark iconClassName="h-7 w-7" />
             <p className="max-w-xs text-sm text-muted-foreground">Learn it. Build it. Keep it.</p>

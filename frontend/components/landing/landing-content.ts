@@ -1,12 +1,10 @@
 import {
   Award,
   Binary,
-  BadgeCheck,
   BookOpen,
   BookText,
   ClipboardCheck,
   Gauge,
-  Hammer,
   Highlighter,
   Inbox,
   Link2,
@@ -14,13 +12,11 @@ import {
   MessageCircleQuestion,
   MonitorPlay,
   NotebookPen,
-  RotateCcw,
   TerminalSquare,
   TriangleAlert,
   UserRound,
   Users,
-  Workflow,
-} from "lucide-react";
+  Workflow } from "lucide-react";
 
 import type { FaqItem } from "@/components/landing/landing-faq";
 import type { SceneTone } from "@/components/landing/landing-scene";
@@ -44,10 +40,10 @@ export const ORG_NAV_LINKS = [
 ] as const;
 
 export const LOOP_STEPS: readonly LoopStep[] = [
-  { icon: BookOpen, label: "Learn", description: "Video, PDF and notes, with your progress saved." },
-  { icon: Hammer, label: "Build", description: "Coding problems and labs that check your work." },
-  { icon: RotateCcw, label: "Keep", description: "Flashcards and a mistake log that bring things back." },
-  { icon: BadgeCheck, label: "Prove", description: "Interview practice, mock boards and a verifiable certificate." },
+  { label: "Learn", description: "Video, PDF and notes, with your progress saved." },
+  { label: "Build", description: "Coding problems and labs that check your work." },
+  { label: "Keep", description: "Flashcards and a mistake log that bring things back." },
+  { label: "Prove", description: "Interview practice, mock boards and a verifiable certificate." },
 ];
 
 export type SceneId = "roadmaps" | "labs" | "flashcards" | "interviews" | "mentoring" | "connector";
@@ -79,7 +75,7 @@ export const SCENES: readonly {
   },
   {
     id: "flashcards",
-    tone: "brand",
+    tone: "light",
     eyebrow: "Flashcards",
     headline: "Forget less. Revise less.",
     body: "Each card is scheduled with SM-2. Cards you know come back later, cards you miss come back sooner.",
@@ -96,7 +92,7 @@ export const SCENES: readonly {
   },
   {
     id: "mentoring",
-    tone: "brand",
+    tone: "light",
     eyebrow: "Mentors",
     headline: "Stuck? Book a person.",
     body: "Pick a slot from your mentor's calendar, one-to-one or in a cohort session. One-to-one sessions use credits. Cancel early and you get the credit back.",

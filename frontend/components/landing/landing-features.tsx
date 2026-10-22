@@ -20,23 +20,23 @@ interface LandingFeaturesProps {
 // Bento of small cards: tinted icon chip, title, one line.
 export function LandingFeatures({ title, subtitle, items, id = "features", visual }: LandingFeaturesProps) {
   return (
-    <section aria-labelledby={`${id}-heading`} className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-24" id={id}>
+    <section aria-labelledby={`${id}-heading`} className="scroll-mt-16 px-4 py-10 sm:px-6 sm:py-12" id={id}>
       <div className="mx-auto max-w-6xl">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <h2 className="text-balance text-3xl font-extrabold tracking-tight sm:text-5xl" id={`${id}-heading`}>
+          <h2 className="text-balance text-2xl font-extrabold tracking-tight sm:text-3xl" id={`${id}-heading`}>
             {title}
           </h2>
-          <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground">{subtitle}</p>
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-base text-muted-foreground">{subtitle}</p>
         </Reveal>
 
-        {visual && <div className="mt-12">{visual}</div>}
+        {visual && <div className="mt-8">{visual}</div>}
 
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ icon: Icon, label, description }, index) => (
             <li key={label}>
               <Reveal className="h-full" delay={(index % 3) * 0.06}>
-                <div className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-6 transition-colors duration-normal ease-smooth hover:bg-accent">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div className="flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 transition-colors duration-normal ease-smooth hover:bg-accent">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <Icon aria-hidden className="h-5 w-5" />
                   </span>
                   <h3 className="text-lg font-bold tracking-tight">{label}</h3>

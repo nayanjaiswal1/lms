@@ -7,7 +7,6 @@ import { FlashcardMock, InterviewMock, SessionMock } from "@/components/landing/
 import { TerminalMock } from "@/components/landing/landing-terminal-mock";
 import { RoadmapMock } from "@/components/landing/landing-roadmap-mock";
 import { ConnectorMock } from "@/components/landing/landing-connector-mock";
-import { CurveMock } from "@/components/landing/landing-curve-mock";
 import { CaptureMock } from "@/components/landing/landing-capture-mock";
 import { LandingLoop } from "@/components/landing/landing-loop";
 import { LandingCourses } from "@/components/landing/landing-courses";
@@ -31,12 +30,7 @@ import ROUTES from "@/lib/routes";
 const SCENE_VISUALS: Record<SceneId, ReactNode> = {
   roadmaps: <RoadmapMock />,
   labs: <TerminalMock animated />,
-  flashcards: (
-    <div className="flex flex-col gap-6">
-      <CurveMock />
-      <FlashcardMock />
-    </div>
-  ),
+  flashcards: <FlashcardMock />,
   interviews: <InterviewMock />,
   mentoring: <SessionMock />,
   connector: <ConnectorMock />,

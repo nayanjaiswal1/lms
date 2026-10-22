@@ -21,9 +21,9 @@ const INTERVIEW_FEEDBACK = [
 
 export function FlashcardMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-8 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-5 text-left shadow-lg">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Card 14 of 32 · due today</p>
-      <p className="mt-6 text-2xl font-semibold leading-tight">What does a database index trade away to make reads faster?</p>
+      <p className="mt-4 text-lg font-semibold leading-tight">What does a database index trade away to make reads faster?</p>
       <div className="mt-8 grid grid-cols-4 gap-2">
         {FLASHCARD_RATINGS.map(({ label, next }) => (
           <div className="rounded-md bg-muted px-2 py-3 text-center" key={label}>
@@ -38,9 +38,9 @@ export function FlashcardMock() {
 
 export function SessionMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-8 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-sm rounded-xl border border-border bg-card p-5 text-left shadow-lg">
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Mentor session · 45 min</p>
-      <p className="mt-6 text-2xl font-semibold leading-tight">Review my system design answer</p>
+      <p className="mt-4 text-lg font-semibold leading-tight">Review my system design answer</p>
       <ul className="mt-6 flex flex-col gap-2">
         {MENTOR_SLOTS.map((slot, index) => (
           <li
@@ -63,12 +63,12 @@ export function SessionMock() {
 
 export function InterviewMock() {
   return (
-    <div aria-hidden className="mx-auto w-full max-w-lg rounded-xl border border-border bg-card p-8 text-left shadow-lg">
+    <div aria-hidden className="mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-left shadow-lg">
       <div className="flex items-center justify-between gap-3">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Practice question · Backend</p>
         <span className="ai-badge">AI</span>
       </div>
-      <p className="mt-4 text-2xl font-semibold leading-tight">Design a rate limiter for a public API.</p>
+      <p className="mt-3 text-lg font-semibold leading-tight">Design a rate limiter for a public API.</p>
       <ul className="mt-6 flex flex-col gap-3">
         {INTERVIEW_FEEDBACK.map((line) => (
           <li className="flex gap-3 text-sm" key={line}>

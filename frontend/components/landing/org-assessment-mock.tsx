@@ -20,7 +20,7 @@ export function OrgAssessmentMock() {
       aria-hidden
       className="mx-auto grid w-full max-w-2xl gap-px overflow-hidden rounded-xl border border-terminal-border bg-terminal-border text-left shadow-lg sm:grid-cols-2"
     >
-      <div className="bg-terminal p-6 text-terminal-foreground">
+      <div className="bg-terminal p-5 text-terminal-foreground">
         <p className="font-mono text-xs uppercase tracking-widest text-terminal-muted-foreground">Proctoring</p>
         <ul className="mt-4 flex flex-col gap-3">
           {RULES.map((rule) => (
@@ -31,7 +31,7 @@ export function OrgAssessmentMock() {
           ))}
         </ul>
       </div>
-      <div className="bg-terminal p-6 text-terminal-foreground">
+      <div className="bg-terminal p-5 text-terminal-foreground">
         <p className="font-mono text-xs uppercase tracking-widest text-terminal-muted-foreground">Graded on submit</p>
         <dl className="mt-4 flex flex-col gap-3 text-sm">
           {RESULT_ROWS.map(({ label, value }) => (

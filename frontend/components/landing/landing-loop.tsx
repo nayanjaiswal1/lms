@@ -1,9 +1,8 @@
-import type { LucideIcon } from "lucide-react";
-
-import { Reveal, Stagger, StaggerItem } from "@/components/landing/landing-motion";
+import { LoopMock } from "@/components/landing/landing-loop-mock";
+import { cn } from "@/lib/utils";
+import { Float, Reveal, Stagger, StaggerItem } from "@/components/landing/landing-motion";
 
 export interface LoopStep {
-  icon: LucideIcon;
   label: string;
   description: string;
 }
@@ -15,37 +14,48 @@ interface LandingLoopProps {
   steps: readonly LoopStep[];
 }
 
-// Numbered steps: big number, solid brand icon chip, short title and sentence.
+// Steps follow the loop clockwise from the top-left, so each caption sits beside its node on sm+.
+const SLOT = [
+  "sm:col-start-1 sm:row-start-1",
+  "sm:col-start-2 sm:row-start-1",
+  "sm:col-start-2 sm:row-start-3",
+  "sm:col-start-1 sm:row-start-3",
+] as const;
+
+// Phones: the SVG is hidden and the steps become a railed vertical list. sm+: SVG above a 4-column caption row.
 export function LandingLoop({ eyebrow, title, body, steps }: LandingLoopProps) {
   return (
-    <section aria-labelledby="how-heading" className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-24" id="how">
+    <section aria-labelledby="how-heading" className="scroll-mt-16 px-4 py-10 sm:px-6 sm:py-12" id="how">
       <div className="mx-auto max-w-6xl">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <p className="text-sm font-bold uppercase tracking-widest text-primary">{eyebrow}</p>
-          <h2 className="mt-3 text-balance text-3xl font-extrabold tracking-tight sm:text-5xl" id="how-heading">
+          <p className="font-mono text-xs font-medium uppercase tracking-widest text-muted-foreground">{eyebrow}</p>
+          <h2 className="mt-3 text-balance text-2xl font-extrabold tracking-tight sm:text-3xl" id="how-heading">
             {title}
           </h2>
-          <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground">{body}</p>
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-base text-muted-foreground">{body}</p>
         </Reveal>
 
-        <Stagger className="mt-12">
-          <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {steps.map(({ icon: Icon, label, description }, index) => (
-              <li key={label}>
-                <StaggerItem className="h-full rounded-3xl border border-border bg-card p-7">
-                  <div className="flex items-center justify-between">
-                    <span className="text-5xl font-extrabold tabular-nums leading-none text-primary">{String(index + 1).padStart(2, "0")}</span>
-                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-                      <Icon aria-hidden className="h-6 w-6" />
-                    </span>
-                  </div>
-                  <h3 className="mt-6 text-xl font-bold tracking-tight">{label}</h3>
-                  <p className="mt-2 text-pretty text-muted-foreground">{description}</p>
-                </StaggerItem>
-              </li>
-            ))}
-          </ol>
-        </Stagger>
+        <div className="mx-auto mt-10 max-w-3xl sm:grid sm:grid-cols-2 sm:gap-x-6">
+          <LoopMock labels={steps.map((step) => step.label)} />
+          <Stagger className="mt-2 sm:contents">
+            <ol className="flex flex-col gap-6 border-l-2 border-border pl-6 sm:contents">
+              {steps.map(({ label, description }, index) => (
+                <li className={cn("relative sm:text-center", SLOT[index])} key={label}>
+                  <StaggerItem>
+                    <span
+                      aria-hidden
+                      className="absolute -left-7.5 top-1.5 h-3 w-3 rounded-full bg-fanout-sun sm:hidden"
+                    />
+                    <Float delay={index * 0.7}>
+                      <h3 className="text-xl font-semibold tracking-tight">{label}</h3>
+                      <p className="mt-1 text-pretty text-base text-muted-foreground">{description}</p>
+                    </Float>
+                  </StaggerItem>
+                </li>
+              ))}
+            </ol>
+          </Stagger>
+        </div>
       </div>
     </section>
   );
