@@ -75,7 +75,6 @@ export function LandingHeroStage({
         <div className="relative mx-auto mt-14 max-w-5xl pb-14 sm:mt-16 sm:pb-20">
           <div className="relative overflow-hidden rounded-3xl p-4 sm:p-10">
             <Image alt="" aria-hidden className="object-cover" fill priority sizes="(min-width: 1024px) 1024px, 100vw" src="/landing/orbs-hero.webp" />
-            <div aria-hidden className="absolute inset-0 bg-background/60" />
             <div className="relative">
               <LandingStage>{stage}</LandingStage>
             </div>
