@@ -53,7 +53,7 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
   const stats = [
     { value: total > 0 ? String(total) : "New", unit: "courses", label: "Published and growing" },
     { value: "6", unit: "lab types", label: "From terminal to full IDE" },
-    { value: "SM-2", label: "Spaced repetition for every card" },
+    { value: "SM-2", unit: "reviews", label: "Spaced repetition for every card" },
     { value: "₹0", unit: "to start", label: "Free plan, no time limit" },
   ];
 
