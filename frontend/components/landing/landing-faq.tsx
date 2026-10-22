@@ -12,20 +12,21 @@ export interface FaqItem {
 }
 
 interface LandingFaqProps {
+  title: string;
   faqs: FaqItem[];
 }
 
-export function LandingFaq({ faqs }: LandingFaqProps) {
+export function LandingFaq({ title, faqs }: LandingFaqProps) {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="scroll-mt-16 border-b border-border bg-muted/30 py-16 sm:py-24"
+      className="scroll-mt-16 py-16 sm:py-28"
       id="faq"
     >
       <div className="page-container-sm">
         <Reveal>
-          <h2 className="text-center text-2xl font-bold sm:text-3xl" id="faq-heading">
-            Frequently asked
+          <h2 className="section-display text-center" id="faq-heading">
+            {title}
           </h2>
         </Reveal>
 

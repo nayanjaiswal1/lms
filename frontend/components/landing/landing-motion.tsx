@@ -9,7 +9,7 @@ const OFFSET = {
   right: { y: 0, x: 24 },
 } as const;
 
-// Wraps the whole landing page once so every Reveal/float animation below
+// Wraps the whole landing page once so every Reveal/Stagger animation below
 // respects the OS-level reduced-motion setting without each call site
 // having to opt in — framer-motion's own equivalent of globals.css's
 // `@media (prefers-reduced-motion: reduce)` transition override.
@@ -44,15 +44,28 @@ export function Reveal({ children, className, direction = "up", delay = 0, id }:
   );
 }
 
-// Gentle continuous float for decorative glyphs — never on content or
-// interactive elements, purely ambient background motion.
-export function Float({ children, className }: { children: ReactNode; className?: string }) {
+const STAGGER = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.18 } },
+} as const;
+
+const STAGGER_ITEM = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } },
+} as const;
+
+// Children (StaggerItem) appear one after another once the group scrolls into view.
+export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <motion.div
-      animate={{ y: [0, -10, 0] }}
-      className={className}
-      transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-    >
+    <motion.div className={className} initial="hidden" variants={STAGGER} viewport={{ once: true, margin: "-60px" }} whileInView="show">
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <motion.div className={className} variants={STAGGER_ITEM}>
       {children}
     </motion.div>
   );

@@ -18,6 +18,15 @@
   --color-primary:                hsl(var(--primary));
   --color-primary-foreground:     hsl(var(--primary-foreground));
   --color-brand:                  hsl(var(--brand));
+  --color-fanout-clay:            hsl(var(--fanout-clay));
+  --color-fanout-olive:           hsl(var(--fanout-olive));
+  --color-fanout-sun:             hsl(var(--fanout-sun));
+  --color-fanout-sky:             hsl(var(--fanout-sky));
+  --color-fanout-ink:             hsl(var(--fanout-ink));
+  --color-fanout-clay-tint:       hsl(var(--fanout-clay) / var(--fanout-tint-a));
+  --color-fanout-olive-tint:      hsl(var(--fanout-olive) / var(--fanout-tint-a));
+  --color-fanout-sun-tint:        hsl(var(--fanout-sun) / var(--fanout-tint-a));
+  --color-fanout-sky-tint:        hsl(var(--fanout-sky) / var(--fanout-tint-a));
   --color-secondary:              hsl(var(--secondary));
   --color-secondary-foreground:   hsl(var(--secondary-foreground));
   --color-muted:                  hsl(var(--muted));
@@ -170,6 +179,13 @@
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
      never shifts with light/dark since it's the literal logo, not a UI accent */
   --brand:                 24 97% 31%;   /* #9D3F02 */
+
+  /* Landing course accents — fixed across themes, used only by the public landing blocks */
+  --fanout-clay:           12 49% 71%;   /* #dba292 */
+  --fanout-olive:          80 13% 52%;   /* #8a9573 */
+  --fanout-sun:            47 85% 63%;   /* #f1cf4e */
+  --fanout-sky:            209 36% 62%;  /* #7fa2c3 */
+  --fanout-ink:            0 0% 11%;     /* #1d1d1d */
 
   /* Secondary = warm stone surface */
   --secondary:             30 10% 93%;
@@ -457,6 +473,7 @@
   .page-description  { @apply text-sm text-muted-foreground; }
   .section-title     { @apply text-lg font-semibold tracking-tight; }
   .subsection-title  { @apply text-lg  font-semibold; }
+  .section-display   { @apply text-balance text-4xl font-semibold leading-none tracking-tight sm:text-6xl; }
 
   /* ── Cards ─────────────────────────────────────────────────────── */
   .card-base {
@@ -1003,4 +1020,53 @@
   .monaco-editor .iPadShowKeyboard {
     display: none;
   }
+}
+
+/* Public landing theme: neutral ink-on-white (light) and charcoal (dark) with Overused
+   Grotesk. Re-points the semantic tokens inside the landing wrapper only, so every shared
+   component (Button, Badge, cards) restyles without per-component overrides. */
+.theme-fanout {
+  color-scheme: light;
+  --font-plus-jakarta: var(--font-overused-grotesk);
+  --background:            240 8% 97%;   /* #f7f7f8 */
+  --foreground:            0 0% 15%;     /* #272727 */
+  --card:                  0 0% 100%;
+  --card-foreground:       0 0% 15%;
+  --popover:               0 0% 100%;
+  --popover-foreground:    0 0% 15%;
+  --primary:               0 0% 15%;
+  --primary-foreground:    0 0% 100%;
+  --secondary:             240 5% 96%;   /* #f4f4f5 */
+  --secondary-foreground:  0 0% 15%;
+  --muted:                 240 5% 96%;
+  --muted-foreground:      0 0% 43%;     /* #6e6e6e, 5.1:1 on white */
+  --accent:                240 7% 94%;   /* #f0f0f2 */
+  --accent-foreground:     0 0% 15%;
+  --border:                240 6% 87%;   /* #dedee2 */
+  --input:                 240 6% 87%;
+  --ring:                  217 91% 57%;  /* #2f7cf6 */
+  --fanout-tint-a:         0.5;
+  font-family: var(--font-overused-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+.dark .theme-fanout {
+  color-scheme: dark;
+  --background:            210 4% 7%;    /* #111213 */
+  --foreground:            240 3% 93%;   /* #ececed */
+  --card:                  210 4% 14%;   /* #222325 */
+  --card-foreground:       240 3% 93%;
+  --popover:               210 4% 11%;
+  --popover-foreground:    240 3% 93%;
+  --primary:               240 3% 93%;
+  --primary-foreground:    210 4% 7%;
+  --secondary:             220 3% 14%;   /* #232426 */
+  --secondary-foreground:  240 3% 93%;
+  --muted:                 220 3% 14%;
+  --muted-foreground:      240 2% 65%;   /* #a3a3a8, 7:1 on #111213 */
+  --accent:                220 3% 14%;
+  --accent-foreground:     240 3% 93%;
+  --border:                225 4% 25%;   /* #3b3c41 */
+  --input:                 225 4% 25%;
+  --ring:                  217 91% 68%;  /* #5b9bf8 */
+  --fanout-tint-a:         0.2;
 }

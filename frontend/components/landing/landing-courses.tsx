@@ -1,0 +1,83 @@
+import Link from "next/link";
+import { ArrowUpRight, Clock } from "lucide-react";
+
+import { Reveal } from "@/components/landing/landing-motion";
+import { Button } from "@/components/ui/button";
+import { formatMoney } from "@/lib/money";
+import type { Course } from "@/lib/server/courses";
+import ROUTES from "@/lib/routes";
+
+interface LandingCoursesProps {
+  courses: Course[];
+  currency: string;
+}
+
+const TINTS = [
+  "bg-fanout-clay-tint",
+  "bg-fanout-olive-tint",
+  "bg-fanout-sun-tint",
+  "bg-fanout-sky-tint",
+] as const;
+
+export function LandingCourses({ courses, currency }: LandingCoursesProps) {
+  if (courses.length === 0) return null;
+
+  return (
+    <section aria-labelledby="courses-heading" className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-28" id="courses">
+      <div className="mx-auto max-w-6xl">
+        <Reveal className="mx-auto max-w-3xl text-center">
+          <h2 className="section-display" id="courses-heading">
+            Pick a course. Start today.
+          </h2>
+          <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground">
+            Each course mixes lessons with coding problems, quizzes and, where the instructor adds one, a lab.
+          </p>
+        </Reveal>
+
+        <ul className="mt-14 grid gap-4 md:grid-cols-3">
+          {courses.map((course, index) => (
+            <Reveal delay={(index % 3) * 0.08} key={course.id}>
+              <li className="h-full">
+                <Link
+                  className="group flex h-full min-h-80 flex-col rounded-3xl border border-border bg-card p-7 transition-colors duration-normal ease-smooth hover:bg-accent"
+                  href={ROUTES.course(course.slug)}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className={`${TINTS[index % TINTS.length]} rounded-full px-3 py-1 text-xs font-medium capitalize`}>
+                      {course.difficulty}
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden
+                      className="h-5 w-5 text-muted-foreground transition-transform duration-normal ease-smooth group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
+                    />
+                  </div>
+                  <h3 className="mt-8 text-2xl font-semibold leading-tight tracking-tight">{course.title}</h3>
+                  {course.description && (
+                    <p className="mt-3 line-clamp-3 text-pretty text-muted-foreground">{course.description}</p>
+                  )}
+                  <div className="mt-auto flex items-center gap-3 pt-8 text-sm font-medium">
+                    {course.estimated_hours ? (
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                        <Clock aria-hidden className="h-4 w-4" />
+                        {course.estimated_hours}h
+                      </span>
+                    ) : null}
+                    <span className="ml-auto text-base">
+                      {course.is_free ? "Free" : formatMoney(course.price_cents, currency)}
+                    </span>
+                  </div>
+                </Link>
+              </li>
+            </Reveal>
+          ))}
+        </ul>
+
+        <div className="mt-10 flex justify-center">
+          <Button asChild size="lg" variant="outline">
+            <Link href={ROUTES.COURSES}>See all courses</Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}

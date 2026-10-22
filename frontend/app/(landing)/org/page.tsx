@@ -3,12 +3,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { OrgLandingPage } from "@/components/landing/org-landing-page";
-import { getCurrentOrgBranding } from "@/lib/orgs/server";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import ROUTES from "@/lib/routes";
 
-// Unlike app/page.tsx, this segment is a descendant of the root layout, so
-// the root layout's `%s | {name}` title template applies normally here.
+// Like app/(landing)/page.tsx, this is a descendant of the root layout, so the
+// root layout's `%s | {name}` title template applies normally here.
 export const metadata: Metadata = {
   title: "Run your training program on your own tenant",
   description:
@@ -23,12 +22,9 @@ export default async function OrgLandingRoute() {
     redirect(ROUTES.DASHBOARD);
   }
 
-  // Degrade, don't crash — same as app/page.tsx: an empty tiers array renders
+  // Degrade, don't crash — same as app/(landing)/page.tsx: an empty tiers array renders
   // the pricing section with no cards. Branding already swallows its own errors.
-  const [{ name }, tiers] = await Promise.all([
-    getCurrentOrgBranding(),
-    getPublicPricingTiers("org").catch(() => []),
-  ]);
+  const tiers = await getPublicPricingTiers("org").catch(() => []);
 
-  return <OrgLandingPage orgName={name ?? ""} tiers={tiers} />;
+  return <OrgLandingPage tiers={tiers} />;
 }
