@@ -3,41 +3,76 @@ import Link from "next/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import ROUTES from "@/lib/routes";
 
-const FOOTER_LINKS = [
-  { label: "Log in", href: ROUTES.LOGIN },
-  { label: "Register", href: ROUTES.REGISTER },
-  { label: "For organizations", href: ROUTES.ORG_CREATE },
-  { label: "Privacy Policy", href: ROUTES.LEGAL_PRIVACY },
-  { label: "Terms of Service", href: ROUTES.LEGAL_TERMS },
-  { label: "Refund Policy", href: ROUTES.LEGAL_REFUND_POLICY },
-  { label: "Cookies", href: ROUTES.LEGAL_COOKIES },
-  { label: "Acceptable Use", href: ROUTES.LEGAL_ACCEPTABLE_USE },
-  { label: "Security", href: ROUTES.LEGAL_SECURITY },
-  { label: "Data Processing", href: ROUTES.LEGAL_DPA },
-  { label: "Grievance", href: ROUTES.LEGAL_GRIEVANCE },
-] as const;
+interface FooterColumn {
+  title: string;
+  links: readonly { label: string; href: string }[];
+}
 
-// Phones: centred stack with the links in an even 2-col grid (44px tap targets,
-// odd last link spans both columns). md+: the original single row, brand left, links right.
+const FOOTER_COLUMNS: readonly FooterColumn[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Log in", href: ROUTES.LOGIN },
+      { label: "Start free", href: ROUTES.REGISTER },
+      { label: "For organizations", href: ROUTES.ORG_LANDING },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Privacy", href: ROUTES.LEGAL_PRIVACY },
+      { label: "Terms", href: ROUTES.LEGAL_TERMS },
+      { label: "Refunds", href: ROUTES.LEGAL_REFUND_POLICY },
+      { label: "Cookies", href: ROUTES.LEGAL_COOKIES },
+      { label: "Acceptable use", href: ROUTES.LEGAL_ACCEPTABLE_USE },
+    ],
+  },
+  {
+    title: "Trust",
+    links: [
+      { label: "Security", href: ROUTES.LEGAL_SECURITY },
+      { label: "Data processing", href: ROUTES.LEGAL_DPA },
+      { label: "Grievance", href: ROUTES.LEGAL_GRIEVANCE },
+    ],
+  },
+];
+
+// Apple-style sitemap footer: brand on the left, three link columns, copyright rule underneath.
+// Phones: brand on top, columns stacked with 44px tap targets.
 export function LandingFooter() {
   return (
-    <footer className="border-t border-border py-8">
-      <div className="page-container flex flex-col items-center gap-6 text-sm text-muted-foreground md:flex-row md:justify-between">
-        <div className="flex flex-col items-center gap-2 md:flex-row md:gap-4">
-          <BrandMark iconClassName="h-6 w-6" />
-          <span>© {new Date().getFullYear()} MindForge</span>
+    <footer className="border-t border-border bg-muted/40">
+      <div className="page-container py-8">
+        <div className="grid gap-8 md:grid-cols-[1.2fr_3fr]">
+          <div className="flex flex-col items-start gap-3">
+            <BrandMark iconClassName="h-7 w-7" />
+            <p className="max-w-xs text-sm text-muted-foreground">Learn it. Build it. Keep it.</p>
+          </div>
+
+          <nav aria-label="Footer" className="grid gap-x-6 gap-y-8 md:grid-cols-3">
+            {FOOTER_COLUMNS.map(({ title, links }) => (
+              <div key={title}>
+                <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground">{title}</h2>
+                <ul className="mt-3 flex flex-col">
+                  {links.map(({ label, href }) => (
+                    <li key={label}>
+                      <Link
+                        className="flex min-h-11 items-center text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8"
+                        href={href}
+                      >
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-        <nav aria-label="Footer" className="grid w-full grid-cols-2 gap-x-4 md:flex md:w-auto md:items-center md:gap-6">
-          {FOOTER_LINKS.map(({ label, href }) => (
-            <Link
-              className="flex min-h-11 items-center justify-center last:odd:col-span-2 hover:text-foreground md:min-h-0"
-              href={href}
-              key={href}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
+
+        <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
+          © MindForge
+        </div>
       </div>
     </footer>
   );
