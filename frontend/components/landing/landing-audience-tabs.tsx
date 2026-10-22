@@ -1,4 +1,8 @@
+"use client";
+
+import { useId } from "react";
 import Link from "next/link";
+import { MotionConfig, motion } from "framer-motion";
 
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
@@ -17,26 +21,47 @@ interface LandingAudienceTabsProps {
  * Individual/org segmented control. One markup for the desktop header slot and the
  * phone row under the header, so both look the same. Tabs are equal-width and
  * min-h-11 on phones (44px tap target); compact from md up.
+ *
+ * The header lives in the shared (landing) layout and stays mounted when you switch
+ * pages, so the active pill (a shared layoutId) slides from one tab to the other.
+ * Each instance gets its own layoutId, otherwise the hidden desktop copy and the
+ * phone copy would fight over one pill. The header sits outside the page's motion
+ * config, so this component carries its own MotionConfig: with prefers-reduced-motion
+ * the pill jumps instead of sliding.
  */
 export function LandingAudienceTabs({ audience, className }: LandingAudienceTabsProps) {
+  const pillId = useId();
   return (
-    <nav aria-label="Audience" className={cn("grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/40 p-1", className)}>
+    <MotionConfig reducedMotion="user">
+    <nav
+      aria-label="Audience"
+      className={cn("isolate grid grid-cols-2 gap-1 rounded-full border border-border bg-muted p-1", className)}
+    >
       {AUDIENCE_TABS.map((tab) => {
         const active = audience === tab.id;
         return (
           <Link
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center justify-center whitespace-nowrap rounded-sm px-3 text-sm font-medium transition-colors duration-fast md:min-h-0 md:py-1.5",
-              active ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
+              "relative flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-normal ease-smooth md:min-h-0 md:py-1.5",
+              active ? "text-background" : "text-muted-foreground hover:text-foreground",
             )}
             href={tab.href}
             key={tab.id}
           >
+            {active && (
+              <motion.span
+                aria-hidden
+                className="absolute inset-0 -z-10 rounded-full bg-foreground"
+                layoutId={pillId}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              />
+            )}
             {tab.label}
           </Link>
         );
       })}
     </nav>
+    </MotionConfig>
   );
 }

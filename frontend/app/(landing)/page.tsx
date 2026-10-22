@@ -4,24 +4,18 @@ import { redirect } from "next/navigation";
 
 import { LandingPage } from "@/components/landing/landing-page";
 import { getPublicCourses } from "@/lib/server/courses";
+import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
-import { getCurrentOrgBranding } from "@/lib/orgs/server";
 import { getCurrentUser } from "@/lib/server/auth";
 import ROUTES from "@/lib/routes";
 
-// Next's title.template (defined in the root layout) only cascades to
-// DESCENDANT segments — a page.tsx co-located with the layout.tsx that
-// defines the template does not inherit it. So the root page has to append
-// the org's brand itself instead of relying on the template like every
-// other page does.
-export async function generateMetadata(): Promise<Metadata> {
-  const { name } = await getCurrentOrgBranding();
-  return {
-    title: `Courses, labs, and mentoring in one place | ${name || "MindForge"}`,
-    description:
-      "Browse ready-to-enroll courses with hands-on labs, assessments, and mentoring. Free to sign up.",
-  };
-}
+// This page now lives under the (landing) route group, a descendant of the root layout,
+// so the root layout's `%s | {name}` title template applies and the brand is not repeated here.
+export const metadata: Metadata = {
+  title: "Courses, labs and interview practice in one place",
+  description:
+    "Learn with courses, practise in real browser labs and coding problems, and revise with spaced-repetition flashcards. Free plan, no card.",
+};
 
 export default async function RootPage() {
   const cookieStore = await cookies();
@@ -36,12 +30,11 @@ export default async function RootPage() {
   // down, slow, or miswired — LandingPage already handles total=0 ("New
   // courses shipping weekly") and an empty tiers array (pricing section
   // renders with no cards).
-  const [total, tiers] = await Promise.all([
-    getPublicCourses(1)
-      .then(({ total }) => total)
-      .catch(() => 0),
+  const [{ courses, total }, tiers, currency] = await Promise.all([
+    getPublicCourses(6),
     getPublicPricingTiers("individual").catch(() => []),
+    getPaymentsCurrency(),
   ]);
 
-  return <LandingPage tiers={tiers} total={total} />;
+  return <LandingPage courses={courses} currency={currency} tiers={tiers} total={total} />;
 }

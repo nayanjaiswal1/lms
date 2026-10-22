@@ -18,6 +18,15 @@
   --color-primary:                hsl(var(--primary));
   --color-primary-foreground:     hsl(var(--primary-foreground));
   --color-brand:                  hsl(var(--brand));
+  --color-fanout-clay:            hsl(var(--fanout-clay));
+  --color-fanout-olive:           hsl(var(--fanout-olive));
+  --color-fanout-sun:             hsl(var(--fanout-sun));
+  --color-fanout-sky:             hsl(var(--fanout-sky));
+  --color-fanout-ink:             hsl(var(--fanout-ink));
+  --color-fanout-clay-tint:       hsl(var(--fanout-clay) / var(--fanout-tint-a));
+  --color-fanout-olive-tint:      hsl(var(--fanout-olive) / var(--fanout-tint-a));
+  --color-fanout-sun-tint:        hsl(var(--fanout-sun) / var(--fanout-tint-a));
+  --color-fanout-sky-tint:        hsl(var(--fanout-sky) / var(--fanout-tint-a));
   --color-secondary:              hsl(var(--secondary));
   --color-secondary-foreground:   hsl(var(--secondary-foreground));
   --color-muted:                  hsl(var(--muted));
@@ -170,6 +179,13 @@
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
      never shifts with light/dark since it's the literal logo, not a UI accent */
   --brand:                 24 97% 31%;   /* #9D3F02 */
+
+  /* Landing course accents — fixed across themes, used only by the public landing blocks */
+  --fanout-clay:           12 49% 71%;   /* #dba292 */
+  --fanout-olive:          80 13% 52%;   /* #8a9573 */
+  --fanout-sun:            47 85% 63%;   /* #f1cf4e */
+  --fanout-sky:            209 36% 62%;  /* #7fa2c3 */
+  --fanout-ink:            0 0% 11%;     /* #1d1d1d */
 
   /* Secondary = warm stone surface */
   --secondary:             30 10% 93%;
@@ -1004,3 +1020,8 @@
     display: none;
   }
 }
+
+/* Public landing: keeps the app's own Forge tokens (amber primary, cyan ai) and only adds the
+   tint strength used by the --fanout-* accent washes on the landing mocks. */
+.theme-landing { --fanout-tint-a: 0.5; }
+.dark .theme-landing { --fanout-tint-a: 0.2; }

@@ -29,7 +29,12 @@ export function LandingCtaButtons({ primaryCta, secondaryCta, className }: Landi
         </Link>
       </Button>
       {secondaryCta && (
-        <Button asChild className="w-full sm:w-auto" size="lg" variant="outline">
+        <Button
+          asChild
+          className="w-full sm:w-auto"
+          size="lg"
+          variant="outline"
+        >
           <Link href={secondaryCta.href}>{secondaryCta.label}</Link>
         </Button>
       )}
