@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
 
@@ -71,8 +72,13 @@ export function LandingHeroStage({
           </Reveal>
         </div>
 
-        <div className="relative mx-auto mt-14 max-w-4xl pb-14 sm:mt-16 sm:pb-20">
-          <LandingStage>{stage}</LandingStage>
+        <div className="relative mx-auto mt-14 max-w-5xl pb-14 sm:mt-16 sm:pb-20">
+          <div className="relative overflow-hidden rounded-3xl p-4 sm:p-10">
+            <Image alt="" aria-hidden className="object-cover" fill priority sizes="(min-width: 1024px) 1024px, 100vw" src="/landing/orbs-hero.webp" />
+            <div className="relative">
+              <LandingStage>{stage}</LandingStage>
+            </div>
+          </div>
           <div className="absolute -bottom-2 right-2 flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold shadow-lg sm:bottom-8 sm:-right-4">
             <CircleCheck aria-hidden className="h-5 w-5 text-success" />
             {chip}
