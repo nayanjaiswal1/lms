@@ -26,7 +26,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
     <section aria-labelledby="courses-heading" className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-28" id="courses">
       <div className="mx-auto max-w-6xl">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <h2 className="section-display" id="courses-heading">
+          <h2 className="text-balance text-3xl font-extrabold tracking-tight sm:text-5xl" id="courses-heading">
             Pick a course. Start today.
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted-foreground">

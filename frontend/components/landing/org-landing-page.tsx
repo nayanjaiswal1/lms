@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { LandingMotionConfig } from "@/components/landing/landing-motion";
 import { LandingHeroStage } from "@/components/landing/landing-hero-stage";
 import { LandingScene } from "@/components/landing/landing-scene";
+import { LandingLoop } from "@/components/landing/landing-loop";
 import { LandingStats } from "@/components/landing/landing-stats";
 import { LandingFeatures } from "@/components/landing/landing-features";
 import { LandingPricing } from "@/components/landing/landing-pricing";
@@ -17,6 +18,7 @@ import {
   ORG_FAQS,
   ORG_SCENES,
   ORG_STATS,
+  ORG_STEPS,
   ORG_TILES,
   type OrgSceneId,
 } from "@/components/landing/org-landing-content";
@@ -44,6 +46,7 @@ export function OrgLandingPage({ tiers }: OrgLandingPageProps) {
           description="Invite your members, give each one a role, and run batches, proctored tests and mentor sessions from one organization account."
           eyebrow="Starter is free for up to 10 members"
           eyebrowHref="#pricing"
+          chip="4 roles, scoped to your organization"
           footline="4 roles per organization · Roles and data stay inside your organization"
           heading="Teach it. Track it. Prove it."
           primaryCta={{ label: "Set up your organization", href: ROUTES.ORG_CREATE }}
@@ -51,8 +54,14 @@ export function OrgLandingPage({ tiers }: OrgLandingPageProps) {
           stage={<OrgMembersMock />}
         />
         <LandingStats stats={ORG_STATS} />
-        {ORG_SCENES.map(({ id, ...scene }) => (
-          <LandingScene id={id} key={id} {...scene}>
+        <LandingLoop
+          body="From first invite to a graded test, every step lives in one organization account."
+          eyebrow="How it works"
+          steps={ORG_STEPS}
+          title="Four steps to a running program."
+        />
+        {ORG_SCENES.map(({ id, ...scene }, index) => (
+          <LandingScene id={id} key={id} reverse={index % 2 === 1} {...scene}>
             {SCENE_VISUALS[id]}
           </LandingScene>
         ))}

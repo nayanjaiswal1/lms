@@ -8,7 +8,7 @@ const TOOLS = ["get_due_revisions", "get_learning_context", "create_calendar_eve
 export function ConnectorMock() {
   return (
     <Stagger className="mx-auto flex w-full max-w-xl flex-col gap-3 text-left">
-      <StaggerItem className="self-end rounded-xl bg-foreground px-4 py-3 text-sm font-medium text-background">
+      <StaggerItem className="self-end rounded-xl bg-card px-4 py-3 text-sm font-medium text-card-foreground">
         What should I review before Friday&apos;s interview?
       </StaggerItem>
       <StaggerItem className="flex flex-wrap gap-2">

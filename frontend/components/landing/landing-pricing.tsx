@@ -26,7 +26,7 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
     >
       <div className="page-container">
         <Reveal>
-          <h2 className="section-display text-center" id="pricing-heading">
+          <h2 className="text-balance text-center text-3xl font-extrabold tracking-tight sm:text-5xl" id="pricing-heading">
             {title}
           </h2>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-center text-lg text-muted-foreground">
@@ -42,7 +42,7 @@ export function LandingPricing({ title, subtitle, tiers, note, emphasis }: Landi
               <article
                 className={cn(
                   "card-base flex h-full flex-col gap-4 p-6",
-                  emphasised && (emphasis === "enabled" ? "border-foreground shadow-raised" : "border-primary shadow-raised"),
+                  emphasised && (emphasis === "enabled" ? "border-primary shadow-raised" : "border-primary shadow-raised"),
                 )}
               >
                 <div className="flex items-start justify-between gap-2">

@@ -1022,51 +1022,7 @@
   }
 }
 
-/* Public landing theme: neutral ink-on-white (light) and charcoal (dark) with Overused
-   Grotesk. Re-points the semantic tokens inside the landing wrapper only, so every shared
-   component (Button, Badge, cards) restyles without per-component overrides. */
-.theme-fanout {
-  color-scheme: light;
-  --font-plus-jakarta: var(--font-overused-grotesk);
-  --background:            240 8% 97%;   /* #f7f7f8 */
-  --foreground:            0 0% 15%;     /* #272727 */
-  --card:                  0 0% 100%;
-  --card-foreground:       0 0% 15%;
-  --popover:               0 0% 100%;
-  --popover-foreground:    0 0% 15%;
-  --primary:               0 0% 15%;
-  --primary-foreground:    0 0% 100%;
-  --secondary:             240 5% 96%;   /* #f4f4f5 */
-  --secondary-foreground:  0 0% 15%;
-  --muted:                 240 5% 96%;
-  --muted-foreground:      0 0% 43%;     /* #6e6e6e, 5.1:1 on white */
-  --accent:                240 7% 94%;   /* #f0f0f2 */
-  --accent-foreground:     0 0% 15%;
-  --border:                240 6% 87%;   /* #dedee2 */
-  --input:                 240 6% 87%;
-  --ring:                  217 91% 57%;  /* #2f7cf6 */
-  --fanout-tint-a:         0.5;
-  font-family: var(--font-overused-grotesk), ui-sans-serif, system-ui, sans-serif;
-}
-
-.dark .theme-fanout {
-  color-scheme: dark;
-  --background:            210 4% 7%;    /* #111213 */
-  --foreground:            240 3% 93%;   /* #ececed */
-  --card:                  210 4% 14%;   /* #222325 */
-  --card-foreground:       240 3% 93%;
-  --popover:               210 4% 11%;
-  --popover-foreground:    240 3% 93%;
-  --primary:               240 3% 93%;
-  --primary-foreground:    210 4% 7%;
-  --secondary:             220 3% 14%;   /* #232426 */
-  --secondary-foreground:  240 3% 93%;
-  --muted:                 220 3% 14%;
-  --muted-foreground:      240 2% 65%;   /* #a3a3a8, 7:1 on #111213 */
-  --accent:                220 3% 14%;
-  --accent-foreground:     240 3% 93%;
-  --border:                225 4% 25%;   /* #3b3c41 */
-  --input:                 225 4% 25%;
-  --ring:                  217 91% 68%;  /* #5b9bf8 */
-  --fanout-tint-a:         0.2;
-}
+/* Public landing: keeps the app's own Forge tokens (amber primary, cyan ai) and only adds the
+   tint strength used by the --fanout-* accent washes on the landing mocks. */
+.theme-landing { --fanout-tint-a: 0.5; }
+.dark .theme-landing { --fanout-tint-a: 0.2; }

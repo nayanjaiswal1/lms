@@ -1,40 +1,52 @@
-import { Award, Bot, GitBranch, Library, MonitorPlay, ScrollText } from "lucide-react";
+import { Award, Bot, ClipboardCheck, GitBranch, Library, MonitorPlay, ScrollText, ShieldCheck, UserPlus, Users } from "lucide-react";
 
 import type { FaqItem } from "@/components/landing/landing-faq";
+import type { SceneTone } from "@/components/landing/landing-scene";
+import type { LoopStep } from "@/components/landing/landing-loop";
 import type { FeatureShowcaseItem } from "@/components/landing/landing-features";
 
 // Every claim below is checked against docs/orgs.md, docs/rbac.md, docs/session-booking.md,
 // docs/wiki.md, docs/anonymous.md, backend/internal/assessment and the org_starter pricing seed.
 
 export const ORG_STATS = [
-  { value: "4", label: "Roles per organization" },
-  { value: "10", label: "Members free on Starter" },
-  { value: "0", label: "Accounts needed for a public test" },
-  { value: "1:1", label: "Organization to tenant, roles never cross" },
+  { value: "4", unit: "roles", label: "Per organization" },
+  { value: "10", unit: "free seats", label: "Members free on Starter" },
+  { value: "0", unit: "accounts", label: "Needed for a public test" },
+  { value: "1", unit: "tenant", label: "Per organization, roles never cross" },
+];
+
+export const ORG_STEPS: readonly LoopStep[] = [
+  { icon: UserPlus, label: "Invite", description: "Add members to your organization." },
+  { icon: ShieldCheck, label: "Assign", description: "Give each member a role and group students into batches." },
+  { icon: Users, label: "Run", description: "Courses, batch chat and mentor sessions in one place." },
+  { icon: ClipboardCheck, label: "Prove", description: "Proctored tests, graded on submit." },
 ];
 
 export type OrgSceneId = "roles" | "batches" | "assessments" | "mentors" | "wiki" | "public-tests";
 
 export const ORG_SCENES: readonly {
   id: OrgSceneId;
-  tone: "plain" | "ink" | "clay" | "sun" | "sky";
+  tone: SceneTone;
   eyebrow: string;
   headline: string;
   body: string;
+  bullets: readonly string[];
 }[] = [
   {
     id: "roles",
-    tone: "plain",
+    tone: "light",
     eyebrow: "Roles and permissions",
     headline: "Every member gets a role.",
     body: "Admin, instructor, mentor or student. Each role is a set of permissions you can adjust, and they never reach into another organization.",
+    bullets: ["Admin, instructor, mentor or student", "Permissions per role you can adjust", "Roles never reach another organization"],
   },
   {
     id: "batches",
-    tone: "sun",
+    tone: "brand",
     eyebrow: "Batches",
     headline: "One chat per batch.",
     body: "Group students into batches with their mentors. Each batch has its own chat, and staff can pin or resolve messages.",
+    bullets: ["Students grouped with their mentors", "Each batch has its own chat", "Staff can pin or resolve messages"],
   },
   {
     id: "assessments",
@@ -42,27 +54,31 @@ export const ORG_SCENES: readonly {
     eyebrow: "Assessments",
     headline: "Proctored tests, graded for you.",
     body: "Set fullscreen, copy and paste, tab switch and camera rules per test. Multiple choice and coding answers are graded on submit, with analytics per batch.",
+    bullets: ["Fullscreen, paste, tab-switch and camera rules per test", "Multiple choice and coding graded on submit", "Analytics per batch"],
   },
   {
     id: "mentors",
-    tone: "sky",
+    tone: "light",
     eyebrow: "Mentor sessions",
     headline: "Slots, bookings, credits.",
     body: "Mentors publish open slots. Students book one-to-one or whole-batch sessions. Turn on credits and a one-to-one booking costs one, returned if they cancel before your cutoff.",
+    bullets: ["Mentors publish open slots", "One-to-one or whole-batch sessions", "Credit returned if cancelled before your cutoff"],
   },
   {
     id: "wiki",
-    tone: "clay",
+    tone: "brand",
     eyebrow: "Shared wiki",
     headline: "One wiki for everyone.",
     body: "Spaces and nested pages with rich text, version history, comments and templates. Make a space for the whole organization or for one course.",
+    bullets: ["Spaces and nested pages with rich text", "Version history, comments and templates", "A space for the organization or one course"],
   },
   {
     id: "public-tests",
-    tone: "plain",
+    tone: "ink",
     eyebrow: "Public tests",
     headline: "Test anyone. No sign-up.",
     body: "Turn on a public link and anyone can take the test. Choose whether name and email are required. Anonymous and registered attempts show up side by side.",
+    bullets: ["Anyone can take it from a public link", "You choose if name and email are required", "Anonymous and registered attempts side by side"],
   },
 ];
 

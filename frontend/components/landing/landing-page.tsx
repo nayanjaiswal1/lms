@@ -51,10 +51,10 @@ interface LandingPageProps {
 
 export function LandingPage({ courses, currency, total, tiers }: LandingPageProps) {
   const stats = [
-    { value: total > 0 ? String(total) : "New", label: "Courses published" },
-    { value: "6", label: "Lab types, from terminal to full IDE" },
+    { value: total > 0 ? String(total) : "New", unit: "courses", label: "Published and growing" },
+    { value: "6", unit: "lab types", label: "From terminal to full IDE" },
     { value: "SM-2", label: "Spaced repetition for every card" },
-    { value: "₹0", label: "Free plan, no time limit" },
+    { value: "₹0", unit: "to start", label: "Free plan, no time limit" },
   ];
 
   return (
@@ -64,6 +64,7 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
             description="Courses with real labs in your browser, coding problems, and flashcards that come back on schedule. One account, from first lesson to interview day."
             eyebrow="Free plan is live. No card needed."
             eyebrowHref="#pricing"
+            chip="Lab passed · 16 of 16 checks"
             footline={`${total > 0 ? `${total} courses published` : "New courses every week"} · Free plan, no time limit`}
             heading="Learn it. Build it. Keep it."
             primaryCta={{ label: "Start free", href: ROUTES.REGISTER }}
@@ -78,8 +79,8 @@ export function LandingPage({ courses, currency, total, tiers }: LandingPageProp
             title="One loop. Four steps."
           />
           <LandingCourses courses={courses} currency={currency} />
-          {SCENES.map(({ id, ...scene }) => (
-            <LandingScene id={id} key={id} {...scene}>
+          {SCENES.map(({ id, ...scene }, index) => (
+            <LandingScene id={id} key={id} reverse={index % 2 === 1} {...scene}>
               {SCENE_VISUALS[id]}
             </LandingScene>
           ))}
