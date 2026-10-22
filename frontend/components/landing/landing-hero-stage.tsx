@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CircleCheck } from "lucide-react";
 
-import { ArtShapes } from "@/components/landing/landing-art";
 import { LandingCtaButtons } from "@/components/landing/landing-cta-buttons";
 import { Reveal } from "@/components/landing/landing-motion";
 import { LandingStage } from "@/components/landing/landing-stage";
@@ -44,7 +44,6 @@ export function LandingHeroStage({
     <section aria-labelledby="hero-heading" className="relative overflow-hidden bg-primary/5 pt-16 sm:pt-24">
       <div aria-hidden className={`absolute inset-0 ${styles.dotGrid}`} />
       <div aria-hidden className="absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-primary/10 blur-3xl" />
-      <ArtShapes />
 
       <div className="page-container relative">
         <div className="mx-auto max-w-4xl text-center">
@@ -73,8 +72,14 @@ export function LandingHeroStage({
           </Reveal>
         </div>
 
-        <div className="relative mx-auto mt-14 max-w-4xl pb-14 sm:mt-16 sm:pb-20">
-          <LandingStage>{stage}</LandingStage>
+        <div className="relative mx-auto mt-14 max-w-5xl pb-14 sm:mt-16 sm:pb-20">
+          <div className="relative overflow-hidden rounded-3xl p-4 sm:p-10">
+            <Image alt="" aria-hidden className="object-cover" fill priority sizes="(min-width: 1024px) 1024px, 100vw" src="/landing/orbs-hero.webp" />
+            <div aria-hidden className="absolute inset-0 bg-background/60" />
+            <div className="relative">
+              <LandingStage>{stage}</LandingStage>
+            </div>
+          </div>
           <div className="absolute -bottom-2 right-2 flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold shadow-lg sm:bottom-8 sm:-right-4">
             <CircleCheck aria-hidden className="h-5 w-5 text-success" />
             {chip}
