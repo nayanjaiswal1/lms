@@ -13,12 +13,19 @@ interface LandingCoursesProps {
   currency: string;
 }
 
-const CARD_ART_COUNT = 4;
+// Each artwork matches a course theme; a course that fits none gets a stable pick by slug.
+const COURSE_ART = [
+  { src: "/landing/course-debug.webp", match: /debug|bug|incident|troubleshoot/i },
+  { src: "/landing/course-playbook.webp", match: /playbook|engineering|architecture|system|design/i },
+  { src: "/landing/course-bootcamp.webp", match: /interview|bootcamp|prep|roadmap|day/i },
+] as const
 
-// Stable per course: the same slug always gets the same artwork.
-function cardArt(slug: string) {
-  const hash = Array.from(slug).reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-  return `/landing/card-${(hash % CARD_ART_COUNT) + 1}.webp`;
+function cardArt(slug: string, title: string) {
+  const text = `${slug} ${title}`
+  const themed = COURSE_ART.find((art) => art.match.test(text))
+  if (themed) return themed.src
+  const hash = Array.from(slug).reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
+  return COURSE_ART[hash % COURSE_ART.length].src
 }
 
 export function LandingCourses({ courses, currency }: LandingCoursesProps) {
@@ -45,7 +52,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                   href={ROUTES.course(course.slug)}
                 >
                   <div className="relative aspect-[800/340] overflow-hidden rounded-lg">
-                    <Image alt="" aria-hidden className="object-cover" fill loading="lazy" sizes="(min-width: 768px) 33vw, 100vw" src={cardArt(course.slug)} />
+                    <Image alt="" aria-hidden className="object-cover" fill loading="lazy" sizes="(min-width: 768px) 33vw, 100vw" src={cardArt(course.slug, course.title)} />
                     <span className="absolute right-3 top-3 rounded-full bg-background/80 p-1.5 text-foreground">
                       <ArrowUpRight
                         aria-hidden
