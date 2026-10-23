@@ -684,6 +684,35 @@ func (h *Handler) UpdateModuleLabRequired(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, updated)
 }
 
+// SetNotesModuleLab attaches (or, with a null lab_id, detaches) the lab a
+// notes lesson launches via its [[lab]] marker / right-rail hero.
+//
+//	PUT /api/modules/{moduleID}/lab
+func (h *Handler) SetNotesModuleLab(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		LabID *string `json:"lab_id"`
+	}
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if req.LabID != nil {
+		if _, err := uuid.Parse(*req.LabID); err != nil {
+			httputil.WriteError(w, http.StatusBadRequest, "Field 'lab_id' must be a valid UUID.")
+			return
+		}
+	}
+	updated, err := h.repo.SetNotesModuleLab(r.Context(), claims.OrgID, httputil.URLParam(r, "moduleID"), req.LabID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, updated)
+}
+
 func (h *Handler) DeleteModule(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

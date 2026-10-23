@@ -8,7 +8,9 @@ description: >-
   scheduling, Helm, monitoring and autoscaling, building a real cluster with
   kubeadm, RBAC and node maintenance. Every lesson has quick knowledge checks,
   interview questions with answers, and real-world troubleshooting scenarios,
-  and every section has hands-on labs in a live Kubernetes terminal.
+  and every lesson ends with hands-on exercises in a live Kubernetes terminal on
+  the same page. Three revision checkpoints (after Foundations, after Networking
+  to Scheduling, and at the end) recap the topics and test you with a quiz.
 difficulty: beginner
 tags:
   - kubernetes

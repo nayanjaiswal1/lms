@@ -35,6 +35,7 @@ import { ModuleToc } from "@/components/courses/module-toc";
 import { ModuleNavFooter } from "@/components/courses/module-nav-footer";
 import { ModuleVideo } from "@/components/courses/module-video";
 import { ModulePDF } from "@/components/courses/module-pdf";
+import type { Segment } from "@/lib/courses/markdown";
 import { ModuleNotes } from "@/components/courses/module-notes";
 import { LessonNotes } from "@/components/courses/lesson-notes";
 import { ModuleAssessment } from "@/components/courses/module-assessment";
@@ -164,7 +165,20 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   // true and the rail is hidden by the wide-layout switch anyway (see
   // isWideLayout below), so this never doubles up with the inline
   // ModuleNotes copy's "End Lab" header.
-  const showLabInRail = Boolean(moduleLab?.lab) && !isLabOpen;
+  // An authored [[lab]] marker puts the hero in the lesson body instead.
+  const hasInlineLabMarker = Boolean(notes?.segments.some((s) => s.type === "lab-launch"));
+  // A lab attached to a lesson that places no markers of its own still gets
+  // its launch card and per-task progress on this page, after the body.
+  const lessonSegments: Segment[] = notes
+    ? moduleLab?.lab && !hasInlineLabMarker && !notes.segments.some((s) => s.type === "lab-task")
+      ? [
+          ...notes.segments,
+          { type: "lab-launch" },
+          ...moduleLab.lab.tasks.map((t): Segment => ({ type: "lab-task", position: t.position })),
+        ]
+      : notes.segments
+    : [];
+  const showLabInRail = Boolean(moduleLab?.lab) && !isLabOpen && !lessonSegments.some((s) => s.type === "lab-launch");
   // system_design uses the default layout: its view is a compact guidance card like any other module, and the
   // whiteboard opens in its own fixed-position overlay that already escapes
   // this page's layout — so it gets the same right rail (progress bar,
@@ -314,7 +328,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                   initialSession={moduleLab?.initialSession ?? null}
                   lab={moduleLab?.lab ?? null}
                   moduleId={moduleId}
-                  segments={notes.segments}
+                  segments={lessonSegments}
                 />
               </HighlightProvider>
             )}

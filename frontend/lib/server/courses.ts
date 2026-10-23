@@ -406,3 +406,9 @@ export async function checkThresholdCertificate(courseID: string): Promise<Certi
     return null;
   }
 }
+
+/** Labs a course author may attach to a notes lesson (own org + platform library), first page only. */
+export async function getAttachableLabOptions(): Promise<{ label: string; value: string }[]> {
+  const page = await apiGet<{ items: { id: string; title: string }[] }>("/api/library?type=lab").catch(() => null);
+  return (page?.items ?? []).map((i) => ({ label: i.title, value: i.id }));
+}

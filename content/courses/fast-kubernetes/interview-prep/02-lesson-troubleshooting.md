@@ -4,7 +4,7 @@ id_key: k8s/interview-prep/lesson-troubleshooting
 course: fast-kubernetes
 section: interview-prep
 section_title: Interview Prep & Production Troubleshooting
-section_position: 12
+section_position: 14
 title: Production Troubleshooting Playbook
 position: 1
 estimated_minutes: 60
