@@ -4,7 +4,7 @@ id_key: k8s/cluster-ops/lesson-day2
 course: fast-kubernetes
 section: cluster-ops
 section_title: 'Real Clusters: Setup, Security and Operations'
-section_position: 10
+section_position: 12
 title: 'Day-2 Operations: Maintenance, Upgrades and Backups'
 position: 2
 estimated_minutes: 45

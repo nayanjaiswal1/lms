@@ -30,6 +30,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Put("/api/sections/{sectionID}/modules/order", h.ReorderModules)
 		r.Patch("/api/modules/{moduleID}", h.UpdateModule)
 		r.Patch("/api/modules/{moduleID}/lab-required", h.UpdateModuleLabRequired)
+		r.Put("/api/modules/{moduleID}/lab", h.SetNotesModuleLab)
 		r.Delete("/api/modules/{moduleID}", h.DeleteModule)
 		r.Put("/api/modules/{moduleID}/translations/{locale}", h.PutModuleTranslation)
 		r.Delete("/api/modules/{moduleID}/translations/{locale}", h.DeleteModuleTranslation)

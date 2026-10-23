@@ -78,7 +78,16 @@ func renderLesson(out *strings.Builder, courseID, sectionID string, lesson *cano
 	)
 
 	if lesson.Lab != nil {
-		return renderLabRows(out, courseID, moduleID, lesson.IDKey, lesson.Title, lesson.Lab)
+		if err := renderLabRows(out, courseID, moduleID, lesson.IDKey, lesson.Title, lesson.Lab); err != nil {
+			return err
+		}
+		// Learners reach a module's lab through course_modules.lab_id
+		// (labs.Repo.GetLabByModuleID, migration 044) — without this link the
+		// lab_definitions row above exists but the lesson can't launch it.
+		// lab_id is DEFERRABLE INITIALLY DEFERRED, so ordering vs. the lab row
+		// doesn't matter inside the generated transaction.
+		fmt.Fprintf(out, "UPDATE course_modules SET lab_id=%s, lab_is_required=%s WHERE id=%s;\n\n",
+			sqlString(canonical.ID(lesson.IDKey, "lab")), sqlBool(lesson.Lab.IsRequired), sqlString(moduleID))
 	}
 	return nil
 }

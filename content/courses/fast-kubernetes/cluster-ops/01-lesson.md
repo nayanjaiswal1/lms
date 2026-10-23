@@ -4,7 +4,7 @@ id_key: k8s/cluster-ops/lesson
 course: fast-kubernetes
 section: cluster-ops
 section_title: 'Real Clusters: Setup, Security and Operations'
-section_position: 10
+section_position: 12
 title: Building a Cluster with kubeadm
 position: 0
 estimated_minutes: 50

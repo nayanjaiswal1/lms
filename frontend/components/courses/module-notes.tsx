@@ -35,6 +35,9 @@ export function ModuleNotes({
   disableKnowledgeCheck = false,
 }: ModuleNotesProps) {
   const firstLabTaskIndex = segments.findIndex((s) => s.type === "lab-task");
+  // An authored [[lab]] marker already places the hero (all states) in the
+  // body, so the first lab-task card must not add a second one.
+  const hasLaunchMarker = segments.some((s) => s.type === "lab-launch");
   // True once the linked lab is actually running — ModuleNotes then puts the
   // notes and the live workspace side by side instead of stacking the
   // workspace inline where the [[lab-task:N]] marker happens to fall.
@@ -93,11 +96,13 @@ export function ModuleNotes({
                 src={segment.src}
               />
             );
+          case "lab-launch":
+            return lab ? <LessonLabHero key={index} /> : null;
           case "lab-task":
             if (!lab) return null;
             return (
               <Fragment key={index}>
-                {index === firstLabTaskIndex && isLabOpen && <LessonLabHero />}
+                {index === firstLabTaskIndex && isLabOpen && !hasLaunchMarker && <LessonLabHero />}
                 <LessonLabTaskCard position={segment.position} />
               </Fragment>
             );

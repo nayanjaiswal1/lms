@@ -28,6 +28,7 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
     isOtherLabActive,
     handleStart,
     handleEnd,
+    verifyBridge,
   } = useLessonLab()
 
   if (initialSession?.session.status === "provisioning") {
@@ -51,6 +52,10 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
       <header className="app-subheader flex h-12 shrink-0 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4">
         <span className="truncate text-sm font-semibold text-foreground">{lab.title}</span>
         <div className="flex shrink-0 items-center gap-3">
+          <Badge variant="secondary">
+            <CheckSquare aria-hidden className="mr-1 h-3 w-3" />
+            {verifyBridge?.completions.filter((c) => c.status === "passed").length ?? 0}/{lab.tasks.length} tasks
+          </Badge>
           <LabTimer expiresAt={initialSession.session.expires_at} onExpired={handleEnd} />
           <Button disabled={isEnding} size="sm" variant="outline" onClick={handleEnd}>
             <LogOut aria-hidden className="h-3.5 w-3.5" />

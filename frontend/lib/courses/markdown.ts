@@ -47,7 +47,8 @@ export type Segment =
   | { type: "sql-challenge"; prompt: string; starter: string; solution: string }
   | { type: "knowledge-check"; questions: KnowledgeCheckQuestion[] }
   | { type: "image"; src: string; alt: string; caption?: string; headingId: string | null }
-  | { type: "lab-task"; position: number };
+  | { type: "lab-task"; position: number }
+  | { type: "lab-launch" };
 
 // A sql-challenge fenced block is authored as three `-- marker` sections:
 //   -- prompt
@@ -251,6 +252,11 @@ function markdownToSegments(body: string): Segment[] {
     }
     if (token.type === "space") continue;
     if (token.type === "paragraph") {
+      if (token.raw.trim() === "[[lab]]") {
+        flush();
+        segments.push({ type: "lab-launch" });
+        continue;
+      }
       const match = token.raw.trim().match(/^\[\[lab-task:(\d+)\]\]$/);
       if (match) {
         flush();

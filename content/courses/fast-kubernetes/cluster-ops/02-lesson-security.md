@@ -4,7 +4,7 @@ id_key: k8s/cluster-ops/lesson-security
 course: fast-kubernetes
 section: cluster-ops
 section_title: 'Real Clusters: Setup, Security and Operations'
-section_position: 10
+section_position: 12
 title: Security with RBAC, ServiceAccounts and Pod Security
 position: 1
 estimated_minutes: 45

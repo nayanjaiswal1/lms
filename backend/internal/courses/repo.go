@@ -805,6 +805,34 @@ func (r *Repo) SetModuleLabRequired(ctx context.Context, orgID, moduleID string,
 	return m, nil
 }
 
+// SetNotesModuleLab points a notes module at a published lab (or clears it
+// when labID is nil). The lab must be one the org may place: its own, or a
+// platform library lab — same visibility rule labs.Repo.GetLabByModuleID
+// applies when serving it back to learners.
+func (r *Repo) SetNotesModuleLab(ctx context.Context, orgID, moduleID string, labID *string) (CourseModule, error) {
+	var m CourseModule
+	err := r.pool.QueryRow(ctx,
+		`UPDATE course_modules cm SET lab_id=$3, updated_at=now()
+		 FROM courses c WHERE cm.id=$1 AND cm.course_id=c.id AND c.org_id=$2 AND cm.deleted_at IS NULL AND cm.type='notes'
+		   AND ($3::uuid IS NULL OR EXISTS (
+		     SELECT 1 FROM lab_definitions l
+		     WHERE l.id=$3::uuid AND l.is_published=true AND (l.org_id=$2 OR l.library_visibility='platform')))
+		 RETURNING cm.id, cm.course_id, cm.section_id, cm.title, cm.type, cm.position, cm.is_free_preview,
+		           cm.storage_key, cm.duration_seconds, cm.content_body, cm.assessment_id, cm.estimated_minutes,
+		           cm.lab_id, cm.lab_is_required, cm.copied_from_module_id, cm.starts_at, cm.ends_at, cm.created_at, cm.updated_at`,
+		moduleID, orgID, labID,
+	).Scan(&m.ID, &m.CourseID, &m.SectionID, &m.Title, &m.Type, &m.Position, &m.IsFreePreview,
+		&m.StorageKey, &m.DurationSeconds, &m.ContentBody, &m.AssessmentID, &m.EstimatedMinutes,
+		&m.LabID, &m.LabIsRequired, &m.CopiedFromModuleID, &m.StartsAt, &m.EndsAt, &m.CreatedAt, &m.UpdatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CourseModule{}, ErrNotFound
+		}
+		return CourseModule{}, fmt.Errorf("courses: set notes module lab: %w", err)
+	}
+	return m, nil
+}
+
 // SoftDeleteModule sets deleted_at; the module remains in DB for progress integrity.
 func (r *Repo) SoftDeleteModule(ctx context.Context, orgID, moduleID string) error {
 	tag, err := r.pool.Exec(ctx,

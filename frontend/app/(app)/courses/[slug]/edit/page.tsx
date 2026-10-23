@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Plus, Users, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getAllStudentProgress, getCourseTree, getInstructorCourseBySlug, type StudentProgressRow } from "@/lib/server/courses";
+import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getInstructorCourseBySlug, type StudentProgressRow } from "@/lib/server/courses";
 import { getWikiSpaces } from "@/lib/server/wiki";
 import { ModuleEditor } from "@/components/courses/module-editor";
+import { ModuleLabAttach } from "@/components/courses/module-lab-attach";
 import { ModuleLabRequiredToggle } from "@/components/courses/module-lab-required-toggle";
 import { SectionLibraryMenu } from "@/components/courses/section-library-menu";
 import { CourseDocsToggle } from "@/components/courses/course-docs-toggle";
@@ -36,10 +37,11 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
   }
   const id = course.id;
 
-  const [tree, wikiSpaces, progress] = await Promise.all([
+  const [tree, wikiSpaces, progress, labOptions] = await Promise.all([
     getCourseTree(id).catch(() => null),
     getWikiSpaces().catch(() => []),
     getAllStudentProgress(id).catch(() => [] as StudentProgressRow[]),
+    getAttachableLabOptions(),
   ]);
   if (!tree) notFound();
   const docsSpace = wikiSpaces.find((s) => s.course_id === id) ?? null;
@@ -113,6 +115,9 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
                           )}
                           {mod.type === "notes" && mod.copied_from_module_id && (
                             <Badge className="shrink-0" variant="secondary">Copied from library</Badge>
+                          )}
+                          {mod.type === "notes" && (
+                            <ModuleLabAttach currentLabId={mod.lab_id ?? null} moduleId={mod.id} options={labOptions} />
                           )}
                           {mod.type === "lab" && (
                             <ModuleLabRequiredToggle initialRequired={mod.lab_is_required ?? false} moduleId={mod.id} />

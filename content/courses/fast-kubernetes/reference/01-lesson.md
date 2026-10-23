@@ -4,7 +4,7 @@ id_key: k8s/reference/lesson
 course: fast-kubernetes
 section: reference
 section_title: Cheat Sheet
-section_position: 11
+section_position: 13
 title: kubectl and Helm Cheat Sheet
 position: 0
 estimated_minutes: 20
