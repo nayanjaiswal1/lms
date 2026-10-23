@@ -9,3 +9,8 @@ useDefault = true
 description = "course frontmatter id_key identifiers"
 regexTarget = "match"
 regexes = ['''id_key:\s*[\w./-]+''']
+
+# fast-kubernetes config-secrets teaches Secret objects with dummy credentials.
+[[allowlists]]
+description = "dummy credentials in k8s Secret lesson"
+paths = ['''content/courses/fast-kubernetes/config-secrets/.*''']
