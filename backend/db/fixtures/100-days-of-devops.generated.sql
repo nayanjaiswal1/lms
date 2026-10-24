@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-24T16:52:32Z
+-- Generated at: 2026-10-24T17:36:30Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -6380,44 +6380,45 @@ VALUES ('e41907a5-796d-5956-8e89-1f6a192be4be', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('4fac1dda-5b9b-50a6-b753-1cc6e12cbc3d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e41907a5-796d-5956-8e89-1f6a192be4be', 'Day 21: What is inside an image: layers, config and history', 'notes', 0, $md$This lab has no Docker daemon: it cannot run containers, but an image is only files, and everything about how images are built, stored and shipped can be inspected without one. Today you read an image like a detective: its manifest, its layers and its history, using `crane`, `skopeo` and `jq` against a registry running on `127.0.0.1:5050`. Add `--insecure` to `crane` because the registry speaks plain HTTP. Running containers needs a real daemon and is outside this lab.
+VALUES ('4fac1dda-5b9b-50a6-b753-1cc6e12cbc3d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e41907a5-796d-5956-8e89-1f6a192be4be', 'Day 21: What is inside an image: layers, config and history', 'notes', 0, $md$Today you read an image like a detective. This lab has a real Docker daemon with an image `app:1.0` already built into it. An image is only files plus a config, and `docker image inspect`, `docker history` and `docker save` show all of it: the layers, the config and the build history.
 
-## An image is a manifest, a config and layers
+## An image is a config and a stack of layers
 
-A registry stores three kinds of objects. The **manifest** is a small JSON document that lists the **config** blob and the **layer** blobs, each by `sha256` digest and size. The config holds the defaults a container starts with (`Cmd`, `Env`, `User`, `ExposedPorts`, `WorkingDir`) and the build **history**. A layer is a tar file; the container's filesystem is the layers applied in order.
+An image consists of three kinds of objects. The **config** holds the defaults a container starts with (`Cmd`, `Env`, `User`, `ExposedPorts`, `WorkingDir`) and the build **history**. A **layer** is a tar file with filesystem changes; the container's filesystem is the layers applied in order, each identified by a `sha256` digest. A **manifest** lists the config and the layers; you meet it when you export or push an image.
 
 ```bash
-crane manifest --insecure 127.0.0.1:5050/app:1.0 | jq .
-crane config   --insecure 127.0.0.1:5050/app:1.0 | jq '.config, .history'
-skopeo inspect --tls-verify=false docker://127.0.0.1:5050/app:1.0
+docker image inspect app:1.0 | jq '.[0].Config'
+docker image inspect app:1.0 | jq '.[0].RootFS.Layers'
+docker history app:1.0
+docker save app:1.0 | tar -tv        # manifest.json, the config and one tarball per layer
 ```
 
-Only instructions that change files (`RUN`, `COPY`, `ADD`) produce a layer. `ENV`, `CMD`, `EXPOSE`, `WORKDIR` and `USER` change the config only, so the history has more entries than the manifest has layers. The entries flagged `empty_layer` are those metadata steps.
+Only instructions that change files (`RUN`, `COPY`, `ADD`) produce a layer. `ENV`, `CMD`, `EXPOSE`, `LABEL` and `USER` change the config only, so the history has more entries than the image has layers. In `docker history` those metadata steps show size `0B`.
 
 [[lab-task:1]]
 
 ## Size lives in layers
 
-Each layer has a size and a digest. Because layers are immutable and content addressed, two images that share a base share its blobs, and a registry or a host stores them once. The history entry `created_by` tells you which instruction made a layer, which is how you find the step that bloats an image: a `RUN pip install` or `apt-get install` is usually the largest, and a later `rm` cannot shrink it because deleting a file in a new layer only hides it.
+Each layer has a size and a digest. Because layers are immutable and content addressed, two images that share a base share its layers, and the daemon and a registry store them once. The history column `CREATED BY` tells you which instruction made a layer, which is how you find the step that bloats an image: a package or dependency install is usually the largest, and a later `rm` cannot shrink it because deleting a file in a new layer only hides it.
 
 ```bash
-crane manifest --insecure R | jq '.layers[] | {digest, size}'
-crane config   --insecure R | jq -r '.history[] | select(.empty_layer != true) | .created_by'
+docker history --no-trunc --human=false app:1.0
+docker history --no-trunc --human=false --format '{{.Size}}|{{.CreatedBy}}' app:1.0
 ```
 
 [[lab-task:2]]
 
 ## Adding a layer
 
-Building an image is stacking: take a base, add a layer, write a new manifest that lists the old layer digests plus the new one. Because the old blobs already exist in the registry, only the new layer is uploaded. `crane append` does exactly this from a tar file, which is what a `COPY` in a Dockerfile boils down to.
+Building an image is stacking: take a base, add a layer, write a new config that lists the old layer digests plus the new one. Because the old layers already exist in the daemon, only the new layer is stored. A `COPY` in a Dockerfile boils down to exactly this.
 
 ```bash
-tar -cf hello.tar srv/hello.txt
-crane append --insecure -b 127.0.0.1:5050/app:1.0 -f hello.tar -t 127.0.0.1:5050/app:1.1
-crane manifest --insecure 127.0.0.1:5050/app:1.1 | jq '.layers | length'
+printf 'FROM app:1.0\nCOPY hello.txt /srv/hello.txt\n' > Dockerfile
+docker build -t app:1.1 .
+docker image inspect app:1.1 --format '{{len .RootFS.Layers}}'
 ```
 
-A tag such as `1.1` is just a movable label on a manifest; the digest is the real identity (day 25).
+Names are only labels: `docker tag app:1.0 app:1.1` would give the same image two names without adding a layer.
 
 [[lab-task:3]]
 
@@ -6481,29 +6482,33 @@ $md$, 40, $json$[{"id":"d21-q1","type":"mcq","correct":"a"},{"id":"d21-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '4fac1dda-5b9b-50a6-b753-1cc6e12cbc3d', 'module', 'Day 21: What is inside an image: layers, config and history', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '4fac1dda-5b9b-50a6-b753-1cc6e12cbc3d', 'module', 'Day 21: What is inside an image: layers, config and history', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-21
 mkdir -p "$D"
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-if [ ! -e "$D/.seeded" ]; then
-  skopeo copy --dest-tls-verify=false oci:/usr/share/lab-static-images/app.oci:app:1.0 docker://127.0.0.1:5050/app:1.0 >/dev/null
-  cat > "$D/README.txt" <<'EOT'
-This lab has no Docker daemon. A local registry runs on 127.0.0.1:5050 and holds the
-image app:1.0. Inspect it with: crane manifest|config|blob and skopeo inspect, plus jq.
-Add --insecure to crane commands (plain HTTP).
+# app:1.0 is built once; which RUN step owns the biggest layer is picked at random
+if ! docker image inspect app:1.0 >/dev/null 2>&1; then
+  B=$(mktemp -d)
+  big=$((RANDOM % 3))
+  for i in 0 1 2; do
+    if [ "$i" = "$big" ]; then s[$i]=$((8000000 + RANDOM * 20)); else s[$i]=$((200000 + RANDOM * 20)); fi
+  done
+  printf 'listen=8080\nmode=production\n' > "$B/app.conf"
+  cat > "$B/Dockerfile" <<EOT
+FROM busybox:1.36
+COPY app.conf /opt/app/app.conf
+RUN head -c ${s[0]} /dev/zero | tr '\0' a > /opt/app/cache.dat
+ENV APP_ENV=production
+RUN head -c ${s[1]} /dev/zero | tr '\0' b > /opt/app/assets.dat
+EXPOSE 8080
+RUN head -c ${s[2]} /dev/zero | tr '\0' c > /opt/app/data.dat
+CMD ["sh", "-c", "echo app 1.0; sleep 3600"]
 EOT
-  touch "$D/.seeded"
+  docker build -q -t app:1.0 "$B" >/dev/null
+  rm -rf "$B"
 fi
+echo "The image app:1.0 is in this lab's Docker daemon. Inspect it with docker image inspect and docker history." > "$D/README.txt"
+chown -R labuser:labuser "$D"
 $script$, NULL, 50, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -6514,183 +6519,121 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'f22b6516-75c5-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('6bd73b64-b419-5f5a-9b40-a251386ecd12', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 1, 'Count the layers and the metadata-only steps', $md$The image `app:1.0` is in the local registry on `127.0.0.1:5050`. Inspect its manifest and its config, then write two lines to `/home/labuser/work/day-21/layers.txt`:
+('6bd73b64-b419-5f5a-9b40-a251386ecd12', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 1, 'Count the layers and the metadata-only steps', $md$The image `app:1.0` is already in this lab's Docker daemon. Inspect its layer list and its history, then write two lines to `/home/labuser/work/day-21/layers.txt`:
 
 ```
-layers=<number of layers in the manifest>
+layers=<number of layers in the image>
 metadata-steps=<number of history entries that created no layer>
 ```
 
-Use `crane manifest --insecure ...`, `crane config --insecure ...` and `jq`.
+Use `docker image inspect app:1.0` (look at `RootFS`), `docker history app:1.0` and `jq`.
 $md$, $script$D=/home/labuser/work/day-21
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
 f=$D/layers.txt
 [ -s "$f" ] || { echo "layers.txt not found: write your two numbers to /home/labuser/work/day-21/layers.txt"; exit 1; }
-R=127.0.0.1:5050/app:1.0
-n=$(crane manifest --insecure $R | jq '.layers|length')
-m=$(crane config --insecure $R | jq '[.history[]|select(.empty_layer==true)]|length')
+docker image inspect app:1.0 >/dev/null 2>&1 || { echo "the image app:1.0 is gone: restart the lab to get it back"; exit 1; }
+n=$(docker image inspect app:1.0 --format '{{len .RootFS.Layers}}')
+h=$(docker history -q app:1.0 | wc -l)
+m=$((h - n))
 t=$(tr -d ' \t' < "$f")
-echo "$t" | grep -qx "layers=$n" || { echo "the line layers=<number> is missing or wrong: count the layers in the manifest, not the history entries"; exit 1; }
-echo "$t" | grep -qx "metadata-steps=$m" || { echo "the line metadata-steps=<number> is missing or wrong: count history entries that created no layer"; exit 1; }
-$script$, 'Hint 1: `crane manifest --insecure 127.0.0.1:5050/app:1.0` prints the manifest as JSON; the layers are in `.layers`.
-Hint 2: `crane config --insecure 127.0.0.1:5050/app:1.0` prints the image config; `.history` lists every build step, and steps like ENV or CMD carry `"empty_layer": true`.
-Hint 3: `crane manifest --insecure R | jq ''.layers|length''` and `crane config --insecure R | jq ''[.history[]|select(.empty_layer==true)]|length''`.
-', 'An image is a stack of layers (tar files addressed by their sha256 digest) plus a config. Only steps that change the filesystem (`ADD`, `COPY`, `RUN`) create a layer; `ENV`, `CMD`, `EXPOSE`, `WORKDIR` only add metadata to the config and a history entry flagged `empty_layer`. So the history is longer than the layer list. The check reads both from the registry and compares them with your numbers.
+echo "$t" | grep -qx "layers=$n" || { echo "the line layers=<number> is missing or wrong: count the entries of RootFS.Layers, not the history lines"; exit 1; }
+echo "$t" | grep -qx "metadata-steps=$m" || { echo "the line metadata-steps=<number> is missing or wrong: count the history entries that did not create a layer"; exit 1; }
+$script$, 'Hint 1: `docker image inspect app:1.0 --format ''{{json .RootFS.Layers}}''` prints the list of layer digests; count them with `jq length`.
+Hint 2: `docker history app:1.0` lists every build step; steps like ENV, EXPOSE or CMD have size `0B` and created no layer.
+Hint 3: metadata steps = (number of lines of `docker history -q app:1.0`) minus (number of layers).
+', 'An image is a stack of layers (tar files addressed by their sha256 digest) plus a config. Only steps that change the filesystem (`COPY`, `ADD`, `RUN` that writes files) create a layer; `ENV`, `CMD`, `EXPOSE`, `LABEL` only add metadata to the config and a history entry of size 0. So the history is longer than the layer list. The check asks the daemon for both and compares them with your numbers.
 ', 25, false, true, NULL),
-('42132e5e-43af-5396-b29a-c9cd4cb173c7', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 2, 'Find the instruction behind the largest layer', $md$Which build instruction created the largest layer of `app:1.0`? Compare the layer sizes in the manifest with the history entries that did create a layer (in the same order), and write that instruction exactly as it appears in the history to `/home/labuser/work/day-21/big-layer.txt`.
+('42132e5e-43af-5396-b29a-c9cd4cb173c7', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 2, 'Find the instruction behind the largest layer', $md$Which build instruction created the largest layer of `app:1.0`? Read the sizes in `docker history --no-trunc --human=false app:1.0` and write that instruction, as the history shows it, to `/home/labuser/work/day-21/big-layer.txt`.
 $md$, $script$D=/home/labuser/work/day-21
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
 f=$D/big-layer.txt
 [ -s "$f" ] || { echo "big-layer.txt not found"; exit 1; }
-R=127.0.0.1:5050/app:1.0
-want=$(jq -rn --argjson m "$(crane manifest --insecure $R)" --argjson c "$(crane config --insecure $R)" '
-  ($m.layers|map(.size)) as $s | ($s|index($s|max)) as $i
-  | [$c.history[]|select(.empty_layer!=true)|.created_by][$i]')
-got=$(tr -s ' \t\n' ' ' < "$f" | sed 's/^ //;s/ $//')
-[ "$(echo "$got" | tr A-Z a-z)" = "$(echo "$want" | tr A-Z a-z)" ] || { echo "that is not the instruction that created the largest layer (compare layer sizes in the manifest with the non-empty history entries, in order)"; exit 1; }
-$script$, 'Hint 1: The manifest lists layer sizes in bytes (`.layers[].size`); find the biggest and note its position.
-Hint 2: History entries and layers match one to one if you skip the entries with `empty_layer: true`.
-Hint 3: Layer number N is the N-th history entry without `empty_layer`; its `created_by` field is the instruction.
-', 'Layers and non-empty history entries line up in order, which is how tools such as `docker history` and `dive` show you where the size comes from. Knowing which instruction owns the bytes is the first step of shrinking an image (day 24).
+docker image inspect app:1.0 >/dev/null 2>&1 || { echo "the image app:1.0 is gone: restart the lab to get it back"; exit 1; }
+norm() { sed -E 's/ *# buildkit *$//; s#^RUN /bin/sh -c #RUN #' | tr -s ' \t\n' ' ' | sed 's/^ //;s/ $//' | tr A-Z a-z; }
+want=$(docker history --no-trunc --human=false --format '{{.Size}}|{{.CreatedBy}}' app:1.0 | sort -t'|' -k1,1nr | head -1 | cut -d'|' -f2- | norm)
+got=$(norm < "$f")
+[ "$got" = "$want" ] || { echo "that is not the instruction that created the largest layer (compare the sizes in docker history --no-trunc --human=false app:1.0)"; exit 1; }
+$script$, 'Hint 1: `docker history --no-trunc --human=false app:1.0` prints each step with its size in bytes and the full instruction.
+Hint 2: Look at the SIZE column; the biggest number is the layer you want. The newest step is on top.
+Hint 3: `docker history --no-trunc --human=false --format ''{{.Size}}|{{.CreatedBy}}'' app:1.0 | sort -t''|'' -k1,1nr | head -1`
+', '`docker history` shows, for every layer, the instruction that made it and how many bytes it added. Knowing which instruction owns the bytes is the first step of shrinking an image (day 24). The lab picks the heavy step at random, so a remembered answer would not work.
 ', 25, false, true, NULL),
-('6e81eeca-3d29-536a-bace-d0dee8a9aae2', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 3, 'Add your own layer on top of app:1.0', $md$Build the image `app:1.1` the daemon-less way: create a tar file with one file `srv/hello.txt` containing the text `hello from day 21`, and append it as a new layer on top of `app:1.0`, pushing the result to the registry as `127.0.0.1:5050/app:1.1`.
+('6e81eeca-3d29-536a-bace-d0dee8a9aae2', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 3, 'Add your own layer on top of app:1.0', $md$Build the image `app:1.1` on top of `app:1.0`: add one file `/srv/hello.txt` containing the text `hello from day 21` (a two-line Dockerfile with `FROM` and `COPY` is enough; keep it anywhere under `/home/labuser/work/day-21`).
 
-The result must have exactly 4 layers, and the first three must be the unchanged layers of `app:1.0` (same digests).
-$md$, $script$D=/home/labuser/work/day-21
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-O=127.0.0.1:5050/app:1.0; N=127.0.0.1:5050/app:1.1
-crane manifest --insecure $N >/tmp/n21.json 2>/dev/null || { echo "app:1.1 is not in the registry yet"; exit 1; }
-crane manifest --insecure $O >/tmp/o21.json
-[ "$(jq '.layers|length' /tmp/n21.json)" = 4 ] || { echo "app:1.1 must have exactly 4 layers (the 3 of app:1.0 plus yours), it has $(jq '.layers|length' /tmp/n21.json)"; exit 1; }
-[ "$(jq -c '.layers[:3]|map(.digest)' /tmp/n21.json)" = "$(jq -c '.layers|map(.digest)' /tmp/o21.json)" ] || { echo "the first 3 layers of app:1.1 must be the layers of app:1.0, unchanged"; exit 1; }
-last=$(jq -r '.layers[3].digest' /tmp/n21.json)
-crane blob --insecure 127.0.0.1:5050/app@$last | zcat -f > /tmp/l21.tar 2>/dev/null
-tar -tf /tmp/l21.tar | sed 's#^\./##' | grep -qx 'srv/hello.txt' || { echo "the new layer must contain the file srv/hello.txt"; exit 1; }
-tar -xOf /tmp/l21.tar --wildcards '*srv/hello.txt' | grep -q 'day 21' || { echo "srv/hello.txt must contain the text: day 21"; exit 1; }
-$script$, 'Hint 1: `tar -cf hello.tar srv/hello.txt` builds a layer tarball; the path inside the tar is the path inside the image.
-Hint 2: `crane append --insecure -b BASE -f LAYER.tar -t NEWREF` adds a layer to a base image and pushes it.
-Hint 3: `crane append --insecure -b 127.0.0.1:5050/app:1.0 -f hello.tar -t 127.0.0.1:5050/app:1.1`. `crane tag` would only add a second name for the old image.
-', 'A new layer does not copy the old ones: the manifest of `app:1.1` lists the three digests of `app:1.0` and one more. A registry stores each blob once, so pushing a small change uploads only the new layer. This is exactly what a Dockerfile `COPY` does when you build, minus the daemon.
+The result must have exactly one more layer than `app:1.0`, and the layers of `app:1.0` must be unchanged (same digests).
+$md$, $script$O=app:1.0; N=app:1.1
+docker image inspect $N >/dev/null 2>&1 || { echo "the image app:1.1 does not exist yet: build it with docker build -t app:1.1 ..."; exit 1; }
+docker image inspect $O >/dev/null 2>&1 || { echo "the image app:1.0 is gone: restart the lab to get it back"; exit 1; }
+ol=$(docker image inspect $O --format '{{json .RootFS.Layers}}')
+nl=$(docker image inspect $N --format '{{json .RootFS.Layers}}')
+[ "$(echo "$nl" | jq length)" = "$(( $(echo "$ol" | jq length) + 1 ))" ] || { echo "app:1.1 must have exactly one more layer than app:1.0, it has $(echo "$nl" | jq length) layers and app:1.0 has $(echo "$ol" | jq length)"; exit 1; }
+[ "$(echo "$nl" | jq -c '.[:-1]')" = "$(echo "$ol" | jq -c .)" ] || { echo "the layers of app:1.0 must be the first layers of app:1.1, unchanged"; exit 1; }
+out=$(docker run --rm --entrypoint cat $N /srv/hello.txt 2>/dev/null) || { echo "the file /srv/hello.txt is missing in app:1.1"; exit 1; }
+[ "$out" = "hello from day 21" ] || { echo "/srv/hello.txt must contain exactly: hello from day 21"; exit 1; }
+$script$, 'Hint 1: Write a Dockerfile that starts with `FROM app:1.0` and copies a file with `COPY`; build it with `docker build -t app:1.1 .`.
+Hint 2: Create the file first: `echo "hello from day 21" > hello.txt`, then `COPY hello.txt /srv/hello.txt`.
+Hint 3: `docker tag app:1.0 app:1.1` only adds a second name for the same image and adds no layer. Compare `docker image inspect --format ''{{len .RootFS.Layers}}''` for both tags.
+', 'A new layer does not copy the old ones: the layer list of `app:1.1` holds the digests of `app:1.0` plus one more, and the daemon (and a registry) store each layer once. This is exactly what a Dockerfile `COPY` does when you build. A tag such as `1.1` is just a movable label on an image; the layers and the config are its real identity (day 25).
 ', 25, false, true, NULL)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 1, $json$[{"id":"6bd73b64-b419-5f5a-9b40-a251386ecd12","lab_id":"f22b6516-75c5-51bf-8cbf-5ba3eaac91c6","position":1,"title":"Count the layers and the metadata-only steps","description":"The image `app:1.0` is in the local registry on `127.0.0.1:5050`. Inspect its manifest and its config, then write two lines to `/home/labuser/work/day-21/layers.txt`:\n\n```\nlayers=\u003cnumber of layers in the manifest\u003e\nmetadata-steps=\u003cnumber of history entries that created no layer\u003e\n```\n\nUse `crane manifest --insecure ...`, `crane config --insecure ...` and `jq`.\n","verification_script":"D=/home/labuser/work/day-21\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nf=$D/layers.txt\n[ -s \"$f\" ] || { echo \"layers.txt not found: write your two numbers to /home/labuser/work/day-21/layers.txt\"; exit 1; }\nR=127.0.0.1:5050/app:1.0\nn=$(crane manifest --insecure $R | jq '.layers|length')\nm=$(crane config --insecure $R | jq '[.history[]|select(.empty_layer==true)]|length')\nt=$(tr -d ' \\t' \u003c \"$f\")\necho \"$t\" | grep -qx \"layers=$n\" || { echo \"the line layers=\u003cnumber\u003e is missing or wrong: count the layers in the manifest, not the history entries\"; exit 1; }\necho \"$t\" | grep -qx \"metadata-steps=$m\" || { echo \"the line metadata-steps=\u003cnumber\u003e is missing or wrong: count history entries that created no layer\"; exit 1; }\n","hint_context":"Hint 1: `crane manifest --insecure 127.0.0.1:5050/app:1.0` prints the manifest as JSON; the layers are in `.layers`.\nHint 2: `crane config --insecure 127.0.0.1:5050/app:1.0` prints the image config; `.history` lists every build step, and steps like ENV or CMD carry `\"empty_layer\": true`.\nHint 3: `crane manifest --insecure R | jq '.layers|length'` and `crane config --insecure R | jq '[.history[]|select(.empty_layer==true)]|length'`.\n","explanation_context":"An image is a stack of layers (tar files addressed by their sha256 digest) plus a config. Only steps that change the filesystem (`ADD`, `COPY`, `RUN`) create a layer; `ENV`, `CMD`, `EXPOSE`, `WORKDIR` only add metadata to the config and a history entry flagged `empty_layer`. So the history is longer than the layer list. The check reads both from the registry and compares them with your numbers.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"42132e5e-43af-5396-b29a-c9cd4cb173c7","lab_id":"f22b6516-75c5-51bf-8cbf-5ba3eaac91c6","position":2,"title":"Find the instruction behind the largest layer","description":"Which build instruction created the largest layer of `app:1.0`? Compare the layer sizes in the manifest with the history entries that did create a layer (in the same order), and write that instruction exactly as it appears in the history to `/home/labuser/work/day-21/big-layer.txt`.\n","verification_script":"D=/home/labuser/work/day-21\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nf=$D/big-layer.txt\n[ -s \"$f\" ] || { echo \"big-layer.txt not found\"; exit 1; }\nR=127.0.0.1:5050/app:1.0\nwant=$(jq -rn --argjson m \"$(crane manifest --insecure $R)\" --argjson c \"$(crane config --insecure $R)\" '\n  ($m.layers|map(.size)) as $s | ($s|index($s|max)) as $i\n  | [$c.history[]|select(.empty_layer!=true)|.created_by][$i]')\ngot=$(tr -s ' \\t\\n' ' ' \u003c \"$f\" | sed 's/^ //;s/ $//')\n[ \"$(echo \"$got\" | tr A-Z a-z)\" = \"$(echo \"$want\" | tr A-Z a-z)\" ] || { echo \"that is not the instruction that created the largest layer (compare layer sizes in the manifest with the non-empty history entries, in order)\"; exit 1; }\n","hint_context":"Hint 1: The manifest lists layer sizes in bytes (`.layers[].size`); find the biggest and note its position.\nHint 2: History entries and layers match one to one if you skip the entries with `empty_layer: true`.\nHint 3: Layer number N is the N-th history entry without `empty_layer`; its `created_by` field is the instruction.\n","explanation_context":"Layers and non-empty history entries line up in order, which is how tools such as `docker history` and `dive` show you where the size comes from. Knowing which instruction owns the bytes is the first step of shrinking an image (day 24).\n","points":25,"is_optional":false,"is_stateful":true},{"id":"6e81eeca-3d29-536a-bace-d0dee8a9aae2","lab_id":"f22b6516-75c5-51bf-8cbf-5ba3eaac91c6","position":3,"title":"Add your own layer on top of app:1.0","description":"Build the image `app:1.1` the daemon-less way: create a tar file with one file `srv/hello.txt` containing the text `hello from day 21`, and append it as a new layer on top of `app:1.0`, pushing the result to the registry as `127.0.0.1:5050/app:1.1`.\n\nThe result must have exactly 4 layers, and the first three must be the unchanged layers of `app:1.0` (same digests).\n","verification_script":"D=/home/labuser/work/day-21\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nO=127.0.0.1:5050/app:1.0; N=127.0.0.1:5050/app:1.1\ncrane manifest --insecure $N \u003e/tmp/n21.json 2\u003e/dev/null || { echo \"app:1.1 is not in the registry yet\"; exit 1; }\ncrane manifest --insecure $O \u003e/tmp/o21.json\n[ \"$(jq '.layers|length' /tmp/n21.json)\" = 4 ] || { echo \"app:1.1 must have exactly 4 layers (the 3 of app:1.0 plus yours), it has $(jq '.layers|length' /tmp/n21.json)\"; exit 1; }\n[ \"$(jq -c '.layers[:3]|map(.digest)' /tmp/n21.json)\" = \"$(jq -c '.layers|map(.digest)' /tmp/o21.json)\" ] || { echo \"the first 3 layers of app:1.1 must be the layers of app:1.0, unchanged\"; exit 1; }\nlast=$(jq -r '.layers[3].digest' /tmp/n21.json)\ncrane blob --insecure 127.0.0.1:5050/app@$last | zcat -f \u003e /tmp/l21.tar 2\u003e/dev/null\ntar -tf /tmp/l21.tar | sed 's#^\\./##' | grep -qx 'srv/hello.txt' || { echo \"the new layer must contain the file srv/hello.txt\"; exit 1; }\ntar -xOf /tmp/l21.tar --wildcards '*srv/hello.txt' | grep -q 'day 21' || { echo \"srv/hello.txt must contain the text: day 21\"; exit 1; }\n","hint_context":"Hint 1: `tar -cf hello.tar srv/hello.txt` builds a layer tarball; the path inside the tar is the path inside the image.\nHint 2: `crane append --insecure -b BASE -f LAYER.tar -t NEWREF` adds a layer to a base image and pushes it.\nHint 3: `crane append --insecure -b 127.0.0.1:5050/app:1.0 -f hello.tar -t 127.0.0.1:5050/app:1.1`. `crane tag` would only add a second name for the old image.\n","explanation_context":"A new layer does not copy the old ones: the manifest of `app:1.1` lists the three digests of `app:1.0` and one more. A registry stores each blob once, so pushing a small change uploads only the new layer. This is exactly what a Dockerfile `COPY` does when you build, minus the daemon.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', 1, $json$[{"id":"6bd73b64-b419-5f5a-9b40-a251386ecd12","lab_id":"f22b6516-75c5-51bf-8cbf-5ba3eaac91c6","position":1,"title":"Count the layers and the metadata-only steps","description":"The image `app:1.0` is already in this lab's Docker daemon. Inspect its layer list and its history, then write two lines to `/home/labuser/work/day-21/layers.txt`:\n\n```\nlayers=\u003cnumber of layers in the image\u003e\nmetadata-steps=\u003cnumber of history entries that created no layer\u003e\n```\n\nUse `docker image inspect app:1.0` (look at `RootFS`), `docker history app:1.0` and `jq`.\n","verification_script":"D=/home/labuser/work/day-21\nf=$D/layers.txt\n[ -s \"$f\" ] || { echo \"layers.txt not found: write your two numbers to /home/labuser/work/day-21/layers.txt\"; exit 1; }\ndocker image inspect app:1.0 \u003e/dev/null 2\u003e\u00261 || { echo \"the image app:1.0 is gone: restart the lab to get it back\"; exit 1; }\nn=$(docker image inspect app:1.0 --format '{{len .RootFS.Layers}}')\nh=$(docker history -q app:1.0 | wc -l)\nm=$((h - n))\nt=$(tr -d ' \\t' \u003c \"$f\")\necho \"$t\" | grep -qx \"layers=$n\" || { echo \"the line layers=\u003cnumber\u003e is missing or wrong: count the entries of RootFS.Layers, not the history lines\"; exit 1; }\necho \"$t\" | grep -qx \"metadata-steps=$m\" || { echo \"the line metadata-steps=\u003cnumber\u003e is missing or wrong: count the history entries that did not create a layer\"; exit 1; }\n","hint_context":"Hint 1: `docker image inspect app:1.0 --format '{{json .RootFS.Layers}}'` prints the list of layer digests; count them with `jq length`.\nHint 2: `docker history app:1.0` lists every build step; steps like ENV, EXPOSE or CMD have size `0B` and created no layer.\nHint 3: metadata steps = (number of lines of `docker history -q app:1.0`) minus (number of layers).\n","explanation_context":"An image is a stack of layers (tar files addressed by their sha256 digest) plus a config. Only steps that change the filesystem (`COPY`, `ADD`, `RUN` that writes files) create a layer; `ENV`, `CMD`, `EXPOSE`, `LABEL` only add metadata to the config and a history entry of size 0. So the history is longer than the layer list. The check asks the daemon for both and compares them with your numbers.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"42132e5e-43af-5396-b29a-c9cd4cb173c7","lab_id":"f22b6516-75c5-51bf-8cbf-5ba3eaac91c6","position":2,"title":"Find the instruction behind the largest layer","description":"Which build instruction created the largest layer of `app:1.0`? Read the sizes in `docker history --no-trunc --human=false app:1.0` and write that instruction, as the history shows it, to `/home/labuser/work/day-21/big-layer.txt`.\n","verification_script":"D=/home/labuser/work/day-21\nf=$D/big-layer.txt\n[ -s \"$f\" ] || { echo \"big-layer.txt not found\"; exit 1; }\ndocker image inspect app:1.0 \u003e/dev/null 2\u003e\u00261 || { echo \"the image app:1.0 is gone: restart the lab to get it back\"; exit 1; }\nnorm() { sed -E 's/ *# buildkit *$//; s#^RUN /bin/sh -c #RUN #' | tr -s ' \\t\\n' ' ' | sed 's/^ //;s/ $//' | tr A-Z a-z; }\nwant=$(docker history --no-trunc --human=false --format '{{.Size}}|{{.CreatedBy}}' app:1.0 | sort -t'|' -k1,1nr | head -1 | cut -d'|' -f2- | norm)\ngot=$(norm \u003c \"$f\")\n[ \"$got\" = \"$want\" ] || { echo \"that is not the instruction that created the largest layer (compare the sizes in docker history --no-trunc --human=false app:1.0)\"; exit 1; }\n","hint_context":"Hint 1: `docker history --no-trunc --human=false app:1.0` prints each step with its size in bytes and the full instruction.\nHint 2: Look at the SIZE column; the biggest number is the layer you want. The newest step is on top.\nHint 3: `docker history --no-trunc --human=false --format '{{.Size}}|{{.CreatedBy}}' app:1.0 | sort -t'|' -k1,1nr | head -1`\n","explanation_context":"`docker history` shows, for every layer, the instruction that made it and how many bytes it added. Knowing which instruction owns the bytes is the first step of shrinking an image (day 24). The lab picks the heavy step at random, so a remembered answer would not work.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"6e81eeca-3d29-536a-bace-d0dee8a9aae2","lab_id":"f22b6516-75c5-51bf-8cbf-5ba3eaac91c6","position":3,"title":"Add your own layer on top of app:1.0","description":"Build the image `app:1.1` on top of `app:1.0`: add one file `/srv/hello.txt` containing the text `hello from day 21` (a two-line Dockerfile with `FROM` and `COPY` is enough; keep it anywhere under `/home/labuser/work/day-21`).\n\nThe result must have exactly one more layer than `app:1.0`, and the layers of `app:1.0` must be unchanged (same digests).\n","verification_script":"O=app:1.0; N=app:1.1\ndocker image inspect $N \u003e/dev/null 2\u003e\u00261 || { echo \"the image app:1.1 does not exist yet: build it with docker build -t app:1.1 ...\"; exit 1; }\ndocker image inspect $O \u003e/dev/null 2\u003e\u00261 || { echo \"the image app:1.0 is gone: restart the lab to get it back\"; exit 1; }\nol=$(docker image inspect $O --format '{{json .RootFS.Layers}}')\nnl=$(docker image inspect $N --format '{{json .RootFS.Layers}}')\n[ \"$(echo \"$nl\" | jq length)\" = \"$(( $(echo \"$ol\" | jq length) + 1 ))\" ] || { echo \"app:1.1 must have exactly one more layer than app:1.0, it has $(echo \"$nl\" | jq length) layers and app:1.0 has $(echo \"$ol\" | jq length)\"; exit 1; }\n[ \"$(echo \"$nl\" | jq -c '.[:-1]')\" = \"$(echo \"$ol\" | jq -c .)\" ] || { echo \"the layers of app:1.0 must be the first layers of app:1.1, unchanged\"; exit 1; }\nout=$(docker run --rm --entrypoint cat $N /srv/hello.txt 2\u003e/dev/null) || { echo \"the file /srv/hello.txt is missing in app:1.1\"; exit 1; }\n[ \"$out\" = \"hello from day 21\" ] || { echo \"/srv/hello.txt must contain exactly: hello from day 21\"; exit 1; }\n","hint_context":"Hint 1: Write a Dockerfile that starts with `FROM app:1.0` and copies a file with `COPY`; build it with `docker build -t app:1.1 .`.\nHint 2: Create the file first: `echo \"hello from day 21\" \u003e hello.txt`, then `COPY hello.txt /srv/hello.txt`.\nHint 3: `docker tag app:1.0 app:1.1` only adds a second name for the same image and adds no layer. Compare `docker image inspect --format '{{len .RootFS.Layers}}'` for both tags.\n","explanation_context":"A new layer does not copy the old ones: the layer list of `app:1.1` holds the digests of `app:1.0` plus one more, and the daemon (and a registry) store each layer once. This is exactly what a Dockerfile `COPY` does when you build. A tag such as `1.1` is just a movable label on an image; the layers and the config are its real identity (day 25).\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('50e2b14c-a960-5c3d-8089-d5d2ce8947d9', 'b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', '6bd73b64-b419-5f5a-9b40-a251386ecd12', 1, 'Count the layers and the metadata-only steps', $md$The image `app:1.0` is in the local registry on `127.0.0.1:5050`. Inspect its manifest and its config, then write two lines to `/home/labuser/work/day-21/layers.txt`:
+('50e2b14c-a960-5c3d-8089-d5d2ce8947d9', 'b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', '6bd73b64-b419-5f5a-9b40-a251386ecd12', 1, 'Count the layers and the metadata-only steps', $md$The image `app:1.0` is already in this lab's Docker daemon. Inspect its layer list and its history, then write two lines to `/home/labuser/work/day-21/layers.txt`:
 
 ```
-layers=<number of layers in the manifest>
+layers=<number of layers in the image>
 metadata-steps=<number of history entries that created no layer>
 ```
 
-Use `crane manifest --insecure ...`, `crane config --insecure ...` and `jq`.
+Use `docker image inspect app:1.0` (look at `RootFS`), `docker history app:1.0` and `jq`.
 $md$, $script$D=/home/labuser/work/day-21
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
 f=$D/layers.txt
 [ -s "$f" ] || { echo "layers.txt not found: write your two numbers to /home/labuser/work/day-21/layers.txt"; exit 1; }
-R=127.0.0.1:5050/app:1.0
-n=$(crane manifest --insecure $R | jq '.layers|length')
-m=$(crane config --insecure $R | jq '[.history[]|select(.empty_layer==true)]|length')
+docker image inspect app:1.0 >/dev/null 2>&1 || { echo "the image app:1.0 is gone: restart the lab to get it back"; exit 1; }
+n=$(docker image inspect app:1.0 --format '{{len .RootFS.Layers}}')
+h=$(docker history -q app:1.0 | wc -l)
+m=$((h - n))
 t=$(tr -d ' \t' < "$f")
-echo "$t" | grep -qx "layers=$n" || { echo "the line layers=<number> is missing or wrong: count the layers in the manifest, not the history entries"; exit 1; }
-echo "$t" | grep -qx "metadata-steps=$m" || { echo "the line metadata-steps=<number> is missing or wrong: count history entries that created no layer"; exit 1; }
-$script$, 'Hint 1: `crane manifest --insecure 127.0.0.1:5050/app:1.0` prints the manifest as JSON; the layers are in `.layers`.
-Hint 2: `crane config --insecure 127.0.0.1:5050/app:1.0` prints the image config; `.history` lists every build step, and steps like ENV or CMD carry `"empty_layer": true`.
-Hint 3: `crane manifest --insecure R | jq ''.layers|length''` and `crane config --insecure R | jq ''[.history[]|select(.empty_layer==true)]|length''`.
-', 'An image is a stack of layers (tar files addressed by their sha256 digest) plus a config. Only steps that change the filesystem (`ADD`, `COPY`, `RUN`) create a layer; `ENV`, `CMD`, `EXPOSE`, `WORKDIR` only add metadata to the config and a history entry flagged `empty_layer`. So the history is longer than the layer list. The check reads both from the registry and compares them with your numbers.
+echo "$t" | grep -qx "layers=$n" || { echo "the line layers=<number> is missing or wrong: count the entries of RootFS.Layers, not the history lines"; exit 1; }
+echo "$t" | grep -qx "metadata-steps=$m" || { echo "the line metadata-steps=<number> is missing or wrong: count the history entries that did not create a layer"; exit 1; }
+$script$, 'Hint 1: `docker image inspect app:1.0 --format ''{{json .RootFS.Layers}}''` prints the list of layer digests; count them with `jq length`.
+Hint 2: `docker history app:1.0` lists every build step; steps like ENV, EXPOSE or CMD have size `0B` and created no layer.
+Hint 3: metadata steps = (number of lines of `docker history -q app:1.0`) minus (number of layers).
+', 'An image is a stack of layers (tar files addressed by their sha256 digest) plus a config. Only steps that change the filesystem (`COPY`, `ADD`, `RUN` that writes files) create a layer; `ENV`, `CMD`, `EXPOSE`, `LABEL` only add metadata to the config and a history entry of size 0. So the history is longer than the layer list. The check asks the daemon for both and compares them with your numbers.
 ', 25, false, true, NULL),
-('953f176a-69ee-56d4-aa1d-19328bf81791', 'b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', '42132e5e-43af-5396-b29a-c9cd4cb173c7', 2, 'Find the instruction behind the largest layer', $md$Which build instruction created the largest layer of `app:1.0`? Compare the layer sizes in the manifest with the history entries that did create a layer (in the same order), and write that instruction exactly as it appears in the history to `/home/labuser/work/day-21/big-layer.txt`.
+('953f176a-69ee-56d4-aa1d-19328bf81791', 'b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', '42132e5e-43af-5396-b29a-c9cd4cb173c7', 2, 'Find the instruction behind the largest layer', $md$Which build instruction created the largest layer of `app:1.0`? Read the sizes in `docker history --no-trunc --human=false app:1.0` and write that instruction, as the history shows it, to `/home/labuser/work/day-21/big-layer.txt`.
 $md$, $script$D=/home/labuser/work/day-21
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
 f=$D/big-layer.txt
 [ -s "$f" ] || { echo "big-layer.txt not found"; exit 1; }
-R=127.0.0.1:5050/app:1.0
-want=$(jq -rn --argjson m "$(crane manifest --insecure $R)" --argjson c "$(crane config --insecure $R)" '
-  ($m.layers|map(.size)) as $s | ($s|index($s|max)) as $i
-  | [$c.history[]|select(.empty_layer!=true)|.created_by][$i]')
-got=$(tr -s ' \t\n' ' ' < "$f" | sed 's/^ //;s/ $//')
-[ "$(echo "$got" | tr A-Z a-z)" = "$(echo "$want" | tr A-Z a-z)" ] || { echo "that is not the instruction that created the largest layer (compare layer sizes in the manifest with the non-empty history entries, in order)"; exit 1; }
-$script$, 'Hint 1: The manifest lists layer sizes in bytes (`.layers[].size`); find the biggest and note its position.
-Hint 2: History entries and layers match one to one if you skip the entries with `empty_layer: true`.
-Hint 3: Layer number N is the N-th history entry without `empty_layer`; its `created_by` field is the instruction.
-', 'Layers and non-empty history entries line up in order, which is how tools such as `docker history` and `dive` show you where the size comes from. Knowing which instruction owns the bytes is the first step of shrinking an image (day 24).
+docker image inspect app:1.0 >/dev/null 2>&1 || { echo "the image app:1.0 is gone: restart the lab to get it back"; exit 1; }
+norm() { sed -E 's/ *# buildkit *$//; s#^RUN /bin/sh -c #RUN #' | tr -s ' \t\n' ' ' | sed 's/^ //;s/ $//' | tr A-Z a-z; }
+want=$(docker history --no-trunc --human=false --format '{{.Size}}|{{.CreatedBy}}' app:1.0 | sort -t'|' -k1,1nr | head -1 | cut -d'|' -f2- | norm)
+got=$(norm < "$f")
+[ "$got" = "$want" ] || { echo "that is not the instruction that created the largest layer (compare the sizes in docker history --no-trunc --human=false app:1.0)"; exit 1; }
+$script$, 'Hint 1: `docker history --no-trunc --human=false app:1.0` prints each step with its size in bytes and the full instruction.
+Hint 2: Look at the SIZE column; the biggest number is the layer you want. The newest step is on top.
+Hint 3: `docker history --no-trunc --human=false --format ''{{.Size}}|{{.CreatedBy}}'' app:1.0 | sort -t''|'' -k1,1nr | head -1`
+', '`docker history` shows, for every layer, the instruction that made it and how many bytes it added. Knowing which instruction owns the bytes is the first step of shrinking an image (day 24). The lab picks the heavy step at random, so a remembered answer would not work.
 ', 25, false, true, NULL),
-('17605629-d82d-534c-b1dc-814af6e8a71c', 'b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', '6e81eeca-3d29-536a-bace-d0dee8a9aae2', 3, 'Add your own layer on top of app:1.0', $md$Build the image `app:1.1` the daemon-less way: create a tar file with one file `srv/hello.txt` containing the text `hello from day 21`, and append it as a new layer on top of `app:1.0`, pushing the result to the registry as `127.0.0.1:5050/app:1.1`.
+('17605629-d82d-534c-b1dc-814af6e8a71c', 'b9b1ff0f-7cea-583b-a54b-4c5203fdf51d', '6e81eeca-3d29-536a-bace-d0dee8a9aae2', 3, 'Add your own layer on top of app:1.0', $md$Build the image `app:1.1` on top of `app:1.0`: add one file `/srv/hello.txt` containing the text `hello from day 21` (a two-line Dockerfile with `FROM` and `COPY` is enough; keep it anywhere under `/home/labuser/work/day-21`).
 
-The result must have exactly 4 layers, and the first three must be the unchanged layers of `app:1.0` (same digests).
-$md$, $script$D=/home/labuser/work/day-21
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-O=127.0.0.1:5050/app:1.0; N=127.0.0.1:5050/app:1.1
-crane manifest --insecure $N >/tmp/n21.json 2>/dev/null || { echo "app:1.1 is not in the registry yet"; exit 1; }
-crane manifest --insecure $O >/tmp/o21.json
-[ "$(jq '.layers|length' /tmp/n21.json)" = 4 ] || { echo "app:1.1 must have exactly 4 layers (the 3 of app:1.0 plus yours), it has $(jq '.layers|length' /tmp/n21.json)"; exit 1; }
-[ "$(jq -c '.layers[:3]|map(.digest)' /tmp/n21.json)" = "$(jq -c '.layers|map(.digest)' /tmp/o21.json)" ] || { echo "the first 3 layers of app:1.1 must be the layers of app:1.0, unchanged"; exit 1; }
-last=$(jq -r '.layers[3].digest' /tmp/n21.json)
-crane blob --insecure 127.0.0.1:5050/app@$last | zcat -f > /tmp/l21.tar 2>/dev/null
-tar -tf /tmp/l21.tar | sed 's#^\./##' | grep -qx 'srv/hello.txt' || { echo "the new layer must contain the file srv/hello.txt"; exit 1; }
-tar -xOf /tmp/l21.tar --wildcards '*srv/hello.txt' | grep -q 'day 21' || { echo "srv/hello.txt must contain the text: day 21"; exit 1; }
-$script$, 'Hint 1: `tar -cf hello.tar srv/hello.txt` builds a layer tarball; the path inside the tar is the path inside the image.
-Hint 2: `crane append --insecure -b BASE -f LAYER.tar -t NEWREF` adds a layer to a base image and pushes it.
-Hint 3: `crane append --insecure -b 127.0.0.1:5050/app:1.0 -f hello.tar -t 127.0.0.1:5050/app:1.1`. `crane tag` would only add a second name for the old image.
-', 'A new layer does not copy the old ones: the manifest of `app:1.1` lists the three digests of `app:1.0` and one more. A registry stores each blob once, so pushing a small change uploads only the new layer. This is exactly what a Dockerfile `COPY` does when you build, minus the daemon.
+The result must have exactly one more layer than `app:1.0`, and the layers of `app:1.0` must be unchanged (same digests).
+$md$, $script$O=app:1.0; N=app:1.1
+docker image inspect $N >/dev/null 2>&1 || { echo "the image app:1.1 does not exist yet: build it with docker build -t app:1.1 ..."; exit 1; }
+docker image inspect $O >/dev/null 2>&1 || { echo "the image app:1.0 is gone: restart the lab to get it back"; exit 1; }
+ol=$(docker image inspect $O --format '{{json .RootFS.Layers}}')
+nl=$(docker image inspect $N --format '{{json .RootFS.Layers}}')
+[ "$(echo "$nl" | jq length)" = "$(( $(echo "$ol" | jq length) + 1 ))" ] || { echo "app:1.1 must have exactly one more layer than app:1.0, it has $(echo "$nl" | jq length) layers and app:1.0 has $(echo "$ol" | jq length)"; exit 1; }
+[ "$(echo "$nl" | jq -c '.[:-1]')" = "$(echo "$ol" | jq -c .)" ] || { echo "the layers of app:1.0 must be the first layers of app:1.1, unchanged"; exit 1; }
+out=$(docker run --rm --entrypoint cat $N /srv/hello.txt 2>/dev/null) || { echo "the file /srv/hello.txt is missing in app:1.1"; exit 1; }
+[ "$out" = "hello from day 21" ] || { echo "/srv/hello.txt must contain exactly: hello from day 21"; exit 1; }
+$script$, 'Hint 1: Write a Dockerfile that starts with `FROM app:1.0` and copies a file with `COPY`; build it with `docker build -t app:1.1 .`.
+Hint 2: Create the file first: `echo "hello from day 21" > hello.txt`, then `COPY hello.txt /srv/hello.txt`.
+Hint 3: `docker tag app:1.0 app:1.1` only adds a second name for the same image and adds no layer. Compare `docker image inspect --format ''{{len .RootFS.Layers}}''` for both tags.
+', 'A new layer does not copy the old ones: the layer list of `app:1.1` holds the digests of `app:1.0` plus one more, and the daemon (and a registry) store each layer once. This is exactly what a Dockerfile `COPY` does when you build. A tag such as `1.1` is just a movable label on an image; the layers and the config are its real identity (day 25).
 ', 25, false, true, NULL)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
@@ -6706,16 +6649,16 @@ VALUES ('e3931ef5-b2d2-55c8-8120-b0e8257483d5', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('9fc87465-0219-5c20-9e24-93e19da9f468', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e3931ef5-b2d2-55c8-8120-b0e8257483d5', 'Day 22: Writing and linting a Dockerfile', 'notes', 0, $md$This lab has no Docker daemon, so nothing is built here: you write Dockerfiles and a linter, `hadolint`, plus the checks of the lab, tell you whether they are right. The reasoning about layers and cache is the same one a real build follows.
+VALUES ('9fc87465-0219-5c20-9e24-93e19da9f468', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e3931ef5-b2d2-55c8-8120-b0e8257483d5', 'Day 22: Writing and linting a Dockerfile', 'notes', 0, $md$This lab has a real Docker daemon. You write Dockerfiles, build them with `docker build`, run what you built, and let `hadolint` lint them. There is no internet, so you build only from the images already in the daemon (`python:3.12-alpine`, `alpine:3.20`, `busybox:1.36`); everything else you need is already inside them. The reasoning about layers and cache is the same one a build with a registry follows.
 
 ## Instructions, layers and the build cache
 
-A Dockerfile is a recipe read from top to bottom. `FROM` chooses the base image, `WORKDIR` sets the directory for the following steps, `COPY` brings files from the build context, `RUN` executes a command and keeps the resulting filesystem change, `EXPOSE` documents a port, `CMD` sets the default command. Every `RUN`, `COPY` and `ADD` is one layer (day 21), and the build cache reuses a layer as long as the instruction and, for `COPY`, the copied files are unchanged. At the first changed instruction the cache is dropped for everything below it.
+A Dockerfile is a recipe read from top to bottom. `FROM` chooses the base image, `WORKDIR` sets the directory for the following steps, `COPY` brings files from the build context, `RUN` executes a command and keeps the resulting filesystem change, `EXPOSE` documents a port, `CMD` sets the default command. Every `RUN`, `COPY` and `ADD` is one layer (day 21), and the build cache reuses a layer as long as the instruction and, for `COPY`, the copied files are unchanged. At the first changed instruction the cache is dropped for everything below it. `docker build` prints `CACHED` next to every step it reused.
 
 That is why the order is a design decision: put what changes rarely (the dependency list) before what changes often (your source).
 
 ```dockerfile
-FROM python:3.12-slim
+FROM python:3.12-alpine
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -6724,11 +6667,18 @@ EXPOSE 8080
 CMD ["python", "app.py"]
 ```
 
+```bash
+docker build -t day22-app app
+docker run -d --name web -p 8080:8080 day22-app
+curl localhost:8080
+docker rm -f web
+```
+
 [[lab-task:1]]
 
 ## Linting: hadolint and the usual mistakes
 
-`hadolint` reads a Dockerfile and reports known problems with a rule id (`DL3xxx`, plus ShellCheck rules for the commands in `RUN`). The recurring ones: an unpinned or `latest` tag (the build changes under you), `apt-get update` alone in a layer (stale cache, lists left in the image), missing `--no-install-recommends`, `ADD` where `COPY` is meant, a relative `WORKDIR`, and shell-form `CMD`. Fixing them makes builds repeatable and images smaller. Rules can be silenced for one line with `# hadolint ignore=DL3008` when you decide on purpose.
+`hadolint` reads a Dockerfile and reports known problems with a rule id (`DL3xxx`, plus ShellCheck rules for the commands in `RUN`). The recurring ones: an unpinned or `latest` tag (the build changes under you), `apt-get update` alone in a layer (stale cache, lists left in the image), `ADD` where `COPY` is meant, a relative `WORKDIR`, several `RUN` lines in a row, a final `USER root`, and shell-form `CMD`. Fixing them makes builds repeatable and images smaller and safer. Rules can be silenced for one line with `# hadolint ignore=DL3008` when you decide on purpose.
 
 ```bash
 hadolint Dockerfile
@@ -6744,6 +6694,12 @@ hadolint --failure-threshold warning Dockerfile   # exit code 1 only for warning
 ```dockerfile
 ENTRYPOINT ["/usr/local/bin/run.sh"]
 CMD ["--port", "8080"]
+```
+
+```bash
+docker run --rm day22-cli                  # run.sh --port 8080
+docker run --rm day22-cli --port 9000      # run.sh --port 9000
+docker image inspect day22-cli --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}'
 ```
 
 [[lab-task:3]]
@@ -6808,27 +6764,71 @@ $md$, 45, $json$[{"id":"d22-q1","type":"mcq","correct":"a"},{"id":"d22-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('9606ff07-2a75-54d9-81f9-78700e66480f', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '9fc87465-0219-5c20-9e24-93e19da9f468', 'module', 'Day 22: Writing and linting a Dockerfile', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('9606ff07-2a75-54d9-81f9-78700e66480f', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '9fc87465-0219-5c20-9e24-93e19da9f468', 'module', 'Day 22: Writing and linting a Dockerfile', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-22
 mkdir -p "$D/app" "$D/broken" "$D/cli"
 if [ ! -e "$D/.seeded" ]; then
-  printf 'import http.server\nprint("serving on 8080")\n' > "$D/app/app.py"
-  printf 'flask==3.0.3\nrequests==2.32.3\n' > "$D/app/requirements.txt"
+  cat > "$D/app/app.py" <<'EOT'
+import http.server
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+MESSAGE = open(os.path.join(HERE, "message.txt")).read().strip()
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = (MESSAGE + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+http.server.HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+EOT
+  echo "hello from the app" > "$D/app/message.txt"
+  printf '# This lab has no internet, so the app uses only the standard library.\n# Third-party packages would be listed here, one per line.\n' > "$D/app/requirements.txt"
   cat > "$D/broken/Dockerfile" <<'EOT'
-FROM ubuntu:latest
-RUN apt-get update
-RUN apt-get install -y curl python3
+FROM python:latest
+RUN mkdir -p /srv
+RUN echo built > /srv/BUILD
 ADD app.py /srv/app.py
 WORKDIR srv
+USER root
 CMD python3 /srv/app.py
 EOT
-  printf 'print("service")\n' > "$D/broken/app.py"
+  cat > "$D/broken/app.py" <<'EOT'
+import http.server
+import os
+
+MESSAGE = os.environ.get("MESSAGE", "service up")
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = (MESSAGE + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+http.server.HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+EOT
   printf '#!/bin/sh\necho "running with: $@"\n' > "$D/cli/run.sh"
   chmod +x "$D/cli/run.sh"
-  echo "No Docker daemon here: hadolint lints Dockerfiles, and the checks read your files." > "$D/README.txt"
+  echo "Only python:3.12-alpine, alpine:3.20 and busybox:1.36 are available here (no internet). Build with docker build, lint with hadolint." > "$D/README.txt"
   touch "$D/.seeded"
 fi
+chown -R labuser:labuser "$D"
 $script$, NULL, 55, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -6839,378 +6839,192 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '9606ff07-2a75-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('5a4aada8-e4d3-5965-802b-06e449da9628', '9606ff07-2a75-54d9-81f9-78700e66480f', 1, 'Write a Dockerfile for the app that caches well', $md$In `/home/labuser/work/day-22/app` there is a small Python app (`app.py`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:
+('5a4aada8-e4d3-5965-802b-06e449da9628', '9606ff07-2a75-54d9-81f9-78700e66480f', 1, 'Write a Dockerfile for the app that caches well', $md$In `/home/labuser/work/day-22/app` there is a small Python web app (`app.py`, `message.txt`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:
 
-- start from a Python 3 image with an explicit tag (not `latest`), for example `python:3.12-slim`
+- start from `python:3.12-alpine` (an explicit tag, never `latest`; there is no internet, so this is the Python image available here)
 - an absolute `WORKDIR`
 - copy `requirements.txt` first, install with `pip install -r requirements.txt`, and only then copy the rest of the source
 - document port 8080 with `EXPOSE`
 - start the app with a `CMD` in exec form
 
-`hadolint` must report nothing at warning level.
-$md$, $script$D=/home/labuser/work/day-22; F=$D/app/Dockerfile
-[ -s "$F" ] || { echo "write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile"; exit 1; }
-out=$(hadolint --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-ins = parse(sys.argv[1]); st = stages(ins)
-if not st: fail("no FROM instruction")
-if not re.fullmatch(r"python:3[\w.\-]*", st[0]["base"]) or st[0]["base"].endswith(":latest"):
-    fail("start FROM a python 3 image with an explicit tag, for example python:3.12-slim")
-ops = [i["op"] for i in ins]
-def idx(pred):
-    for n, i in enumerate(ins):
-        if pred(i): return n
-    return None
-w = idx(lambda i: i["op"] == "WORKDIR")
-if w is None or not ins[w]["args"].startswith("/"): fail("set an absolute WORKDIR")
-cr = idx(lambda i: i["op"] == "COPY" and "requirements.txt" in i["args"])
-pip = idx(lambda i: i["op"] == "RUN" and "pip install" in i["args"] and "requirements.txt" in i["args"])
-cs = idx(lambda i: i["op"] == "COPY" and re.search(r"(^|\s)\.\s+\S+\s*$", i["args"]) is not None)
-if cr is None or pip is None or cs is None: fail("copy requirements.txt, run pip install -r requirements.txt, then copy the rest of the source with COPY . .")
-if not (cr < pip < cs): fail("order matters for the build cache: COPY requirements.txt, then RUN pip install, then COPY . .")
-if not any(i["op"] == "EXPOSE" and re.search(r"\b8080\b", i["args"]) for i in ins): fail("document the port with EXPOSE 8080")
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1 or not jarr(cmd[0]["args"]) or "app.py" not in " ".join(jarr(cmd[0]["args"])): fail('CMD must be in exec form and start app.py, for example CMD ["python", "app.py"]')
-PY
+Check it with `docker build -t day22-app app` and `docker run -d -p 8080:8080 day22-app`, then `curl localhost:8080`. `hadolint` must report nothing at warning level. The check builds your Dockerfile itself, runs the app, and edits `app.py` and `requirements.txt` to see which layers the build cache reuses.
+$md$, $script$D=/home/labuser/work/day-22; A=$D/app
+[ -s "$A/Dockerfile" ] || { echo "write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$A/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv22a-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$A/." "$W/"
+tok=tok$RANDOM$RANDOM; echo "$tok" > "$W/message.txt"
+echo "# new $RANDOM$RANDOM" >> "$W/requirements.txt"
+step_of() { sed -n 's/^#\([0-9][0-9]*\) \[.*\] RUN .*pip install.*/\1/p' "$1" | head -1; }
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && ! grep -q "^#$s CACHED" "$L"; } || { echo "a new requirements.txt must re-run the pip install step: it has to depend on requirements.txt (COPY requirements.txt, then RUN pip install -r requirements.txt)"; exit 1; }
+cfg=$(docker image inspect $T --format '{{json .Config}}')
+echo "$cfg" | jq -e '.ExposedPorts["8080/tcp"] != null' >/dev/null || { echo "document the port with EXPOSE 8080"; exit 1; }
+echo "$cfg" | jq -e '(.WorkingDir | startswith("/")) and .WorkingDir != "/"' >/dev/null || { echo "set an absolute WORKDIR"; exit 1; }
+echo "$cfg" | jq -e '(.Cmd[0] != "/bin/sh") and ((.Cmd | join(" ")) | contains("app.py"))' >/dev/null || { echo 'CMD must be in exec form and start app.py, for example CMD ["python", "app.py"]'; exit 1; }
+docker run -d --name $T-c -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+got=""
+for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+[ "$got" = "$tok" ] || { echo "the app does not answer on port 8080 with the content of message.txt (copy the whole source with COPY . .)"; exit 1; }
+echo "# edit $RANDOM$RANDOM" >> "$W/app.py"
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails after editing app.py"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && grep -q "^#$s CACHED" "$L"; } || { echo "editing app.py re-ran pip install: copy requirements.txt, install, and only then COPY . ."; exit 1; }
 $script$, 'Hint 1: Instructions run top to bottom and each `COPY`/`RUN` is one layer; the build cache reuses layers until the first instruction whose inputs changed.
-Hint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer.
-Hint 3: FROM python:3.12-slim / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD ["python", "app.py"]
-', 'The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. hadolint checks the file against known pitfalls, and the verifier checks the order itself.
-', 25, false, true, NULL),
-('b533fd7e-5ae8-59d7-8c9c-9b2ed9628fa7', '9606ff07-2a75-54d9-81f9-78700e66480f', 2, 'Repair a Dockerfile full of classic mistakes', $md$`/home/labuser/work/day-22/broken/Dockerfile` builds, but it is full of habits that hurt. Run `hadolint` on it and fix the file in place, keeping what it does: Ubuntu base, `curl` and `python3` installed, `app.py` at `/srv/app.py`, started by `python3 /srv/app.py`.
+Hint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer. Test it: change `app.py`, rebuild, and look for `CACHED` next to the pip step.
+Hint 3: FROM python:3.12-alpine / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD ["python", "app.py"]
+', 'The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. The verifier builds your Dockerfile in a scratch copy, edits the source and rebuilds, and reads the build log: the pip step has to be CACHED after an `app.py` edit and has to run again after a `requirements.txt` edit. hadolint checks the file against known pitfalls.
+', 25, false, true, 60),
+('b533fd7e-5ae8-59d7-8c9c-9b2ed9628fa7', '9606ff07-2a75-54d9-81f9-78700e66480f', 2, 'Repair a Dockerfile full of classic mistakes', $md$`/home/labuser/work/day-22/broken/Dockerfile` is full of habits that hurt (and it does not even build here: there is no `python:latest` in this offline lab). Run `hadolint broken/Dockerfile` and fix the file in place, keeping what it does: a Python base (`python:3.12-alpine` is the one available), the file `/srv/BUILD`, `app.py` at `/srv/app.py`, `/srv` as the working directory, started by `python3 /srv/app.py`.
 
-`hadolint --failure-threshold info --ignore DL3008 broken/Dockerfile` must pass (DL3008 asks to pin package versions, which is out of scope today).
-$md$, $script$D=/home/labuser/work/day-22; F=$D/broken/Dockerfile
-[ -s "$F" ] || { echo "broken/Dockerfile is missing"; exit 1; }
-out=$(hadolint --failure-threshold info --ignore DL3008 "$F" 2>&1) || { echo "hadolint still reports problems:"; echo "$out" | head -8; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-ins = parse(sys.argv[1]); st = stages(ins)
-if len(st) != 1 or not st[0]["base"].startswith("ubuntu:") or st[0]["base"].endswith(":latest"): fail("keep Ubuntu as the base but pin an explicit tag instead of latest")
-runs = " ".join(i["args"] for i in ins if i["op"] == "RUN")
-if "curl" not in runs or "python3" not in runs: fail("the image must still install curl and python3")
-if not any(i["op"] in ("COPY", "ADD") and "app.py" in i["args"] and "/srv/app.py" in i["args"] for i in ins): fail("app.py must still end up at /srv/app.py")
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1 or not jarr(cmd[0]["args"]) or "/srv/app.py" not in " ".join(jarr(cmd[0]["args"])): fail("the CMD must still run /srv/app.py, in exec form")
-PY
-$script$, 'Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3009, DL3015, DL3020, DL3000, DL3025...).
-Hint 2: Join `apt-get update` and `install` in one `RUN`, add `--no-install-recommends`, delete `/var/lib/apt/lists/*` in the same `RUN`; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array.
-Hint 3: Replace `ubuntu:latest` with a tag such as `ubuntu:24.04`, and re-run hadolint until it prints nothing.
-', '`latest` is a moving target (the same Dockerfile builds different images over time). `apt-get update` in its own layer goes stale in the cache and leaves the package lists in the image. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. Shell-form `CMD` wraps the process in `/bin/sh -c`, so signals such as `SIGTERM` never reach it.
-', 25, false, true, NULL),
-('60c1074a-d7d1-51f2-9c27-556c4aea288d', '9606ff07-2a75-54d9-81f9-78700e66480f', 3, 'Combine ENTRYPOINT and CMD', $md$In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine` with an explicit tag) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080` so that running the image with other arguments replaces only the port.
+Two more demands: the container must not run as root (create a user with `adduser -D app` and switch to it), and `hadolint --failure-threshold info broken/Dockerfile` must pass without any `hadolint ignore` comment.
 
-Both instructions must be in exec form.
-$md$, $script$D=/home/labuser/work/day-22; F=$D/cli/Dockerfile
-[ -s "$F" ] || { echo "write /home/labuser/work/day-22/cli/Dockerfile"; exit 1; }
-out=$(hadolint --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" "$D/cli" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-ins = parse(sys.argv[1]); st = stages(ins)
-ep = [i for i in ins if i["op"] == "ENTRYPOINT"]; cm = [i for i in ins if i["op"] == "CMD"]
-if len(ep) != 1 or jarr(ep[0]["args"]) is None: fail("ENTRYPOINT must be present once, in exec form (a JSON array)")
-if len(cm) != 1 or jarr(cm[0]["args"]) is None: fail("CMD must be present once, in exec form (a JSON array)")
-if jarr(ep[0]["args"]) != ["/usr/local/bin/run.sh"]: fail('ENTRYPOINT must be exactly ["/usr/local/bin/run.sh"]')
-if jarr(cm[0]["args"]) != ["--port", "8080"]: fail('CMD must hold only the default arguments: ["--port", "8080"]')
-if not any(i["op"] == "COPY" and "run.sh" in i["args"] and "/usr/local/bin/run.sh" in i["args"] for i in ins): fail("COPY run.sh to /usr/local/bin/run.sh")
-if not st[0]["base"].startswith("alpine:") or st[0]["base"].endswith(":latest"): fail("use an alpine image with an explicit tag")
-if not os.access(os.path.join(sys.argv[2], "run.sh"), os.X_OK): fail("cli/run.sh must stay executable")
-PY
+The check builds the image, runs it with a message it picks itself in the `MESSAGE` environment variable, and looks inside the running container.
+$md$, $script$D=/home/labuser/work/day-22; B=$D/broken
+[ -s "$B/Dockerfile" ] || { echo "broken/Dockerfile is missing"; exit 1; }
+grep -qi 'hadolint ignore' "$B/Dockerfile" && { echo "fix the problems instead of silencing hadolint"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold info "$B/Dockerfile" 2>&1) || { echo "hadolint still reports problems:"; echo "$out" | head -8; exit 1; }
+T=agv22b-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$B/." "$W/"
+docker build -q -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+cfg=$(docker image inspect $T --format '{{json .Config}}')
+echo "$cfg" | jq -e '.WorkingDir == "/srv"' >/dev/null || { echo "the working directory must be /srv (WORKDIR /srv)"; exit 1; }
+echo "$cfg" | jq -e '(.User // "") as $u | $u != "" and $u != "root" and $u != "0"' >/dev/null || { echo "the image must run as a non-root user (USER app)"; exit 1; }
+tok=msg$RANDOM$RANDOM
+docker run -d --name $T-c -e MESSAGE=$tok -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+got=""
+for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+[ "$got" = "$tok" ] || { echo "the app does not answer on port 8080 with the MESSAGE value (is /srv/app.py started?)"; exit 1; }
+[ "$(docker exec $T-c cat /srv/BUILD 2>/dev/null)" = "built" ] || { echo "/srv/BUILD with the text built must still exist"; exit 1; }
+[ "$(docker exec $T-c id -u)" != "0" ] || { echo "the container still runs as root"; exit 1; }
+docker exec $T-c cat /proc/1/cmdline | tr '\0' ' ' | grep -q '^python3\? /srv/app.py' || { echo "python must be process 1 running /srv/app.py: use the exec form CMD [\"python3\", \"/srv/app.py\"]"; exit 1; }
+$script$, 'Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3059, DL3020, DL3000, DL3002, DL3025).
+Hint 2: Pin the tag; merge consecutive `RUN` lines; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array; end with a non-root `USER`.
+Hint 3: FROM python:3.12-alpine / RUN mkdir -p /srv && echo built > /srv/BUILD && adduser -D app / COPY app.py /srv/app.py / WORKDIR /srv / USER app / CMD ["python3", "/srv/app.py"]
+', '`latest` is a moving target (the same Dockerfile builds different images over time). Several `RUN` lines make needless layers. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. A container running as root gives an attacker root inside it. Shell-form `CMD` wraps the process in `/bin/sh -c`, so process 1 is a shell and signals such as `SIGTERM` often never reach the app. The verifier looks at process 1 of the running container to tell the forms apart.
+', 25, false, true, 60),
+('60c1074a-d7d1-51f2-9c27-556c4aea288d', '9606ff07-2a75-54d9-81f9-78700e66480f', 3, 'Combine ENTRYPOINT and CMD', $md$In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine:3.20`) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080`, so that running the image with other arguments replaces only the port.
+
+Both instructions must be in exec form. Try it with `docker build -t day22-cli cli`, `docker run --rm day22-cli` and `docker run --rm day22-cli --port 9000`.
+$md$, $script$D=/home/labuser/work/day-22; C=$D/cli
+[ -s "$C/Dockerfile" ] || { echo "write /home/labuser/work/day-22/cli/Dockerfile"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$C/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv22c-$$; L=$(mktemp)
+trap 'docker rmi -f $T >/dev/null 2>&1; rm -f "$L"' EXIT
+docker build -q -t $T "$C" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+cfg=$(docker image inspect $T --format '{{json .Config}}')
+echo "$cfg" | jq -e '.Entrypoint == ["/usr/local/bin/run.sh"]' >/dev/null || { echo 'ENTRYPOINT must be exactly ["/usr/local/bin/run.sh"] in exec form'; exit 1; }
+echo "$cfg" | jq -e '.Cmd == ["--port", "8080"]' >/dev/null || { echo 'CMD must hold only the default arguments: ["--port", "8080"]'; exit 1; }
+[ "$(docker run --rm $T 2>&1)" = "running with: --port 8080" ] || { echo "docker run IMAGE must print: running with: --port 8080"; exit 1; }
+p=$((20000 + RANDOM % 9000))
+[ "$(docker run --rm $T --port $p --verbose 2>&1)" = "running with: --port $p --verbose" ] || { echo "arguments given to docker run must replace only CMD and reach run.sh"; exit 1; }
 $script$, 'Hint 1: `ENTRYPOINT` is the executable, `CMD` is its default arguments; arguments given to `docker run IMAGE ...` replace `CMD` only.
 Hint 2: Exec form is a JSON array: `ENTRYPOINT ["/usr/local/bin/run.sh"]`. Shell form runs under `/bin/sh -c` and ignores `CMD` arguments.
 Hint 3: COPY run.sh /usr/local/bin/run.sh / ENTRYPOINT ["/usr/local/bin/run.sh"] / CMD ["--port", "8080"]
-', 'Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. Shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).
-', 25, false, true, NULL)
+', 'Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. A CMD that holds the whole command would be replaced as a whole, and a shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. The verifier runs the image with and without arguments to see the difference. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).
+', 25, false, true, 30)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('f340d427-1987-5bdc-9892-c1079125ad0e', '9606ff07-2a75-54d9-81f9-78700e66480f', 1, $json$[{"id":"5a4aada8-e4d3-5965-802b-06e449da9628","lab_id":"9606ff07-2a75-54d9-81f9-78700e66480f","position":1,"title":"Write a Dockerfile for the app that caches well","description":"In `/home/labuser/work/day-22/app` there is a small Python app (`app.py`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:\n\n- start from a Python 3 image with an explicit tag (not `latest`), for example `python:3.12-slim`\n- an absolute `WORKDIR`\n- copy `requirements.txt` first, install with `pip install -r requirements.txt`, and only then copy the rest of the source\n- document port 8080 with `EXPOSE`\n- start the app with a `CMD` in exec form\n\n`hadolint` must report nothing at warning level.\n","verification_script":"D=/home/labuser/work/day-22; F=$D/app/Dockerfile\n[ -s \"$F\" ] || { echo \"write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile\"; exit 1; }\nout=$(hadolint --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\nins = parse(sys.argv[1]); st = stages(ins)\nif not st: fail(\"no FROM instruction\")\nif not re.fullmatch(r\"python:3[\\w.\\-]*\", st[0][\"base\"]) or st[0][\"base\"].endswith(\":latest\"):\n    fail(\"start FROM a python 3 image with an explicit tag, for example python:3.12-slim\")\nops = [i[\"op\"] for i in ins]\ndef idx(pred):\n    for n, i in enumerate(ins):\n        if pred(i): return n\n    return None\nw = idx(lambda i: i[\"op\"] == \"WORKDIR\")\nif w is None or not ins[w][\"args\"].startswith(\"/\"): fail(\"set an absolute WORKDIR\")\ncr = idx(lambda i: i[\"op\"] == \"COPY\" and \"requirements.txt\" in i[\"args\"])\npip = idx(lambda i: i[\"op\"] == \"RUN\" and \"pip install\" in i[\"args\"] and \"requirements.txt\" in i[\"args\"])\ncs = idx(lambda i: i[\"op\"] == \"COPY\" and re.search(r\"(^|\\s)\\.\\s+\\S+\\s*$\", i[\"args\"]) is not None)\nif cr is None or pip is None or cs is None: fail(\"copy requirements.txt, run pip install -r requirements.txt, then copy the rest of the source with COPY . .\")\nif not (cr \u003c pip \u003c cs): fail(\"order matters for the build cache: COPY requirements.txt, then RUN pip install, then COPY . .\")\nif not any(i[\"op\"] == \"EXPOSE\" and re.search(r\"\\b8080\\b\", i[\"args\"]) for i in ins): fail(\"document the port with EXPOSE 8080\")\ncmd = [i for i in ins if i[\"op\"] == \"CMD\"]\nif len(cmd) != 1 or not jarr(cmd[0][\"args\"]) or \"app.py\" not in \" \".join(jarr(cmd[0][\"args\"])): fail('CMD must be in exec form and start app.py, for example CMD [\"python\", \"app.py\"]')\nPY\n","hint_context":"Hint 1: Instructions run top to bottom and each `COPY`/`RUN` is one layer; the build cache reuses layers until the first instruction whose inputs changed.\nHint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer.\nHint 3: FROM python:3.12-slim / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD [\"python\", \"app.py\"]\n","explanation_context":"The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. hadolint checks the file against known pitfalls, and the verifier checks the order itself.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"b533fd7e-5ae8-59d7-8c9c-9b2ed9628fa7","lab_id":"9606ff07-2a75-54d9-81f9-78700e66480f","position":2,"title":"Repair a Dockerfile full of classic mistakes","description":"`/home/labuser/work/day-22/broken/Dockerfile` builds, but it is full of habits that hurt. Run `hadolint` on it and fix the file in place, keeping what it does: Ubuntu base, `curl` and `python3` installed, `app.py` at `/srv/app.py`, started by `python3 /srv/app.py`.\n\n`hadolint --failure-threshold info --ignore DL3008 broken/Dockerfile` must pass (DL3008 asks to pin package versions, which is out of scope today).\n","verification_script":"D=/home/labuser/work/day-22; F=$D/broken/Dockerfile\n[ -s \"$F\" ] || { echo \"broken/Dockerfile is missing\"; exit 1; }\nout=$(hadolint --failure-threshold info --ignore DL3008 \"$F\" 2\u003e\u00261) || { echo \"hadolint still reports problems:\"; echo \"$out\" | head -8; exit 1; }\npython3 - \"$F\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\nins = parse(sys.argv[1]); st = stages(ins)\nif len(st) != 1 or not st[0][\"base\"].startswith(\"ubuntu:\") or st[0][\"base\"].endswith(\":latest\"): fail(\"keep Ubuntu as the base but pin an explicit tag instead of latest\")\nruns = \" \".join(i[\"args\"] for i in ins if i[\"op\"] == \"RUN\")\nif \"curl\" not in runs or \"python3\" not in runs: fail(\"the image must still install curl and python3\")\nif not any(i[\"op\"] in (\"COPY\", \"ADD\") and \"app.py\" in i[\"args\"] and \"/srv/app.py\" in i[\"args\"] for i in ins): fail(\"app.py must still end up at /srv/app.py\")\ncmd = [i for i in ins if i[\"op\"] == \"CMD\"]\nif len(cmd) != 1 or not jarr(cmd[0][\"args\"]) or \"/srv/app.py\" not in \" \".join(jarr(cmd[0][\"args\"])): fail(\"the CMD must still run /srv/app.py, in exec form\")\nPY\n","hint_context":"Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3009, DL3015, DL3020, DL3000, DL3025...).\nHint 2: Join `apt-get update` and `install` in one `RUN`, add `--no-install-recommends`, delete `/var/lib/apt/lists/*` in the same `RUN`; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array.\nHint 3: Replace `ubuntu:latest` with a tag such as `ubuntu:24.04`, and re-run hadolint until it prints nothing.\n","explanation_context":"`latest` is a moving target (the same Dockerfile builds different images over time). `apt-get update` in its own layer goes stale in the cache and leaves the package lists in the image. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. Shell-form `CMD` wraps the process in `/bin/sh -c`, so signals such as `SIGTERM` never reach it.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"60c1074a-d7d1-51f2-9c27-556c4aea288d","lab_id":"9606ff07-2a75-54d9-81f9-78700e66480f","position":3,"title":"Combine ENTRYPOINT and CMD","description":"In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine` with an explicit tag) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080` so that running the image with other arguments replaces only the port.\n\nBoth instructions must be in exec form.\n","verification_script":"D=/home/labuser/work/day-22; F=$D/cli/Dockerfile\n[ -s \"$F\" ] || { echo \"write /home/labuser/work/day-22/cli/Dockerfile\"; exit 1; }\nout=$(hadolint --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \"$D/cli\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\nins = parse(sys.argv[1]); st = stages(ins)\nep = [i for i in ins if i[\"op\"] == \"ENTRYPOINT\"]; cm = [i for i in ins if i[\"op\"] == \"CMD\"]\nif len(ep) != 1 or jarr(ep[0][\"args\"]) is None: fail(\"ENTRYPOINT must be present once, in exec form (a JSON array)\")\nif len(cm) != 1 or jarr(cm[0][\"args\"]) is None: fail(\"CMD must be present once, in exec form (a JSON array)\")\nif jarr(ep[0][\"args\"]) != [\"/usr/local/bin/run.sh\"]: fail('ENTRYPOINT must be exactly [\"/usr/local/bin/run.sh\"]')\nif jarr(cm[0][\"args\"]) != [\"--port\", \"8080\"]: fail('CMD must hold only the default arguments: [\"--port\", \"8080\"]')\nif not any(i[\"op\"] == \"COPY\" and \"run.sh\" in i[\"args\"] and \"/usr/local/bin/run.sh\" in i[\"args\"] for i in ins): fail(\"COPY run.sh to /usr/local/bin/run.sh\")\nif not st[0][\"base\"].startswith(\"alpine:\") or st[0][\"base\"].endswith(\":latest\"): fail(\"use an alpine image with an explicit tag\")\nif not os.access(os.path.join(sys.argv[2], \"run.sh\"), os.X_OK): fail(\"cli/run.sh must stay executable\")\nPY\n","hint_context":"Hint 1: `ENTRYPOINT` is the executable, `CMD` is its default arguments; arguments given to `docker run IMAGE ...` replace `CMD` only.\nHint 2: Exec form is a JSON array: `ENTRYPOINT [\"/usr/local/bin/run.sh\"]`. Shell form runs under `/bin/sh -c` and ignores `CMD` arguments.\nHint 3: COPY run.sh /usr/local/bin/run.sh / ENTRYPOINT [\"/usr/local/bin/run.sh\"] / CMD [\"--port\", \"8080\"]\n","explanation_context":"Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. Shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('f340d427-1987-5bdc-9892-c1079125ad0e', '9606ff07-2a75-54d9-81f9-78700e66480f', 1, $json$[{"id":"5a4aada8-e4d3-5965-802b-06e449da9628","lab_id":"9606ff07-2a75-54d9-81f9-78700e66480f","position":1,"title":"Write a Dockerfile for the app that caches well","description":"In `/home/labuser/work/day-22/app` there is a small Python web app (`app.py`, `message.txt`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:\n\n- start from `python:3.12-alpine` (an explicit tag, never `latest`; there is no internet, so this is the Python image available here)\n- an absolute `WORKDIR`\n- copy `requirements.txt` first, install with `pip install -r requirements.txt`, and only then copy the rest of the source\n- document port 8080 with `EXPOSE`\n- start the app with a `CMD` in exec form\n\nCheck it with `docker build -t day22-app app` and `docker run -d -p 8080:8080 day22-app`, then `curl localhost:8080`. `hadolint` must report nothing at warning level. The check builds your Dockerfile itself, runs the app, and edits `app.py` and `requirements.txt` to see which layers the build cache reuses.\n","verification_script":"D=/home/labuser/work/day-22; A=$D/app\n[ -s \"$A/Dockerfile\" ] || { echo \"write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile\"; exit 1; }\nout=$(cd / \u0026\u0026 hadolint --no-color --failure-threshold warning \"$A/Dockerfile\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nT=agv22a-$$; W=$(mktemp -d); L=$(mktemp)\ntrap 'docker rm -f $T-c \u003e/dev/null 2\u003e\u00261; docker rmi -f $T \u003e/dev/null 2\u003e\u00261; rm -rf \"$W\" \"$L\"' EXIT\ncp -a \"$A/.\" \"$W/\"\ntok=tok$RANDOM$RANDOM; echo \"$tok\" \u003e \"$W/message.txt\"\necho \"# new $RANDOM$RANDOM\" \u003e\u003e \"$W/requirements.txt\"\nstep_of() { sed -n 's/^#\\([0-9][0-9]*\\) \\[.*\\] RUN .*pip install.*/\\1/p' \"$1\" | head -1; }\ndocker build --progress=plain -t $T \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -5 \"$L\"; exit 1; }\ns=$(step_of \"$L\")\n{ [ -n \"$s\" ] \u0026\u0026 ! grep -q \"^#$s CACHED\" \"$L\"; } || { echo \"a new requirements.txt must re-run the pip install step: it has to depend on requirements.txt (COPY requirements.txt, then RUN pip install -r requirements.txt)\"; exit 1; }\ncfg=$(docker image inspect $T --format '{{json .Config}}')\necho \"$cfg\" | jq -e '.ExposedPorts[\"8080/tcp\"] != null' \u003e/dev/null || { echo \"document the port with EXPOSE 8080\"; exit 1; }\necho \"$cfg\" | jq -e '(.WorkingDir | startswith(\"/\")) and .WorkingDir != \"/\"' \u003e/dev/null || { echo \"set an absolute WORKDIR\"; exit 1; }\necho \"$cfg\" | jq -e '(.Cmd[0] != \"/bin/sh\") and ((.Cmd | join(\" \")) | contains(\"app.py\"))' \u003e/dev/null || { echo 'CMD must be in exec form and start app.py, for example CMD [\"python\", \"app.py\"]'; exit 1; }\ndocker run -d --name $T-c -p 127.0.0.1::8080 $T \u003e/dev/null || { echo \"the container does not start\"; exit 1; }\nport=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')\ngot=\"\"\nfor i in $(seq 1 30); do got=$(curl -sf -m 1 \"localhost:$port\") \u0026\u0026 break; sleep 0.2; done\n[ \"$got\" = \"$tok\" ] || { echo \"the app does not answer on port 8080 with the content of message.txt (copy the whole source with COPY . .)\"; exit 1; }\necho \"# edit $RANDOM$RANDOM\" \u003e\u003e \"$W/app.py\"\ndocker build --progress=plain -t $T \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails after editing app.py\"; exit 1; }\ns=$(step_of \"$L\")\n{ [ -n \"$s\" ] \u0026\u0026 grep -q \"^#$s CACHED\" \"$L\"; } || { echo \"editing app.py re-ran pip install: copy requirements.txt, install, and only then COPY . .\"; exit 1; }\n","hint_context":"Hint 1: Instructions run top to bottom and each `COPY`/`RUN` is one layer; the build cache reuses layers until the first instruction whose inputs changed.\nHint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer. Test it: change `app.py`, rebuild, and look for `CACHED` next to the pip step.\nHint 3: FROM python:3.12-alpine / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD [\"python\", \"app.py\"]\n","explanation_context":"The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. The verifier builds your Dockerfile in a scratch copy, edits the source and rebuilds, and reads the build log: the pip step has to be CACHED after an `app.py` edit and has to run again after a `requirements.txt` edit. hadolint checks the file against known pitfalls.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"b533fd7e-5ae8-59d7-8c9c-9b2ed9628fa7","lab_id":"9606ff07-2a75-54d9-81f9-78700e66480f","position":2,"title":"Repair a Dockerfile full of classic mistakes","description":"`/home/labuser/work/day-22/broken/Dockerfile` is full of habits that hurt (and it does not even build here: there is no `python:latest` in this offline lab). Run `hadolint broken/Dockerfile` and fix the file in place, keeping what it does: a Python base (`python:3.12-alpine` is the one available), the file `/srv/BUILD`, `app.py` at `/srv/app.py`, `/srv` as the working directory, started by `python3 /srv/app.py`.\n\nTwo more demands: the container must not run as root (create a user with `adduser -D app` and switch to it), and `hadolint --failure-threshold info broken/Dockerfile` must pass without any `hadolint ignore` comment.\n\nThe check builds the image, runs it with a message it picks itself in the `MESSAGE` environment variable, and looks inside the running container.\n","verification_script":"D=/home/labuser/work/day-22; B=$D/broken\n[ -s \"$B/Dockerfile\" ] || { echo \"broken/Dockerfile is missing\"; exit 1; }\ngrep -qi 'hadolint ignore' \"$B/Dockerfile\" \u0026\u0026 { echo \"fix the problems instead of silencing hadolint\"; exit 1; }\nout=$(cd / \u0026\u0026 hadolint --no-color --failure-threshold info \"$B/Dockerfile\" 2\u003e\u00261) || { echo \"hadolint still reports problems:\"; echo \"$out\" | head -8; exit 1; }\nT=agv22b-$$; W=$(mktemp -d); L=$(mktemp)\ntrap 'docker rm -f $T-c \u003e/dev/null 2\u003e\u00261; docker rmi -f $T \u003e/dev/null 2\u003e\u00261; rm -rf \"$W\" \"$L\"' EXIT\ncp -a \"$B/.\" \"$W/\"\ndocker build -q -t $T \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -5 \"$L\"; exit 1; }\ncfg=$(docker image inspect $T --format '{{json .Config}}')\necho \"$cfg\" | jq -e '.WorkingDir == \"/srv\"' \u003e/dev/null || { echo \"the working directory must be /srv (WORKDIR /srv)\"; exit 1; }\necho \"$cfg\" | jq -e '(.User // \"\") as $u | $u != \"\" and $u != \"root\" and $u != \"0\"' \u003e/dev/null || { echo \"the image must run as a non-root user (USER app)\"; exit 1; }\ntok=msg$RANDOM$RANDOM\ndocker run -d --name $T-c -e MESSAGE=$tok -p 127.0.0.1::8080 $T \u003e/dev/null || { echo \"the container does not start\"; exit 1; }\nport=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')\ngot=\"\"\nfor i in $(seq 1 30); do got=$(curl -sf -m 1 \"localhost:$port\") \u0026\u0026 break; sleep 0.2; done\n[ \"$got\" = \"$tok\" ] || { echo \"the app does not answer on port 8080 with the MESSAGE value (is /srv/app.py started?)\"; exit 1; }\n[ \"$(docker exec $T-c cat /srv/BUILD 2\u003e/dev/null)\" = \"built\" ] || { echo \"/srv/BUILD with the text built must still exist\"; exit 1; }\n[ \"$(docker exec $T-c id -u)\" != \"0\" ] || { echo \"the container still runs as root\"; exit 1; }\ndocker exec $T-c cat /proc/1/cmdline | tr '\\0' ' ' | grep -q '^python3\\? /srv/app.py' || { echo \"python must be process 1 running /srv/app.py: use the exec form CMD [\\\"python3\\\", \\\"/srv/app.py\\\"]\"; exit 1; }\n","hint_context":"Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3059, DL3020, DL3000, DL3002, DL3025).\nHint 2: Pin the tag; merge consecutive `RUN` lines; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array; end with a non-root `USER`.\nHint 3: FROM python:3.12-alpine / RUN mkdir -p /srv \u0026\u0026 echo built \u003e /srv/BUILD \u0026\u0026 adduser -D app / COPY app.py /srv/app.py / WORKDIR /srv / USER app / CMD [\"python3\", \"/srv/app.py\"]\n","explanation_context":"`latest` is a moving target (the same Dockerfile builds different images over time). Several `RUN` lines make needless layers. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. A container running as root gives an attacker root inside it. Shell-form `CMD` wraps the process in `/bin/sh -c`, so process 1 is a shell and signals such as `SIGTERM` often never reach the app. The verifier looks at process 1 of the running container to tell the forms apart.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"60c1074a-d7d1-51f2-9c27-556c4aea288d","lab_id":"9606ff07-2a75-54d9-81f9-78700e66480f","position":3,"title":"Combine ENTRYPOINT and CMD","description":"In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine:3.20`) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080`, so that running the image with other arguments replaces only the port.\n\nBoth instructions must be in exec form. Try it with `docker build -t day22-cli cli`, `docker run --rm day22-cli` and `docker run --rm day22-cli --port 9000`.\n","verification_script":"D=/home/labuser/work/day-22; C=$D/cli\n[ -s \"$C/Dockerfile\" ] || { echo \"write /home/labuser/work/day-22/cli/Dockerfile\"; exit 1; }\nout=$(cd / \u0026\u0026 hadolint --no-color --failure-threshold warning \"$C/Dockerfile\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nT=agv22c-$$; L=$(mktemp)\ntrap 'docker rmi -f $T \u003e/dev/null 2\u003e\u00261; rm -f \"$L\"' EXIT\ndocker build -q -t $T \"$C\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -5 \"$L\"; exit 1; }\ncfg=$(docker image inspect $T --format '{{json .Config}}')\necho \"$cfg\" | jq -e '.Entrypoint == [\"/usr/local/bin/run.sh\"]' \u003e/dev/null || { echo 'ENTRYPOINT must be exactly [\"/usr/local/bin/run.sh\"] in exec form'; exit 1; }\necho \"$cfg\" | jq -e '.Cmd == [\"--port\", \"8080\"]' \u003e/dev/null || { echo 'CMD must hold only the default arguments: [\"--port\", \"8080\"]'; exit 1; }\n[ \"$(docker run --rm $T 2\u003e\u00261)\" = \"running with: --port 8080\" ] || { echo \"docker run IMAGE must print: running with: --port 8080\"; exit 1; }\np=$((20000 + RANDOM % 9000))\n[ \"$(docker run --rm $T --port $p --verbose 2\u003e\u00261)\" = \"running with: --port $p --verbose\" ] || { echo \"arguments given to docker run must replace only CMD and reach run.sh\"; exit 1; }\n","hint_context":"Hint 1: `ENTRYPOINT` is the executable, `CMD` is its default arguments; arguments given to `docker run IMAGE ...` replace `CMD` only.\nHint 2: Exec form is a JSON array: `ENTRYPOINT [\"/usr/local/bin/run.sh\"]`. Shell form runs under `/bin/sh -c` and ignores `CMD` arguments.\nHint 3: COPY run.sh /usr/local/bin/run.sh / ENTRYPOINT [\"/usr/local/bin/run.sh\"] / CMD [\"--port\", \"8080\"]\n","explanation_context":"Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. A CMD that holds the whole command would be replaced as a whole, and a shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. The verifier runs the image with and without arguments to see the difference. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":30}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('2c11f605-c052-5b06-a773-dc76b5a89ad3', 'f340d427-1987-5bdc-9892-c1079125ad0e', '5a4aada8-e4d3-5965-802b-06e449da9628', 1, 'Write a Dockerfile for the app that caches well', $md$In `/home/labuser/work/day-22/app` there is a small Python app (`app.py`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:
+('2c11f605-c052-5b06-a773-dc76b5a89ad3', 'f340d427-1987-5bdc-9892-c1079125ad0e', '5a4aada8-e4d3-5965-802b-06e449da9628', 1, 'Write a Dockerfile for the app that caches well', $md$In `/home/labuser/work/day-22/app` there is a small Python web app (`app.py`, `message.txt`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:
 
-- start from a Python 3 image with an explicit tag (not `latest`), for example `python:3.12-slim`
+- start from `python:3.12-alpine` (an explicit tag, never `latest`; there is no internet, so this is the Python image available here)
 - an absolute `WORKDIR`
 - copy `requirements.txt` first, install with `pip install -r requirements.txt`, and only then copy the rest of the source
 - document port 8080 with `EXPOSE`
 - start the app with a `CMD` in exec form
 
-`hadolint` must report nothing at warning level.
-$md$, $script$D=/home/labuser/work/day-22; F=$D/app/Dockerfile
-[ -s "$F" ] || { echo "write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile"; exit 1; }
-out=$(hadolint --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-ins = parse(sys.argv[1]); st = stages(ins)
-if not st: fail("no FROM instruction")
-if not re.fullmatch(r"python:3[\w.\-]*", st[0]["base"]) or st[0]["base"].endswith(":latest"):
-    fail("start FROM a python 3 image with an explicit tag, for example python:3.12-slim")
-ops = [i["op"] for i in ins]
-def idx(pred):
-    for n, i in enumerate(ins):
-        if pred(i): return n
-    return None
-w = idx(lambda i: i["op"] == "WORKDIR")
-if w is None or not ins[w]["args"].startswith("/"): fail("set an absolute WORKDIR")
-cr = idx(lambda i: i["op"] == "COPY" and "requirements.txt" in i["args"])
-pip = idx(lambda i: i["op"] == "RUN" and "pip install" in i["args"] and "requirements.txt" in i["args"])
-cs = idx(lambda i: i["op"] == "COPY" and re.search(r"(^|\s)\.\s+\S+\s*$", i["args"]) is not None)
-if cr is None or pip is None or cs is None: fail("copy requirements.txt, run pip install -r requirements.txt, then copy the rest of the source with COPY . .")
-if not (cr < pip < cs): fail("order matters for the build cache: COPY requirements.txt, then RUN pip install, then COPY . .")
-if not any(i["op"] == "EXPOSE" and re.search(r"\b8080\b", i["args"]) for i in ins): fail("document the port with EXPOSE 8080")
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1 or not jarr(cmd[0]["args"]) or "app.py" not in " ".join(jarr(cmd[0]["args"])): fail('CMD must be in exec form and start app.py, for example CMD ["python", "app.py"]')
-PY
+Check it with `docker build -t day22-app app` and `docker run -d -p 8080:8080 day22-app`, then `curl localhost:8080`. `hadolint` must report nothing at warning level. The check builds your Dockerfile itself, runs the app, and edits `app.py` and `requirements.txt` to see which layers the build cache reuses.
+$md$, $script$D=/home/labuser/work/day-22; A=$D/app
+[ -s "$A/Dockerfile" ] || { echo "write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$A/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv22a-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$A/." "$W/"
+tok=tok$RANDOM$RANDOM; echo "$tok" > "$W/message.txt"
+echo "# new $RANDOM$RANDOM" >> "$W/requirements.txt"
+step_of() { sed -n 's/^#\([0-9][0-9]*\) \[.*\] RUN .*pip install.*/\1/p' "$1" | head -1; }
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && ! grep -q "^#$s CACHED" "$L"; } || { echo "a new requirements.txt must re-run the pip install step: it has to depend on requirements.txt (COPY requirements.txt, then RUN pip install -r requirements.txt)"; exit 1; }
+cfg=$(docker image inspect $T --format '{{json .Config}}')
+echo "$cfg" | jq -e '.ExposedPorts["8080/tcp"] != null' >/dev/null || { echo "document the port with EXPOSE 8080"; exit 1; }
+echo "$cfg" | jq -e '(.WorkingDir | startswith("/")) and .WorkingDir != "/"' >/dev/null || { echo "set an absolute WORKDIR"; exit 1; }
+echo "$cfg" | jq -e '(.Cmd[0] != "/bin/sh") and ((.Cmd | join(" ")) | contains("app.py"))' >/dev/null || { echo 'CMD must be in exec form and start app.py, for example CMD ["python", "app.py"]'; exit 1; }
+docker run -d --name $T-c -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+got=""
+for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+[ "$got" = "$tok" ] || { echo "the app does not answer on port 8080 with the content of message.txt (copy the whole source with COPY . .)"; exit 1; }
+echo "# edit $RANDOM$RANDOM" >> "$W/app.py"
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails after editing app.py"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && grep -q "^#$s CACHED" "$L"; } || { echo "editing app.py re-ran pip install: copy requirements.txt, install, and only then COPY . ."; exit 1; }
 $script$, 'Hint 1: Instructions run top to bottom and each `COPY`/`RUN` is one layer; the build cache reuses layers until the first instruction whose inputs changed.
-Hint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer.
-Hint 3: FROM python:3.12-slim / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD ["python", "app.py"]
-', 'The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. hadolint checks the file against known pitfalls, and the verifier checks the order itself.
-', 25, false, true, NULL),
-('4ac3ed70-a8fb-5a78-a27f-98c3fa27bae1', 'f340d427-1987-5bdc-9892-c1079125ad0e', 'b533fd7e-5ae8-59d7-8c9c-9b2ed9628fa7', 2, 'Repair a Dockerfile full of classic mistakes', $md$`/home/labuser/work/day-22/broken/Dockerfile` builds, but it is full of habits that hurt. Run `hadolint` on it and fix the file in place, keeping what it does: Ubuntu base, `curl` and `python3` installed, `app.py` at `/srv/app.py`, started by `python3 /srv/app.py`.
+Hint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer. Test it: change `app.py`, rebuild, and look for `CACHED` next to the pip step.
+Hint 3: FROM python:3.12-alpine / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD ["python", "app.py"]
+', 'The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. The verifier builds your Dockerfile in a scratch copy, edits the source and rebuilds, and reads the build log: the pip step has to be CACHED after an `app.py` edit and has to run again after a `requirements.txt` edit. hadolint checks the file against known pitfalls.
+', 25, false, true, 60),
+('4ac3ed70-a8fb-5a78-a27f-98c3fa27bae1', 'f340d427-1987-5bdc-9892-c1079125ad0e', 'b533fd7e-5ae8-59d7-8c9c-9b2ed9628fa7', 2, 'Repair a Dockerfile full of classic mistakes', $md$`/home/labuser/work/day-22/broken/Dockerfile` is full of habits that hurt (and it does not even build here: there is no `python:latest` in this offline lab). Run `hadolint broken/Dockerfile` and fix the file in place, keeping what it does: a Python base (`python:3.12-alpine` is the one available), the file `/srv/BUILD`, `app.py` at `/srv/app.py`, `/srv` as the working directory, started by `python3 /srv/app.py`.
 
-`hadolint --failure-threshold info --ignore DL3008 broken/Dockerfile` must pass (DL3008 asks to pin package versions, which is out of scope today).
-$md$, $script$D=/home/labuser/work/day-22; F=$D/broken/Dockerfile
-[ -s "$F" ] || { echo "broken/Dockerfile is missing"; exit 1; }
-out=$(hadolint --failure-threshold info --ignore DL3008 "$F" 2>&1) || { echo "hadolint still reports problems:"; echo "$out" | head -8; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-ins = parse(sys.argv[1]); st = stages(ins)
-if len(st) != 1 or not st[0]["base"].startswith("ubuntu:") or st[0]["base"].endswith(":latest"): fail("keep Ubuntu as the base but pin an explicit tag instead of latest")
-runs = " ".join(i["args"] for i in ins if i["op"] == "RUN")
-if "curl" not in runs or "python3" not in runs: fail("the image must still install curl and python3")
-if not any(i["op"] in ("COPY", "ADD") and "app.py" in i["args"] and "/srv/app.py" in i["args"] for i in ins): fail("app.py must still end up at /srv/app.py")
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1 or not jarr(cmd[0]["args"]) or "/srv/app.py" not in " ".join(jarr(cmd[0]["args"])): fail("the CMD must still run /srv/app.py, in exec form")
-PY
-$script$, 'Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3009, DL3015, DL3020, DL3000, DL3025...).
-Hint 2: Join `apt-get update` and `install` in one `RUN`, add `--no-install-recommends`, delete `/var/lib/apt/lists/*` in the same `RUN`; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array.
-Hint 3: Replace `ubuntu:latest` with a tag such as `ubuntu:24.04`, and re-run hadolint until it prints nothing.
-', '`latest` is a moving target (the same Dockerfile builds different images over time). `apt-get update` in its own layer goes stale in the cache and leaves the package lists in the image. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. Shell-form `CMD` wraps the process in `/bin/sh -c`, so signals such as `SIGTERM` never reach it.
-', 25, false, true, NULL),
-('094ca694-0c92-5864-a422-1cdd6eb4774d', 'f340d427-1987-5bdc-9892-c1079125ad0e', '60c1074a-d7d1-51f2-9c27-556c4aea288d', 3, 'Combine ENTRYPOINT and CMD', $md$In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine` with an explicit tag) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080` so that running the image with other arguments replaces only the port.
+Two more demands: the container must not run as root (create a user with `adduser -D app` and switch to it), and `hadolint --failure-threshold info broken/Dockerfile` must pass without any `hadolint ignore` comment.
 
-Both instructions must be in exec form.
-$md$, $script$D=/home/labuser/work/day-22; F=$D/cli/Dockerfile
-[ -s "$F" ] || { echo "write /home/labuser/work/day-22/cli/Dockerfile"; exit 1; }
-out=$(hadolint --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" "$D/cli" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-ins = parse(sys.argv[1]); st = stages(ins)
-ep = [i for i in ins if i["op"] == "ENTRYPOINT"]; cm = [i for i in ins if i["op"] == "CMD"]
-if len(ep) != 1 or jarr(ep[0]["args"]) is None: fail("ENTRYPOINT must be present once, in exec form (a JSON array)")
-if len(cm) != 1 or jarr(cm[0]["args"]) is None: fail("CMD must be present once, in exec form (a JSON array)")
-if jarr(ep[0]["args"]) != ["/usr/local/bin/run.sh"]: fail('ENTRYPOINT must be exactly ["/usr/local/bin/run.sh"]')
-if jarr(cm[0]["args"]) != ["--port", "8080"]: fail('CMD must hold only the default arguments: ["--port", "8080"]')
-if not any(i["op"] == "COPY" and "run.sh" in i["args"] and "/usr/local/bin/run.sh" in i["args"] for i in ins): fail("COPY run.sh to /usr/local/bin/run.sh")
-if not st[0]["base"].startswith("alpine:") or st[0]["base"].endswith(":latest"): fail("use an alpine image with an explicit tag")
-if not os.access(os.path.join(sys.argv[2], "run.sh"), os.X_OK): fail("cli/run.sh must stay executable")
-PY
+The check builds the image, runs it with a message it picks itself in the `MESSAGE` environment variable, and looks inside the running container.
+$md$, $script$D=/home/labuser/work/day-22; B=$D/broken
+[ -s "$B/Dockerfile" ] || { echo "broken/Dockerfile is missing"; exit 1; }
+grep -qi 'hadolint ignore' "$B/Dockerfile" && { echo "fix the problems instead of silencing hadolint"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold info "$B/Dockerfile" 2>&1) || { echo "hadolint still reports problems:"; echo "$out" | head -8; exit 1; }
+T=agv22b-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$B/." "$W/"
+docker build -q -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+cfg=$(docker image inspect $T --format '{{json .Config}}')
+echo "$cfg" | jq -e '.WorkingDir == "/srv"' >/dev/null || { echo "the working directory must be /srv (WORKDIR /srv)"; exit 1; }
+echo "$cfg" | jq -e '(.User // "") as $u | $u != "" and $u != "root" and $u != "0"' >/dev/null || { echo "the image must run as a non-root user (USER app)"; exit 1; }
+tok=msg$RANDOM$RANDOM
+docker run -d --name $T-c -e MESSAGE=$tok -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+got=""
+for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+[ "$got" = "$tok" ] || { echo "the app does not answer on port 8080 with the MESSAGE value (is /srv/app.py started?)"; exit 1; }
+[ "$(docker exec $T-c cat /srv/BUILD 2>/dev/null)" = "built" ] || { echo "/srv/BUILD with the text built must still exist"; exit 1; }
+[ "$(docker exec $T-c id -u)" != "0" ] || { echo "the container still runs as root"; exit 1; }
+docker exec $T-c cat /proc/1/cmdline | tr '\0' ' ' | grep -q '^python3\? /srv/app.py' || { echo "python must be process 1 running /srv/app.py: use the exec form CMD [\"python3\", \"/srv/app.py\"]"; exit 1; }
+$script$, 'Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3059, DL3020, DL3000, DL3002, DL3025).
+Hint 2: Pin the tag; merge consecutive `RUN` lines; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array; end with a non-root `USER`.
+Hint 3: FROM python:3.12-alpine / RUN mkdir -p /srv && echo built > /srv/BUILD && adduser -D app / COPY app.py /srv/app.py / WORKDIR /srv / USER app / CMD ["python3", "/srv/app.py"]
+', '`latest` is a moving target (the same Dockerfile builds different images over time). Several `RUN` lines make needless layers. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. A container running as root gives an attacker root inside it. Shell-form `CMD` wraps the process in `/bin/sh -c`, so process 1 is a shell and signals such as `SIGTERM` often never reach the app. The verifier looks at process 1 of the running container to tell the forms apart.
+', 25, false, true, 60),
+('094ca694-0c92-5864-a422-1cdd6eb4774d', 'f340d427-1987-5bdc-9892-c1079125ad0e', '60c1074a-d7d1-51f2-9c27-556c4aea288d', 3, 'Combine ENTRYPOINT and CMD', $md$In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine:3.20`) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080`, so that running the image with other arguments replaces only the port.
+
+Both instructions must be in exec form. Try it with `docker build -t day22-cli cli`, `docker run --rm day22-cli` and `docker run --rm day22-cli --port 9000`.
+$md$, $script$D=/home/labuser/work/day-22; C=$D/cli
+[ -s "$C/Dockerfile" ] || { echo "write /home/labuser/work/day-22/cli/Dockerfile"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$C/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv22c-$$; L=$(mktemp)
+trap 'docker rmi -f $T >/dev/null 2>&1; rm -f "$L"' EXIT
+docker build -q -t $T "$C" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+cfg=$(docker image inspect $T --format '{{json .Config}}')
+echo "$cfg" | jq -e '.Entrypoint == ["/usr/local/bin/run.sh"]' >/dev/null || { echo 'ENTRYPOINT must be exactly ["/usr/local/bin/run.sh"] in exec form'; exit 1; }
+echo "$cfg" | jq -e '.Cmd == ["--port", "8080"]' >/dev/null || { echo 'CMD must hold only the default arguments: ["--port", "8080"]'; exit 1; }
+[ "$(docker run --rm $T 2>&1)" = "running with: --port 8080" ] || { echo "docker run IMAGE must print: running with: --port 8080"; exit 1; }
+p=$((20000 + RANDOM % 9000))
+[ "$(docker run --rm $T --port $p --verbose 2>&1)" = "running with: --port $p --verbose" ] || { echo "arguments given to docker run must replace only CMD and reach run.sh"; exit 1; }
 $script$, 'Hint 1: `ENTRYPOINT` is the executable, `CMD` is its default arguments; arguments given to `docker run IMAGE ...` replace `CMD` only.
 Hint 2: Exec form is a JSON array: `ENTRYPOINT ["/usr/local/bin/run.sh"]`. Shell form runs under `/bin/sh -c` and ignores `CMD` arguments.
 Hint 3: COPY run.sh /usr/local/bin/run.sh / ENTRYPOINT ["/usr/local/bin/run.sh"] / CMD ["--port", "8080"]
-', 'Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. Shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).
-', 25, false, true, NULL)
+', 'Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. A CMD that holds the whole command would be replaced as a whole, and a shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. The verifier runs the image with and without arguments to see the difference. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).
+', 25, false, true, 30)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -7225,32 +7039,30 @@ VALUES ('5f072835-8ab2-5af0-95a2-b2a08ebb331d', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('eb5870ff-4f8b-518e-96db-7e8321fc57f8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5f072835-8ab2-5af0-95a2-b2a08ebb331d', 'Day 23: Small final images and builds that reuse the cache', 'notes', 0, $md$No Docker daemon runs in this lab, so you write the Dockerfiles and the checks reason about them, including a small simulation of the build cache. The ideas are those of a real build.
+VALUES ('eb5870ff-4f8b-518e-96db-7e8321fc57f8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5f072835-8ab2-5af0-95a2-b2a08ebb331d', 'Day 23: Small final images and builds that reuse the cache', 'notes', 0, $md$This lab has a real Docker daemon. You write the Dockerfiles, build them, run the result and watch the build cache work. There is no internet, so builds use only the images in the daemon (`python:3.12-alpine`, `alpine:3.20`, `busybox:1.36`); where a real project would run `go build` or `cargo build`, a small `compile.py` stands in for the compiler. The ideas are those of a real build.
 
 ## Multi-stage builds
 
 A Dockerfile may contain several `FROM` lines. Each starts a **stage**; only the last one becomes the image, the others exist to produce files. The classic case is compiled software: build in a stage with the compiler, copy the result into a small stage that only runs it.
 
 ```dockerfile
-FROM golang:1.22 AS builder
+FROM python:3.12-alpine AS builder
 WORKDIR /src
-COPY go.mod ./
-RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -o /out/app .
+RUN python compile.py /out
 
 FROM alpine:3.20
 COPY --from=builder /out/app /usr/local/bin/app
 CMD ["/usr/local/bin/app"]
 ```
 
-The final image has no compiler, no source and no module cache. Smaller images pull faster and expose less to attackers.
+The final image has no compiler, no source and no build cache. Smaller images pull faster and expose less to attackers. Compare the result with `docker images` and look inside with `docker run --rm --entrypoint sh IMAGE -c 'ls /'`.
 
 [[lab-task:1]]
 
 ## Cache order, measured
 
-The cache rule is simple: an instruction is reused when it and its inputs are unchanged and every instruction above it was reused. For `COPY` the inputs are the file contents. So list inputs from least to most often changed. Dependency manifests change rarely, source code constantly. Copy the manifest, install, then copy the source. You can check any order by asking "if I change this one file, what is the first instruction that reruns?"
+The cache rule is simple: an instruction is reused when it and its inputs are unchanged and every instruction above it was reused. For `COPY` the inputs are the file contents. So list inputs from least to most often changed. Dependency manifests change rarely, source code constantly. Copy the manifest, install, then copy the source. You can measure any order: change one file, rebuild with `docker build --progress=plain .`, and read which steps say `CACHED`.
 
 ```dockerfile
 COPY requirements.txt .
@@ -7262,13 +7074,19 @@ COPY . .
 
 ## Stages as a graph, targets and build arguments
 
-Stages can build on each other (`FROM deps AS test`) and copy from each other (`COPY --from=deps`). The final image is everything the last stage reaches. That lets one Dockerfile serve several jobs: `docker build --target test .` stops at the test stage and runs the tests, a normal build ends at `runtime`. Keep test tools out of the stages the runtime depends on. `ARG` values come from `--build-arg` and are scoped to the stage that declares them, so declare one where you use it.
+Stages can build on each other (`FROM deps AS test`) and copy from each other (`COPY --from=deps`). The final image is everything the last stage reaches, including every layer it is built on. That lets one Dockerfile serve several jobs: `docker build --target test .` stops at the test stage and runs the tests, a normal build ends at `runtime`. Keep test tools out of the stages the runtime depends on; deleting them later does not remove the layer that added them. `ARG` values come from `--build-arg` and are scoped to the stage that declares them, so declare one where you use it.
 
 ```dockerfile
 FROM deps AS runtime
 ARG VERSION=dev
 LABEL version=$VERSION
 COPY app.py .
+```
+
+```bash
+docker build --target test stages
+docker build --build-arg VERSION=2.0 -t day23-stages stages
+docker image inspect day23-stages --format '{{json .Config.Labels}}'
 ```
 
 [[lab-task:3]]
@@ -7333,47 +7151,79 @@ $md$, 50, $json$[{"id":"d23-q1","type":"mcq","correct":"a"},{"id":"d23-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('0d925e56-8390-59fd-a9aa-7724c501cc46', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'eb5870ff-4f8b-518e-96db-7e8321fc57f8', 'module', 'Day 23: Small final images and builds that reuse the cache', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('0d925e56-8390-59fd-a9aa-7724c501cc46', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'eb5870ff-4f8b-518e-96db-7e8321fc57f8', 'module', 'Day 23: Small final images and builds that reuse the cache', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-23
-mkdir -p "$D/go" "$D/py/tests" "$D/stages"
+mkdir -p "$D/svc" "$D/py/tests" "$D/stages/tests"
 if [ ! -e "$D/.seeded" ]; then
-  printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("hello") }\n' > "$D/go/main.go"
-  printf 'module example.com/hello\n\ngo 1.22\n' > "$D/go/go.mod"
-  cat > "$D/go/Dockerfile" <<'EOT'
-FROM golang:1.22
+  # svc: a "compiled" service. compile.py is the stand-in for a compiler (go build, cargo build ...):
+  # it bakes message.txt into one self-contained executable. The lab has no internet for real toolchains.
+  echo "hello from the compiled service" > "$D/svc/message.txt"
+  cat > "$D/svc/compile.py" <<'EOT'
+"""Stand-in for a compiler: bakes message.txt into one executable script."""
+import os
+import re
+import sys
+
+SERVER = (
+    "#!/bin/sh\n"
+    "while true; do\n"
+    "  printf 'HTTP/1.1 200 OK\\r\\nContent-Length: {n}\\r\\nConnection: close\\r\\n\\r\\n{m}' | nc -l -p 8080 >/dev/null\n"
+    "done\n"
+)
+
+out_dir = sys.argv[1]
+message = open("message.txt").read().strip()
+if not re.fullmatch(r"[A-Za-z0-9 ._-]+", message):
+    sys.exit("message.txt: use only letters, digits, space, dot, dash and underscore")
+os.makedirs(out_dir, exist_ok=True)
+path = os.path.join(out_dir, "app")
+with open(path, "w") as f:
+    f.write(SERVER.format(n=len(message), m=message))
+os.chmod(path, 0o755)
+EOT
+  cat > "$D/svc/Dockerfile" <<'EOT'
+FROM python:3.12-alpine
 WORKDIR /src
 COPY . .
-RUN go build -o /out/app .
+RUN python compile.py /out
 EXPOSE 8080
 CMD ["/out/app"]
 EOT
-  printf 'flask==3.0.3\n' > "$D/py/requirements.txt"
-  printf 'print("app")\n' > "$D/py/app.py"; echo "docs" > "$D/py/README.md"; echo "def test_ok(): pass" > "$D/py/tests/test_app.py"
+  # py: copies everything before installing
+  printf '# This lab has no internet, so the app uses only the standard library.\n# Third-party packages would be listed here, one per line.\n' > "$D/py/requirements.txt"
+  echo "hello from py" > "$D/py/greeting.txt"
+  printf 'import os\n\nHERE = os.path.dirname(os.path.abspath(__file__))\nprint(open(os.path.join(HERE, "greeting.txt")).read().strip())\n' > "$D/py/app.py"
+  echo "docs" > "$D/py/README.md"
+  printf 'import unittest\n\n\nclass Smoke(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n' > "$D/py/tests/test_app.py"
   cat > "$D/py/Dockerfile" <<'EOT'
-FROM python:3.12-slim
+FROM python:3.12-alpine
 WORKDIR /app
 COPY . .
 RUN pip install --no-cache-dir -r requirements.txt
 CMD ["python", "app.py"]
 EOT
-  cp "$D/py/requirements.txt" "$D/py/app.py" "$D/stages/"
+  # stages: the runtime stage inherits from the test stage
+  cp "$D/py/requirements.txt" "$D/stages/"
+  printf 'def greeting():\n    return "stages app running"\n\n\nif __name__ == "__main__":\n    print(greeting())\n' > "$D/stages/app.py"
+  printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "stages app running")\n' > "$D/stages/tests/test_app.py"
   cat > "$D/stages/Dockerfile" <<'EOT'
-FROM python:3.12-slim AS deps
+FROM python:3.12-alpine AS deps
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 FROM deps AS test
 COPY . .
-RUN pip install --no-cache-dir pytest==8.3.3 && pytest -q
+RUN python -m unittest discover -s tests
 
 FROM test AS runtime
 CMD ["python", "app.py"]
 EOT
-  echo "No Docker daemon here: write the Dockerfiles, the checks read them." > "$D/README.txt"
+  echo "Build with docker build. Only python:3.12-alpine, alpine:3.20 and busybox:1.36 are available here (no internet)." > "$D/README.txt"
   touch "$D/.seeded"
 fi
+chown -R labuser:labuser "$D"
 $script$, NULL, 60, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -7384,516 +7234,198 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '0d925e56-8390-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('4681cd90-436f-5b34-8d7f-1a9ba35bbdf4', '0d925e56-8390-59fd-a9aa-7724c501cc46', 1, 'Turn a single-stage Go build into a multi-stage one', $md$`/home/labuser/work/day-23/go/Dockerfile` builds a Go program in the 800 MB `golang` image and ships that whole image. Rewrite it as a multi-stage Dockerfile:
+('4681cd90-436f-5b34-8d7f-1a9ba35bbdf4', '0d925e56-8390-59fd-a9aa-7724c501cc46', 1, 'Turn a single-stage build into a multi-stage one', $md$`/home/labuser/work/day-23/svc/Dockerfile` "compiles" a service with `python compile.py /out` (a stand-in for `go build` or `cargo build`: it bakes `message.txt` into the executable `/out/app`) and ships the whole 49 MB Python image, toolchain and source included. Rewrite it as a multi-stage Dockerfile:
 
-- a named build stage (`AS builder`) from a versioned `golang` image that downloads modules and runs `go build -o <path>`
-- a small final stage (`alpine`, a distroless image or `scratch`) that only gets the compiled binary with `COPY --from=builder`
-- no toolchain in the final stage, and `CMD` or `ENTRYPOINT` in exec form
+- a named build stage (`AS builder`) from `python:3.12-alpine` that runs the compile step
+- a small final stage from `alpine:3.20` that only gets the compiled executable with `COPY --from=builder`
+- no Python and no source in the final image, and `CMD` or `ENTRYPOINT` in exec form
 
-`hadolint` must pass at warning level.
-$md$, $script$D=/home/labuser/work/day-23; F=$D/go/Dockerfile
-out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-ins = parse(sys.argv[1]); st = stages(ins)
-if len(st) < 2: fail("make it a multi-stage build: a build stage and a final stage (two FROM lines)")
-b, f = st[0], st[-1]
-if not b["name"]: fail("name the build stage: FROM golang:... AS builder")
-if not re.match(r"golang:\d", b["base"]): fail("the build stage must start from a golang image with a version tag")
-if re.search(r"golang", f["base"]) or f["base"].endswith(":latest"): fail("the final stage must not use the golang image or latest")
-if not (f["base"] == "scratch" or f["base"].startswith(("alpine:", "gcr.io/distroless/", "debian:", "busybox:"))): fail("final stage: use a small runtime base such as alpine:3.20, distroless or scratch")
-build = [i for i in b["ins"] if i["op"] == "RUN" and "go build" in i["args"]]
-if not build: fail("the build stage must run go build")
-m = re.search(r"-o\s+(\S+)", build[0]["args"])
-if not m: fail("go build needs -o <path> so the next stage knows what to copy")
-if not any(i["op"] == "COPY" and f"--from={b['name']}" in i["args"] and m.group(1) in i["args"] for i in f["ins"]): fail(f"the final stage must COPY --from={b['name']} {m.group(1)} ...")
-if any(i["op"] == "RUN" and "go " in i["args"] for i in f["ins"]): fail("the final stage must not contain the toolchain: no RUN go ...")
-last = [i for i in f["ins"] if i["op"] in ("CMD", "ENTRYPOINT")]
-if not last or any(jarr(i["args"]) is None for i in last): fail("the final stage needs CMD or ENTRYPOINT in exec form")
-PY
+Test it with `docker build -t day23-svc svc`, `docker run -d -p 8080:8080 day23-svc` and `curl localhost:8080`; compare `docker images`. `hadolint` must pass at warning level. The check builds your Dockerfile with a message of its own, so a service that was not really compiled in the build cannot pass.
+$md$, $script$D=/home/labuser/work/day-23; S=$D/svc
+[ -s "$S/Dockerfile" ] || { echo "svc/Dockerfile is missing"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$S/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv23a-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$S/." "$W/"
+tok="svc $RANDOM$RANDOM ok"; echo "$tok" > "$W/message.txt"
+docker build -q -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+size=$(docker image inspect $T --format '{{.Size}}'); base=$(docker image inspect python:3.12-alpine --format '{{.Size}}')
+[ "$size" -lt $((base / 2)) ] || { echo "the final image is $((size / 1000000)) MB: start the last stage from a small base such as alpine:3.20 and copy only the executable into it"; exit 1; }
+docker run --rm --entrypoint sh $T -c 'command -v python3 || command -v python || command -v pip' >/dev/null 2>&1 && { echo "the final image still contains Python: the toolchain must stay in the builder stage"; exit 1; }
+docker run --rm --entrypoint sh $T -c 'find / -xdev \( -name compile.py -o -name message.txt \) | grep -q .' >/dev/null 2>&1 && { echo "the source (compile.py, message.txt) is still in the final image"; exit 1; }
+docker image inspect $T --format '{{json .Config}}' | jq -e '((.Entrypoint // []) + (.Cmd // [])) | (length > 0 and .[0] != "/bin/sh")' >/dev/null || { echo "use the exec form for CMD or ENTRYPOINT (a JSON array)"; exit 1; }
+docker run -d --name $T-c -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+got=""
+for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+[ "$got" = "$tok" ] || { echo "the service does not answer on port 8080 with the compiled-in message (is the executable from the builder stage copied and started?)"; exit 1; }
 $script$, 'Hint 1: Every `FROM` starts a new stage. Only the last stage becomes the image; earlier stages are thrown away after their files are copied out.
-Hint 2: Name the first stage with `FROM golang:1.22 AS builder`, build to `/out/app`, then in the second stage use `COPY --from=builder /out/app /usr/local/bin/app`.
-Hint 3: Add `CGO_ENABLED=0` when the final image has no libc, and copy `go.mod` and run `go mod download` before `COPY . .` so module downloads are cached.
-', 'A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds a binary and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image).
-', 25, false, true, NULL),
+Hint 2: Name the first stage with `FROM python:3.12-alpine AS builder`, compile to `/out/app`, then in a second stage `FROM alpine:3.20` use `COPY --from=builder /out/app /usr/local/bin/app`.
+Hint 3: With a real compiled language you would also copy the module file and download dependencies before `COPY . .` so that step is cached. `FROM scratch` only works for a static binary; this executable is a shell script, so use alpine.
+', 'A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds the executable and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image). The verifier builds your Dockerfile with a message it chose, so only a build that really ran the compile step and carried its output into a small image passes.
+', 25, false, true, 60),
 ('36f2c553-ff3d-5e56-aff2-66b62f7063ac', '0d925e56-8390-59fd-a9aa-7724c501cc46', 2, 'Reorder instructions so a code change does not reinstall dependencies', $md$`/home/labuser/work/day-23/py/Dockerfile` copies everything before installing. Fix the order so that
 
 - changing `requirements.txt` re-runs the `pip install`, and
-- changing only `app.py` leaves the install layer cached.
+- changing only the application source (`app.py`, `greeting.txt`) leaves the install layer cached.
 
-Keep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image, and keep `CMD` in exec form.
-$md$, $script$D=/home/labuser/work/day-23; F=$D/py/Dockerfile
-out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-import fnmatch
-ins = parse(sys.argv[1])
-CTX = ["requirements.txt", "app.py", "README.md", "tests/test_app.py"]
-def copies(i):
-    a = [x for x in i["args"].split() if not x.startswith("--")]
-    out = set()
-    for s in a[:-1]:
-        s = s.rstrip("/")
-        for f in CTX:
-            if s in (".", "./*", "*") or f == s or f.startswith(s + "/") or fnmatch.fnmatch(f, s): out.add(f)
-    return out
-def first_rebuilt(changed):
-    for n, i in enumerate(ins):
-        if i["op"] in ("COPY", "ADD") and copies(i) & {changed}: return n
-    return len(ins)
-pip = [n for n, i in enumerate(ins) if i["op"] == "RUN" and "pip install" in i["args"] and "requirements.txt" in i["args"]]
-if not pip: fail("keep RUN pip install -r requirements.txt")
-p = pip[0]
-if first_rebuilt("requirements.txt") > p: fail("changing requirements.txt must re-run the pip install: copy it before the install")
-n = first_rebuilt("app.py")
-if n <= p: fail("changing app.py still re-runs pip install; with your order the first invalidated step is line %d, before or at the install (line %d)" % (ins[n]["line"], ins[p]["line"]))
-if not any(i["op"] == "COPY" and copies(i) >= {"app.py"} for i in ins): fail("the application source must still be copied into the image")
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1 or jarr(cmd[0]["args"]) is None: fail("keep CMD in exec form")
-PY
+Keep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image (`docker run --rm IMAGE` prints the greeting), and keep `CMD` in exec form. Rebuild twice with `docker build -t day23-py py` and look for `CACHED` in the output. The check does exactly that with new file contents.
+$md$, $script$D=/home/labuser/work/day-23; P=$D/py
+[ -s "$P/Dockerfile" ] || { echo "py/Dockerfile is missing"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$P/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv23b-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$P/." "$W/"
+step_of() { sed -n 's/^#\([0-9][0-9]*\) \[.*\] RUN .*pip install.*/\1/p' "$1" | head -1; }
+echo "# new $RANDOM$RANDOM" >> "$W/requirements.txt"; g1=g$RANDOM$RANDOM; echo "$g1" > "$W/greeting.txt"
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && ! grep -q "^#$s CACHED" "$L"; } || { echo "a changed requirements.txt must re-run the pip install: copy requirements.txt before the install (and keep RUN pip install -r requirements.txt)"; exit 1; }
+docker image inspect $T --format '{{json .Config.Cmd}}' | jq -e '.[0] != "/bin/sh"' >/dev/null || { echo "keep CMD in exec form"; exit 1; }
+[ "$(docker run --rm $T 2>&1)" = "$g1" ] || { echo "the application source must still end up in the image: docker run should print the greeting"; exit 1; }
+g2=g$RANDOM$RANDOM; echo "$g2" > "$W/greeting.txt"; echo "# edit $RANDOM$RANDOM" >> "$W/app.py"
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails after editing the source"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && grep -q "^#$s CACHED" "$L"; } || { echo "changing only the source re-ran pip install: the install layer must come before the layer that copies the source"; exit 1; }
+[ "$(docker run --rm $T 2>&1)" = "$g2" ] || { echo "after a source edit the image must contain the new source"; exit 1; }
 $script$, 'Hint 1: A `COPY` layer is invalidated when any file it copies changes, and every later layer is rebuilt with it.
 Hint 2: Copy only `requirements.txt` before the install; copy the rest afterwards.
 Hint 3: COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . .
-', 'The check simulates the cache: it edits one file at a time, finds the first instruction whose inputs changed, and asks whether that comes before or after the install. A correct order makes the first edit rebuild everything and the second only the last layers, which is the difference between a two minute and a two second rebuild.
-', 25, false, true, NULL),
-('bd3bb2a3-4a91-5709-be7e-08c66300f251', '0d925e56-8390-59fd-a9aa-7724c501cc46', 3, 'Keep test tooling out of the runtime stage', $md$`/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so pytest and the test files ship in production. Fix it:
+', 'The check runs the experiment: it builds with a fresh `requirements.txt` (the install must run), then edits only the source and rebuilds (the install step must show `CACHED`). A correct order makes the first edit rebuild everything and the second only the last layer, which is the difference between a two minute and a two second rebuild.
+', 25, false, true, 60),
+('bd3bb2a3-4a91-5709-be7e-08c66300f251', '0d925e56-8390-59fd-a9aa-7724c501cc46', 3, 'Keep test tooling out of the runtime stage', $md$`/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so the test files (and the test layer) ship in production. Fix it:
 
-- `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source itself
-- `test` stays and keeps running `pytest` (so `docker build --target test` still works)
+- `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source (`app.py`) itself
+- `test` stays and keeps running the unit tests (so `docker build --target test` still works and fails when a test fails)
 - declare `ARG VERSION=dev` inside the `runtime` stage and record it with `LABEL version=$VERSION`
-$md$, $script$D=/home/labuser/work/day-23; F=$D/stages/Dockerfile
-out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-ins = parse(sys.argv[1]); st = stages(ins); by = {s["name"]: s for s in st if s["name"]}
-for n in ("deps", "test", "runtime"):
-    if n not in by: fail("keep the three named stages: deps, test, runtime")
-if st[-1]["name"] != "runtime": fail("runtime must be the last stage, so a plain build produces it")
-dp = stage_deps(st)
-if "test" in dp["runtime"]: fail("the runtime stage still inherits from the test stage (pytest and test files would ship); build it from deps")
-if "deps" not in dp["runtime"] and not any(i["op"] == "RUN" and "pip install" in i["args"] for i in by["runtime"]["ins"]): fail("runtime still needs the installed dependencies: derive it from deps")
-if not any(i["op"] == "RUN" and "pytest" in i["args"] for i in by["test"]["ins"]): fail("the test stage must still run pytest (docker build --target test)")
-if "deps" not in dp["test"]: fail("the test stage must build on deps")
-if not any(i["op"] == "COPY" and not i["args"].startswith("--from") for i in by["runtime"]["ins"]): fail("runtime must copy the application source itself")
-if not any(i["op"] == "ARG" and i["args"].split("=")[0].strip() == "VERSION" and "=" in i["args"] for i in by["runtime"]["ins"]): fail("declare ARG VERSION=<default> inside the runtime stage (an ARG before FROM is not visible there)")
-if not any(i["op"] == "LABEL" and re.search(r"\$\{?VERSION\}?", i["args"]) for i in by["runtime"]["ins"]): fail("record the version: LABEL version=$VERSION in the runtime stage")
-cmd = [i for i in by["runtime"]["ins"] if i["op"] == "CMD"]
-if len(cmd) != 1 or jarr(cmd[0]["args"]) is None: fail("keep CMD in exec form")
-PY
+
+Try `docker build --target test stages` and `docker build --build-arg VERSION=2.0 -t day23-stages stages`, then `docker image inspect day23-stages --format '{{json .Config.Labels}}'`.
+$md$, $script$D=/home/labuser/work/day-23; S=$D/stages
+[ -s "$S/Dockerfile" ] || { echo "stages/Dockerfile is missing"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$S/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv23c-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rmi -f $T-rt $T-test >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$S/." "$W/"
+tok="greets-$RANDOM$RANDOM"
+printf 'def greeting():\n    return "%s"\n\n\nif __name__ == "__main__":\n    print(greeting())\n' "$tok" > "$W/app.py"
+printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "%s")\n' "$tok" > "$W/tests/test_app.py"
+docker build -q -t $T-rt "$W" >"$L" 2>&1 || { echo "a plain docker build fails:"; tail -5 "$L"; exit 1; }
+[ "$(docker image inspect $T-rt --format '{{index .Config.Labels "version"}}')" = "dev" ] || { echo "the runtime image needs the label version=dev by default (ARG VERSION=dev, LABEL version=\$VERSION inside the runtime stage)"; exit 1; }
+v=v$RANDOM.$RANDOM
+docker build -q --build-arg VERSION=$v -t $T-rt "$W" >"$L" 2>&1 || { echo "docker build --build-arg fails:"; tail -5 "$L"; exit 1; }
+[ "$(docker image inspect $T-rt --format '{{index .Config.Labels "version"}}')" = "$v" ] || { echo "--build-arg VERSION=$v did not reach the label: declare ARG VERSION inside the runtime stage, after its FROM"; exit 1; }
+[ "$(docker run --rm $T-rt 2>&1)" = "$tok" ] || { echo "the runtime image must still run app.py (COPY app.py into the runtime stage)"; exit 1; }
+docker run --rm --entrypoint sh $T-rt -c 'find / -xdev -name "test_app.py" | grep -q .' >/dev/null 2>&1 && { echo "the test files are still in the runtime image"; exit 1; }
+docker history --no-trunc --format '{{.CreatedBy}}' $T-rt | grep -q unittest && { echo "the runtime image still contains the test layer: do not build runtime FROM test"; exit 1; }
+docker build -q --target test -t $T-test "$W" >"$L" 2>&1 || { echo "docker build --target test must work and pass:"; tail -5 "$L"; exit 1; }
+printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "not-the-greeting")\n' > "$W/tests/test_app.py"
+docker build -q --target test -t $T-test "$W" >"$L" 2>&1 && { echo "the test stage must run the unit tests: a failing test has to make docker build --target test fail"; exit 1; }
+exit 0
 $script$, 'Hint 1: Stages form a graph: `FROM stage` and `COPY --from=stage` are the edges. The final image contains everything reachable from the last stage.
 Hint 2: Change `FROM test AS runtime` to build on `deps`, then `COPY app.py .` into it.
 Hint 3: An `ARG` declared before the first `FROM` is not visible inside a stage; redeclare it in the stage: `ARG VERSION=dev` then `LABEL version=$VERSION`.
-', 'Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test tools in. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier computes the dependency graph from `FROM` and `COPY --from`.
-', 25, false, true, NULL)
+', 'Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test files in. Deleting the tests in the runtime stage with `rm` would not help: the layer that added them stays in the image history. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier builds the runtime image with a fresh `--build-arg`, inspects its files and history, and breaks a test on purpose to see the test stage fail.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('0d710c94-0cd4-54a7-bb53-9838d84ecdca', '0d925e56-8390-59fd-a9aa-7724c501cc46', 1, $json$[{"id":"4681cd90-436f-5b34-8d7f-1a9ba35bbdf4","lab_id":"0d925e56-8390-59fd-a9aa-7724c501cc46","position":1,"title":"Turn a single-stage Go build into a multi-stage one","description":"`/home/labuser/work/day-23/go/Dockerfile` builds a Go program in the 800 MB `golang` image and ships that whole image. Rewrite it as a multi-stage Dockerfile:\n\n- a named build stage (`AS builder`) from a versioned `golang` image that downloads modules and runs `go build -o \u003cpath\u003e`\n- a small final stage (`alpine`, a distroless image or `scratch`) that only gets the compiled binary with `COPY --from=builder`\n- no toolchain in the final stage, and `CMD` or `ENTRYPOINT` in exec form\n\n`hadolint` must pass at warning level.\n","verification_script":"D=/home/labuser/work/day-23; F=$D/go/Dockerfile\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\ndef stage_deps(st):\n    \"\"\"stage name -\u003e set of earlier stage names it depends on (FROM \u003cstage\u003e, COPY --from=\u003cstage\u003e), transitive.\"\"\"\n    names = [s[\"name\"] for s in st if s[\"name\"]]\n    direct = {}\n    for s in st:\n        d = set()\n        if s[\"base\"].lower() in names: d.add(s[\"base\"].lower())\n        for i in s[\"ins\"]:\n            m = re.search(r\"--from=(\\S+)\", i[\"args\"]) if i[\"op\"] == \"COPY\" else None\n            if m and m.group(1).lower() in names: d.add(m.group(1).lower())\n        if s[\"name\"]: direct[s[\"name\"]] = d\n    def closure(n, seen=()):\n        out = set()\n        for x in direct.get(n, ()):\n            if x not in seen: out |= {x} | closure(x, seen + (n,))\n        return out\n    return {n: closure(n) for n in direct}\nins = parse(sys.argv[1]); st = stages(ins)\nif len(st) \u003c 2: fail(\"make it a multi-stage build: a build stage and a final stage (two FROM lines)\")\nb, f = st[0], st[-1]\nif not b[\"name\"]: fail(\"name the build stage: FROM golang:... AS builder\")\nif not re.match(r\"golang:\\d\", b[\"base\"]): fail(\"the build stage must start from a golang image with a version tag\")\nif re.search(r\"golang\", f[\"base\"]) or f[\"base\"].endswith(\":latest\"): fail(\"the final stage must not use the golang image or latest\")\nif not (f[\"base\"] == \"scratch\" or f[\"base\"].startswith((\"alpine:\", \"gcr.io/distroless/\", \"debian:\", \"busybox:\"))): fail(\"final stage: use a small runtime base such as alpine:3.20, distroless or scratch\")\nbuild = [i for i in b[\"ins\"] if i[\"op\"] == \"RUN\" and \"go build\" in i[\"args\"]]\nif not build: fail(\"the build stage must run go build\")\nm = re.search(r\"-o\\s+(\\S+)\", build[0][\"args\"])\nif not m: fail(\"go build needs -o \u003cpath\u003e so the next stage knows what to copy\")\nif not any(i[\"op\"] == \"COPY\" and f\"--from={b['name']}\" in i[\"args\"] and m.group(1) in i[\"args\"] for i in f[\"ins\"]): fail(f\"the final stage must COPY --from={b['name']} {m.group(1)} ...\")\nif any(i[\"op\"] == \"RUN\" and \"go \" in i[\"args\"] for i in f[\"ins\"]): fail(\"the final stage must not contain the toolchain: no RUN go ...\")\nlast = [i for i in f[\"ins\"] if i[\"op\"] in (\"CMD\", \"ENTRYPOINT\")]\nif not last or any(jarr(i[\"args\"]) is None for i in last): fail(\"the final stage needs CMD or ENTRYPOINT in exec form\")\nPY\n","hint_context":"Hint 1: Every `FROM` starts a new stage. Only the last stage becomes the image; earlier stages are thrown away after their files are copied out.\nHint 2: Name the first stage with `FROM golang:1.22 AS builder`, build to `/out/app`, then in the second stage use `COPY --from=builder /out/app /usr/local/bin/app`.\nHint 3: Add `CGO_ENABLED=0` when the final image has no libc, and copy `go.mod` and run `go mod download` before `COPY . .` so module downloads are cached.\n","explanation_context":"A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds a binary and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image).\n","points":25,"is_optional":false,"is_stateful":true},{"id":"36f2c553-ff3d-5e56-aff2-66b62f7063ac","lab_id":"0d925e56-8390-59fd-a9aa-7724c501cc46","position":2,"title":"Reorder instructions so a code change does not reinstall dependencies","description":"`/home/labuser/work/day-23/py/Dockerfile` copies everything before installing. Fix the order so that\n\n- changing `requirements.txt` re-runs the `pip install`, and\n- changing only `app.py` leaves the install layer cached.\n\nKeep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image, and keep `CMD` in exec form.\n","verification_script":"D=/home/labuser/work/day-23; F=$D/py/Dockerfile\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\ndef stage_deps(st):\n    \"\"\"stage name -\u003e set of earlier stage names it depends on (FROM \u003cstage\u003e, COPY --from=\u003cstage\u003e), transitive.\"\"\"\n    names = [s[\"name\"] for s in st if s[\"name\"]]\n    direct = {}\n    for s in st:\n        d = set()\n        if s[\"base\"].lower() in names: d.add(s[\"base\"].lower())\n        for i in s[\"ins\"]:\n            m = re.search(r\"--from=(\\S+)\", i[\"args\"]) if i[\"op\"] == \"COPY\" else None\n            if m and m.group(1).lower() in names: d.add(m.group(1).lower())\n        if s[\"name\"]: direct[s[\"name\"]] = d\n    def closure(n, seen=()):\n        out = set()\n        for x in direct.get(n, ()):\n            if x not in seen: out |= {x} | closure(x, seen + (n,))\n        return out\n    return {n: closure(n) for n in direct}\nimport fnmatch\nins = parse(sys.argv[1])\nCTX = [\"requirements.txt\", \"app.py\", \"README.md\", \"tests/test_app.py\"]\ndef copies(i):\n    a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n    out = set()\n    for s in a[:-1]:\n        s = s.rstrip(\"/\")\n        for f in CTX:\n            if s in (\".\", \"./*\", \"*\") or f == s or f.startswith(s + \"/\") or fnmatch.fnmatch(f, s): out.add(f)\n    return out\ndef first_rebuilt(changed):\n    for n, i in enumerate(ins):\n        if i[\"op\"] in (\"COPY\", \"ADD\") and copies(i) \u0026 {changed}: return n\n    return len(ins)\npip = [n for n, i in enumerate(ins) if i[\"op\"] == \"RUN\" and \"pip install\" in i[\"args\"] and \"requirements.txt\" in i[\"args\"]]\nif not pip: fail(\"keep RUN pip install -r requirements.txt\")\np = pip[0]\nif first_rebuilt(\"requirements.txt\") \u003e p: fail(\"changing requirements.txt must re-run the pip install: copy it before the install\")\nn = first_rebuilt(\"app.py\")\nif n \u003c= p: fail(\"changing app.py still re-runs pip install; with your order the first invalidated step is line %d, before or at the install (line %d)\" % (ins[n][\"line\"], ins[p][\"line\"]))\nif not any(i[\"op\"] == \"COPY\" and copies(i) \u003e= {\"app.py\"} for i in ins): fail(\"the application source must still be copied into the image\")\ncmd = [i for i in ins if i[\"op\"] == \"CMD\"]\nif len(cmd) != 1 or jarr(cmd[0][\"args\"]) is None: fail(\"keep CMD in exec form\")\nPY\n","hint_context":"Hint 1: A `COPY` layer is invalidated when any file it copies changes, and every later layer is rebuilt with it.\nHint 2: Copy only `requirements.txt` before the install; copy the rest afterwards.\nHint 3: COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . .\n","explanation_context":"The check simulates the cache: it edits one file at a time, finds the first instruction whose inputs changed, and asks whether that comes before or after the install. A correct order makes the first edit rebuild everything and the second only the last layers, which is the difference between a two minute and a two second rebuild.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"bd3bb2a3-4a91-5709-be7e-08c66300f251","lab_id":"0d925e56-8390-59fd-a9aa-7724c501cc46","position":3,"title":"Keep test tooling out of the runtime stage","description":"`/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so pytest and the test files ship in production. Fix it:\n\n- `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source itself\n- `test` stays and keeps running `pytest` (so `docker build --target test` still works)\n- declare `ARG VERSION=dev` inside the `runtime` stage and record it with `LABEL version=$VERSION`\n","verification_script":"D=/home/labuser/work/day-23; F=$D/stages/Dockerfile\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\ndef stage_deps(st):\n    \"\"\"stage name -\u003e set of earlier stage names it depends on (FROM \u003cstage\u003e, COPY --from=\u003cstage\u003e), transitive.\"\"\"\n    names = [s[\"name\"] for s in st if s[\"name\"]]\n    direct = {}\n    for s in st:\n        d = set()\n        if s[\"base\"].lower() in names: d.add(s[\"base\"].lower())\n        for i in s[\"ins\"]:\n            m = re.search(r\"--from=(\\S+)\", i[\"args\"]) if i[\"op\"] == \"COPY\" else None\n            if m and m.group(1).lower() in names: d.add(m.group(1).lower())\n        if s[\"name\"]: direct[s[\"name\"]] = d\n    def closure(n, seen=()):\n        out = set()\n        for x in direct.get(n, ()):\n            if x not in seen: out |= {x} | closure(x, seen + (n,))\n        return out\n    return {n: closure(n) for n in direct}\nins = parse(sys.argv[1]); st = stages(ins); by = {s[\"name\"]: s for s in st if s[\"name\"]}\nfor n in (\"deps\", \"test\", \"runtime\"):\n    if n not in by: fail(\"keep the three named stages: deps, test, runtime\")\nif st[-1][\"name\"] != \"runtime\": fail(\"runtime must be the last stage, so a plain build produces it\")\ndp = stage_deps(st)\nif \"test\" in dp[\"runtime\"]: fail(\"the runtime stage still inherits from the test stage (pytest and test files would ship); build it from deps\")\nif \"deps\" not in dp[\"runtime\"] and not any(i[\"op\"] == \"RUN\" and \"pip install\" in i[\"args\"] for i in by[\"runtime\"][\"ins\"]): fail(\"runtime still needs the installed dependencies: derive it from deps\")\nif not any(i[\"op\"] == \"RUN\" and \"pytest\" in i[\"args\"] for i in by[\"test\"][\"ins\"]): fail(\"the test stage must still run pytest (docker build --target test)\")\nif \"deps\" not in dp[\"test\"]: fail(\"the test stage must build on deps\")\nif not any(i[\"op\"] == \"COPY\" and not i[\"args\"].startswith(\"--from\") for i in by[\"runtime\"][\"ins\"]): fail(\"runtime must copy the application source itself\")\nif not any(i[\"op\"] == \"ARG\" and i[\"args\"].split(\"=\")[0].strip() == \"VERSION\" and \"=\" in i[\"args\"] for i in by[\"runtime\"][\"ins\"]): fail(\"declare ARG VERSION=\u003cdefault\u003e inside the runtime stage (an ARG before FROM is not visible there)\")\nif not any(i[\"op\"] == \"LABEL\" and re.search(r\"\\$\\{?VERSION\\}?\", i[\"args\"]) for i in by[\"runtime\"][\"ins\"]): fail(\"record the version: LABEL version=$VERSION in the runtime stage\")\ncmd = [i for i in by[\"runtime\"][\"ins\"] if i[\"op\"] == \"CMD\"]\nif len(cmd) != 1 or jarr(cmd[0][\"args\"]) is None: fail(\"keep CMD in exec form\")\nPY\n","hint_context":"Hint 1: Stages form a graph: `FROM stage` and `COPY --from=stage` are the edges. The final image contains everything reachable from the last stage.\nHint 2: Change `FROM test AS runtime` to build on `deps`, then `COPY app.py .` into it.\nHint 3: An `ARG` declared before the first `FROM` is not visible inside a stage; redeclare it in the stage: `ARG VERSION=dev` then `LABEL version=$VERSION`.\n","explanation_context":"Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test tools in. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier computes the dependency graph from `FROM` and `COPY --from`.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('0d710c94-0cd4-54a7-bb53-9838d84ecdca', '0d925e56-8390-59fd-a9aa-7724c501cc46', 1, $json$[{"id":"4681cd90-436f-5b34-8d7f-1a9ba35bbdf4","lab_id":"0d925e56-8390-59fd-a9aa-7724c501cc46","position":1,"title":"Turn a single-stage build into a multi-stage one","description":"`/home/labuser/work/day-23/svc/Dockerfile` \"compiles\" a service with `python compile.py /out` (a stand-in for `go build` or `cargo build`: it bakes `message.txt` into the executable `/out/app`) and ships the whole 49 MB Python image, toolchain and source included. Rewrite it as a multi-stage Dockerfile:\n\n- a named build stage (`AS builder`) from `python:3.12-alpine` that runs the compile step\n- a small final stage from `alpine:3.20` that only gets the compiled executable with `COPY --from=builder`\n- no Python and no source in the final image, and `CMD` or `ENTRYPOINT` in exec form\n\nTest it with `docker build -t day23-svc svc`, `docker run -d -p 8080:8080 day23-svc` and `curl localhost:8080`; compare `docker images`. `hadolint` must pass at warning level. The check builds your Dockerfile with a message of its own, so a service that was not really compiled in the build cannot pass.\n","verification_script":"D=/home/labuser/work/day-23; S=$D/svc\n[ -s \"$S/Dockerfile\" ] || { echo \"svc/Dockerfile is missing\"; exit 1; }\nout=$(cd / \u0026\u0026 hadolint --no-color --failure-threshold warning \"$S/Dockerfile\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nT=agv23a-$$; W=$(mktemp -d); L=$(mktemp)\ntrap 'docker rm -f $T-c \u003e/dev/null 2\u003e\u00261; docker rmi -f $T \u003e/dev/null 2\u003e\u00261; rm -rf \"$W\" \"$L\"' EXIT\ncp -a \"$S/.\" \"$W/\"\ntok=\"svc $RANDOM$RANDOM ok\"; echo \"$tok\" \u003e \"$W/message.txt\"\ndocker build -q -t $T \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -5 \"$L\"; exit 1; }\nsize=$(docker image inspect $T --format '{{.Size}}'); base=$(docker image inspect python:3.12-alpine --format '{{.Size}}')\n[ \"$size\" -lt $((base / 2)) ] || { echo \"the final image is $((size / 1000000)) MB: start the last stage from a small base such as alpine:3.20 and copy only the executable into it\"; exit 1; }\ndocker run --rm --entrypoint sh $T -c 'command -v python3 || command -v python || command -v pip' \u003e/dev/null 2\u003e\u00261 \u0026\u0026 { echo \"the final image still contains Python: the toolchain must stay in the builder stage\"; exit 1; }\ndocker run --rm --entrypoint sh $T -c 'find / -xdev \\( -name compile.py -o -name message.txt \\) | grep -q .' \u003e/dev/null 2\u003e\u00261 \u0026\u0026 { echo \"the source (compile.py, message.txt) is still in the final image\"; exit 1; }\ndocker image inspect $T --format '{{json .Config}}' | jq -e '((.Entrypoint // []) + (.Cmd // [])) | (length \u003e 0 and .[0] != \"/bin/sh\")' \u003e/dev/null || { echo \"use the exec form for CMD or ENTRYPOINT (a JSON array)\"; exit 1; }\ndocker run -d --name $T-c -p 127.0.0.1::8080 $T \u003e/dev/null || { echo \"the container does not start\"; exit 1; }\nport=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')\ngot=\"\"\nfor i in $(seq 1 30); do got=$(curl -sf -m 1 \"localhost:$port\") \u0026\u0026 break; sleep 0.2; done\n[ \"$got\" = \"$tok\" ] || { echo \"the service does not answer on port 8080 with the compiled-in message (is the executable from the builder stage copied and started?)\"; exit 1; }\n","hint_context":"Hint 1: Every `FROM` starts a new stage. Only the last stage becomes the image; earlier stages are thrown away after their files are copied out.\nHint 2: Name the first stage with `FROM python:3.12-alpine AS builder`, compile to `/out/app`, then in a second stage `FROM alpine:3.20` use `COPY --from=builder /out/app /usr/local/bin/app`.\nHint 3: With a real compiled language you would also copy the module file and download dependencies before `COPY . .` so that step is cached. `FROM scratch` only works for a static binary; this executable is a shell script, so use alpine.\n","explanation_context":"A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds the executable and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image). The verifier builds your Dockerfile with a message it chose, so only a build that really ran the compile step and carried its output into a small image passes.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"36f2c553-ff3d-5e56-aff2-66b62f7063ac","lab_id":"0d925e56-8390-59fd-a9aa-7724c501cc46","position":2,"title":"Reorder instructions so a code change does not reinstall dependencies","description":"`/home/labuser/work/day-23/py/Dockerfile` copies everything before installing. Fix the order so that\n\n- changing `requirements.txt` re-runs the `pip install`, and\n- changing only the application source (`app.py`, `greeting.txt`) leaves the install layer cached.\n\nKeep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image (`docker run --rm IMAGE` prints the greeting), and keep `CMD` in exec form. Rebuild twice with `docker build -t day23-py py` and look for `CACHED` in the output. The check does exactly that with new file contents.\n","verification_script":"D=/home/labuser/work/day-23; P=$D/py\n[ -s \"$P/Dockerfile\" ] || { echo \"py/Dockerfile is missing\"; exit 1; }\nout=$(cd / \u0026\u0026 hadolint --no-color --failure-threshold warning \"$P/Dockerfile\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nT=agv23b-$$; W=$(mktemp -d); L=$(mktemp)\ntrap 'docker rmi -f $T \u003e/dev/null 2\u003e\u00261; rm -rf \"$W\" \"$L\"' EXIT\ncp -a \"$P/.\" \"$W/\"\nstep_of() { sed -n 's/^#\\([0-9][0-9]*\\) \\[.*\\] RUN .*pip install.*/\\1/p' \"$1\" | head -1; }\necho \"# new $RANDOM$RANDOM\" \u003e\u003e \"$W/requirements.txt\"; g1=g$RANDOM$RANDOM; echo \"$g1\" \u003e \"$W/greeting.txt\"\ndocker build --progress=plain -t $T \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -5 \"$L\"; exit 1; }\ns=$(step_of \"$L\")\n{ [ -n \"$s\" ] \u0026\u0026 ! grep -q \"^#$s CACHED\" \"$L\"; } || { echo \"a changed requirements.txt must re-run the pip install: copy requirements.txt before the install (and keep RUN pip install -r requirements.txt)\"; exit 1; }\ndocker image inspect $T --format '{{json .Config.Cmd}}' | jq -e '.[0] != \"/bin/sh\"' \u003e/dev/null || { echo \"keep CMD in exec form\"; exit 1; }\n[ \"$(docker run --rm $T 2\u003e\u00261)\" = \"$g1\" ] || { echo \"the application source must still end up in the image: docker run should print the greeting\"; exit 1; }\ng2=g$RANDOM$RANDOM; echo \"$g2\" \u003e \"$W/greeting.txt\"; echo \"# edit $RANDOM$RANDOM\" \u003e\u003e \"$W/app.py\"\ndocker build --progress=plain -t $T \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build fails after editing the source\"; exit 1; }\ns=$(step_of \"$L\")\n{ [ -n \"$s\" ] \u0026\u0026 grep -q \"^#$s CACHED\" \"$L\"; } || { echo \"changing only the source re-ran pip install: the install layer must come before the layer that copies the source\"; exit 1; }\n[ \"$(docker run --rm $T 2\u003e\u00261)\" = \"$g2\" ] || { echo \"after a source edit the image must contain the new source\"; exit 1; }\n","hint_context":"Hint 1: A `COPY` layer is invalidated when any file it copies changes, and every later layer is rebuilt with it.\nHint 2: Copy only `requirements.txt` before the install; copy the rest afterwards.\nHint 3: COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . .\n","explanation_context":"The check runs the experiment: it builds with a fresh `requirements.txt` (the install must run), then edits only the source and rebuilds (the install step must show `CACHED`). A correct order makes the first edit rebuild everything and the second only the last layer, which is the difference between a two minute and a two second rebuild.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"bd3bb2a3-4a91-5709-be7e-08c66300f251","lab_id":"0d925e56-8390-59fd-a9aa-7724c501cc46","position":3,"title":"Keep test tooling out of the runtime stage","description":"`/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so the test files (and the test layer) ship in production. Fix it:\n\n- `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source (`app.py`) itself\n- `test` stays and keeps running the unit tests (so `docker build --target test` still works and fails when a test fails)\n- declare `ARG VERSION=dev` inside the `runtime` stage and record it with `LABEL version=$VERSION`\n\nTry `docker build --target test stages` and `docker build --build-arg VERSION=2.0 -t day23-stages stages`, then `docker image inspect day23-stages --format '{{json .Config.Labels}}'`.\n","verification_script":"D=/home/labuser/work/day-23; S=$D/stages\n[ -s \"$S/Dockerfile\" ] || { echo \"stages/Dockerfile is missing\"; exit 1; }\nout=$(cd / \u0026\u0026 hadolint --no-color --failure-threshold warning \"$S/Dockerfile\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nT=agv23c-$$; W=$(mktemp -d); L=$(mktemp)\ntrap 'docker rmi -f $T-rt $T-test \u003e/dev/null 2\u003e\u00261; rm -rf \"$W\" \"$L\"' EXIT\ncp -a \"$S/.\" \"$W/\"\ntok=\"greets-$RANDOM$RANDOM\"\nprintf 'def greeting():\\n    return \"%s\"\\n\\n\\nif __name__ == \"__main__\":\\n    print(greeting())\\n' \"$tok\" \u003e \"$W/app.py\"\nprintf 'import unittest\\n\\nimport app\\n\\n\\nclass Greeting(unittest.TestCase):\\n    def test_greeting(self):\\n        self.assertEqual(app.greeting(), \"%s\")\\n' \"$tok\" \u003e \"$W/tests/test_app.py\"\ndocker build -q -t $T-rt \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"a plain docker build fails:\"; tail -5 \"$L\"; exit 1; }\n[ \"$(docker image inspect $T-rt --format '{{index .Config.Labels \"version\"}}')\" = \"dev\" ] || { echo \"the runtime image needs the label version=dev by default (ARG VERSION=dev, LABEL version=\\$VERSION inside the runtime stage)\"; exit 1; }\nv=v$RANDOM.$RANDOM\ndocker build -q --build-arg VERSION=$v -t $T-rt \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build --build-arg fails:\"; tail -5 \"$L\"; exit 1; }\n[ \"$(docker image inspect $T-rt --format '{{index .Config.Labels \"version\"}}')\" = \"$v\" ] || { echo \"--build-arg VERSION=$v did not reach the label: declare ARG VERSION inside the runtime stage, after its FROM\"; exit 1; }\n[ \"$(docker run --rm $T-rt 2\u003e\u00261)\" = \"$tok\" ] || { echo \"the runtime image must still run app.py (COPY app.py into the runtime stage)\"; exit 1; }\ndocker run --rm --entrypoint sh $T-rt -c 'find / -xdev -name \"test_app.py\" | grep -q .' \u003e/dev/null 2\u003e\u00261 \u0026\u0026 { echo \"the test files are still in the runtime image\"; exit 1; }\ndocker history --no-trunc --format '{{.CreatedBy}}' $T-rt | grep -q unittest \u0026\u0026 { echo \"the runtime image still contains the test layer: do not build runtime FROM test\"; exit 1; }\ndocker build -q --target test -t $T-test \"$W\" \u003e\"$L\" 2\u003e\u00261 || { echo \"docker build --target test must work and pass:\"; tail -5 \"$L\"; exit 1; }\nprintf 'import unittest\\n\\nimport app\\n\\n\\nclass Greeting(unittest.TestCase):\\n    def test_greeting(self):\\n        self.assertEqual(app.greeting(), \"not-the-greeting\")\\n' \u003e \"$W/tests/test_app.py\"\ndocker build -q --target test -t $T-test \"$W\" \u003e\"$L\" 2\u003e\u00261 \u0026\u0026 { echo \"the test stage must run the unit tests: a failing test has to make docker build --target test fail\"; exit 1; }\nexit 0\n","hint_context":"Hint 1: Stages form a graph: `FROM stage` and `COPY --from=stage` are the edges. The final image contains everything reachable from the last stage.\nHint 2: Change `FROM test AS runtime` to build on `deps`, then `COPY app.py .` into it.\nHint 3: An `ARG` declared before the first `FROM` is not visible inside a stage; redeclare it in the stage: `ARG VERSION=dev` then `LABEL version=$VERSION`.\n","explanation_context":"Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test files in. Deleting the tests in the runtime stage with `rm` would not help: the layer that added them stays in the image history. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier builds the runtime image with a fresh `--build-arg`, inspects its files and history, and breaks a test on purpose to see the test stage fail.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('33e259b5-b0c8-5b86-bba5-115f7433ac05', '0d710c94-0cd4-54a7-bb53-9838d84ecdca', '4681cd90-436f-5b34-8d7f-1a9ba35bbdf4', 1, 'Turn a single-stage Go build into a multi-stage one', $md$`/home/labuser/work/day-23/go/Dockerfile` builds a Go program in the 800 MB `golang` image and ships that whole image. Rewrite it as a multi-stage Dockerfile:
+('33e259b5-b0c8-5b86-bba5-115f7433ac05', '0d710c94-0cd4-54a7-bb53-9838d84ecdca', '4681cd90-436f-5b34-8d7f-1a9ba35bbdf4', 1, 'Turn a single-stage build into a multi-stage one', $md$`/home/labuser/work/day-23/svc/Dockerfile` "compiles" a service with `python compile.py /out` (a stand-in for `go build` or `cargo build`: it bakes `message.txt` into the executable `/out/app`) and ships the whole 49 MB Python image, toolchain and source included. Rewrite it as a multi-stage Dockerfile:
 
-- a named build stage (`AS builder`) from a versioned `golang` image that downloads modules and runs `go build -o <path>`
-- a small final stage (`alpine`, a distroless image or `scratch`) that only gets the compiled binary with `COPY --from=builder`
-- no toolchain in the final stage, and `CMD` or `ENTRYPOINT` in exec form
+- a named build stage (`AS builder`) from `python:3.12-alpine` that runs the compile step
+- a small final stage from `alpine:3.20` that only gets the compiled executable with `COPY --from=builder`
+- no Python and no source in the final image, and `CMD` or `ENTRYPOINT` in exec form
 
-`hadolint` must pass at warning level.
-$md$, $script$D=/home/labuser/work/day-23; F=$D/go/Dockerfile
-out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-ins = parse(sys.argv[1]); st = stages(ins)
-if len(st) < 2: fail("make it a multi-stage build: a build stage and a final stage (two FROM lines)")
-b, f = st[0], st[-1]
-if not b["name"]: fail("name the build stage: FROM golang:... AS builder")
-if not re.match(r"golang:\d", b["base"]): fail("the build stage must start from a golang image with a version tag")
-if re.search(r"golang", f["base"]) or f["base"].endswith(":latest"): fail("the final stage must not use the golang image or latest")
-if not (f["base"] == "scratch" or f["base"].startswith(("alpine:", "gcr.io/distroless/", "debian:", "busybox:"))): fail("final stage: use a small runtime base such as alpine:3.20, distroless or scratch")
-build = [i for i in b["ins"] if i["op"] == "RUN" and "go build" in i["args"]]
-if not build: fail("the build stage must run go build")
-m = re.search(r"-o\s+(\S+)", build[0]["args"])
-if not m: fail("go build needs -o <path> so the next stage knows what to copy")
-if not any(i["op"] == "COPY" and f"--from={b['name']}" in i["args"] and m.group(1) in i["args"] for i in f["ins"]): fail(f"the final stage must COPY --from={b['name']} {m.group(1)} ...")
-if any(i["op"] == "RUN" and "go " in i["args"] for i in f["ins"]): fail("the final stage must not contain the toolchain: no RUN go ...")
-last = [i for i in f["ins"] if i["op"] in ("CMD", "ENTRYPOINT")]
-if not last or any(jarr(i["args"]) is None for i in last): fail("the final stage needs CMD or ENTRYPOINT in exec form")
-PY
+Test it with `docker build -t day23-svc svc`, `docker run -d -p 8080:8080 day23-svc` and `curl localhost:8080`; compare `docker images`. `hadolint` must pass at warning level. The check builds your Dockerfile with a message of its own, so a service that was not really compiled in the build cannot pass.
+$md$, $script$D=/home/labuser/work/day-23; S=$D/svc
+[ -s "$S/Dockerfile" ] || { echo "svc/Dockerfile is missing"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$S/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv23a-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$S/." "$W/"
+tok="svc $RANDOM$RANDOM ok"; echo "$tok" > "$W/message.txt"
+docker build -q -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+size=$(docker image inspect $T --format '{{.Size}}'); base=$(docker image inspect python:3.12-alpine --format '{{.Size}}')
+[ "$size" -lt $((base / 2)) ] || { echo "the final image is $((size / 1000000)) MB: start the last stage from a small base such as alpine:3.20 and copy only the executable into it"; exit 1; }
+docker run --rm --entrypoint sh $T -c 'command -v python3 || command -v python || command -v pip' >/dev/null 2>&1 && { echo "the final image still contains Python: the toolchain must stay in the builder stage"; exit 1; }
+docker run --rm --entrypoint sh $T -c 'find / -xdev \( -name compile.py -o -name message.txt \) | grep -q .' >/dev/null 2>&1 && { echo "the source (compile.py, message.txt) is still in the final image"; exit 1; }
+docker image inspect $T --format '{{json .Config}}' | jq -e '((.Entrypoint // []) + (.Cmd // [])) | (length > 0 and .[0] != "/bin/sh")' >/dev/null || { echo "use the exec form for CMD or ENTRYPOINT (a JSON array)"; exit 1; }
+docker run -d --name $T-c -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+got=""
+for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+[ "$got" = "$tok" ] || { echo "the service does not answer on port 8080 with the compiled-in message (is the executable from the builder stage copied and started?)"; exit 1; }
 $script$, 'Hint 1: Every `FROM` starts a new stage. Only the last stage becomes the image; earlier stages are thrown away after their files are copied out.
-Hint 2: Name the first stage with `FROM golang:1.22 AS builder`, build to `/out/app`, then in the second stage use `COPY --from=builder /out/app /usr/local/bin/app`.
-Hint 3: Add `CGO_ENABLED=0` when the final image has no libc, and copy `go.mod` and run `go mod download` before `COPY . .` so module downloads are cached.
-', 'A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds a binary and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image).
-', 25, false, true, NULL),
+Hint 2: Name the first stage with `FROM python:3.12-alpine AS builder`, compile to `/out/app`, then in a second stage `FROM alpine:3.20` use `COPY --from=builder /out/app /usr/local/bin/app`.
+Hint 3: With a real compiled language you would also copy the module file and download dependencies before `COPY . .` so that step is cached. `FROM scratch` only works for a static binary; this executable is a shell script, so use alpine.
+', 'A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds the executable and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image). The verifier builds your Dockerfile with a message it chose, so only a build that really ran the compile step and carried its output into a small image passes.
+', 25, false, true, 60),
 ('8f73bcd9-b9a2-5282-8e3d-21d8663e4c89', '0d710c94-0cd4-54a7-bb53-9838d84ecdca', '36f2c553-ff3d-5e56-aff2-66b62f7063ac', 2, 'Reorder instructions so a code change does not reinstall dependencies', $md$`/home/labuser/work/day-23/py/Dockerfile` copies everything before installing. Fix the order so that
 
 - changing `requirements.txt` re-runs the `pip install`, and
-- changing only `app.py` leaves the install layer cached.
+- changing only the application source (`app.py`, `greeting.txt`) leaves the install layer cached.
 
-Keep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image, and keep `CMD` in exec form.
-$md$, $script$D=/home/labuser/work/day-23; F=$D/py/Dockerfile
-out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-import fnmatch
-ins = parse(sys.argv[1])
-CTX = ["requirements.txt", "app.py", "README.md", "tests/test_app.py"]
-def copies(i):
-    a = [x for x in i["args"].split() if not x.startswith("--")]
-    out = set()
-    for s in a[:-1]:
-        s = s.rstrip("/")
-        for f in CTX:
-            if s in (".", "./*", "*") or f == s or f.startswith(s + "/") or fnmatch.fnmatch(f, s): out.add(f)
-    return out
-def first_rebuilt(changed):
-    for n, i in enumerate(ins):
-        if i["op"] in ("COPY", "ADD") and copies(i) & {changed}: return n
-    return len(ins)
-pip = [n for n, i in enumerate(ins) if i["op"] == "RUN" and "pip install" in i["args"] and "requirements.txt" in i["args"]]
-if not pip: fail("keep RUN pip install -r requirements.txt")
-p = pip[0]
-if first_rebuilt("requirements.txt") > p: fail("changing requirements.txt must re-run the pip install: copy it before the install")
-n = first_rebuilt("app.py")
-if n <= p: fail("changing app.py still re-runs pip install; with your order the first invalidated step is line %d, before or at the install (line %d)" % (ins[n]["line"], ins[p]["line"]))
-if not any(i["op"] == "COPY" and copies(i) >= {"app.py"} for i in ins): fail("the application source must still be copied into the image")
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1 or jarr(cmd[0]["args"]) is None: fail("keep CMD in exec form")
-PY
+Keep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image (`docker run --rm IMAGE` prints the greeting), and keep `CMD` in exec form. Rebuild twice with `docker build -t day23-py py` and look for `CACHED` in the output. The check does exactly that with new file contents.
+$md$, $script$D=/home/labuser/work/day-23; P=$D/py
+[ -s "$P/Dockerfile" ] || { echo "py/Dockerfile is missing"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$P/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv23b-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$P/." "$W/"
+step_of() { sed -n 's/^#\([0-9][0-9]*\) \[.*\] RUN .*pip install.*/\1/p' "$1" | head -1; }
+echo "# new $RANDOM$RANDOM" >> "$W/requirements.txt"; g1=g$RANDOM$RANDOM; echo "$g1" > "$W/greeting.txt"
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && ! grep -q "^#$s CACHED" "$L"; } || { echo "a changed requirements.txt must re-run the pip install: copy requirements.txt before the install (and keep RUN pip install -r requirements.txt)"; exit 1; }
+docker image inspect $T --format '{{json .Config.Cmd}}' | jq -e '.[0] != "/bin/sh"' >/dev/null || { echo "keep CMD in exec form"; exit 1; }
+[ "$(docker run --rm $T 2>&1)" = "$g1" ] || { echo "the application source must still end up in the image: docker run should print the greeting"; exit 1; }
+g2=g$RANDOM$RANDOM; echo "$g2" > "$W/greeting.txt"; echo "# edit $RANDOM$RANDOM" >> "$W/app.py"
+docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails after editing the source"; exit 1; }
+s=$(step_of "$L")
+{ [ -n "$s" ] && grep -q "^#$s CACHED" "$L"; } || { echo "changing only the source re-ran pip install: the install layer must come before the layer that copies the source"; exit 1; }
+[ "$(docker run --rm $T 2>&1)" = "$g2" ] || { echo "after a source edit the image must contain the new source"; exit 1; }
 $script$, 'Hint 1: A `COPY` layer is invalidated when any file it copies changes, and every later layer is rebuilt with it.
 Hint 2: Copy only `requirements.txt` before the install; copy the rest afterwards.
 Hint 3: COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . .
-', 'The check simulates the cache: it edits one file at a time, finds the first instruction whose inputs changed, and asks whether that comes before or after the install. A correct order makes the first edit rebuild everything and the second only the last layers, which is the difference between a two minute and a two second rebuild.
-', 25, false, true, NULL),
-('5caebd3e-ed56-59f1-9e00-0df3b27b989a', '0d710c94-0cd4-54a7-bb53-9838d84ecdca', 'bd3bb2a3-4a91-5709-be7e-08c66300f251', 3, 'Keep test tooling out of the runtime stage', $md$`/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so pytest and the test files ship in production. Fix it:
+', 'The check runs the experiment: it builds with a fresh `requirements.txt` (the install must run), then edits only the source and rebuilds (the install step must show `CACHED`). A correct order makes the first edit rebuild everything and the second only the last layer, which is the difference between a two minute and a two second rebuild.
+', 25, false, true, 60),
+('5caebd3e-ed56-59f1-9e00-0df3b27b989a', '0d710c94-0cd4-54a7-bb53-9838d84ecdca', 'bd3bb2a3-4a91-5709-be7e-08c66300f251', 3, 'Keep test tooling out of the runtime stage', $md$`/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so the test files (and the test layer) ship in production. Fix it:
 
-- `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source itself
-- `test` stays and keeps running `pytest` (so `docker build --target test` still works)
+- `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source (`app.py`) itself
+- `test` stays and keeps running the unit tests (so `docker build --target test` still works and fails when a test fails)
 - declare `ARG VERSION=dev` inside the `runtime` stage and record it with `LABEL version=$VERSION`
-$md$, $script$D=/home/labuser/work/day-23; F=$D/stages/Dockerfile
-out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-ins = parse(sys.argv[1]); st = stages(ins); by = {s["name"]: s for s in st if s["name"]}
-for n in ("deps", "test", "runtime"):
-    if n not in by: fail("keep the three named stages: deps, test, runtime")
-if st[-1]["name"] != "runtime": fail("runtime must be the last stage, so a plain build produces it")
-dp = stage_deps(st)
-if "test" in dp["runtime"]: fail("the runtime stage still inherits from the test stage (pytest and test files would ship); build it from deps")
-if "deps" not in dp["runtime"] and not any(i["op"] == "RUN" and "pip install" in i["args"] for i in by["runtime"]["ins"]): fail("runtime still needs the installed dependencies: derive it from deps")
-if not any(i["op"] == "RUN" and "pytest" in i["args"] for i in by["test"]["ins"]): fail("the test stage must still run pytest (docker build --target test)")
-if "deps" not in dp["test"]: fail("the test stage must build on deps")
-if not any(i["op"] == "COPY" and not i["args"].startswith("--from") for i in by["runtime"]["ins"]): fail("runtime must copy the application source itself")
-if not any(i["op"] == "ARG" and i["args"].split("=")[0].strip() == "VERSION" and "=" in i["args"] for i in by["runtime"]["ins"]): fail("declare ARG VERSION=<default> inside the runtime stage (an ARG before FROM is not visible there)")
-if not any(i["op"] == "LABEL" and re.search(r"\$\{?VERSION\}?", i["args"]) for i in by["runtime"]["ins"]): fail("record the version: LABEL version=$VERSION in the runtime stage")
-cmd = [i for i in by["runtime"]["ins"] if i["op"] == "CMD"]
-if len(cmd) != 1 or jarr(cmd[0]["args"]) is None: fail("keep CMD in exec form")
-PY
+
+Try `docker build --target test stages` and `docker build --build-arg VERSION=2.0 -t day23-stages stages`, then `docker image inspect day23-stages --format '{{json .Config.Labels}}'`.
+$md$, $script$D=/home/labuser/work/day-23; S=$D/stages
+[ -s "$S/Dockerfile" ] || { echo "stages/Dockerfile is missing"; exit 1; }
+out=$(cd / && hadolint --no-color --failure-threshold warning "$S/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+T=agv23c-$$; W=$(mktemp -d); L=$(mktemp)
+trap 'docker rmi -f $T-rt $T-test >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+cp -a "$S/." "$W/"
+tok="greets-$RANDOM$RANDOM"
+printf 'def greeting():\n    return "%s"\n\n\nif __name__ == "__main__":\n    print(greeting())\n' "$tok" > "$W/app.py"
+printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "%s")\n' "$tok" > "$W/tests/test_app.py"
+docker build -q -t $T-rt "$W" >"$L" 2>&1 || { echo "a plain docker build fails:"; tail -5 "$L"; exit 1; }
+[ "$(docker image inspect $T-rt --format '{{index .Config.Labels "version"}}')" = "dev" ] || { echo "the runtime image needs the label version=dev by default (ARG VERSION=dev, LABEL version=\$VERSION inside the runtime stage)"; exit 1; }
+v=v$RANDOM.$RANDOM
+docker build -q --build-arg VERSION=$v -t $T-rt "$W" >"$L" 2>&1 || { echo "docker build --build-arg fails:"; tail -5 "$L"; exit 1; }
+[ "$(docker image inspect $T-rt --format '{{index .Config.Labels "version"}}')" = "$v" ] || { echo "--build-arg VERSION=$v did not reach the label: declare ARG VERSION inside the runtime stage, after its FROM"; exit 1; }
+[ "$(docker run --rm $T-rt 2>&1)" = "$tok" ] || { echo "the runtime image must still run app.py (COPY app.py into the runtime stage)"; exit 1; }
+docker run --rm --entrypoint sh $T-rt -c 'find / -xdev -name "test_app.py" | grep -q .' >/dev/null 2>&1 && { echo "the test files are still in the runtime image"; exit 1; }
+docker history --no-trunc --format '{{.CreatedBy}}' $T-rt | grep -q unittest && { echo "the runtime image still contains the test layer: do not build runtime FROM test"; exit 1; }
+docker build -q --target test -t $T-test "$W" >"$L" 2>&1 || { echo "docker build --target test must work and pass:"; tail -5 "$L"; exit 1; }
+printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "not-the-greeting")\n' > "$W/tests/test_app.py"
+docker build -q --target test -t $T-test "$W" >"$L" 2>&1 && { echo "the test stage must run the unit tests: a failing test has to make docker build --target test fail"; exit 1; }
+exit 0
 $script$, 'Hint 1: Stages form a graph: `FROM stage` and `COPY --from=stage` are the edges. The final image contains everything reachable from the last stage.
 Hint 2: Change `FROM test AS runtime` to build on `deps`, then `COPY app.py .` into it.
 Hint 3: An `ARG` declared before the first `FROM` is not visible inside a stage; redeclare it in the stage: `ARG VERSION=dev` then `LABEL version=$VERSION`.
-', 'Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test tools in. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier computes the dependency graph from `FROM` and `COPY --from`.
-', 25, false, true, NULL)
+', 'Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test files in. Deleting the tests in the runtime stage with `rm` would not help: the layer that added them stays in the image history. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier builds the runtime image with a fresh `--build-arg`, inspects its files and history, and breaks a test on purpose to see the test stage fail.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -7908,7 +7440,7 @@ VALUES ('458acc38-c8d8-517b-9443-762aa3b0cd47', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('43def253-048c-5dec-9602-9be04bd03a35', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '458acc38-c8d8-517b-9443-762aa3b0cd47', 'Day 24: Control the build context and keep layers lean', 'notes', 0, $md$This lab has no Docker daemon, so there is no `docker build`. The helper `./ctx-list` applies the rules of `.dockerignore` and prints what would be sent, and the checks read your files. The rules are the real ones.
+VALUES ('43def253-048c-5dec-9602-9be04bd03a35', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '458acc38-c8d8-517b-9443-762aa3b0cd47', 'Day 24: Control the build context and keep layers lean', 'notes', 0, $md$This lab runs a real Docker daemon. You build with `docker build`, and the checks build your files again with the same builder and read what ends up in the image. Only a few base images are preloaded (`alpine:3.20`, `busybox:1.36`, `nginx:1.27-alpine`, `python:3.12-alpine`) and there is no internet, so the Dockerfiles in this lab cannot download anything.
 
 ## The build context and .dockerignore
 
@@ -7938,6 +7470,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 ```
+
+The lab applies the same rule to files that need no network. Measure it with `docker images` and `docker history`: the size column of each layer shows where the bytes went.
 
 [[lab-task:2]]
 
@@ -8013,69 +7547,35 @@ $md$, 45, $json$[{"id":"d24-q1","type":"mcq","correct":"a"},{"id":"d24-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '43def253-048c-5dec-9602-9be04bd03a35', 'module', 'Day 24: Control the build context and keep layers lean', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '43def253-048c-5dec-9602-9be04bd03a35', 'module', 'Day 24: Control the build context and keep layers lean', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-24
 mkdir -p "$D"
 mk() { mkdir -p "$(dirname "$D/$1")"; printf '%s\n' "${2:-x}" > "$D/$1"; }
+probe_df() { printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n'; }
 if [ ! -e "$D/.seeded" ]; then
-  for f in Dockerfile requirements.txt app.py src/main.py src/util.py .git/config .git/HEAD node_modules/lib/index.js node_modules/.bin/tool \
+  for f in requirements.txt app.py src/main.py src/util.py .git/config .git/HEAD node_modules/lib/index.js node_modules/.bin/tool \
            logs/app.log logs/old.log .env .env.example README.md docs/guide.md tmp/cache.bin __pycache__/app.pyc src/__pycache__/main.pyc; do mk "ctx/$f"; done
-  for f in Dockerfile requirements.txt src/main.py src/pkg/util.py .git/config tests/test_main.py README.md notes.txt secrets.env; do mk "ctx2/$f"; done
-  cat > "$D/ctx-list" <<'EOT'
-#!/usr/bin/env python3
-"""ctx-list DIR : print the files of the build context DIR that would be sent to the builder."""
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-print("\n".join(sent(sys.argv[1] if len(sys.argv) > 1 else ".")))
-EOT
-  chmod +x "$D/ctx-list"
+  for f in requirements.txt src/main.py src/pkg/util.py .git/config tests/test_main.py README.md notes.txt secrets.env; do mk "ctx2/$f"; done
+  probe_df > "$D/ctx/Dockerfile"
+  probe_df > "$D/ctx2/Dockerfile"
   mkdir -p "$D/size"
   cat > "$D/size/Dockerfile" <<'EOT'
-FROM ubuntu:24.04
-RUN apt-get update
-RUN apt-get install -y build-essential curl
-RUN curl -fsSL -o /tmp/tool.tgz https://example.com/tool.tgz
-RUN tar -xzf /tmp/tool.tgz -C /opt
-RUN rm -rf /tmp/tool.tgz /var/lib/apt/lists/*
+FROM alpine:3.20
+RUN mkdir -p /tmp/src /opt/tool
+RUN dd if=/dev/zero of=/tmp/src/tool.bin bs=1000000 count=15 2>/dev/null
+RUN tar -czf /tmp/tool.tgz -C /tmp/src tool.bin
+RUN tar -xzf /tmp/tool.tgz -C /opt/tool
+RUN rm -rf /tmp/src /tmp/tool.tgz
 EOT
-  echo "Run ./ctx-list ctx to see which files a build would send. No Docker daemon here." > "$D/README.txt"
+  cat > "$D/README.txt" <<'EOT'
+ctx/ and ctx2/ are build contexts whose Dockerfile copies the whole context into /ctx and lists it:
+    docker build -t ctx-check ctx && docker run --rm ctx-check
+size/ holds a Dockerfile whose image is much bigger than its content.
+EOT
   touch "$D/.seeded"
 fi
+chown -R labuser:labuser "$D"
 $script$, NULL, 55, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -8086,390 +7586,156 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '2ae86fbf-c245-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('244671a5-f0d6-595d-9da6-7cb58925eb1e', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 1, 'Write a .dockerignore that removes the junk and keeps what the build needs', $md$`/home/labuser/work/day-24/ctx` is a build context. Run `./ctx-list ctx` in `/home/labuser/work/day-24` to see the files that would be sent to the builder. Create `ctx/.dockerignore` so that the context contains only: `Dockerfile`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
+('244671a5-f0d6-595d-9da6-7cb58925eb1e', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 1, 'Write a .dockerignore that removes the junk and keeps what the build needs', $md$`/home/labuser/work/day-24/ctx` is a build context. Its Dockerfile copies the whole context into the image, so the image shows exactly what the builder sent: run `docker build -t ctx-check ctx && docker run --rm ctx-check` in `/home/labuser/work/day-24` to list it. Create `ctx/.dockerignore` so that the image contains only: `Dockerfile`, `.dockerignore`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
 
-Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored.
+Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored, also in directories that do not exist yet.
 $md$, $script$D=/home/labuser/work/day-24
 [ -f "$D/ctx/.dockerignore" ] || { echo "create /home/labuser/work/day-24/ctx/.dockerignore"; exit 1; }
-python3 - "$D/ctx" <<'PY'
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-want = {"Dockerfile", ".dockerignore", "requirements.txt", "app.py", "src/main.py", "src/util.py", ".env.example", "README.md"}
-got = set(sent(sys.argv[1]))
-extra, missing = sorted(got - want), sorted(want - got)
-if extra: fail = "these files are still sent but should not be: " + ", ".join(extra[:6])
-elif missing: fail = "these files are no longer sent but the build needs them: " + ", ".join(missing[:6])
-else: sys.exit(0)
-print(fail); sys.exit(1)
-PY
-$script$, 'Hint 1: Run `./ctx-list ctx` before and after each edit: it applies the same rules as the builder. `.dockerignore` lives in the context root and patterns are relative to it.
+T=$(mktemp -d); tag=mf24-deny-$$
+trap 'rm -rf "$T"; docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+mkdir -p "$T/c" "$T/p"
+cp -a "$D/ctx/." "$T/c/"
+# files the student never saw: junk in directories that do not exist in the lab context
+mkdir -p "$T/c/pkg/__pycache__" "$T/c/docs/deep"
+echo x > "$T/c/pkg/__pycache__/z.pyc"; echo x > "$T/c/docs/deep/more.md"; echo x > "$T/c/CHANGELOG.md"
+printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n' > "$T/p/Dockerfile"
+docker build -q -t "$tag" -f "$T/p/Dockerfile" "$T/c" >/dev/null 2>&1 || { echo "docker build of ctx fails"; exit 1; }
+got=$(docker run --rm "$tag" | sed 's#^/ctx/##' | sort)
+want=$(printf '%s\n' Dockerfile .dockerignore requirements.txt app.py src/main.py src/util.py .env.example README.md | sort)
+extra=$(comm -23 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+missing=$(comm -13 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+[ -z "$extra" ] || { echo "these files still reach the image but should not: $extra"; exit 1; }
+[ -z "$missing" ] || { echo "these files no longer reach the image but the build needs them: $missing"; exit 1; }
+$script$, 'Hint 1: Build and run `ctx-check` again after each edit: the builder applies `.dockerignore` before `COPY` sees anything. `.dockerignore` lives in the context root and patterns are relative to it.
 Hint 2: `*.md` only matches in the root; use `**/*.md` for every directory, and `**/__pycache__` for caches at any depth. A line starting with `!` re-includes something, and the last matching line wins.
 Hint 3: .git / node_modules / logs / tmp / .env / **/__pycache__ / **/*.md / !README.md
-', 'The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order.
-', 25, false, true, NULL),
-('1c8fb53d-93e0-5a50-babc-d36bd1a2bd17', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 2, 'Fix a Dockerfile that stores the same files in several layers', $md$`/home/labuser/work/day-24/size/Dockerfile` installs tools in five separate layers and tries to clean up in a later one, which saves nothing. Rewrite it so that
+', 'The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order. The check builds a copy of your context plus files you never saw and reads the image the real builder produced, so only a pattern that works generally passes; deleting today''s junk does not.
+', 25, false, true, 60),
+('1c8fb53d-93e0-5a50-babc-d36bd1a2bd17', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 2, 'Fix a Dockerfile that stores the same files in several layers', $md$`/home/labuser/work/day-24/size/Dockerfile` makes a 15 MB file, packs it into an archive, unpacks it into `/opt/tool` and deletes the leftovers, each in its own layer. The deletes save nothing. Build it (`docker build -t slim size`) and compare `docker images slim` with the 15 MB of real content, then look at `docker history slim`. (The `dd` line stands in for a download: the lab has no internet.)
 
-- `apt-get update`, the install (with `--no-install-recommends`) and the removal of `/var/lib/apt/lists` happen in the same `RUN`
-- the tool archive is downloaded with `curl`, extracted to `/opt` and deleted in one `RUN`
-- the same software is installed (`build-essential`, `curl`), with at most three `RUN` layers
+Rewrite the Dockerfile so that the image still starts `FROM alpine:3.20` and still holds `/opt/tool/tool.bin` (the same 15,000,000 bytes), but `/tmp` stays empty and the image is no bigger than the base plus that one file. The temporary files must never reach a layer.
 
-`hadolint --failure-threshold info --ignore DL3008` must pass.
+`hadolint --failure-threshold info size/Dockerfile` must also pass.
 $md$, $script$D=/home/labuser/work/day-24; F=$D/size/Dockerfile
-out=$(hadolint --no-color --failure-threshold info --ignore DL3008 "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-ins = parse(sys.argv[1]); runs = [i for i in ins if i["op"] == "RUN"]
-if not runs or ins[0]["op"] != "FROM" or not ins[0]["args"].startswith("ubuntu:"): fail("keep the ubuntu base and the RUN steps")
-if any(r["args"].strip() in ("apt-get update", "apt update") for r in runs): fail("`apt-get update` must not be a layer of its own: chain it with the install")
-ap = [r for r in runs if "apt-get install" in r["args"]]
-if len(ap) != 1 or "apt-get update" not in ap[0]["args"] or "/var/lib/apt/lists" not in ap[0]["args"] or "--no-install-recommends" not in ap[0]["args"]:
-    fail("one RUN must update, install with --no-install-recommends and delete /var/lib/apt/lists in the same layer")
-for p in ("build-essential", "curl"):
-    if p not in ap[0]["args"]: fail("still install " + p)
-dl = [r for r in runs if "curl" in r["args"] and "tool.tgz" in r["args"]]
-if not dl: fail("keep downloading tool.tgz with curl")
-if not any("tar" in r["args"] and "/opt" in r["args"] for r in dl): fail("download, extract to /opt and delete the archive in the SAME RUN, or the archive stays in a layer")
-if not any("rm" in r["args"].split() or " rm " in r["args"] for r in dl): fail("delete the archive in the same RUN that downloaded it")
-if len(runs) > 3: fail("merge the steps: at most 3 RUN layers are needed")
-PY
+out=$(hadolint --no-color --failure-threshold info "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+tag=mf24-slim-$$; trap 'docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+docker build -q -t "$tag" -f "$F" "$D/size" >/dev/null 2>&1 || { echo "docker build of size/ fails"; exit 1; }
+base=$(docker image inspect alpine:3.20 --format '{{.Size}}'); sz=$(docker image inspect "$tag" --format '{{.Size}}')
+limit=$((base + 15000000 + 2000000))
+[ "$sz" -le "$limit" ] || { echo "the image is $((sz/1000000)) MB, expected at most $((limit/1000000)) MB: temporary files are still stored in a layer (see docker history)"; exit 1; }
+info=$(docker run --rm --entrypoint sh "$tag" -c 'cat /etc/alpine-release; stat -c %s /opt/tool/tool.bin; ls -A /tmp | wc -l; sha256sum < /opt/tool/tool.bin' 2>&1) || { echo "cannot read /opt/tool/tool.bin in the image"; exit 1; }
+echo "$info" | sed -n 1p | grep -q '^3\.20' || { echo "keep FROM alpine:3.20"; exit 1; }
+[ "$(echo "$info" | sed -n 2p)" = 15000000 ] || { echo "/opt/tool/tool.bin must be the 15,000,000 byte file"; exit 1; }
+[ "$(echo "$info" | sed -n 3p)" = 0 ] || { echo "/tmp must be empty in the image"; exit 1; }
+[ "$(echo "$info" | sed -n 4p | cut -d' ' -f1)" = "$(head -c 15000000 /dev/zero | sha256sum | cut -d' ' -f1)" ] || { echo "/opt/tool/tool.bin has the wrong content"; exit 1; }
 $script$, 'Hint 1: A file deleted in a later layer is still stored in the earlier one (day 21). Cleanup only saves space inside the same `RUN`.
-Hint 2: Chain commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence.
-Hint 3: RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl ca-certificates && rm -rf /var/lib/apt/lists/* ; RUN curl ... && tar ... && rm -f /tmp/tool.tgz
-', 'Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. `apt-get update` alone in a layer is cached stale and leaves lists behind. `--no-install-recommends` skips optional packages. These habits routinely cut an image by hundreds of megabytes.
-', 25, false, true, NULL),
-('9bbc8937-5559-5239-b57a-7e79dd777a57', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 3, 'Switch a context to an allow-list', $md$A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. The context must contain exactly `Dockerfile`, `requirements.txt`, `src/main.py` and `src/pkg/util.py` (plus `.dockerignore` itself, which is always sent).
+Hint 2: Chain the commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence, including the `rm`. hadolint also dislikes several `RUN` lines in a row.
+Hint 3: RUN mkdir -p /tmp/src /opt/tool && dd ... && tar -czf ... && tar -xzf ... && rm -rf /tmp/src /tmp/tool.tgz
+', 'Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. A later `rm` only hides a file; `docker history` still shows the layer that stored it and the image size still counts it. These habits routinely cut an image by hundreds of megabytes. For real packages the same rule means `apt-get update`, the install and the removal of the package lists in one `RUN`, and `--no-install-recommends`. When a build needs a compiler, a multi-stage build (day 23) is the better tool. The check builds your Dockerfile with the real builder and measures the result.
+', 25, false, true, 90),
+('9bbc8937-5559-5239-b57a-7e79dd777a57', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 3, 'Switch a context to an allow-list', $md$A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. `ctx2` has the same copy-and-list Dockerfile as `ctx`; the image must contain exactly `requirements.txt`, `src/main.py` and `src/pkg/util.py`. (`Dockerfile` and `.dockerignore` are always sent to the builder, but an ignored file is not copied into the image.)
 
-Check it with `./ctx-list ctx2`.
+Check it with `docker build -t ctx2-check ctx2 && docker run --rm ctx2-check`.
 $md$, $script$D=/home/labuser/work/day-24
 [ -f "$D/ctx2/.dockerignore" ] || { echo "create /home/labuser/work/day-24/ctx2/.dockerignore"; exit 1; }
-python3 - "$D/ctx2" <<'PY'
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-want = {"Dockerfile", ".dockerignore", "requirements.txt", "src/main.py", "src/pkg/util.py"}
-got = set(sent(sys.argv[1]))
-extra, missing = sorted(got - want), sorted(want - got)
-if extra: print("allow-list too wide, still sent: " + ", ".join(extra[:6])); sys.exit(1)
-if missing: print("allow-list too narrow, no longer sent: " + ", ".join(missing[:6])); sys.exit(1)
-PY
+T=$(mktemp -d); tag=mf24-allow-$$
+trap 'rm -rf "$T"; docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+mkdir -p "$T/c" "$T/p"
+cp -a "$D/ctx2/." "$T/c/"
+# new files that appear later and must be ignored by default
+mkdir -p "$T/c/deploy"; echo x > "$T/c/.env"; echo x > "$T/c/deploy/prod.key"; echo x > "$T/c/id_rsa"; echo x > "$T/c/extra.txt"
+printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n' > "$T/p/Dockerfile"
+docker build -q -t "$tag" -f "$T/p/Dockerfile" "$T/c" >/dev/null 2>&1 || { echo "docker build of ctx2 fails"; exit 1; }
+got=$(docker run --rm "$tag" | sed 's#^/ctx/##' | sort)
+want=$(printf '%s\n' requirements.txt src/main.py src/pkg/util.py | sort)
+extra=$(comm -23 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+missing=$(comm -13 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+[ -z "$extra" ] || { echo "allow-list too wide, still in the image: $extra"; exit 1; }
+[ -z "$missing" ] || { echo "allow-list too narrow, missing from the image: $missing"; exit 1; }
 $script$, 'Hint 1: `*` ignores every top-level entry, directories included. Then add `!name` lines for what you want back.
 Hint 2: Re-including a directory (`!src`) brings back its whole content, including subdirectories.
-Hint 3: * / !requirements.txt / !src  (the Dockerfile is always sent)
-', 'An allow-list fails closed: a new secret file dropped in the project is ignored by default. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
-', 25, false, true, NULL)
+Hint 3: * / !requirements.txt / !src
+', 'An allow-list fails closed: a new secret file dropped in the project is ignored by default, and the check proves it by adding files you never saw. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('33704b2f-6317-50f7-b45d-7e0a1552072c', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 1, $json$[{"id":"244671a5-f0d6-595d-9da6-7cb58925eb1e","lab_id":"2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a","position":1,"title":"Write a .dockerignore that removes the junk and keeps what the build needs","description":"`/home/labuser/work/day-24/ctx` is a build context. Run `./ctx-list ctx` in `/home/labuser/work/day-24` to see the files that would be sent to the builder. Create `ctx/.dockerignore` so that the context contains only: `Dockerfile`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.\n\nEverything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored.\n","verification_script":"D=/home/labuser/work/day-24\n[ -f \"$D/ctx/.dockerignore\" ] || { echo \"create /home/labuser/work/day-24/ctx/.dockerignore\"; exit 1; }\npython3 - \"$D/ctx\" \u003c\u003c'PY'\nimport os, re, sys\ndef _rx(p):\n    out, i = \"\", 0\n    while i \u003c len(p):\n        if p.startswith(\"**/\", i): out += \"(?:.*/)?\"; i += 3\n        elif p.startswith(\"**\", i): out += \".*\"; i += 2\n        elif p[i] == \"*\": out += \"[^/]*\"; i += 1\n        elif p[i] == \"?\": out += \"[^/]\"; i += 1\n        else: out += re.escape(p[i]); i += 1\n    return re.compile(\"^\" + out + \"$\")\ndef _rules(path):\n    r = []\n    if os.path.exists(path):\n        for l in open(path).read().splitlines():\n            l = l.strip()\n            if not l or l.startswith(\"#\"): continue\n            neg = l.startswith(\"!\")\n            if neg: l = l[1:].strip()\n            r.append((neg, _rx(os.path.normpath(l.lstrip(\"/\")))))\n    return r\ndef sent(root):\n    \"\"\"Files of the build context that are sent to the builder. Same rules as .dockerignore:\n    patterns are relative to the context root, the last matching line wins, a match on a parent\n    directory covers its contents, Dockerfile and .dockerignore are always sent.\"\"\"\n    rs = _rules(os.path.join(root, \".dockerignore\")); out = []\n    for d, ds, fs in os.walk(root):\n        for f in fs:\n            rel = os.path.relpath(os.path.join(d, f), root)\n            if rel in (\".dockerignore\", \"Dockerfile\"):\n                out.append(rel); continue\n            parts = rel.split(\"/\"); cands = [\"/\".join(parts[:k]) for k in range(1, len(parts) + 1)]\n            ex = False\n            for neg, r in rs:\n                if any(r.match(c) for c in cands): ex = not neg\n            if not ex: out.append(rel)\n    return sorted(out)\nwant = {\"Dockerfile\", \".dockerignore\", \"requirements.txt\", \"app.py\", \"src/main.py\", \"src/util.py\", \".env.example\", \"README.md\"}\ngot = set(sent(sys.argv[1]))\nextra, missing = sorted(got - want), sorted(want - got)\nif extra: fail = \"these files are still sent but should not be: \" + \", \".join(extra[:6])\nelif missing: fail = \"these files are no longer sent but the build needs them: \" + \", \".join(missing[:6])\nelse: sys.exit(0)\nprint(fail); sys.exit(1)\nPY\n","hint_context":"Hint 1: Run `./ctx-list ctx` before and after each edit: it applies the same rules as the builder. `.dockerignore` lives in the context root and patterns are relative to it.\nHint 2: `*.md` only matches in the root; use `**/*.md` for every directory, and `**/__pycache__` for caches at any depth. A line starting with `!` re-includes something, and the last matching line wins.\nHint 3: .git / node_modules / logs / tmp / .env / **/__pycache__ / **/*.md / !README.md\n","explanation_context":"The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"1c8fb53d-93e0-5a50-babc-d36bd1a2bd17","lab_id":"2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a","position":2,"title":"Fix a Dockerfile that stores the same files in several layers","description":"`/home/labuser/work/day-24/size/Dockerfile` installs tools in five separate layers and tries to clean up in a later one, which saves nothing. Rewrite it so that\n\n- `apt-get update`, the install (with `--no-install-recommends`) and the removal of `/var/lib/apt/lists` happen in the same `RUN`\n- the tool archive is downloaded with `curl`, extracted to `/opt` and deleted in one `RUN`\n- the same software is installed (`build-essential`, `curl`), with at most three `RUN` layers\n\n`hadolint --failure-threshold info --ignore DL3008` must pass.\n","verification_script":"D=/home/labuser/work/day-24; F=$D/size/Dockerfile\nout=$(hadolint --no-color --failure-threshold info --ignore DL3008 \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\ndef stage_deps(st):\n    \"\"\"stage name -\u003e set of earlier stage names it depends on (FROM \u003cstage\u003e, COPY --from=\u003cstage\u003e), transitive.\"\"\"\n    names = [s[\"name\"] for s in st if s[\"name\"]]\n    direct = {}\n    for s in st:\n        d = set()\n        if s[\"base\"].lower() in names: d.add(s[\"base\"].lower())\n        for i in s[\"ins\"]:\n            m = re.search(r\"--from=(\\S+)\", i[\"args\"]) if i[\"op\"] == \"COPY\" else None\n            if m and m.group(1).lower() in names: d.add(m.group(1).lower())\n        if s[\"name\"]: direct[s[\"name\"]] = d\n    def closure(n, seen=()):\n        out = set()\n        for x in direct.get(n, ()):\n            if x not in seen: out |= {x} | closure(x, seen + (n,))\n        return out\n    return {n: closure(n) for n in direct}\nins = parse(sys.argv[1]); runs = [i for i in ins if i[\"op\"] == \"RUN\"]\nif not runs or ins[0][\"op\"] != \"FROM\" or not ins[0][\"args\"].startswith(\"ubuntu:\"): fail(\"keep the ubuntu base and the RUN steps\")\nif any(r[\"args\"].strip() in (\"apt-get update\", \"apt update\") for r in runs): fail(\"`apt-get update` must not be a layer of its own: chain it with the install\")\nap = [r for r in runs if \"apt-get install\" in r[\"args\"]]\nif len(ap) != 1 or \"apt-get update\" not in ap[0][\"args\"] or \"/var/lib/apt/lists\" not in ap[0][\"args\"] or \"--no-install-recommends\" not in ap[0][\"args\"]:\n    fail(\"one RUN must update, install with --no-install-recommends and delete /var/lib/apt/lists in the same layer\")\nfor p in (\"build-essential\", \"curl\"):\n    if p not in ap[0][\"args\"]: fail(\"still install \" + p)\ndl = [r for r in runs if \"curl\" in r[\"args\"] and \"tool.tgz\" in r[\"args\"]]\nif not dl: fail(\"keep downloading tool.tgz with curl\")\nif not any(\"tar\" in r[\"args\"] and \"/opt\" in r[\"args\"] for r in dl): fail(\"download, extract to /opt and delete the archive in the SAME RUN, or the archive stays in a layer\")\nif not any(\"rm\" in r[\"args\"].split() or \" rm \" in r[\"args\"] for r in dl): fail(\"delete the archive in the same RUN that downloaded it\")\nif len(runs) \u003e 3: fail(\"merge the steps: at most 3 RUN layers are needed\")\nPY\n","hint_context":"Hint 1: A file deleted in a later layer is still stored in the earlier one (day 21). Cleanup only saves space inside the same `RUN`.\nHint 2: Chain commands with `\u0026\u0026` and a trailing backslash so one `RUN` holds the whole sequence.\nHint 3: RUN apt-get update \u0026\u0026 apt-get install -y --no-install-recommends build-essential curl ca-certificates \u0026\u0026 rm -rf /var/lib/apt/lists/* ; RUN curl ... \u0026\u0026 tar ... \u0026\u0026 rm -f /tmp/tool.tgz\n","explanation_context":"Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. `apt-get update` alone in a layer is cached stale and leaves lists behind. `--no-install-recommends` skips optional packages. These habits routinely cut an image by hundreds of megabytes.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"9bbc8937-5559-5239-b57a-7e79dd777a57","lab_id":"2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a","position":3,"title":"Switch a context to an allow-list","description":"A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. The context must contain exactly `Dockerfile`, `requirements.txt`, `src/main.py` and `src/pkg/util.py` (plus `.dockerignore` itself, which is always sent).\n\nCheck it with `./ctx-list ctx2`.\n","verification_script":"D=/home/labuser/work/day-24\n[ -f \"$D/ctx2/.dockerignore\" ] || { echo \"create /home/labuser/work/day-24/ctx2/.dockerignore\"; exit 1; }\npython3 - \"$D/ctx2\" \u003c\u003c'PY'\nimport os, re, sys\ndef _rx(p):\n    out, i = \"\", 0\n    while i \u003c len(p):\n        if p.startswith(\"**/\", i): out += \"(?:.*/)?\"; i += 3\n        elif p.startswith(\"**\", i): out += \".*\"; i += 2\n        elif p[i] == \"*\": out += \"[^/]*\"; i += 1\n        elif p[i] == \"?\": out += \"[^/]\"; i += 1\n        else: out += re.escape(p[i]); i += 1\n    return re.compile(\"^\" + out + \"$\")\ndef _rules(path):\n    r = []\n    if os.path.exists(path):\n        for l in open(path).read().splitlines():\n            l = l.strip()\n            if not l or l.startswith(\"#\"): continue\n            neg = l.startswith(\"!\")\n            if neg: l = l[1:].strip()\n            r.append((neg, _rx(os.path.normpath(l.lstrip(\"/\")))))\n    return r\ndef sent(root):\n    \"\"\"Files of the build context that are sent to the builder. Same rules as .dockerignore:\n    patterns are relative to the context root, the last matching line wins, a match on a parent\n    directory covers its contents, Dockerfile and .dockerignore are always sent.\"\"\"\n    rs = _rules(os.path.join(root, \".dockerignore\")); out = []\n    for d, ds, fs in os.walk(root):\n        for f in fs:\n            rel = os.path.relpath(os.path.join(d, f), root)\n            if rel in (\".dockerignore\", \"Dockerfile\"):\n                out.append(rel); continue\n            parts = rel.split(\"/\"); cands = [\"/\".join(parts[:k]) for k in range(1, len(parts) + 1)]\n            ex = False\n            for neg, r in rs:\n                if any(r.match(c) for c in cands): ex = not neg\n            if not ex: out.append(rel)\n    return sorted(out)\nwant = {\"Dockerfile\", \".dockerignore\", \"requirements.txt\", \"src/main.py\", \"src/pkg/util.py\"}\ngot = set(sent(sys.argv[1]))\nextra, missing = sorted(got - want), sorted(want - got)\nif extra: print(\"allow-list too wide, still sent: \" + \", \".join(extra[:6])); sys.exit(1)\nif missing: print(\"allow-list too narrow, no longer sent: \" + \", \".join(missing[:6])); sys.exit(1)\nPY\n","hint_context":"Hint 1: `*` ignores every top-level entry, directories included. Then add `!name` lines for what you want back.\nHint 2: Re-including a directory (`!src`) brings back its whole content, including subdirectories.\nHint 3: * / !requirements.txt / !src  (the Dockerfile is always sent)\n","explanation_context":"An allow-list fails closed: a new secret file dropped in the project is ignored by default. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('33704b2f-6317-50f7-b45d-7e0a1552072c', '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', 1, $json$[{"id":"244671a5-f0d6-595d-9da6-7cb58925eb1e","lab_id":"2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a","position":1,"title":"Write a .dockerignore that removes the junk and keeps what the build needs","description":"`/home/labuser/work/day-24/ctx` is a build context. Its Dockerfile copies the whole context into the image, so the image shows exactly what the builder sent: run `docker build -t ctx-check ctx \u0026\u0026 docker run --rm ctx-check` in `/home/labuser/work/day-24` to list it. Create `ctx/.dockerignore` so that the image contains only: `Dockerfile`, `.dockerignore`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.\n\nEverything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored, also in directories that do not exist yet.\n","verification_script":"D=/home/labuser/work/day-24\n[ -f \"$D/ctx/.dockerignore\" ] || { echo \"create /home/labuser/work/day-24/ctx/.dockerignore\"; exit 1; }\nT=$(mktemp -d); tag=mf24-deny-$$\ntrap 'rm -rf \"$T\"; docker rmi -f \"$tag\" \u003e/dev/null 2\u003e\u00261' EXIT\nmkdir -p \"$T/c\" \"$T/p\"\ncp -a \"$D/ctx/.\" \"$T/c/\"\n# files the student never saw: junk in directories that do not exist in the lab context\nmkdir -p \"$T/c/pkg/__pycache__\" \"$T/c/docs/deep\"\necho x \u003e \"$T/c/pkg/__pycache__/z.pyc\"; echo x \u003e \"$T/c/docs/deep/more.md\"; echo x \u003e \"$T/c/CHANGELOG.md\"\nprintf 'FROM busybox:1.36\\nCOPY . /ctx\\nCMD [\"find\",\"/ctx\",\"-type\",\"f\"]\\n' \u003e \"$T/p/Dockerfile\"\ndocker build -q -t \"$tag\" -f \"$T/p/Dockerfile\" \"$T/c\" \u003e/dev/null 2\u003e\u00261 || { echo \"docker build of ctx fails\"; exit 1; }\ngot=$(docker run --rm \"$tag\" | sed 's#^/ctx/##' | sort)\nwant=$(printf '%s\\n' Dockerfile .dockerignore requirements.txt app.py src/main.py src/util.py .env.example README.md | sort)\nextra=$(comm -23 \u003c(echo \"$got\") \u003c(echo \"$want\") | head -6 | paste -sd, -)\nmissing=$(comm -13 \u003c(echo \"$got\") \u003c(echo \"$want\") | head -6 | paste -sd, -)\n[ -z \"$extra\" ] || { echo \"these files still reach the image but should not: $extra\"; exit 1; }\n[ -z \"$missing\" ] || { echo \"these files no longer reach the image but the build needs them: $missing\"; exit 1; }\n","hint_context":"Hint 1: Build and run `ctx-check` again after each edit: the builder applies `.dockerignore` before `COPY` sees anything. `.dockerignore` lives in the context root and patterns are relative to it.\nHint 2: `*.md` only matches in the root; use `**/*.md` for every directory, and `**/__pycache__` for caches at any depth. A line starting with `!` re-includes something, and the last matching line wins.\nHint 3: .git / node_modules / logs / tmp / .env / **/__pycache__ / **/*.md / !README.md\n","explanation_context":"The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order. The check builds a copy of your context plus files you never saw and reads the image the real builder produced, so only a pattern that works generally passes; deleting today's junk does not.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"1c8fb53d-93e0-5a50-babc-d36bd1a2bd17","lab_id":"2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a","position":2,"title":"Fix a Dockerfile that stores the same files in several layers","description":"`/home/labuser/work/day-24/size/Dockerfile` makes a 15 MB file, packs it into an archive, unpacks it into `/opt/tool` and deletes the leftovers, each in its own layer. The deletes save nothing. Build it (`docker build -t slim size`) and compare `docker images slim` with the 15 MB of real content, then look at `docker history slim`. (The `dd` line stands in for a download: the lab has no internet.)\n\nRewrite the Dockerfile so that the image still starts `FROM alpine:3.20` and still holds `/opt/tool/tool.bin` (the same 15,000,000 bytes), but `/tmp` stays empty and the image is no bigger than the base plus that one file. The temporary files must never reach a layer.\n\n`hadolint --failure-threshold info size/Dockerfile` must also pass.\n","verification_script":"D=/home/labuser/work/day-24; F=$D/size/Dockerfile\nout=$(hadolint --no-color --failure-threshold info \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\ntag=mf24-slim-$$; trap 'docker rmi -f \"$tag\" \u003e/dev/null 2\u003e\u00261' EXIT\ndocker build -q -t \"$tag\" -f \"$F\" \"$D/size\" \u003e/dev/null 2\u003e\u00261 || { echo \"docker build of size/ fails\"; exit 1; }\nbase=$(docker image inspect alpine:3.20 --format '{{.Size}}'); sz=$(docker image inspect \"$tag\" --format '{{.Size}}')\nlimit=$((base + 15000000 + 2000000))\n[ \"$sz\" -le \"$limit\" ] || { echo \"the image is $((sz/1000000)) MB, expected at most $((limit/1000000)) MB: temporary files are still stored in a layer (see docker history)\"; exit 1; }\ninfo=$(docker run --rm --entrypoint sh \"$tag\" -c 'cat /etc/alpine-release; stat -c %s /opt/tool/tool.bin; ls -A /tmp | wc -l; sha256sum \u003c /opt/tool/tool.bin' 2\u003e\u00261) || { echo \"cannot read /opt/tool/tool.bin in the image\"; exit 1; }\necho \"$info\" | sed -n 1p | grep -q '^3\\.20' || { echo \"keep FROM alpine:3.20\"; exit 1; }\n[ \"$(echo \"$info\" | sed -n 2p)\" = 15000000 ] || { echo \"/opt/tool/tool.bin must be the 15,000,000 byte file\"; exit 1; }\n[ \"$(echo \"$info\" | sed -n 3p)\" = 0 ] || { echo \"/tmp must be empty in the image\"; exit 1; }\n[ \"$(echo \"$info\" | sed -n 4p | cut -d' ' -f1)\" = \"$(head -c 15000000 /dev/zero | sha256sum | cut -d' ' -f1)\" ] || { echo \"/opt/tool/tool.bin has the wrong content\"; exit 1; }\n","hint_context":"Hint 1: A file deleted in a later layer is still stored in the earlier one (day 21). Cleanup only saves space inside the same `RUN`.\nHint 2: Chain the commands with `\u0026\u0026` and a trailing backslash so one `RUN` holds the whole sequence, including the `rm`. hadolint also dislikes several `RUN` lines in a row.\nHint 3: RUN mkdir -p /tmp/src /opt/tool \u0026\u0026 dd ... \u0026\u0026 tar -czf ... \u0026\u0026 tar -xzf ... \u0026\u0026 rm -rf /tmp/src /tmp/tool.tgz\n","explanation_context":"Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. A later `rm` only hides a file; `docker history` still shows the layer that stored it and the image size still counts it. These habits routinely cut an image by hundreds of megabytes. For real packages the same rule means `apt-get update`, the install and the removal of the package lists in one `RUN`, and `--no-install-recommends`. When a build needs a compiler, a multi-stage build (day 23) is the better tool. The check builds your Dockerfile with the real builder and measures the result.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90},{"id":"9bbc8937-5559-5239-b57a-7e79dd777a57","lab_id":"2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a","position":3,"title":"Switch a context to an allow-list","description":"A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. `ctx2` has the same copy-and-list Dockerfile as `ctx`; the image must contain exactly `requirements.txt`, `src/main.py` and `src/pkg/util.py`. (`Dockerfile` and `.dockerignore` are always sent to the builder, but an ignored file is not copied into the image.)\n\nCheck it with `docker build -t ctx2-check ctx2 \u0026\u0026 docker run --rm ctx2-check`.\n","verification_script":"D=/home/labuser/work/day-24\n[ -f \"$D/ctx2/.dockerignore\" ] || { echo \"create /home/labuser/work/day-24/ctx2/.dockerignore\"; exit 1; }\nT=$(mktemp -d); tag=mf24-allow-$$\ntrap 'rm -rf \"$T\"; docker rmi -f \"$tag\" \u003e/dev/null 2\u003e\u00261' EXIT\nmkdir -p \"$T/c\" \"$T/p\"\ncp -a \"$D/ctx2/.\" \"$T/c/\"\n# new files that appear later and must be ignored by default\nmkdir -p \"$T/c/deploy\"; echo x \u003e \"$T/c/.env\"; echo x \u003e \"$T/c/deploy/prod.key\"; echo x \u003e \"$T/c/id_rsa\"; echo x \u003e \"$T/c/extra.txt\"\nprintf 'FROM busybox:1.36\\nCOPY . /ctx\\nCMD [\"find\",\"/ctx\",\"-type\",\"f\"]\\n' \u003e \"$T/p/Dockerfile\"\ndocker build -q -t \"$tag\" -f \"$T/p/Dockerfile\" \"$T/c\" \u003e/dev/null 2\u003e\u00261 || { echo \"docker build of ctx2 fails\"; exit 1; }\ngot=$(docker run --rm \"$tag\" | sed 's#^/ctx/##' | sort)\nwant=$(printf '%s\\n' requirements.txt src/main.py src/pkg/util.py | sort)\nextra=$(comm -23 \u003c(echo \"$got\") \u003c(echo \"$want\") | head -6 | paste -sd, -)\nmissing=$(comm -13 \u003c(echo \"$got\") \u003c(echo \"$want\") | head -6 | paste -sd, -)\n[ -z \"$extra\" ] || { echo \"allow-list too wide, still in the image: $extra\"; exit 1; }\n[ -z \"$missing\" ] || { echo \"allow-list too narrow, missing from the image: $missing\"; exit 1; }\n","hint_context":"Hint 1: `*` ignores every top-level entry, directories included. Then add `!name` lines for what you want back.\nHint 2: Re-including a directory (`!src`) brings back its whole content, including subdirectories.\nHint 3: * / !requirements.txt / !src\n","explanation_context":"An allow-list fails closed: a new secret file dropped in the project is ignored by default, and the check proves it by adding files you never saw. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('089db671-250c-5490-beba-5e68a490bc6b', '33704b2f-6317-50f7-b45d-7e0a1552072c', '244671a5-f0d6-595d-9da6-7cb58925eb1e', 1, 'Write a .dockerignore that removes the junk and keeps what the build needs', $md$`/home/labuser/work/day-24/ctx` is a build context. Run `./ctx-list ctx` in `/home/labuser/work/day-24` to see the files that would be sent to the builder. Create `ctx/.dockerignore` so that the context contains only: `Dockerfile`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
+('089db671-250c-5490-beba-5e68a490bc6b', '33704b2f-6317-50f7-b45d-7e0a1552072c', '244671a5-f0d6-595d-9da6-7cb58925eb1e', 1, 'Write a .dockerignore that removes the junk and keeps what the build needs', $md$`/home/labuser/work/day-24/ctx` is a build context. Its Dockerfile copies the whole context into the image, so the image shows exactly what the builder sent: run `docker build -t ctx-check ctx && docker run --rm ctx-check` in `/home/labuser/work/day-24` to list it. Create `ctx/.dockerignore` so that the image contains only: `Dockerfile`, `.dockerignore`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
 
-Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored.
+Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored, also in directories that do not exist yet.
 $md$, $script$D=/home/labuser/work/day-24
 [ -f "$D/ctx/.dockerignore" ] || { echo "create /home/labuser/work/day-24/ctx/.dockerignore"; exit 1; }
-python3 - "$D/ctx" <<'PY'
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-want = {"Dockerfile", ".dockerignore", "requirements.txt", "app.py", "src/main.py", "src/util.py", ".env.example", "README.md"}
-got = set(sent(sys.argv[1]))
-extra, missing = sorted(got - want), sorted(want - got)
-if extra: fail = "these files are still sent but should not be: " + ", ".join(extra[:6])
-elif missing: fail = "these files are no longer sent but the build needs them: " + ", ".join(missing[:6])
-else: sys.exit(0)
-print(fail); sys.exit(1)
-PY
-$script$, 'Hint 1: Run `./ctx-list ctx` before and after each edit: it applies the same rules as the builder. `.dockerignore` lives in the context root and patterns are relative to it.
+T=$(mktemp -d); tag=mf24-deny-$$
+trap 'rm -rf "$T"; docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+mkdir -p "$T/c" "$T/p"
+cp -a "$D/ctx/." "$T/c/"
+# files the student never saw: junk in directories that do not exist in the lab context
+mkdir -p "$T/c/pkg/__pycache__" "$T/c/docs/deep"
+echo x > "$T/c/pkg/__pycache__/z.pyc"; echo x > "$T/c/docs/deep/more.md"; echo x > "$T/c/CHANGELOG.md"
+printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n' > "$T/p/Dockerfile"
+docker build -q -t "$tag" -f "$T/p/Dockerfile" "$T/c" >/dev/null 2>&1 || { echo "docker build of ctx fails"; exit 1; }
+got=$(docker run --rm "$tag" | sed 's#^/ctx/##' | sort)
+want=$(printf '%s\n' Dockerfile .dockerignore requirements.txt app.py src/main.py src/util.py .env.example README.md | sort)
+extra=$(comm -23 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+missing=$(comm -13 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+[ -z "$extra" ] || { echo "these files still reach the image but should not: $extra"; exit 1; }
+[ -z "$missing" ] || { echo "these files no longer reach the image but the build needs them: $missing"; exit 1; }
+$script$, 'Hint 1: Build and run `ctx-check` again after each edit: the builder applies `.dockerignore` before `COPY` sees anything. `.dockerignore` lives in the context root and patterns are relative to it.
 Hint 2: `*.md` only matches in the root; use `**/*.md` for every directory, and `**/__pycache__` for caches at any depth. A line starting with `!` re-includes something, and the last matching line wins.
 Hint 3: .git / node_modules / logs / tmp / .env / **/__pycache__ / **/*.md / !README.md
-', 'The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order.
-', 25, false, true, NULL),
-('871834b3-e52c-54c5-8978-e48f8fa8b2e7', '33704b2f-6317-50f7-b45d-7e0a1552072c', '1c8fb53d-93e0-5a50-babc-d36bd1a2bd17', 2, 'Fix a Dockerfile that stores the same files in several layers', $md$`/home/labuser/work/day-24/size/Dockerfile` installs tools in five separate layers and tries to clean up in a later one, which saves nothing. Rewrite it so that
+', 'The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order. The check builds a copy of your context plus files you never saw and reads the image the real builder produced, so only a pattern that works generally passes; deleting today''s junk does not.
+', 25, false, true, 60),
+('871834b3-e52c-54c5-8978-e48f8fa8b2e7', '33704b2f-6317-50f7-b45d-7e0a1552072c', '1c8fb53d-93e0-5a50-babc-d36bd1a2bd17', 2, 'Fix a Dockerfile that stores the same files in several layers', $md$`/home/labuser/work/day-24/size/Dockerfile` makes a 15 MB file, packs it into an archive, unpacks it into `/opt/tool` and deletes the leftovers, each in its own layer. The deletes save nothing. Build it (`docker build -t slim size`) and compare `docker images slim` with the 15 MB of real content, then look at `docker history slim`. (The `dd` line stands in for a download: the lab has no internet.)
 
-- `apt-get update`, the install (with `--no-install-recommends`) and the removal of `/var/lib/apt/lists` happen in the same `RUN`
-- the tool archive is downloaded with `curl`, extracted to `/opt` and deleted in one `RUN`
-- the same software is installed (`build-essential`, `curl`), with at most three `RUN` layers
+Rewrite the Dockerfile so that the image still starts `FROM alpine:3.20` and still holds `/opt/tool/tool.bin` (the same 15,000,000 bytes), but `/tmp` stays empty and the image is no bigger than the base plus that one file. The temporary files must never reach a layer.
 
-`hadolint --failure-threshold info --ignore DL3008` must pass.
+`hadolint --failure-threshold info size/Dockerfile` must also pass.
 $md$, $script$D=/home/labuser/work/day-24; F=$D/size/Dockerfile
-out=$(hadolint --no-color --failure-threshold info --ignore DL3008 "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-ins = parse(sys.argv[1]); runs = [i for i in ins if i["op"] == "RUN"]
-if not runs or ins[0]["op"] != "FROM" or not ins[0]["args"].startswith("ubuntu:"): fail("keep the ubuntu base and the RUN steps")
-if any(r["args"].strip() in ("apt-get update", "apt update") for r in runs): fail("`apt-get update` must not be a layer of its own: chain it with the install")
-ap = [r for r in runs if "apt-get install" in r["args"]]
-if len(ap) != 1 or "apt-get update" not in ap[0]["args"] or "/var/lib/apt/lists" not in ap[0]["args"] or "--no-install-recommends" not in ap[0]["args"]:
-    fail("one RUN must update, install with --no-install-recommends and delete /var/lib/apt/lists in the same layer")
-for p in ("build-essential", "curl"):
-    if p not in ap[0]["args"]: fail("still install " + p)
-dl = [r for r in runs if "curl" in r["args"] and "tool.tgz" in r["args"]]
-if not dl: fail("keep downloading tool.tgz with curl")
-if not any("tar" in r["args"] and "/opt" in r["args"] for r in dl): fail("download, extract to /opt and delete the archive in the SAME RUN, or the archive stays in a layer")
-if not any("rm" in r["args"].split() or " rm " in r["args"] for r in dl): fail("delete the archive in the same RUN that downloaded it")
-if len(runs) > 3: fail("merge the steps: at most 3 RUN layers are needed")
-PY
+out=$(hadolint --no-color --failure-threshold info "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+tag=mf24-slim-$$; trap 'docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+docker build -q -t "$tag" -f "$F" "$D/size" >/dev/null 2>&1 || { echo "docker build of size/ fails"; exit 1; }
+base=$(docker image inspect alpine:3.20 --format '{{.Size}}'); sz=$(docker image inspect "$tag" --format '{{.Size}}')
+limit=$((base + 15000000 + 2000000))
+[ "$sz" -le "$limit" ] || { echo "the image is $((sz/1000000)) MB, expected at most $((limit/1000000)) MB: temporary files are still stored in a layer (see docker history)"; exit 1; }
+info=$(docker run --rm --entrypoint sh "$tag" -c 'cat /etc/alpine-release; stat -c %s /opt/tool/tool.bin; ls -A /tmp | wc -l; sha256sum < /opt/tool/tool.bin' 2>&1) || { echo "cannot read /opt/tool/tool.bin in the image"; exit 1; }
+echo "$info" | sed -n 1p | grep -q '^3\.20' || { echo "keep FROM alpine:3.20"; exit 1; }
+[ "$(echo "$info" | sed -n 2p)" = 15000000 ] || { echo "/opt/tool/tool.bin must be the 15,000,000 byte file"; exit 1; }
+[ "$(echo "$info" | sed -n 3p)" = 0 ] || { echo "/tmp must be empty in the image"; exit 1; }
+[ "$(echo "$info" | sed -n 4p | cut -d' ' -f1)" = "$(head -c 15000000 /dev/zero | sha256sum | cut -d' ' -f1)" ] || { echo "/opt/tool/tool.bin has the wrong content"; exit 1; }
 $script$, 'Hint 1: A file deleted in a later layer is still stored in the earlier one (day 21). Cleanup only saves space inside the same `RUN`.
-Hint 2: Chain commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence.
-Hint 3: RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl ca-certificates && rm -rf /var/lib/apt/lists/* ; RUN curl ... && tar ... && rm -f /tmp/tool.tgz
-', 'Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. `apt-get update` alone in a layer is cached stale and leaves lists behind. `--no-install-recommends` skips optional packages. These habits routinely cut an image by hundreds of megabytes.
-', 25, false, true, NULL),
-('aa47d63c-892d-5962-bdcb-38e9970d5b44', '33704b2f-6317-50f7-b45d-7e0a1552072c', '9bbc8937-5559-5239-b57a-7e79dd777a57', 3, 'Switch a context to an allow-list', $md$A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. The context must contain exactly `Dockerfile`, `requirements.txt`, `src/main.py` and `src/pkg/util.py` (plus `.dockerignore` itself, which is always sent).
+Hint 2: Chain the commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence, including the `rm`. hadolint also dislikes several `RUN` lines in a row.
+Hint 3: RUN mkdir -p /tmp/src /opt/tool && dd ... && tar -czf ... && tar -xzf ... && rm -rf /tmp/src /tmp/tool.tgz
+', 'Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. A later `rm` only hides a file; `docker history` still shows the layer that stored it and the image size still counts it. These habits routinely cut an image by hundreds of megabytes. For real packages the same rule means `apt-get update`, the install and the removal of the package lists in one `RUN`, and `--no-install-recommends`. When a build needs a compiler, a multi-stage build (day 23) is the better tool. The check builds your Dockerfile with the real builder and measures the result.
+', 25, false, true, 90),
+('aa47d63c-892d-5962-bdcb-38e9970d5b44', '33704b2f-6317-50f7-b45d-7e0a1552072c', '9bbc8937-5559-5239-b57a-7e79dd777a57', 3, 'Switch a context to an allow-list', $md$A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. `ctx2` has the same copy-and-list Dockerfile as `ctx`; the image must contain exactly `requirements.txt`, `src/main.py` and `src/pkg/util.py`. (`Dockerfile` and `.dockerignore` are always sent to the builder, but an ignored file is not copied into the image.)
 
-Check it with `./ctx-list ctx2`.
+Check it with `docker build -t ctx2-check ctx2 && docker run --rm ctx2-check`.
 $md$, $script$D=/home/labuser/work/day-24
 [ -f "$D/ctx2/.dockerignore" ] || { echo "create /home/labuser/work/day-24/ctx2/.dockerignore"; exit 1; }
-python3 - "$D/ctx2" <<'PY'
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-want = {"Dockerfile", ".dockerignore", "requirements.txt", "src/main.py", "src/pkg/util.py"}
-got = set(sent(sys.argv[1]))
-extra, missing = sorted(got - want), sorted(want - got)
-if extra: print("allow-list too wide, still sent: " + ", ".join(extra[:6])); sys.exit(1)
-if missing: print("allow-list too narrow, no longer sent: " + ", ".join(missing[:6])); sys.exit(1)
-PY
+T=$(mktemp -d); tag=mf24-allow-$$
+trap 'rm -rf "$T"; docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+mkdir -p "$T/c" "$T/p"
+cp -a "$D/ctx2/." "$T/c/"
+# new files that appear later and must be ignored by default
+mkdir -p "$T/c/deploy"; echo x > "$T/c/.env"; echo x > "$T/c/deploy/prod.key"; echo x > "$T/c/id_rsa"; echo x > "$T/c/extra.txt"
+printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n' > "$T/p/Dockerfile"
+docker build -q -t "$tag" -f "$T/p/Dockerfile" "$T/c" >/dev/null 2>&1 || { echo "docker build of ctx2 fails"; exit 1; }
+got=$(docker run --rm "$tag" | sed 's#^/ctx/##' | sort)
+want=$(printf '%s\n' requirements.txt src/main.py src/pkg/util.py | sort)
+extra=$(comm -23 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+missing=$(comm -13 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+[ -z "$extra" ] || { echo "allow-list too wide, still in the image: $extra"; exit 1; }
+[ -z "$missing" ] || { echo "allow-list too narrow, missing from the image: $missing"; exit 1; }
 $script$, 'Hint 1: `*` ignores every top-level entry, directories included. Then add `!name` lines for what you want back.
 Hint 2: Re-including a directory (`!src`) brings back its whole content, including subdirectories.
-Hint 3: * / !requirements.txt / !src  (the Dockerfile is always sent)
-', 'An allow-list fails closed: a new secret file dropped in the project is ignored by default. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
-', 25, false, true, NULL)
+Hint 3: * / !requirements.txt / !src
+', 'An allow-list fails closed: a new secret file dropped in the project is ignored by default, and the check proves it by adding files you never saw. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -8484,18 +7750,22 @@ VALUES ('e9761917-3475-5a29-adee-64b9d57ab116', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('a1dc3c6c-b23a-5dff-96fb-e224c54d7438', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e9761917-3475-5a29-adee-64b9d57ab116', 'Day 25: Push, pin and promote images in a registry', 'notes', 0, $md$This lab has no Docker daemon, so there is no `docker push`. A real registry (the CNCF `registry` program) runs on `127.0.0.1:5050` and you talk to it with `skopeo` and `crane`, which speak the same registry protocol as the Docker CLI. Add `--insecure` to `crane` and `--dest-tls-verify=false` to `skopeo`, because it uses plain HTTP.
+VALUES ('a1dc3c6c-b23a-5dff-96fb-e224c54d7438', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e9761917-3475-5a29-adee-64b9d57ab116', 'Day 25: Push, pin and promote images in a registry', 'notes', 0, $md$This lab runs a real Docker daemon and a real registry (`registry:2`) on `localhost:5000`. Docker trusts `localhost` registries over plain HTTP, so `docker push` and `docker pull` just work. Two images, `app:1.0` and `app:2.0`, are already built; there is no internet, so everything you push comes from this machine.
 
 ## Registries store blobs and manifests
 
 An image reference reads `registry/repository:tag` or `registry/repository@sha256:digest`. The registry keeps content-addressed **blobs** (layers and configs) and **manifests** that list them. Pushing uploads only the blobs the registry does not already have, then the manifest. A **tag** is a name that points at a manifest and can be moved; the **digest** is the sha256 of the manifest and can never point at anything else.
 
 ```bash
-skopeo copy --dest-tls-verify=false oci:app.oci:app:1.0 docker://127.0.0.1:5050/team/app:1.0
-crane ls --insecure 127.0.0.1:5050/team/app
-crane digest --insecure 127.0.0.1:5050/team/app:1.0
-crane tag --insecure 127.0.0.1:5050/team/app:1.0 latest
+docker tag app:1.0 localhost:5000/team/app:1.0
+docker push localhost:5000/team/app:1.0
+curl -s localhost:5000/v2/team/app/tags/list
+curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+  localhost:5000/v2/team/app/manifests/1.0 | grep -i docker-content-digest
+docker tag app:1.0 localhost:5000/team/app:latest && docker push localhost:5000/team/app:latest
 ```
+
+The registry speaks plain HTTP; `curl` against `/v2/` is how every client talks to it, and the `Docker-Content-Digest` header is the digest of the manifest.
 
 [[lab-task:1]]
 
@@ -8506,10 +7776,10 @@ If a deployment says `app:1.0` and someone pushes a different image to that tag,
 ```yaml
 services:
   web:
-    image: 127.0.0.1:5050/team/app@sha256:<digest>
+    image: localhost:5000/team/app@sha256:<digest>
 ```
 
-`docker compose config` renders and validates the file without a daemon.
+`docker compose up -d` starts it and `docker compose logs web` shows what the container printed.
 
 [[lab-task:2]]
 
@@ -8518,8 +7788,8 @@ services:
 Use three kinds of tags. A **version** tag (`1.0`, `2.0`) is never moved. A **channel** tag (`latest`, `stable`) is a pointer you move on purpose. A **rollback** tag names the previous good release. Releasing is "push the new version, move the channel"; rolling back is "move the channel back". Nothing is rebuilt or re-uploaded, which is why it is fast and safe.
 
 ```bash
-crane tag --insecure R:2.0 latest   # move
-crane tag --insecure R:1.0 stable   # keep the old release addressable
+docker tag app:2.0 localhost:5000/team/app:latest && docker push localhost:5000/team/app:latest   # move
+docker tag app:1.0 localhost:5000/team/app:stable && docker push localhost:5000/team/app:stable   # keep the old release addressable
 ```
 
 [[lab-task:3]]
@@ -8584,38 +7854,27 @@ $md$, 45, $json$[{"id":"d25-q1","type":"mcq","correct":"a"},{"id":"d25-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('4223b919-2ffc-541a-9b08-78bd9d4f2f91', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'a1dc3c6c-b23a-5dff-96fb-e224c54d7438', 'module', 'Day 25: Push, pin and promote images in a registry', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('4223b919-2ffc-541a-9b08-78bd9d4f2f91', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'a1dc3c6c-b23a-5dff-96fb-e224c54d7438', 'module', 'Day 25: Push, pin and promote images in a registry', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-25
-mkdir -p "$D"
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
+mkdir -p "$D/app1" "$D/app2"
 if [ ! -e "$D/.seeded" ]; then
-  skopeo copy oci:/usr/share/lab-static-images/app.oci:app:1.0 oci:"$D/app.oci":app:1.0 >/dev/null
-  python3 - "$D/app2.oci" <<'PY'
-import sys; sys.path.insert(0, "/usr/local/lib/mindforge"); import mkimage
-l1 = {"etc/os-release": 'NAME="TinyOS"\nVERSION_ID="1"\n', "bin/sh": "#!shell\n"}
-l2 = {"srv/requirements.txt": "flask==3.0.3\n" * 40, "usr/lib/pkgs.list": mkimage.noise(60000)}
-mkimage.build(sys.argv[1], "app:2.0", {"config": {"User": "1000", "Cmd": ["python3", "/srv/app.py"], "WorkingDir": "/srv", "ExposedPorts": {"8080/tcp": {}}}},
-              [l1, l2, {"srv/app.py": "print('version 2')\n"}],
-              [("ADD rootfs.tar /", False), ("RUN pip install -r requirements.txt", False), ("COPY app.py /srv", False), ('CMD ["python3","/srv/app.py"]', True)])
-PY
+  for v in 1 2; do
+    printf 'FROM busybox:1.36\nENV APP_VERSION=%s.0\nCMD ["sh","-c","echo app version $APP_VERSION; exec sleep 3600"]\n' "$v" > "$D/app$v/Dockerfile"
+  done
   cat > "$D/README.txt" <<'EOT'
-Two images are ready as OCI layouts: app.oci (tag app:1.0) and app2.oci (tag app:2.0).
-The registry is empty and listens on 127.0.0.1:5050 (plain HTTP).
-Push with: skopeo copy --dest-tls-verify=false oci:app.oci:app:1.0 docker://127.0.0.1:5050/team/app:1.0
-Inspect with crane (add --insecure): ls, digest, manifest, tag.
+Two images are built and ready locally: app:1.0 and app:2.0.
+A registry (registry:2) listens on localhost:5000 over plain HTTP and is empty.
+Push with docker tag + docker push, inspect it with its HTTP API:
+    curl -s localhost:5000/v2/_catalog
+    curl -s localhost:5000/v2/team/app/tags/list
 EOT
   touch "$D/.seeded"
 fi
+for v in 1.0 2.0; do
+  docker image inspect "app:$v" >/dev/null 2>&1 || docker build -q -t "app:$v" "$D/app${v%%.*}" >/dev/null 2>&1
+done
+chown -R labuser:labuser "$D"
 $script$, NULL, 55, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -8626,172 +7885,144 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '4223b919-2ffc-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('ef4db116-71ea-5d35-9749-01fee53379c3', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 1, 'Push an image under two tags', $md$Two images are ready as OCI layouts in `/home/labuser/work/day-25`: `app.oci` (tag `app:1.0`) and `app2.oci` (tag `app:2.0`). The registry on `127.0.0.1:5050` is empty.
+('ef4db116-71ea-5d35-9749-01fee53379c3', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 1, 'Push an image under two tags', $md$Two images are built locally in this lab: `app:1.0` and `app:2.0` (`docker images app`). The registry on `localhost:5000` is empty (`curl -s localhost:5000/v2/_catalog`).
 
-Push `app.oci` unchanged to `127.0.0.1:5050/team/app` as the tag `1.0`, and make the tag `latest` point at the same image.
+Push the local image `app:1.0`, unchanged, to `localhost:5000/team/app` as the tag `1.0`, and make the tag `latest` point at the same image.
 $md$, $script$D=/home/labuser/work/day-25
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/team/app
-want="sha256:$(skopeo inspect --raw oci:$D/app.oci:app:1.0 | sha256sum | cut -d' ' -f1)"
-a=$(crane digest --insecure $R:1.0 2>/dev/null) || { echo "$R:1.0 is not in the registry yet"; exit 1; }
-b=$(crane digest --insecure $R:latest 2>/dev/null) || { echo "the tag latest does not exist yet"; exit 1; }
-[ "$a" = "$want" ] || { echo "the pushed manifest differs from app.oci: push it unchanged"; exit 1; }
+R=localhost:5000; N=team/app
+ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+dg() { curl -sI -H "$ACC" "http://$R/v2/$N/manifests/$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}'; }
+cf() { curl -s -H "$ACC" "http://$R/v2/$N/manifests/$1" | jq -r '.config.digest // empty'; }
+a=$(dg 1.0); [ -n "$a" ] || { echo "$R/$N:1.0 is not in the registry yet"; exit 1; }
+b=$(dg latest); [ -n "$b" ] || { echo "the tag latest does not exist yet"; exit 1; }
+[ "$(cf 1.0)" = "$(docker image inspect app:1.0 --format '{{.Id}}')" ] || { echo "the image behind 1.0 is not the local app:1.0: push app:1.0 unchanged"; exit 1; }
 [ "$a" = "$b" ] || { echo "latest must point at the same manifest as 1.0 (one image, two names)"; exit 1; }
-$script$, 'Hint 1: `skopeo copy --dest-tls-verify=false oci:app.oci:app:1.0 docker://127.0.0.1:5050/team/app:1.0` uploads the layers, the config and the manifest.
-Hint 2: A second tag is a second name for the same manifest: `crane tag --insecure SOURCE_REF NEWTAG` adds it without uploading anything.
-Hint 3: `crane ls --insecure 127.0.0.1:5050/team/app` lists tags, `crane digest --insecure ...:1.0` and `...:latest` must print the same value.
-', 'A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check compares the registry''s manifest digest with the digest of your layout file, which proves the push was unchanged.
-', 25, false, true, NULL),
-('8786ed4b-027a-5e8c-8ed4-913190ce2909', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 2, 'Reference the image by digest in a compose file', $md$Write `/home/labuser/work/day-25/compose.yaml` with one service `web` whose image is `127.0.0.1:5050/team/app` pinned to the **digest** of the `1.0` image (`...@sha256:...`), not to a tag.
+$script$, 'Hint 1: A push needs the registry in the image name: `docker tag app:1.0 localhost:5000/team/app:1.0`, then `docker push localhost:5000/team/app:1.0`.
+Hint 2: A second tag is a second name for the same image: tag the same local image again as `localhost:5000/team/app:latest` and push it. The layers are already there, so almost nothing is uploaded.
+Hint 3: `curl -s localhost:5000/v2/team/app/tags/list` lists the tags; the `Docker-Content-Digest` header of `curl -sI -H ''Accept: application/vnd.docker.distribution.manifest.v2+json'' localhost:5000/v2/team/app/manifests/1.0` and of `.../latest` must be equal.
+', 'A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check asks the registry''s HTTP API for the manifests and compares the image config behind `1.0` with the local `app:1.0`, which proves the push was unchanged; pushing `app:2.0` under the name `1.0` would not pass.
+', 25, false, true, 30),
+('8786ed4b-027a-5e8c-8ed4-913190ce2909', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 2, 'Reference the image by digest in a compose file', $md$Write `/home/labuser/work/day-25/compose.yaml` with one service `web` whose image is `localhost:5000/team/app` pinned to the **digest** of the `1.0` image in the registry (`...@sha256:...`), not to a tag.
 
-`docker compose config` must accept the file.
+`docker compose up -d` must start it, and `docker compose logs web` must print `app version 1.0`. Stop it again with `docker compose down`.
 $md$, $script$D=/home/labuser/work/day-25
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/team/app
-d=$(crane digest --insecure $R:1.0 2>/dev/null) || { echo "push app:1.0 first (previous task)"; exit 1; }
+R=localhost:5000; N=team/app
+ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+d=$(curl -sI -H "$ACC" "http://$R/v2/$N/manifests/1.0" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
+[ -n "$d" ] || { echo "push app:1.0 first (previous task)"; exit 1; }
 [ -s "$D/compose.yaml" ] || { echo "write /home/labuser/work/day-25/compose.yaml"; exit 1; }
-cfg=$(cd "$D" && docker compose -f compose.yaml config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D"
+cfg=$(docker compose -f compose.yaml config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 img=$(jq -r '.services.web.image // empty' <<<"$cfg")
 [ -n "$img" ] || { echo "the compose file needs a service named web with an image"; exit 1; }
-[ "$img" = "$R@$d" ] || { echo "service web must reference the image by digest: $R@<digest of 1.0>; got: $img"; exit 1; }
+[ "$img" = "$R/$N@$d" ] || { echo "service web must reference the image by digest: $R/$N@<digest of 1.0>; got: $img"; exit 1; }
 jq -e '.services|length==1' <<<"$cfg" >/dev/null || { echo "keep only the web service"; exit 1; }
-$script$, 'Hint 1: `crane digest --insecure 127.0.0.1:5050/team/app:1.0` prints the digest of the manifest behind the tag.
+P=mf25-pin; trap 'docker compose -p $P -f "$D/compose.yaml" down -t 0 >/dev/null 2>&1' EXIT
+docker compose -p $P -f compose.yaml up -d >/dev/null 2>&1 || { echo "docker compose up fails for this file"; exit 1; }
+cid=$(docker compose -p $P -f compose.yaml ps -q web)
+[ -n "$cid" ] || { echo "the web container is not running"; exit 1; }
+[ "$(docker inspect "$cid" --format '{{.Image}}')" = "$(docker image inspect app:1.0 --format '{{.Id}}')" ] || { echo "the running container is not the 1.0 image"; exit 1; }
+for i in 1 2 3 4 5 6 7 8; do docker logs "$cid" 2>&1 | grep -q 'app version 1.0' && exit 0; sleep 0.5; done
+echo "the container did not print app version 1.0"; exit 1
+$script$, 'Hint 1: The digest of the manifest behind a tag is the `Docker-Content-Digest` header of `curl -sI -H ''Accept: application/vnd.docker.distribution.manifest.v2+json'' localhost:5000/v2/team/app/manifests/1.0`. `docker images --digests` shows it too.
 Hint 2: An image reference by digest looks like `registry/name@sha256:<64 hex>`.
-Hint 3: services:\n  web:\n    image: 127.0.0.1:5050/team/app@sha256:...
-', 'Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. `docker compose config` resolves and validates the file without a daemon.
-', 25, false, true, NULL),
-('ddb0fdce-371d-5404-ab60-7757000219fc', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 3, 'Release 2.0 and keep a rollback tag', $md$Release the new image: push `app2.oci` unchanged as `127.0.0.1:5050/team/app:2.0`, move `latest` to it, and create the tag `stable` on the **old** `1.0` image so a rollback target exists.
+Hint 3: services:\n  web:\n    image: localhost:5000/team/app@sha256:...
+', 'Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. The check starts your file under a throwaway project name and looks at the container the daemon really ran.
+', 25, false, true, 60),
+('ddb0fdce-371d-5404-ab60-7757000219fc', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 3, 'Release 2.0 and keep a rollback tag', $md$Release the new image: push the local `app:2.0` unchanged as `localhost:5000/team/app:2.0`, move `latest` to it, and create the tag `stable` on the **old** `1.0` image so a rollback target exists.
 
 At the end: `2.0` and `latest` share one digest, `1.0` and `stable` share another.
-$md$, $script$D=/home/labuser/work/day-25
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/team/app
-dg() { crane digest --insecure $R:$1 2>/dev/null; }
-v1=$(dg 1.0) || { echo "app:1.0 is missing"; exit 1; }
-v2=$(dg 2.0) || { echo "push app2.oci as the tag 2.0"; exit 1; }
-want="sha256:$(skopeo inspect --raw oci:$D/app2.oci:app:2.0 | sha256sum | cut -d' ' -f1)"
-[ "$v2" = "$want" ] || { echo "2.0 must be app2.oci pushed unchanged"; exit 1; }
+$md$, $script$R=localhost:5000; N=team/app
+ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+dg() { curl -sI -H "$ACC" "http://$R/v2/$N/manifests/$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}'; }
+cf() { curl -s -H "$ACC" "http://$R/v2/$N/manifests/$1" | jq -r '.config.digest // empty'; }
+v1=$(dg 1.0); [ -n "$v1" ] || { echo "$N:1.0 is missing"; exit 1; }
+v2=$(dg 2.0); [ -n "$v2" ] || { echo "push app:2.0 as the tag 2.0"; exit 1; }
+[ "$(cf 2.0)" = "$(docker image inspect app:2.0 --format '{{.Id}}')" ] || { echo "2.0 must be the local app:2.0 pushed unchanged"; exit 1; }
+[ "$(cf 1.0)" = "$(docker image inspect app:1.0 --format '{{.Id}}')" ] || { echo "1.0 must still be the original app:1.0"; exit 1; }
+[ "$v1" != "$v2" ] || { echo "1.0 and 2.0 must be two different images"; exit 1; }
 [ "$(dg latest)" = "$v2" ] || { echo "latest must now point at 2.0"; exit 1; }
 [ "$(dg stable)" = "$v1" ] || { echo "create the tag stable on the old release (1.0) so a rollback target exists"; exit 1; }
-$script$, 'Hint 1: Pushing the new image works exactly like the first push.
-Hint 2: `crane tag` on an existing tag name moves it to the new target.
-Hint 3: skopeo copy ... oci:app2.oci:app:2.0 docker://R:2.0 ; crane tag --insecure R:2.0 latest ; crane tag --insecure R:1.0 stable
-', '`latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt.
-', 25, false, true, NULL)
+pulled=$(docker pull $R/$N:stable 2>&1 | awk '/^Digest:/{print $2}')
+[ "$pulled" = "$v1" ] || { echo "docker pull of the tag stable does not return the 1.0 manifest"; exit 1; }
+$script$, 'Hint 1: Pushing the new image works exactly like the first push: tag it with the registry name, then `docker push`.
+Hint 2: Moving a tag is pushing it again from another image: tag the local `app:2.0` as `localhost:5000/team/app:latest` and push, and the registry now points `latest` at 2.0.
+Hint 3: docker tag app:2.0 R:2.0 ; docker tag app:2.0 R:latest ; docker tag app:1.0 R:stable ; push all three (R is localhost:5000/team/app)
+', '`latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt. The check reads the registry''s manifests and then pulls `stable` through the daemon, so it only passes when the registry really serves that image.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('6d735bc0-7a84-5b22-ad7d-c3130491a76c', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 1, $json$[{"id":"ef4db116-71ea-5d35-9749-01fee53379c3","lab_id":"4223b919-2ffc-541a-9b08-78bd9d4f2f91","position":1,"title":"Push an image under two tags","description":"Two images are ready as OCI layouts in `/home/labuser/work/day-25`: `app.oci` (tag `app:1.0`) and `app2.oci` (tag `app:2.0`). The registry on `127.0.0.1:5050` is empty.\n\nPush `app.oci` unchanged to `127.0.0.1:5050/team/app` as the tag `1.0`, and make the tag `latest` point at the same image.\n","verification_script":"D=/home/labuser/work/day-25\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nR=127.0.0.1:5050/team/app\nwant=\"sha256:$(skopeo inspect --raw oci:$D/app.oci:app:1.0 | sha256sum | cut -d' ' -f1)\"\na=$(crane digest --insecure $R:1.0 2\u003e/dev/null) || { echo \"$R:1.0 is not in the registry yet\"; exit 1; }\nb=$(crane digest --insecure $R:latest 2\u003e/dev/null) || { echo \"the tag latest does not exist yet\"; exit 1; }\n[ \"$a\" = \"$want\" ] || { echo \"the pushed manifest differs from app.oci: push it unchanged\"; exit 1; }\n[ \"$a\" = \"$b\" ] || { echo \"latest must point at the same manifest as 1.0 (one image, two names)\"; exit 1; }\n","hint_context":"Hint 1: `skopeo copy --dest-tls-verify=false oci:app.oci:app:1.0 docker://127.0.0.1:5050/team/app:1.0` uploads the layers, the config and the manifest.\nHint 2: A second tag is a second name for the same manifest: `crane tag --insecure SOURCE_REF NEWTAG` adds it without uploading anything.\nHint 3: `crane ls --insecure 127.0.0.1:5050/team/app` lists tags, `crane digest --insecure ...:1.0` and `...:latest` must print the same value.\n","explanation_context":"A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check compares the registry's manifest digest with the digest of your layout file, which proves the push was unchanged.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"8786ed4b-027a-5e8c-8ed4-913190ce2909","lab_id":"4223b919-2ffc-541a-9b08-78bd9d4f2f91","position":2,"title":"Reference the image by digest in a compose file","description":"Write `/home/labuser/work/day-25/compose.yaml` with one service `web` whose image is `127.0.0.1:5050/team/app` pinned to the **digest** of the `1.0` image (`...@sha256:...`), not to a tag.\n\n`docker compose config` must accept the file.\n","verification_script":"D=/home/labuser/work/day-25\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nR=127.0.0.1:5050/team/app\nd=$(crane digest --insecure $R:1.0 2\u003e/dev/null) || { echo \"push app:1.0 first (previous task)\"; exit 1; }\n[ -s \"$D/compose.yaml\" ] || { echo \"write /home/labuser/work/day-25/compose.yaml\"; exit 1; }\ncfg=$(cd \"$D\" \u0026\u0026 docker compose -f compose.yaml config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nimg=$(jq -r '.services.web.image // empty' \u003c\u003c\u003c\"$cfg\")\n[ -n \"$img\" ] || { echo \"the compose file needs a service named web with an image\"; exit 1; }\n[ \"$img\" = \"$R@$d\" ] || { echo \"service web must reference the image by digest: $R@\u003cdigest of 1.0\u003e; got: $img\"; exit 1; }\njq -e '.services|length==1' \u003c\u003c\u003c\"$cfg\" \u003e/dev/null || { echo \"keep only the web service\"; exit 1; }\n","hint_context":"Hint 1: `crane digest --insecure 127.0.0.1:5050/team/app:1.0` prints the digest of the manifest behind the tag.\nHint 2: An image reference by digest looks like `registry/name@sha256:\u003c64 hex\u003e`.\nHint 3: services:\\n  web:\\n    image: 127.0.0.1:5050/team/app@sha256:...\n","explanation_context":"Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. `docker compose config` resolves and validates the file without a daemon.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"ddb0fdce-371d-5404-ab60-7757000219fc","lab_id":"4223b919-2ffc-541a-9b08-78bd9d4f2f91","position":3,"title":"Release 2.0 and keep a rollback tag","description":"Release the new image: push `app2.oci` unchanged as `127.0.0.1:5050/team/app:2.0`, move `latest` to it, and create the tag `stable` on the **old** `1.0` image so a rollback target exists.\n\nAt the end: `2.0` and `latest` share one digest, `1.0` and `stable` share another.\n","verification_script":"D=/home/labuser/work/day-25\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nR=127.0.0.1:5050/team/app\ndg() { crane digest --insecure $R:$1 2\u003e/dev/null; }\nv1=$(dg 1.0) || { echo \"app:1.0 is missing\"; exit 1; }\nv2=$(dg 2.0) || { echo \"push app2.oci as the tag 2.0\"; exit 1; }\nwant=\"sha256:$(skopeo inspect --raw oci:$D/app2.oci:app:2.0 | sha256sum | cut -d' ' -f1)\"\n[ \"$v2\" = \"$want\" ] || { echo \"2.0 must be app2.oci pushed unchanged\"; exit 1; }\n[ \"$(dg latest)\" = \"$v2\" ] || { echo \"latest must now point at 2.0\"; exit 1; }\n[ \"$(dg stable)\" = \"$v1\" ] || { echo \"create the tag stable on the old release (1.0) so a rollback target exists\"; exit 1; }\n","hint_context":"Hint 1: Pushing the new image works exactly like the first push.\nHint 2: `crane tag` on an existing tag name moves it to the new target.\nHint 3: skopeo copy ... oci:app2.oci:app:2.0 docker://R:2.0 ; crane tag --insecure R:2.0 latest ; crane tag --insecure R:1.0 stable\n","explanation_context":"`latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('6d735bc0-7a84-5b22-ad7d-c3130491a76c', '4223b919-2ffc-541a-9b08-78bd9d4f2f91', 1, $json$[{"id":"ef4db116-71ea-5d35-9749-01fee53379c3","lab_id":"4223b919-2ffc-541a-9b08-78bd9d4f2f91","position":1,"title":"Push an image under two tags","description":"Two images are built locally in this lab: `app:1.0` and `app:2.0` (`docker images app`). The registry on `localhost:5000` is empty (`curl -s localhost:5000/v2/_catalog`).\n\nPush the local image `app:1.0`, unchanged, to `localhost:5000/team/app` as the tag `1.0`, and make the tag `latest` point at the same image.\n","verification_script":"D=/home/labuser/work/day-25\nR=localhost:5000; N=team/app\nACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'\ndg() { curl -sI -H \"$ACC\" \"http://$R/v2/$N/manifests/$1\" | tr -d '\\r' | awk -F': ' 'tolower($1)==\"docker-content-digest\"{print $2}'; }\ncf() { curl -s -H \"$ACC\" \"http://$R/v2/$N/manifests/$1\" | jq -r '.config.digest // empty'; }\na=$(dg 1.0); [ -n \"$a\" ] || { echo \"$R/$N:1.0 is not in the registry yet\"; exit 1; }\nb=$(dg latest); [ -n \"$b\" ] || { echo \"the tag latest does not exist yet\"; exit 1; }\n[ \"$(cf 1.0)\" = \"$(docker image inspect app:1.0 --format '{{.Id}}')\" ] || { echo \"the image behind 1.0 is not the local app:1.0: push app:1.0 unchanged\"; exit 1; }\n[ \"$a\" = \"$b\" ] || { echo \"latest must point at the same manifest as 1.0 (one image, two names)\"; exit 1; }\n","hint_context":"Hint 1: A push needs the registry in the image name: `docker tag app:1.0 localhost:5000/team/app:1.0`, then `docker push localhost:5000/team/app:1.0`.\nHint 2: A second tag is a second name for the same image: tag the same local image again as `localhost:5000/team/app:latest` and push it. The layers are already there, so almost nothing is uploaded.\nHint 3: `curl -s localhost:5000/v2/team/app/tags/list` lists the tags; the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/team/app/manifests/1.0` and of `.../latest` must be equal.\n","explanation_context":"A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check asks the registry's HTTP API for the manifests and compares the image config behind `1.0` with the local `app:1.0`, which proves the push was unchanged; pushing `app:2.0` under the name `1.0` would not pass.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":30},{"id":"8786ed4b-027a-5e8c-8ed4-913190ce2909","lab_id":"4223b919-2ffc-541a-9b08-78bd9d4f2f91","position":2,"title":"Reference the image by digest in a compose file","description":"Write `/home/labuser/work/day-25/compose.yaml` with one service `web` whose image is `localhost:5000/team/app` pinned to the **digest** of the `1.0` image in the registry (`...@sha256:...`), not to a tag.\n\n`docker compose up -d` must start it, and `docker compose logs web` must print `app version 1.0`. Stop it again with `docker compose down`.\n","verification_script":"D=/home/labuser/work/day-25\nR=localhost:5000; N=team/app\nACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'\nd=$(curl -sI -H \"$ACC\" \"http://$R/v2/$N/manifests/1.0\" | tr -d '\\r' | awk -F': ' 'tolower($1)==\"docker-content-digest\"{print $2}')\n[ -n \"$d\" ] || { echo \"push app:1.0 first (previous task)\"; exit 1; }\n[ -s \"$D/compose.yaml\" ] || { echo \"write /home/labuser/work/day-25/compose.yaml\"; exit 1; }\ncd \"$D\"\ncfg=$(docker compose -f compose.yaml config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nimg=$(jq -r '.services.web.image // empty' \u003c\u003c\u003c\"$cfg\")\n[ -n \"$img\" ] || { echo \"the compose file needs a service named web with an image\"; exit 1; }\n[ \"$img\" = \"$R/$N@$d\" ] || { echo \"service web must reference the image by digest: $R/$N@\u003cdigest of 1.0\u003e; got: $img\"; exit 1; }\njq -e '.services|length==1' \u003c\u003c\u003c\"$cfg\" \u003e/dev/null || { echo \"keep only the web service\"; exit 1; }\nP=mf25-pin; trap 'docker compose -p $P -f \"$D/compose.yaml\" down -t 0 \u003e/dev/null 2\u003e\u00261' EXIT\ndocker compose -p $P -f compose.yaml up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose up fails for this file\"; exit 1; }\ncid=$(docker compose -p $P -f compose.yaml ps -q web)\n[ -n \"$cid\" ] || { echo \"the web container is not running\"; exit 1; }\n[ \"$(docker inspect \"$cid\" --format '{{.Image}}')\" = \"$(docker image inspect app:1.0 --format '{{.Id}}')\" ] || { echo \"the running container is not the 1.0 image\"; exit 1; }\nfor i in 1 2 3 4 5 6 7 8; do docker logs \"$cid\" 2\u003e\u00261 | grep -q 'app version 1.0' \u0026\u0026 exit 0; sleep 0.5; done\necho \"the container did not print app version 1.0\"; exit 1\n","hint_context":"Hint 1: The digest of the manifest behind a tag is the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/team/app/manifests/1.0`. `docker images --digests` shows it too.\nHint 2: An image reference by digest looks like `registry/name@sha256:\u003c64 hex\u003e`.\nHint 3: services:\\n  web:\\n    image: localhost:5000/team/app@sha256:...\n","explanation_context":"Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. The check starts your file under a throwaway project name and looks at the container the daemon really ran.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"ddb0fdce-371d-5404-ab60-7757000219fc","lab_id":"4223b919-2ffc-541a-9b08-78bd9d4f2f91","position":3,"title":"Release 2.0 and keep a rollback tag","description":"Release the new image: push the local `app:2.0` unchanged as `localhost:5000/team/app:2.0`, move `latest` to it, and create the tag `stable` on the **old** `1.0` image so a rollback target exists.\n\nAt the end: `2.0` and `latest` share one digest, `1.0` and `stable` share another.\n","verification_script":"R=localhost:5000; N=team/app\nACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'\ndg() { curl -sI -H \"$ACC\" \"http://$R/v2/$N/manifests/$1\" | tr -d '\\r' | awk -F': ' 'tolower($1)==\"docker-content-digest\"{print $2}'; }\ncf() { curl -s -H \"$ACC\" \"http://$R/v2/$N/manifests/$1\" | jq -r '.config.digest // empty'; }\nv1=$(dg 1.0); [ -n \"$v1\" ] || { echo \"$N:1.0 is missing\"; exit 1; }\nv2=$(dg 2.0); [ -n \"$v2\" ] || { echo \"push app:2.0 as the tag 2.0\"; exit 1; }\n[ \"$(cf 2.0)\" = \"$(docker image inspect app:2.0 --format '{{.Id}}')\" ] || { echo \"2.0 must be the local app:2.0 pushed unchanged\"; exit 1; }\n[ \"$(cf 1.0)\" = \"$(docker image inspect app:1.0 --format '{{.Id}}')\" ] || { echo \"1.0 must still be the original app:1.0\"; exit 1; }\n[ \"$v1\" != \"$v2\" ] || { echo \"1.0 and 2.0 must be two different images\"; exit 1; }\n[ \"$(dg latest)\" = \"$v2\" ] || { echo \"latest must now point at 2.0\"; exit 1; }\n[ \"$(dg stable)\" = \"$v1\" ] || { echo \"create the tag stable on the old release (1.0) so a rollback target exists\"; exit 1; }\npulled=$(docker pull $R/$N:stable 2\u003e\u00261 | awk '/^Digest:/{print $2}')\n[ \"$pulled\" = \"$v1\" ] || { echo \"docker pull of the tag stable does not return the 1.0 manifest\"; exit 1; }\n","hint_context":"Hint 1: Pushing the new image works exactly like the first push: tag it with the registry name, then `docker push`.\nHint 2: Moving a tag is pushing it again from another image: tag the local `app:2.0` as `localhost:5000/team/app:latest` and push, and the registry now points `latest` at 2.0.\nHint 3: docker tag app:2.0 R:2.0 ; docker tag app:2.0 R:latest ; docker tag app:1.0 R:stable ; push all three (R is localhost:5000/team/app)\n","explanation_context":"`latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt. The check reads the registry's manifests and then pulls `stable` through the daemon, so it only passes when the registry really serves that image.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('c56bea46-2bbf-540b-9168-fd5a55b6ef31', '6d735bc0-7a84-5b22-ad7d-c3130491a76c', 'ef4db116-71ea-5d35-9749-01fee53379c3', 1, 'Push an image under two tags', $md$Two images are ready as OCI layouts in `/home/labuser/work/day-25`: `app.oci` (tag `app:1.0`) and `app2.oci` (tag `app:2.0`). The registry on `127.0.0.1:5050` is empty.
+('c56bea46-2bbf-540b-9168-fd5a55b6ef31', '6d735bc0-7a84-5b22-ad7d-c3130491a76c', 'ef4db116-71ea-5d35-9749-01fee53379c3', 1, 'Push an image under two tags', $md$Two images are built locally in this lab: `app:1.0` and `app:2.0` (`docker images app`). The registry on `localhost:5000` is empty (`curl -s localhost:5000/v2/_catalog`).
 
-Push `app.oci` unchanged to `127.0.0.1:5050/team/app` as the tag `1.0`, and make the tag `latest` point at the same image.
+Push the local image `app:1.0`, unchanged, to `localhost:5000/team/app` as the tag `1.0`, and make the tag `latest` point at the same image.
 $md$, $script$D=/home/labuser/work/day-25
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/team/app
-want="sha256:$(skopeo inspect --raw oci:$D/app.oci:app:1.0 | sha256sum | cut -d' ' -f1)"
-a=$(crane digest --insecure $R:1.0 2>/dev/null) || { echo "$R:1.0 is not in the registry yet"; exit 1; }
-b=$(crane digest --insecure $R:latest 2>/dev/null) || { echo "the tag latest does not exist yet"; exit 1; }
-[ "$a" = "$want" ] || { echo "the pushed manifest differs from app.oci: push it unchanged"; exit 1; }
+R=localhost:5000; N=team/app
+ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+dg() { curl -sI -H "$ACC" "http://$R/v2/$N/manifests/$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}'; }
+cf() { curl -s -H "$ACC" "http://$R/v2/$N/manifests/$1" | jq -r '.config.digest // empty'; }
+a=$(dg 1.0); [ -n "$a" ] || { echo "$R/$N:1.0 is not in the registry yet"; exit 1; }
+b=$(dg latest); [ -n "$b" ] || { echo "the tag latest does not exist yet"; exit 1; }
+[ "$(cf 1.0)" = "$(docker image inspect app:1.0 --format '{{.Id}}')" ] || { echo "the image behind 1.0 is not the local app:1.0: push app:1.0 unchanged"; exit 1; }
 [ "$a" = "$b" ] || { echo "latest must point at the same manifest as 1.0 (one image, two names)"; exit 1; }
-$script$, 'Hint 1: `skopeo copy --dest-tls-verify=false oci:app.oci:app:1.0 docker://127.0.0.1:5050/team/app:1.0` uploads the layers, the config and the manifest.
-Hint 2: A second tag is a second name for the same manifest: `crane tag --insecure SOURCE_REF NEWTAG` adds it without uploading anything.
-Hint 3: `crane ls --insecure 127.0.0.1:5050/team/app` lists tags, `crane digest --insecure ...:1.0` and `...:latest` must print the same value.
-', 'A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check compares the registry''s manifest digest with the digest of your layout file, which proves the push was unchanged.
-', 25, false, true, NULL),
-('50589a98-f42f-5ccf-a848-6cc44835ca9a', '6d735bc0-7a84-5b22-ad7d-c3130491a76c', '8786ed4b-027a-5e8c-8ed4-913190ce2909', 2, 'Reference the image by digest in a compose file', $md$Write `/home/labuser/work/day-25/compose.yaml` with one service `web` whose image is `127.0.0.1:5050/team/app` pinned to the **digest** of the `1.0` image (`...@sha256:...`), not to a tag.
+$script$, 'Hint 1: A push needs the registry in the image name: `docker tag app:1.0 localhost:5000/team/app:1.0`, then `docker push localhost:5000/team/app:1.0`.
+Hint 2: A second tag is a second name for the same image: tag the same local image again as `localhost:5000/team/app:latest` and push it. The layers are already there, so almost nothing is uploaded.
+Hint 3: `curl -s localhost:5000/v2/team/app/tags/list` lists the tags; the `Docker-Content-Digest` header of `curl -sI -H ''Accept: application/vnd.docker.distribution.manifest.v2+json'' localhost:5000/v2/team/app/manifests/1.0` and of `.../latest` must be equal.
+', 'A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check asks the registry''s HTTP API for the manifests and compares the image config behind `1.0` with the local `app:1.0`, which proves the push was unchanged; pushing `app:2.0` under the name `1.0` would not pass.
+', 25, false, true, 30),
+('50589a98-f42f-5ccf-a848-6cc44835ca9a', '6d735bc0-7a84-5b22-ad7d-c3130491a76c', '8786ed4b-027a-5e8c-8ed4-913190ce2909', 2, 'Reference the image by digest in a compose file', $md$Write `/home/labuser/work/day-25/compose.yaml` with one service `web` whose image is `localhost:5000/team/app` pinned to the **digest** of the `1.0` image in the registry (`...@sha256:...`), not to a tag.
 
-`docker compose config` must accept the file.
+`docker compose up -d` must start it, and `docker compose logs web` must print `app version 1.0`. Stop it again with `docker compose down`.
 $md$, $script$D=/home/labuser/work/day-25
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/team/app
-d=$(crane digest --insecure $R:1.0 2>/dev/null) || { echo "push app:1.0 first (previous task)"; exit 1; }
+R=localhost:5000; N=team/app
+ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+d=$(curl -sI -H "$ACC" "http://$R/v2/$N/manifests/1.0" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
+[ -n "$d" ] || { echo "push app:1.0 first (previous task)"; exit 1; }
 [ -s "$D/compose.yaml" ] || { echo "write /home/labuser/work/day-25/compose.yaml"; exit 1; }
-cfg=$(cd "$D" && docker compose -f compose.yaml config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D"
+cfg=$(docker compose -f compose.yaml config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 img=$(jq -r '.services.web.image // empty' <<<"$cfg")
 [ -n "$img" ] || { echo "the compose file needs a service named web with an image"; exit 1; }
-[ "$img" = "$R@$d" ] || { echo "service web must reference the image by digest: $R@<digest of 1.0>; got: $img"; exit 1; }
+[ "$img" = "$R/$N@$d" ] || { echo "service web must reference the image by digest: $R/$N@<digest of 1.0>; got: $img"; exit 1; }
 jq -e '.services|length==1' <<<"$cfg" >/dev/null || { echo "keep only the web service"; exit 1; }
-$script$, 'Hint 1: `crane digest --insecure 127.0.0.1:5050/team/app:1.0` prints the digest of the manifest behind the tag.
+P=mf25-pin; trap 'docker compose -p $P -f "$D/compose.yaml" down -t 0 >/dev/null 2>&1' EXIT
+docker compose -p $P -f compose.yaml up -d >/dev/null 2>&1 || { echo "docker compose up fails for this file"; exit 1; }
+cid=$(docker compose -p $P -f compose.yaml ps -q web)
+[ -n "$cid" ] || { echo "the web container is not running"; exit 1; }
+[ "$(docker inspect "$cid" --format '{{.Image}}')" = "$(docker image inspect app:1.0 --format '{{.Id}}')" ] || { echo "the running container is not the 1.0 image"; exit 1; }
+for i in 1 2 3 4 5 6 7 8; do docker logs "$cid" 2>&1 | grep -q 'app version 1.0' && exit 0; sleep 0.5; done
+echo "the container did not print app version 1.0"; exit 1
+$script$, 'Hint 1: The digest of the manifest behind a tag is the `Docker-Content-Digest` header of `curl -sI -H ''Accept: application/vnd.docker.distribution.manifest.v2+json'' localhost:5000/v2/team/app/manifests/1.0`. `docker images --digests` shows it too.
 Hint 2: An image reference by digest looks like `registry/name@sha256:<64 hex>`.
-Hint 3: services:\n  web:\n    image: 127.0.0.1:5050/team/app@sha256:...
-', 'Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. `docker compose config` resolves and validates the file without a daemon.
-', 25, false, true, NULL),
-('99d8a397-7faa-5108-bdf3-edf765e64d09', '6d735bc0-7a84-5b22-ad7d-c3130491a76c', 'ddb0fdce-371d-5404-ab60-7757000219fc', 3, 'Release 2.0 and keep a rollback tag', $md$Release the new image: push `app2.oci` unchanged as `127.0.0.1:5050/team/app:2.0`, move `latest` to it, and create the tag `stable` on the **old** `1.0` image so a rollback target exists.
+Hint 3: services:\n  web:\n    image: localhost:5000/team/app@sha256:...
+', 'Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. The check starts your file under a throwaway project name and looks at the container the daemon really ran.
+', 25, false, true, 60),
+('99d8a397-7faa-5108-bdf3-edf765e64d09', '6d735bc0-7a84-5b22-ad7d-c3130491a76c', 'ddb0fdce-371d-5404-ab60-7757000219fc', 3, 'Release 2.0 and keep a rollback tag', $md$Release the new image: push the local `app:2.0` unchanged as `localhost:5000/team/app:2.0`, move `latest` to it, and create the tag `stable` on the **old** `1.0` image so a rollback target exists.
 
 At the end: `2.0` and `latest` share one digest, `1.0` and `stable` share another.
-$md$, $script$D=/home/labuser/work/day-25
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/team/app
-dg() { crane digest --insecure $R:$1 2>/dev/null; }
-v1=$(dg 1.0) || { echo "app:1.0 is missing"; exit 1; }
-v2=$(dg 2.0) || { echo "push app2.oci as the tag 2.0"; exit 1; }
-want="sha256:$(skopeo inspect --raw oci:$D/app2.oci:app:2.0 | sha256sum | cut -d' ' -f1)"
-[ "$v2" = "$want" ] || { echo "2.0 must be app2.oci pushed unchanged"; exit 1; }
+$md$, $script$R=localhost:5000; N=team/app
+ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+dg() { curl -sI -H "$ACC" "http://$R/v2/$N/manifests/$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}'; }
+cf() { curl -s -H "$ACC" "http://$R/v2/$N/manifests/$1" | jq -r '.config.digest // empty'; }
+v1=$(dg 1.0); [ -n "$v1" ] || { echo "$N:1.0 is missing"; exit 1; }
+v2=$(dg 2.0); [ -n "$v2" ] || { echo "push app:2.0 as the tag 2.0"; exit 1; }
+[ "$(cf 2.0)" = "$(docker image inspect app:2.0 --format '{{.Id}}')" ] || { echo "2.0 must be the local app:2.0 pushed unchanged"; exit 1; }
+[ "$(cf 1.0)" = "$(docker image inspect app:1.0 --format '{{.Id}}')" ] || { echo "1.0 must still be the original app:1.0"; exit 1; }
+[ "$v1" != "$v2" ] || { echo "1.0 and 2.0 must be two different images"; exit 1; }
 [ "$(dg latest)" = "$v2" ] || { echo "latest must now point at 2.0"; exit 1; }
 [ "$(dg stable)" = "$v1" ] || { echo "create the tag stable on the old release (1.0) so a rollback target exists"; exit 1; }
-$script$, 'Hint 1: Pushing the new image works exactly like the first push.
-Hint 2: `crane tag` on an existing tag name moves it to the new target.
-Hint 3: skopeo copy ... oci:app2.oci:app:2.0 docker://R:2.0 ; crane tag --insecure R:2.0 latest ; crane tag --insecure R:1.0 stable
-', '`latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt.
-', 25, false, true, NULL)
+pulled=$(docker pull $R/$N:stable 2>&1 | awk '/^Digest:/{print $2}')
+[ "$pulled" = "$v1" ] || { echo "docker pull of the tag stable does not return the 1.0 manifest"; exit 1; }
+$script$, 'Hint 1: Pushing the new image works exactly like the first push: tag it with the registry name, then `docker push`.
+Hint 2: Moving a tag is pushing it again from another image: tag the local `app:2.0` as `localhost:5000/team/app:latest` and push, and the registry now points `latest` at 2.0.
+Hint 3: docker tag app:2.0 R:2.0 ; docker tag app:2.0 R:latest ; docker tag app:1.0 R:stable ; push all three (R is localhost:5000/team/app)
+', '`latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt. The check reads the registry''s manifests and then pulls `stable` through the daemon, so it only passes when the registry really serves that image.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -8806,12 +8037,12 @@ VALUES ('58de2ddf-f200-5ad4-82a6-e32f77efee9a', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('db0a55e4-9436-577e-8bb3-1980a078376c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '58de2ddf-f200-5ad4-82a6-e32f77efee9a', 'Revision 5: Images, Dockerfiles, multi-stage builds and registries (days 21 to 25)', 'notes', 0, $md$The first half of the Docker block: what an image is, how a Dockerfile turns into layers, how to keep builds fast and images small, and how images travel through a registry. Skim the recap, redo any lab you found slow, then take the test. These labs ran without a Docker daemon; running containers (`run`, `exec`, `logs`) comes back once a daemon lab is available.
+VALUES ('db0a55e4-9436-577e-8bb3-1980a078376c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '58de2ddf-f200-5ad4-82a6-e32f77efee9a', 'Revision 5: Images, Dockerfiles, multi-stage builds and registries (days 21 to 25)', 'notes', 0, $md$The first half of the Docker block: what an image is, how a Dockerfile turns into layers, how to keep builds fast and images small, and how images travel through a registry. Skim the recap, redo any lab you found slow, then take the test.
 
 ## Day 21: Images and layers
 
 - An image is a manifest (list of digests), a config (`Cmd`, `Env`, `User`, history) and layers (tar files). Only `RUN`, `COPY` and `ADD` create layers; `ENV`, `CMD`, `EXPOSE`, `WORKDIR` add metadata (`empty_layer` in the history).
-- A layer is immutable and addressed by digest. Deleting a file later hides it but does not shrink the image. `crane manifest|config|blob` and `skopeo inspect` read all of it.
+- A layer is immutable and addressed by digest. Deleting a file later hides it but does not shrink the image. `docker history`, `docker image inspect` and the registry API (`/v2/<name>/manifests/<tag>`) read all of it.
 
 ## Day 22: Dockerfile basics
 
@@ -8927,7 +8158,7 @@ VALUES ('635d5a65-93a0-575f-9902-a0f2a1b87726', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('790e86c2-c554-5d25-93bf-b70e6de99d45', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '635d5a65-93a0-575f-9902-a0f2a1b87726', 'Day 26: Describe a stack with Compose: services, profiles and overrides', 'notes', 0, $md$This lab has no Docker daemon, so nothing starts. `docker compose config` still reads, validates and renders a Compose file completely, and that rendered model is exactly what a daemon would act on, so the checks read it.
+VALUES ('790e86c2-c554-5d25-93bf-b70e6de99d45', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '635d5a65-93a0-575f-9902-a0f2a1b87726', 'Day 26: Describe a stack with Compose: services, profiles and overrides', 'notes', 0, $md$This lab runs a real Docker daemon, so Compose really builds and starts what you describe. `docker compose config` still renders the resolved model, and `docker compose up -d`, `ps`, `exec`, `logs` and `down` work on the result. Only `alpine`, `busybox`, `nginx` and `python` images exist locally and there is no internet, so some services below are small stand-ins. Free the published ports (`docker compose down`) before the next task.
 
 ## Services, ports and dependencies
 
@@ -8946,7 +8177,7 @@ services:
       APP_ENV: production
 ```
 
-`docker compose config` validates the file and prints the resolved model (`--format json` for scripts). Always pin an image tag; an untagged image means `latest`.
+`docker compose config` validates the file and prints the resolved model (`--format json` for scripts). `docker compose up -d --build` builds and starts it, `docker compose ps` lists the containers and `docker compose exec web ...` runs a command inside one. Always pin an image tag; an untagged image means `latest`.
 
 [[lab-task:1]]
 
@@ -8970,13 +8201,14 @@ Give `-f` more than once and Compose merges the files in order. **Single values*
 ```yaml
 services:
   web:
-    image: registry.local/myapp:1.1
+    image: localhost:5000/myapp:1.1
     ports: !override
       - "80:80"
 ```
 
 ```bash
 docker compose -f compose.yaml -f compose.prod.yaml config
+docker compose -f compose.yaml -f compose.prod.yaml up -d
 ```
 
 [[lab-task:3]]
@@ -9041,28 +8273,53 @@ $md$, 50, $json$[{"id":"d26-q1","type":"mcq","correct":"a"},{"id":"d26-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('446189a0-28b7-5f09-89c3-4f4f4b021afd', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '790e86c2-c554-5d25-93bf-b70e6de99d45', 'module', 'Day 26: Describe a stack with Compose: services, profiles and overrides', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('446189a0-28b7-5f09-89c3-4f4f4b021afd', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '790e86c2-c554-5d25-93bf-b70e6de99d45', 'module', 'Day 26: Describe a stack with Compose: services, profiles and overrides', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-26
-mkdir -p "$D/stack/api" "$D/profiles" "$D/layers" "$D/.orig"
+mkdir -p "$D/stack/api" "$D/profiles" "$D/layers" "$D/.orig/myapp"
 if [ ! -e "$D/.seeded" ]; then
-  printf 'print("api")\n' > "$D/stack/api/app.py"
-  printf 'FROM python:3.12-slim\nWORKDIR /app\nCOPY app.py .\nCMD ["python", "app.py"]\n' > "$D/stack/api/Dockerfile"
+  cat > "$D/stack/api/app.py" <<'EOT'
+import os, socket
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+def cache_reply():
+    try:
+        with socket.create_connection(("cache", 6379), timeout=2) as s:
+            return s.recv(16).decode().strip()
+    except OSError:
+        return "down"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = f"env={os.environ.get('APP_ENV', 'unset')} cache={cache_reply()}\n".encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+HTTPServer(("", 5000), Handler).serve_forever()
+EOT
+  printf 'FROM python:3.12-alpine\nWORKDIR /app\nCOPY app.py .\nCMD ["python", "app.py"]\n' > "$D/stack/api/Dockerfile"
   cat > "$D/profiles/compose.yaml" <<'EOT'
 services:
   web:
     image: nginx:1.27-alpine
     ports:
       - "8080:80"
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_PASSWORD_FILE: /run/secrets/pw
+  worker:
+    image: busybox:1.36
+    command: ["sh", "-c", "echo worker up; sleep 3600"]
 EOT
   cat > "$D/layers/compose.yaml" <<'EOT'
 services:
   web:
-    image: registry.local/myapp:1.0
+    image: localhost:5000/myapp:1.0
     ports:
       - "8080:80"
     environment:
@@ -9070,9 +8327,27 @@ services:
       FEATURE_X: "on"
 EOT
   sha256sum "$D/layers/compose.yaml" > "$D/.orig/layers.sha"
-  echo "No Docker daemon here: docker compose config validates and renders files without one." > "$D/README.txt"
+  cat > "$D/.orig/myapp/Dockerfile" <<'EOT'
+FROM busybox:1.36
+ARG VERSION
+ENV VERSION=$VERSION
+CMD ["sh", "-c", "mkdir -p /www && echo \"version=$VERSION level=$LOG_LEVEL feature=$FEATURE_X\" > /www/index.html && exec httpd -f -p 80 -h /www"]
+EOT
+  cat > "$D/README.txt" <<'EOT'
+stack/    write compose.yaml here (api/ has the app and its Dockerfile)
+profiles/ compose.yaml with web and worker
+layers/   compose.yaml is the development file; images localhost:5000/myapp:1.0 and :1.1 are in the lab registry
+Only alpine, busybox, nginx and python-alpine images exist locally (no internet).
+EOT
   touch "$D/.seeded"
 fi
+# the app image for the layering task: two versions in the lab registry on localhost:5000
+for i in $(seq 1 40); do curl -sf -m 1 http://localhost:5000/v2/ >/dev/null 2>&1 && break; sleep 0.5; done
+for v in 1.0 1.1; do
+  docker build -q --build-arg VERSION=$v -t localhost:5000/myapp:$v "$D/.orig/myapp" >/dev/null 2>&1
+  docker push -q localhost:5000/myapp:$v >/dev/null 2>&1
+done
+chown -R labuser:labuser "$D"
 $script$, NULL, 60, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -9083,22 +8358,23 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '446189a0-28b7-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('4e7dc7ef-e16a-5fa4-8ccb-b52b92585a5b', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 1, 'Write a three-service stack', $md$In `/home/labuser/work/day-26/stack` there is an `api/` directory with a Dockerfile. Write `stack/compose.yaml` with three services:
+('4e7dc7ef-e16a-5fa4-8ccb-b52b92585a5b', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 1, 'Write a three-service stack', $md$In `/home/labuser/work/day-26/stack` there is an `api/` directory with a small Python app and its Dockerfile. It answers `env=<APP_ENV> cache=<reply of the cache service>`. Write `stack/compose.yaml` with three services:
 
-- `web`: `nginx` with a version tag, host port 8080 to container port 80, depends on `api`
+- `web`: `nginx:1.27-alpine`, host port 8080 to container port 80, depends on `api`
 - `api`: built from `./api`, environment `APP_ENV=production`, depends on `cache`
-- `cache`: `redis` with a version tag
+- `cache`: image `busybox:1.36` running `sh -c 'while true; do echo PONG | nc -l -p 6379; done'` (a stand-in for Redis, which is not available offline)
 
 Only `web` publishes a port. Every service has `restart: unless-stopped`.
 
-`docker compose config` must accept the file.
+Start it with `docker compose up -d --build`, ask the API through the web container (`docker compose exec web wget -qO- http://api:5000/`) and look at `docker compose ps`. Run `docker compose down` when you are done.
 $md$, $script$D=/home/labuser/work/day-26
 [ -s "$D/stack/compose.yaml" ] || { echo "write /home/labuser/work/day-26/stack/compose.yaml"; exit 1; }
-cfg=$(cd "$D/stack" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D/stack"
+cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'define exactly three services: web, api, cache' '(.services|keys)==["api","cache","web"]'
 chk 'web: image nginx with a version tag (not latest), for example nginx:1.27-alpine' '.services.web.image|test("^nginx:[0-9]")'
-chk 'cache: image redis with a version tag' '.services.cache.image|test("^redis:[0-9]")'
+chk 'cache: image busybox with a version tag' '.services.cache.image|test("^busybox:[0-9]")'
 chk 'web must publish host port 8080 to container port 80' '.services.web.ports|map(select(.published=="8080" and .target==80))|length==1'
 chk 'api must be built from the local ./api directory (build: ./api)' '.services.api.build.context|endswith("/stack/api")'
 chk 'web must depend on api' '.services.web.depends_on|has("api")'
@@ -9106,79 +8382,125 @@ chk 'api must depend on cache' '.services.api.depends_on|has("cache")'
 chk 'the cache must not publish a port to the host: only web is public' '[.services.cache.ports,.services.api.ports]|map(.//[])|map(length)|add==0'
 chk 'every service needs restart: unless-stopped' '[.services[].restart]|all(.=="unless-stopped")'
 chk 'api needs APP_ENV=production in its environment' '.services.api.environment.APP_ENV=="production"'
-$script$, 'Hint 1: `docker compose config` (run in the folder) validates the file and prints the resolved result, which is what the checks read.
-Hint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: ["8080:80"]` is host:container.
-Hint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image redis:7.4-alpine, restart)
-', 'A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28).
-', 25, false, true, NULL),
-('67c17bea-a4bd-50e5-b58a-ba812890506c', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 2, 'Add an optional debug service with a profile', $md$`/home/labuser/work/day-26/profiles/compose.yaml` defines `web` and `db`. Add a third service `debug`: image `busybox` with a version tag, command `sleep 3600`, that exists **only** when you pass `--profile debug`.
+P=mf26-stack
+trap 'docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+out=$(docker compose -p $P up -d --build 2>&1) || { echo "docker compose up fails:"; echo "$out" | tail -4; exit 1; }
+want="env=production cache=PONG"; got=""
+for i in $(seq 1 20); do
+  got=$(docker compose -p $P exec -T web wget -qO- -T 3 http://api:5000/ 2>/dev/null) && [ "$got" = "$want" ] && break
+  sleep 0.5
+done
+[ "$got" = "$want" ] || { echo "asking api from the web container returned '$got', expected '$want' (api env, network and the cache service must all work)"; exit 1; }
+[ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' localhost:8080)" = 200 ] || { echo "web does not answer on localhost:8080"; exit 1; }
+id() { docker compose -p $P ps -q "$1"; }
+for s in web api cache; do
+  [ "$(docker inspect "$(id $s)" --format '{{.HostConfig.RestartPolicy.Name}}')" = unless-stopped ] || { echo "$s does not run with restart unless-stopped"; exit 1; }
+done
+[ -z "$(docker port "$(id cache)")$(docker port "$(id api)")" ] || { echo "only web may publish a port"; exit 1; }
+st() { docker inspect "$(id $1)" --format '{{.State.StartedAt}}'; }
+c=$(st cache); a=$(st api); w=$(st web)
+{ [[ "$c" < "$a" || "$c" == "$a" ]] && [[ "$a" < "$w" || "$a" == "$w" ]]; } || { echo "startup order is wrong: cache, then api, then web (depends_on)"; exit 1; }
+$script$, 'Hint 1: `docker compose config` (run in the folder) prints the resolved file; `docker compose up -d --build` builds `api` and starts everything, `docker compose ps` shows what runs.
+Hint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: ["8080:80"]` is host:container. The cache command is a list: `["sh", "-c", "while true; do echo PONG | nc -l -p 6379; done"]`.
+Hint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image busybox:1.36, command, restart)
+', 'A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28). The check starts your file as a throwaway project, asks the API from inside the web container (so the service names, the environment and the cache all have to work) and reads restart policy, ports and start order from the daemon.
+', 25, false, true, 90),
+('67c17bea-a4bd-50e5-b58a-ba812890506c', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 2, 'Add an optional debug service with a profile', $md$`/home/labuser/work/day-26/profiles/compose.yaml` defines `web` and `worker`. Add a third service `debug`: image `busybox:1.36`, command `sleep 3600`, that exists **only** when you pass `--profile debug`.
 
-`docker compose config` must still list just `web` and `db`, while `docker compose --profile debug config` lists all three.
+`docker compose up -d` must start just `web` and `worker`, while `docker compose --profile debug up -d` also starts `debug`. Stop everything with `docker compose --profile debug down`.
 $md$, $script$D=/home/labuser/work/day-26
 cd "$D/profiles"
 cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
-chk 'web and db must stay in the default set of services' '(.services|keys)==["db","web"]'
+chk 'web and worker must stay in the default set of services' '(.services|keys)==["web","worker"]'
 cfg=$(docker compose --profile debug config --format json 2>&1) || { echo "docker compose --profile debug config fails"; exit 1; }
-chk 'add a service named debug that only exists with --profile debug' '(.services|keys)==["db","debug","web"]'
-chk 'debug must use a busybox image with a version tag' '.services.debug.image|test("^busybox:[0-9]")'
-chk 'debug must never restart on its own (restart: "no")' '(.services.debug.restart // "no")=="no"'
+chk 'add a service named debug that only exists with --profile debug' '(.services|keys)==["debug","web","worker"]'
+chk 'debug must use busybox:1.36' '.services.debug.image=="busybox:1.36"'
 chk 'debug must run a long sleep so you can attach: command sleep ...' '.services.debug.command|tostring|test("sleep")'
-chk 'web and db must keep their original images' '.services.web.image=="nginx:1.27-alpine" and .services.db.image=="postgres:16-alpine"'
+chk 'web and worker must keep their original images' '.services.web.image=="nginx:1.27-alpine" and .services.worker.image=="busybox:1.36"'
+P=mf26-prof
+trap 'docker compose -p $P --profile debug down -t 0 >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+svcs() { docker ps -a --filter label=com.docker.compose.project=$P --format '{{.Label "com.docker.compose.service"}}' | sort | paste -sd' ' -; }
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+[ "$(svcs)" = "web worker" ] || { echo "a plain docker compose up must start only web and worker, it started: $(svcs)"; exit 1; }
+docker compose -p $P --profile debug up -d >/dev/null 2>&1 || { echo "docker compose --profile debug up fails"; exit 1; }
+[ "$(svcs)" = "debug web worker" ] || { echo "--profile debug must add the debug container, running now: $(svcs)"; exit 1; }
+cid=$(docker compose -p $P --profile debug ps -q debug)
+[ "$(docker inspect "$cid" --format '{{.State.Running}}')" = true ] || { echo "the debug container is not running"; exit 1; }
+docker inspect "$cid" --format '{{.Config.Cmd}}' | grep -q sleep || { echo "the debug container does not run sleep"; exit 1; }
+[ "$(docker inspect "$cid" --format '{{.HostConfig.RestartPolicy.Name}}')" != always ] || { echo "debug must not restart on its own"; exit 1; }
 $script$, 'Hint 1: A service with a `profiles:` list is skipped unless one of its profiles is enabled.
-Hint 2: `docker compose config` shows the services that would start; add `--profile debug` and compare.
+Hint 2: `docker compose config --services` shows the services that would start; add `--profile debug` and compare. `docker compose ps` shows what really runs.
 Hint 3: debug: image: busybox:1.36 / profiles: ["debug"] / command: ["sleep", "3600"]
-', 'Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`.
-', 25, false, true, NULL),
-('31a204c8-2dea-5450-b3d1-dd89ffcf4adc', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 3, 'Layer a production file over the base file', $md$`/home/labuser/work/day-26/layers/compose.yaml` is the development file. Do not edit it. Write `layers/compose.prod.yaml` so that
+', 'Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`. The check really starts the file twice and counts the containers the daemon has.
+', 25, false, true, 60),
+('31a204c8-2dea-5450-b3d1-dd89ffcf4adc', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 3, 'Layer a production file over the base file', $md$`/home/labuser/work/day-26/layers/compose.yaml` is the development file. Do not edit it. The lab registry holds two versions of the app image: `localhost:5000/myapp:1.0` and `localhost:5000/myapp:1.1`. It serves one line, `version=... level=... feature=...`, from the environment it gets.
 
-`docker compose -f compose.yaml -f compose.prod.yaml config` shows service `web` with:
+Write `layers/compose.prod.yaml` so that
 
-- image `registry.local/myapp:1.1`
+`docker compose -f compose.yaml -f compose.prod.yaml up -d` runs service `web` with:
+
+- image `localhost:5000/myapp:1.1`
 - published ports **only** `80:80` (the development `8080:80` must be gone)
 - `LOG_LEVEL=warn` while `FEATURE_X=on` from the base file is kept
 - `restart: always` and a memory limit of 256m (`deploy.resources.limits.memory`)
+
+Look at the result with `curl localhost:80` and `docker compose ... config`; stop it with `docker compose -f compose.yaml -f compose.prod.yaml down`.
 $md$, $script$D=/home/labuser/work/day-26
 cd "$D/layers"
 sha256sum -c "$D/.orig/layers.sha" >/dev/null 2>&1 || { echo "do not edit compose.yaml: put your changes in compose.prod.yaml"; exit 1; }
 [ -s compose.prod.yaml ] || { echo "write /home/labuser/work/day-26/layers/compose.prod.yaml"; exit 1; }
-cfg=$(docker compose -f compose.yaml -f compose.prod.yaml config --format json 2>&1) || { echo "docker compose -f compose.yaml -f compose.prod.yaml config fails:"; echo "$cfg" | head -4; exit 1; }
+F="-f compose.yaml -f compose.prod.yaml"
+cfg=$(docker compose $F config --format json 2>&1) || { echo "docker compose $F config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
-chk 'web image must become registry.local/myapp:1.1' '.services.web.image=="registry.local/myapp:1.1"'
+chk 'web image must become localhost:5000/myapp:1.1' '.services.web.image=="localhost:5000/myapp:1.1"'
 chk 'ports must be exactly 80 to 80 (the dev mapping 8080:80 has to be replaced, not extended)' '.services.web.ports|length==1 and .[0].published=="80" and .[0].target==80'
 chk 'LOG_LEVEL must be warn' '.services.web.environment.LOG_LEVEL=="warn"'
 chk 'FEATURE_X from the base file must survive the merge' '.services.web.environment.FEATURE_X=="on"'
 chk 'web needs restart: always' '.services.web.restart=="always"'
 chk 'limit web memory to 256m: deploy.resources.limits.memory' '.services.web.deploy.resources.limits.memory|tostring|test("^(268435456|256M)$")'
+P=mf26-layers
+trap 'docker compose -p $P $F down -t 0 -v >/dev/null 2>&1' EXIT
+{ docker ps -aq --filter publish=8080; docker ps -aq --filter publish=80; } | xargs -r docker rm -f >/dev/null 2>&1
+out=$(docker compose -p $P $F up -d 2>&1) || { echo "docker compose up fails:"; echo "$out" | tail -4; exit 1; }
+got=""
+for i in $(seq 1 20); do got=$(curl -s -m 2 localhost:80) && [ -n "$got" ] && break; sleep 0.5; done
+[ "$got" = "version=1.1 level=warn feature=on" ] || { echo "localhost:80 answers '$got', expected 'version=1.1 level=warn feature=on'"; exit 1; }
+curl -s -m 2 -o /dev/null localhost:8080 && { echo "the development port 8080 is still published"; exit 1; }
+cid=$(docker compose -p $P $F ps -q web)
+[ "$(docker inspect "$cid" --format '{{.HostConfig.RestartPolicy.Name}} {{.HostConfig.Memory}}')" = "always 268435456" ] || { echo "the running container needs restart always and a 256m memory limit"; exit 1; }
 $script$, 'Hint 1: With several `-f` files, Compose merges them in order: single values are replaced, maps (like `environment`) are merged key by key, lists (like `ports`) are appended.
 Hint 2: To replace a list instead of extending it, tag it: `ports: !override` followed by the new list.
-Hint 3: Run the `config` command with both files after each edit and read the result.
-', 'Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart.
-', 25, false, true, NULL)
+Hint 3: Run the `config` command with both files after each edit and read the result, then `up -d` and `curl localhost:80`.
+', 'Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart. The check starts the layered result and reads what the container answers and how the daemon configured it.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('6264d316-b040-5724-ad4f-8d73f4d6b88d', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 1, $json$[{"id":"4e7dc7ef-e16a-5fa4-8ccb-b52b92585a5b","lab_id":"446189a0-28b7-5f09-89c3-4f4f4b021afd","position":1,"title":"Write a three-service stack","description":"In `/home/labuser/work/day-26/stack` there is an `api/` directory with a Dockerfile. Write `stack/compose.yaml` with three services:\n\n- `web`: `nginx` with a version tag, host port 8080 to container port 80, depends on `api`\n- `api`: built from `./api`, environment `APP_ENV=production`, depends on `cache`\n- `cache`: `redis` with a version tag\n\nOnly `web` publishes a port. Every service has `restart: unless-stopped`.\n\n`docker compose config` must accept the file.\n","verification_script":"D=/home/labuser/work/day-26\n[ -s \"$D/stack/compose.yaml\" ] || { echo \"write /home/labuser/work/day-26/stack/compose.yaml\"; exit 1; }\ncfg=$(cd \"$D/stack\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'define exactly three services: web, api, cache' '(.services|keys)==[\"api\",\"cache\",\"web\"]'\nchk 'web: image nginx with a version tag (not latest), for example nginx:1.27-alpine' '.services.web.image|test(\"^nginx:[0-9]\")'\nchk 'cache: image redis with a version tag' '.services.cache.image|test(\"^redis:[0-9]\")'\nchk 'web must publish host port 8080 to container port 80' '.services.web.ports|map(select(.published==\"8080\" and .target==80))|length==1'\nchk 'api must be built from the local ./api directory (build: ./api)' '.services.api.build.context|endswith(\"/stack/api\")'\nchk 'web must depend on api' '.services.web.depends_on|has(\"api\")'\nchk 'api must depend on cache' '.services.api.depends_on|has(\"cache\")'\nchk 'the cache must not publish a port to the host: only web is public' '[.services.cache.ports,.services.api.ports]|map(.//[])|map(length)|add==0'\nchk 'every service needs restart: unless-stopped' '[.services[].restart]|all(.==\"unless-stopped\")'\nchk 'api needs APP_ENV=production in its environment' '.services.api.environment.APP_ENV==\"production\"'\n","hint_context":"Hint 1: `docker compose config` (run in the folder) validates the file and prints the resolved result, which is what the checks read.\nHint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: [\"8080:80\"]` is host:container.\nHint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image redis:7.4-alpine, restart)\n","explanation_context":"A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28).\n","points":25,"is_optional":false,"is_stateful":true},{"id":"67c17bea-a4bd-50e5-b58a-ba812890506c","lab_id":"446189a0-28b7-5f09-89c3-4f4f4b021afd","position":2,"title":"Add an optional debug service with a profile","description":"`/home/labuser/work/day-26/profiles/compose.yaml` defines `web` and `db`. Add a third service `debug`: image `busybox` with a version tag, command `sleep 3600`, that exists **only** when you pass `--profile debug`.\n\n`docker compose config` must still list just `web` and `db`, while `docker compose --profile debug config` lists all three.\n","verification_script":"D=/home/labuser/work/day-26\ncd \"$D/profiles\"\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'web and db must stay in the default set of services' '(.services|keys)==[\"db\",\"web\"]'\ncfg=$(docker compose --profile debug config --format json 2\u003e\u00261) || { echo \"docker compose --profile debug config fails\"; exit 1; }\nchk 'add a service named debug that only exists with --profile debug' '(.services|keys)==[\"db\",\"debug\",\"web\"]'\nchk 'debug must use a busybox image with a version tag' '.services.debug.image|test(\"^busybox:[0-9]\")'\nchk 'debug must never restart on its own (restart: \"no\")' '(.services.debug.restart // \"no\")==\"no\"'\nchk 'debug must run a long sleep so you can attach: command sleep ...' '.services.debug.command|tostring|test(\"sleep\")'\nchk 'web and db must keep their original images' '.services.web.image==\"nginx:1.27-alpine\" and .services.db.image==\"postgres:16-alpine\"'\n","hint_context":"Hint 1: A service with a `profiles:` list is skipped unless one of its profiles is enabled.\nHint 2: `docker compose config` shows the services that would start; add `--profile debug` and compare.\nHint 3: debug: image: busybox:1.36 / profiles: [\"debug\"] / command: [\"sleep\", \"3600\"]\n","explanation_context":"Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"31a204c8-2dea-5450-b3d1-dd89ffcf4adc","lab_id":"446189a0-28b7-5f09-89c3-4f4f4b021afd","position":3,"title":"Layer a production file over the base file","description":"`/home/labuser/work/day-26/layers/compose.yaml` is the development file. Do not edit it. Write `layers/compose.prod.yaml` so that\n\n`docker compose -f compose.yaml -f compose.prod.yaml config` shows service `web` with:\n\n- image `registry.local/myapp:1.1`\n- published ports **only** `80:80` (the development `8080:80` must be gone)\n- `LOG_LEVEL=warn` while `FEATURE_X=on` from the base file is kept\n- `restart: always` and a memory limit of 256m (`deploy.resources.limits.memory`)\n","verification_script":"D=/home/labuser/work/day-26\ncd \"$D/layers\"\nsha256sum -c \"$D/.orig/layers.sha\" \u003e/dev/null 2\u003e\u00261 || { echo \"do not edit compose.yaml: put your changes in compose.prod.yaml\"; exit 1; }\n[ -s compose.prod.yaml ] || { echo \"write /home/labuser/work/day-26/layers/compose.prod.yaml\"; exit 1; }\ncfg=$(docker compose -f compose.yaml -f compose.prod.yaml config --format json 2\u003e\u00261) || { echo \"docker compose -f compose.yaml -f compose.prod.yaml config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'web image must become registry.local/myapp:1.1' '.services.web.image==\"registry.local/myapp:1.1\"'\nchk 'ports must be exactly 80 to 80 (the dev mapping 8080:80 has to be replaced, not extended)' '.services.web.ports|length==1 and .[0].published==\"80\" and .[0].target==80'\nchk 'LOG_LEVEL must be warn' '.services.web.environment.LOG_LEVEL==\"warn\"'\nchk 'FEATURE_X from the base file must survive the merge' '.services.web.environment.FEATURE_X==\"on\"'\nchk 'web needs restart: always' '.services.web.restart==\"always\"'\nchk 'limit web memory to 256m: deploy.resources.limits.memory' '.services.web.deploy.resources.limits.memory|tostring|test(\"^(268435456|256M)$\")'\n","hint_context":"Hint 1: With several `-f` files, Compose merges them in order: single values are replaced, maps (like `environment`) are merged key by key, lists (like `ports`) are appended.\nHint 2: To replace a list instead of extending it, tag it: `ports: !override` followed by the new list.\nHint 3: Run the `config` command with both files after each edit and read the result.\n","explanation_context":"Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('6264d316-b040-5724-ad4f-8d73f4d6b88d', '446189a0-28b7-5f09-89c3-4f4f4b021afd', 1, $json$[{"id":"4e7dc7ef-e16a-5fa4-8ccb-b52b92585a5b","lab_id":"446189a0-28b7-5f09-89c3-4f4f4b021afd","position":1,"title":"Write a three-service stack","description":"In `/home/labuser/work/day-26/stack` there is an `api/` directory with a small Python app and its Dockerfile. It answers `env=\u003cAPP_ENV\u003e cache=\u003creply of the cache service\u003e`. Write `stack/compose.yaml` with three services:\n\n- `web`: `nginx:1.27-alpine`, host port 8080 to container port 80, depends on `api`\n- `api`: built from `./api`, environment `APP_ENV=production`, depends on `cache`\n- `cache`: image `busybox:1.36` running `sh -c 'while true; do echo PONG | nc -l -p 6379; done'` (a stand-in for Redis, which is not available offline)\n\nOnly `web` publishes a port. Every service has `restart: unless-stopped`.\n\nStart it with `docker compose up -d --build`, ask the API through the web container (`docker compose exec web wget -qO- http://api:5000/`) and look at `docker compose ps`. Run `docker compose down` when you are done.\n","verification_script":"D=/home/labuser/work/day-26\n[ -s \"$D/stack/compose.yaml\" ] || { echo \"write /home/labuser/work/day-26/stack/compose.yaml\"; exit 1; }\ncd \"$D/stack\"\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'define exactly three services: web, api, cache' '(.services|keys)==[\"api\",\"cache\",\"web\"]'\nchk 'web: image nginx with a version tag (not latest), for example nginx:1.27-alpine' '.services.web.image|test(\"^nginx:[0-9]\")'\nchk 'cache: image busybox with a version tag' '.services.cache.image|test(\"^busybox:[0-9]\")'\nchk 'web must publish host port 8080 to container port 80' '.services.web.ports|map(select(.published==\"8080\" and .target==80))|length==1'\nchk 'api must be built from the local ./api directory (build: ./api)' '.services.api.build.context|endswith(\"/stack/api\")'\nchk 'web must depend on api' '.services.web.depends_on|has(\"api\")'\nchk 'api must depend on cache' '.services.api.depends_on|has(\"cache\")'\nchk 'the cache must not publish a port to the host: only web is public' '[.services.cache.ports,.services.api.ports]|map(.//[])|map(length)|add==0'\nchk 'every service needs restart: unless-stopped' '[.services[].restart]|all(.==\"unless-stopped\")'\nchk 'api needs APP_ENV=production in its environment' '.services.api.environment.APP_ENV==\"production\"'\nP=mf26-stack\ntrap 'docker compose -p $P down -t 0 -v \u003e/dev/null 2\u003e\u00261' EXIT\ndocker ps -aq --filter publish=8080 | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\nout=$(docker compose -p $P up -d --build 2\u003e\u00261) || { echo \"docker compose up fails:\"; echo \"$out\" | tail -4; exit 1; }\nwant=\"env=production cache=PONG\"; got=\"\"\nfor i in $(seq 1 20); do\n  got=$(docker compose -p $P exec -T web wget -qO- -T 3 http://api:5000/ 2\u003e/dev/null) \u0026\u0026 [ \"$got\" = \"$want\" ] \u0026\u0026 break\n  sleep 0.5\ndone\n[ \"$got\" = \"$want\" ] || { echo \"asking api from the web container returned '$got', expected '$want' (api env, network and the cache service must all work)\"; exit 1; }\n[ \"$(curl -s -o /dev/null -m 3 -w '%{http_code}' localhost:8080)\" = 200 ] || { echo \"web does not answer on localhost:8080\"; exit 1; }\nid() { docker compose -p $P ps -q \"$1\"; }\nfor s in web api cache; do\n  [ \"$(docker inspect \"$(id $s)\" --format '{{.HostConfig.RestartPolicy.Name}}')\" = unless-stopped ] || { echo \"$s does not run with restart unless-stopped\"; exit 1; }\ndone\n[ -z \"$(docker port \"$(id cache)\")$(docker port \"$(id api)\")\" ] || { echo \"only web may publish a port\"; exit 1; }\nst() { docker inspect \"$(id $1)\" --format '{{.State.StartedAt}}'; }\nc=$(st cache); a=$(st api); w=$(st web)\n{ [[ \"$c\" \u003c \"$a\" || \"$c\" == \"$a\" ]] \u0026\u0026 [[ \"$a\" \u003c \"$w\" || \"$a\" == \"$w\" ]]; } || { echo \"startup order is wrong: cache, then api, then web (depends_on)\"; exit 1; }\n","hint_context":"Hint 1: `docker compose config` (run in the folder) prints the resolved file; `docker compose up -d --build` builds `api` and starts everything, `docker compose ps` shows what runs.\nHint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: [\"8080:80\"]` is host:container. The cache command is a list: `[\"sh\", \"-c\", \"while true; do echo PONG | nc -l -p 6379; done\"]`.\nHint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image busybox:1.36, command, restart)\n","explanation_context":"A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28). The check starts your file as a throwaway project, asks the API from inside the web container (so the service names, the environment and the cache all have to work) and reads restart policy, ports and start order from the daemon.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90},{"id":"67c17bea-a4bd-50e5-b58a-ba812890506c","lab_id":"446189a0-28b7-5f09-89c3-4f4f4b021afd","position":2,"title":"Add an optional debug service with a profile","description":"`/home/labuser/work/day-26/profiles/compose.yaml` defines `web` and `worker`. Add a third service `debug`: image `busybox:1.36`, command `sleep 3600`, that exists **only** when you pass `--profile debug`.\n\n`docker compose up -d` must start just `web` and `worker`, while `docker compose --profile debug up -d` also starts `debug`. Stop everything with `docker compose --profile debug down`.\n","verification_script":"D=/home/labuser/work/day-26\ncd \"$D/profiles\"\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'web and worker must stay in the default set of services' '(.services|keys)==[\"web\",\"worker\"]'\ncfg=$(docker compose --profile debug config --format json 2\u003e\u00261) || { echo \"docker compose --profile debug config fails\"; exit 1; }\nchk 'add a service named debug that only exists with --profile debug' '(.services|keys)==[\"debug\",\"web\",\"worker\"]'\nchk 'debug must use busybox:1.36' '.services.debug.image==\"busybox:1.36\"'\nchk 'debug must run a long sleep so you can attach: command sleep ...' '.services.debug.command|tostring|test(\"sleep\")'\nchk 'web and worker must keep their original images' '.services.web.image==\"nginx:1.27-alpine\" and .services.worker.image==\"busybox:1.36\"'\nP=mf26-prof\ntrap 'docker compose -p $P --profile debug down -t 0 \u003e/dev/null 2\u003e\u00261' EXIT\ndocker ps -aq --filter publish=8080 | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\nsvcs() { docker ps -a --filter label=com.docker.compose.project=$P --format '{{.Label \"com.docker.compose.service\"}}' | sort | paste -sd' ' -; }\ndocker compose -p $P up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose up fails\"; exit 1; }\n[ \"$(svcs)\" = \"web worker\" ] || { echo \"a plain docker compose up must start only web and worker, it started: $(svcs)\"; exit 1; }\ndocker compose -p $P --profile debug up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose --profile debug up fails\"; exit 1; }\n[ \"$(svcs)\" = \"debug web worker\" ] || { echo \"--profile debug must add the debug container, running now: $(svcs)\"; exit 1; }\ncid=$(docker compose -p $P --profile debug ps -q debug)\n[ \"$(docker inspect \"$cid\" --format '{{.State.Running}}')\" = true ] || { echo \"the debug container is not running\"; exit 1; }\ndocker inspect \"$cid\" --format '{{.Config.Cmd}}' | grep -q sleep || { echo \"the debug container does not run sleep\"; exit 1; }\n[ \"$(docker inspect \"$cid\" --format '{{.HostConfig.RestartPolicy.Name}}')\" != always ] || { echo \"debug must not restart on its own\"; exit 1; }\n","hint_context":"Hint 1: A service with a `profiles:` list is skipped unless one of its profiles is enabled.\nHint 2: `docker compose config --services` shows the services that would start; add `--profile debug` and compare. `docker compose ps` shows what really runs.\nHint 3: debug: image: busybox:1.36 / profiles: [\"debug\"] / command: [\"sleep\", \"3600\"]\n","explanation_context":"Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`. The check really starts the file twice and counts the containers the daemon has.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"31a204c8-2dea-5450-b3d1-dd89ffcf4adc","lab_id":"446189a0-28b7-5f09-89c3-4f4f4b021afd","position":3,"title":"Layer a production file over the base file","description":"`/home/labuser/work/day-26/layers/compose.yaml` is the development file. Do not edit it. The lab registry holds two versions of the app image: `localhost:5000/myapp:1.0` and `localhost:5000/myapp:1.1`. It serves one line, `version=... level=... feature=...`, from the environment it gets.\n\nWrite `layers/compose.prod.yaml` so that\n\n`docker compose -f compose.yaml -f compose.prod.yaml up -d` runs service `web` with:\n\n- image `localhost:5000/myapp:1.1`\n- published ports **only** `80:80` (the development `8080:80` must be gone)\n- `LOG_LEVEL=warn` while `FEATURE_X=on` from the base file is kept\n- `restart: always` and a memory limit of 256m (`deploy.resources.limits.memory`)\n\nLook at the result with `curl localhost:80` and `docker compose ... config`; stop it with `docker compose -f compose.yaml -f compose.prod.yaml down`.\n","verification_script":"D=/home/labuser/work/day-26\ncd \"$D/layers\"\nsha256sum -c \"$D/.orig/layers.sha\" \u003e/dev/null 2\u003e\u00261 || { echo \"do not edit compose.yaml: put your changes in compose.prod.yaml\"; exit 1; }\n[ -s compose.prod.yaml ] || { echo \"write /home/labuser/work/day-26/layers/compose.prod.yaml\"; exit 1; }\nF=\"-f compose.yaml -f compose.prod.yaml\"\ncfg=$(docker compose $F config --format json 2\u003e\u00261) || { echo \"docker compose $F config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'web image must become localhost:5000/myapp:1.1' '.services.web.image==\"localhost:5000/myapp:1.1\"'\nchk 'ports must be exactly 80 to 80 (the dev mapping 8080:80 has to be replaced, not extended)' '.services.web.ports|length==1 and .[0].published==\"80\" and .[0].target==80'\nchk 'LOG_LEVEL must be warn' '.services.web.environment.LOG_LEVEL==\"warn\"'\nchk 'FEATURE_X from the base file must survive the merge' '.services.web.environment.FEATURE_X==\"on\"'\nchk 'web needs restart: always' '.services.web.restart==\"always\"'\nchk 'limit web memory to 256m: deploy.resources.limits.memory' '.services.web.deploy.resources.limits.memory|tostring|test(\"^(268435456|256M)$\")'\nP=mf26-layers\ntrap 'docker compose -p $P $F down -t 0 -v \u003e/dev/null 2\u003e\u00261' EXIT\n{ docker ps -aq --filter publish=8080; docker ps -aq --filter publish=80; } | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\nout=$(docker compose -p $P $F up -d 2\u003e\u00261) || { echo \"docker compose up fails:\"; echo \"$out\" | tail -4; exit 1; }\ngot=\"\"\nfor i in $(seq 1 20); do got=$(curl -s -m 2 localhost:80) \u0026\u0026 [ -n \"$got\" ] \u0026\u0026 break; sleep 0.5; done\n[ \"$got\" = \"version=1.1 level=warn feature=on\" ] || { echo \"localhost:80 answers '$got', expected 'version=1.1 level=warn feature=on'\"; exit 1; }\ncurl -s -m 2 -o /dev/null localhost:8080 \u0026\u0026 { echo \"the development port 8080 is still published\"; exit 1; }\ncid=$(docker compose -p $P $F ps -q web)\n[ \"$(docker inspect \"$cid\" --format '{{.HostConfig.RestartPolicy.Name}} {{.HostConfig.Memory}}')\" = \"always 268435456\" ] || { echo \"the running container needs restart always and a 256m memory limit\"; exit 1; }\n","hint_context":"Hint 1: With several `-f` files, Compose merges them in order: single values are replaced, maps (like `environment`) are merged key by key, lists (like `ports`) are appended.\nHint 2: To replace a list instead of extending it, tag it: `ports: !override` followed by the new list.\nHint 3: Run the `config` command with both files after each edit and read the result, then `up -d` and `curl localhost:80`.\n","explanation_context":"Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart. The check starts the layered result and reads what the container answers and how the daemon configured it.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('8a7e9898-0164-54b7-a410-a83cc17facbf', '6264d316-b040-5724-ad4f-8d73f4d6b88d', '4e7dc7ef-e16a-5fa4-8ccb-b52b92585a5b', 1, 'Write a three-service stack', $md$In `/home/labuser/work/day-26/stack` there is an `api/` directory with a Dockerfile. Write `stack/compose.yaml` with three services:
+('8a7e9898-0164-54b7-a410-a83cc17facbf', '6264d316-b040-5724-ad4f-8d73f4d6b88d', '4e7dc7ef-e16a-5fa4-8ccb-b52b92585a5b', 1, 'Write a three-service stack', $md$In `/home/labuser/work/day-26/stack` there is an `api/` directory with a small Python app and its Dockerfile. It answers `env=<APP_ENV> cache=<reply of the cache service>`. Write `stack/compose.yaml` with three services:
 
-- `web`: `nginx` with a version tag, host port 8080 to container port 80, depends on `api`
+- `web`: `nginx:1.27-alpine`, host port 8080 to container port 80, depends on `api`
 - `api`: built from `./api`, environment `APP_ENV=production`, depends on `cache`
-- `cache`: `redis` with a version tag
+- `cache`: image `busybox:1.36` running `sh -c 'while true; do echo PONG | nc -l -p 6379; done'` (a stand-in for Redis, which is not available offline)
 
 Only `web` publishes a port. Every service has `restart: unless-stopped`.
 
-`docker compose config` must accept the file.
+Start it with `docker compose up -d --build`, ask the API through the web container (`docker compose exec web wget -qO- http://api:5000/`) and look at `docker compose ps`. Run `docker compose down` when you are done.
 $md$, $script$D=/home/labuser/work/day-26
 [ -s "$D/stack/compose.yaml" ] || { echo "write /home/labuser/work/day-26/stack/compose.yaml"; exit 1; }
-cfg=$(cd "$D/stack" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D/stack"
+cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'define exactly three services: web, api, cache' '(.services|keys)==["api","cache","web"]'
 chk 'web: image nginx with a version tag (not latest), for example nginx:1.27-alpine' '.services.web.image|test("^nginx:[0-9]")'
-chk 'cache: image redis with a version tag' '.services.cache.image|test("^redis:[0-9]")'
+chk 'cache: image busybox with a version tag' '.services.cache.image|test("^busybox:[0-9]")'
 chk 'web must publish host port 8080 to container port 80' '.services.web.ports|map(select(.published=="8080" and .target==80))|length==1'
 chk 'api must be built from the local ./api directory (build: ./api)' '.services.api.build.context|endswith("/stack/api")'
 chk 'web must depend on api' '.services.web.depends_on|has("api")'
@@ -9186,55 +8508,100 @@ chk 'api must depend on cache' '.services.api.depends_on|has("cache")'
 chk 'the cache must not publish a port to the host: only web is public' '[.services.cache.ports,.services.api.ports]|map(.//[])|map(length)|add==0'
 chk 'every service needs restart: unless-stopped' '[.services[].restart]|all(.=="unless-stopped")'
 chk 'api needs APP_ENV=production in its environment' '.services.api.environment.APP_ENV=="production"'
-$script$, 'Hint 1: `docker compose config` (run in the folder) validates the file and prints the resolved result, which is what the checks read.
-Hint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: ["8080:80"]` is host:container.
-Hint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image redis:7.4-alpine, restart)
-', 'A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28).
-', 25, false, true, NULL),
-('5e5a51b4-ae8f-5cb9-9b13-4467c50f201f', '6264d316-b040-5724-ad4f-8d73f4d6b88d', '67c17bea-a4bd-50e5-b58a-ba812890506c', 2, 'Add an optional debug service with a profile', $md$`/home/labuser/work/day-26/profiles/compose.yaml` defines `web` and `db`. Add a third service `debug`: image `busybox` with a version tag, command `sleep 3600`, that exists **only** when you pass `--profile debug`.
+P=mf26-stack
+trap 'docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+out=$(docker compose -p $P up -d --build 2>&1) || { echo "docker compose up fails:"; echo "$out" | tail -4; exit 1; }
+want="env=production cache=PONG"; got=""
+for i in $(seq 1 20); do
+  got=$(docker compose -p $P exec -T web wget -qO- -T 3 http://api:5000/ 2>/dev/null) && [ "$got" = "$want" ] && break
+  sleep 0.5
+done
+[ "$got" = "$want" ] || { echo "asking api from the web container returned '$got', expected '$want' (api env, network and the cache service must all work)"; exit 1; }
+[ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' localhost:8080)" = 200 ] || { echo "web does not answer on localhost:8080"; exit 1; }
+id() { docker compose -p $P ps -q "$1"; }
+for s in web api cache; do
+  [ "$(docker inspect "$(id $s)" --format '{{.HostConfig.RestartPolicy.Name}}')" = unless-stopped ] || { echo "$s does not run with restart unless-stopped"; exit 1; }
+done
+[ -z "$(docker port "$(id cache)")$(docker port "$(id api)")" ] || { echo "only web may publish a port"; exit 1; }
+st() { docker inspect "$(id $1)" --format '{{.State.StartedAt}}'; }
+c=$(st cache); a=$(st api); w=$(st web)
+{ [[ "$c" < "$a" || "$c" == "$a" ]] && [[ "$a" < "$w" || "$a" == "$w" ]]; } || { echo "startup order is wrong: cache, then api, then web (depends_on)"; exit 1; }
+$script$, 'Hint 1: `docker compose config` (run in the folder) prints the resolved file; `docker compose up -d --build` builds `api` and starts everything, `docker compose ps` shows what runs.
+Hint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: ["8080:80"]` is host:container. The cache command is a list: `["sh", "-c", "while true; do echo PONG | nc -l -p 6379; done"]`.
+Hint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image busybox:1.36, command, restart)
+', 'A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28). The check starts your file as a throwaway project, asks the API from inside the web container (so the service names, the environment and the cache all have to work) and reads restart policy, ports and start order from the daemon.
+', 25, false, true, 90),
+('5e5a51b4-ae8f-5cb9-9b13-4467c50f201f', '6264d316-b040-5724-ad4f-8d73f4d6b88d', '67c17bea-a4bd-50e5-b58a-ba812890506c', 2, 'Add an optional debug service with a profile', $md$`/home/labuser/work/day-26/profiles/compose.yaml` defines `web` and `worker`. Add a third service `debug`: image `busybox:1.36`, command `sleep 3600`, that exists **only** when you pass `--profile debug`.
 
-`docker compose config` must still list just `web` and `db`, while `docker compose --profile debug config` lists all three.
+`docker compose up -d` must start just `web` and `worker`, while `docker compose --profile debug up -d` also starts `debug`. Stop everything with `docker compose --profile debug down`.
 $md$, $script$D=/home/labuser/work/day-26
 cd "$D/profiles"
 cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
-chk 'web and db must stay in the default set of services' '(.services|keys)==["db","web"]'
+chk 'web and worker must stay in the default set of services' '(.services|keys)==["web","worker"]'
 cfg=$(docker compose --profile debug config --format json 2>&1) || { echo "docker compose --profile debug config fails"; exit 1; }
-chk 'add a service named debug that only exists with --profile debug' '(.services|keys)==["db","debug","web"]'
-chk 'debug must use a busybox image with a version tag' '.services.debug.image|test("^busybox:[0-9]")'
-chk 'debug must never restart on its own (restart: "no")' '(.services.debug.restart // "no")=="no"'
+chk 'add a service named debug that only exists with --profile debug' '(.services|keys)==["debug","web","worker"]'
+chk 'debug must use busybox:1.36' '.services.debug.image=="busybox:1.36"'
 chk 'debug must run a long sleep so you can attach: command sleep ...' '.services.debug.command|tostring|test("sleep")'
-chk 'web and db must keep their original images' '.services.web.image=="nginx:1.27-alpine" and .services.db.image=="postgres:16-alpine"'
+chk 'web and worker must keep their original images' '.services.web.image=="nginx:1.27-alpine" and .services.worker.image=="busybox:1.36"'
+P=mf26-prof
+trap 'docker compose -p $P --profile debug down -t 0 >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+svcs() { docker ps -a --filter label=com.docker.compose.project=$P --format '{{.Label "com.docker.compose.service"}}' | sort | paste -sd' ' -; }
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+[ "$(svcs)" = "web worker" ] || { echo "a plain docker compose up must start only web and worker, it started: $(svcs)"; exit 1; }
+docker compose -p $P --profile debug up -d >/dev/null 2>&1 || { echo "docker compose --profile debug up fails"; exit 1; }
+[ "$(svcs)" = "debug web worker" ] || { echo "--profile debug must add the debug container, running now: $(svcs)"; exit 1; }
+cid=$(docker compose -p $P --profile debug ps -q debug)
+[ "$(docker inspect "$cid" --format '{{.State.Running}}')" = true ] || { echo "the debug container is not running"; exit 1; }
+docker inspect "$cid" --format '{{.Config.Cmd}}' | grep -q sleep || { echo "the debug container does not run sleep"; exit 1; }
+[ "$(docker inspect "$cid" --format '{{.HostConfig.RestartPolicy.Name}}')" != always ] || { echo "debug must not restart on its own"; exit 1; }
 $script$, 'Hint 1: A service with a `profiles:` list is skipped unless one of its profiles is enabled.
-Hint 2: `docker compose config` shows the services that would start; add `--profile debug` and compare.
+Hint 2: `docker compose config --services` shows the services that would start; add `--profile debug` and compare. `docker compose ps` shows what really runs.
 Hint 3: debug: image: busybox:1.36 / profiles: ["debug"] / command: ["sleep", "3600"]
-', 'Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`.
-', 25, false, true, NULL),
-('15abc24e-f931-56bd-bce4-f264bc42f3c5', '6264d316-b040-5724-ad4f-8d73f4d6b88d', '31a204c8-2dea-5450-b3d1-dd89ffcf4adc', 3, 'Layer a production file over the base file', $md$`/home/labuser/work/day-26/layers/compose.yaml` is the development file. Do not edit it. Write `layers/compose.prod.yaml` so that
+', 'Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`. The check really starts the file twice and counts the containers the daemon has.
+', 25, false, true, 60),
+('15abc24e-f931-56bd-bce4-f264bc42f3c5', '6264d316-b040-5724-ad4f-8d73f4d6b88d', '31a204c8-2dea-5450-b3d1-dd89ffcf4adc', 3, 'Layer a production file over the base file', $md$`/home/labuser/work/day-26/layers/compose.yaml` is the development file. Do not edit it. The lab registry holds two versions of the app image: `localhost:5000/myapp:1.0` and `localhost:5000/myapp:1.1`. It serves one line, `version=... level=... feature=...`, from the environment it gets.
 
-`docker compose -f compose.yaml -f compose.prod.yaml config` shows service `web` with:
+Write `layers/compose.prod.yaml` so that
 
-- image `registry.local/myapp:1.1`
+`docker compose -f compose.yaml -f compose.prod.yaml up -d` runs service `web` with:
+
+- image `localhost:5000/myapp:1.1`
 - published ports **only** `80:80` (the development `8080:80` must be gone)
 - `LOG_LEVEL=warn` while `FEATURE_X=on` from the base file is kept
 - `restart: always` and a memory limit of 256m (`deploy.resources.limits.memory`)
+
+Look at the result with `curl localhost:80` and `docker compose ... config`; stop it with `docker compose -f compose.yaml -f compose.prod.yaml down`.
 $md$, $script$D=/home/labuser/work/day-26
 cd "$D/layers"
 sha256sum -c "$D/.orig/layers.sha" >/dev/null 2>&1 || { echo "do not edit compose.yaml: put your changes in compose.prod.yaml"; exit 1; }
 [ -s compose.prod.yaml ] || { echo "write /home/labuser/work/day-26/layers/compose.prod.yaml"; exit 1; }
-cfg=$(docker compose -f compose.yaml -f compose.prod.yaml config --format json 2>&1) || { echo "docker compose -f compose.yaml -f compose.prod.yaml config fails:"; echo "$cfg" | head -4; exit 1; }
+F="-f compose.yaml -f compose.prod.yaml"
+cfg=$(docker compose $F config --format json 2>&1) || { echo "docker compose $F config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
-chk 'web image must become registry.local/myapp:1.1' '.services.web.image=="registry.local/myapp:1.1"'
+chk 'web image must become localhost:5000/myapp:1.1' '.services.web.image=="localhost:5000/myapp:1.1"'
 chk 'ports must be exactly 80 to 80 (the dev mapping 8080:80 has to be replaced, not extended)' '.services.web.ports|length==1 and .[0].published=="80" and .[0].target==80'
 chk 'LOG_LEVEL must be warn' '.services.web.environment.LOG_LEVEL=="warn"'
 chk 'FEATURE_X from the base file must survive the merge' '.services.web.environment.FEATURE_X=="on"'
 chk 'web needs restart: always' '.services.web.restart=="always"'
 chk 'limit web memory to 256m: deploy.resources.limits.memory' '.services.web.deploy.resources.limits.memory|tostring|test("^(268435456|256M)$")'
+P=mf26-layers
+trap 'docker compose -p $P $F down -t 0 -v >/dev/null 2>&1' EXIT
+{ docker ps -aq --filter publish=8080; docker ps -aq --filter publish=80; } | xargs -r docker rm -f >/dev/null 2>&1
+out=$(docker compose -p $P $F up -d 2>&1) || { echo "docker compose up fails:"; echo "$out" | tail -4; exit 1; }
+got=""
+for i in $(seq 1 20); do got=$(curl -s -m 2 localhost:80) && [ -n "$got" ] && break; sleep 0.5; done
+[ "$got" = "version=1.1 level=warn feature=on" ] || { echo "localhost:80 answers '$got', expected 'version=1.1 level=warn feature=on'"; exit 1; }
+curl -s -m 2 -o /dev/null localhost:8080 && { echo "the development port 8080 is still published"; exit 1; }
+cid=$(docker compose -p $P $F ps -q web)
+[ "$(docker inspect "$cid" --format '{{.HostConfig.RestartPolicy.Name}} {{.HostConfig.Memory}}')" = "always 268435456" ] || { echo "the running container needs restart always and a 256m memory limit"; exit 1; }
 $script$, 'Hint 1: With several `-f` files, Compose merges them in order: single values are replaced, maps (like `environment`) are merged key by key, lists (like `ports`) are appended.
 Hint 2: To replace a list instead of extending it, tag it: `ports: !override` followed by the new list.
-Hint 3: Run the `config` command with both files after each edit and read the result.
-', 'Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart.
-', 25, false, true, NULL)
+Hint 3: Run the `config` command with both files after each edit and read the result, then `up -d` and `curl localhost:80`.
+', 'Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart. The check starts the layered result and reads what the container answers and how the daemon configured it.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -9249,7 +8616,7 @@ VALUES ('b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('201e489c-e3ce-5528-a30f-864192910b99', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'Day 27: Persist data and isolate services with volumes and networks', 'notes', 0, $md$No Docker daemon runs in this lab, so no volume is created and no network is built. `docker compose config` renders the model that the daemon would act on, which is enough to check every decision in this lesson.
+VALUES ('201e489c-e3ce-5528-a30f-864192910b99', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'Day 27: Persist data and isolate services with volumes and networks', 'notes', 0, $md$This lab runs a real Docker daemon, so volumes are created, networks are built and containers run. `docker compose config` still renders the model, and `docker compose up -d`, `exec`, `ps` and `down` show what the daemon did with it. `lab-db:1` is a small stand-in database already built in this lab; the other images are `nginx`, `busybox` and `python` (there is no internet). Run `docker compose down` when you finish a task, so the published ports are free for the next one.
 
 ## Volumes: where state lives
 
@@ -9271,7 +8638,7 @@ volumes:
   pgdata:
 ```
 
-`docker compose down` keeps named volumes; `down -v` deletes them.
+`docker compose down` keeps named volumes; `down -v` deletes them. (The example shows the classic Postgres setup; the lab uses its stand-in database with the same layout.)
 
 [[lab-task:1]]
 
@@ -9364,22 +8731,26 @@ $md$, 50, $json$[{"id":"d27-q1","type":"mcq","correct":"a"},{"id":"d27-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('235167b4-a2a1-5a4c-9567-880d59a36716', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '201e489c-e3ce-5528-a30f-864192910b99', 'module', 'Day 27: Persist data and isolate services with volumes and networks', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('235167b4-a2a1-5a4c-9567-880d59a36716', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '201e489c-e3ce-5528-a30f-864192910b99', 'module', 'Day 27: Persist data and isolate services with volumes and networks', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-27
-mkdir -p "$D/volumes/site" "$D/networks" "$D/anchors" "$D/.orig"
+mkdir -p "$D/volumes/site" "$D/networks" "$D/anchors" "$D/.orig/labdb"
 if [ ! -e "$D/.seeded" ]; then
   echo "<h1>hello</h1>" > "$D/volumes/site/index.html"
+  cat > "$D/.orig/labdb/Dockerfile" <<'EOT'
+FROM busybox:1.36
+CMD ["sh", "-c", "mkdir -p /var/lib/lab-db; n=$(cat /var/lib/lab-db/count 2>/dev/null || echo 0); echo $((n+1)) > /var/lib/lab-db/count; while true; do echo db-ok | nc -l -p 5432; done"]
+EOT
   cat > "$D/networks/compose.yaml" <<'EOT'
 services:
   web:
     image: nginx:1.27-alpine
     ports: ["8080:80"]
   api:
-    image: python:3.12-slim
+    image: python:3.12-alpine
     command: ["python", "-m", "http.server", "5000"]
   db:
-    image: postgres:16-alpine
+    image: lab-db:1
 EOT
   cat > "$D/anchors/compose.yaml" <<'EOT'
 services:
@@ -9392,7 +8763,8 @@ services:
         max-size: "10m"
         max-file: "3"
   api:
-    image: python:3.12-slim
+    image: busybox:1.36
+    command: ["sleep", "3600"]
     restart: unless-stopped
     logging:
       driver: json-file
@@ -9400,7 +8772,8 @@ services:
         max-size: "10m"
         max-file: "3"
   worker:
-    image: python:3.12-slim
+    image: busybox:1.36
+    command: ["sleep", "3600"]
     restart: unless-stopped
     logging:
       driver: json-file
@@ -9409,9 +8782,14 @@ services:
         max-file: "3"
 EOT
   (cd "$D/anchors" && docker compose config --format json | jq -S .services > "$D/.orig/anchors.json")
-  echo "No Docker daemon here: docker compose config renders the model the daemon would use." > "$D/README.txt"
+  cat > "$D/README.txt" <<'EOT'
+Real Docker daemon. lab-db:1 is a tiny stand-in database already built here: it counts its starts in
+/var/lib/lab-db/count and answers "db-ok" on port 5432. Only alpine, busybox, nginx and python-alpine exist otherwise.
+EOT
   touch "$D/.seeded"
 fi
+docker image inspect lab-db:1 >/dev/null 2>&1 || docker build -q -t lab-db:1 "$D/.orig/labdb" >/dev/null 2>&1
+chown -R labuser:labuser "$D"
 $script$, NULL, 60, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -9424,33 +8802,52 @@ INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_sc
 VALUES
 ('a998d894-699d-5141-b9e1-8f146852fe46', '235167b4-a2a1-5a4c-9567-880d59a36716', 1, 'Persist the database and mount the site read-only', $md$In `/home/labuser/work/day-27/volumes` there is a folder `site` with a web page. Write `compose.yaml` with two services:
 
-- `db`: `postgres` with a version tag; its data directory `/var/lib/postgresql/data` lives on a **named volume** `pgdata` (declared at the top level)
-- `web`: `nginx` with a version tag; `./site` is **bind mounted read-only** at `/usr/share/nginx/html`, and a **tmpfs** is mounted at `/var/cache/nginx`
+- `db`: image `lab-db:1` (a stand-in database that counts how often it started in `/var/lib/lab-db/count`); its data directory `/var/lib/lab-db` lives on a **named volume** `dbdata` (declared at the top level)
+- `web`: `nginx:1.27-alpine`; `./site` is **bind mounted read-only** at `/usr/share/nginx/html`, and a **tmpfs** is mounted at `/var/cache/nginx`
+
+Try it: `docker compose up -d`, `docker compose exec db cat /var/lib/lab-db/count`, then `docker compose down` and `up -d` again. Run `docker compose down -v` when you are done.
 $md$, $script$D=/home/labuser/work/day-27
 [ -s "$D/volumes/compose.yaml" ] || { echo "write /home/labuser/work/day-27/volumes/compose.yaml"; exit 1; }
-cfg=$(cd "$D/volumes" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D/volumes"
+cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'define two services: db and web' '(.services|keys)==["db","web"]'
-chk 'db: image postgres with a version tag' '.services.db.image|test("^postgres:[0-9]")'
+chk 'db: image lab-db:1' '.services.db.image=="lab-db:1"'
 chk 'web: image nginx with a version tag' '.services.web.image|test("^nginx:[0-9]")'
-chk 'declare a named volume pgdata at the top level of the file' '.volumes|has("pgdata")'
-chk 'db must mount the named volume pgdata at /var/lib/postgresql/data' '.services.db.volumes|map(select(.type=="volume" and .source=="pgdata" and .target=="/var/lib/postgresql/data"))|length==1'
+chk 'declare a named volume dbdata at the top level of the file' '.volumes|has("dbdata")'
+chk 'db must mount the named volume dbdata at /var/lib/lab-db' '.services.db.volumes|map(select(.type=="volume" and .source=="dbdata" and .target=="/var/lib/lab-db"))|length==1'
 chk 'web must bind mount ./site at /usr/share/nginx/html' '.services.web.volumes|map(select(.type=="bind" and (.source|endswith("/volumes/site")) and .target=="/usr/share/nginx/html"))|length==1'
 chk 'the bind mount must be read only (read_only: true)' '.services.web.volumes|map(select(.type=="bind"))[0].read_only==true'
 chk 'web needs a tmpfs at /var/cache/nginx for its scratch files' '.services.web.volumes|map(select(.type=="tmpfs" and .target=="/var/cache/nginx"))|length==1'
+P=mf27-vol; probe=probe-$$.txt
+trap 'rm -f "$D/volumes/site/$probe"; docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+count() { for i in $(seq 1 20); do c=$(docker compose -p $P exec -T db cat /var/lib/lab-db/count 2>/dev/null) && [ -n "$c" ] && { echo "$c"; return; }; sleep 0.5; done; }
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+[ "$(count)" = 1 ] || { echo "the db did not start with a fresh data directory"; exit 1; }
+docker compose -p $P down -t 0 >/dev/null 2>&1
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails after down"; exit 1; }
+[ "$(count)" = 2 ] || { echo "the data did not survive docker compose down: the db must keep /var/lib/lab-db on the named volume"; exit 1; }
+tok=$RANDOM$RANDOM; echo "token-$tok" > "$D/volumes/site/$probe"
+got=""; for i in $(seq 1 20); do got=$(docker compose -p $P exec -T web wget -qO- -T 2 "http://localhost/$probe" 2>/dev/null) && [ -n "$got" ] && break; sleep 0.5; done
+[ "$got" = "token-$tok" ] || { echo "nginx does not serve the live content of ./site (bind mount at /usr/share/nginx/html)"; exit 1; }
+docker compose -p $P exec -T web sh -c 'echo x > /usr/share/nginx/html/should-fail' >/dev/null 2>&1 && { echo "the site mount must be read only"; exit 1; }
+docker compose -p $P exec -T web grep -q '^tmpfs /var/cache/nginx ' /proc/mounts || { echo "/var/cache/nginx must be a tmpfs mount"; exit 1; }
 $script$, 'Hint 1: A named volume is managed by Docker and survives `docker compose down`; a bind mount maps a host path; tmpfs lives in memory only.
-Hint 2: Short syntax: `pgdata:/var/lib/postgresql/data` (named), `./site:/usr/share/nginx/html:ro` (bind, read-only). Declare `volumes: pgdata:` at the top.
-Hint 3: For tmpfs use the long syntax: `- type: tmpfs` and `target: /var/cache/nginx`. Check with `docker compose config`.
-', 'Container filesystems are disposable, so state needs a volume. A named volume is the right place for a database: Docker owns its location and lifecycle. A bind mount is for files you edit on the host (here the site content), and `:ro` stops the container from changing them. tmpfs gives scratch space that never touches the disk and disappears with the container.
-', 25, false, true, NULL),
-('cf3e7755-efaf-50dc-84b7-0cbeec1223f0', '235167b4-a2a1-5a4c-9567-880d59a36716', 2, 'Isolate the database on an internal network', $md$`/home/labuser/work/day-27/networks/compose.yaml` has `web`, `api` and `db` on Compose's one default network, so the web server can talk to the database. Rework it:
+Hint 2: Short syntax: `dbdata:/var/lib/lab-db` (named), `./site:/usr/share/nginx/html:ro` (bind, read-only). Declare `volumes: dbdata:` at the top.
+Hint 3: For tmpfs use the long syntax: `- type: tmpfs` and `target: /var/cache/nginx`. Check with `docker compose config`, then `up -d`, `down`, `up -d` and read the count.
+', 'Container filesystems are disposable, so state needs a volume. A named volume is the right place for a database: Docker owns its location and lifecycle. A bind mount is for files you edit on the host (here the site content), and `:ro` stops the container from changing them. tmpfs gives scratch space that never touches the disk and disappears with the container. The check starts a throwaway copy of your project, restarts it and watches the database counter survive, edits a file in `site/` and reads it through nginx, and tries to write into the read-only mount.
+', 25, false, true, 90),
+('cf3e7755-efaf-50dc-84b7-0cbeec1223f0', '235167b4-a2a1-5a4c-9567-880d59a36716', 2, 'Isolate the database on an internal network', $md$`/home/labuser/work/day-27/networks/compose.yaml` has `web`, `api` and `db` on Compose's one default network, so the web server can talk to the database (try `docker compose up -d` and `docker compose exec web nc -w 2 db 5432`). Rework it:
 
 - network `frontend` for `web` and `api`; network `backend` for `api` and `db`
 - `backend` is `internal: true` (no route to the outside)
 - `web` only on `frontend`, `db` only on `backend`, `api` on both
 - `web` keeps publishing 8080 to 80; `db` publishes nothing
+
+Afterwards `web` must not reach `db` at all, while `api` still does. Run `docker compose down` when you are done.
 $md$, $script$D=/home/labuser/work/day-27
-cfg=$(cd "$D/networks" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D/networks"
+cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'keep the three services web, api and db' '(.services|keys)==["api","db","web"]'
 chk 'declare two networks, frontend and backend (and no others)' '(.networks|keys)==["backend","frontend"]'
@@ -9461,63 +8858,106 @@ chk 'api must be attached to both frontend and backend' '(.services.api.networks
 chk 'db must be attached to backend only' '(.services.db.networks|keys)==["backend"]'
 chk 'web must still publish 8080 to 80' '.services.web.ports|map(select(.published=="8080" and .target==80))|length==1'
 chk 'db must not publish any port' '(.services.db.ports // [])|length==0'
+P=mf27-net
+trap 'docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+ex() { docker compose -p $P exec -T "$@" 2>/dev/null; }
+got=""; for i in $(seq 1 20); do got=$(ex api sh -c 'nc -w 2 db 5432 </dev/null') && [ "$got" = db-ok ] && break; sleep 0.5; done
+[ "$got" = db-ok ] || { echo "api cannot reach db:5432 (they must share the backend network)"; exit 1; }
+[ "$(ex web sh -c 'nc -w 2 db 5432 </dev/null')" != db-ok ] || { echo "web can still reach db: they must not share a network"; exit 1; }
+ok=""; for i in $(seq 1 20); do ex web wget -qO- -T 2 http://api:5000/ >/dev/null && { ok=1; break; }; sleep 0.5; done
+[ -n "$ok" ] || { echo "web cannot reach api:5000 (they must share the frontend network)"; exit 1; }
+[ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' localhost:8080)" = 200 ] || { echo "web does not answer on localhost:8080"; exit 1; }
+[ "$(docker network inspect ${P}_backend --format '{{.Internal}}')" = true ] || { echo "the backend network is not internal in the daemon"; exit 1; }
+ex db ip route | grep -q default && { echo "db has a default route: backend must be internal"; exit 1; }
+exit 0
 $script$, 'Hint 1: List `networks:` under each service to choose where it is attached, and define the networks at the top level.
 Hint 2: Services on a shared network reach each other by service name; services with no network in common cannot talk at all.
 Hint 3: `internal: true` on a network blocks traffic leaving it.
-', 'Networks are the cheap firewall of Compose: a service can only reach services it shares a network with. Putting the database on a network that only the API joins means a bug or break-in in the web tier cannot reach it directly. An internal network additionally has no gateway, so even the database itself cannot call out.
-', 25, false, true, NULL),
+', 'Networks are the cheap firewall of Compose: a service can only reach services it shares a network with. Putting the database on a network that only the API joins means a bug or break-in in the web tier cannot reach it directly. An internal network additionally has no gateway, so even the database itself cannot call out. The check really starts the stack, connects from inside the containers, and looks at the routing table of the database.
+', 25, false, true, 90),
 ('60d0563b-2cf3-558f-92c9-604394c035db', '235167b4-a2a1-5a4c-9567-880d59a36716', 3, 'Remove duplication with YAML anchors and extension fields', $md$`/home/labuser/work/day-27/anchors/compose.yaml` repeats the same `restart` and `logging` block in three services. Refactor it so the shared block is written **once**, in a top-level `x-` extension key with a YAML anchor, and merged into every service with `<<: *name`.
 
-The rendered services (`docker compose config`) must come out exactly as before.
+The rendered services (`docker compose config`) must come out exactly as before, and the containers the daemon starts must really have that restart policy and log rotation (`docker inspect`).
 $md$, $script$D=/home/labuser/work/day-27; cd "$D/anchors"
 f=compose.yaml
 cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
-[ "$(grep -c 'max-size' $f)" = 1 ] || { echo "the logging options must be written once (found $(grep -c 'max-size' $f) times): use an anchor under an x- key and merge it with <<: *name"; exit 1; }
-grep -q '^x-[A-Za-z0-9_-]*:' $f || { echo "put the shared block under a top-level x- extension key"; exit 1; }
-grep -q '&' $f && grep -q '<<:' $f || { echo "define an anchor (&name) and merge it into each service with <<: *name"; exit 1; }
+code=$(grep -v '^[[:space:]]*#' $f)
+[ "$(grep -c 'max-size' <<<"$code")" = 1 ] || { echo "the logging options must be written once (found $(grep -c 'max-size' <<<"$code") times): use an anchor under an x- key and merge it with <<: *name"; exit 1; }
+grep -q '^x-[A-Za-z0-9_-]*:' <<<"$code" || { echo "put the shared block under a top-level x- extension key"; exit 1; }
+grep -q '&' <<<"$code" && grep -q '<<:' <<<"$code" || { echo "define an anchor (&name) and merge it into each service with <<: *name"; exit 1; }
 [ "$(jq -S .services <<<"$cfg" | sha256sum)" = "$(sha256sum < "$D/.orig/anchors.json")" ] || { echo "the rendered services changed: the refactor must not change the result (compare docker compose config before and after)"; exit 1; }
+P=mf27-anch
+trap 'docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+for s in web api worker; do
+  cid=$(docker compose -p $P ps -q $s)
+  [ -n "$cid" ] || { echo "service $s did not start"; exit 1; }
+  [ "$(docker inspect "$cid" --format '{{.HostConfig.RestartPolicy.Name}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}} {{.HostConfig.LogConfig.Type}}')" = "unless-stopped 10m 3 json-file" ] || { echo "$s does not run with restart unless-stopped and json-file rotation 10m x 3"; exit 1; }
+done
 $script$, 'Hint 1: Top-level keys starting with `x-` are ignored by Compose, so they are a safe home for shared fragments.
 Hint 2: Define `x-common: &common` with the shared keys, and write `<<: *common` inside each service.
-Hint 3: Run `docker compose config` before and after: the services must be identical (the check compares them).
-', 'Anchors (`&name`), aliases (`*name`) and the merge key (`<<`) are plain YAML, resolved before Compose reads the file. Shared limits, logging and restart policy then change in one place. Because the refactor must not change behaviour, the right test is to compare the rendered `config` output before and after.
-', 25, false, true, NULL)
+Hint 3: Run `docker compose config` before and after: the services must be identical (the check compares them), and `docker inspect` shows what the daemon applied.
+', 'Anchors (`&name`), aliases (`*name`) and the merge key (`<<`) are plain YAML, resolved before Compose reads the file. Shared limits, logging and restart policy then change in one place. Because the refactor must not change behaviour, the right test is to compare the rendered `config` output before and after, and to look at what the daemon applied to the running containers.
+', 25, false, true, 90)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('f2bae429-4365-55e1-a6e4-f30f96859864', '235167b4-a2a1-5a4c-9567-880d59a36716', 1, $json$[{"id":"a998d894-699d-5141-b9e1-8f146852fe46","lab_id":"235167b4-a2a1-5a4c-9567-880d59a36716","position":1,"title":"Persist the database and mount the site read-only","description":"In `/home/labuser/work/day-27/volumes` there is a folder `site` with a web page. Write `compose.yaml` with two services:\n\n- `db`: `postgres` with a version tag; its data directory `/var/lib/postgresql/data` lives on a **named volume** `pgdata` (declared at the top level)\n- `web`: `nginx` with a version tag; `./site` is **bind mounted read-only** at `/usr/share/nginx/html`, and a **tmpfs** is mounted at `/var/cache/nginx`\n","verification_script":"D=/home/labuser/work/day-27\n[ -s \"$D/volumes/compose.yaml\" ] || { echo \"write /home/labuser/work/day-27/volumes/compose.yaml\"; exit 1; }\ncfg=$(cd \"$D/volumes\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'define two services: db and web' '(.services|keys)==[\"db\",\"web\"]'\nchk 'db: image postgres with a version tag' '.services.db.image|test(\"^postgres:[0-9]\")'\nchk 'web: image nginx with a version tag' '.services.web.image|test(\"^nginx:[0-9]\")'\nchk 'declare a named volume pgdata at the top level of the file' '.volumes|has(\"pgdata\")'\nchk 'db must mount the named volume pgdata at /var/lib/postgresql/data' '.services.db.volumes|map(select(.type==\"volume\" and .source==\"pgdata\" and .target==\"/var/lib/postgresql/data\"))|length==1'\nchk 'web must bind mount ./site at /usr/share/nginx/html' '.services.web.volumes|map(select(.type==\"bind\" and (.source|endswith(\"/volumes/site\")) and .target==\"/usr/share/nginx/html\"))|length==1'\nchk 'the bind mount must be read only (read_only: true)' '.services.web.volumes|map(select(.type==\"bind\"))[0].read_only==true'\nchk 'web needs a tmpfs at /var/cache/nginx for its scratch files' '.services.web.volumes|map(select(.type==\"tmpfs\" and .target==\"/var/cache/nginx\"))|length==1'\n","hint_context":"Hint 1: A named volume is managed by Docker and survives `docker compose down`; a bind mount maps a host path; tmpfs lives in memory only.\nHint 2: Short syntax: `pgdata:/var/lib/postgresql/data` (named), `./site:/usr/share/nginx/html:ro` (bind, read-only). Declare `volumes: pgdata:` at the top.\nHint 3: For tmpfs use the long syntax: `- type: tmpfs` and `target: /var/cache/nginx`. Check with `docker compose config`.\n","explanation_context":"Container filesystems are disposable, so state needs a volume. A named volume is the right place for a database: Docker owns its location and lifecycle. A bind mount is for files you edit on the host (here the site content), and `:ro` stops the container from changing them. tmpfs gives scratch space that never touches the disk and disappears with the container.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"cf3e7755-efaf-50dc-84b7-0cbeec1223f0","lab_id":"235167b4-a2a1-5a4c-9567-880d59a36716","position":2,"title":"Isolate the database on an internal network","description":"`/home/labuser/work/day-27/networks/compose.yaml` has `web`, `api` and `db` on Compose's one default network, so the web server can talk to the database. Rework it:\n\n- network `frontend` for `web` and `api`; network `backend` for `api` and `db`\n- `backend` is `internal: true` (no route to the outside)\n- `web` only on `frontend`, `db` only on `backend`, `api` on both\n- `web` keeps publishing 8080 to 80; `db` publishes nothing\n","verification_script":"D=/home/labuser/work/day-27\ncfg=$(cd \"$D/networks\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'keep the three services web, api and db' '(.services|keys)==[\"api\",\"db\",\"web\"]'\nchk 'declare two networks, frontend and backend (and no others)' '(.networks|keys)==[\"backend\",\"frontend\"]'\nchk 'backend must be internal: true so it has no route to the outside' '.networks.backend.internal==true'\nchk 'frontend must not be internal' '(.networks.frontend.internal // false)==false'\nchk 'web must be attached to frontend only' '(.services.web.networks|keys)==[\"frontend\"]'\nchk 'api must be attached to both frontend and backend' '(.services.api.networks|keys)==[\"backend\",\"frontend\"]'\nchk 'db must be attached to backend only' '(.services.db.networks|keys)==[\"backend\"]'\nchk 'web must still publish 8080 to 80' '.services.web.ports|map(select(.published==\"8080\" and .target==80))|length==1'\nchk 'db must not publish any port' '(.services.db.ports // [])|length==0'\n","hint_context":"Hint 1: List `networks:` under each service to choose where it is attached, and define the networks at the top level.\nHint 2: Services on a shared network reach each other by service name; services with no network in common cannot talk at all.\nHint 3: `internal: true` on a network blocks traffic leaving it.\n","explanation_context":"Networks are the cheap firewall of Compose: a service can only reach services it shares a network with. Putting the database on a network that only the API joins means a bug or break-in in the web tier cannot reach it directly. An internal network additionally has no gateway, so even the database itself cannot call out.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"60d0563b-2cf3-558f-92c9-604394c035db","lab_id":"235167b4-a2a1-5a4c-9567-880d59a36716","position":3,"title":"Remove duplication with YAML anchors and extension fields","description":"`/home/labuser/work/day-27/anchors/compose.yaml` repeats the same `restart` and `logging` block in three services. Refactor it so the shared block is written **once**, in a top-level `x-` extension key with a YAML anchor, and merged into every service with `\u003c\u003c: *name`.\n\nThe rendered services (`docker compose config`) must come out exactly as before.\n","verification_script":"D=/home/labuser/work/day-27; cd \"$D/anchors\"\nf=compose.yaml\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\n[ \"$(grep -c 'max-size' $f)\" = 1 ] || { echo \"the logging options must be written once (found $(grep -c 'max-size' $f) times): use an anchor under an x- key and merge it with \u003c\u003c: *name\"; exit 1; }\ngrep -q '^x-[A-Za-z0-9_-]*:' $f || { echo \"put the shared block under a top-level x- extension key\"; exit 1; }\ngrep -q '\u0026' $f \u0026\u0026 grep -q '\u003c\u003c:' $f || { echo \"define an anchor (\u0026name) and merge it into each service with \u003c\u003c: *name\"; exit 1; }\n[ \"$(jq -S .services \u003c\u003c\u003c\"$cfg\" | sha256sum)\" = \"$(sha256sum \u003c \"$D/.orig/anchors.json\")\" ] || { echo \"the rendered services changed: the refactor must not change the result (compare docker compose config before and after)\"; exit 1; }\n","hint_context":"Hint 1: Top-level keys starting with `x-` are ignored by Compose, so they are a safe home for shared fragments.\nHint 2: Define `x-common: \u0026common` with the shared keys, and write `\u003c\u003c: *common` inside each service.\nHint 3: Run `docker compose config` before and after: the services must be identical (the check compares them).\n","explanation_context":"Anchors (`\u0026name`), aliases (`*name`) and the merge key (`\u003c\u003c`) are plain YAML, resolved before Compose reads the file. Shared limits, logging and restart policy then change in one place. Because the refactor must not change behaviour, the right test is to compare the rendered `config` output before and after.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('f2bae429-4365-55e1-a6e4-f30f96859864', '235167b4-a2a1-5a4c-9567-880d59a36716', 1, $json$[{"id":"a998d894-699d-5141-b9e1-8f146852fe46","lab_id":"235167b4-a2a1-5a4c-9567-880d59a36716","position":1,"title":"Persist the database and mount the site read-only","description":"In `/home/labuser/work/day-27/volumes` there is a folder `site` with a web page. Write `compose.yaml` with two services:\n\n- `db`: image `lab-db:1` (a stand-in database that counts how often it started in `/var/lib/lab-db/count`); its data directory `/var/lib/lab-db` lives on a **named volume** `dbdata` (declared at the top level)\n- `web`: `nginx:1.27-alpine`; `./site` is **bind mounted read-only** at `/usr/share/nginx/html`, and a **tmpfs** is mounted at `/var/cache/nginx`\n\nTry it: `docker compose up -d`, `docker compose exec db cat /var/lib/lab-db/count`, then `docker compose down` and `up -d` again. Run `docker compose down -v` when you are done.\n","verification_script":"D=/home/labuser/work/day-27\n[ -s \"$D/volumes/compose.yaml\" ] || { echo \"write /home/labuser/work/day-27/volumes/compose.yaml\"; exit 1; }\ncd \"$D/volumes\"\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'define two services: db and web' '(.services|keys)==[\"db\",\"web\"]'\nchk 'db: image lab-db:1' '.services.db.image==\"lab-db:1\"'\nchk 'web: image nginx with a version tag' '.services.web.image|test(\"^nginx:[0-9]\")'\nchk 'declare a named volume dbdata at the top level of the file' '.volumes|has(\"dbdata\")'\nchk 'db must mount the named volume dbdata at /var/lib/lab-db' '.services.db.volumes|map(select(.type==\"volume\" and .source==\"dbdata\" and .target==\"/var/lib/lab-db\"))|length==1'\nchk 'web must bind mount ./site at /usr/share/nginx/html' '.services.web.volumes|map(select(.type==\"bind\" and (.source|endswith(\"/volumes/site\")) and .target==\"/usr/share/nginx/html\"))|length==1'\nchk 'the bind mount must be read only (read_only: true)' '.services.web.volumes|map(select(.type==\"bind\"))[0].read_only==true'\nchk 'web needs a tmpfs at /var/cache/nginx for its scratch files' '.services.web.volumes|map(select(.type==\"tmpfs\" and .target==\"/var/cache/nginx\"))|length==1'\nP=mf27-vol; probe=probe-$$.txt\ntrap 'rm -f \"$D/volumes/site/$probe\"; docker compose -p $P down -t 0 -v \u003e/dev/null 2\u003e\u00261' EXIT\ncount() { for i in $(seq 1 20); do c=$(docker compose -p $P exec -T db cat /var/lib/lab-db/count 2\u003e/dev/null) \u0026\u0026 [ -n \"$c\" ] \u0026\u0026 { echo \"$c\"; return; }; sleep 0.5; done; }\ndocker compose -p $P up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose up fails\"; exit 1; }\n[ \"$(count)\" = 1 ] || { echo \"the db did not start with a fresh data directory\"; exit 1; }\ndocker compose -p $P down -t 0 \u003e/dev/null 2\u003e\u00261\ndocker compose -p $P up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose up fails after down\"; exit 1; }\n[ \"$(count)\" = 2 ] || { echo \"the data did not survive docker compose down: the db must keep /var/lib/lab-db on the named volume\"; exit 1; }\ntok=$RANDOM$RANDOM; echo \"token-$tok\" \u003e \"$D/volumes/site/$probe\"\ngot=\"\"; for i in $(seq 1 20); do got=$(docker compose -p $P exec -T web wget -qO- -T 2 \"http://localhost/$probe\" 2\u003e/dev/null) \u0026\u0026 [ -n \"$got\" ] \u0026\u0026 break; sleep 0.5; done\n[ \"$got\" = \"token-$tok\" ] || { echo \"nginx does not serve the live content of ./site (bind mount at /usr/share/nginx/html)\"; exit 1; }\ndocker compose -p $P exec -T web sh -c 'echo x \u003e /usr/share/nginx/html/should-fail' \u003e/dev/null 2\u003e\u00261 \u0026\u0026 { echo \"the site mount must be read only\"; exit 1; }\ndocker compose -p $P exec -T web grep -q '^tmpfs /var/cache/nginx ' /proc/mounts || { echo \"/var/cache/nginx must be a tmpfs mount\"; exit 1; }\n","hint_context":"Hint 1: A named volume is managed by Docker and survives `docker compose down`; a bind mount maps a host path; tmpfs lives in memory only.\nHint 2: Short syntax: `dbdata:/var/lib/lab-db` (named), `./site:/usr/share/nginx/html:ro` (bind, read-only). Declare `volumes: dbdata:` at the top.\nHint 3: For tmpfs use the long syntax: `- type: tmpfs` and `target: /var/cache/nginx`. Check with `docker compose config`, then `up -d`, `down`, `up -d` and read the count.\n","explanation_context":"Container filesystems are disposable, so state needs a volume. A named volume is the right place for a database: Docker owns its location and lifecycle. A bind mount is for files you edit on the host (here the site content), and `:ro` stops the container from changing them. tmpfs gives scratch space that never touches the disk and disappears with the container. The check starts a throwaway copy of your project, restarts it and watches the database counter survive, edits a file in `site/` and reads it through nginx, and tries to write into the read-only mount.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90},{"id":"cf3e7755-efaf-50dc-84b7-0cbeec1223f0","lab_id":"235167b4-a2a1-5a4c-9567-880d59a36716","position":2,"title":"Isolate the database on an internal network","description":"`/home/labuser/work/day-27/networks/compose.yaml` has `web`, `api` and `db` on Compose's one default network, so the web server can talk to the database (try `docker compose up -d` and `docker compose exec web nc -w 2 db 5432`). Rework it:\n\n- network `frontend` for `web` and `api`; network `backend` for `api` and `db`\n- `backend` is `internal: true` (no route to the outside)\n- `web` only on `frontend`, `db` only on `backend`, `api` on both\n- `web` keeps publishing 8080 to 80; `db` publishes nothing\n\nAfterwards `web` must not reach `db` at all, while `api` still does. Run `docker compose down` when you are done.\n","verification_script":"D=/home/labuser/work/day-27\ncd \"$D/networks\"\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'keep the three services web, api and db' '(.services|keys)==[\"api\",\"db\",\"web\"]'\nchk 'declare two networks, frontend and backend (and no others)' '(.networks|keys)==[\"backend\",\"frontend\"]'\nchk 'backend must be internal: true so it has no route to the outside' '.networks.backend.internal==true'\nchk 'frontend must not be internal' '(.networks.frontend.internal // false)==false'\nchk 'web must be attached to frontend only' '(.services.web.networks|keys)==[\"frontend\"]'\nchk 'api must be attached to both frontend and backend' '(.services.api.networks|keys)==[\"backend\",\"frontend\"]'\nchk 'db must be attached to backend only' '(.services.db.networks|keys)==[\"backend\"]'\nchk 'web must still publish 8080 to 80' '.services.web.ports|map(select(.published==\"8080\" and .target==80))|length==1'\nchk 'db must not publish any port' '(.services.db.ports // [])|length==0'\nP=mf27-net\ntrap 'docker compose -p $P down -t 0 -v \u003e/dev/null 2\u003e\u00261' EXIT\ndocker ps -aq --filter publish=8080 | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\ndocker compose -p $P up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose up fails\"; exit 1; }\nex() { docker compose -p $P exec -T \"$@\" 2\u003e/dev/null; }\ngot=\"\"; for i in $(seq 1 20); do got=$(ex api sh -c 'nc -w 2 db 5432 \u003c/dev/null') \u0026\u0026 [ \"$got\" = db-ok ] \u0026\u0026 break; sleep 0.5; done\n[ \"$got\" = db-ok ] || { echo \"api cannot reach db:5432 (they must share the backend network)\"; exit 1; }\n[ \"$(ex web sh -c 'nc -w 2 db 5432 \u003c/dev/null')\" != db-ok ] || { echo \"web can still reach db: they must not share a network\"; exit 1; }\nok=\"\"; for i in $(seq 1 20); do ex web wget -qO- -T 2 http://api:5000/ \u003e/dev/null \u0026\u0026 { ok=1; break; }; sleep 0.5; done\n[ -n \"$ok\" ] || { echo \"web cannot reach api:5000 (they must share the frontend network)\"; exit 1; }\n[ \"$(curl -s -o /dev/null -m 3 -w '%{http_code}' localhost:8080)\" = 200 ] || { echo \"web does not answer on localhost:8080\"; exit 1; }\n[ \"$(docker network inspect ${P}_backend --format '{{.Internal}}')\" = true ] || { echo \"the backend network is not internal in the daemon\"; exit 1; }\nex db ip route | grep -q default \u0026\u0026 { echo \"db has a default route: backend must be internal\"; exit 1; }\nexit 0\n","hint_context":"Hint 1: List `networks:` under each service to choose where it is attached, and define the networks at the top level.\nHint 2: Services on a shared network reach each other by service name; services with no network in common cannot talk at all.\nHint 3: `internal: true` on a network blocks traffic leaving it.\n","explanation_context":"Networks are the cheap firewall of Compose: a service can only reach services it shares a network with. Putting the database on a network that only the API joins means a bug or break-in in the web tier cannot reach it directly. An internal network additionally has no gateway, so even the database itself cannot call out. The check really starts the stack, connects from inside the containers, and looks at the routing table of the database.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90},{"id":"60d0563b-2cf3-558f-92c9-604394c035db","lab_id":"235167b4-a2a1-5a4c-9567-880d59a36716","position":3,"title":"Remove duplication with YAML anchors and extension fields","description":"`/home/labuser/work/day-27/anchors/compose.yaml` repeats the same `restart` and `logging` block in three services. Refactor it so the shared block is written **once**, in a top-level `x-` extension key with a YAML anchor, and merged into every service with `\u003c\u003c: *name`.\n\nThe rendered services (`docker compose config`) must come out exactly as before, and the containers the daemon starts must really have that restart policy and log rotation (`docker inspect`).\n","verification_script":"D=/home/labuser/work/day-27; cd \"$D/anchors\"\nf=compose.yaml\ncfg=$(docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\ncode=$(grep -v '^[[:space:]]*#' $f)\n[ \"$(grep -c 'max-size' \u003c\u003c\u003c\"$code\")\" = 1 ] || { echo \"the logging options must be written once (found $(grep -c 'max-size' \u003c\u003c\u003c\"$code\") times): use an anchor under an x- key and merge it with \u003c\u003c: *name\"; exit 1; }\ngrep -q '^x-[A-Za-z0-9_-]*:' \u003c\u003c\u003c\"$code\" || { echo \"put the shared block under a top-level x- extension key\"; exit 1; }\ngrep -q '\u0026' \u003c\u003c\u003c\"$code\" \u0026\u0026 grep -q '\u003c\u003c:' \u003c\u003c\u003c\"$code\" || { echo \"define an anchor (\u0026name) and merge it into each service with \u003c\u003c: *name\"; exit 1; }\n[ \"$(jq -S .services \u003c\u003c\u003c\"$cfg\" | sha256sum)\" = \"$(sha256sum \u003c \"$D/.orig/anchors.json\")\" ] || { echo \"the rendered services changed: the refactor must not change the result (compare docker compose config before and after)\"; exit 1; }\nP=mf27-anch\ntrap 'docker compose -p $P down -t 0 -v \u003e/dev/null 2\u003e\u00261' EXIT\ndocker ps -aq --filter publish=8080 | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\ndocker compose -p $P up -d \u003e/dev/null 2\u003e\u00261 || { echo \"docker compose up fails\"; exit 1; }\nfor s in web api worker; do\n  cid=$(docker compose -p $P ps -q $s)\n  [ -n \"$cid\" ] || { echo \"service $s did not start\"; exit 1; }\n  [ \"$(docker inspect \"$cid\" --format '{{.HostConfig.RestartPolicy.Name}} {{index .HostConfig.LogConfig.Config \"max-size\"}} {{index .HostConfig.LogConfig.Config \"max-file\"}} {{.HostConfig.LogConfig.Type}}')\" = \"unless-stopped 10m 3 json-file\" ] || { echo \"$s does not run with restart unless-stopped and json-file rotation 10m x 3\"; exit 1; }\ndone\n","hint_context":"Hint 1: Top-level keys starting with `x-` are ignored by Compose, so they are a safe home for shared fragments.\nHint 2: Define `x-common: \u0026common` with the shared keys, and write `\u003c\u003c: *common` inside each service.\nHint 3: Run `docker compose config` before and after: the services must be identical (the check compares them), and `docker inspect` shows what the daemon applied.\n","explanation_context":"Anchors (`\u0026name`), aliases (`*name`) and the merge key (`\u003c\u003c`) are plain YAML, resolved before Compose reads the file. Shared limits, logging and restart policy then change in one place. Because the refactor must not change behaviour, the right test is to compare the rendered `config` output before and after, and to look at what the daemon applied to the running containers.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
 ('53601464-6f97-57c0-bf5f-280414c8bbfa', 'f2bae429-4365-55e1-a6e4-f30f96859864', 'a998d894-699d-5141-b9e1-8f146852fe46', 1, 'Persist the database and mount the site read-only', $md$In `/home/labuser/work/day-27/volumes` there is a folder `site` with a web page. Write `compose.yaml` with two services:
 
-- `db`: `postgres` with a version tag; its data directory `/var/lib/postgresql/data` lives on a **named volume** `pgdata` (declared at the top level)
-- `web`: `nginx` with a version tag; `./site` is **bind mounted read-only** at `/usr/share/nginx/html`, and a **tmpfs** is mounted at `/var/cache/nginx`
+- `db`: image `lab-db:1` (a stand-in database that counts how often it started in `/var/lib/lab-db/count`); its data directory `/var/lib/lab-db` lives on a **named volume** `dbdata` (declared at the top level)
+- `web`: `nginx:1.27-alpine`; `./site` is **bind mounted read-only** at `/usr/share/nginx/html`, and a **tmpfs** is mounted at `/var/cache/nginx`
+
+Try it: `docker compose up -d`, `docker compose exec db cat /var/lib/lab-db/count`, then `docker compose down` and `up -d` again. Run `docker compose down -v` when you are done.
 $md$, $script$D=/home/labuser/work/day-27
 [ -s "$D/volumes/compose.yaml" ] || { echo "write /home/labuser/work/day-27/volumes/compose.yaml"; exit 1; }
-cfg=$(cd "$D/volumes" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D/volumes"
+cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'define two services: db and web' '(.services|keys)==["db","web"]'
-chk 'db: image postgres with a version tag' '.services.db.image|test("^postgres:[0-9]")'
+chk 'db: image lab-db:1' '.services.db.image=="lab-db:1"'
 chk 'web: image nginx with a version tag' '.services.web.image|test("^nginx:[0-9]")'
-chk 'declare a named volume pgdata at the top level of the file' '.volumes|has("pgdata")'
-chk 'db must mount the named volume pgdata at /var/lib/postgresql/data' '.services.db.volumes|map(select(.type=="volume" and .source=="pgdata" and .target=="/var/lib/postgresql/data"))|length==1'
+chk 'declare a named volume dbdata at the top level of the file' '.volumes|has("dbdata")'
+chk 'db must mount the named volume dbdata at /var/lib/lab-db' '.services.db.volumes|map(select(.type=="volume" and .source=="dbdata" and .target=="/var/lib/lab-db"))|length==1'
 chk 'web must bind mount ./site at /usr/share/nginx/html' '.services.web.volumes|map(select(.type=="bind" and (.source|endswith("/volumes/site")) and .target=="/usr/share/nginx/html"))|length==1'
 chk 'the bind mount must be read only (read_only: true)' '.services.web.volumes|map(select(.type=="bind"))[0].read_only==true'
 chk 'web needs a tmpfs at /var/cache/nginx for its scratch files' '.services.web.volumes|map(select(.type=="tmpfs" and .target=="/var/cache/nginx"))|length==1'
+P=mf27-vol; probe=probe-$$.txt
+trap 'rm -f "$D/volumes/site/$probe"; docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+count() { for i in $(seq 1 20); do c=$(docker compose -p $P exec -T db cat /var/lib/lab-db/count 2>/dev/null) && [ -n "$c" ] && { echo "$c"; return; }; sleep 0.5; done; }
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+[ "$(count)" = 1 ] || { echo "the db did not start with a fresh data directory"; exit 1; }
+docker compose -p $P down -t 0 >/dev/null 2>&1
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails after down"; exit 1; }
+[ "$(count)" = 2 ] || { echo "the data did not survive docker compose down: the db must keep /var/lib/lab-db on the named volume"; exit 1; }
+tok=$RANDOM$RANDOM; echo "token-$tok" > "$D/volumes/site/$probe"
+got=""; for i in $(seq 1 20); do got=$(docker compose -p $P exec -T web wget -qO- -T 2 "http://localhost/$probe" 2>/dev/null) && [ -n "$got" ] && break; sleep 0.5; done
+[ "$got" = "token-$tok" ] || { echo "nginx does not serve the live content of ./site (bind mount at /usr/share/nginx/html)"; exit 1; }
+docker compose -p $P exec -T web sh -c 'echo x > /usr/share/nginx/html/should-fail' >/dev/null 2>&1 && { echo "the site mount must be read only"; exit 1; }
+docker compose -p $P exec -T web grep -q '^tmpfs /var/cache/nginx ' /proc/mounts || { echo "/var/cache/nginx must be a tmpfs mount"; exit 1; }
 $script$, 'Hint 1: A named volume is managed by Docker and survives `docker compose down`; a bind mount maps a host path; tmpfs lives in memory only.
-Hint 2: Short syntax: `pgdata:/var/lib/postgresql/data` (named), `./site:/usr/share/nginx/html:ro` (bind, read-only). Declare `volumes: pgdata:` at the top.
-Hint 3: For tmpfs use the long syntax: `- type: tmpfs` and `target: /var/cache/nginx`. Check with `docker compose config`.
-', 'Container filesystems are disposable, so state needs a volume. A named volume is the right place for a database: Docker owns its location and lifecycle. A bind mount is for files you edit on the host (here the site content), and `:ro` stops the container from changing them. tmpfs gives scratch space that never touches the disk and disappears with the container.
-', 25, false, true, NULL),
-('89f0c042-c6b0-5eea-a136-252d7d507c29', 'f2bae429-4365-55e1-a6e4-f30f96859864', 'cf3e7755-efaf-50dc-84b7-0cbeec1223f0', 2, 'Isolate the database on an internal network', $md$`/home/labuser/work/day-27/networks/compose.yaml` has `web`, `api` and `db` on Compose's one default network, so the web server can talk to the database. Rework it:
+Hint 2: Short syntax: `dbdata:/var/lib/lab-db` (named), `./site:/usr/share/nginx/html:ro` (bind, read-only). Declare `volumes: dbdata:` at the top.
+Hint 3: For tmpfs use the long syntax: `- type: tmpfs` and `target: /var/cache/nginx`. Check with `docker compose config`, then `up -d`, `down`, `up -d` and read the count.
+', 'Container filesystems are disposable, so state needs a volume. A named volume is the right place for a database: Docker owns its location and lifecycle. A bind mount is for files you edit on the host (here the site content), and `:ro` stops the container from changing them. tmpfs gives scratch space that never touches the disk and disappears with the container. The check starts a throwaway copy of your project, restarts it and watches the database counter survive, edits a file in `site/` and reads it through nginx, and tries to write into the read-only mount.
+', 25, false, true, 90),
+('89f0c042-c6b0-5eea-a136-252d7d507c29', 'f2bae429-4365-55e1-a6e4-f30f96859864', 'cf3e7755-efaf-50dc-84b7-0cbeec1223f0', 2, 'Isolate the database on an internal network', $md$`/home/labuser/work/day-27/networks/compose.yaml` has `web`, `api` and `db` on Compose's one default network, so the web server can talk to the database (try `docker compose up -d` and `docker compose exec web nc -w 2 db 5432`). Rework it:
 
 - network `frontend` for `web` and `api`; network `backend` for `api` and `db`
 - `backend` is `internal: true` (no route to the outside)
 - `web` only on `frontend`, `db` only on `backend`, `api` on both
 - `web` keeps publishing 8080 to 80; `db` publishes nothing
+
+Afterwards `web` must not reach `db` at all, while `api` still does. Run `docker compose down` when you are done.
 $md$, $script$D=/home/labuser/work/day-27
-cfg=$(cd "$D/networks" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
+cd "$D/networks"
+cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'keep the three services web, api and db' '(.services|keys)==["api","db","web"]'
 chk 'declare two networks, frontend and backend (and no others)' '(.networks|keys)==["backend","frontend"]'
@@ -9528,26 +8968,50 @@ chk 'api must be attached to both frontend and backend' '(.services.api.networks
 chk 'db must be attached to backend only' '(.services.db.networks|keys)==["backend"]'
 chk 'web must still publish 8080 to 80' '.services.web.ports|map(select(.published=="8080" and .target==80))|length==1'
 chk 'db must not publish any port' '(.services.db.ports // [])|length==0'
+P=mf27-net
+trap 'docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+ex() { docker compose -p $P exec -T "$@" 2>/dev/null; }
+got=""; for i in $(seq 1 20); do got=$(ex api sh -c 'nc -w 2 db 5432 </dev/null') && [ "$got" = db-ok ] && break; sleep 0.5; done
+[ "$got" = db-ok ] || { echo "api cannot reach db:5432 (they must share the backend network)"; exit 1; }
+[ "$(ex web sh -c 'nc -w 2 db 5432 </dev/null')" != db-ok ] || { echo "web can still reach db: they must not share a network"; exit 1; }
+ok=""; for i in $(seq 1 20); do ex web wget -qO- -T 2 http://api:5000/ >/dev/null && { ok=1; break; }; sleep 0.5; done
+[ -n "$ok" ] || { echo "web cannot reach api:5000 (they must share the frontend network)"; exit 1; }
+[ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' localhost:8080)" = 200 ] || { echo "web does not answer on localhost:8080"; exit 1; }
+[ "$(docker network inspect ${P}_backend --format '{{.Internal}}')" = true ] || { echo "the backend network is not internal in the daemon"; exit 1; }
+ex db ip route | grep -q default && { echo "db has a default route: backend must be internal"; exit 1; }
+exit 0
 $script$, 'Hint 1: List `networks:` under each service to choose where it is attached, and define the networks at the top level.
 Hint 2: Services on a shared network reach each other by service name; services with no network in common cannot talk at all.
 Hint 3: `internal: true` on a network blocks traffic leaving it.
-', 'Networks are the cheap firewall of Compose: a service can only reach services it shares a network with. Putting the database on a network that only the API joins means a bug or break-in in the web tier cannot reach it directly. An internal network additionally has no gateway, so even the database itself cannot call out.
-', 25, false, true, NULL),
+', 'Networks are the cheap firewall of Compose: a service can only reach services it shares a network with. Putting the database on a network that only the API joins means a bug or break-in in the web tier cannot reach it directly. An internal network additionally has no gateway, so even the database itself cannot call out. The check really starts the stack, connects from inside the containers, and looks at the routing table of the database.
+', 25, false, true, 90),
 ('854ae701-4deb-55ff-857c-1d2b7d9b158f', 'f2bae429-4365-55e1-a6e4-f30f96859864', '60d0563b-2cf3-558f-92c9-604394c035db', 3, 'Remove duplication with YAML anchors and extension fields', $md$`/home/labuser/work/day-27/anchors/compose.yaml` repeats the same `restart` and `logging` block in three services. Refactor it so the shared block is written **once**, in a top-level `x-` extension key with a YAML anchor, and merged into every service with `<<: *name`.
 
-The rendered services (`docker compose config`) must come out exactly as before.
+The rendered services (`docker compose config`) must come out exactly as before, and the containers the daemon starts must really have that restart policy and log rotation (`docker inspect`).
 $md$, $script$D=/home/labuser/work/day-27; cd "$D/anchors"
 f=compose.yaml
 cfg=$(docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
-[ "$(grep -c 'max-size' $f)" = 1 ] || { echo "the logging options must be written once (found $(grep -c 'max-size' $f) times): use an anchor under an x- key and merge it with <<: *name"; exit 1; }
-grep -q '^x-[A-Za-z0-9_-]*:' $f || { echo "put the shared block under a top-level x- extension key"; exit 1; }
-grep -q '&' $f && grep -q '<<:' $f || { echo "define an anchor (&name) and merge it into each service with <<: *name"; exit 1; }
+code=$(grep -v '^[[:space:]]*#' $f)
+[ "$(grep -c 'max-size' <<<"$code")" = 1 ] || { echo "the logging options must be written once (found $(grep -c 'max-size' <<<"$code") times): use an anchor under an x- key and merge it with <<: *name"; exit 1; }
+grep -q '^x-[A-Za-z0-9_-]*:' <<<"$code" || { echo "put the shared block under a top-level x- extension key"; exit 1; }
+grep -q '&' <<<"$code" && grep -q '<<:' <<<"$code" || { echo "define an anchor (&name) and merge it into each service with <<: *name"; exit 1; }
 [ "$(jq -S .services <<<"$cfg" | sha256sum)" = "$(sha256sum < "$D/.orig/anchors.json")" ] || { echo "the rendered services changed: the refactor must not change the result (compare docker compose config before and after)"; exit 1; }
+P=mf27-anch
+trap 'docker compose -p $P down -t 0 -v >/dev/null 2>&1' EXIT
+docker ps -aq --filter publish=8080 | xargs -r docker rm -f >/dev/null 2>&1
+docker compose -p $P up -d >/dev/null 2>&1 || { echo "docker compose up fails"; exit 1; }
+for s in web api worker; do
+  cid=$(docker compose -p $P ps -q $s)
+  [ -n "$cid" ] || { echo "service $s did not start"; exit 1; }
+  [ "$(docker inspect "$cid" --format '{{.HostConfig.RestartPolicy.Name}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}} {{.HostConfig.LogConfig.Type}}')" = "unless-stopped 10m 3 json-file" ] || { echo "$s does not run with restart unless-stopped and json-file rotation 10m x 3"; exit 1; }
+done
 $script$, 'Hint 1: Top-level keys starting with `x-` are ignored by Compose, so they are a safe home for shared fragments.
 Hint 2: Define `x-common: &common` with the shared keys, and write `<<: *common` inside each service.
-Hint 3: Run `docker compose config` before and after: the services must be identical (the check compares them).
-', 'Anchors (`&name`), aliases (`*name`) and the merge key (`<<`) are plain YAML, resolved before Compose reads the file. Shared limits, logging and restart policy then change in one place. Because the refactor must not change behaviour, the right test is to compare the rendered `config` output before and after.
-', 25, false, true, NULL)
+Hint 3: Run `docker compose config` before and after: the services must be identical (the check compares them), and `docker inspect` shows what the daemon applied.
+', 'Anchors (`&name`), aliases (`*name`) and the merge key (`<<`) are plain YAML, resolved before Compose reads the file. Shared limits, logging and restart policy then change in one place. Because the refactor must not change behaviour, the right test is to compare the rendered `config` output before and after, and to look at what the daemon applied to the running containers.
+', 25, false, true, 90)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -9562,7 +9026,7 @@ VALUES ('5a64abcb-f985-5ccc-bc5b-369b70b30779', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('5173b9e5-9cea-5a8e-82ba-2b64621954cb', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5a64abcb-f985-5ccc-bc5b-369b70b30779', 'Day 28: Configuration from the environment, secrets in files, health before traffic', 'notes', 0, $md$There is no Docker daemon in this lab, so nothing runs. `docker compose config` still does the interesting part: it substitutes variables, reads `.env` files and validates the model, and the checks read the result.
+VALUES ('5173b9e5-9cea-5a8e-82ba-2b64621954cb', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5a64abcb-f985-5ccc-bc5b-369b70b30779', 'Day 28: Configuration from the environment, secrets in files, health before traffic', 'notes', 0, $md$This lab has a real Docker daemon, so everything below runs. The images are already on the machine and there is no internet, so a plain alpine container stands in wherever a lesson would normally use a database image. `docker compose config` shows what Compose understood; `up`, `exec`, `logs` and `inspect` show what actually happened, and the checks look at both.
 
 ## Configuration from the environment
 
@@ -9598,7 +9062,7 @@ secrets:
 
 ## Healthchecks and ordering
 
-A container being up does not mean the service inside accepts requests. A **healthcheck** is a command run periodically inside the container; its exit code (0 healthy, 1 unhealthy) sets the health state. `interval` is the time between checks, `timeout` how long one may take, `retries` how many consecutive failures make it unhealthy, and `start_period` a grace period at startup during which failures are not counted. With `depends_on` in long form and `condition: service_healthy`, Compose starts a dependent service only when the dependency is healthy, instead of just started.
+A container being up does not mean the service inside accepts requests. A **healthcheck** is a command run periodically inside the container; its exit code (0 healthy, 1 unhealthy) sets the health state, which `docker ps` and `docker inspect` show. `interval` is the time between checks, `timeout` how long one may take, `retries` how many consecutive failures make it unhealthy, and `start_period` a grace period at startup during which failures are not counted. With `depends_on` in long form and `condition: service_healthy`, Compose starts a dependent service only when the dependency is healthy, instead of just started.
 
 ```yaml
   db:
@@ -9676,35 +9140,45 @@ $md$, 50, $json$[{"id":"d28-q1","type":"mcq","correct":"a"},{"id":"d28-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('6b4e969d-dc63-5c16-86fb-247502beca6c', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5173b9e5-9cea-5a8e-82ba-2b64621954cb', 'module', 'Day 28: Configuration from the environment, secrets in files, health before traffic', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('6b4e969d-dc63-5c16-86fb-247502beca6c', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5173b9e5-9cea-5a8e-82ba-2b64621954cb', 'module', 'Day 28: Configuration from the environment, secrets in files, health before traffic', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-28
 mkdir -p "$D/env" "$D/secrets" "$D/health" "$D/.orig"
 if [ ! -e "$D/.seeded" ]; then
   head -c 12 /dev/urandom | base64 | tr -d '/+=' > "$D/secrets/db_password.txt"
   cp "$D/secrets/db_password.txt" "$D/.orig/pw"
+  # alpine stands in for a database image (the lab has no internet to pull postgres)
   cat > "$D/secrets/compose.yaml" <<'EOT'
 services:
   db:
-    image: postgres:16-alpine
+    image: alpine:3.20
+    command: ['sh', '-c', 'test -r "$$POSTGRES_PASSWORD_FILE" && echo password file found || echo no password file; sleep 600']
     environment:
       POSTGRES_PASSWORD: PLACEHOLDER
 EOT
   sed -i "s/PLACEHOLDER/$(cat "$D/secrets/db_password.txt")/" "$D/secrets/compose.yaml"
+  # db needs about 7 seconds, then creates /shared/ready; app records what it saw at its own start
   cat > "$D/health/compose.yaml" <<'EOT'
 services:
   db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_PASSWORD_FILE: /run/secrets/pw
+    image: alpine:3.20
+    command: ['sh', '-c', 'rm -f /shared/ready; sleep 7; touch /shared/ready; sleep 600']
+    volumes:
+      - shared:/shared
   app:
-    image: registry.local/app:2.3
+    image: alpine:3.20
+    command: ['sh', '-c', 'if [ -f /shared/ready ]; then echo db-was-ready; else echo db-not-ready; fi > /shared/app-saw; sleep 600']
+    volumes:
+      - shared:/shared
     depends_on:
       - db
+volumes:
+  shared:
 EOT
-  echo "No Docker daemon here: docker compose config interpolates variables and validates files." > "$D/README.txt"
+  echo "Real Docker daemon here: docker compose up -d, ps, exec, logs and inspect all work. No internet: only alpine:3.20, busybox:1.36, nginx:1.27-alpine and python:3.12-alpine exist." > "$D/README.txt"
   touch "$D/.seeded"
 fi
+chown -R labuser:labuser "$D"
 $script$, NULL, 60, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -9720,30 +9194,44 @@ VALUES
 `compose.yaml` with one service `web`: image `nginx:` followed by the variable `NGINX_TAG`, which is **required** (if it is missing, `docker compose config` must stop with an error that names `NGINX_TAG`), and an environment entry `DB_HOST` that defaults to `db` but can be overridden from the shell.
 
 `.env` that sets `NGINX_TAG=1.27-alpine`.
+
+Then start it (`docker compose up -d`) and look at what the container really received: `DB_HOST=cache docker compose up -d` followed by `docker compose exec web printenv DB_HOST`.
 $md$, $script$D=/home/labuser/work/day-28/env
 [ -s "$D/compose.yaml" ] || { echo "write /home/labuser/work/day-28/env/compose.yaml"; exit 1; }
 [ -s "$D/.env" ] || { echo "create /home/labuser/work/day-28/env/.env with NGINX_TAG"; exit 1; }
-cfg=$(cd "$D" && env -u NGINX_TAG -u DB_HOST docker compose config --format json 2>&1) || { echo "docker compose config fails with your .env:"; echo "$cfg" | head -3; exit 1; }
+P=d28e$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$D/.env" "$T/"
+cfg=$(cd "$T" && env -u NGINX_TAG -u DB_HOST docker compose config --format json 2>&1) || { echo "docker compose config fails with your .env:"; echo "$cfg" | head -3; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'service web: image must be nginx:<NGINX_TAG> with NGINX_TAG from .env, rendering as nginx:1.27-alpine' '.services.web.image=="nginx:1.27-alpine"'
 chk 'web environment DB_HOST must default to db' '.services.web.environment.DB_HOST=="db"'
-T=$(mktemp -d); cp "$D/compose.yaml" "$T/"
-err=$(cd "$T" && env -u NGINX_TAG docker compose config 2>&1) && { echo "without NGINX_TAG the file must fail loudly: use \${NGINX_TAG:?message} instead of a silent default"; exit 1; }
+mkdir "$T/noenv"; cp "$D/compose.yaml" "$T/noenv/"
+err=$(cd "$T/noenv" && env -u NGINX_TAG docker compose config 2>&1) && { echo "without NGINX_TAG the file must fail loudly: use \${NGINX_TAG:?message} instead of a silent default"; exit 1; }
 echo "$err" | grep -q NGINX_TAG || { echo "the error must name the missing variable NGINX_TAG"; exit 1; }
-cfg=$(cd "$D" && env -u NGINX_TAG DB_HOST=db.internal docker compose config --format json 2>&1)
-chk 'DB_HOST from the shell environment must override the default' '.services.web.environment.DB_HOST=="db.internal"'
+H=cache-$RANDOM
+(cd "$T" && env -u NGINX_TAG DB_HOST=$H timeout 40 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails:"; tail -3 "$T/up.log"; exit 1; }
+c=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=web")
+[ -n "$c" ] || { echo "the web container is not running after docker compose up -d"; exit 1; }
+[ "$(docker inspect -f '{{.Config.Image}}' "$c")" = "nginx:1.27-alpine" ] || { echo "the container must run nginx:1.27-alpine (tag from .env)"; exit 1; }
+[ "$(docker exec "$c" printenv DB_HOST)" = "$H" ] || { echo "DB_HOST given in the shell must reach the container (the file only supplies a default)"; exit 1; }
 $script$, 'Hint 1: Compose substitutes `${VAR}` from the shell environment first and then from a `.env` file next to the compose file.
 Hint 2: `${VAR:-default}` supplies a default when the variable is unset or empty; `${VAR:?message}` makes it an error with your message.
 Hint 3: image: nginx:${NGINX_TAG:?set NGINX_TAG in .env} and DB_HOST: ${DB_HOST:-db}; test without the .env by running `docker compose config` in an empty copy of the folder.
-', 'Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file.
-', 25, false, true, NULL),
-('e6fea6fa-b96c-5cb7-9b94-49e7e77da03b', '6b4e969d-dc63-5c16-86fb-247502beca6c', 2, 'Move a password out of the environment into a secret file', $md$`/home/labuser/work/day-28/secrets/compose.yaml` puts the database password straight into `POSTGRES_PASSWORD`. Fix it:
+', 'Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file. The checker proves it on a real container: it starts a copy of your project with a DB_HOST you never saw and reads the variable from inside the container.
+', 25, false, true, 60),
+('e6fea6fa-b96c-5cb7-9b94-49e7e77da03b', '6b4e969d-dc63-5c16-86fb-247502beca6c', 2, 'Move a password out of the environment into a secret file', $md$`/home/labuser/work/day-28/secrets/compose.yaml` puts the database password straight into `POSTGRES_PASSWORD` (the service is a stand-in: an alpine container that reports whether it can read `$POSTGRES_PASSWORD_FILE`). Fix it:
 
 - remove `POSTGRES_PASSWORD`; the container reads its password from the file named by `POSTGRES_PASSWORD_FILE=/run/secrets/db_password`
 - declare a top-level secret `db_password` whose source is the existing file `./db_password.txt`
 - give the secret to the `db` service
 
-The password must not appear anywhere in the file or in the rendered `docker compose config` output, and `db_password.txt` must stay unchanged.
+The password must not appear anywhere in the file, in the rendered `docker compose config` output or in `docker inspect` of the container, and `db_password.txt` must stay unchanged. Check it with `docker compose up -d`, `docker compose logs db` and `docker compose exec db cat /run/secrets/db_password`.
 $md$, $script$D=/home/labuser/work/day-28/secrets
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
@@ -9756,48 +9244,84 @@ chk 'declare a top-level secret db_password backed by the file ./db_password.txt
 chk 'grant the secret to the db service (secrets: [db_password])' '.services.db.secrets|map(.source)|index("db_password")!=null'
 [ -s "$D/db_password.txt" ] || { echo "db_password.txt must keep its content"; exit 1; }
 [ "$(cat $D/db_password.txt)" = "$pw" ] || { echo "db_password.txt must not change"; exit 1; }
+# runtime: a copy of the project with a password the student never saw
+P=d28s$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+fresh=fresh-$RANDOM-$RANDOM-$RANDOM
+printf %s "$fresh" > "$T/db_password.txt"
+(cd "$T" && timeout 40 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails:"; tail -3 "$T/up.log"; exit 1; }
+c=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=db")
+[ -n "$c" ] || { echo "the db container is not running after docker compose up -d"; exit 1; }
+[ "$(docker exec "$c" cat /run/secrets/db_password 2>/dev/null)" = "$fresh" ] || { echo "the secret file must be mounted at /run/secrets/db_password inside db and contain the password from ./db_password.txt"; exit 1; }
+env=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$c")
+case "$env" in *"$fresh"*|*"$pw"*) echo "the password is visible in docker inspect (container environment)"; exit 1;; esac
+grep -qx 'POSTGRES_PASSWORD_FILE=/run/secrets/db_password' <<<"$env" || { echo "the container must have POSTGRES_PASSWORD_FILE=/run/secrets/db_password"; exit 1; }
 $script$, 'Hint 1: A file secret is mounted read-only at `/run/secrets/<name>` inside the container.
 Hint 2: Official images such as postgres accept `*_FILE` variables that point at a secret file.
 Hint 3: secrets: db_password: file: ./db_password.txt at the top; `secrets: [db_password]` in the service; `POSTGRES_PASSWORD_FILE: /run/secrets/db_password`.
-', 'Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24).
-', 25, false, true, NULL),
-('9a4887b7-6040-5455-b5a8-c1d272d61448', '6b4e969d-dc63-5c16-86fb-247502beca6c', 3, 'Make the app wait until the database is healthy', $md$`/home/labuser/work/day-28/health/compose.yaml` starts `app` as soon as `db` has started, before Postgres accepts connections. Add a healthcheck to `db` and make `app` wait for it:
+', 'Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24). The checker starts your file with a different password and reads it back from inside the container.
+', 25, false, true, 60),
+('9a4887b7-6040-5455-b5a8-c1d272d61448', '6b4e969d-dc63-5c16-86fb-247502beca6c', 3, 'Make the app wait until the database is healthy', $md$`/home/labuser/work/day-28/health/compose.yaml` starts `app` as soon as `db` has started. The stand-in database needs about 7 seconds and then creates `/shared/ready`; `app` writes into `/shared/app-saw` whether it found that file when it started. Add a real healthcheck to `db` and make `app` wait for it:
 
-- `db` health test: `CMD-SHELL` with `pg_isready`
-- `interval` between 5s and 30s, `timeout` shorter than the interval, at least 3 `retries`, and a `start_period`
+- `db` health test: `CMD-SHELL` that succeeds only when `/shared/ready` exists
+- `interval` between 1s and 10s, `timeout` shorter than the interval, at least 3 `retries`, and a `start_period`
 - `app` depends on `db` with `condition: service_healthy`
+
+Run `docker compose up -d`, then `docker compose ps` and `docker compose exec app cat /shared/app-saw`; it must say `db-was-ready` (a stale `ready` file from an earlier run is removed whenever db starts).
 $md$, $script$D=/home/labuser/work/day-28/health
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
-python3 - "$cfg" <<'PY'
+python3 - "$cfg" <<'PY' || exit 1
 import json, re, sys
 c = json.loads(sys.argv[1])["services"]
 def fail(m): print(m); sys.exit(1)
 def secs(s):
     if isinstance(s, (int, float)): return s / 1e9
     t = 0
-    for n, u in re.findall(r"(\d+)(h|m|s|ms)", s): t += int(n) * {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[u]
+    for n, u in re.findall(r"(\d+)(h|ms|m|s)", s): t += int(n) * {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[u]
     return t
 h = c["db"].get("healthcheck") or fail("db needs a healthcheck")
 t = h.get("test") or fail("healthcheck needs a test")
-if t[0] not in ("CMD", "CMD-SHELL") or "pg_isready" not in " ".join(t): fail("test: use CMD-SHELL with pg_isready to ask Postgres itself")
+if t[0] not in ("CMD", "CMD-SHELL"): fail("test: use CMD or CMD-SHELL")
 if int(h.get("retries", 0)) < 3: fail("retries: at least 3, so one slow answer does not mark the container unhealthy")
 if not h.get("start_period"): fail("start_period: give the database time to initialise before failures count")
 if not h.get("interval") or not h.get("timeout"): fail("set both interval and timeout")
 if secs(h["timeout"]) >= secs(h["interval"]): fail("timeout must be shorter than interval")
-if secs(h["interval"]) > 30: fail("interval over 30s makes startup slow: check every 5 to 30 seconds")
+if not 1 <= secs(h["interval"]) <= 10: fail("interval: check every 1 to 10 seconds in this lab")
 d = c["app"].get("depends_on") or {}
 if (d.get("db") or {}).get("condition") != "service_healthy": fail("app must wait for the database to be healthy: depends_on: db: condition: service_healthy")
-if c["app"]["image"] != "registry.local/app:2.3": fail("keep the app image")
 PY
+P=d28h$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker volume rm >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+(cd "$T" && timeout 60 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails or db never turns healthy:"; tail -3 "$T/up.log"; exit 1; }
+cid() { docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$1"; }
+db=$(cid db); app=$(cid app)
+[ -n "$db" ] && [ -n "$app" ] || { echo "both db and app must be running after docker compose up -d"; exit 1; }
+[ "$(docker inspect -f '{{.State.Health.Status}}' "$db")" = healthy ] || { echo "db must report healthy"; exit 1; }
+saw=
+for i in 1 2 3 4 5 6; do saw=$(docker exec "$app" cat /shared/app-saw 2>/dev/null) && [ -n "$saw" ] && break; sleep 0.5; done
+[ "$saw" = db-was-ready ] || { echo "app started before the database was ready: the health test must succeed only once /shared/ready exists (a test such as true is healthy at once)"; exit 1; }
 $script$, 'Hint 1: `depends_on` as a list only waits for the container to start; the long form can wait for `service_healthy`.
-Hint 2: `pg_isready -U postgres` exits 0 when the server accepts connections.
+Hint 2: The probe must ask the service itself: `test -f /shared/ready` exits 0 only when the database says it is ready.
 Hint 3: healthcheck: test, interval, timeout, retries, start_period; depends_on: db: condition: service_healthy
-', 'A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers.
-', 25, false, true, NULL)
+', 'A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers. A probe that always succeeds (`true`) is worse than none: it reports healthy while the service is still starting, and the checker catches it because app starts too early.
+', 25, false, true, 90)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('cc42b75d-2a44-54d2-8fef-94bc7a222da8', '6b4e969d-dc63-5c16-86fb-247502beca6c', 1, $json$[{"id":"2a61a9cd-de6d-55d2-b3e3-d5865afd1b99","lab_id":"6b4e969d-dc63-5c16-86fb-247502beca6c","position":1,"title":"Parameterise a compose file with .env and required variables","description":"In `/home/labuser/work/day-28/env` write two files:\n\n`compose.yaml` with one service `web`: image `nginx:` followed by the variable `NGINX_TAG`, which is **required** (if it is missing, `docker compose config` must stop with an error that names `NGINX_TAG`), and an environment entry `DB_HOST` that defaults to `db` but can be overridden from the shell.\n\n`.env` that sets `NGINX_TAG=1.27-alpine`.\n","verification_script":"D=/home/labuser/work/day-28/env\n[ -s \"$D/compose.yaml\" ] || { echo \"write /home/labuser/work/day-28/env/compose.yaml\"; exit 1; }\n[ -s \"$D/.env\" ] || { echo \"create /home/labuser/work/day-28/env/.env with NGINX_TAG\"; exit 1; }\ncfg=$(cd \"$D\" \u0026\u0026 env -u NGINX_TAG -u DB_HOST docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails with your .env:\"; echo \"$cfg\" | head -3; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'service web: image must be nginx:\u003cNGINX_TAG\u003e with NGINX_TAG from .env, rendering as nginx:1.27-alpine' '.services.web.image==\"nginx:1.27-alpine\"'\nchk 'web environment DB_HOST must default to db' '.services.web.environment.DB_HOST==\"db\"'\nT=$(mktemp -d); cp \"$D/compose.yaml\" \"$T/\"\nerr=$(cd \"$T\" \u0026\u0026 env -u NGINX_TAG docker compose config 2\u003e\u00261) \u0026\u0026 { echo \"without NGINX_TAG the file must fail loudly: use \\${NGINX_TAG:?message} instead of a silent default\"; exit 1; }\necho \"$err\" | grep -q NGINX_TAG || { echo \"the error must name the missing variable NGINX_TAG\"; exit 1; }\ncfg=$(cd \"$D\" \u0026\u0026 env -u NGINX_TAG DB_HOST=db.internal docker compose config --format json 2\u003e\u00261)\nchk 'DB_HOST from the shell environment must override the default' '.services.web.environment.DB_HOST==\"db.internal\"'\n","hint_context":"Hint 1: Compose substitutes `${VAR}` from the shell environment first and then from a `.env` file next to the compose file.\nHint 2: `${VAR:-default}` supplies a default when the variable is unset or empty; `${VAR:?message}` makes it an error with your message.\nHint 3: image: nginx:${NGINX_TAG:?set NGINX_TAG in .env} and DB_HOST: ${DB_HOST:-db}; test without the .env by running `docker compose config` in an empty copy of the folder.\n","explanation_context":"Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"e6fea6fa-b96c-5cb7-9b94-49e7e77da03b","lab_id":"6b4e969d-dc63-5c16-86fb-247502beca6c","position":2,"title":"Move a password out of the environment into a secret file","description":"`/home/labuser/work/day-28/secrets/compose.yaml` puts the database password straight into `POSTGRES_PASSWORD`. Fix it:\n\n- remove `POSTGRES_PASSWORD`; the container reads its password from the file named by `POSTGRES_PASSWORD_FILE=/run/secrets/db_password`\n- declare a top-level secret `db_password` whose source is the existing file `./db_password.txt`\n- give the secret to the `db` service\n\nThe password must not appear anywhere in the file or in the rendered `docker compose config` output, and `db_password.txt` must stay unchanged.\n","verification_script":"D=/home/labuser/work/day-28/secrets\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\npw=$(cat /home/labuser/work/day-28/.orig/pw)\ncase \"$cfg\" in *\"$pw\"*) echo \"the password is still written in clear text in the rendered configuration (environment?): move it to a secret file\"; exit 1;; esac\ngrep -q \"$pw\" \"$D/compose.yaml\" \u0026\u0026 { echo \"compose.yaml still contains the password\"; exit 1; }\nchk 'db must not define POSTGRES_PASSWORD at all' '(.services.db.environment // {})|has(\"POSTGRES_PASSWORD\")|not'\nchk 'db must read the password from POSTGRES_PASSWORD_FILE=/run/secrets/db_password' '.services.db.environment.POSTGRES_PASSWORD_FILE==\"/run/secrets/db_password\"'\nchk 'declare a top-level secret db_password backed by the file ./db_password.txt' '.secrets.db_password.file|endswith(\"/secrets/db_password.txt\")'\nchk 'grant the secret to the db service (secrets: [db_password])' '.services.db.secrets|map(.source)|index(\"db_password\")!=null'\n[ -s \"$D/db_password.txt\" ] || { echo \"db_password.txt must keep its content\"; exit 1; }\n[ \"$(cat $D/db_password.txt)\" = \"$pw\" ] || { echo \"db_password.txt must not change\"; exit 1; }\n","hint_context":"Hint 1: A file secret is mounted read-only at `/run/secrets/\u003cname\u003e` inside the container.\nHint 2: Official images such as postgres accept `*_FILE` variables that point at a secret file.\nHint 3: secrets: db_password: file: ./db_password.txt at the top; `secrets: [db_password]` in the service; `POSTGRES_PASSWORD_FILE: /run/secrets/db_password`.\n","explanation_context":"Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24).\n","points":25,"is_optional":false,"is_stateful":true},{"id":"9a4887b7-6040-5455-b5a8-c1d272d61448","lab_id":"6b4e969d-dc63-5c16-86fb-247502beca6c","position":3,"title":"Make the app wait until the database is healthy","description":"`/home/labuser/work/day-28/health/compose.yaml` starts `app` as soon as `db` has started, before Postgres accepts connections. Add a healthcheck to `db` and make `app` wait for it:\n\n- `db` health test: `CMD-SHELL` with `pg_isready`\n- `interval` between 5s and 30s, `timeout` shorter than the interval, at least 3 `retries`, and a `start_period`\n- `app` depends on `db` with `condition: service_healthy`\n","verification_script":"D=/home/labuser/work/day-28/health\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\npython3 - \"$cfg\" \u003c\u003c'PY'\nimport json, re, sys\nc = json.loads(sys.argv[1])[\"services\"]\ndef fail(m): print(m); sys.exit(1)\ndef secs(s):\n    if isinstance(s, (int, float)): return s / 1e9\n    t = 0\n    for n, u in re.findall(r\"(\\d+)(h|m|s|ms)\", s): t += int(n) * {\"h\": 3600, \"m\": 60, \"s\": 1, \"ms\": 0.001}[u]\n    return t\nh = c[\"db\"].get(\"healthcheck\") or fail(\"db needs a healthcheck\")\nt = h.get(\"test\") or fail(\"healthcheck needs a test\")\nif t[0] not in (\"CMD\", \"CMD-SHELL\") or \"pg_isready\" not in \" \".join(t): fail(\"test: use CMD-SHELL with pg_isready to ask Postgres itself\")\nif int(h.get(\"retries\", 0)) \u003c 3: fail(\"retries: at least 3, so one slow answer does not mark the container unhealthy\")\nif not h.get(\"start_period\"): fail(\"start_period: give the database time to initialise before failures count\")\nif not h.get(\"interval\") or not h.get(\"timeout\"): fail(\"set both interval and timeout\")\nif secs(h[\"timeout\"]) \u003e= secs(h[\"interval\"]): fail(\"timeout must be shorter than interval\")\nif secs(h[\"interval\"]) \u003e 30: fail(\"interval over 30s makes startup slow: check every 5 to 30 seconds\")\nd = c[\"app\"].get(\"depends_on\") or {}\nif (d.get(\"db\") or {}).get(\"condition\") != \"service_healthy\": fail(\"app must wait for the database to be healthy: depends_on: db: condition: service_healthy\")\nif c[\"app\"][\"image\"] != \"registry.local/app:2.3\": fail(\"keep the app image\")\nPY\n","hint_context":"Hint 1: `depends_on` as a list only waits for the container to start; the long form can wait for `service_healthy`.\nHint 2: `pg_isready -U postgres` exits 0 when the server accepts connections.\nHint 3: healthcheck: test, interval, timeout, retries, start_period; depends_on: db: condition: service_healthy\n","explanation_context":"A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('cc42b75d-2a44-54d2-8fef-94bc7a222da8', '6b4e969d-dc63-5c16-86fb-247502beca6c', 1, $json$[{"id":"2a61a9cd-de6d-55d2-b3e3-d5865afd1b99","lab_id":"6b4e969d-dc63-5c16-86fb-247502beca6c","position":1,"title":"Parameterise a compose file with .env and required variables","description":"In `/home/labuser/work/day-28/env` write two files:\n\n`compose.yaml` with one service `web`: image `nginx:` followed by the variable `NGINX_TAG`, which is **required** (if it is missing, `docker compose config` must stop with an error that names `NGINX_TAG`), and an environment entry `DB_HOST` that defaults to `db` but can be overridden from the shell.\n\n`.env` that sets `NGINX_TAG=1.27-alpine`.\n\nThen start it (`docker compose up -d`) and look at what the container really received: `DB_HOST=cache docker compose up -d` followed by `docker compose exec web printenv DB_HOST`.\n","verification_script":"D=/home/labuser/work/day-28/env\n[ -s \"$D/compose.yaml\" ] || { echo \"write /home/labuser/work/day-28/env/compose.yaml\"; exit 1; }\n[ -s \"$D/.env\" ] || { echo \"create /home/labuser/work/day-28/env/.env with NGINX_TAG\"; exit 1; }\nP=d28e$$; T=$(mktemp -d)\ncleanup() {\n  docker ps -aq --filter \"label=com.docker.compose.project=$P\" | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\n  docker network rm \"${P}_default\" \u003e/dev/null 2\u003e\u00261\n  rm -rf \"$T\"\n}\ntrap cleanup EXIT\ncp \"$D/compose.yaml\" \"$D/.env\" \"$T/\"\ncfg=$(cd \"$T\" \u0026\u0026 env -u NGINX_TAG -u DB_HOST docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails with your .env:\"; echo \"$cfg\" | head -3; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'service web: image must be nginx:\u003cNGINX_TAG\u003e with NGINX_TAG from .env, rendering as nginx:1.27-alpine' '.services.web.image==\"nginx:1.27-alpine\"'\nchk 'web environment DB_HOST must default to db' '.services.web.environment.DB_HOST==\"db\"'\nmkdir \"$T/noenv\"; cp \"$D/compose.yaml\" \"$T/noenv/\"\nerr=$(cd \"$T/noenv\" \u0026\u0026 env -u NGINX_TAG docker compose config 2\u003e\u00261) \u0026\u0026 { echo \"without NGINX_TAG the file must fail loudly: use \\${NGINX_TAG:?message} instead of a silent default\"; exit 1; }\necho \"$err\" | grep -q NGINX_TAG || { echo \"the error must name the missing variable NGINX_TAG\"; exit 1; }\nH=cache-$RANDOM\n(cd \"$T\" \u0026\u0026 env -u NGINX_TAG DB_HOST=$H timeout 40 docker compose -p \"$P\" up -d \u003e\"$T/up.log\" 2\u003e\u00261) || { echo \"docker compose up fails:\"; tail -3 \"$T/up.log\"; exit 1; }\nc=$(docker ps -q --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=web\")\n[ -n \"$c\" ] || { echo \"the web container is not running after docker compose up -d\"; exit 1; }\n[ \"$(docker inspect -f '{{.Config.Image}}' \"$c\")\" = \"nginx:1.27-alpine\" ] || { echo \"the container must run nginx:1.27-alpine (tag from .env)\"; exit 1; }\n[ \"$(docker exec \"$c\" printenv DB_HOST)\" = \"$H\" ] || { echo \"DB_HOST given in the shell must reach the container (the file only supplies a default)\"; exit 1; }\n","hint_context":"Hint 1: Compose substitutes `${VAR}` from the shell environment first and then from a `.env` file next to the compose file.\nHint 2: `${VAR:-default}` supplies a default when the variable is unset or empty; `${VAR:?message}` makes it an error with your message.\nHint 3: image: nginx:${NGINX_TAG:?set NGINX_TAG in .env} and DB_HOST: ${DB_HOST:-db}; test without the .env by running `docker compose config` in an empty copy of the folder.\n","explanation_context":"Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file. The checker proves it on a real container: it starts a copy of your project with a DB_HOST you never saw and reads the variable from inside the container.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"e6fea6fa-b96c-5cb7-9b94-49e7e77da03b","lab_id":"6b4e969d-dc63-5c16-86fb-247502beca6c","position":2,"title":"Move a password out of the environment into a secret file","description":"`/home/labuser/work/day-28/secrets/compose.yaml` puts the database password straight into `POSTGRES_PASSWORD` (the service is a stand-in: an alpine container that reports whether it can read `$POSTGRES_PASSWORD_FILE`). Fix it:\n\n- remove `POSTGRES_PASSWORD`; the container reads its password from the file named by `POSTGRES_PASSWORD_FILE=/run/secrets/db_password`\n- declare a top-level secret `db_password` whose source is the existing file `./db_password.txt`\n- give the secret to the `db` service\n\nThe password must not appear anywhere in the file, in the rendered `docker compose config` output or in `docker inspect` of the container, and `db_password.txt` must stay unchanged. Check it with `docker compose up -d`, `docker compose logs db` and `docker compose exec db cat /run/secrets/db_password`.\n","verification_script":"D=/home/labuser/work/day-28/secrets\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\npw=$(cat /home/labuser/work/day-28/.orig/pw)\ncase \"$cfg\" in *\"$pw\"*) echo \"the password is still written in clear text in the rendered configuration (environment?): move it to a secret file\"; exit 1;; esac\ngrep -q \"$pw\" \"$D/compose.yaml\" \u0026\u0026 { echo \"compose.yaml still contains the password\"; exit 1; }\nchk 'db must not define POSTGRES_PASSWORD at all' '(.services.db.environment // {})|has(\"POSTGRES_PASSWORD\")|not'\nchk 'db must read the password from POSTGRES_PASSWORD_FILE=/run/secrets/db_password' '.services.db.environment.POSTGRES_PASSWORD_FILE==\"/run/secrets/db_password\"'\nchk 'declare a top-level secret db_password backed by the file ./db_password.txt' '.secrets.db_password.file|endswith(\"/secrets/db_password.txt\")'\nchk 'grant the secret to the db service (secrets: [db_password])' '.services.db.secrets|map(.source)|index(\"db_password\")!=null'\n[ -s \"$D/db_password.txt\" ] || { echo \"db_password.txt must keep its content\"; exit 1; }\n[ \"$(cat $D/db_password.txt)\" = \"$pw\" ] || { echo \"db_password.txt must not change\"; exit 1; }\n# runtime: a copy of the project with a password the student never saw\nP=d28s$$; T=$(mktemp -d)\ncleanup() {\n  docker ps -aq --filter \"label=com.docker.compose.project=$P\" | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\n  docker network rm \"${P}_default\" \u003e/dev/null 2\u003e\u00261\n  rm -rf \"$T\"\n}\ntrap cleanup EXIT\ncp \"$D/compose.yaml\" \"$T/\"\nfresh=fresh-$RANDOM-$RANDOM-$RANDOM\nprintf %s \"$fresh\" \u003e \"$T/db_password.txt\"\n(cd \"$T\" \u0026\u0026 timeout 40 docker compose -p \"$P\" up -d \u003e\"$T/up.log\" 2\u003e\u00261) || { echo \"docker compose up fails:\"; tail -3 \"$T/up.log\"; exit 1; }\nc=$(docker ps -q --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=db\")\n[ -n \"$c\" ] || { echo \"the db container is not running after docker compose up -d\"; exit 1; }\n[ \"$(docker exec \"$c\" cat /run/secrets/db_password 2\u003e/dev/null)\" = \"$fresh\" ] || { echo \"the secret file must be mounted at /run/secrets/db_password inside db and contain the password from ./db_password.txt\"; exit 1; }\nenv=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' \"$c\")\ncase \"$env\" in *\"$fresh\"*|*\"$pw\"*) echo \"the password is visible in docker inspect (container environment)\"; exit 1;; esac\ngrep -qx 'POSTGRES_PASSWORD_FILE=/run/secrets/db_password' \u003c\u003c\u003c\"$env\" || { echo \"the container must have POSTGRES_PASSWORD_FILE=/run/secrets/db_password\"; exit 1; }\n","hint_context":"Hint 1: A file secret is mounted read-only at `/run/secrets/\u003cname\u003e` inside the container.\nHint 2: Official images such as postgres accept `*_FILE` variables that point at a secret file.\nHint 3: secrets: db_password: file: ./db_password.txt at the top; `secrets: [db_password]` in the service; `POSTGRES_PASSWORD_FILE: /run/secrets/db_password`.\n","explanation_context":"Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24). The checker starts your file with a different password and reads it back from inside the container.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"9a4887b7-6040-5455-b5a8-c1d272d61448","lab_id":"6b4e969d-dc63-5c16-86fb-247502beca6c","position":3,"title":"Make the app wait until the database is healthy","description":"`/home/labuser/work/day-28/health/compose.yaml` starts `app` as soon as `db` has started. The stand-in database needs about 7 seconds and then creates `/shared/ready`; `app` writes into `/shared/app-saw` whether it found that file when it started. Add a real healthcheck to `db` and make `app` wait for it:\n\n- `db` health test: `CMD-SHELL` that succeeds only when `/shared/ready` exists\n- `interval` between 1s and 10s, `timeout` shorter than the interval, at least 3 `retries`, and a `start_period`\n- `app` depends on `db` with `condition: service_healthy`\n\nRun `docker compose up -d`, then `docker compose ps` and `docker compose exec app cat /shared/app-saw`; it must say `db-was-ready` (a stale `ready` file from an earlier run is removed whenever db starts).\n","verification_script":"D=/home/labuser/work/day-28/health\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\npython3 - \"$cfg\" \u003c\u003c'PY' || exit 1\nimport json, re, sys\nc = json.loads(sys.argv[1])[\"services\"]\ndef fail(m): print(m); sys.exit(1)\ndef secs(s):\n    if isinstance(s, (int, float)): return s / 1e9\n    t = 0\n    for n, u in re.findall(r\"(\\d+)(h|ms|m|s)\", s): t += int(n) * {\"h\": 3600, \"m\": 60, \"s\": 1, \"ms\": 0.001}[u]\n    return t\nh = c[\"db\"].get(\"healthcheck\") or fail(\"db needs a healthcheck\")\nt = h.get(\"test\") or fail(\"healthcheck needs a test\")\nif t[0] not in (\"CMD\", \"CMD-SHELL\"): fail(\"test: use CMD or CMD-SHELL\")\nif int(h.get(\"retries\", 0)) \u003c 3: fail(\"retries: at least 3, so one slow answer does not mark the container unhealthy\")\nif not h.get(\"start_period\"): fail(\"start_period: give the database time to initialise before failures count\")\nif not h.get(\"interval\") or not h.get(\"timeout\"): fail(\"set both interval and timeout\")\nif secs(h[\"timeout\"]) \u003e= secs(h[\"interval\"]): fail(\"timeout must be shorter than interval\")\nif not 1 \u003c= secs(h[\"interval\"]) \u003c= 10: fail(\"interval: check every 1 to 10 seconds in this lab\")\nd = c[\"app\"].get(\"depends_on\") or {}\nif (d.get(\"db\") or {}).get(\"condition\") != \"service_healthy\": fail(\"app must wait for the database to be healthy: depends_on: db: condition: service_healthy\")\nPY\nP=d28h$$; T=$(mktemp -d)\ncleanup() {\n  docker ps -aq --filter \"label=com.docker.compose.project=$P\" | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\n  docker network rm \"${P}_default\" \u003e/dev/null 2\u003e\u00261\n  docker volume ls -q --filter \"label=com.docker.compose.project=$P\" | xargs -r docker volume rm \u003e/dev/null 2\u003e\u00261\n  rm -rf \"$T\"\n}\ntrap cleanup EXIT\ncp \"$D/compose.yaml\" \"$T/\"\n(cd \"$T\" \u0026\u0026 timeout 60 docker compose -p \"$P\" up -d \u003e\"$T/up.log\" 2\u003e\u00261) || { echo \"docker compose up fails or db never turns healthy:\"; tail -3 \"$T/up.log\"; exit 1; }\ncid() { docker ps -q --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=$1\"; }\ndb=$(cid db); app=$(cid app)\n[ -n \"$db\" ] \u0026\u0026 [ -n \"$app\" ] || { echo \"both db and app must be running after docker compose up -d\"; exit 1; }\n[ \"$(docker inspect -f '{{.State.Health.Status}}' \"$db\")\" = healthy ] || { echo \"db must report healthy\"; exit 1; }\nsaw=\nfor i in 1 2 3 4 5 6; do saw=$(docker exec \"$app\" cat /shared/app-saw 2\u003e/dev/null) \u0026\u0026 [ -n \"$saw\" ] \u0026\u0026 break; sleep 0.5; done\n[ \"$saw\" = db-was-ready ] || { echo \"app started before the database was ready: the health test must succeed only once /shared/ready exists (a test such as true is healthy at once)\"; exit 1; }\n","hint_context":"Hint 1: `depends_on` as a list only waits for the container to start; the long form can wait for `service_healthy`.\nHint 2: The probe must ask the service itself: `test -f /shared/ready` exits 0 only when the database says it is ready.\nHint 3: healthcheck: test, interval, timeout, retries, start_period; depends_on: db: condition: service_healthy\n","explanation_context":"A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers. A probe that always succeeds (`true`) is worse than none: it reports healthy while the service is still starting, and the checker catches it because app starts too early.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
@@ -9807,30 +9331,44 @@ VALUES
 `compose.yaml` with one service `web`: image `nginx:` followed by the variable `NGINX_TAG`, which is **required** (if it is missing, `docker compose config` must stop with an error that names `NGINX_TAG`), and an environment entry `DB_HOST` that defaults to `db` but can be overridden from the shell.
 
 `.env` that sets `NGINX_TAG=1.27-alpine`.
+
+Then start it (`docker compose up -d`) and look at what the container really received: `DB_HOST=cache docker compose up -d` followed by `docker compose exec web printenv DB_HOST`.
 $md$, $script$D=/home/labuser/work/day-28/env
 [ -s "$D/compose.yaml" ] || { echo "write /home/labuser/work/day-28/env/compose.yaml"; exit 1; }
 [ -s "$D/.env" ] || { echo "create /home/labuser/work/day-28/env/.env with NGINX_TAG"; exit 1; }
-cfg=$(cd "$D" && env -u NGINX_TAG -u DB_HOST docker compose config --format json 2>&1) || { echo "docker compose config fails with your .env:"; echo "$cfg" | head -3; exit 1; }
+P=d28e$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$D/.env" "$T/"
+cfg=$(cd "$T" && env -u NGINX_TAG -u DB_HOST docker compose config --format json 2>&1) || { echo "docker compose config fails with your .env:"; echo "$cfg" | head -3; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'service web: image must be nginx:<NGINX_TAG> with NGINX_TAG from .env, rendering as nginx:1.27-alpine' '.services.web.image=="nginx:1.27-alpine"'
 chk 'web environment DB_HOST must default to db' '.services.web.environment.DB_HOST=="db"'
-T=$(mktemp -d); cp "$D/compose.yaml" "$T/"
-err=$(cd "$T" && env -u NGINX_TAG docker compose config 2>&1) && { echo "without NGINX_TAG the file must fail loudly: use \${NGINX_TAG:?message} instead of a silent default"; exit 1; }
+mkdir "$T/noenv"; cp "$D/compose.yaml" "$T/noenv/"
+err=$(cd "$T/noenv" && env -u NGINX_TAG docker compose config 2>&1) && { echo "without NGINX_TAG the file must fail loudly: use \${NGINX_TAG:?message} instead of a silent default"; exit 1; }
 echo "$err" | grep -q NGINX_TAG || { echo "the error must name the missing variable NGINX_TAG"; exit 1; }
-cfg=$(cd "$D" && env -u NGINX_TAG DB_HOST=db.internal docker compose config --format json 2>&1)
-chk 'DB_HOST from the shell environment must override the default' '.services.web.environment.DB_HOST=="db.internal"'
+H=cache-$RANDOM
+(cd "$T" && env -u NGINX_TAG DB_HOST=$H timeout 40 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails:"; tail -3 "$T/up.log"; exit 1; }
+c=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=web")
+[ -n "$c" ] || { echo "the web container is not running after docker compose up -d"; exit 1; }
+[ "$(docker inspect -f '{{.Config.Image}}' "$c")" = "nginx:1.27-alpine" ] || { echo "the container must run nginx:1.27-alpine (tag from .env)"; exit 1; }
+[ "$(docker exec "$c" printenv DB_HOST)" = "$H" ] || { echo "DB_HOST given in the shell must reach the container (the file only supplies a default)"; exit 1; }
 $script$, 'Hint 1: Compose substitutes `${VAR}` from the shell environment first and then from a `.env` file next to the compose file.
 Hint 2: `${VAR:-default}` supplies a default when the variable is unset or empty; `${VAR:?message}` makes it an error with your message.
 Hint 3: image: nginx:${NGINX_TAG:?set NGINX_TAG in .env} and DB_HOST: ${DB_HOST:-db}; test without the .env by running `docker compose config` in an empty copy of the folder.
-', 'Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file.
-', 25, false, true, NULL),
-('c26277cb-8bf5-5d94-a4b7-2c34abb4a8f8', 'cc42b75d-2a44-54d2-8fef-94bc7a222da8', 'e6fea6fa-b96c-5cb7-9b94-49e7e77da03b', 2, 'Move a password out of the environment into a secret file', $md$`/home/labuser/work/day-28/secrets/compose.yaml` puts the database password straight into `POSTGRES_PASSWORD`. Fix it:
+', 'Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file. The checker proves it on a real container: it starts a copy of your project with a DB_HOST you never saw and reads the variable from inside the container.
+', 25, false, true, 60),
+('c26277cb-8bf5-5d94-a4b7-2c34abb4a8f8', 'cc42b75d-2a44-54d2-8fef-94bc7a222da8', 'e6fea6fa-b96c-5cb7-9b94-49e7e77da03b', 2, 'Move a password out of the environment into a secret file', $md$`/home/labuser/work/day-28/secrets/compose.yaml` puts the database password straight into `POSTGRES_PASSWORD` (the service is a stand-in: an alpine container that reports whether it can read `$POSTGRES_PASSWORD_FILE`). Fix it:
 
 - remove `POSTGRES_PASSWORD`; the container reads its password from the file named by `POSTGRES_PASSWORD_FILE=/run/secrets/db_password`
 - declare a top-level secret `db_password` whose source is the existing file `./db_password.txt`
 - give the secret to the `db` service
 
-The password must not appear anywhere in the file or in the rendered `docker compose config` output, and `db_password.txt` must stay unchanged.
+The password must not appear anywhere in the file, in the rendered `docker compose config` output or in `docker inspect` of the container, and `db_password.txt` must stay unchanged. Check it with `docker compose up -d`, `docker compose logs db` and `docker compose exec db cat /run/secrets/db_password`.
 $md$, $script$D=/home/labuser/work/day-28/secrets
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
@@ -9843,44 +9381,80 @@ chk 'declare a top-level secret db_password backed by the file ./db_password.txt
 chk 'grant the secret to the db service (secrets: [db_password])' '.services.db.secrets|map(.source)|index("db_password")!=null'
 [ -s "$D/db_password.txt" ] || { echo "db_password.txt must keep its content"; exit 1; }
 [ "$(cat $D/db_password.txt)" = "$pw" ] || { echo "db_password.txt must not change"; exit 1; }
+# runtime: a copy of the project with a password the student never saw
+P=d28s$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+fresh=fresh-$RANDOM-$RANDOM-$RANDOM
+printf %s "$fresh" > "$T/db_password.txt"
+(cd "$T" && timeout 40 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails:"; tail -3 "$T/up.log"; exit 1; }
+c=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=db")
+[ -n "$c" ] || { echo "the db container is not running after docker compose up -d"; exit 1; }
+[ "$(docker exec "$c" cat /run/secrets/db_password 2>/dev/null)" = "$fresh" ] || { echo "the secret file must be mounted at /run/secrets/db_password inside db and contain the password from ./db_password.txt"; exit 1; }
+env=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$c")
+case "$env" in *"$fresh"*|*"$pw"*) echo "the password is visible in docker inspect (container environment)"; exit 1;; esac
+grep -qx 'POSTGRES_PASSWORD_FILE=/run/secrets/db_password' <<<"$env" || { echo "the container must have POSTGRES_PASSWORD_FILE=/run/secrets/db_password"; exit 1; }
 $script$, 'Hint 1: A file secret is mounted read-only at `/run/secrets/<name>` inside the container.
 Hint 2: Official images such as postgres accept `*_FILE` variables that point at a secret file.
 Hint 3: secrets: db_password: file: ./db_password.txt at the top; `secrets: [db_password]` in the service; `POSTGRES_PASSWORD_FILE: /run/secrets/db_password`.
-', 'Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24).
-', 25, false, true, NULL),
-('1ffe1364-f713-5c2f-bf30-4051ea487ddd', 'cc42b75d-2a44-54d2-8fef-94bc7a222da8', '9a4887b7-6040-5455-b5a8-c1d272d61448', 3, 'Make the app wait until the database is healthy', $md$`/home/labuser/work/day-28/health/compose.yaml` starts `app` as soon as `db` has started, before Postgres accepts connections. Add a healthcheck to `db` and make `app` wait for it:
+', 'Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24). The checker starts your file with a different password and reads it back from inside the container.
+', 25, false, true, 60),
+('1ffe1364-f713-5c2f-bf30-4051ea487ddd', 'cc42b75d-2a44-54d2-8fef-94bc7a222da8', '9a4887b7-6040-5455-b5a8-c1d272d61448', 3, 'Make the app wait until the database is healthy', $md$`/home/labuser/work/day-28/health/compose.yaml` starts `app` as soon as `db` has started. The stand-in database needs about 7 seconds and then creates `/shared/ready`; `app` writes into `/shared/app-saw` whether it found that file when it started. Add a real healthcheck to `db` and make `app` wait for it:
 
-- `db` health test: `CMD-SHELL` with `pg_isready`
-- `interval` between 5s and 30s, `timeout` shorter than the interval, at least 3 `retries`, and a `start_period`
+- `db` health test: `CMD-SHELL` that succeeds only when `/shared/ready` exists
+- `interval` between 1s and 10s, `timeout` shorter than the interval, at least 3 `retries`, and a `start_period`
 - `app` depends on `db` with `condition: service_healthy`
+
+Run `docker compose up -d`, then `docker compose ps` and `docker compose exec app cat /shared/app-saw`; it must say `db-was-ready` (a stale `ready` file from an earlier run is removed whenever db starts).
 $md$, $script$D=/home/labuser/work/day-28/health
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
-python3 - "$cfg" <<'PY'
+python3 - "$cfg" <<'PY' || exit 1
 import json, re, sys
 c = json.loads(sys.argv[1])["services"]
 def fail(m): print(m); sys.exit(1)
 def secs(s):
     if isinstance(s, (int, float)): return s / 1e9
     t = 0
-    for n, u in re.findall(r"(\d+)(h|m|s|ms)", s): t += int(n) * {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[u]
+    for n, u in re.findall(r"(\d+)(h|ms|m|s)", s): t += int(n) * {"h": 3600, "m": 60, "s": 1, "ms": 0.001}[u]
     return t
 h = c["db"].get("healthcheck") or fail("db needs a healthcheck")
 t = h.get("test") or fail("healthcheck needs a test")
-if t[0] not in ("CMD", "CMD-SHELL") or "pg_isready" not in " ".join(t): fail("test: use CMD-SHELL with pg_isready to ask Postgres itself")
+if t[0] not in ("CMD", "CMD-SHELL"): fail("test: use CMD or CMD-SHELL")
 if int(h.get("retries", 0)) < 3: fail("retries: at least 3, so one slow answer does not mark the container unhealthy")
 if not h.get("start_period"): fail("start_period: give the database time to initialise before failures count")
 if not h.get("interval") or not h.get("timeout"): fail("set both interval and timeout")
 if secs(h["timeout"]) >= secs(h["interval"]): fail("timeout must be shorter than interval")
-if secs(h["interval"]) > 30: fail("interval over 30s makes startup slow: check every 5 to 30 seconds")
+if not 1 <= secs(h["interval"]) <= 10: fail("interval: check every 1 to 10 seconds in this lab")
 d = c["app"].get("depends_on") or {}
 if (d.get("db") or {}).get("condition") != "service_healthy": fail("app must wait for the database to be healthy: depends_on: db: condition: service_healthy")
-if c["app"]["image"] != "registry.local/app:2.3": fail("keep the app image")
 PY
+P=d28h$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker volume rm >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+(cd "$T" && timeout 60 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails or db never turns healthy:"; tail -3 "$T/up.log"; exit 1; }
+cid() { docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$1"; }
+db=$(cid db); app=$(cid app)
+[ -n "$db" ] && [ -n "$app" ] || { echo "both db and app must be running after docker compose up -d"; exit 1; }
+[ "$(docker inspect -f '{{.State.Health.Status}}' "$db")" = healthy ] || { echo "db must report healthy"; exit 1; }
+saw=
+for i in 1 2 3 4 5 6; do saw=$(docker exec "$app" cat /shared/app-saw 2>/dev/null) && [ -n "$saw" ] && break; sleep 0.5; done
+[ "$saw" = db-was-ready ] || { echo "app started before the database was ready: the health test must succeed only once /shared/ready exists (a test such as true is healthy at once)"; exit 1; }
 $script$, 'Hint 1: `depends_on` as a list only waits for the container to start; the long form can wait for `service_healthy`.
-Hint 2: `pg_isready -U postgres` exits 0 when the server accepts connections.
+Hint 2: The probe must ask the service itself: `test -f /shared/ready` exits 0 only when the database says it is ready.
 Hint 3: healthcheck: test, interval, timeout, retries, start_period; depends_on: db: condition: service_healthy
-', 'A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers.
-', 25, false, true, NULL)
+', 'A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers. A probe that always succeeds (`true`) is worse than none: it reports healthy while the service is still starting, and the checker catches it because app starts too early.
+', 25, false, true, 90)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -9895,15 +9469,16 @@ VALUES ('498c7534-814c-5ad0-8f14-46735861c847', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('9b8c8ff4-1464-5878-9cea-ff708c229acf', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '498c7534-814c-5ad0-8f14-46735861c847', 'Day 29: Audit an image, harden a Dockerfile and lock down the runtime', 'notes', 0, $md$This lab has no Docker daemon, so there are no scanners or containers to run. The security work here is reading data (image configs, layers, Dockerfiles, compose files) that is fully available without one.
+VALUES ('9b8c8ff4-1464-5878-9cea-ff708c229acf', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '498c7534-814c-5ad0-8f14-46735861c847', 'Day 29: Audit an image, harden a Dockerfile and lock down the runtime', 'notes', 0, $md$This lab has a real Docker daemon, so you can read images, build them and run them. There is no internet: the images are already on the machine, and the "approved" base image for the second task lives in the lab's own registry on `localhost:5000`.
 
 ## Reading an image as an auditor
 
-An image tells you everything about how it will run: `crane config` shows the user, environment, entrypoint and history, and `crane blob ... | tar -t` lists the files in a layer. Look for four things. The **user**: an empty `User` means root. **Secrets in the environment**: names such as `TOKEN`, `PASSWORD`, `API_KEY`. **Secret files**: `.env`, private keys, certificates inside layers. Deleting a file in a later layer does not remove it from the earlier one. And the **base image**: old or unpinned.
+An image tells you everything about how it will run: `docker image inspect` shows the user, environment, entrypoint and healthcheck, `docker history` shows the steps that built it, and `docker save` gives you the layers as archives you can list with `tar`. Look for four things. The **user**: an empty `User` means root. **Secrets in the environment**: names such as `TOKEN`, `PASSWORD`, `API_KEY`. **Secret files**: `.env`, private keys, certificates inside layers. Deleting a file in a later layer does not remove it from the earlier one. And the **base image**: old or unpinned.
 
 ```bash
-crane config --insecure 127.0.0.1:5050/app:1.0 | jq '.config.User, .config.Env'
-crane blob --insecure 127.0.0.1:5050/app@sha256:<layer> | tar -tz
+docker image inspect app:1.0 | jq '.[0].Config | {User, Env}'
+docker history --no-trunc app:1.0
+docker save app:1.0 -o app.tar && tar -tf app.tar
 ```
 
 [[lab-task:1]]
@@ -9913,8 +9488,8 @@ crane blob --insecure 127.0.0.1:5050/app@sha256:<layer> | tar -tz
 Pin the base image by digest (`FROM name@sha256:...`) so the build cannot silently change, and take the digest from an approved list. Create an unprivileged user and switch to it with a **numeric** `USER` so orchestrators can verify it. Use `COPY` rather than `ADD`. Add a `HEALTHCHECK`. Never put secrets in `ENV` or `ARG`: both end up in the image history; pass them at run time (day 28). Keep secret-bearing files out of the context with `.dockerignore` (day 24).
 
 ```dockerfile
-FROM python:3.12-slim@sha256:<approved digest>
-RUN useradd --uid 10001 --no-create-home app
+FROM localhost:5000/base/python@sha256:<approved digest>
+RUN adduser -D -H -u 10001 app
 COPY --chown=10001:10001 app.py .
 USER 10001
 ```
@@ -9997,43 +9572,106 @@ $md$, 55, $json$[{"id":"d29-q1","type":"mcq","correct":"a"},{"id":"d29-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('d6b3c008-d474-5a9e-872c-97d8e0884b37', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '9b8c8ff4-1464-5878-9cea-ff708c229acf', 'module', 'Day 29: Audit an image, harden a Dockerfile and lock down the runtime', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('d6b3c008-d474-5a9e-872c-97d8e0884b37', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '9b8c8ff4-1464-5878-9cea-ff708c229acf', 'module', 'Day 29: Audit an image, harden a Dockerfile and lock down the runtime', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-29
 mkdir -p "$D/harden" "$D/runtime"
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
+for i in $(seq 1 40); do curl -sf -m 1 http://localhost:5000/v2/ >/dev/null 2>&1 && break; sleep 0.5; done
+# the "approved" base image: python:3.12-alpine mirrored into the lab registry, which gives it a digest
+if ! curl -sf http://localhost:5000/v2/base/python/tags/list | grep -q '3.12-alpine'; then
+  docker tag python:3.12-alpine localhost:5000/base/python:3.12-alpine
+  docker push -q localhost:5000/base/python:3.12-alpine >/dev/null
+fi
+DG=$(curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' http://localhost:5000/v2/base/python/manifests/3.12-alpine | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
+printf 'localhost:5000/base/python %s\n' "$DG" > "$D/harden/base-images.lock"
 if [ ! -e "$D/.seeded" ]; then
-  skopeo copy --dest-tls-verify=false oci:/usr/share/lab-static-images/app.oci:app:1.0 docker://127.0.0.1:5050/app:1.0 >/dev/null
-  printf 'print("service")\n' > "$D/harden/app.py"
-  printf 'flask==3.0.3\n' > "$D/harden/requirements.txt"
-  printf 'DB_PASSWORD=hunter2\nAPI_TOKEN=abc123\n' > "$D/harden/.env"
-  printf 'python:3.12-slim sha256:%s\n' "$(printf 'python:3.12-slim' | sha256sum | cut -d' ' -f1)" > "$D/harden/base-images.lock"
+  # the image to audit: a random secret variable and secret file per lab, plus harmless decoys
+  ENVS=(STRIPE_SECRET SMTP_PASSWD PAYMENTS_API_KEY)
+  FILES=(etc/app/tls.key opt/deploy/id_rsa home/app/.env)
+  K=${ENVS[$((RANDOM % 3))]}; F=${FILES[$((RANDOM % 3))]}
+  B=$(mktemp -d)
+  mkdir -p "$B/payload/$(dirname "$F")" "$B/payload/srv"
+  printf 'material=%s\n' "$(openssl rand -hex 8)" > "$B/payload/$F"
+  printf 'listen=8080\n' > "$B/payload/srv/app.conf"
+  cat > "$B/Dockerfile" <<EOT
+FROM alpine:3.20
+ENV APP_ENV=production LOG_LEVEL=info $K=$(openssl rand -hex 8)
+COPY payload/ /
+RUN rm -f /$F
+CMD ["sleep", "600"]
+EOT
+  docker build -q -t app:1.0 "$B" >/dev/null
+  rm -rf "$B"
+  cat > "$D/harden/app.py" <<'EOT'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import os
+
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = ("uid=%d" % os.getuid()).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+HTTPServer(("", 8080), H).serve_forever()
+EOT
+  printf 'DB_PASSWORD=%s\nAPI_TOKEN=%s\n' "$(openssl rand -hex 6)" "$(openssl rand -hex 6)" > "$D/harden/.env"
+  cat > "$D/runtime/server.py" <<'EOT'
+import http.server, json, os
+
+
+def probe(path):
+    try:
+        with open(os.path.join(path, "probe-%d" % os.getpid()), "w"):
+            pass
+        os.remove(os.path.join(path, "probe-%d" % os.getpid()))
+        return True
+    except OSError:
+        return False
+
+
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        st = dict(l.split(":\t", 1) for l in open("/proc/self/status").read().splitlines() if ":\t" in l)
+        body = json.dumps({
+            "uid": os.getuid(),
+            "cap_eff": st["CapEff"].strip(),
+            "no_new_privs": st["NoNewPrivs"].strip(),
+            "root_fs_writable": probe("/var/tmp"),
+            "tmp_writable": probe("/tmp"),
+            "docker_sock": os.path.exists("/var/run/docker.sock"),
+        }).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+http.server.HTTPServer(("", 8080), H).serve_forever()
+EOT
   cat > "$D/runtime/compose.yaml" <<'EOT'
 services:
   app:
-    image: 127.0.0.1:5050/app:1.0
+    image: python:3.12-alpine
+    command: ["python", "/srv/server.py"]
     privileged: true
     cap_add: [SYS_ADMIN]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./server.py:/srv/server.py:ro
     ports: ["8080:8080"]
 EOT
   cat > "$D/README.txt" <<'EOT'
-audit: the image 127.0.0.1:5050/app:1.0 (crane/skopeo --insecure / --tls-verify=false)
-harden: write harden/Dockerfile; harden/base-images.lock lists the approved base image digest
+audit: the image app:1.0 is already on this machine (docker image inspect, docker history, docker save | tar)
+harden: write harden/Dockerfile and harden/.dockerignore; harden/base-images.lock lists the approved base image and its digest
 runtime: harden runtime/compose.yaml
 EOT
   touch "$D/.seeded"
 fi
+chown -R labuser:labuser "$D"
 $script$, NULL, 65, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -10044,7 +9682,7 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = 'd6b3c008-d474-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('7e9be9f9-c98b-55a2-9079-64bb41f61b35', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 1, 'Audit an image for a root user and leaked secrets', $md$The registry on `127.0.0.1:5050` holds `app:1.0`. Review it as a security engineer, using only `crane`/`skopeo` and `jq` (and `tar` on layer blobs), and write every finding to `/home/labuser/work/day-29/audit.txt`, one per line, in this exact form:
+('7e9be9f9-c98b-55a2-9079-64bb41f61b35', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 1, 'Audit an image for a root user and leaked secrets', $md$The image `app:1.0` is on this machine (`docker images`). Review it as a security engineer, using only `docker` (`image inspect`, `history`, `save`), `jq` and `tar`, and write every finding to `/home/labuser/work/day-29/audit.txt`, one per line, in this exact form:
 
 ```
 user=root
@@ -10052,197 +9690,156 @@ secret-env=<NAME of an environment variable that holds a secret>
 secret-file=<path of a secret file inside a layer>
 ```
 
-Report only real findings: a line that is not a finding fails the check, and so does a missing one.
+Report only real findings: a line that is not a finding fails the check, and so does a missing one. The secret file is not in the final filesystem, so `docker run` will not show it.
 $md$, $script$D=/home/labuser/work/day-29
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
 [ -s "$D/audit.txt" ] || { echo "write your findings to /home/labuser/work/day-29/audit.txt"; exit 1; }
-python3 - "$D/audit.txt" <<'PY'
-import json, re, subprocess, sys, tarfile, io
-R = "127.0.0.1:5050/app:1.0"
-def crane(*a): return subprocess.run(["crane", "--insecure", *a], capture_output=True, check=True).stdout
-cfg = json.loads(crane("config", R)); man = json.loads(crane("manifest", R))
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+docker save -o "$T/img.tar" app:1.0 || { echo "image app:1.0 is missing: run the lab setup again"; exit 1; }
+python3 - "$D/audit.txt" "$T/img.tar" <<'PY'
+import json, re, subprocess, sys, tarfile
+cfg = json.loads(subprocess.run(["docker", "image", "inspect", "app:1.0"], capture_output=True, check=True).stdout)[0]["Config"]
 want = set()
-if cfg["config"].get("User", "") in ("", "0", "root"): want.add("user=root")
-for e in cfg["config"].get("Env", []):
+if cfg.get("User", "") in ("", "0", "root"): want.add("user=root")
+for e in cfg.get("Env") or []:
     k = e.split("=", 1)[0]
     if re.search(r"TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY", k, re.I): want.add("secret-env=" + k)
-for l in man["layers"]:
-    data = crane("blob", R.rsplit(":", 1)[0] + "@" + l["digest"])
-    try: t = tarfile.open(fileobj=io.BytesIO(data), mode="r:*")
-    except Exception: continue
-    for n in t.getnames():
-        n = n.lstrip("./")
+t = tarfile.open(sys.argv[2])
+for l in json.load(t.extractfile("manifest.json"))[0]["Layers"]:
+    for n in tarfile.open(fileobj=t.extractfile(l)).getnames():
+        n = re.sub(r"^\./", "", n)
         if re.search(r"(^|/)(\.env|id_rsa|[^/]*\.pem|[^/]*\.key)$", n): want.add("secret-file=" + n)
 got = {re.sub(r"\s+", "", l) for l in open(sys.argv[1]).read().splitlines() if l.strip()}
 if got - want: print("not a finding in this image (check each line against the config and layers): " + ", ".join(sorted(got - want))); sys.exit(1)
 if want - got: print("%d finding(s) missing: look at the user, the environment variables and the files inside the layers" % len(want - got)); sys.exit(1)
 PY
-$script$, 'Hint 1: The config holds `User` (empty means root) and `Env`. Look for names such as TOKEN, SECRET, PASSWORD or KEY.
-Hint 2: Files live in the layers: fetch a layer with `crane blob --insecure 127.0.0.1:5050/app@sha256:... | tar -tz` and look for `.env`, keys and certificates.
-Hint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash.
-', 'Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the manifest, the config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process.
-', 25, false, true, NULL),
-('4eba99cf-99a2-5abe-be8c-c7a2f06a406c', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 2, 'Write a hardened Dockerfile', $md$In `/home/labuser/work/day-29/harden` write the `Dockerfile` for the app (`app.py`, `requirements.txt`) with these properties:
+$script$, 'Hint 1: `docker image inspect app:1.0 | jq ''.[0].Config | {User, Env}''` shows the user (empty means root) and the environment. Look for names such as TOKEN, SECRET, PASSWORD or KEY.
+Hint 2: Files live in the layers: `docker save app:1.0 -o app.tar`, then `tar -tf app.tar` and `tar -xOf app.tar manifest.json` list the layer archives; list each one with `tar -tf` after extracting it. `docker history` shows which step added or removed what.
+Hint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash, and the file was deleted by a later step but is still inside an earlier layer.
+', 'Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the image config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process. The secret names are different in every lab, so the answer comes from the image on this machine, not from memory.
+', 25, false, true, 30),
+('4eba99cf-99a2-5abe-be8c-c7a2f06a406c', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 2, 'Write a hardened Dockerfile', $md$In `/home/labuser/work/day-29/harden` write the `Dockerfile` for the app (`app.py`, a small web server on port 8080) with these properties:
 
 - the final `FROM` is the **approved base pinned by digest**: image and digest are in `base-images.lock`
 - a dedicated user is created in the image and the image ends with `USER` and a **numeric** id of 1000 or more
-- a `HEALTHCHECK`, `COPY` (not `ADD`), exec-form `CMD`, no secret in `ENV` or `ARG`
+- a `HEALTHCHECK` that really asks the app (busybox `wget` is in the base), `COPY` (not `ADD`), exec-form `CMD`, no secret in `ENV` or `ARG`
 - the secret file `.env` in the folder must not be sent to the builder (write `.dockerignore`)
 
-`hadolint` must report nothing at warning level.
+`hadolint` must report nothing at warning level, and `docker build -t hardened .` must produce an image whose container answers on 8080 as that user and reports `healthy`. The offline lab cannot `pip install`, so the app uses only the standard library.
 $md$, $script$D=/home/labuser/work/day-29/harden; F=$D/Dockerfile
 [ -s "$F" ] || { echo "write /home/labuser/work/day-29/harden/Dockerfile"; exit 1; }
 out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" "$D" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-ins = parse(sys.argv[1]); st = stages(ins); D = sys.argv[2]
-lock = open(D + "/base-images.lock").read().split()
-if not st or st[-1]["base"] != lock[0] + "@" + lock[1]: fail("the final FROM must be the approved base pinned by digest: FROM %s@%s" % (lock[0], lock[1]))
-users = [i["args"] for i in st[-1]["ins"] if i["op"] == "USER"]
-if not users or not re.fullmatch(r"(\d+)(:\d+)?", users[-1]) or int(users[-1].split(":")[0]) < 1000: fail("finish with USER <numeric id of 1000 or more> so the container never runs as root (a numeric id also works with runAsNonRoot)")
-if not any(i["op"] == "HEALTHCHECK" and "NONE" not in i["args"] for i in st[-1]["ins"]): fail("add a HEALTHCHECK")
-for i in ins:
-    if i["op"] in ("ENV", "ARG") and re.search(r"TOKEN|SECRET|PASSWORD|API_?KEY", i["args"], re.I): fail("line %d: never put secrets in ENV or ARG; they stay in the image history" % i["line"])
-    if i["op"] == "ADD": fail("line %d: use COPY, ADD can fetch URLs and unpack archives" % i["line"])
-if not any(i["op"] == "RUN" and re.search(r"useradd|adduser", i["args"]) for i in st[-1]["ins"]): fail("create the user in the image (useradd or adduser) before USER")
-if ".env" in sent(D): fail(".env would be sent to the builder: add it to .dockerignore")
-cmd = [i for i in st[-1]["ins"] if i["op"] in ("CMD", "ENTRYPOINT")]
-if not cmd or any(jarr(i["args"]) is None for i in cmd): fail("keep CMD or ENTRYPOINT in exec form")
+read -r IMG DG < "$D/base-images.lock"
+last=$(grep -iE '^[[:space:]]*FROM[[:space:]]' "$F" | tail -1 | awk '{for(i=2;i<=NF;i++) if ($i !~ /^--/) {print $i; exit}}')
+[ "$last" = "$IMG@$DG" ] || { echo "the final FROM must be the approved base pinned by digest: FROM $IMG@$DG"; exit 1; }
+grep -iE '^[[:space:]]*(ENV|ARG)[[:space:]].*(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY)' "$F" && { echo "never put secrets in ENV or ARG; they stay in the image history"; exit 1; }
+grep -iE '^[[:space:]]*ADD[[:space:]]' "$F" && { echo "use COPY, ADD can fetch URLs and unpack archives"; exit 1; }
+P=d29v$$; T=$(mktemp -d)
+cleanup() { docker rm -f "$P" >/dev/null 2>&1; docker rmi -f "$P:t" "$P:ctx" >/dev/null 2>&1; rm -rf "$T"; }
+trap cleanup EXIT
+# 1) what the builder is sent: build a probe image from a copy of the folder with the student's .dockerignore
+cp -a "$D" "$T/ctx"; printf 'FROM alpine:3.20\nCOPY . /ctx\n' > "$T/ctx/Dockerfile"
+docker build -q -t "$P:ctx" "$T/ctx" >/dev/null 2>&1 || { echo "the probe build failed: keep the folder buildable"; exit 1; }
+docker run --rm --entrypoint sh "$P:ctx" -c 'test ! -e /ctx/.env' || { echo ".env would be sent to the builder: add it to .dockerignore"; exit 1; }
+# 2) the student's own Dockerfile, built for real
+docker build -q -t "$P:t" "$D" >"$T/build.log" 2>&1 || { echo "docker build fails:"; tail -4 "$T/build.log"; exit 1; }
+docker save -o "$T/img.tar" "$P:t"
+python3 - "$T/img.tar" "$P:t" <<'PY' || exit 1
+import json, re, subprocess, sys, tarfile
+def fail(m): print(m); sys.exit(1)
+ins = lambda r: json.loads(subprocess.run(["docker", "image", "inspect", r], capture_output=True, check=True).stdout)[0]
+img = ins(sys.argv[2]); cfg = img["Config"]
+u = (cfg.get("User") or "").split(":")[0]
+if not u.isdigit() or int(u) < 1000: fail("finish with USER <numeric id of 1000 or more> so the container never runs as root (a numeric id also works with runAsNonRoot)")
+hc = cfg.get("Healthcheck") or {}
+if not hc.get("Test") or hc["Test"][0] == "NONE": fail("add a HEALTHCHECK")
+cmd = (cfg.get("Entrypoint") or []) + (cfg.get("Cmd") or [])
+if not cmd or cmd[0] in ("/bin/sh", "sh", "bash") : fail("keep CMD or ENTRYPOINT in exec form (JSON array) so the app is PID 1 and gets signals")
+base = ins("python:3.12-alpine")["RootFS"]["Layers"]
+if img["RootFS"]["Layers"][:len(base)] != base: fail("the image is not built on the approved base")
+env = " ".join(cfg.get("Env") or [])
+secrets = [l.split("=", 1)[1] for l in open("/home/labuser/work/day-29/harden/.env").read().split() if "=" in l]
+hist = subprocess.run(["docker", "history", "--no-trunc", "--format", "{{.CreatedBy}}", sys.argv[2]], capture_output=True, text=True).stdout
+if any(s in env or s in hist for s in secrets): fail("a secret value is baked into the image environment or history")
+t = tarfile.open(sys.argv[1])
+for l in json.load(t.extractfile("manifest.json"))[0]["Layers"]:
+    for n in tarfile.open(fileobj=t.extractfile(l)).getnames():
+        if re.search(r"(^|/)\.env$", n): fail("a .env file is inside an image layer (%s): keep it out of the build" % n)
 PY
-$script$, 'Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`.
-Hint 2: `RUN useradd --uid 10001 ...` then `USER 10001`: Kubernetes'' `runAsNonRoot` can only verify a numeric user.
-Hint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build.
-', 'Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today.
-', 25, false, true, NULL),
-('45df3e7f-eb8e-5ced-8af1-a0353cc3642a', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 3, 'Lock down the container at run time', $md$`/home/labuser/work/day-29/runtime/compose.yaml` runs the app as a privileged root container with the Docker socket mounted. Rewrite the `app` service (same image, still publishing 8080) so that:
+# 3) run it
+docker run -d --name "$P" --health-interval 1s --health-timeout 2s --health-retries 3 -p 18029:8080 "$P:t" >/dev/null || { echo "the container does not start"; exit 1; }
+ok=
+for i in $(seq 1 20); do
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$P")" = healthy ] && ok=1 && break
+  [ "$(docker inspect -f '{{.State.Running}}' "$P")" = true ] || break
+  sleep 0.5
+done
+[ -n "$ok" ] || { echo "the container never became healthy (docker inspect shows the probe output): the HEALTHCHECK must succeed against the running app"; exit 1; }
+body=$(curl -s -m 3 localhost:18029) || { echo "nothing answers on port 8080 inside the container"; exit 1; }
+uid=${body#uid=}
+[ "$uid" -ge 1000 ] 2>/dev/null || { echo "the app must run as an unprivileged user (it reported: $body)"; exit 1; }
+$script$, 'Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`, joined with `@`.
+Hint 2: busybox `adduser -D -u 10001 app`, then `USER 10001`: Kubernetes'' `runAsNonRoot` can only verify a numeric user. A healthcheck such as `wget -qO- http://127.0.0.1:8080/ || exit 1` asks the app itself.
+Hint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build. Debug with `docker build -t hardened .`, `docker run -d --name h -p 8080:8080 hardened`, `docker inspect h | jq ''.[0].State.Health''`.
+', 'Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today. The checker builds your Dockerfile with the real daemon and inspects the result: the user, the health state, the layers and the process that answers on the port.
+', 25, false, true, 60),
+('45df3e7f-eb8e-5ced-8af1-a0353cc3642a', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 3, 'Lock down the container at run time', $md$`/home/labuser/work/day-29/runtime/compose.yaml` runs a small status server (`server.py`, mounted read-only) as a privileged root container with the Docker socket mounted. Rewrite the `app` service (same image, still publishing 8080, still mounting `server.py` at `/srv/server.py`) so that:
 
 - it is not `privileged`, has no `cap_add`, and drops all capabilities (`cap_drop: [ALL]`)
 - the Docker socket is not mounted
 - it runs as user `10001:10001`, with a `read_only` root filesystem and a `tmpfs` on `/tmp`
 - `no-new-privileges:true` is set, `pids_limit` is at most 200 and a `mem_limit` is set
+
+Start it with `docker compose up -d` and read what the server reports with `curl localhost:8080` (user, capabilities, writable paths).
 $md$, $script$D=/home/labuser/work/day-29/runtime
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
-chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
-chk 'keep one service named app' '(.services|keys)==["app"]'
-chk 'remove privileged: true' '(.services.app.privileged // false)==false'
-chk 'remove cap_add and drop every capability: cap_drop: [ALL]' '(.services.app.cap_add // [])==[] and ((.services.app.cap_drop // [])|index("ALL")!=null)'
-chk 'never mount the docker socket into a container' '((.services.app.volumes // [])|map(.source // "")|map(test("docker.sock"))|any)|not'
-chk 'run as a non-root user: user: "10001:10001"' '(.services.app.user // "")|test("^[1-9][0-9]{3,}")'
-chk 'make the root filesystem read only: read_only: true' '.services.app.read_only==true'
-chk 'block privilege gain: security_opt: [no-new-privileges:true]' '(.services.app.security_opt // [])|index("no-new-privileges:true")!=null'
-chk 'give scratch space with a tmpfs at /tmp' '((.services.app.volumes // [])|map(select(.type=="tmpfs" and .target=="/tmp"))|length==1) or ((.services.app.tmpfs // [])|index("/tmp")!=null)'
-chk 'limit processes: pids_limit between 1 and 200' '(.services.app.pids_limit // 0)|(.>=1 and .<=200)'
-chk 'limit memory: mem_limit (for example 256m)' '(.services.app.mem_limit // 0|tonumber)>0'
-chk 'keep publishing 8080' '.services.app.ports|map(select(.target==8080))|length==1'
+jq -e '(.services|keys)==["app"] and (.services.app.ports|map(select(.target==8080))|length==1)' <<<"$cfg" >/dev/null || { echo "keep one service named app that publishes container port 8080"; exit 1; }
+P=d29r$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$D/server.py" "$T/"
+printf 'services:\n  app:\n    ports: !override ["18029:8080"]\n' > "$T/override.yaml"
+(cd "$T" && timeout 40 docker compose -p "$P" -f compose.yaml -f override.yaml up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails:"; tail -3 "$T/up.log"; exit 1; }
+c=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=app")
+[ -n "$c" ] || { echo "the app container is not running (docker compose logs app): a read-only root needs the tmpfs and the server must still start"; exit 1; }
+ins=$(docker inspect "$c" | jq '.[0]')
+chk() { jq -e "$2" <<<"$ins" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
+chk 'remove privileged: true' '.HostConfig.Privileged==false'
+chk 'remove cap_add and drop every capability: cap_drop: [ALL]' '((.HostConfig.CapAdd // [])==[]) and ((.HostConfig.CapDrop // [])|index("ALL")!=null)'
+chk 'never mount the docker socket into a container' '[.Mounts[].Source|select(test("docker.sock"))]|length==0'
+chk 'run as a non-root user: user: "10001:10001"' '.Config.User|test("^10001")'
+chk 'make the root filesystem read only: read_only: true' '.HostConfig.ReadonlyRootfs==true'
+chk 'block privilege gain: security_opt: [no-new-privileges:true]' '(.HostConfig.SecurityOpt // [])|map(select(startswith("no-new-privileges")))|length>0'
+chk 'give scratch space with a tmpfs at /tmp' '(.HostConfig.Tmpfs // {})|has("/tmp")'
+chk 'limit processes: pids_limit between 1 and 200' '(.HostConfig.PidsLimit // 0)|(.>=1 and .<=200)'
+chk 'limit memory: mem_limit (for example 256m)' '(.HostConfig.Memory // 0)>0'
+chk 'keep the same image (python:3.12-alpine)' '.Config.Image=="python:3.12-alpine"'
+# what the process itself sees
+st=
+for i in $(seq 1 20); do st=$(curl -s -m 2 localhost:18029) && [ -n "$st" ] && break; sleep 0.5; done
+[ -n "$st" ] || { echo "the server does not answer on 8080 (docker compose logs app)"; exit 1; }
+jq -e '.uid==10001' <<<"$st" >/dev/null || { echo "the process must run as uid 10001"; exit 1; }
+jq -e '.cap_eff=="0000000000000000"' <<<"$st" >/dev/null || { echo "the process still has capabilities: cap_drop: [ALL]"; exit 1; }
+jq -e '.no_new_privs=="1"' <<<"$st" >/dev/null || { echo "no-new-privileges is not in effect"; exit 1; }
+jq -e '.root_fs_writable==false and .tmp_writable==true' <<<"$st" >/dev/null || { echo "the root filesystem must be read only while /tmp stays writable (tmpfs)"; exit 1; }
+jq -e '.docker_sock==false' <<<"$st" >/dev/null || { echo "the docker socket is still visible inside the container"; exit 1; }
 $script$, 'Hint 1: `privileged: true` gives the container nearly all host capabilities; the Docker socket is root on the host.
 Hint 2: Compose options: `cap_drop`, `read_only`, `tmpfs`, `security_opt`, `user`, `pids_limit`, `mem_limit`.
-Hint 3: Check with `docker compose config`; each missing control is named by the checker.
-', 'Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. Kubernetes has the same controls in a pod''s `securityContext` (day 90).
-', 25, false, true, NULL)
+Hint 3: Keep the `./server.py:/srv/server.py:ro` mount. After `docker compose up -d`, `curl localhost:8080` shows what the process sees and `docker inspect` the settings; the checker names each missing control.
+', 'Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. The checker starts your file and compares the daemon''s record (`docker inspect`) with what the process reports about itself (capability set, uid, writable paths). Kubernetes has the same controls in a pod''s `securityContext` (day 90).
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('eb148aca-5d96-567e-befb-eac384e2bccb', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 1, $json$[{"id":"7e9be9f9-c98b-55a2-9079-64bb41f61b35","lab_id":"d6b3c008-d474-5a9e-872c-97d8e0884b37","position":1,"title":"Audit an image for a root user and leaked secrets","description":"The registry on `127.0.0.1:5050` holds `app:1.0`. Review it as a security engineer, using only `crane`/`skopeo` and `jq` (and `tar` on layer blobs), and write every finding to `/home/labuser/work/day-29/audit.txt`, one per line, in this exact form:\n\n```\nuser=root\nsecret-env=\u003cNAME of an environment variable that holds a secret\u003e\nsecret-file=\u003cpath of a secret file inside a layer\u003e\n```\n\nReport only real findings: a line that is not a finding fails the check, and so does a missing one.\n","verification_script":"D=/home/labuser/work/day-29\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\n[ -s \"$D/audit.txt\" ] || { echo \"write your findings to /home/labuser/work/day-29/audit.txt\"; exit 1; }\npython3 - \"$D/audit.txt\" \u003c\u003c'PY'\nimport json, re, subprocess, sys, tarfile, io\nR = \"127.0.0.1:5050/app:1.0\"\ndef crane(*a): return subprocess.run([\"crane\", \"--insecure\", *a], capture_output=True, check=True).stdout\ncfg = json.loads(crane(\"config\", R)); man = json.loads(crane(\"manifest\", R))\nwant = set()\nif cfg[\"config\"].get(\"User\", \"\") in (\"\", \"0\", \"root\"): want.add(\"user=root\")\nfor e in cfg[\"config\"].get(\"Env\", []):\n    k = e.split(\"=\", 1)[0]\n    if re.search(r\"TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY\", k, re.I): want.add(\"secret-env=\" + k)\nfor l in man[\"layers\"]:\n    data = crane(\"blob\", R.rsplit(\":\", 1)[0] + \"@\" + l[\"digest\"])\n    try: t = tarfile.open(fileobj=io.BytesIO(data), mode=\"r:*\")\n    except Exception: continue\n    for n in t.getnames():\n        n = n.lstrip(\"./\")\n        if re.search(r\"(^|/)(\\.env|id_rsa|[^/]*\\.pem|[^/]*\\.key)$\", n): want.add(\"secret-file=\" + n)\ngot = {re.sub(r\"\\s+\", \"\", l) for l in open(sys.argv[1]).read().splitlines() if l.strip()}\nif got - want: print(\"not a finding in this image (check each line against the config and layers): \" + \", \".join(sorted(got - want))); sys.exit(1)\nif want - got: print(\"%d finding(s) missing: look at the user, the environment variables and the files inside the layers\" % len(want - got)); sys.exit(1)\nPY\n","hint_context":"Hint 1: The config holds `User` (empty means root) and `Env`. Look for names such as TOKEN, SECRET, PASSWORD or KEY.\nHint 2: Files live in the layers: fetch a layer with `crane blob --insecure 127.0.0.1:5050/app@sha256:... | tar -tz` and look for `.env`, keys and certificates.\nHint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash.\n","explanation_context":"Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the manifest, the config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"4eba99cf-99a2-5abe-be8c-c7a2f06a406c","lab_id":"d6b3c008-d474-5a9e-872c-97d8e0884b37","position":2,"title":"Write a hardened Dockerfile","description":"In `/home/labuser/work/day-29/harden` write the `Dockerfile` for the app (`app.py`, `requirements.txt`) with these properties:\n\n- the final `FROM` is the **approved base pinned by digest**: image and digest are in `base-images.lock`\n- a dedicated user is created in the image and the image ends with `USER` and a **numeric** id of 1000 or more\n- a `HEALTHCHECK`, `COPY` (not `ADD`), exec-form `CMD`, no secret in `ENV` or `ARG`\n- the secret file `.env` in the folder must not be sent to the builder (write `.dockerignore`)\n\n`hadolint` must report nothing at warning level.\n","verification_script":"D=/home/labuser/work/day-29/harden; F=$D/Dockerfile\n[ -s \"$F\" ] || { echo \"write /home/labuser/work/day-29/harden/Dockerfile\"; exit 1; }\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \"$D\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\ndef stage_deps(st):\n    \"\"\"stage name -\u003e set of earlier stage names it depends on (FROM \u003cstage\u003e, COPY --from=\u003cstage\u003e), transitive.\"\"\"\n    names = [s[\"name\"] for s in st if s[\"name\"]]\n    direct = {}\n    for s in st:\n        d = set()\n        if s[\"base\"].lower() in names: d.add(s[\"base\"].lower())\n        for i in s[\"ins\"]:\n            m = re.search(r\"--from=(\\S+)\", i[\"args\"]) if i[\"op\"] == \"COPY\" else None\n            if m and m.group(1).lower() in names: d.add(m.group(1).lower())\n        if s[\"name\"]: direct[s[\"name\"]] = d\n    def closure(n, seen=()):\n        out = set()\n        for x in direct.get(n, ()):\n            if x not in seen: out |= {x} | closure(x, seen + (n,))\n        return out\n    return {n: closure(n) for n in direct}\nimport os, re, sys\ndef _rx(p):\n    out, i = \"\", 0\n    while i \u003c len(p):\n        if p.startswith(\"**/\", i): out += \"(?:.*/)?\"; i += 3\n        elif p.startswith(\"**\", i): out += \".*\"; i += 2\n        elif p[i] == \"*\": out += \"[^/]*\"; i += 1\n        elif p[i] == \"?\": out += \"[^/]\"; i += 1\n        else: out += re.escape(p[i]); i += 1\n    return re.compile(\"^\" + out + \"$\")\ndef _rules(path):\n    r = []\n    if os.path.exists(path):\n        for l in open(path).read().splitlines():\n            l = l.strip()\n            if not l or l.startswith(\"#\"): continue\n            neg = l.startswith(\"!\")\n            if neg: l = l[1:].strip()\n            r.append((neg, _rx(os.path.normpath(l.lstrip(\"/\")))))\n    return r\ndef sent(root):\n    \"\"\"Files of the build context that are sent to the builder. Same rules as .dockerignore:\n    patterns are relative to the context root, the last matching line wins, a match on a parent\n    directory covers its contents, Dockerfile and .dockerignore are always sent.\"\"\"\n    rs = _rules(os.path.join(root, \".dockerignore\")); out = []\n    for d, ds, fs in os.walk(root):\n        for f in fs:\n            rel = os.path.relpath(os.path.join(d, f), root)\n            if rel in (\".dockerignore\", \"Dockerfile\"):\n                out.append(rel); continue\n            parts = rel.split(\"/\"); cands = [\"/\".join(parts[:k]) for k in range(1, len(parts) + 1)]\n            ex = False\n            for neg, r in rs:\n                if any(r.match(c) for c in cands): ex = not neg\n            if not ex: out.append(rel)\n    return sorted(out)\nins = parse(sys.argv[1]); st = stages(ins); D = sys.argv[2]\nlock = open(D + \"/base-images.lock\").read().split()\nif not st or st[-1][\"base\"] != lock[0] + \"@\" + lock[1]: fail(\"the final FROM must be the approved base pinned by digest: FROM %s@%s\" % (lock[0], lock[1]))\nusers = [i[\"args\"] for i in st[-1][\"ins\"] if i[\"op\"] == \"USER\"]\nif not users or not re.fullmatch(r\"(\\d+)(:\\d+)?\", users[-1]) or int(users[-1].split(\":\")[0]) \u003c 1000: fail(\"finish with USER \u003cnumeric id of 1000 or more\u003e so the container never runs as root (a numeric id also works with runAsNonRoot)\")\nif not any(i[\"op\"] == \"HEALTHCHECK\" and \"NONE\" not in i[\"args\"] for i in st[-1][\"ins\"]): fail(\"add a HEALTHCHECK\")\nfor i in ins:\n    if i[\"op\"] in (\"ENV\", \"ARG\") and re.search(r\"TOKEN|SECRET|PASSWORD|API_?KEY\", i[\"args\"], re.I): fail(\"line %d: never put secrets in ENV or ARG; they stay in the image history\" % i[\"line\"])\n    if i[\"op\"] == \"ADD\": fail(\"line %d: use COPY, ADD can fetch URLs and unpack archives\" % i[\"line\"])\nif not any(i[\"op\"] == \"RUN\" and re.search(r\"useradd|adduser\", i[\"args\"]) for i in st[-1][\"ins\"]): fail(\"create the user in the image (useradd or adduser) before USER\")\nif \".env\" in sent(D): fail(\".env would be sent to the builder: add it to .dockerignore\")\ncmd = [i for i in st[-1][\"ins\"] if i[\"op\"] in (\"CMD\", \"ENTRYPOINT\")]\nif not cmd or any(jarr(i[\"args\"]) is None for i in cmd): fail(\"keep CMD or ENTRYPOINT in exec form\")\nPY\n","hint_context":"Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`.\nHint 2: `RUN useradd --uid 10001 ...` then `USER 10001`: Kubernetes' `runAsNonRoot` can only verify a numeric user.\nHint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build.\n","explanation_context":"Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"45df3e7f-eb8e-5ced-8af1-a0353cc3642a","lab_id":"d6b3c008-d474-5a9e-872c-97d8e0884b37","position":3,"title":"Lock down the container at run time","description":"`/home/labuser/work/day-29/runtime/compose.yaml` runs the app as a privileged root container with the Docker socket mounted. Rewrite the `app` service (same image, still publishing 8080) so that:\n\n- it is not `privileged`, has no `cap_add`, and drops all capabilities (`cap_drop: [ALL]`)\n- the Docker socket is not mounted\n- it runs as user `10001:10001`, with a `read_only` root filesystem and a `tmpfs` on `/tmp`\n- `no-new-privileges:true` is set, `pids_limit` is at most 200 and a `mem_limit` is set\n","verification_script":"D=/home/labuser/work/day-29/runtime\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'keep one service named app' '(.services|keys)==[\"app\"]'\nchk 'remove privileged: true' '(.services.app.privileged // false)==false'\nchk 'remove cap_add and drop every capability: cap_drop: [ALL]' '(.services.app.cap_add // [])==[] and ((.services.app.cap_drop // [])|index(\"ALL\")!=null)'\nchk 'never mount the docker socket into a container' '((.services.app.volumes // [])|map(.source // \"\")|map(test(\"docker.sock\"))|any)|not'\nchk 'run as a non-root user: user: \"10001:10001\"' '(.services.app.user // \"\")|test(\"^[1-9][0-9]{3,}\")'\nchk 'make the root filesystem read only: read_only: true' '.services.app.read_only==true'\nchk 'block privilege gain: security_opt: [no-new-privileges:true]' '(.services.app.security_opt // [])|index(\"no-new-privileges:true\")!=null'\nchk 'give scratch space with a tmpfs at /tmp' '((.services.app.volumes // [])|map(select(.type==\"tmpfs\" and .target==\"/tmp\"))|length==1) or ((.services.app.tmpfs // [])|index(\"/tmp\")!=null)'\nchk 'limit processes: pids_limit between 1 and 200' '(.services.app.pids_limit // 0)|(.\u003e=1 and .\u003c=200)'\nchk 'limit memory: mem_limit (for example 256m)' '(.services.app.mem_limit // 0|tonumber)\u003e0'\nchk 'keep publishing 8080' '.services.app.ports|map(select(.target==8080))|length==1'\n","hint_context":"Hint 1: `privileged: true` gives the container nearly all host capabilities; the Docker socket is root on the host.\nHint 2: Compose options: `cap_drop`, `read_only`, `tmpfs`, `security_opt`, `user`, `pids_limit`, `mem_limit`.\nHint 3: Check with `docker compose config`; each missing control is named by the checker.\n","explanation_context":"Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. Kubernetes has the same controls in a pod's `securityContext` (day 90).\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('eb148aca-5d96-567e-befb-eac384e2bccb', 'd6b3c008-d474-5a9e-872c-97d8e0884b37', 1, $json$[{"id":"7e9be9f9-c98b-55a2-9079-64bb41f61b35","lab_id":"d6b3c008-d474-5a9e-872c-97d8e0884b37","position":1,"title":"Audit an image for a root user and leaked secrets","description":"The image `app:1.0` is on this machine (`docker images`). Review it as a security engineer, using only `docker` (`image inspect`, `history`, `save`), `jq` and `tar`, and write every finding to `/home/labuser/work/day-29/audit.txt`, one per line, in this exact form:\n\n```\nuser=root\nsecret-env=\u003cNAME of an environment variable that holds a secret\u003e\nsecret-file=\u003cpath of a secret file inside a layer\u003e\n```\n\nReport only real findings: a line that is not a finding fails the check, and so does a missing one. The secret file is not in the final filesystem, so `docker run` will not show it.\n","verification_script":"D=/home/labuser/work/day-29\n[ -s \"$D/audit.txt\" ] || { echo \"write your findings to /home/labuser/work/day-29/audit.txt\"; exit 1; }\nT=$(mktemp -d); trap 'rm -rf \"$T\"' EXIT\ndocker save -o \"$T/img.tar\" app:1.0 || { echo \"image app:1.0 is missing: run the lab setup again\"; exit 1; }\npython3 - \"$D/audit.txt\" \"$T/img.tar\" \u003c\u003c'PY'\nimport json, re, subprocess, sys, tarfile\ncfg = json.loads(subprocess.run([\"docker\", \"image\", \"inspect\", \"app:1.0\"], capture_output=True, check=True).stdout)[0][\"Config\"]\nwant = set()\nif cfg.get(\"User\", \"\") in (\"\", \"0\", \"root\"): want.add(\"user=root\")\nfor e in cfg.get(\"Env\") or []:\n    k = e.split(\"=\", 1)[0]\n    if re.search(r\"TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY\", k, re.I): want.add(\"secret-env=\" + k)\nt = tarfile.open(sys.argv[2])\nfor l in json.load(t.extractfile(\"manifest.json\"))[0][\"Layers\"]:\n    for n in tarfile.open(fileobj=t.extractfile(l)).getnames():\n        n = re.sub(r\"^\\./\", \"\", n)\n        if re.search(r\"(^|/)(\\.env|id_rsa|[^/]*\\.pem|[^/]*\\.key)$\", n): want.add(\"secret-file=\" + n)\ngot = {re.sub(r\"\\s+\", \"\", l) for l in open(sys.argv[1]).read().splitlines() if l.strip()}\nif got - want: print(\"not a finding in this image (check each line against the config and layers): \" + \", \".join(sorted(got - want))); sys.exit(1)\nif want - got: print(\"%d finding(s) missing: look at the user, the environment variables and the files inside the layers\" % len(want - got)); sys.exit(1)\nPY\n","hint_context":"Hint 1: `docker image inspect app:1.0 | jq '.[0].Config | {User, Env}'` shows the user (empty means root) and the environment. Look for names such as TOKEN, SECRET, PASSWORD or KEY.\nHint 2: Files live in the layers: `docker save app:1.0 -o app.tar`, then `tar -tf app.tar` and `tar -xOf app.tar manifest.json` list the layer archives; list each one with `tar -tf` after extracting it. `docker history` shows which step added or removed what.\nHint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash, and the file was deleted by a later step but is still inside an earlier layer.\n","explanation_context":"Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the image config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process. The secret names are different in every lab, so the answer comes from the image on this machine, not from memory.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":30},{"id":"4eba99cf-99a2-5abe-be8c-c7a2f06a406c","lab_id":"d6b3c008-d474-5a9e-872c-97d8e0884b37","position":2,"title":"Write a hardened Dockerfile","description":"In `/home/labuser/work/day-29/harden` write the `Dockerfile` for the app (`app.py`, a small web server on port 8080) with these properties:\n\n- the final `FROM` is the **approved base pinned by digest**: image and digest are in `base-images.lock`\n- a dedicated user is created in the image and the image ends with `USER` and a **numeric** id of 1000 or more\n- a `HEALTHCHECK` that really asks the app (busybox `wget` is in the base), `COPY` (not `ADD`), exec-form `CMD`, no secret in `ENV` or `ARG`\n- the secret file `.env` in the folder must not be sent to the builder (write `.dockerignore`)\n\n`hadolint` must report nothing at warning level, and `docker build -t hardened .` must produce an image whose container answers on 8080 as that user and reports `healthy`. The offline lab cannot `pip install`, so the app uses only the standard library.\n","verification_script":"D=/home/labuser/work/day-29/harden; F=$D/Dockerfile\n[ -s \"$F\" ] || { echo \"write /home/labuser/work/day-29/harden/Dockerfile\"; exit 1; }\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nread -r IMG DG \u003c \"$D/base-images.lock\"\nlast=$(grep -iE '^[[:space:]]*FROM[[:space:]]' \"$F\" | tail -1 | awk '{for(i=2;i\u003c=NF;i++) if ($i !~ /^--/) {print $i; exit}}')\n[ \"$last\" = \"$IMG@$DG\" ] || { echo \"the final FROM must be the approved base pinned by digest: FROM $IMG@$DG\"; exit 1; }\ngrep -iE '^[[:space:]]*(ENV|ARG)[[:space:]].*(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY)' \"$F\" \u0026\u0026 { echo \"never put secrets in ENV or ARG; they stay in the image history\"; exit 1; }\ngrep -iE '^[[:space:]]*ADD[[:space:]]' \"$F\" \u0026\u0026 { echo \"use COPY, ADD can fetch URLs and unpack archives\"; exit 1; }\nP=d29v$$; T=$(mktemp -d)\ncleanup() { docker rm -f \"$P\" \u003e/dev/null 2\u003e\u00261; docker rmi -f \"$P:t\" \"$P:ctx\" \u003e/dev/null 2\u003e\u00261; rm -rf \"$T\"; }\ntrap cleanup EXIT\n# 1) what the builder is sent: build a probe image from a copy of the folder with the student's .dockerignore\ncp -a \"$D\" \"$T/ctx\"; printf 'FROM alpine:3.20\\nCOPY . /ctx\\n' \u003e \"$T/ctx/Dockerfile\"\ndocker build -q -t \"$P:ctx\" \"$T/ctx\" \u003e/dev/null 2\u003e\u00261 || { echo \"the probe build failed: keep the folder buildable\"; exit 1; }\ndocker run --rm --entrypoint sh \"$P:ctx\" -c 'test ! -e /ctx/.env' || { echo \".env would be sent to the builder: add it to .dockerignore\"; exit 1; }\n# 2) the student's own Dockerfile, built for real\ndocker build -q -t \"$P:t\" \"$D\" \u003e\"$T/build.log\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -4 \"$T/build.log\"; exit 1; }\ndocker save -o \"$T/img.tar\" \"$P:t\"\npython3 - \"$T/img.tar\" \"$P:t\" \u003c\u003c'PY' || exit 1\nimport json, re, subprocess, sys, tarfile\ndef fail(m): print(m); sys.exit(1)\nins = lambda r: json.loads(subprocess.run([\"docker\", \"image\", \"inspect\", r], capture_output=True, check=True).stdout)[0]\nimg = ins(sys.argv[2]); cfg = img[\"Config\"]\nu = (cfg.get(\"User\") or \"\").split(\":\")[0]\nif not u.isdigit() or int(u) \u003c 1000: fail(\"finish with USER \u003cnumeric id of 1000 or more\u003e so the container never runs as root (a numeric id also works with runAsNonRoot)\")\nhc = cfg.get(\"Healthcheck\") or {}\nif not hc.get(\"Test\") or hc[\"Test\"][0] == \"NONE\": fail(\"add a HEALTHCHECK\")\ncmd = (cfg.get(\"Entrypoint\") or []) + (cfg.get(\"Cmd\") or [])\nif not cmd or cmd[0] in (\"/bin/sh\", \"sh\", \"bash\") : fail(\"keep CMD or ENTRYPOINT in exec form (JSON array) so the app is PID 1 and gets signals\")\nbase = ins(\"python:3.12-alpine\")[\"RootFS\"][\"Layers\"]\nif img[\"RootFS\"][\"Layers\"][:len(base)] != base: fail(\"the image is not built on the approved base\")\nenv = \" \".join(cfg.get(\"Env\") or [])\nsecrets = [l.split(\"=\", 1)[1] for l in open(\"/home/labuser/work/day-29/harden/.env\").read().split() if \"=\" in l]\nhist = subprocess.run([\"docker\", \"history\", \"--no-trunc\", \"--format\", \"{{.CreatedBy}}\", sys.argv[2]], capture_output=True, text=True).stdout\nif any(s in env or s in hist for s in secrets): fail(\"a secret value is baked into the image environment or history\")\nt = tarfile.open(sys.argv[1])\nfor l in json.load(t.extractfile(\"manifest.json\"))[0][\"Layers\"]:\n    for n in tarfile.open(fileobj=t.extractfile(l)).getnames():\n        if re.search(r\"(^|/)\\.env$\", n): fail(\"a .env file is inside an image layer (%s): keep it out of the build\" % n)\nPY\n# 3) run it\ndocker run -d --name \"$P\" --health-interval 1s --health-timeout 2s --health-retries 3 -p 18029:8080 \"$P:t\" \u003e/dev/null || { echo \"the container does not start\"; exit 1; }\nok=\nfor i in $(seq 1 20); do\n  [ \"$(docker inspect -f '{{.State.Health.Status}}' \"$P\")\" = healthy ] \u0026\u0026 ok=1 \u0026\u0026 break\n  [ \"$(docker inspect -f '{{.State.Running}}' \"$P\")\" = true ] || break\n  sleep 0.5\ndone\n[ -n \"$ok\" ] || { echo \"the container never became healthy (docker inspect shows the probe output): the HEALTHCHECK must succeed against the running app\"; exit 1; }\nbody=$(curl -s -m 3 localhost:18029) || { echo \"nothing answers on port 8080 inside the container\"; exit 1; }\nuid=${body#uid=}\n[ \"$uid\" -ge 1000 ] 2\u003e/dev/null || { echo \"the app must run as an unprivileged user (it reported: $body)\"; exit 1; }\n","hint_context":"Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`, joined with `@`.\nHint 2: busybox `adduser -D -u 10001 app`, then `USER 10001`: Kubernetes' `runAsNonRoot` can only verify a numeric user. A healthcheck such as `wget -qO- http://127.0.0.1:8080/ || exit 1` asks the app itself.\nHint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build. Debug with `docker build -t hardened .`, `docker run -d --name h -p 8080:8080 hardened`, `docker inspect h | jq '.[0].State.Health'`.\n","explanation_context":"Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today. The checker builds your Dockerfile with the real daemon and inspects the result: the user, the health state, the layers and the process that answers on the port.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"45df3e7f-eb8e-5ced-8af1-a0353cc3642a","lab_id":"d6b3c008-d474-5a9e-872c-97d8e0884b37","position":3,"title":"Lock down the container at run time","description":"`/home/labuser/work/day-29/runtime/compose.yaml` runs a small status server (`server.py`, mounted read-only) as a privileged root container with the Docker socket mounted. Rewrite the `app` service (same image, still publishing 8080, still mounting `server.py` at `/srv/server.py`) so that:\n\n- it is not `privileged`, has no `cap_add`, and drops all capabilities (`cap_drop: [ALL]`)\n- the Docker socket is not mounted\n- it runs as user `10001:10001`, with a `read_only` root filesystem and a `tmpfs` on `/tmp`\n- `no-new-privileges:true` is set, `pids_limit` is at most 200 and a `mem_limit` is set\n\nStart it with `docker compose up -d` and read what the server reports with `curl localhost:8080` (user, capabilities, writable paths).\n","verification_script":"D=/home/labuser/work/day-29/runtime\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -4; exit 1; }\njq -e '(.services|keys)==[\"app\"] and (.services.app.ports|map(select(.target==8080))|length==1)' \u003c\u003c\u003c\"$cfg\" \u003e/dev/null || { echo \"keep one service named app that publishes container port 8080\"; exit 1; }\nP=d29r$$; T=$(mktemp -d)\ncleanup() {\n  docker ps -aq --filter \"label=com.docker.compose.project=$P\" | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\n  docker network rm \"${P}_default\" \u003e/dev/null 2\u003e\u00261\n  rm -rf \"$T\"\n}\ntrap cleanup EXIT\ncp \"$D/compose.yaml\" \"$D/server.py\" \"$T/\"\nprintf 'services:\\n  app:\\n    ports: !override [\"18029:8080\"]\\n' \u003e \"$T/override.yaml\"\n(cd \"$T\" \u0026\u0026 timeout 40 docker compose -p \"$P\" -f compose.yaml -f override.yaml up -d \u003e\"$T/up.log\" 2\u003e\u00261) || { echo \"docker compose up fails:\"; tail -3 \"$T/up.log\"; exit 1; }\nc=$(docker ps -q --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=app\")\n[ -n \"$c\" ] || { echo \"the app container is not running (docker compose logs app): a read-only root needs the tmpfs and the server must still start\"; exit 1; }\nins=$(docker inspect \"$c\" | jq '.[0]')\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$ins\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'remove privileged: true' '.HostConfig.Privileged==false'\nchk 'remove cap_add and drop every capability: cap_drop: [ALL]' '((.HostConfig.CapAdd // [])==[]) and ((.HostConfig.CapDrop // [])|index(\"ALL\")!=null)'\nchk 'never mount the docker socket into a container' '[.Mounts[].Source|select(test(\"docker.sock\"))]|length==0'\nchk 'run as a non-root user: user: \"10001:10001\"' '.Config.User|test(\"^10001\")'\nchk 'make the root filesystem read only: read_only: true' '.HostConfig.ReadonlyRootfs==true'\nchk 'block privilege gain: security_opt: [no-new-privileges:true]' '(.HostConfig.SecurityOpt // [])|map(select(startswith(\"no-new-privileges\")))|length\u003e0'\nchk 'give scratch space with a tmpfs at /tmp' '(.HostConfig.Tmpfs // {})|has(\"/tmp\")'\nchk 'limit processes: pids_limit between 1 and 200' '(.HostConfig.PidsLimit // 0)|(.\u003e=1 and .\u003c=200)'\nchk 'limit memory: mem_limit (for example 256m)' '(.HostConfig.Memory // 0)\u003e0'\nchk 'keep the same image (python:3.12-alpine)' '.Config.Image==\"python:3.12-alpine\"'\n# what the process itself sees\nst=\nfor i in $(seq 1 20); do st=$(curl -s -m 2 localhost:18029) \u0026\u0026 [ -n \"$st\" ] \u0026\u0026 break; sleep 0.5; done\n[ -n \"$st\" ] || { echo \"the server does not answer on 8080 (docker compose logs app)\"; exit 1; }\njq -e '.uid==10001' \u003c\u003c\u003c\"$st\" \u003e/dev/null || { echo \"the process must run as uid 10001\"; exit 1; }\njq -e '.cap_eff==\"0000000000000000\"' \u003c\u003c\u003c\"$st\" \u003e/dev/null || { echo \"the process still has capabilities: cap_drop: [ALL]\"; exit 1; }\njq -e '.no_new_privs==\"1\"' \u003c\u003c\u003c\"$st\" \u003e/dev/null || { echo \"no-new-privileges is not in effect\"; exit 1; }\njq -e '.root_fs_writable==false and .tmp_writable==true' \u003c\u003c\u003c\"$st\" \u003e/dev/null || { echo \"the root filesystem must be read only while /tmp stays writable (tmpfs)\"; exit 1; }\njq -e '.docker_sock==false' \u003c\u003c\u003c\"$st\" \u003e/dev/null || { echo \"the docker socket is still visible inside the container\"; exit 1; }\n","hint_context":"Hint 1: `privileged: true` gives the container nearly all host capabilities; the Docker socket is root on the host.\nHint 2: Compose options: `cap_drop`, `read_only`, `tmpfs`, `security_opt`, `user`, `pids_limit`, `mem_limit`.\nHint 3: Keep the `./server.py:/srv/server.py:ro` mount. After `docker compose up -d`, `curl localhost:8080` shows what the process sees and `docker inspect` the settings; the checker names each missing control.\n","explanation_context":"Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. The checker starts your file and compares the daemon's record (`docker inspect`) with what the process reports about itself (capability set, uid, writable paths). Kubernetes has the same controls in a pod's `securityContext` (day 90).\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('62b50fc8-d893-5adf-a429-9d3aa924c648', 'eb148aca-5d96-567e-befb-eac384e2bccb', '7e9be9f9-c98b-55a2-9079-64bb41f61b35', 1, 'Audit an image for a root user and leaked secrets', $md$The registry on `127.0.0.1:5050` holds `app:1.0`. Review it as a security engineer, using only `crane`/`skopeo` and `jq` (and `tar` on layer blobs), and write every finding to `/home/labuser/work/day-29/audit.txt`, one per line, in this exact form:
+('62b50fc8-d893-5adf-a429-9d3aa924c648', 'eb148aca-5d96-567e-befb-eac384e2bccb', '7e9be9f9-c98b-55a2-9079-64bb41f61b35', 1, 'Audit an image for a root user and leaked secrets', $md$The image `app:1.0` is on this machine (`docker images`). Review it as a security engineer, using only `docker` (`image inspect`, `history`, `save`), `jq` and `tar`, and write every finding to `/home/labuser/work/day-29/audit.txt`, one per line, in this exact form:
 
 ```
 user=root
@@ -10250,188 +9847,147 @@ secret-env=<NAME of an environment variable that holds a secret>
 secret-file=<path of a secret file inside a layer>
 ```
 
-Report only real findings: a line that is not a finding fails the check, and so does a missing one.
+Report only real findings: a line that is not a finding fails the check, and so does a missing one. The secret file is not in the final filesystem, so `docker run` will not show it.
 $md$, $script$D=/home/labuser/work/day-29
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
 [ -s "$D/audit.txt" ] || { echo "write your findings to /home/labuser/work/day-29/audit.txt"; exit 1; }
-python3 - "$D/audit.txt" <<'PY'
-import json, re, subprocess, sys, tarfile, io
-R = "127.0.0.1:5050/app:1.0"
-def crane(*a): return subprocess.run(["crane", "--insecure", *a], capture_output=True, check=True).stdout
-cfg = json.loads(crane("config", R)); man = json.loads(crane("manifest", R))
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+docker save -o "$T/img.tar" app:1.0 || { echo "image app:1.0 is missing: run the lab setup again"; exit 1; }
+python3 - "$D/audit.txt" "$T/img.tar" <<'PY'
+import json, re, subprocess, sys, tarfile
+cfg = json.loads(subprocess.run(["docker", "image", "inspect", "app:1.0"], capture_output=True, check=True).stdout)[0]["Config"]
 want = set()
-if cfg["config"].get("User", "") in ("", "0", "root"): want.add("user=root")
-for e in cfg["config"].get("Env", []):
+if cfg.get("User", "") in ("", "0", "root"): want.add("user=root")
+for e in cfg.get("Env") or []:
     k = e.split("=", 1)[0]
     if re.search(r"TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY", k, re.I): want.add("secret-env=" + k)
-for l in man["layers"]:
-    data = crane("blob", R.rsplit(":", 1)[0] + "@" + l["digest"])
-    try: t = tarfile.open(fileobj=io.BytesIO(data), mode="r:*")
-    except Exception: continue
-    for n in t.getnames():
-        n = n.lstrip("./")
+t = tarfile.open(sys.argv[2])
+for l in json.load(t.extractfile("manifest.json"))[0]["Layers"]:
+    for n in tarfile.open(fileobj=t.extractfile(l)).getnames():
+        n = re.sub(r"^\./", "", n)
         if re.search(r"(^|/)(\.env|id_rsa|[^/]*\.pem|[^/]*\.key)$", n): want.add("secret-file=" + n)
 got = {re.sub(r"\s+", "", l) for l in open(sys.argv[1]).read().splitlines() if l.strip()}
 if got - want: print("not a finding in this image (check each line against the config and layers): " + ", ".join(sorted(got - want))); sys.exit(1)
 if want - got: print("%d finding(s) missing: look at the user, the environment variables and the files inside the layers" % len(want - got)); sys.exit(1)
 PY
-$script$, 'Hint 1: The config holds `User` (empty means root) and `Env`. Look for names such as TOKEN, SECRET, PASSWORD or KEY.
-Hint 2: Files live in the layers: fetch a layer with `crane blob --insecure 127.0.0.1:5050/app@sha256:... | tar -tz` and look for `.env`, keys and certificates.
-Hint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash.
-', 'Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the manifest, the config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process.
-', 25, false, true, NULL),
-('fa1e76b3-d33a-527b-b467-52b1d7892b7c', 'eb148aca-5d96-567e-befb-eac384e2bccb', '4eba99cf-99a2-5abe-be8c-c7a2f06a406c', 2, 'Write a hardened Dockerfile', $md$In `/home/labuser/work/day-29/harden` write the `Dockerfile` for the app (`app.py`, `requirements.txt`) with these properties:
+$script$, 'Hint 1: `docker image inspect app:1.0 | jq ''.[0].Config | {User, Env}''` shows the user (empty means root) and the environment. Look for names such as TOKEN, SECRET, PASSWORD or KEY.
+Hint 2: Files live in the layers: `docker save app:1.0 -o app.tar`, then `tar -tf app.tar` and `tar -xOf app.tar manifest.json` list the layer archives; list each one with `tar -tf` after extracting it. `docker history` shows which step added or removed what.
+Hint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash, and the file was deleted by a later step but is still inside an earlier layer.
+', 'Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the image config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process. The secret names are different in every lab, so the answer comes from the image on this machine, not from memory.
+', 25, false, true, 30),
+('fa1e76b3-d33a-527b-b467-52b1d7892b7c', 'eb148aca-5d96-567e-befb-eac384e2bccb', '4eba99cf-99a2-5abe-be8c-c7a2f06a406c', 2, 'Write a hardened Dockerfile', $md$In `/home/labuser/work/day-29/harden` write the `Dockerfile` for the app (`app.py`, a small web server on port 8080) with these properties:
 
 - the final `FROM` is the **approved base pinned by digest**: image and digest are in `base-images.lock`
 - a dedicated user is created in the image and the image ends with `USER` and a **numeric** id of 1000 or more
-- a `HEALTHCHECK`, `COPY` (not `ADD`), exec-form `CMD`, no secret in `ENV` or `ARG`
+- a `HEALTHCHECK` that really asks the app (busybox `wget` is in the base), `COPY` (not `ADD`), exec-form `CMD`, no secret in `ENV` or `ARG`
 - the secret file `.env` in the folder must not be sent to the builder (write `.dockerignore`)
 
-`hadolint` must report nothing at warning level.
+`hadolint` must report nothing at warning level, and `docker build -t hardened .` must produce an image whose container answers on 8080 as that user and reports `healthy`. The offline lab cannot `pip install`, so the app uses only the standard library.
 $md$, $script$D=/home/labuser/work/day-29/harden; F=$D/Dockerfile
 [ -s "$F" ] || { echo "write /home/labuser/work/day-29/harden/Dockerfile"; exit 1; }
 out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" "$D" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-import os, re, sys
-def _rx(p):
-    out, i = "", 0
-    while i < len(p):
-        if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-        elif p.startswith("**", i): out += ".*"; i += 2
-        elif p[i] == "*": out += "[^/]*"; i += 1
-        elif p[i] == "?": out += "[^/]"; i += 1
-        else: out += re.escape(p[i]); i += 1
-    return re.compile("^" + out + "$")
-def _rules(path):
-    r = []
-    if os.path.exists(path):
-        for l in open(path).read().splitlines():
-            l = l.strip()
-            if not l or l.startswith("#"): continue
-            neg = l.startswith("!")
-            if neg: l = l[1:].strip()
-            r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-    return r
-def sent(root):
-    """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-    patterns are relative to the context root, the last matching line wins, a match on a parent
-    directory covers its contents, Dockerfile and .dockerignore are always sent."""
-    rs = _rules(os.path.join(root, ".dockerignore")); out = []
-    for d, ds, fs in os.walk(root):
-        for f in fs:
-            rel = os.path.relpath(os.path.join(d, f), root)
-            if rel in (".dockerignore", "Dockerfile"):
-                out.append(rel); continue
-            parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-            ex = False
-            for neg, r in rs:
-                if any(r.match(c) for c in cands): ex = not neg
-            if not ex: out.append(rel)
-    return sorted(out)
-ins = parse(sys.argv[1]); st = stages(ins); D = sys.argv[2]
-lock = open(D + "/base-images.lock").read().split()
-if not st or st[-1]["base"] != lock[0] + "@" + lock[1]: fail("the final FROM must be the approved base pinned by digest: FROM %s@%s" % (lock[0], lock[1]))
-users = [i["args"] for i in st[-1]["ins"] if i["op"] == "USER"]
-if not users or not re.fullmatch(r"(\d+)(:\d+)?", users[-1]) or int(users[-1].split(":")[0]) < 1000: fail("finish with USER <numeric id of 1000 or more> so the container never runs as root (a numeric id also works with runAsNonRoot)")
-if not any(i["op"] == "HEALTHCHECK" and "NONE" not in i["args"] for i in st[-1]["ins"]): fail("add a HEALTHCHECK")
-for i in ins:
-    if i["op"] in ("ENV", "ARG") and re.search(r"TOKEN|SECRET|PASSWORD|API_?KEY", i["args"], re.I): fail("line %d: never put secrets in ENV or ARG; they stay in the image history" % i["line"])
-    if i["op"] == "ADD": fail("line %d: use COPY, ADD can fetch URLs and unpack archives" % i["line"])
-if not any(i["op"] == "RUN" and re.search(r"useradd|adduser", i["args"]) for i in st[-1]["ins"]): fail("create the user in the image (useradd or adduser) before USER")
-if ".env" in sent(D): fail(".env would be sent to the builder: add it to .dockerignore")
-cmd = [i for i in st[-1]["ins"] if i["op"] in ("CMD", "ENTRYPOINT")]
-if not cmd or any(jarr(i["args"]) is None for i in cmd): fail("keep CMD or ENTRYPOINT in exec form")
+read -r IMG DG < "$D/base-images.lock"
+last=$(grep -iE '^[[:space:]]*FROM[[:space:]]' "$F" | tail -1 | awk '{for(i=2;i<=NF;i++) if ($i !~ /^--/) {print $i; exit}}')
+[ "$last" = "$IMG@$DG" ] || { echo "the final FROM must be the approved base pinned by digest: FROM $IMG@$DG"; exit 1; }
+grep -iE '^[[:space:]]*(ENV|ARG)[[:space:]].*(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY)' "$F" && { echo "never put secrets in ENV or ARG; they stay in the image history"; exit 1; }
+grep -iE '^[[:space:]]*ADD[[:space:]]' "$F" && { echo "use COPY, ADD can fetch URLs and unpack archives"; exit 1; }
+P=d29v$$; T=$(mktemp -d)
+cleanup() { docker rm -f "$P" >/dev/null 2>&1; docker rmi -f "$P:t" "$P:ctx" >/dev/null 2>&1; rm -rf "$T"; }
+trap cleanup EXIT
+# 1) what the builder is sent: build a probe image from a copy of the folder with the student's .dockerignore
+cp -a "$D" "$T/ctx"; printf 'FROM alpine:3.20\nCOPY . /ctx\n' > "$T/ctx/Dockerfile"
+docker build -q -t "$P:ctx" "$T/ctx" >/dev/null 2>&1 || { echo "the probe build failed: keep the folder buildable"; exit 1; }
+docker run --rm --entrypoint sh "$P:ctx" -c 'test ! -e /ctx/.env' || { echo ".env would be sent to the builder: add it to .dockerignore"; exit 1; }
+# 2) the student's own Dockerfile, built for real
+docker build -q -t "$P:t" "$D" >"$T/build.log" 2>&1 || { echo "docker build fails:"; tail -4 "$T/build.log"; exit 1; }
+docker save -o "$T/img.tar" "$P:t"
+python3 - "$T/img.tar" "$P:t" <<'PY' || exit 1
+import json, re, subprocess, sys, tarfile
+def fail(m): print(m); sys.exit(1)
+ins = lambda r: json.loads(subprocess.run(["docker", "image", "inspect", r], capture_output=True, check=True).stdout)[0]
+img = ins(sys.argv[2]); cfg = img["Config"]
+u = (cfg.get("User") or "").split(":")[0]
+if not u.isdigit() or int(u) < 1000: fail("finish with USER <numeric id of 1000 or more> so the container never runs as root (a numeric id also works with runAsNonRoot)")
+hc = cfg.get("Healthcheck") or {}
+if not hc.get("Test") or hc["Test"][0] == "NONE": fail("add a HEALTHCHECK")
+cmd = (cfg.get("Entrypoint") or []) + (cfg.get("Cmd") or [])
+if not cmd or cmd[0] in ("/bin/sh", "sh", "bash") : fail("keep CMD or ENTRYPOINT in exec form (JSON array) so the app is PID 1 and gets signals")
+base = ins("python:3.12-alpine")["RootFS"]["Layers"]
+if img["RootFS"]["Layers"][:len(base)] != base: fail("the image is not built on the approved base")
+env = " ".join(cfg.get("Env") or [])
+secrets = [l.split("=", 1)[1] for l in open("/home/labuser/work/day-29/harden/.env").read().split() if "=" in l]
+hist = subprocess.run(["docker", "history", "--no-trunc", "--format", "{{.CreatedBy}}", sys.argv[2]], capture_output=True, text=True).stdout
+if any(s in env or s in hist for s in secrets): fail("a secret value is baked into the image environment or history")
+t = tarfile.open(sys.argv[1])
+for l in json.load(t.extractfile("manifest.json"))[0]["Layers"]:
+    for n in tarfile.open(fileobj=t.extractfile(l)).getnames():
+        if re.search(r"(^|/)\.env$", n): fail("a .env file is inside an image layer (%s): keep it out of the build" % n)
 PY
-$script$, 'Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`.
-Hint 2: `RUN useradd --uid 10001 ...` then `USER 10001`: Kubernetes'' `runAsNonRoot` can only verify a numeric user.
-Hint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build.
-', 'Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today.
-', 25, false, true, NULL),
-('74d94a32-7ab1-5c9f-8e7a-6b199dbfc7d8', 'eb148aca-5d96-567e-befb-eac384e2bccb', '45df3e7f-eb8e-5ced-8af1-a0353cc3642a', 3, 'Lock down the container at run time', $md$`/home/labuser/work/day-29/runtime/compose.yaml` runs the app as a privileged root container with the Docker socket mounted. Rewrite the `app` service (same image, still publishing 8080) so that:
+# 3) run it
+docker run -d --name "$P" --health-interval 1s --health-timeout 2s --health-retries 3 -p 18029:8080 "$P:t" >/dev/null || { echo "the container does not start"; exit 1; }
+ok=
+for i in $(seq 1 20); do
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$P")" = healthy ] && ok=1 && break
+  [ "$(docker inspect -f '{{.State.Running}}' "$P")" = true ] || break
+  sleep 0.5
+done
+[ -n "$ok" ] || { echo "the container never became healthy (docker inspect shows the probe output): the HEALTHCHECK must succeed against the running app"; exit 1; }
+body=$(curl -s -m 3 localhost:18029) || { echo "nothing answers on port 8080 inside the container"; exit 1; }
+uid=${body#uid=}
+[ "$uid" -ge 1000 ] 2>/dev/null || { echo "the app must run as an unprivileged user (it reported: $body)"; exit 1; }
+$script$, 'Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`, joined with `@`.
+Hint 2: busybox `adduser -D -u 10001 app`, then `USER 10001`: Kubernetes'' `runAsNonRoot` can only verify a numeric user. A healthcheck such as `wget -qO- http://127.0.0.1:8080/ || exit 1` asks the app itself.
+Hint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build. Debug with `docker build -t hardened .`, `docker run -d --name h -p 8080:8080 hardened`, `docker inspect h | jq ''.[0].State.Health''`.
+', 'Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today. The checker builds your Dockerfile with the real daemon and inspects the result: the user, the health state, the layers and the process that answers on the port.
+', 25, false, true, 60),
+('74d94a32-7ab1-5c9f-8e7a-6b199dbfc7d8', 'eb148aca-5d96-567e-befb-eac384e2bccb', '45df3e7f-eb8e-5ced-8af1-a0353cc3642a', 3, 'Lock down the container at run time', $md$`/home/labuser/work/day-29/runtime/compose.yaml` runs a small status server (`server.py`, mounted read-only) as a privileged root container with the Docker socket mounted. Rewrite the `app` service (same image, still publishing 8080, still mounting `server.py` at `/srv/server.py`) so that:
 
 - it is not `privileged`, has no `cap_add`, and drops all capabilities (`cap_drop: [ALL]`)
 - the Docker socket is not mounted
 - it runs as user `10001:10001`, with a `read_only` root filesystem and a `tmpfs` on `/tmp`
 - `no-new-privileges:true` is set, `pids_limit` is at most 200 and a `mem_limit` is set
+
+Start it with `docker compose up -d` and read what the server reports with `curl localhost:8080` (user, capabilities, writable paths).
 $md$, $script$D=/home/labuser/work/day-29/runtime
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -4; exit 1; }
-chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
-chk 'keep one service named app' '(.services|keys)==["app"]'
-chk 'remove privileged: true' '(.services.app.privileged // false)==false'
-chk 'remove cap_add and drop every capability: cap_drop: [ALL]' '(.services.app.cap_add // [])==[] and ((.services.app.cap_drop // [])|index("ALL")!=null)'
-chk 'never mount the docker socket into a container' '((.services.app.volumes // [])|map(.source // "")|map(test("docker.sock"))|any)|not'
-chk 'run as a non-root user: user: "10001:10001"' '(.services.app.user // "")|test("^[1-9][0-9]{3,}")'
-chk 'make the root filesystem read only: read_only: true' '.services.app.read_only==true'
-chk 'block privilege gain: security_opt: [no-new-privileges:true]' '(.services.app.security_opt // [])|index("no-new-privileges:true")!=null'
-chk 'give scratch space with a tmpfs at /tmp' '((.services.app.volumes // [])|map(select(.type=="tmpfs" and .target=="/tmp"))|length==1) or ((.services.app.tmpfs // [])|index("/tmp")!=null)'
-chk 'limit processes: pids_limit between 1 and 200' '(.services.app.pids_limit // 0)|(.>=1 and .<=200)'
-chk 'limit memory: mem_limit (for example 256m)' '(.services.app.mem_limit // 0|tonumber)>0'
-chk 'keep publishing 8080' '.services.app.ports|map(select(.target==8080))|length==1'
+jq -e '(.services|keys)==["app"] and (.services.app.ports|map(select(.target==8080))|length==1)' <<<"$cfg" >/dev/null || { echo "keep one service named app that publishes container port 8080"; exit 1; }
+P=d29r$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network rm "${P}_default" >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$D/server.py" "$T/"
+printf 'services:\n  app:\n    ports: !override ["18029:8080"]\n' > "$T/override.yaml"
+(cd "$T" && timeout 40 docker compose -p "$P" -f compose.yaml -f override.yaml up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails:"; tail -3 "$T/up.log"; exit 1; }
+c=$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=app")
+[ -n "$c" ] || { echo "the app container is not running (docker compose logs app): a read-only root needs the tmpfs and the server must still start"; exit 1; }
+ins=$(docker inspect "$c" | jq '.[0]')
+chk() { jq -e "$2" <<<"$ins" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
+chk 'remove privileged: true' '.HostConfig.Privileged==false'
+chk 'remove cap_add and drop every capability: cap_drop: [ALL]' '((.HostConfig.CapAdd // [])==[]) and ((.HostConfig.CapDrop // [])|index("ALL")!=null)'
+chk 'never mount the docker socket into a container' '[.Mounts[].Source|select(test("docker.sock"))]|length==0'
+chk 'run as a non-root user: user: "10001:10001"' '.Config.User|test("^10001")'
+chk 'make the root filesystem read only: read_only: true' '.HostConfig.ReadonlyRootfs==true'
+chk 'block privilege gain: security_opt: [no-new-privileges:true]' '(.HostConfig.SecurityOpt // [])|map(select(startswith("no-new-privileges")))|length>0'
+chk 'give scratch space with a tmpfs at /tmp' '(.HostConfig.Tmpfs // {})|has("/tmp")'
+chk 'limit processes: pids_limit between 1 and 200' '(.HostConfig.PidsLimit // 0)|(.>=1 and .<=200)'
+chk 'limit memory: mem_limit (for example 256m)' '(.HostConfig.Memory // 0)>0'
+chk 'keep the same image (python:3.12-alpine)' '.Config.Image=="python:3.12-alpine"'
+# what the process itself sees
+st=
+for i in $(seq 1 20); do st=$(curl -s -m 2 localhost:18029) && [ -n "$st" ] && break; sleep 0.5; done
+[ -n "$st" ] || { echo "the server does not answer on 8080 (docker compose logs app)"; exit 1; }
+jq -e '.uid==10001' <<<"$st" >/dev/null || { echo "the process must run as uid 10001"; exit 1; }
+jq -e '.cap_eff=="0000000000000000"' <<<"$st" >/dev/null || { echo "the process still has capabilities: cap_drop: [ALL]"; exit 1; }
+jq -e '.no_new_privs=="1"' <<<"$st" >/dev/null || { echo "no-new-privileges is not in effect"; exit 1; }
+jq -e '.root_fs_writable==false and .tmp_writable==true' <<<"$st" >/dev/null || { echo "the root filesystem must be read only while /tmp stays writable (tmpfs)"; exit 1; }
+jq -e '.docker_sock==false' <<<"$st" >/dev/null || { echo "the docker socket is still visible inside the container"; exit 1; }
 $script$, 'Hint 1: `privileged: true` gives the container nearly all host capabilities; the Docker socket is root on the host.
 Hint 2: Compose options: `cap_drop`, `read_only`, `tmpfs`, `security_opt`, `user`, `pids_limit`, `mem_limit`.
-Hint 3: Check with `docker compose config`; each missing control is named by the checker.
-', 'Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. Kubernetes has the same controls in a pod''s `securityContext` (day 90).
-', 25, false, true, NULL)
+Hint 3: Keep the `./server.py:/srv/server.py:ro` mount. After `docker compose up -d`, `curl localhost:8080` shows what the process sees and `docker inspect` the settings; the checker names each missing control.
+', 'Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. The checker starts your file and compares the daemon''s record (`docker inspect`) with what the process reports about itself (capability set, uid, writable paths). Kubernetes has the same controls in a pod''s `securityContext` (day 90).
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -10446,18 +10002,18 @@ VALUES ('28d2dcbe-e005-52a5-ac60-906a886c075d', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('42a699d0-8df4-5def-96e0-74f0e0556bc7', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '28d2dcbe-e005-52a5-ac60-906a886c075d', 'Day 30: Repair a broken Dockerfile, a broken compose file and bad image references', 'notes', 0, $md$This lab has no Docker daemon. Troubleshooting still works: errors come from reading files and from asking a registry, and the checks below follow the same reasoning a builder or a compose engine does. Use this lesson as a checklist for the first thing to look at when something does not start.
+VALUES ('42a699d0-8df4-5def-96e0-74f0e0556bc7', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '28d2dcbe-e005-52a5-ac60-906a886c075d', 'Day 30: Repair a broken Dockerfile, a broken compose file and bad image references', 'notes', 0, $md$This lab has a real Docker daemon, so troubleshooting works the way it does at work: the builder and the compose engine tell you what is wrong, one problem at a time, and the registry answers when you ask what it holds. Use this lesson as a checklist for the first thing to look at when something does not start.
 
 ## The Dockerfile that does not build
 
-When a build fails, work through the instructions in order and track the filesystem. For each `COPY`: does the source exist inside the build context, and is it excluded by `.dockerignore`? Where does it land (the destination is relative to the current `WORKDIR`)? For each `RUN`: are the files it reads already in the image at that line? For `CMD`/`ENTRYPOINT`: is the file it starts in the image, at the path you think? Common culprits are typos, a wrong directory, using a file before copying it, a relative `WORKDIR`, and a port or flag that is simply invalid.
+When a build fails, work through the instructions in order and track the filesystem. For each `COPY`: does the source exist inside the build context, and is it excluded by `.dockerignore`? Where does it land (the destination is relative to the current `WORKDIR`)? For each `RUN`: are the files it reads already in the image at that line? For `CMD`/`ENTRYPOINT`: is the file it starts in the image, at the path you think? Common culprits are typos, a wrong directory, using a file before copying it, a relative `WORKDIR`, and a port or flag that is simply invalid. `docker build` names the failing step; `docker run --rm -it <image> sh` on the last good layer lets you look around.
 
 ```dockerfile
-FROM python:3.12-slim AS base
+FROM python:3.12-alpine AS base
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY config/app.conf .
 COPY app_src/ .
+RUN python -m py_compile main.py
 CMD ["python", "main.py"]
 ```
 
@@ -10465,22 +10021,23 @@ CMD ["python", "main.py"]
 
 ## The compose file that does not load
 
-`docker compose config` is the first step: it validates the model without starting anything and reports the first problem. Fix it and run it again. The usual list: a `depends_on` that names a service that does not exist, a volume or network that is used but not declared at the top level, an invalid `restart` value, a required variable that is not set, and two services publishing the same host port. A `service_healthy` dependency needs a healthcheck on the dependency, or startup waits forever.
+`docker compose config` is the first step: it validates the model without starting anything and reports the first problem. Fix it and run it again. The usual list: a `depends_on` that names a service that does not exist, a volume or network that is used but not declared at the top level, an invalid `restart` value, a required variable that is not set, and two services publishing the same host port. A `service_healthy` dependency needs a healthcheck on the dependency, or startup waits forever. When `config` is clean, `docker compose up -d`, `docker compose ps` and `docker compose logs <service>` show what only the daemon can tell you.
 
 ```bash
 docker compose config            # validate and render
 docker compose config --services # which services would run
+docker compose up -d && docker compose ps
 ```
 
 [[lab-task:2]]
 
 ## Image references that do not resolve
 
-"manifest unknown" or "not found" means the registry has no such tag or digest. Ask the registry what exists: `crane ls` lists tags, `crane digest` resolves a tag to its digest, `crane manifest` shows what it points to. Compare version tags as versions (`2.10.0` is newer than `2.9.0`; `sort -V` does this), and remember that `latest` is only a label that someone moved. To deploy exactly what you tested, name a version and pin the digest.
+"manifest unknown" or "not found" means the registry has no such tag or digest. Ask the registry what exists: its HTTP API lists tags, and the `Docker-Content-Digest` header of a manifest request resolves a tag to its digest. Compare version tags as versions (`2.10.0` is newer than `2.9.0`; `sort -V` does this), and remember that `latest` is only a label that someone moved. To deploy exactly what you tested, name a version and pin the digest.
 
 ```bash
-crane ls --insecure 127.0.0.1:5050/svc | sort -V
-crane digest --insecure 127.0.0.1:5050/svc:2.1.0
+curl -s localhost:5000/v2/svc/tags/list | jq -r '.tags[]' | sort -V
+curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/svc/manifests/2.10.0
 ```
 
 [[lab-task:3]]
@@ -10545,28 +10102,49 @@ $md$, 55, $json$[{"id":"d30-q1","type":"mcq","correct":"a"},{"id":"d30-q2","type
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)
-VALUES ('8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '42a699d0-8df4-5def-96e0-74f0e0556bc7', 'module', 'Day 30: Repair a broken Dockerfile, a broken compose file and bad image references', NULL, 'terminal', 'mindforge/lab-docker-static:1', 0, $script$#!/bin/bash
+VALUES ('8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', '00000000-0000-0000-0000-000000000001', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '42a699d0-8df4-5def-96e0-74f0e0556bc7', 'module', 'Day 30: Repair a broken Dockerfile, a broken compose file and bad image references', NULL, 'terminal', 'mindforge/lab-docker-sysbox:27', 0, $script$#!/bin/bash
 set -euo pipefail
 D=/home/labuser/work/day-30
-mkdir -p "$D/build/app_src" "$D/stack" "$D/release"
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
+mkdir -p "$D/build/app_src" "$D/build/config" "$D/stack" "$D/release"
+for i in $(seq 1 40); do curl -sf -m 1 http://localhost:5000/v2/ >/dev/null 2>&1 && break; sleep 0.5; done
+# three versions of svc in the lab registry; latest was never moved and is stale
+if ! curl -sf http://localhost:5000/v2/svc/tags/list | grep -q '"2.10.0"'; then
+  B=$(mktemp -d)
+  for V in 2.9.0 2.10.0; do
+    printf 'FROM busybox:1.36\nRUN echo "svc v%s" > /version\nCMD ["sh", "-c", "cat /version; sleep 600"]\n' "$V" > "$B/Dockerfile"
+    docker build -q -t "localhost:5000/svc:$V" "$B" >/dev/null
+  done
+  rm -rf "$B"
+  docker tag localhost:5000/svc:2.10.0 localhost:5000/svc:2.10
+  docker tag localhost:5000/svc:2.9.0 localhost:5000/svc:latest
+  docker push -q -a localhost:5000/svc >/dev/null
+  # drop the local copies so that compose has to pull from the registry
+  docker image rm localhost:5000/svc:2.9.0 localhost:5000/svc:2.10.0 localhost:5000/svc:2.10 localhost:5000/svc:latest >/dev/null
+fi
 if [ ! -e "$D/.seeded" ]; then
-  printf 'flask==3.0.3\n' > "$D/build/requirements.txt"
-  printf 'print("service")\n' > "$D/build/app_src/main.py"
+  printf 'release=r%s\n' "$(openssl rand -hex 3)" > "$D/build/config/app.conf"
+  cat > "$D/build/app_src/main.py" <<'EOT'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+CONF = open("/app/app.conf").read().strip()
+
+
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = ("service " + CONF).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+HTTPServer(("", 8080), H).serve_forever()
+EOT
   cat > "$D/build/Dockerfile" <<'EOT'
-FROM python:3.12-slim as base
+FROM python:3.12-alpine as base
 WORKDIR app
-COPY requirements.txt /app
-RUN pip install --no-cache-dir -r requirement.txt
+COPY conf/app.conf /app
+RUN python -m py_compile main.py
 COPY src/ .
 EXPOSE 80808
 CMD python main.py
@@ -10579,44 +10157,36 @@ services:
     depends_on: [api, cachee]
     restart: sometimes
   api:
-    image: registry.local/api:3.1
+    image: python:3.12-alpine
+    command: ["python", "-m", "http.server", "5000"]
     ports: ["8080:5000"]
     networks: [backnet]
     depends_on:
       db:
         condition: service_healthy
   db:
-    image: postgres:16-alpine
+    image: busybox:1.36
+    command: ["sh", "-c", "sleep 600"]
     environment:
-      POSTGRES_PASSWORD: ${DB_PASS}
+      DB_PASS: ${DB_PASS}
     volumes:
-      - data:/var/lib/postgresql/data
+      - data:/var/lib/db
 EOT
-  python3 - <<'PY'
-import sys; sys.path.insert(0, "/usr/local/lib/mindforge"); import mkimage
-l1 = {"etc/os-release": "x\n", "bin/sh": "#!shell\n"}
-mkimage.build("/tmp/svc209.oci", "svc:2.0.9", {"config": {"Cmd": ["/bin/sh"]}}, [l1, {"srv/app": "v209\n"}], [("ADD rootfs.tar /", False), ("COPY app /srv", False)])
-mkimage.build("/tmp/svc210.oci", "svc:2.1.0", {"config": {"Cmd": ["/bin/sh"]}}, [l1, {"srv/app": "v210\n"}], [("ADD rootfs.tar /", False), ("COPY app /srv", False)])
-PY
-  R=127.0.0.1:5050/svc
-  skopeo copy --dest-tls-verify=false oci:/tmp/svc209.oci:svc:2.0.9 docker://$R:2.0.9 >/dev/null
-  skopeo copy --dest-tls-verify=false oci:/tmp/svc210.oci:svc:2.1.0 docker://$R:2.1.0 >/dev/null
-  crane tag --insecure $R:2.1.0 2.1 >/dev/null 2>&1
-  crane tag --insecure $R:2.0.9 latest >/dev/null 2>&1
   cat > "$D/release/compose.yaml" <<EOT
 services:
   web:
-    image: $R:2.1.1
+    image: localhost:5000/svc:2.10.1
   worker:
-    image: $R@sha256:$(printf 'not-the-right-image' | sha256sum | cut -d' ' -f1)
+    image: localhost:5000/svc@sha256:$(printf 'not-the-right-image' | sha256sum | cut -d' ' -f1)
 EOT
   cat > "$D/README.txt" <<'EOT'
-build/    : a Dockerfile that does not work. docker build is not available, so reason like the builder.
-stack/    : a compose file that fails. Fix errors one at a time with: docker compose config
-release/  : image references that do not resolve. Registry: 127.0.0.1:5050 (crane ls|digest --insecure).
+build/    : a Dockerfile that does not build. Run docker build and read the error, then fix it.
+stack/    : a compose file that fails. Fix errors one at a time with: docker compose config, then docker compose up -d
+release/  : image references that do not resolve. The registry is localhost:5000 (curl localhost:5000/v2/svc/tags/list).
 EOT
   touch "$D/.seeded"
 fi
+chown -R labuser:labuser "$D"
 $script$, NULL, 65, 3, 10, true, false, NULL, 'split', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();
 
@@ -10627,114 +10197,33 @@ UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = '8c3444b1-ea38-
 
 INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('a492bb72-1cbb-5bf1-98dc-91315309cc50', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 1, 'Repair a Dockerfile that cannot build', $md$`/home/labuser/work/day-30/build/Dockerfile` has several defects. There is no `docker build` here, so read it the way the builder does: the folder next to it is the build context.
+('a492bb72-1cbb-5bf1-98dc-91315309cc50', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 1, 'Repair a Dockerfile that cannot build', $md$`/home/labuser/work/day-30/build/Dockerfile` has several defects. Try `docker build -t svc-app .` in that folder and read what the builder says, then fix the Dockerfile in place: the folder next to it is the build context, so check each `COPY` source against it.
 
-Fix the Dockerfile in place so that every `COPY` source exists, the requirements file the `pip install` reads is really in the image at that point, the working directory is absolute, the port is valid (the app listens on 8080), and the command is in exec form and starts `main.py`, which must actually be in the image. `hadolint` must pass at warning level.
+After the fix every `COPY` source must exist, `app.conf` must be in the image at `/app/app.conf` and `main.py` in `/app` before anything runs them, the working directory must be absolute, the port must be valid (the app listens on 8080), and the command must be in exec form and start `main.py`. `hadolint` must pass at warning level, and a container from your image must answer on port 8080 with the content of `app.conf`.
 $md$, $script$D=/home/labuser/work/day-30/build; F=$D/Dockerfile
 out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" "$D" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-import posixpath
-ins = parse(sys.argv[1]); ctx = sys.argv[2]; wd = "/"; image = set()
-def ctxfiles(src):
-    p = os.path.join(ctx, src.rstrip("/"))
-    if os.path.isdir(p):
-        return [(os.path.relpath(os.path.join(d, f), p), True) for d, _, fs in os.walk(p) for f in fs]
-    if os.path.isfile(p): return [(os.path.basename(p), False)]
-    return None
-if not ins or ins[0]["op"] != "FROM": fail("no FROM")
-for i in ins:
-    a = i["args"]
-    if i["op"] == "WORKDIR":
-        wd = a if a.startswith("/") else posixpath.join(wd, a)
-        if not a.startswith("/"): fail("line %d: WORKDIR must be absolute, `WORKDIR %s` would create %s relative to the previous directory" % (i["line"], a, wd))
-    elif i["op"] == "COPY":
-        parts = [x for x in a.split() if not x.startswith("--")]
-        srcs, dst = parts[:-1], parts[-1]
-        dst = dst if dst.startswith("/") else posixpath.join(wd, dst)
-        dirdst = dst.endswith("/") or posixpath.normpath(dst) == posixpath.normpath(wd) or len(srcs) > 1
-        dst = posixpath.normpath(dst)
-        for s in srcs:
-            fl = ctxfiles(s)
-            if fl is None: fail("line %d: COPY source `%s` does not exist in the build context (ls the folder)" % (i["line"], s))
-            for rel, isdir in fl:
-                tgt = posixpath.join(dst, rel) if (isdir or dirdst) else dst
-                image.add(posixpath.normpath(tgt))
-    elif i["op"] == "RUN":
-        m = re.search(r"pip install\b.*?(?:-r|--requirement)\s+(\S+)", a)
-        if m:
-            p = m.group(1) if m.group(1).startswith("/") else posixpath.join(wd, m.group(1))
-            if posixpath.normpath(p) not in image: fail("line %d: `pip install -r %s` reads %s, which is not in the image at that point (copy it first, and check the name)" % (i["line"], m.group(1), posixpath.normpath(p)))
-    elif i["op"] == "EXPOSE":
-        for p in a.split():
-            n = p.split("/")[0]
-            if not n.isdigit() or not 1 <= int(n) <= 65535: fail("line %d: %s is not a valid port (1 to 65535)" % (i["line"], p))
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1: fail("one CMD is needed")
-j = jarr(cmd[0]["args"])
-if j is None: fail("CMD must be in exec form (a JSON array) so the app receives signals")
-if j[0].startswith("python") and len(j) > 1:
-    p = j[1] if j[1].startswith("/") else posixpath.join(wd, j[1])
-    if posixpath.normpath(p) not in image: fail("CMD runs %s, which is not in the image: the file exists in the context, check where COPY puts it" % posixpath.normpath(p))
-else: fail("the program must still start with python and main.py")
-if not any(i["op"] == "EXPOSE" for i in ins): fail("keep an EXPOSE with the right port (the app listens on 8080)")
-if not any(i["op"] == "EXPOSE" and "8080" in i["args"] for i in ins): fail("the app listens on 8080")
-PY
-$script$, 'Hint 1: `ls build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.
-Hint 2: A relative `WORKDIR` is joined to the previous one (`app` would become `/app` from `/`, but not in general). Use a path that starts with `/`.
-Hint 3: Walk through the file line by line and write down which files exist in the image after each instruction.
-', 'Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. Walking the instructions in order and tracking which files exist is what the checker does, and it is the fastest manual method too. Exec form also avoids a shell wrapper that swallows signals (day 22).
-', 25, false, true, NULL),
+P=d30b$$; T=$(mktemp -d)
+cleanup() { docker rm -f "$P" >/dev/null 2>&1; docker rmi -f "$P:t" >/dev/null 2>&1; rm -rf "$T"; }
+trap cleanup EXIT
+# build from a copy whose app.conf has a value the student never saw
+cp -a "$D" "$T/ctx"
+fresh=fresh-$RANDOM-$RANDOM
+printf 'release=%s\n' "$fresh" > "$T/ctx/config/app.conf"
+docker build -q -t "$P:t" "$T/ctx" >"$T/build.log" 2>&1 || { echo "docker build fails:"; tail -4 "$T/build.log"; exit 1; }
+ins=$(docker image inspect "$P:t" | jq '.[0].Config')
+jq -e '(.ExposedPorts // {})|keys==["8080/tcp"]' <<<"$ins" >/dev/null || { echo "EXPOSE the port the app listens on: 8080"; exit 1; }
+jq -e '.Cmd[0]=="python"' <<<"$ins" >/dev/null || { echo "CMD must be in exec form (a JSON array) starting python, so the app receives signals"; exit 1; }
+jq -e '.WorkingDir=="/app"' <<<"$ins" >/dev/null || { echo "the working directory must be /app"; exit 1; }
+docker run -d --name "$P" -p 18030:8080 "$P:t" >/dev/null || { echo "the container does not start"; exit 1; }
+body=
+for i in $(seq 1 20); do body=$(curl -s -m 2 localhost:18030) && [ -n "$body" ] && break; sleep 0.5; done
+[ -n "$body" ] || { echo "nothing answers on port 8080: docker logs shows why"; docker logs "$P" 2>&1 | tail -3; exit 1; }
+case "$body" in *"release=$fresh"*) ;; *) echo "the app answered but app.conf is not the one from the build context at /app/app.conf (got: $body)"; exit 1;; esac
+$script$, 'Hint 1: `ls -R build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.
+Hint 2: A `RUN` can only use files that an earlier `COPY` put in the image: copy `main.py` before you compile it. Use an absolute `WORKDIR`.
+Hint 3: Walk through the file line by line and write down which files exist in the image after each instruction. The app reads `/app/app.conf`.
+', 'Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. The builder stops at the first one, so the loop is: build, read the error, fix, build again. Exec form also avoids a shell wrapper that swallows signals (day 22). The checker rebuilds your Dockerfile from a copy of the folder with a different `app.conf` and asks the running container for it, so only a Dockerfile that really copies the file to the right place passes.
+', 25, false, true, 60),
 ('25a536e1-f1f7-51ff-8bfb-7c138ccdd46a', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 2, 'Repair a compose file that will not load', $md$`/home/labuser/work/day-30/stack/compose.yaml` fails `docker compose config`. Fix it, one error at a time, keeping the three services and their images:
 
 - the file must load with the variable `DB_PASS` unset (give the database password a sensible local default)
@@ -10742,167 +10231,110 @@ Hint 3: Walk through the file line by line and write down which files exist in t
 - no two services may publish the same host port (`web` stays on 8080)
 - every volume and network that is used must be declared
 - restart policies must be valid
+
+When `docker compose config` is clean, `docker compose up -d` must start all three services (check with `docker compose ps`) and `curl localhost:8080` must answer.
 $md$, $script$D=/home/labuser/work/day-30/stack
 cfg=$(cd "$D" && env -u DB_PASS docker compose config --format json 2>&1) || { echo "docker compose config still fails:"; echo "$cfg" | head -3; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'keep the three services web, api and db' '(.services|keys)==["api","db","web"]'
-chk 'images must stay as they are' '.services.web.image=="nginx:1.27-alpine" and .services.api.image=="registry.local/api:3.1" and .services.db.image=="postgres:16-alpine"'
+chk 'images must stay as they are' '.services.web.image=="nginx:1.27-alpine" and .services.api.image=="python:3.12-alpine" and .services.db.image=="busybox:1.36"'
 chk 'two services publish the same host port: give every service its own' '[.services[].ports[]?.published]|(length==(unique|length))'
 chk 'web must still be reachable on host port 8080 and api on another published port' '.services.web.ports|map(select(.published=="8080" and .target==80))|length==1'
 chk 'api must still publish container port 5000' '.services.api.ports|map(select(.target==5000))|length==1'
-chk 'the database needs a password that does not break when DB_PASS is unset (use a default or a required-variable message, not an empty value)' '.services.db.environment.POSTGRES_PASSWORD|length>0'
+chk 'the database needs a password that does not break when DB_PASS is unset (use a default or a required-variable message, not an empty value)' '.services.db.environment.DB_PASS|length>0'
 chk 'db is waited for with service_healthy, so it needs a healthcheck' '.services.db.healthcheck.test|length>0'
 chk 'the named volume must be declared at the top level' '.volumes|has("data")'
-$script$, 'Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model.
-Hint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`, `required variable ... is missing`.
-Hint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service.
-', 'Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too.
-', 25, false, true, NULL),
-('aee7bb37-3aa4-5921-bf1e-0777cd36216f', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 3, 'Fix image references that do not resolve', $md$`/home/labuser/work/day-30/release/compose.yaml` references images in the local registry `127.0.0.1:5050/svc`, and neither reference resolves. Find out which tags and digests really exist and fix the file:
+# run a copy on other host ports, so a stack the student already started cannot collide
+P=d30c$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker network rm >/dev/null 2>&1
+  docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker volume rm >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+printf 'services:\n  web:\n    ports: !override ["18031:80"]\n  api:\n    ports: !override ["18032:5000"]\n' > "$T/override.yaml"
+(cd "$T" && env -u DB_PASS timeout 80 docker compose -p "$P" -f compose.yaml -f override.yaml up -d --wait --wait-timeout 60 >"$T/up.log" 2>&1) || { echo "docker compose up -d fails or a service never became ready:"; tail -3 "$T/up.log"; exit 1; }
+for s in web api db; do
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$s" --filter status=running)" ] || { echo "service $s is not running after docker compose up -d"; exit 1; }
+done
+curl -sf -m 3 localhost:18031 | grep -q nginx || { echo "web does not answer with the nginx page"; exit 1; }
+curl -sf -m 3 localhost:18032 >/dev/null || { echo "api does not answer on its published port"; exit 1; }
+[ -n "$(docker exec "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=db")" printenv DB_PASS)" ] || { echo "the db container must receive a non-empty DB_PASS"; exit 1; }
+$script$, 'Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model. Then `docker compose up -d` finds what only the daemon can see.
+Hint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`. An undefined variable only warns, but an empty password is no password.
+Hint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service. A healthcheck for the stand-in database can be as simple as `test: ["CMD-SHELL", "true"]` here; a real one asks the service.
+', 'Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too, and finish with a real `up`. The checker starts a copy of your project on other host ports and talks to it.
+', 25, false, true, 90),
+('aee7bb37-3aa4-5921-bf1e-0777cd36216f', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 3, 'Fix image references that do not resolve', $md$`/home/labuser/work/day-30/release/compose.yaml` references images in the local registry `localhost:5000/svc`, and neither reference resolves (try `docker compose pull`). Find out which tags and digests really exist and fix the file:
 
 - `web` must use the **newest released version tag** of `svc` (the highest `x.y.z`; `latest` is not a release marker and may be stale)
 - `worker` must be pinned by **digest** to exactly the same image as `web`
 $md$, $script$D=/home/labuser/work/day-30/release
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/svc
+R=localhost:5000/svc
 [ -s "$D/compose.yaml" ] || { echo "compose.yaml is missing"; exit 1; }
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -3; exit 1; }
-newest=$(crane ls --insecure $R | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-dg=$(crane digest --insecure $R:$newest)
+newest=$(curl -sf http://localhost:5000/v2/svc/tags/list | jq -r '.tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+dg=$(curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' "http://localhost:5000/v2/svc/manifests/$newest" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
 web=$(jq -r '.services.web.image' <<<"$cfg"); worker=$(jq -r '.services.worker.image' <<<"$cfg")
-crane digest --insecure "$web" >/dev/null 2>&1 || { echo "web: $web does not exist in the registry (crane ls --insecure $R shows the real tags)"; exit 1; }
 [ "$web" = "$R:$newest" ] || { echo "web must run the newest released version tag (not latest, which can be stale): the registry knows the version tags, find the highest"; exit 1; }
 [ "$worker" = "$R@$dg" ] || { echo "worker must be pinned by digest to the same image as web ($newest); its digest does not match the registry"; exit 1; }
-$script$, 'Hint 1: `crane ls --insecure 127.0.0.1:5050/svc` lists the tags that exist. Sort the version tags as versions, not as text.
-Hint 2: `crane digest --insecure 127.0.0.1:5050/svc:<tag>` prints the digest to pin.
-Hint 3: A tag such as 2.1 can alias an exact version; the exact `x.y.z` tag is the one to deploy.
-', '"Manifest unknown" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it (`crane ls`) and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest.
-', 25, false, true, NULL)
+# run it: both services must print the version they were built from
+P=d30i$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker network rm >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+(cd "$T" && timeout 50 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails (a reference does not resolve?):"; tail -3 "$T/up.log"; exit 1; }
+sleep 1
+for s in web worker; do
+  c=$(docker ps -aq --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$s")
+  [ "$(docker logs "$c" 2>&1 | head -1)" = "svc v$newest" ] || { echo "service $s does not run svc v$newest"; exit 1; }
+done
+$script$, 'Hint 1: `curl -s localhost:5000/v2/svc/tags/list | jq` lists the tags that exist. Sort the version tags as versions, not as text (`sort -V`).
+Hint 2: The digest is in the `Docker-Content-Digest` header of `curl -sI -H ''Accept: application/vnd.docker.distribution.manifest.v2+json'' localhost:5000/v2/svc/manifests/<tag>` (also printed as `Digest:` by `docker pull`).
+Hint 3: A tag such as 2.10 can alias an exact version; the exact `x.y.z` tag is the one to deploy.
+', '"Manifest unknown" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest. The checker starts both services and reads the version each one prints, so a stale tag cannot pass.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)
-VALUES ('63377446-b4bd-5713-85a0-cab11b23c201', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 1, $json$[{"id":"a492bb72-1cbb-5bf1-98dc-91315309cc50","lab_id":"8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7","position":1,"title":"Repair a Dockerfile that cannot build","description":"`/home/labuser/work/day-30/build/Dockerfile` has several defects. There is no `docker build` here, so read it the way the builder does: the folder next to it is the build context.\n\nFix the Dockerfile in place so that every `COPY` source exists, the requirements file the `pip install` reads is really in the image at that point, the working directory is absolute, the port is valid (the app listens on 8080), and the command is in exec form and starts `main.py`, which must actually be in the image. `hadolint` must pass at warning level.\n","verification_script":"D=/home/labuser/work/day-30/build; F=$D/Dockerfile\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\npython3 - \"$F\" \"$D\" \u003c\u003c'PY'\nimport re, json, sys, os\ndef fail(m):\n    print(m); sys.exit(1)\ndef parse(path):\n    \"\"\"Dockerfile -\u003e [{op,args,line}]; continuations joined, comments dropped.\"\"\"\n    out, buf, start = [], \"\", 0\n    for i, raw in enumerate(open(path).read().split(\"\\n\"), 1):\n        s = raw.strip()\n        if s.startswith(\"#\") or (not s and not buf):\n            continue\n        if not buf:\n            start = i\n        if raw.rstrip().endswith(\"\\\\\"):\n            buf += raw.rstrip()[:-1] + \" \"\n            continue\n        line = (buf + raw).strip(); buf = \"\"\n        op, _, args = line.partition(\" \")\n        out.append(dict(op=op.upper(), args=args.strip(), line=start))\n    return out\ndef jarr(args):\n    try:\n        v = json.loads(args)\n        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None\n    except Exception:\n        return None\ndef stages(ins):\n    st = []\n    for i in ins:\n        if i[\"op\"] == \"FROM\":\n            a = [x for x in i[\"args\"].split() if not x.startswith(\"--\")]\n            st.append(dict(name=a[2].lower() if len(a) \u003e= 3 and a[1].lower() == \"as\" else None, base=a[0], ins=[]))\n        elif st:\n            st[-1][\"ins\"].append(i)\n    return st\ndef stage_deps(st):\n    \"\"\"stage name -\u003e set of earlier stage names it depends on (FROM \u003cstage\u003e, COPY --from=\u003cstage\u003e), transitive.\"\"\"\n    names = [s[\"name\"] for s in st if s[\"name\"]]\n    direct = {}\n    for s in st:\n        d = set()\n        if s[\"base\"].lower() in names: d.add(s[\"base\"].lower())\n        for i in s[\"ins\"]:\n            m = re.search(r\"--from=(\\S+)\", i[\"args\"]) if i[\"op\"] == \"COPY\" else None\n            if m and m.group(1).lower() in names: d.add(m.group(1).lower())\n        if s[\"name\"]: direct[s[\"name\"]] = d\n    def closure(n, seen=()):\n        out = set()\n        for x in direct.get(n, ()):\n            if x not in seen: out |= {x} | closure(x, seen + (n,))\n        return out\n    return {n: closure(n) for n in direct}\nimport posixpath\nins = parse(sys.argv[1]); ctx = sys.argv[2]; wd = \"/\"; image = set()\ndef ctxfiles(src):\n    p = os.path.join(ctx, src.rstrip(\"/\"))\n    if os.path.isdir(p):\n        return [(os.path.relpath(os.path.join(d, f), p), True) for d, _, fs in os.walk(p) for f in fs]\n    if os.path.isfile(p): return [(os.path.basename(p), False)]\n    return None\nif not ins or ins[0][\"op\"] != \"FROM\": fail(\"no FROM\")\nfor i in ins:\n    a = i[\"args\"]\n    if i[\"op\"] == \"WORKDIR\":\n        wd = a if a.startswith(\"/\") else posixpath.join(wd, a)\n        if not a.startswith(\"/\"): fail(\"line %d: WORKDIR must be absolute, `WORKDIR %s` would create %s relative to the previous directory\" % (i[\"line\"], a, wd))\n    elif i[\"op\"] == \"COPY\":\n        parts = [x for x in a.split() if not x.startswith(\"--\")]\n        srcs, dst = parts[:-1], parts[-1]\n        dst = dst if dst.startswith(\"/\") else posixpath.join(wd, dst)\n        dirdst = dst.endswith(\"/\") or posixpath.normpath(dst) == posixpath.normpath(wd) or len(srcs) \u003e 1\n        dst = posixpath.normpath(dst)\n        for s in srcs:\n            fl = ctxfiles(s)\n            if fl is None: fail(\"line %d: COPY source `%s` does not exist in the build context (ls the folder)\" % (i[\"line\"], s))\n            for rel, isdir in fl:\n                tgt = posixpath.join(dst, rel) if (isdir or dirdst) else dst\n                image.add(posixpath.normpath(tgt))\n    elif i[\"op\"] == \"RUN\":\n        m = re.search(r\"pip install\\b.*?(?:-r|--requirement)\\s+(\\S+)\", a)\n        if m:\n            p = m.group(1) if m.group(1).startswith(\"/\") else posixpath.join(wd, m.group(1))\n            if posixpath.normpath(p) not in image: fail(\"line %d: `pip install -r %s` reads %s, which is not in the image at that point (copy it first, and check the name)\" % (i[\"line\"], m.group(1), posixpath.normpath(p)))\n    elif i[\"op\"] == \"EXPOSE\":\n        for p in a.split():\n            n = p.split(\"/\")[0]\n            if not n.isdigit() or not 1 \u003c= int(n) \u003c= 65535: fail(\"line %d: %s is not a valid port (1 to 65535)\" % (i[\"line\"], p))\ncmd = [i for i in ins if i[\"op\"] == \"CMD\"]\nif len(cmd) != 1: fail(\"one CMD is needed\")\nj = jarr(cmd[0][\"args\"])\nif j is None: fail(\"CMD must be in exec form (a JSON array) so the app receives signals\")\nif j[0].startswith(\"python\") and len(j) \u003e 1:\n    p = j[1] if j[1].startswith(\"/\") else posixpath.join(wd, j[1])\n    if posixpath.normpath(p) not in image: fail(\"CMD runs %s, which is not in the image: the file exists in the context, check where COPY puts it\" % posixpath.normpath(p))\nelse: fail(\"the program must still start with python and main.py\")\nif not any(i[\"op\"] == \"EXPOSE\" for i in ins): fail(\"keep an EXPOSE with the right port (the app listens on 8080)\")\nif not any(i[\"op\"] == \"EXPOSE\" and \"8080\" in i[\"args\"] for i in ins): fail(\"the app listens on 8080\")\nPY\n","hint_context":"Hint 1: `ls build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.\nHint 2: A relative `WORKDIR` is joined to the previous one (`app` would become `/app` from `/`, but not in general). Use a path that starts with `/`.\nHint 3: Walk through the file line by line and write down which files exist in the image after each instruction.\n","explanation_context":"Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. Walking the instructions in order and tracking which files exist is what the checker does, and it is the fastest manual method too. Exec form also avoids a shell wrapper that swallows signals (day 22).\n","points":25,"is_optional":false,"is_stateful":true},{"id":"25a536e1-f1f7-51ff-8bfb-7c138ccdd46a","lab_id":"8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7","position":2,"title":"Repair a compose file that will not load","description":"`/home/labuser/work/day-30/stack/compose.yaml` fails `docker compose config`. Fix it, one error at a time, keeping the three services and their images:\n\n- the file must load with the variable `DB_PASS` unset (give the database password a sensible local default)\n- every `depends_on` must name a real service, and a dependency with `service_healthy` needs a healthcheck\n- no two services may publish the same host port (`web` stays on 8080)\n- every volume and network that is used must be declared\n- restart policies must be valid\n","verification_script":"D=/home/labuser/work/day-30/stack\ncfg=$(cd \"$D\" \u0026\u0026 env -u DB_PASS docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config still fails:\"; echo \"$cfg\" | head -3; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'keep the three services web, api and db' '(.services|keys)==[\"api\",\"db\",\"web\"]'\nchk 'images must stay as they are' '.services.web.image==\"nginx:1.27-alpine\" and .services.api.image==\"registry.local/api:3.1\" and .services.db.image==\"postgres:16-alpine\"'\nchk 'two services publish the same host port: give every service its own' '[.services[].ports[]?.published]|(length==(unique|length))'\nchk 'web must still be reachable on host port 8080 and api on another published port' '.services.web.ports|map(select(.published==\"8080\" and .target==80))|length==1'\nchk 'api must still publish container port 5000' '.services.api.ports|map(select(.target==5000))|length==1'\nchk 'the database needs a password that does not break when DB_PASS is unset (use a default or a required-variable message, not an empty value)' '.services.db.environment.POSTGRES_PASSWORD|length\u003e0'\nchk 'db is waited for with service_healthy, so it needs a healthcheck' '.services.db.healthcheck.test|length\u003e0'\nchk 'the named volume must be declared at the top level' '.volumes|has(\"data\")'\n","hint_context":"Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model.\nHint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`, `required variable ... is missing`.\nHint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service.\n","explanation_context":"Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too.\n","points":25,"is_optional":false,"is_stateful":true},{"id":"aee7bb37-3aa4-5921-bf1e-0777cd36216f","lab_id":"8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7","position":3,"title":"Fix image references that do not resolve","description":"`/home/labuser/work/day-30/release/compose.yaml` references images in the local registry `127.0.0.1:5050/svc`, and neither reference resolves. Find out which tags and digests really exist and fix the file:\n\n- `web` must use the **newest released version tag** of `svc` (the highest `x.y.z`; `latest` is not a release marker and may be stale)\n- `worker` must be pinned by **digest** to exactly the same image as `web`\n","verification_script":"D=/home/labuser/work/day-30/release\n# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry\nensure_reg() {\n  mkdir -p \"$1\"\n  printf 'version: 0.1\\nstorage:\\n  filesystem:\\n    rootdirectory: %s\\nhttp:\\n  addr: 127.0.0.1:5050\\n' \"$1\" \u003e /tmp/reg.yml\n  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261; then\n    setsid nohup registry serve /tmp/reg.yml \u003e/tmp/reg.log 2\u003e\u00261 \u003c/dev/null \u0026\n    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ \u003e/dev/null 2\u003e\u00261 \u0026\u0026 break; sleep 0.25; done\n  fi\n}\nensure_reg \"$D/.registry\"\nR=127.0.0.1:5050/svc\n[ -s \"$D/compose.yaml\" ] || { echo \"compose.yaml is missing\"; exit 1; }\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -3; exit 1; }\nnewest=$(crane ls --insecure $R | grep -E '^[0-9]+\\.[0-9]+\\.[0-9]+$' | sort -V | tail -1)\ndg=$(crane digest --insecure $R:$newest)\nweb=$(jq -r '.services.web.image' \u003c\u003c\u003c\"$cfg\"); worker=$(jq -r '.services.worker.image' \u003c\u003c\u003c\"$cfg\")\ncrane digest --insecure \"$web\" \u003e/dev/null 2\u003e\u00261 || { echo \"web: $web does not exist in the registry (crane ls --insecure $R shows the real tags)\"; exit 1; }\n[ \"$web\" = \"$R:$newest\" ] || { echo \"web must run the newest released version tag (not latest, which can be stale): the registry knows the version tags, find the highest\"; exit 1; }\n[ \"$worker\" = \"$R@$dg\" ] || { echo \"worker must be pinned by digest to the same image as web ($newest); its digest does not match the registry\"; exit 1; }\n","hint_context":"Hint 1: `crane ls --insecure 127.0.0.1:5050/svc` lists the tags that exist. Sort the version tags as versions, not as text.\nHint 2: `crane digest --insecure 127.0.0.1:5050/svc:\u003ctag\u003e` prints the digest to pin.\nHint 3: A tag such as 2.1 can alias an exact version; the exact `x.y.z` tag is the one to deploy.\n","explanation_context":"\"Manifest unknown\" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it (`crane ls`) and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest.\n","points":25,"is_optional":false,"is_stateful":true}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+VALUES ('63377446-b4bd-5713-85a0-cab11b23c201', '8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7', 1, $json$[{"id":"a492bb72-1cbb-5bf1-98dc-91315309cc50","lab_id":"8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7","position":1,"title":"Repair a Dockerfile that cannot build","description":"`/home/labuser/work/day-30/build/Dockerfile` has several defects. Try `docker build -t svc-app .` in that folder and read what the builder says, then fix the Dockerfile in place: the folder next to it is the build context, so check each `COPY` source against it.\n\nAfter the fix every `COPY` source must exist, `app.conf` must be in the image at `/app/app.conf` and `main.py` in `/app` before anything runs them, the working directory must be absolute, the port must be valid (the app listens on 8080), and the command must be in exec form and start `main.py`. `hadolint` must pass at warning level, and a container from your image must answer on port 8080 with the content of `app.conf`.\n","verification_script":"D=/home/labuser/work/day-30/build; F=$D/Dockerfile\nout=$(hadolint --no-color --failure-threshold warning \"$F\" 2\u003e\u00261) || { echo \"hadolint reports problems:\"; echo \"$out\" | head -6; exit 1; }\nP=d30b$$; T=$(mktemp -d)\ncleanup() { docker rm -f \"$P\" \u003e/dev/null 2\u003e\u00261; docker rmi -f \"$P:t\" \u003e/dev/null 2\u003e\u00261; rm -rf \"$T\"; }\ntrap cleanup EXIT\n# build from a copy whose app.conf has a value the student never saw\ncp -a \"$D\" \"$T/ctx\"\nfresh=fresh-$RANDOM-$RANDOM\nprintf 'release=%s\\n' \"$fresh\" \u003e \"$T/ctx/config/app.conf\"\ndocker build -q -t \"$P:t\" \"$T/ctx\" \u003e\"$T/build.log\" 2\u003e\u00261 || { echo \"docker build fails:\"; tail -4 \"$T/build.log\"; exit 1; }\nins=$(docker image inspect \"$P:t\" | jq '.[0].Config')\njq -e '(.ExposedPorts // {})|keys==[\"8080/tcp\"]' \u003c\u003c\u003c\"$ins\" \u003e/dev/null || { echo \"EXPOSE the port the app listens on: 8080\"; exit 1; }\njq -e '.Cmd[0]==\"python\"' \u003c\u003c\u003c\"$ins\" \u003e/dev/null || { echo \"CMD must be in exec form (a JSON array) starting python, so the app receives signals\"; exit 1; }\njq -e '.WorkingDir==\"/app\"' \u003c\u003c\u003c\"$ins\" \u003e/dev/null || { echo \"the working directory must be /app\"; exit 1; }\ndocker run -d --name \"$P\" -p 18030:8080 \"$P:t\" \u003e/dev/null || { echo \"the container does not start\"; exit 1; }\nbody=\nfor i in $(seq 1 20); do body=$(curl -s -m 2 localhost:18030) \u0026\u0026 [ -n \"$body\" ] \u0026\u0026 break; sleep 0.5; done\n[ -n \"$body\" ] || { echo \"nothing answers on port 8080: docker logs shows why\"; docker logs \"$P\" 2\u003e\u00261 | tail -3; exit 1; }\ncase \"$body\" in *\"release=$fresh\"*) ;; *) echo \"the app answered but app.conf is not the one from the build context at /app/app.conf (got: $body)\"; exit 1;; esac\n","hint_context":"Hint 1: `ls -R build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.\nHint 2: A `RUN` can only use files that an earlier `COPY` put in the image: copy `main.py` before you compile it. Use an absolute `WORKDIR`.\nHint 3: Walk through the file line by line and write down which files exist in the image after each instruction. The app reads `/app/app.conf`.\n","explanation_context":"Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. The builder stops at the first one, so the loop is: build, read the error, fix, build again. Exec form also avoids a shell wrapper that swallows signals (day 22). The checker rebuilds your Dockerfile from a copy of the folder with a different `app.conf` and asks the running container for it, so only a Dockerfile that really copies the file to the right place passes.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60},{"id":"25a536e1-f1f7-51ff-8bfb-7c138ccdd46a","lab_id":"8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7","position":2,"title":"Repair a compose file that will not load","description":"`/home/labuser/work/day-30/stack/compose.yaml` fails `docker compose config`. Fix it, one error at a time, keeping the three services and their images:\n\n- the file must load with the variable `DB_PASS` unset (give the database password a sensible local default)\n- every `depends_on` must name a real service, and a dependency with `service_healthy` needs a healthcheck\n- no two services may publish the same host port (`web` stays on 8080)\n- every volume and network that is used must be declared\n- restart policies must be valid\n\nWhen `docker compose config` is clean, `docker compose up -d` must start all three services (check with `docker compose ps`) and `curl localhost:8080` must answer.\n","verification_script":"D=/home/labuser/work/day-30/stack\ncfg=$(cd \"$D\" \u0026\u0026 env -u DB_PASS docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config still fails:\"; echo \"$cfg\" | head -3; exit 1; }\nchk() { jq -e \"$2\" \u003c\u003c\u003c\"$cfg\" \u003e/dev/null 2\u003e\u00261 || { echo \"$1\"; exit 1; }; }\nchk 'keep the three services web, api and db' '(.services|keys)==[\"api\",\"db\",\"web\"]'\nchk 'images must stay as they are' '.services.web.image==\"nginx:1.27-alpine\" and .services.api.image==\"python:3.12-alpine\" and .services.db.image==\"busybox:1.36\"'\nchk 'two services publish the same host port: give every service its own' '[.services[].ports[]?.published]|(length==(unique|length))'\nchk 'web must still be reachable on host port 8080 and api on another published port' '.services.web.ports|map(select(.published==\"8080\" and .target==80))|length==1'\nchk 'api must still publish container port 5000' '.services.api.ports|map(select(.target==5000))|length==1'\nchk 'the database needs a password that does not break when DB_PASS is unset (use a default or a required-variable message, not an empty value)' '.services.db.environment.DB_PASS|length\u003e0'\nchk 'db is waited for with service_healthy, so it needs a healthcheck' '.services.db.healthcheck.test|length\u003e0'\nchk 'the named volume must be declared at the top level' '.volumes|has(\"data\")'\n# run a copy on other host ports, so a stack the student already started cannot collide\nP=d30c$$; T=$(mktemp -d)\ncleanup() {\n  docker ps -aq --filter \"label=com.docker.compose.project=$P\" | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\n  docker network ls -q --filter \"label=com.docker.compose.project=$P\" | xargs -r docker network rm \u003e/dev/null 2\u003e\u00261\n  docker volume ls -q --filter \"label=com.docker.compose.project=$P\" | xargs -r docker volume rm \u003e/dev/null 2\u003e\u00261\n  rm -rf \"$T\"\n}\ntrap cleanup EXIT\ncp \"$D/compose.yaml\" \"$T/\"\nprintf 'services:\\n  web:\\n    ports: !override [\"18031:80\"]\\n  api:\\n    ports: !override [\"18032:5000\"]\\n' \u003e \"$T/override.yaml\"\n(cd \"$T\" \u0026\u0026 env -u DB_PASS timeout 80 docker compose -p \"$P\" -f compose.yaml -f override.yaml up -d --wait --wait-timeout 60 \u003e\"$T/up.log\" 2\u003e\u00261) || { echo \"docker compose up -d fails or a service never became ready:\"; tail -3 \"$T/up.log\"; exit 1; }\nfor s in web api db; do\n  [ -n \"$(docker ps -q --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=$s\" --filter status=running)\" ] || { echo \"service $s is not running after docker compose up -d\"; exit 1; }\ndone\ncurl -sf -m 3 localhost:18031 | grep -q nginx || { echo \"web does not answer with the nginx page\"; exit 1; }\ncurl -sf -m 3 localhost:18032 \u003e/dev/null || { echo \"api does not answer on its published port\"; exit 1; }\n[ -n \"$(docker exec \"$(docker ps -q --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=db\")\" printenv DB_PASS)\" ] || { echo \"the db container must receive a non-empty DB_PASS\"; exit 1; }\n","hint_context":"Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model. Then `docker compose up -d` finds what only the daemon can see.\nHint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`. An undefined variable only warns, but an empty password is no password.\nHint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service. A healthcheck for the stand-in database can be as simple as `test: [\"CMD-SHELL\", \"true\"]` here; a real one asks the service.\n","explanation_context":"Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too, and finish with a real `up`. The checker starts a copy of your project on other host ports and talks to it.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":90},{"id":"aee7bb37-3aa4-5921-bf1e-0777cd36216f","lab_id":"8c3444b1-ea38-5609-bd8a-0e5e5d46a8c7","position":3,"title":"Fix image references that do not resolve","description":"`/home/labuser/work/day-30/release/compose.yaml` references images in the local registry `localhost:5000/svc`, and neither reference resolves (try `docker compose pull`). Find out which tags and digests really exist and fix the file:\n\n- `web` must use the **newest released version tag** of `svc` (the highest `x.y.z`; `latest` is not a release marker and may be stale)\n- `worker` must be pinned by **digest** to exactly the same image as `web`\n","verification_script":"D=/home/labuser/work/day-30/release\nR=localhost:5000/svc\n[ -s \"$D/compose.yaml\" ] || { echo \"compose.yaml is missing\"; exit 1; }\ncfg=$(cd \"$D\" \u0026\u0026 docker compose config --format json 2\u003e\u00261) || { echo \"docker compose config fails:\"; echo \"$cfg\" | head -3; exit 1; }\nnewest=$(curl -sf http://localhost:5000/v2/svc/tags/list | jq -r '.tags[]' | grep -E '^[0-9]+\\.[0-9]+\\.[0-9]+$' | sort -V | tail -1)\ndg=$(curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \"http://localhost:5000/v2/svc/manifests/$newest\" | tr -d '\\r' | awk -F': ' 'tolower($1)==\"docker-content-digest\"{print $2}')\nweb=$(jq -r '.services.web.image' \u003c\u003c\u003c\"$cfg\"); worker=$(jq -r '.services.worker.image' \u003c\u003c\u003c\"$cfg\")\n[ \"$web\" = \"$R:$newest\" ] || { echo \"web must run the newest released version tag (not latest, which can be stale): the registry knows the version tags, find the highest\"; exit 1; }\n[ \"$worker\" = \"$R@$dg\" ] || { echo \"worker must be pinned by digest to the same image as web ($newest); its digest does not match the registry\"; exit 1; }\n# run it: both services must print the version they were built from\nP=d30i$$; T=$(mktemp -d)\ncleanup() {\n  docker ps -aq --filter \"label=com.docker.compose.project=$P\" | xargs -r docker rm -f \u003e/dev/null 2\u003e\u00261\n  docker network ls -q --filter \"label=com.docker.compose.project=$P\" | xargs -r docker network rm \u003e/dev/null 2\u003e\u00261\n  rm -rf \"$T\"\n}\ntrap cleanup EXIT\ncp \"$D/compose.yaml\" \"$T/\"\n(cd \"$T\" \u0026\u0026 timeout 50 docker compose -p \"$P\" up -d \u003e\"$T/up.log\" 2\u003e\u00261) || { echo \"docker compose up fails (a reference does not resolve?):\"; tail -3 \"$T/up.log\"; exit 1; }\nsleep 1\nfor s in web worker; do\n  c=$(docker ps -aq --filter \"label=com.docker.compose.project=$P\" --filter \"label=com.docker.compose.service=$s\")\n  [ \"$(docker logs \"$c\" 2\u003e\u00261 | head -1)\" = \"svc v$newest\" ] || { echo \"service $s does not run svc v$newest\"; exit 1; }\ndone\n","hint_context":"Hint 1: `curl -s localhost:5000/v2/svc/tags/list | jq` lists the tags that exist. Sort the version tags as versions, not as text (`sort -V`).\nHint 2: The digest is in the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/svc/manifests/\u003ctag\u003e` (also printed as `Digest:` by `docker pull`).\nHint 3: A tag such as 2.10 can alias an exact version; the exact `x.y.z` tag is the one to deploy.\n","explanation_context":"\"Manifest unknown\" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest. The checker starts both services and reads the version each one prints, so a stale tag cannot pass.\n","points":25,"is_optional":false,"is_stateful":true,"verify_timeout_seconds":60}]$json$::jsonb, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;
 
 INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)
 VALUES
-('34d19641-1c42-5808-8a4c-14cf69f9225f', '63377446-b4bd-5713-85a0-cab11b23c201', 'a492bb72-1cbb-5bf1-98dc-91315309cc50', 1, 'Repair a Dockerfile that cannot build', $md$`/home/labuser/work/day-30/build/Dockerfile` has several defects. There is no `docker build` here, so read it the way the builder does: the folder next to it is the build context.
+('34d19641-1c42-5808-8a4c-14cf69f9225f', '63377446-b4bd-5713-85a0-cab11b23c201', 'a492bb72-1cbb-5bf1-98dc-91315309cc50', 1, 'Repair a Dockerfile that cannot build', $md$`/home/labuser/work/day-30/build/Dockerfile` has several defects. Try `docker build -t svc-app .` in that folder and read what the builder says, then fix the Dockerfile in place: the folder next to it is the build context, so check each `COPY` source against it.
 
-Fix the Dockerfile in place so that every `COPY` source exists, the requirements file the `pip install` reads is really in the image at that point, the working directory is absolute, the port is valid (the app listens on 8080), and the command is in exec form and starts `main.py`, which must actually be in the image. `hadolint` must pass at warning level.
+After the fix every `COPY` source must exist, `app.conf` must be in the image at `/app/app.conf` and `main.py` in `/app` before anything runs them, the working directory must be absolute, the port must be valid (the app listens on 8080), and the command must be in exec form and start `main.py`. `hadolint` must pass at warning level, and a container from your image must answer on port 8080 with the content of `app.conf`.
 $md$, $script$D=/home/labuser/work/day-30/build; F=$D/Dockerfile
 out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-python3 - "$F" "$D" <<'PY'
-import re, json, sys, os
-def fail(m):
-    print(m); sys.exit(1)
-def parse(path):
-    """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-    out, buf, start = [], "", 0
-    for i, raw in enumerate(open(path).read().split("\n"), 1):
-        s = raw.strip()
-        if s.startswith("#") or (not s and not buf):
-            continue
-        if not buf:
-            start = i
-        if raw.rstrip().endswith("\\"):
-            buf += raw.rstrip()[:-1] + " "
-            continue
-        line = (buf + raw).strip(); buf = ""
-        op, _, args = line.partition(" ")
-        out.append(dict(op=op.upper(), args=args.strip(), line=start))
-    return out
-def jarr(args):
-    try:
-        v = json.loads(args)
-        return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-    except Exception:
-        return None
-def stages(ins):
-    st = []
-    for i in ins:
-        if i["op"] == "FROM":
-            a = [x for x in i["args"].split() if not x.startswith("--")]
-            st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-        elif st:
-            st[-1]["ins"].append(i)
-    return st
-def stage_deps(st):
-    """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-    names = [s["name"] for s in st if s["name"]]
-    direct = {}
-    for s in st:
-        d = set()
-        if s["base"].lower() in names: d.add(s["base"].lower())
-        for i in s["ins"]:
-            m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-            if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-        if s["name"]: direct[s["name"]] = d
-    def closure(n, seen=()):
-        out = set()
-        for x in direct.get(n, ()):
-            if x not in seen: out |= {x} | closure(x, seen + (n,))
-        return out
-    return {n: closure(n) for n in direct}
-import posixpath
-ins = parse(sys.argv[1]); ctx = sys.argv[2]; wd = "/"; image = set()
-def ctxfiles(src):
-    p = os.path.join(ctx, src.rstrip("/"))
-    if os.path.isdir(p):
-        return [(os.path.relpath(os.path.join(d, f), p), True) for d, _, fs in os.walk(p) for f in fs]
-    if os.path.isfile(p): return [(os.path.basename(p), False)]
-    return None
-if not ins or ins[0]["op"] != "FROM": fail("no FROM")
-for i in ins:
-    a = i["args"]
-    if i["op"] == "WORKDIR":
-        wd = a if a.startswith("/") else posixpath.join(wd, a)
-        if not a.startswith("/"): fail("line %d: WORKDIR must be absolute, `WORKDIR %s` would create %s relative to the previous directory" % (i["line"], a, wd))
-    elif i["op"] == "COPY":
-        parts = [x for x in a.split() if not x.startswith("--")]
-        srcs, dst = parts[:-1], parts[-1]
-        dst = dst if dst.startswith("/") else posixpath.join(wd, dst)
-        dirdst = dst.endswith("/") or posixpath.normpath(dst) == posixpath.normpath(wd) or len(srcs) > 1
-        dst = posixpath.normpath(dst)
-        for s in srcs:
-            fl = ctxfiles(s)
-            if fl is None: fail("line %d: COPY source `%s` does not exist in the build context (ls the folder)" % (i["line"], s))
-            for rel, isdir in fl:
-                tgt = posixpath.join(dst, rel) if (isdir or dirdst) else dst
-                image.add(posixpath.normpath(tgt))
-    elif i["op"] == "RUN":
-        m = re.search(r"pip install\b.*?(?:-r|--requirement)\s+(\S+)", a)
-        if m:
-            p = m.group(1) if m.group(1).startswith("/") else posixpath.join(wd, m.group(1))
-            if posixpath.normpath(p) not in image: fail("line %d: `pip install -r %s` reads %s, which is not in the image at that point (copy it first, and check the name)" % (i["line"], m.group(1), posixpath.normpath(p)))
-    elif i["op"] == "EXPOSE":
-        for p in a.split():
-            n = p.split("/")[0]
-            if not n.isdigit() or not 1 <= int(n) <= 65535: fail("line %d: %s is not a valid port (1 to 65535)" % (i["line"], p))
-cmd = [i for i in ins if i["op"] == "CMD"]
-if len(cmd) != 1: fail("one CMD is needed")
-j = jarr(cmd[0]["args"])
-if j is None: fail("CMD must be in exec form (a JSON array) so the app receives signals")
-if j[0].startswith("python") and len(j) > 1:
-    p = j[1] if j[1].startswith("/") else posixpath.join(wd, j[1])
-    if posixpath.normpath(p) not in image: fail("CMD runs %s, which is not in the image: the file exists in the context, check where COPY puts it" % posixpath.normpath(p))
-else: fail("the program must still start with python and main.py")
-if not any(i["op"] == "EXPOSE" for i in ins): fail("keep an EXPOSE with the right port (the app listens on 8080)")
-if not any(i["op"] == "EXPOSE" and "8080" in i["args"] for i in ins): fail("the app listens on 8080")
-PY
-$script$, 'Hint 1: `ls build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.
-Hint 2: A relative `WORKDIR` is joined to the previous one (`app` would become `/app` from `/`, but not in general). Use a path that starts with `/`.
-Hint 3: Walk through the file line by line and write down which files exist in the image after each instruction.
-', 'Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. Walking the instructions in order and tracking which files exist is what the checker does, and it is the fastest manual method too. Exec form also avoids a shell wrapper that swallows signals (day 22).
-', 25, false, true, NULL),
+P=d30b$$; T=$(mktemp -d)
+cleanup() { docker rm -f "$P" >/dev/null 2>&1; docker rmi -f "$P:t" >/dev/null 2>&1; rm -rf "$T"; }
+trap cleanup EXIT
+# build from a copy whose app.conf has a value the student never saw
+cp -a "$D" "$T/ctx"
+fresh=fresh-$RANDOM-$RANDOM
+printf 'release=%s\n' "$fresh" > "$T/ctx/config/app.conf"
+docker build -q -t "$P:t" "$T/ctx" >"$T/build.log" 2>&1 || { echo "docker build fails:"; tail -4 "$T/build.log"; exit 1; }
+ins=$(docker image inspect "$P:t" | jq '.[0].Config')
+jq -e '(.ExposedPorts // {})|keys==["8080/tcp"]' <<<"$ins" >/dev/null || { echo "EXPOSE the port the app listens on: 8080"; exit 1; }
+jq -e '.Cmd[0]=="python"' <<<"$ins" >/dev/null || { echo "CMD must be in exec form (a JSON array) starting python, so the app receives signals"; exit 1; }
+jq -e '.WorkingDir=="/app"' <<<"$ins" >/dev/null || { echo "the working directory must be /app"; exit 1; }
+docker run -d --name "$P" -p 18030:8080 "$P:t" >/dev/null || { echo "the container does not start"; exit 1; }
+body=
+for i in $(seq 1 20); do body=$(curl -s -m 2 localhost:18030) && [ -n "$body" ] && break; sleep 0.5; done
+[ -n "$body" ] || { echo "nothing answers on port 8080: docker logs shows why"; docker logs "$P" 2>&1 | tail -3; exit 1; }
+case "$body" in *"release=$fresh"*) ;; *) echo "the app answered but app.conf is not the one from the build context at /app/app.conf (got: $body)"; exit 1;; esac
+$script$, 'Hint 1: `ls -R build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.
+Hint 2: A `RUN` can only use files that an earlier `COPY` put in the image: copy `main.py` before you compile it. Use an absolute `WORKDIR`.
+Hint 3: Walk through the file line by line and write down which files exist in the image after each instruction. The app reads `/app/app.conf`.
+', 'Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. The builder stops at the first one, so the loop is: build, read the error, fix, build again. Exec form also avoids a shell wrapper that swallows signals (day 22). The checker rebuilds your Dockerfile from a copy of the folder with a different `app.conf` and asks the running container for it, so only a Dockerfile that really copies the file to the right place passes.
+', 25, false, true, 60),
 ('b50caf0d-ce72-5c67-a5a9-bb99ade7321d', '63377446-b4bd-5713-85a0-cab11b23c201', '25a536e1-f1f7-51ff-8bfb-7c138ccdd46a', 2, 'Repair a compose file that will not load', $md$`/home/labuser/work/day-30/stack/compose.yaml` fails `docker compose config`. Fix it, one error at a time, keeping the three services and their images:
 
 - the file must load with the variable `DB_PASS` unset (give the database password a sensible local default)
@@ -10910,51 +10342,75 @@ Hint 3: Walk through the file line by line and write down which files exist in t
 - no two services may publish the same host port (`web` stays on 8080)
 - every volume and network that is used must be declared
 - restart policies must be valid
+
+When `docker compose config` is clean, `docker compose up -d` must start all three services (check with `docker compose ps`) and `curl localhost:8080` must answer.
 $md$, $script$D=/home/labuser/work/day-30/stack
 cfg=$(cd "$D" && env -u DB_PASS docker compose config --format json 2>&1) || { echo "docker compose config still fails:"; echo "$cfg" | head -3; exit 1; }
 chk() { jq -e "$2" <<<"$cfg" >/dev/null 2>&1 || { echo "$1"; exit 1; }; }
 chk 'keep the three services web, api and db' '(.services|keys)==["api","db","web"]'
-chk 'images must stay as they are' '.services.web.image=="nginx:1.27-alpine" and .services.api.image=="registry.local/api:3.1" and .services.db.image=="postgres:16-alpine"'
+chk 'images must stay as they are' '.services.web.image=="nginx:1.27-alpine" and .services.api.image=="python:3.12-alpine" and .services.db.image=="busybox:1.36"'
 chk 'two services publish the same host port: give every service its own' '[.services[].ports[]?.published]|(length==(unique|length))'
 chk 'web must still be reachable on host port 8080 and api on another published port' '.services.web.ports|map(select(.published=="8080" and .target==80))|length==1'
 chk 'api must still publish container port 5000' '.services.api.ports|map(select(.target==5000))|length==1'
-chk 'the database needs a password that does not break when DB_PASS is unset (use a default or a required-variable message, not an empty value)' '.services.db.environment.POSTGRES_PASSWORD|length>0'
+chk 'the database needs a password that does not break when DB_PASS is unset (use a default or a required-variable message, not an empty value)' '.services.db.environment.DB_PASS|length>0'
 chk 'db is waited for with service_healthy, so it needs a healthcheck' '.services.db.healthcheck.test|length>0'
 chk 'the named volume must be declared at the top level' '.volumes|has("data")'
-$script$, 'Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model.
-Hint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`, `required variable ... is missing`.
-Hint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service.
-', 'Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too.
-', 25, false, true, NULL),
-('267af188-de7f-50fd-9f5d-390f37ed7149', '63377446-b4bd-5713-85a0-cab11b23c201', 'aee7bb37-3aa4-5921-bf1e-0777cd36216f', 3, 'Fix image references that do not resolve', $md$`/home/labuser/work/day-30/release/compose.yaml` references images in the local registry `127.0.0.1:5050/svc`, and neither reference resolves. Find out which tags and digests really exist and fix the file:
+# run a copy on other host ports, so a stack the student already started cannot collide
+P=d30c$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker network rm >/dev/null 2>&1
+  docker volume ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker volume rm >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+printf 'services:\n  web:\n    ports: !override ["18031:80"]\n  api:\n    ports: !override ["18032:5000"]\n' > "$T/override.yaml"
+(cd "$T" && env -u DB_PASS timeout 80 docker compose -p "$P" -f compose.yaml -f override.yaml up -d --wait --wait-timeout 60 >"$T/up.log" 2>&1) || { echo "docker compose up -d fails or a service never became ready:"; tail -3 "$T/up.log"; exit 1; }
+for s in web api db; do
+  [ -n "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$s" --filter status=running)" ] || { echo "service $s is not running after docker compose up -d"; exit 1; }
+done
+curl -sf -m 3 localhost:18031 | grep -q nginx || { echo "web does not answer with the nginx page"; exit 1; }
+curl -sf -m 3 localhost:18032 >/dev/null || { echo "api does not answer on its published port"; exit 1; }
+[ -n "$(docker exec "$(docker ps -q --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=db")" printenv DB_PASS)" ] || { echo "the db container must receive a non-empty DB_PASS"; exit 1; }
+$script$, 'Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model. Then `docker compose up -d` finds what only the daemon can see.
+Hint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`. An undefined variable only warns, but an empty password is no password.
+Hint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service. A healthcheck for the stand-in database can be as simple as `test: ["CMD-SHELL", "true"]` here; a real one asks the service.
+', 'Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too, and finish with a real `up`. The checker starts a copy of your project on other host ports and talks to it.
+', 25, false, true, 90),
+('267af188-de7f-50fd-9f5d-390f37ed7149', '63377446-b4bd-5713-85a0-cab11b23c201', 'aee7bb37-3aa4-5921-bf1e-0777cd36216f', 3, 'Fix image references that do not resolve', $md$`/home/labuser/work/day-30/release/compose.yaml` references images in the local registry `localhost:5000/svc`, and neither reference resolves (try `docker compose pull`). Find out which tags and digests really exist and fix the file:
 
 - `web` must use the **newest released version tag** of `svc` (the highest `x.y.z`; `latest` is not a release marker and may be stale)
 - `worker` must be pinned by **digest** to exactly the same image as `web`
 $md$, $script$D=/home/labuser/work/day-30/release
-# local registry (CNCF distribution) on 127.0.0.1:5050; storage under the day's hidden .registry
-ensure_reg() {
-  mkdir -p "$1"
-  printf 'version: 0.1\nstorage:\n  filesystem:\n    rootdirectory: %s\nhttp:\n  addr: 127.0.0.1:5050\n' "$1" > /tmp/reg.yml
-  if ! curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1; then
-    setsid nohup registry serve /tmp/reg.yml >/tmp/reg.log 2>&1 </dev/null &
-    for i in $(seq 1 40); do curl -sf -m 1 http://127.0.0.1:5050/v2/ >/dev/null 2>&1 && break; sleep 0.25; done
-  fi
-}
-ensure_reg "$D/.registry"
-R=127.0.0.1:5050/svc
+R=localhost:5000/svc
 [ -s "$D/compose.yaml" ] || { echo "compose.yaml is missing"; exit 1; }
 cfg=$(cd "$D" && docker compose config --format json 2>&1) || { echo "docker compose config fails:"; echo "$cfg" | head -3; exit 1; }
-newest=$(crane ls --insecure $R | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-dg=$(crane digest --insecure $R:$newest)
+newest=$(curl -sf http://localhost:5000/v2/svc/tags/list | jq -r '.tags[]' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+dg=$(curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' "http://localhost:5000/v2/svc/manifests/$newest" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
 web=$(jq -r '.services.web.image' <<<"$cfg"); worker=$(jq -r '.services.worker.image' <<<"$cfg")
-crane digest --insecure "$web" >/dev/null 2>&1 || { echo "web: $web does not exist in the registry (crane ls --insecure $R shows the real tags)"; exit 1; }
 [ "$web" = "$R:$newest" ] || { echo "web must run the newest released version tag (not latest, which can be stale): the registry knows the version tags, find the highest"; exit 1; }
 [ "$worker" = "$R@$dg" ] || { echo "worker must be pinned by digest to the same image as web ($newest); its digest does not match the registry"; exit 1; }
-$script$, 'Hint 1: `crane ls --insecure 127.0.0.1:5050/svc` lists the tags that exist. Sort the version tags as versions, not as text.
-Hint 2: `crane digest --insecure 127.0.0.1:5050/svc:<tag>` prints the digest to pin.
-Hint 3: A tag such as 2.1 can alias an exact version; the exact `x.y.z` tag is the one to deploy.
-', '"Manifest unknown" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it (`crane ls`) and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest.
-', 25, false, true, NULL)
+# run it: both services must print the version they were built from
+P=d30i$$; T=$(mktemp -d)
+cleanup() {
+  docker ps -aq --filter "label=com.docker.compose.project=$P" | xargs -r docker rm -f >/dev/null 2>&1
+  docker network ls -q --filter "label=com.docker.compose.project=$P" | xargs -r docker network rm >/dev/null 2>&1
+  rm -rf "$T"
+}
+trap cleanup EXIT
+cp "$D/compose.yaml" "$T/"
+(cd "$T" && timeout 50 docker compose -p "$P" up -d >"$T/up.log" 2>&1) || { echo "docker compose up fails (a reference does not resolve?):"; tail -3 "$T/up.log"; exit 1; }
+sleep 1
+for s in web worker; do
+  c=$(docker ps -aq --filter "label=com.docker.compose.project=$P" --filter "label=com.docker.compose.service=$s")
+  [ "$(docker logs "$c" 2>&1 | head -1)" = "svc v$newest" ] || { echo "service $s does not run svc v$newest"; exit 1; }
+done
+$script$, 'Hint 1: `curl -s localhost:5000/v2/svc/tags/list | jq` lists the tags that exist. Sort the version tags as versions, not as text (`sort -V`).
+Hint 2: The digest is in the `Docker-Content-Digest` header of `curl -sI -H ''Accept: application/vnd.docker.distribution.manifest.v2+json'' localhost:5000/v2/svc/manifests/<tag>` (also printed as `Digest:` by `docker pull`).
+Hint 3: A tag such as 2.10 can alias an exact version; the exact `x.y.z` tag is the one to deploy.
+', '"Manifest unknown" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest. The checker starts both services and reads the version each one prints, so a stale tag cannot pass.
+', 25, false, true, 60)
 ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;
 
 UPDATE lab_definitions
@@ -10974,7 +10430,7 @@ VALUES ('c5c1c752-052b-526a-960d-4a76ffedf044', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ## Day 26: Compose services
 
 - A compose file lists services (`image` or `build`), published `ports` (host:container), `depends_on` and `restart`. Publish only the entry point. Pin image tags.
-- Profiles keep optional services off by default. With several `-f` files: scalars are replaced, maps merge, lists append; `!override` replaces a list. `docker compose config` renders the result without a daemon.
+- Profiles keep optional services off by default. With several `-f` files: scalars are replaced, maps merge, lists append; `!override` replaces a list. `docker compose config` renders the merged result (add `--format json` to script against it).
 
 ## Day 27: Volumes and networks
 
@@ -10994,7 +10450,7 @@ VALUES ('c5c1c752-052b-526a-960d-4a76ffedf044', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ## Day 30: Troubleshooting
 
 - Dockerfile: walk the instructions in order and track which files exist (context paths, `WORKDIR`, copy before use). Compose: `config`, read the first error, fix, repeat; check duplicate ports and undeclared volumes or networks.
-- Registry: list what exists (`crane ls`), compare versions with `sort -V`, resolve digests; `latest` is only a label.
+- Registry: list what exists (`curl localhost:5000/v2/<name>/tags/list`), compare versions with `sort -V`, resolve digests; `latest` is only a label.
 $md$, 15, $json$[]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 

@@ -12,12 +12,12 @@ source:
   - original
 ---
 
-The first half of the Docker block: what an image is, how a Dockerfile turns into layers, how to keep builds fast and images small, and how images travel through a registry. Skim the recap, redo any lab you found slow, then take the test. These labs ran without a Docker daemon; running containers (`run`, `exec`, `logs`) comes back once a daemon lab is available.
+The first half of the Docker block: what an image is, how a Dockerfile turns into layers, how to keep builds fast and images small, and how images travel through a registry. Skim the recap, redo any lab you found slow, then take the test.
 
 ## Day 21: Images and layers
 
 - An image is a manifest (list of digests), a config (`Cmd`, `Env`, `User`, history) and layers (tar files). Only `RUN`, `COPY` and `ADD` create layers; `ENV`, `CMD`, `EXPOSE`, `WORKDIR` add metadata (`empty_layer` in the history).
-- A layer is immutable and addressed by digest. Deleting a file later hides it but does not shrink the image. `crane manifest|config|blob` and `skopeo inspect` read all of it.
+- A layer is immutable and addressed by digest. Deleting a file later hides it but does not shrink the image. `docker history`, `docker image inspect` and the registry API (`/v2/<name>/manifests/<tag>`) read all of it.
 
 ## Day 22: Dockerfile basics
 
