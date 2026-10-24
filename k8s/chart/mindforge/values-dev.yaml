@@ -3,6 +3,8 @@
 domain: mindforge.127.0.0.1.nip.io
 image:
   tag: local
+postgres:
+  inCluster: true   # dev cluster already runs the in-cluster postgres StatefulSet
 replicas: { backend: 1, frontend: 1, labproxy: 1 }
 gateway:
   httpPort: 8000   # Traefik's Gateway provider requires listener port == entryPoint port
