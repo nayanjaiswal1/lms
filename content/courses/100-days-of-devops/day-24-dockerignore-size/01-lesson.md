@@ -12,7 +12,7 @@ source:
   - original
 lab:
   lab_type: terminal
-  environment: mindforge/lab-docker-static:1
+  environment: mindforge/lab-docker-sysbox:27
   max_duration: 55
   max_resets: 3
   hint_penalty_pct: 10
@@ -23,127 +23,64 @@ lab:
     D=/home/labuser/work/day-24
     mkdir -p "$D"
     mk() { mkdir -p "$(dirname "$D/$1")"; printf '%s\n' "${2:-x}" > "$D/$1"; }
+    probe_df() { printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n'; }
     if [ ! -e "$D/.seeded" ]; then
-      for f in Dockerfile requirements.txt app.py src/main.py src/util.py .git/config .git/HEAD node_modules/lib/index.js node_modules/.bin/tool \
+      for f in requirements.txt app.py src/main.py src/util.py .git/config .git/HEAD node_modules/lib/index.js node_modules/.bin/tool \
                logs/app.log logs/old.log .env .env.example README.md docs/guide.md tmp/cache.bin __pycache__/app.pyc src/__pycache__/main.pyc; do mk "ctx/$f"; done
-      for f in Dockerfile requirements.txt src/main.py src/pkg/util.py .git/config tests/test_main.py README.md notes.txt secrets.env; do mk "ctx2/$f"; done
-      cat > "$D/ctx-list" <<'EOT'
-    #!/usr/bin/env python3
-    """ctx-list DIR : print the files of the build context DIR that would be sent to the builder."""
-    import os, re, sys
-    def _rx(p):
-        out, i = "", 0
-        while i < len(p):
-            if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-            elif p.startswith("**", i): out += ".*"; i += 2
-            elif p[i] == "*": out += "[^/]*"; i += 1
-            elif p[i] == "?": out += "[^/]"; i += 1
-            else: out += re.escape(p[i]); i += 1
-        return re.compile("^" + out + "$")
-    def _rules(path):
-        r = []
-        if os.path.exists(path):
-            for l in open(path).read().splitlines():
-                l = l.strip()
-                if not l or l.startswith("#"): continue
-                neg = l.startswith("!")
-                if neg: l = l[1:].strip()
-                r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-        return r
-    def sent(root):
-        """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-        patterns are relative to the context root, the last matching line wins, a match on a parent
-        directory covers its contents, Dockerfile and .dockerignore are always sent."""
-        rs = _rules(os.path.join(root, ".dockerignore")); out = []
-        for d, ds, fs in os.walk(root):
-            for f in fs:
-                rel = os.path.relpath(os.path.join(d, f), root)
-                if rel in (".dockerignore", "Dockerfile"):
-                    out.append(rel); continue
-                parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-                ex = False
-                for neg, r in rs:
-                    if any(r.match(c) for c in cands): ex = not neg
-                if not ex: out.append(rel)
-        return sorted(out)
-    print("\n".join(sent(sys.argv[1] if len(sys.argv) > 1 else ".")))
-    EOT
-      chmod +x "$D/ctx-list"
+      for f in requirements.txt src/main.py src/pkg/util.py .git/config tests/test_main.py README.md notes.txt secrets.env; do mk "ctx2/$f"; done
+      probe_df > "$D/ctx/Dockerfile"
+      probe_df > "$D/ctx2/Dockerfile"
       mkdir -p "$D/size"
       cat > "$D/size/Dockerfile" <<'EOT'
-    FROM ubuntu:24.04
-    RUN apt-get update
-    RUN apt-get install -y build-essential curl
-    RUN curl -fsSL -o /tmp/tool.tgz https://example.com/tool.tgz
-    RUN tar -xzf /tmp/tool.tgz -C /opt
-    RUN rm -rf /tmp/tool.tgz /var/lib/apt/lists/*
+    FROM alpine:3.20
+    RUN mkdir -p /tmp/src /opt/tool
+    RUN dd if=/dev/zero of=/tmp/src/tool.bin bs=1000000 count=15 2>/dev/null
+    RUN tar -czf /tmp/tool.tgz -C /tmp/src tool.bin
+    RUN tar -xzf /tmp/tool.tgz -C /opt/tool
+    RUN rm -rf /tmp/src /tmp/tool.tgz
     EOT
-      echo "Run ./ctx-list ctx to see which files a build would send. No Docker daemon here." > "$D/README.txt"
+      cat > "$D/README.txt" <<'EOT'
+    ctx/ and ctx2/ are build contexts whose Dockerfile copies the whole context into /ctx and lists it:
+        docker build -t ctx-check ctx && docker run --rm ctx-check
+    size/ holds a Dockerfile whose image is much bigger than its content.
+    EOT
       touch "$D/.seeded"
     fi
+    chown -R labuser:labuser "$D"
   tasks:
   - id_key: deny-list
     title: Write a .dockerignore that removes the junk and keeps what the build needs
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
-      `/home/labuser/work/day-24/ctx` is a build context. Run `./ctx-list ctx` in `/home/labuser/work/day-24` to see the files that would be sent to the builder. Create `ctx/.dockerignore` so that the context contains only: `Dockerfile`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
+      `/home/labuser/work/day-24/ctx` is a build context. Its Dockerfile copies the whole context into the image, so the image shows exactly what the builder sent: run `docker build -t ctx-check ctx && docker run --rm ctx-check` in `/home/labuser/work/day-24` to list it. Create `ctx/.dockerignore` so that the image contains only: `Dockerfile`, `.dockerignore`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
 
-      Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored.
+      Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored, also in directories that do not exist yet.
     verification_script: |
       D=/home/labuser/work/day-24
       [ -f "$D/ctx/.dockerignore" ] || { echo "create /home/labuser/work/day-24/ctx/.dockerignore"; exit 1; }
-      python3 - "$D/ctx" <<'PY'
-      import os, re, sys
-      def _rx(p):
-          out, i = "", 0
-          while i < len(p):
-              if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-              elif p.startswith("**", i): out += ".*"; i += 2
-              elif p[i] == "*": out += "[^/]*"; i += 1
-              elif p[i] == "?": out += "[^/]"; i += 1
-              else: out += re.escape(p[i]); i += 1
-          return re.compile("^" + out + "$")
-      def _rules(path):
-          r = []
-          if os.path.exists(path):
-              for l in open(path).read().splitlines():
-                  l = l.strip()
-                  if not l or l.startswith("#"): continue
-                  neg = l.startswith("!")
-                  if neg: l = l[1:].strip()
-                  r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-          return r
-      def sent(root):
-          """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-          patterns are relative to the context root, the last matching line wins, a match on a parent
-          directory covers its contents, Dockerfile and .dockerignore are always sent."""
-          rs = _rules(os.path.join(root, ".dockerignore")); out = []
-          for d, ds, fs in os.walk(root):
-              for f in fs:
-                  rel = os.path.relpath(os.path.join(d, f), root)
-                  if rel in (".dockerignore", "Dockerfile"):
-                      out.append(rel); continue
-                  parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-                  ex = False
-                  for neg, r in rs:
-                      if any(r.match(c) for c in cands): ex = not neg
-                  if not ex: out.append(rel)
-          return sorted(out)
-      want = {"Dockerfile", ".dockerignore", "requirements.txt", "app.py", "src/main.py", "src/util.py", ".env.example", "README.md"}
-      got = set(sent(sys.argv[1]))
-      extra, missing = sorted(got - want), sorted(want - got)
-      if extra: fail = "these files are still sent but should not be: " + ", ".join(extra[:6])
-      elif missing: fail = "these files are no longer sent but the build needs them: " + ", ".join(missing[:6])
-      else: sys.exit(0)
-      print(fail); sys.exit(1)
-      PY
+      T=$(mktemp -d); tag=mf24-deny-$$
+      trap 'rm -rf "$T"; docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+      mkdir -p "$T/c" "$T/p"
+      cp -a "$D/ctx/." "$T/c/"
+      # files the student never saw: junk in directories that do not exist in the lab context
+      mkdir -p "$T/c/pkg/__pycache__" "$T/c/docs/deep"
+      echo x > "$T/c/pkg/__pycache__/z.pyc"; echo x > "$T/c/docs/deep/more.md"; echo x > "$T/c/CHANGELOG.md"
+      printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n' > "$T/p/Dockerfile"
+      docker build -q -t "$tag" -f "$T/p/Dockerfile" "$T/c" >/dev/null 2>&1 || { echo "docker build of ctx fails"; exit 1; }
+      got=$(docker run --rm "$tag" | sed 's#^/ctx/##' | sort)
+      want=$(printf '%s\n' Dockerfile .dockerignore requirements.txt app.py src/main.py src/util.py .env.example README.md | sort)
+      extra=$(comm -23 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+      missing=$(comm -13 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+      [ -z "$extra" ] || { echo "these files still reach the image but should not: $extra"; exit 1; }
+      [ -z "$missing" ] || { echo "these files no longer reach the image but the build needs them: $missing"; exit 1; }
     hint_context: |
-      Hint 1: Run `./ctx-list ctx` before and after each edit: it applies the same rules as the builder. `.dockerignore` lives in the context root and patterns are relative to it.
+      Hint 1: Build and run `ctx-check` again after each edit: the builder applies `.dockerignore` before `COPY` sees anything. `.dockerignore` lives in the context root and patterns are relative to it.
       Hint 2: `*.md` only matches in the root; use `**/*.md` for every directory, and `**/__pycache__` for caches at any depth. A line starting with `!` re-includes something, and the last matching line wins.
       Hint 3: .git / node_modules / logs / tmp / .env / **/__pycache__ / **/*.md / !README.md
     explanation_context: |
-      The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order.
+      The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order. The check builds a copy of your context plus files you never saw and reads the image the real builder produced, so only a pattern that works generally passes; deleting today's junk does not.
     solution_script: |
       cat > /home/labuser/work/day-24/ctx/.dockerignore <<'EOT'
       .git
@@ -159,159 +96,73 @@ lab:
     title: Fix a Dockerfile that stores the same files in several layers
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 90
     description: |
-      `/home/labuser/work/day-24/size/Dockerfile` installs tools in five separate layers and tries to clean up in a later one, which saves nothing. Rewrite it so that
+      `/home/labuser/work/day-24/size/Dockerfile` makes a 15 MB file, packs it into an archive, unpacks it into `/opt/tool` and deletes the leftovers, each in its own layer. The deletes save nothing. Build it (`docker build -t slim size`) and compare `docker images slim` with the 15 MB of real content, then look at `docker history slim`. (The `dd` line stands in for a download: the lab has no internet.)
 
-      - `apt-get update`, the install (with `--no-install-recommends`) and the removal of `/var/lib/apt/lists` happen in the same `RUN`
-      - the tool archive is downloaded with `curl`, extracted to `/opt` and deleted in one `RUN`
-      - the same software is installed (`build-essential`, `curl`), with at most three `RUN` layers
+      Rewrite the Dockerfile so that the image still starts `FROM alpine:3.20` and still holds `/opt/tool/tool.bin` (the same 15,000,000 bytes), but `/tmp` stays empty and the image is no bigger than the base plus that one file. The temporary files must never reach a layer.
 
-      `hadolint --failure-threshold info --ignore DL3008` must pass.
+      `hadolint --failure-threshold info size/Dockerfile` must also pass.
     verification_script: |
       D=/home/labuser/work/day-24; F=$D/size/Dockerfile
-      out=$(hadolint --no-color --failure-threshold info --ignore DL3008 "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-      python3 - "$F" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      def stage_deps(st):
-          """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-          names = [s["name"] for s in st if s["name"]]
-          direct = {}
-          for s in st:
-              d = set()
-              if s["base"].lower() in names: d.add(s["base"].lower())
-              for i in s["ins"]:
-                  m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-                  if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-              if s["name"]: direct[s["name"]] = d
-          def closure(n, seen=()):
-              out = set()
-              for x in direct.get(n, ()):
-                  if x not in seen: out |= {x} | closure(x, seen + (n,))
-              return out
-          return {n: closure(n) for n in direct}
-      ins = parse(sys.argv[1]); runs = [i for i in ins if i["op"] == "RUN"]
-      if not runs or ins[0]["op"] != "FROM" or not ins[0]["args"].startswith("ubuntu:"): fail("keep the ubuntu base and the RUN steps")
-      if any(r["args"].strip() in ("apt-get update", "apt update") for r in runs): fail("`apt-get update` must not be a layer of its own: chain it with the install")
-      ap = [r for r in runs if "apt-get install" in r["args"]]
-      if len(ap) != 1 or "apt-get update" not in ap[0]["args"] or "/var/lib/apt/lists" not in ap[0]["args"] or "--no-install-recommends" not in ap[0]["args"]:
-          fail("one RUN must update, install with --no-install-recommends and delete /var/lib/apt/lists in the same layer")
-      for p in ("build-essential", "curl"):
-          if p not in ap[0]["args"]: fail("still install " + p)
-      dl = [r for r in runs if "curl" in r["args"] and "tool.tgz" in r["args"]]
-      if not dl: fail("keep downloading tool.tgz with curl")
-      if not any("tar" in r["args"] and "/opt" in r["args"] for r in dl): fail("download, extract to /opt and delete the archive in the SAME RUN, or the archive stays in a layer")
-      if not any("rm" in r["args"].split() or " rm " in r["args"] for r in dl): fail("delete the archive in the same RUN that downloaded it")
-      if len(runs) > 3: fail("merge the steps: at most 3 RUN layers are needed")
-      PY
+      out=$(hadolint --no-color --failure-threshold info "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+      tag=mf24-slim-$$; trap 'docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+      docker build -q -t "$tag" -f "$F" "$D/size" >/dev/null 2>&1 || { echo "docker build of size/ fails"; exit 1; }
+      base=$(docker image inspect alpine:3.20 --format '{{.Size}}'); sz=$(docker image inspect "$tag" --format '{{.Size}}')
+      limit=$((base + 15000000 + 2000000))
+      [ "$sz" -le "$limit" ] || { echo "the image is $((sz/1000000)) MB, expected at most $((limit/1000000)) MB: temporary files are still stored in a layer (see docker history)"; exit 1; }
+      info=$(docker run --rm --entrypoint sh "$tag" -c 'cat /etc/alpine-release; stat -c %s /opt/tool/tool.bin; ls -A /tmp | wc -l; sha256sum < /opt/tool/tool.bin' 2>&1) || { echo "cannot read /opt/tool/tool.bin in the image"; exit 1; }
+      echo "$info" | sed -n 1p | grep -q '^3\.20' || { echo "keep FROM alpine:3.20"; exit 1; }
+      [ "$(echo "$info" | sed -n 2p)" = 15000000 ] || { echo "/opt/tool/tool.bin must be the 15,000,000 byte file"; exit 1; }
+      [ "$(echo "$info" | sed -n 3p)" = 0 ] || { echo "/tmp must be empty in the image"; exit 1; }
+      [ "$(echo "$info" | sed -n 4p | cut -d' ' -f1)" = "$(head -c 15000000 /dev/zero | sha256sum | cut -d' ' -f1)" ] || { echo "/opt/tool/tool.bin has the wrong content"; exit 1; }
     hint_context: |
       Hint 1: A file deleted in a later layer is still stored in the earlier one (day 21). Cleanup only saves space inside the same `RUN`.
-      Hint 2: Chain commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence.
-      Hint 3: RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl ca-certificates && rm -rf /var/lib/apt/lists/* ; RUN curl ... && tar ... && rm -f /tmp/tool.tgz
+      Hint 2: Chain the commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence, including the `rm`. hadolint also dislikes several `RUN` lines in a row.
+      Hint 3: RUN mkdir -p /tmp/src /opt/tool && dd ... && tar -czf ... && tar -xzf ... && rm -rf /tmp/src /tmp/tool.tgz
     explanation_context: |
-      Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. `apt-get update` alone in a layer is cached stale and leaves lists behind. `--no-install-recommends` skips optional packages. These habits routinely cut an image by hundreds of megabytes.
+      Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. A later `rm` only hides a file; `docker history` still shows the layer that stored it and the image size still counts it. These habits routinely cut an image by hundreds of megabytes. For real packages the same rule means `apt-get update`, the install and the removal of the package lists in one `RUN`, and `--no-install-recommends`. When a build needs a compiler, a multi-stage build (day 23) is the better tool. The check builds your Dockerfile with the real builder and measures the result.
     solution_script: |
       cat > /home/labuser/work/day-24/size/Dockerfile <<'EOT'
-      FROM ubuntu:24.04
-      RUN apt-get update \
-          && apt-get install -y --no-install-recommends build-essential curl ca-certificates \
-          && rm -rf /var/lib/apt/lists/*
-      RUN curl -fsSL -o /tmp/tool.tgz https://example.com/tool.tgz \
-          && tar -xzf /tmp/tool.tgz -C /opt \
-          && rm -f /tmp/tool.tgz
+      FROM alpine:3.20
+      RUN mkdir -p /tmp/src /opt/tool \
+          && dd if=/dev/zero of=/tmp/src/tool.bin bs=1000000 count=15 2>/dev/null \
+          && tar -czf /tmp/tool.tgz -C /tmp/src tool.bin \
+          && tar -xzf /tmp/tool.tgz -C /opt/tool \
+          && rm -rf /tmp/src /tmp/tool.tgz
       EOT
   - id_key: allow-list
     title: Switch a context to an allow-list
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
-      A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. The context must contain exactly `Dockerfile`, `requirements.txt`, `src/main.py` and `src/pkg/util.py` (plus `.dockerignore` itself, which is always sent).
+      A deny-list has to grow with every new junk file. In `/home/labuser/work/day-24/ctx2` write `.dockerignore` as an **allow-list**: ignore everything and then re-include only what the image needs. `ctx2` has the same copy-and-list Dockerfile as `ctx`; the image must contain exactly `requirements.txt`, `src/main.py` and `src/pkg/util.py`. (`Dockerfile` and `.dockerignore` are always sent to the builder, but an ignored file is not copied into the image.)
 
-      Check it with `./ctx-list ctx2`.
+      Check it with `docker build -t ctx2-check ctx2 && docker run --rm ctx2-check`.
     verification_script: |
       D=/home/labuser/work/day-24
       [ -f "$D/ctx2/.dockerignore" ] || { echo "create /home/labuser/work/day-24/ctx2/.dockerignore"; exit 1; }
-      python3 - "$D/ctx2" <<'PY'
-      import os, re, sys
-      def _rx(p):
-          out, i = "", 0
-          while i < len(p):
-              if p.startswith("**/", i): out += "(?:.*/)?"; i += 3
-              elif p.startswith("**", i): out += ".*"; i += 2
-              elif p[i] == "*": out += "[^/]*"; i += 1
-              elif p[i] == "?": out += "[^/]"; i += 1
-              else: out += re.escape(p[i]); i += 1
-          return re.compile("^" + out + "$")
-      def _rules(path):
-          r = []
-          if os.path.exists(path):
-              for l in open(path).read().splitlines():
-                  l = l.strip()
-                  if not l or l.startswith("#"): continue
-                  neg = l.startswith("!")
-                  if neg: l = l[1:].strip()
-                  r.append((neg, _rx(os.path.normpath(l.lstrip("/")))))
-          return r
-      def sent(root):
-          """Files of the build context that are sent to the builder. Same rules as .dockerignore:
-          patterns are relative to the context root, the last matching line wins, a match on a parent
-          directory covers its contents, Dockerfile and .dockerignore are always sent."""
-          rs = _rules(os.path.join(root, ".dockerignore")); out = []
-          for d, ds, fs in os.walk(root):
-              for f in fs:
-                  rel = os.path.relpath(os.path.join(d, f), root)
-                  if rel in (".dockerignore", "Dockerfile"):
-                      out.append(rel); continue
-                  parts = rel.split("/"); cands = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
-                  ex = False
-                  for neg, r in rs:
-                      if any(r.match(c) for c in cands): ex = not neg
-                  if not ex: out.append(rel)
-          return sorted(out)
-      want = {"Dockerfile", ".dockerignore", "requirements.txt", "src/main.py", "src/pkg/util.py"}
-      got = set(sent(sys.argv[1]))
-      extra, missing = sorted(got - want), sorted(want - got)
-      if extra: print("allow-list too wide, still sent: " + ", ".join(extra[:6])); sys.exit(1)
-      if missing: print("allow-list too narrow, no longer sent: " + ", ".join(missing[:6])); sys.exit(1)
-      PY
+      T=$(mktemp -d); tag=mf24-allow-$$
+      trap 'rm -rf "$T"; docker rmi -f "$tag" >/dev/null 2>&1' EXIT
+      mkdir -p "$T/c" "$T/p"
+      cp -a "$D/ctx2/." "$T/c/"
+      # new files that appear later and must be ignored by default
+      mkdir -p "$T/c/deploy"; echo x > "$T/c/.env"; echo x > "$T/c/deploy/prod.key"; echo x > "$T/c/id_rsa"; echo x > "$T/c/extra.txt"
+      printf 'FROM busybox:1.36\nCOPY . /ctx\nCMD ["find","/ctx","-type","f"]\n' > "$T/p/Dockerfile"
+      docker build -q -t "$tag" -f "$T/p/Dockerfile" "$T/c" >/dev/null 2>&1 || { echo "docker build of ctx2 fails"; exit 1; }
+      got=$(docker run --rm "$tag" | sed 's#^/ctx/##' | sort)
+      want=$(printf '%s\n' requirements.txt src/main.py src/pkg/util.py | sort)
+      extra=$(comm -23 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+      missing=$(comm -13 <(echo "$got") <(echo "$want") | head -6 | paste -sd, -)
+      [ -z "$extra" ] || { echo "allow-list too wide, still in the image: $extra"; exit 1; }
+      [ -z "$missing" ] || { echo "allow-list too narrow, missing from the image: $missing"; exit 1; }
     hint_context: |
       Hint 1: `*` ignores every top-level entry, directories included. Then add `!name` lines for what you want back.
       Hint 2: Re-including a directory (`!src`) brings back its whole content, including subdirectories.
-      Hint 3: * / !requirements.txt / !src  (the Dockerfile is always sent)
+      Hint 3: * / !requirements.txt / !src
     explanation_context: |
-      An allow-list fails closed: a new secret file dropped in the project is ignored by default. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
+      An allow-list fails closed: a new secret file dropped in the project is ignored by default, and the check proves it by adding files you never saw. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
     solution_script: |
       cat > /home/labuser/work/day-24/ctx2/.dockerignore <<'EOT'
       *
@@ -320,7 +171,7 @@ lab:
       EOT
 ---
 
-This lab has no Docker daemon, so there is no `docker build`. The helper `./ctx-list` applies the rules of `.dockerignore` and prints what would be sent, and the checks read your files. The rules are the real ones.
+This lab runs a real Docker daemon. You build with `docker build`, and the checks build your files again with the same builder and read what ends up in the image. Only a few base images are preloaded (`alpine:3.20`, `busybox:1.36`, `nginx:1.27-alpine`, `python:3.12-alpine`) and there is no internet, so the Dockerfiles in this lab cannot download anything.
 
 ## The build context and .dockerignore
 
@@ -350,6 +201,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 ```
+
+The lab applies the same rule to files that need no network. Measure it with `docker images` and `docker history`: the size column of each layer shows where the bytes went.
 
 [[lab-task:2]]
 
