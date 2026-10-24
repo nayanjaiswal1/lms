@@ -1,0 +1,5 @@
+{
+ "deny-list": "cd /home/labuser/work/day-24/ctx && rm -rf .git node_modules logs tmp .env && touch .dockerignore",
+ "slim-layers": "printf 'FROM alpine:3.20\nRUN mkdir -p /opt/tool && echo tiny > /opt/tool/tool.bin\n' > /home/labuser/work/day-24/size/Dockerfile",
+ "allow-list": "cd /home/labuser/work/day-24/ctx2 && rm -rf .git node_modules logs tmp .env && touch .dockerignore"
+}

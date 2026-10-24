@@ -1,0 +1,5 @@
+{
+ "multi-stage": "printf 'FROM python:3.12-alpine AS builder\nWORKDIR /src\nCOPY . .\nRUN python compile.py /out\n\nFROM python:3.12-alpine\nCOPY --from=builder /out/app /usr/local/bin/app\nCMD [\"/usr/local/bin/app\"]\n' > /home/labuser/work/day-23/svc/Dockerfile",
+ "cache-order": "sed -i '/^COPY [.] [.]$/i COPY requirements.txt .' /home/labuser/work/day-23/py/Dockerfile && cat /home/labuser/work/day-23/py/Dockerfile",
+ "stage-graph": "sed -i -e '/^FROM test AS runtime$/a ARG VERSION=dev' -e '/^FROM test AS runtime$/a LABEL version=$VERSION' -e '/^FROM test AS runtime$/a RUN rm -rf /app/tests' /home/labuser/work/day-23/stages/Dockerfile && cat /home/labuser/work/day-23/stages/Dockerfile"
+}

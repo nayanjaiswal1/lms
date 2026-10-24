@@ -1,0 +1,5 @@
+{
+ "volumes": "cd /home/labuser/work/day-27/volumes && printf 'services:\n  db:\n    image: lab-db:1\n    volumes:\n      - ./dbdata:/var/lib/lab-db\n  web:\n    image: nginx:1.27-alpine\n    volumes:\n      - ./site:/usr/share/nginx/html:ro\n' > compose.yaml",
+ "networks": "cd /home/labuser/work/day-27/networks && printf 'services:\n  web:\n    image: nginx:1.27-alpine\n    ports: [\"8080:80\"]\n    networks: [frontend, backend]\n  api:\n    image: python:3.12-alpine\n    command: [\"python\", \"-m\", \"http.server\", \"5000\"]\n    networks: [frontend, backend]\n  db:\n    image: lab-db:1\n    networks: [frontend, backend]\nnetworks:\n  frontend:\n  backend:\n' > compose.yaml",
+ "anchors": "cd /home/labuser/work/day-27/anchors && printf 'services:\n  web:\n    image: nginx:1.27-alpine\n    restart: unless-stopped\n  api:\n    image: busybox:1.36\n    command: [\"sleep\", \"3600\"]\n    restart: unless-stopped\n  worker:\n    image: busybox:1.36\n    command: [\"sleep\", \"3600\"]\n' > compose.yaml"
+}
