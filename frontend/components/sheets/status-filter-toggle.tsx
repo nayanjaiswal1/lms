@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, RotateCcw, Star, type LucideIcon } from "lucide-react";
+import { filterChipClass } from "@/components/shared/filter-chip-class";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
@@ -40,18 +41,13 @@ export function StatusFilterToggle({ activeSlug, activeFilters, extraParams }: S
         return (
           <Link
             aria-pressed={isActive}
-            className={cn(
-              "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-fast",
-              isActive
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            className={filterChipClass(isActive)}
             href={href}
             key={option.value}
             replace
             scroll={false}
           >
-            <Icon aria-hidden className={cn("h-3.5 w-3.5", isActive && option.value === "starred" && "fill-current")} />
+            <Icon aria-hidden className={cn("h-4 w-4", isActive && option.value === "starred" && "fill-current")} />
             {option.label}
           </Link>
         );

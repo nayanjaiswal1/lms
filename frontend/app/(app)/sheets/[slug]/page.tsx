@@ -98,14 +98,14 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
           >
             <div className="flex items-center gap-3 pt-1">
               {totalCount > 0 && (
-                <div className="flex w-44 items-center gap-3">
-                  <div className="progress-track">
+                <div className="flex w-72 items-center gap-3">
+                  <div className="progress-track h-3">
                     <div
                       className="progress-fill progress-fill-success"
                       style={{ "--progress": `${solvedPct}%` } as React.CSSProperties}
                     />
                   </div>
-                  <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">
                     {solvedCount}/{totalCount} solved
                   </span>
                 </div>
