@@ -12,6 +12,14 @@ const (
 	MaxSessionDurationDefault    = 120 // minutes
 	MaxHintsPerTask              = 3
 	VerifyRateLimitSeconds       = 3
+	// DefaultVerifyTimeoutSeconds is the verification exec cap when a task
+	// sets no verify_timeout_seconds; MaxVerifyTimeoutSeconds is the ceiling
+	// for a task that does (a verifier that pushes and waits for CI).
+	DefaultVerifyTimeoutSeconds = 10
+	MaxVerifyTimeoutSeconds     = 120
+	// verifyExecGraceSeconds is added to the exec cap for the context
+	// backstop deadline.
+	verifyExecGraceSeconds = 5
 	// HintRateLimitSeconds bounds how often a single (session, task) can
 	// request a hint — same SetNX-based collapse VerifyRateLimitSeconds
 	// uses, so a double-click can't burn two hint levels (or two AI calls)
@@ -387,6 +395,8 @@ type TaskSnapshot struct {
 	Points             int    `json:"points"`
 	IsOptional         bool   `json:"is_optional"`
 	IsStateful         bool   `json:"is_stateful"`
+	// VerifyTimeoutSeconds is 0 for the default; see VerifyTimeout.
+	VerifyTimeoutSeconds int `json:"verify_timeout_seconds,omitempty"`
 	// Grader is GraderScript (default) or GraderWriteupReview — see those
 	// constants' doc comments. Only meaningful for a lab-kind-backed lab
 	// (docs/debug-labs.md); every hand-authored lab type's tasks are always
@@ -464,18 +474,19 @@ type LabDefinition struct {
 }
 
 type LabTask struct {
-	ID                 string    `json:"id"`
-	LabID              string    `json:"lab_id"`
-	Position           int       `json:"position"`
-	Title              string    `json:"title"`
-	Description        string    `json:"description"`
-	VerificationScript string    `json:"verification_script"`
-	HintContext        *string   `json:"hint_context"`
-	ExplanationContext *string   `json:"explanation_context"`
-	Points             int       `json:"points"`
-	IsOptional         bool      `json:"is_optional"`
-	IsStateful         bool      `json:"is_stateful"`
-	CreatedAt          time.Time `json:"created_at"`
+	ID                   string    `json:"id"`
+	LabID                string    `json:"lab_id"`
+	Position             int       `json:"position"`
+	Title                string    `json:"title"`
+	Description          string    `json:"description"`
+	VerificationScript   string    `json:"verification_script"`
+	HintContext          *string   `json:"hint_context"`
+	ExplanationContext   *string   `json:"explanation_context"`
+	Points               int       `json:"points"`
+	IsOptional           bool      `json:"is_optional"`
+	IsStateful           bool      `json:"is_stateful"`
+	VerifyTimeoutSeconds *int      `json:"verify_timeout_seconds"`
+	CreatedAt            time.Time `json:"created_at"`
 }
 
 type LabTaskVersion struct {
@@ -632,4 +643,17 @@ type LabAnalytics struct {
 	TotalHintsUsed    int             `json:"total_hints_used"`
 	PerTaskPassRate   json.RawMessage `json:"per_task_pass_rate"` // map[taskID]float64
 	ComputedAt        time.Time       `json:"computed_at"`
+}
+
+// VerifyTimeout is the exec cap for this task's verification script: the
+// authored verify_timeout_seconds clamped to MaxVerifyTimeoutSeconds, or
+// DefaultVerifyTimeoutSeconds when unset.
+func (t *TaskSnapshot) VerifyTimeout() int {
+	switch {
+	case t.VerifyTimeoutSeconds <= 0:
+		return DefaultVerifyTimeoutSeconds
+	case t.VerifyTimeoutSeconds > MaxVerifyTimeoutSeconds:
+		return MaxVerifyTimeoutSeconds
+	}
+	return t.VerifyTimeoutSeconds
 }
