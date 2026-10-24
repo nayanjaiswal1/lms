@@ -21,8 +21,8 @@ const (
 	submitRateLimitSeconds = 10
 	runScriptTimeoutSec    = 30
 	// maxSubmitAllDuration hard-bounds one SubmitAll request. Each task's own
-	// verifyContainerTask exec is independently capped at 10s by the
-	// `timeout 10` wrapper inside ContainerRuntime.Exec, but that guards each
+	// verifyContainerTask exec is independently capped (10s by default,
+	// TaskSnapshot.VerifyTimeout) by the `timeout` wrapper inside ContainerRuntime.Exec, but that guards each
 	// docker/kubectl exec call, not the request as a whole — without an
 	// aggregate deadline a lab with many tasks (or a daemon-level hang that
 	// exec's own in-container `timeout` can't reach) ties up the request

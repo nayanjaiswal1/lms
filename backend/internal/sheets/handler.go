@@ -2,8 +2,10 @@ package sheets
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
-	"time"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,7 +23,10 @@ func NewHandler(pool *pgxpool.Pool) *Handler {
 }
 
 var domainErrors = map[error]httputil.ErrSpec{
-	ErrNotFound: {Status: http.StatusNotFound, Message: "Not found."},
+	ErrNotFound:         {Status: http.StatusNotFound, Message: "Not found."},
+	ErrScheduleComplete: {Status: http.StatusConflict, Message: "Every revision step is already done."},
+	ErrNoRevision:       {Status: http.StatusConflict, Message: "Revision is switched off for this problem."},
+	ErrReviewDate:       {Status: http.StatusUnprocessableEntity, Message: "That date can't be in the future or before the previous step."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
@@ -64,7 +69,12 @@ func (h *Handler) GetSheetItems(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, SheetItemsResponse{Sheet: sheet, Items: items})
+	settings, err := h.repo.GetSheetSettings(r.Context(), claims.UserID, sheet.ID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, SheetItemsResponse{Sheet: sheet, Items: items, RevisionIntervals: settings.RevisionIntervals})
 }
 
 // ListUserSheets handles GET /api/user/sheets.
@@ -383,28 +393,35 @@ func (h *Handler) ImportExcel(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, items)
 }
 
-// RecordReview handles POST /api/progress/{topic_tag}/reviews — the "I still
-// remember this" action, advancing an already-"done" item to its next,
-// longer interval per the given sheet's growth scheme.
+// reviewTarget reads the sheet_id every revision-history endpoint needs to
+// resolve the schedule, answering 422 when it is missing.
+func reviewTarget(w http.ResponseWriter, sheetID string) bool {
+	if sheetID == "" {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"sheet_id": "sheet_id is required to resolve the revision schedule.",
+		})
+		return false
+	}
+	return true
+}
+
+// RecordReview handles POST /api/progress/{topic_tag}/reviews — "I revised
+// this": records a dated revision (default today) of an already-solved
+// problem and dates the next step per the given sheet's schedule.
 func (h *Handler) RecordReview(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	topicTag := chi.URLParam(r, "topic_tag")
-
-	var req MarkReviewedRequest
-	if !httputil.DecodeJSON(w, r, &req) {
+	var req RecordReviewRequest
+	if !httputil.DecodeJSON(w, r, &req) || !reviewTarget(w, req.SheetID) {
 		return
 	}
-	if req.SheetID == "" {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"sheet_id": "sheet_id is required to resolve the revision schedule.",
-		})
+	if req.ReviewedAt != nil && req.ReviewedAt.IsZero() {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"reviewed_at": "reviewed_at must be a timestamp."})
 		return
 	}
-
-	item, err := h.repo.MarkReviewed(r.Context(), claims.UserID, topicTag, req.SheetID)
+	item, err := h.repo.RecordReview(r.Context(), claims.UserID, chi.URLParam(r, "topic_tag"), req.SheetID, req.ReviewedAt)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -412,10 +429,62 @@ func (h *Handler) RecordReview(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// ValidGrowthSchemes is the accepted set for UpdateSheetSettingsRequest.GrowthScheme —
-// exported so mcpconnect's update_sheet_settings tool validates against the
-// same set the HTTP handler does.
-var ValidGrowthSchemes = map[string]bool{"doubling": true, "ladder": true, "linear": true}
+// UpdateReviewDate handles PATCH /api/progress/{topic_tag}/reviews/{review_no}
+// — correct the date of one revision already made.
+func (h *Handler) UpdateReviewDate(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	reviewNo, err := strconv.Atoi(chi.URLParam(r, "review_no"))
+	if err != nil || reviewNo < 1 {
+		httputil.WriteError(w, http.StatusNotFound, "Not found.")
+		return
+	}
+	var req ReviewDateRequest
+	if !httputil.DecodeJSON(w, r, &req) || !reviewTarget(w, req.SheetID) {
+		return
+	}
+	if req.ReviewedAt.IsZero() {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"reviewed_at": "reviewed_at is required."})
+		return
+	}
+	item, err := h.repo.UpdateReviewDate(r.Context(), claims.UserID, chi.URLParam(r, "topic_tag"), req.SheetID, reviewNo, req.ReviewedAt)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, item)
+}
+
+// UndoLastReview handles DELETE /api/progress/{topic_tag}/reviews/last?sheet_id=.
+func (h *Handler) UndoLastReview(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok || !reviewTarget(w, r.URL.Query().Get("sheet_id")) {
+		return
+	}
+	item, err := h.repo.UndoLastReview(r.Context(), claims.UserID, chi.URLParam(r, "topic_tag"), r.URL.Query().Get("sheet_id"))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, item)
+}
+
+// ResetReviews handles DELETE /api/progress/{topic_tag}/reviews?sheet_id= —
+// clears the revision history and restarts the schedule from the solve date.
+func (h *Handler) ResetReviews(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok || !reviewTarget(w, r.URL.Query().Get("sheet_id")) {
+		return
+	}
+	item, err := h.repo.ResetReviews(r.Context(), claims.UserID, chi.URLParam(r, "topic_tag"), r.URL.Query().Get("sheet_id"))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, item)
+}
 
 // GetSheetSettings handles GET /api/sheets/settings?sheet_id=...
 func (h *Handler) GetSheetSettings(w http.ResponseWriter, r *http.Request) {
@@ -454,18 +523,15 @@ func (h *Handler) UpdateSheetSettings(w http.ResponseWriter, r *http.Request) {
 	if req.SheetID == "" {
 		fieldErrors["sheet_id"] = "sheet_id is required."
 	}
-	if req.BaseRevisionDays < 1 || req.BaseRevisionDays > 365 {
-		fieldErrors["base_revision_days"] = "base_revision_days must be between 1 and 365."
-	}
-	if !ValidGrowthSchemes[req.GrowthScheme] {
-		fieldErrors["growth_scheme"] = "growth_scheme must be one of: doubling, ladder, linear."
+	if err := ValidateIntervals(req.RevisionIntervals); err != nil {
+		fieldErrors["revision_intervals"] = err.Error()
 	}
 	if len(fieldErrors) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fieldErrors)
 		return
 	}
 
-	settings, err := h.repo.UpsertSheetSettings(r.Context(), claims.UserID, req.SheetID, req.BaseRevisionDays, req.GrowthScheme)
+	settings, err := h.repo.UpsertSheetSettings(r.Context(), claims.UserID, req.SheetID, req.RevisionIntervals)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -480,9 +546,9 @@ var validProgressStatuses = map[string]bool{"todo": true, "done": true, "revisit
 
 // PatchProgress handles PATCH /api/progress/{topic_tag} — a partial update of
 // the caller's progress on one topic (shared by every sheet that tracks it):
-// any of status, revision_at, notes, starred. Marking "done" without an
-// explicit revision_at needs sheet_id, whose growth scheme sets the first
-// interval; revision_at alone reschedules a done/revisit item.
+// any of status, revision_at, notes, starred, no_revision. Marking "done" without an
+// explicit revision_at, or switching no_revision off, needs sheet_id, whose
+// schedule dates the next revision; revision_at alone reschedules a done/revisit item.
 func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -493,8 +559,8 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fields := map[string]string{}
-	if req.Status == nil && req.RevisionAt == nil && req.Notes == nil && req.Starred == nil {
-		fields["status"] = "provide at least one of status, revision_at, notes, starred."
+	if req.Status == nil && req.RevisionAt == nil && req.Notes == nil && req.Starred == nil && req.NoRevision == nil {
+		fields["status"] = "provide at least one of status, revision_at, notes, starred, no_revision."
 	}
 	if req.Status != nil && !validProgressStatuses[*req.Status] {
 		fields["status"] = "status must be one of: todo, done, revisit."
@@ -510,21 +576,14 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	patch := ProgressPatch{Status: req.Status, RevisionAt: req.RevisionAt, Notes: req.Notes, Starred: req.Starred}
-	if req.Status != nil && *req.Status == "done" && req.RevisionAt == nil {
-		if req.SheetID == "" {
-			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-				"sheet_id": "sheet_id is required to resolve the revision schedule.",
-			})
-			return
-		}
-		settings, err := h.repo.GetSheetSettings(r.Context(), claims.UserID, req.SheetID)
-		if err != nil {
-			writeDomainError(w, err)
-			return
-		}
-		at := time.Now().AddDate(0, 0, NextRevisionDays(settings.GrowthScheme, settings.BaseRevisionDays, 0))
-		patch.RevisionAt = &at
+	needsSchedule := (req.Status != nil && *req.Status == "done" && req.RevisionAt == nil) ||
+		(req.NoRevision != nil && !*req.NoRevision)
+	if needsSchedule && !reviewTarget(w, req.SheetID) {
+		return
+	}
+	patch := ProgressPatch{
+		Status: req.Status, SheetID: req.SheetID, RevisionAt: req.RevisionAt,
+		Notes: req.Notes, Starred: req.Starred, NoRevision: req.NoRevision,
 	}
 
 	item, err := h.repo.PatchProgress(r.Context(), claims.UserID, chi.URLParam(r, "topic_tag"), patch)
@@ -533,4 +592,156 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, item)
+}
+
+// Bulk request limits: a few seconds of clicking, never a bulk edit of a whole sheet.
+const (
+	maxBulkUpdates     = 100
+	maxBulkOpsPerTopic = 50
+	maxBulkOps         = 300
+)
+
+// validateBulk checks the shape of a bulk request (each op carries the fields its type needs); the first
+// problem found is returned as a field-error map, empty when the request is well formed.
+func validateBulk(req BulkProgressRequest) map[string]string {
+	fail := func(field, msg string) map[string]string { return map[string]string{field: msg} }
+	if req.SheetID == "" {
+		return fail("sheet_id", "sheet_id is required to resolve the revision schedule.")
+	}
+	if len(req.Updates) == 0 || len(req.Updates) > maxBulkUpdates {
+		return fail("updates", fmt.Sprintf("send between 1 and %d updates.", maxBulkUpdates))
+	}
+	total := 0
+	for i, u := range req.Updates {
+		at := fmt.Sprintf("updates[%d]", i)
+		if u.TopicTag == "" {
+			return fail(at+".topic_tag", "topic_tag is required.")
+		}
+		if len(u.Ops) == 0 || len(u.Ops) > maxBulkOpsPerTopic {
+			return fail(at+".ops", fmt.Sprintf("send between 1 and %d ops per problem.", maxBulkOpsPerTopic))
+		}
+		total += len(u.Ops)
+		for j, op := range u.Ops {
+			if msg := validateOp(op); msg != "" {
+				return fail(fmt.Sprintf("%s.ops[%d]", at, j), msg)
+			}
+		}
+	}
+	if total > maxBulkOps {
+		return fail("updates", fmt.Sprintf("at most %d ops per request.", maxBulkOps))
+	}
+	return nil
+}
+
+func validateOp(op ProgressOp) string {
+	switch op.Type {
+	case OpStatus:
+		if op.Status == nil || !validProgressStatuses[*op.Status] {
+			return "status must be one of: todo, done, revisit."
+		}
+	case OpStarred:
+		if op.Starred == nil {
+			return "starred is required."
+		}
+	case OpNoRevision:
+		if op.NoRevision == nil {
+			return "no_revision is required."
+		}
+	case OpRevisionAt:
+		if op.RevisionAt == nil || op.RevisionAt.IsZero() {
+			return "revision_at must be a timestamp."
+		}
+	case OpReviewAdd:
+		if op.ReviewedAt != nil && op.ReviewedAt.IsZero() {
+			return "reviewed_at must be a timestamp."
+		}
+	case OpReviewDate:
+		if op.ReviewNo < 1 || op.ReviewedAt == nil || op.ReviewedAt.IsZero() {
+			return "review_no (1 or more) and reviewed_at are required."
+		}
+	case OpReviewUndo, OpReviewReset:
+	default:
+		return fmt.Sprintf("unknown op type %q.", op.Type)
+	}
+	return ""
+}
+
+// BulkProgress handles POST /api/progress/bulk — many progress changes (status, star, revisions...) to many
+// problems, applied in order in one transaction. It is what the sheet page's debounced save sends, so a burst
+// of clicks costs one request and lands all or nothing.
+func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req BulkProgressRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if fields := validateBulk(req); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
+	items, err := h.repo.BulkProgress(r.Context(), claims.UserID, req.SheetID, req.Updates)
+	if err != nil {
+		var bulkErr *BulkError
+		if errors.As(err, &bulkErr) {
+			// name the problem whose change failed, so the page can tell the user which one
+			for sentinel, spec := range domainErrors {
+				if errors.Is(bulkErr.Err, sentinel) {
+					httputil.WriteError(w, spec.Status, fmt.Sprintf("%s (%s)", spec.Message, bulkErr.TopicTag))
+					return
+				}
+			}
+		}
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
+}
+
+// GetSheetPreferences handles GET /api/sheets/preferences — the caller's saved view and grouping (null = never chosen).
+func (h *Handler) GetSheetPreferences(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	prefs, err := h.repo.GetSheetPreferences(r.Context(), claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, prefs)
+}
+
+// UpdateSheetPreferences handles PUT /api/sheets/preferences — saves the fields sent, keeps the rest.
+func (h *Handler) UpdateSheetPreferences(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req UpdateSheetPreferencesRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	fields := map[string]string{}
+	if req.View == nil && req.GroupBy == nil {
+		fields["view"] = "send view and/or group_by."
+	}
+	if req.View != nil && !validSheetViews[*req.View] {
+		fields["view"] = "view must be one of: list, table."
+	}
+	if req.GroupBy != nil && !validSheetGroupBys[*req.GroupBy] {
+		fields["group_by"] = "group_by must be one of: none, topic, difficulty."
+	}
+	if len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
+	prefs, err := h.repo.UpsertSheetPreferences(r.Context(), claims.UserID, req.View, req.GroupBy)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, prefs)
 }

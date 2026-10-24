@@ -4,17 +4,18 @@ package generator
 // the exact shape frozen into lab_task_versions.tasks JSONB at publish time.
 // solution_script is deliberately absent: it must never reach this shape.
 type taskSnapshotJSON struct {
-	ID                 string `json:"id"`
-	LabID              string `json:"lab_id"`
-	Position           int    `json:"position"`
-	Title              string `json:"title"`
-	Description        string `json:"description"`
-	VerificationScript string `json:"verification_script"`
-	HintContext        string `json:"hint_context,omitempty"`
-	ExplanationContext string `json:"explanation_context,omitempty"`
-	Points             int    `json:"points"`
-	IsOptional         bool   `json:"is_optional"`
-	IsStateful         bool   `json:"is_stateful"`
+	ID                   string `json:"id"`
+	LabID                string `json:"lab_id"`
+	Position             int    `json:"position"`
+	Title                string `json:"title"`
+	Description          string `json:"description"`
+	VerificationScript   string `json:"verification_script"`
+	HintContext          string `json:"hint_context,omitempty"`
+	ExplanationContext   string `json:"explanation_context,omitempty"`
+	Points               int    `json:"points"`
+	IsOptional           bool   `json:"is_optional"`
+	IsStateful           bool   `json:"is_stateful"`
+	VerifyTimeoutSeconds int    `json:"verify_timeout_seconds,omitempty"`
 }
 
 // mcqOptionJSON mirrors the "options" entries inside an mcq question's

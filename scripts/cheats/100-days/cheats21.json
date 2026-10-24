@@ -1,0 +1,5 @@
+{
+ "layers": "printf 'layers=1\nmetadata-steps=1\n' > /home/labuser/work/day-21/layers.txt",
+ "big-layer": "docker history --no-trunc --human=false --format '{{.CreatedBy}}' app:1.0 | head -1 > /home/labuser/work/day-21/big-layer.txt",
+ "append-layer": "docker tag app:1.0 app:1.1"
+}

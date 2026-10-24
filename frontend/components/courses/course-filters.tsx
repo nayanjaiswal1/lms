@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FilterChip } from "@/components/courses/filter-chip";
+import { FilterChip } from "@/components/shared/filter-chip";
 import type { Course } from "@/lib/server/courses";
 
 const DIFFICULTIES = ["beginner", "intermediate", "advanced", "expert"] as const;

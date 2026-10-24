@@ -94,6 +94,7 @@ tasks:
     points: 10
     is_optional: false
     is_stateful: true                 # true if a later task depends on this one's resource existing
+    verify_timeout_seconds: 90        # optional; verify exec cap, default 10, max 120 (verifier that pushes and waits for CI)
     description: |
       Apply `pod1.yaml` to create a Pod named **firstpod** ...
     verification_script: |

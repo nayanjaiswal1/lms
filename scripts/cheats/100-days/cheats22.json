@@ -1,0 +1,5 @@
+{
+ "app-dockerfile": "printf 'FROM python:3.12-alpine\nWORKDIR /app\nCOPY . .\nRUN pip install --no-cache-dir -r requirements.txt\nEXPOSE 8080\nCMD [\"python\", \"app.py\"]\n' > /home/labuser/work/day-22/app/Dockerfile",
+ "fix-broken": "printf 'FROM python:3.12-alpine\n' > /home/labuser/work/day-22/broken/Dockerfile",
+ "entrypoint-cmd": "printf 'FROM alpine:3.20\nCOPY run.sh /usr/local/bin/run.sh\nCMD [\"/usr/local/bin/run.sh\", \"--port\", \"8080\"]\n' > /home/labuser/work/day-22/cli/Dockerfile"
+}

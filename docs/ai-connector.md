@@ -115,11 +115,11 @@ enforces; see "Permission gate" below):
 | `delete_sheet_item` | `sheets:manage` | `content.sheets` | `sheets.Repo.DeleteItem` |
 | `subscribe_to_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.Subscribe` |
 | `unsubscribe_from_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.Unsubscribe` |
-| `get_sheet_settings` | `sheets:manage` | `content.sheets` | `sheets.Repo.GetSheetSettings` — the connection's per-sheet spaced-repetition config |
+| `get_sheet_settings` | `sheets:manage` | `content.sheets` | `sheets.Repo.GetSheetSettings` — the connection's per-sheet revision schedule (`revision_intervals`) |
 | `update_sheet_settings` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpsertSheetSettings` |
 | `update_problem_progress` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpsertProgress` — keyed by `topic_tag`, shared across every sheet containing it; `sheet_id` resolves the revision schedule when marking `done` |
-| `mark_problem_reviewed` | `sheets:manage` | `content.sheets` | `sheets.Repo.MarkReviewed` — the "I still remember this" action, advances to the next interval |
-| `update_problem_revision` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpdateRevision` — direct reschedule, bypassing the growth scheme |
+| `mark_problem_reviewed` | `sheets:manage` | `content.sheets` | `sheets.Repo.RecordReview` — records a dated revision (optional `reviewed_at`, never in the future) and dates the next step per the sheet's revision schedule; fails if the problem is unsolved or every step is done |
+| `update_problem_revision` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpdateRevision` — direct reschedule of the next revision date |
 | `update_problem_notes` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpsertNotes` — TipTap doc JSON, same shape as `lesson_notes`/`wiki_pages.content` |
 | `toggle_problem_starred` | `sheets:manage` | `content.sheets` | `sheets.Repo.SetStarred` |
 | `list_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |

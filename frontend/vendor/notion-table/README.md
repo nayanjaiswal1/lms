@@ -6,6 +6,7 @@ Notion-style editable table as a zero-dependency Web Component. Works in plain H
 - Fast: typing never re-renders; off-screen rows aren't painted (10k rows stay smooth)
 - Select columns: pick a value from a dropdown (native `<select>`, keyboard friendly)
 - Multiselect columns: tick several values from a checkbox popover
+- Tristate columns: a checkbox that cycles unchecked / checked / mixed
 - Column/row handle menu: search, color, insert, duplicate (Ctrl+D), clear, delete
 - Drag handles to reorder rows and columns
 - Light/dark aware, themeable with CSS variables
@@ -54,6 +55,34 @@ A select stays pickable in a `readonly` table; set the column's `readonly: true`
 ```
 
 The row value is a `string[]`. Clicking the cell opens a checkbox list; each tick fires `cell-change` with the new array. A value that isn't in `options` is still listed, so loading data never changes it.
+
+### Text as a link
+
+```js
+{ key: 'title', label: 'Problem', readonly: true, href: 'url' }
+```
+
+`href` names the row field that holds a URL: the cell shows its text as a link (new tab) with a small external-link icon, so no separate link column is needed. A row without that URL shows plain text.
+
+### Clickable cells
+
+```js
+{ key: 'revision', label: 'Revision', readonly: true, clickable: true }
+```
+
+A click (or Enter / Space) on a cell of a `clickable` column fires `cell-click` with `{ row, index, key, rect }` and edits nothing; `rect` is the cell's viewport rectangle, handy for anchoring a popover.
+
+### Colored cells
+
+`toneKey: 'tone'` names a row field (`due`, `overdue`, `ok` or `muted`) that colors that cell's text (`--nt-due`, `--nt-overdue`, `--nt-on`).
+
+### Tristate columns
+
+```js
+{ key: 'status', label: 'Status', type: 'tristate', options: ['To do', 'Done', 'Revisit'] }
+```
+
+A checkbox with three states: `options[0]` is unchecked, `options[1]` checked, `options[2]` mixed (`aria-checked="mixed"`). A click, Space or Enter moves to the next option and wraps; each change fires `cell-change` with the option text. Only the box is drawn (`align: 'center'` centers it); the option text is the hover tooltip and the accessible name. Like a select it stays clickable in a `readonly` table unless the column is `readonly`. Colors: `--nt-on` (checked) and `--nt-mixed`. Add `icon: 'star'` to draw an outline star that fills when checked (`--nt-star`), e.g. a two-option `['Not starred', 'Starred']` column.
 
 ### Selecting rows
 

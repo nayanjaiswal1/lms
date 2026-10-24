@@ -150,7 +150,7 @@ func (r *Repo) GetPublishedVersion(ctx context.Context, versionID string) ([]Tas
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, position, title, description, verification_script,
 		        COALESCE(hint_context, ''), COALESCE(explanation_context, ''),
-		        points, is_optional, is_stateful, grader
+		        points, is_optional, is_stateful, COALESCE(verify_timeout_seconds, 0), grader
 		 FROM lab_task_version_items WHERE task_version_id=$1 ORDER BY position`,
 		versionID,
 	)
@@ -162,7 +162,7 @@ func (r *Repo) GetPublishedVersion(ctx context.Context, versionID string) ([]Tas
 	for rows.Next() {
 		var t TaskSnapshot
 		if err := rows.Scan(&t.ID, &t.Position, &t.Title, &t.Description, &t.VerificationScript,
-			&t.HintContext, &t.ExplanationContext, &t.Points, &t.IsOptional, &t.IsStateful, &t.Grader); err != nil {
+			&t.HintContext, &t.ExplanationContext, &t.Points, &t.IsOptional, &t.IsStateful, &t.VerifyTimeoutSeconds, &t.Grader); err != nil {
 			return nil, fmt.Errorf("labs.Repo.GetPublishedVersion: scan: %w", err)
 		}
 		tasks = append(tasks, t)

@@ -51,7 +51,7 @@ Platform ships with four system-seeded sheets (`is_system = true`): Striver's A2
 | **Difficulty** | Easy / Medium / Hard badge |
 | **In Sheets** | Badge per user-pinned sheet containing this `topic_tag`; clicking badge switches to that sheet |
 | **Solved On** | Date user marked done; click checkbox → sets today; click date → clear |
-| **Revision** | Next scheduled review; auto-set to `solved_at + 7 days`; editable via date picker |
+| **Revision** | Progress and next due date (`1/4 · in 3d`, `due today`, `2d overdue`, `4/4 done`); a chip in the list view and a cell in the table view, both opening the revision panel (see "Revision schedule") |
 
 ---
 
@@ -69,7 +69,7 @@ Platform ships with four system-seeded sheets (`is_system = true`): Striver's A2
 - Progress stored by `topic_tag`, not by `sheet_item_id` — marking "Two Sum" done on Striver's also marks it done on NeetCode 150 and Blind 75 (all share the same `topic_tag`)
 - Status cycle: `todo` → `done` → `revisit`
 - `solved_at` set when first marked `done`; cleared on reset to `todo`
-- `revision_at` auto-set to `solved_at + 7 days`; user can override
+- `revision_at` is the next due date from the sheet's revision schedule (below); the user can override it
 
 ---
 
@@ -145,12 +145,46 @@ GET    /api/sheets/view?ids=a,b,c          union of items from selected sheet ID
                                            filter params: category, difficulty, status, overlap_only
 
 -- Progress (upsert by topic_tag — cross-sheet)
-PATCH  /api/progress/:topic_tag            partial body, one transaction: {status?, sheet_id?, revision_at?, notes?, starred?}
+PATCH  /api/progress/:topic_tag            partial body, one transaction: {status?, sheet_id?, revision_at?, notes?, starred?, no_revision?}
                                            status "done" without revision_at needs sheet_id (its growth scheme sets
-                                           the first interval); revision_at alone reschedules a done/revisit item;
+                                           the first revision); revision_at alone reschedules a done/revisit item;
                                            notes = TipTap JSON (<= 100 KB)
-POST   /api/progress/:topic_tag/reviews    body: {sheet_id}  -- "still remember it": advance to the next interval
+POST   /api/progress/bulk                  body: {sheet_id, updates: [{topic_tag, ops: [...]}]}  -- many changes to many problems, in order, in ONE transaction (all or nothing); returns {items} (the resulting progress of each problem touched). Ops: status, starred, no_revision, revision_at, review_add, review_date, review_undo, review_reset (same rules as the single-change endpoints). Limits: 100 problems, 50 ops each, 300 ops total. A failing op answers with the single endpoint's status (404/409/422) and names the problem.
+POST   /api/progress/:topic_tag/reviews    body: {sheet_id, reviewed_at?}  -- record a revision (default today); 404 not solved, 409 schedule complete, 422 bad date
+PATCH  /api/progress/:topic_tag/reviews/:n body: {sheet_id, reviewed_at}  -- change the date of revision n (1-based)
+DELETE /api/progress/:topic_tag/reviews/last?sheet_id=   -- undo the latest revision
+DELETE /api/progress/:topic_tag/reviews?sheet_id=        -- clear every revision, restart from the solve date
+GET    /api/sheets/preferences             -> {view: "list"|"table"|null, group_by: "none"|"topic"|"difficulty"|null}  -- how the user likes to see sheets (account-level)
+PUT    /api/sheets/preferences             body: {view?, group_by?}  -- saves the fields sent, keeps the rest; 422 on any other value
+GET    /api/sheets/settings?sheet_id=      -> {revision_intervals: [1,3,5,7]}
+PUT    /api/sheets/settings                body: {sheet_id, revision_intervals}  -- 1-10 steps of 1-365 days
 ```
+
+### Revision schedule
+
+Each user sets, per sheet, an ordered list of revision steps in days (`user_sheets.revision_intervals`, 1-10 steps of 1-365 days; default `[1, 3, 5, 7]`). Each step is the wait **after the previous milestone**: marking a problem done starts the clock, so with `[1, 3, 5, 7]` the 1st revision is due 1 day after solving, the 2nd 3 days after the 1st revision was actually done, then 5, then 7. After the last step the problem is complete (`revision_at` is NULL) and further revisions are refused (409).
+
+- **History:** every revision is a row in `user_problem_reviews (user_id, topic_tag, review_no, reviewed_at)`; `user_problem_progress.review_count` is its count and `revision_at` the next due date. Marking `todo` clears the history; `revisit` keeps it and is due now; solving again from `revisit` resumes the schedule.
+- **Dates:** a revision can be dated today or any past day, never in the future and never before the previous milestone (422 otherwise). Editing the latest revision re-dates the next step. Comparisons are by UTC calendar day.
+- **Changing the schedule** (`PUT /api/sheets/settings`) re-dates the next revision of every solved problem in that sheet; revisions already made are kept. Progress is per `topic_tag`, so the schedule of the sheet an action is made from applies to it.
+- **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_problem_progress.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, sheet_id}` resumes the schedule from the latest milestone. Marking the problem `todo` clears it.
+- **UI:** clicking the revision chip (list view) or cell (table view) opens the revision panel (`RevisionPanel`): a **No revision needed** checkbox, then one checkbox per step with its done date or due/projected date. Check the next step to mark it revised today (a toast offers Undo) and uncheck the latest done one to undo it; the other steps are locked, so the order always holds. A pencil beside a step (and **Revised on another day**) opens the browser's calendar right away and saves the picked date, with no extra field or Save button; **Reset** clears the revisions.
+- **Code:** `backend/internal/sheets/schedule.go` (pure rules), `revision.go` (repo), `frontend/lib/sheets/revision.ts` (the same state on the client, tested in `revision.test.ts`).
+
+### View preferences (kept on the account)
+
+The list/table choice and the grouping are saved per user (`user_sheet_preferences`, migration 022), not in the browser, so they follow the user to another browser or device. The toggles always put their choice in the URL (`?view=list|table`, `?group=none|topic|difficulty`) and save it when clicked (`saveSheetPreferencesAction`). The page resolves **URL, then the saved preference, then the default (list, no grouping)**, so a bare `/sheets/<slug>` opens the way the user last left sheets while a shared link with explicit parameters still opens exactly as written. Status filters stay in the URL only.
+
+### Saving progress (debounced and bulk)
+
+Every status, star and revision change on the sheet page goes through one per-page save queue (`ProgressSyncProvider`, `lib/sheets/save-queue.ts`) instead of one request per click:
+
+- **Debounce:** changes wait 500 ms of quiet (3 s at most, however busy the clicking) and are then sent as ONE `POST /api/progress/bulk`, oldest first, one at a time. Adjacent repeats of a plain value (star, no revision, due date) collapse; status and revision changes are kept exactly as clicked because the result depends on the state before them.
+- **Instant UI:** the page shows a click's result at once. `lib/sheets/progress-ops.ts` (`applyOps`) predicts what the server will store using the same rules as the backend, `useOptimisticItem(s)` applies the still-queued changes to the server data, and the server's answer replaces the guess. Keep `applyOps` and `backend/internal/sheets/revision.go` in sync.
+- **No flicker:** after a save the server's answer stays on screen for a few seconds (`SaveQueue.confirmedFor`), so the view never steps back to the old values in the gap before the refreshed page data arrives, and the table only rebuilds its rows when what they show changes.
+- **Failure:** a rejected batch is all-or-nothing on the server; the page drops the queued changes, shows the saved state again and toasts the reason (naming the problem).
+- **Leaving:** the queue flushes when the tab is hidden or the page unmounts, and closing the tab with unsaved changes asks first.
+- **Not queued:** note autosave has its own debounce, and sheet-level actions (settings, add/remove problems) are still single requests.
 
 ### Notes View
 
@@ -158,7 +192,7 @@ The sheet page renders a split view (`SheetSplitView`): the existing checklist t
 
 ### Table View
 
-`?view=table` swaps the split view for a read-only Notion-style grid (`SheetGridView`, the vendored `notion-table` web component in `frontend/vendor/notion-table/`, client-only via `next/dynamic`). Columns: Status, Day, Topic, Problem, Difficulty; clicking a row opens its `external_url`. Day comes from `sheet_items.metadata->>'day'` (migration 051, `GET /api/sheets/:slug/items` returns `metadata`). Grouping and the notes panel only apply to the list view.
+`?view=table` swaps the split view for a Notion-style grid (`SheetGridView`, the vendored `notion-table` web component in `frontend/vendor/notion-table/`, client-only via `next/dynamic`). Columns: Status and Star (checkbox cells; Status cycles To do → Done → Revisit), Day (only when some problem has one; comes from `sheet_items.metadata->>'day'`), Topic, Problem (the name links to its `external_url`), Difficulty and Revision (one clickable cell showing `1/4 · in 3d`, `due today`, `2d overdue`, `4/4 done` or `No revision needed`, tinted by urgency; clicking it opens the revision panel). Grouping (Topic/Difficulty, one collapsible grid per group) and the status chips work here too, and a column that a grouping or a single status filter already states is hidden. The notes panel only applies to the list view.
 
 ### Combined View Response Shape
 
@@ -218,6 +252,7 @@ user_sheets (
   sheet_id  UUID NOT NULL REFERENCES sheets(id) ON DELETE CASCADE,
   role      TEXT NOT NULL DEFAULT 'subscriber',  -- 'owner' | 'subscriber'
   added_at  TIMESTAMPTZ DEFAULT now(),
+  revision_intervals INT[],                      -- days per revision step; NULL = default [1,3,5,7]
   PRIMARY KEY (user_id, sheet_id)
 )
 
@@ -227,9 +262,20 @@ user_problem_progress (
   topic_tag   TEXT NOT NULL,
   status      TEXT NOT NULL DEFAULT 'todo',  -- 'todo' | 'done' | 'revisit'
   solved_at   TIMESTAMPTZ,
-  revision_at TIMESTAMPTZ,
+  revision_at TIMESTAMPTZ,                  -- next revision due; NULL when none/complete
+  review_count INT NOT NULL DEFAULT 0,      -- revisions done = rows in user_problem_reviews
   notes       JSONB NOT NULL DEFAULT '{}',  -- TipTap doc JSON
   PRIMARY KEY (user_id, topic_tag)
+)
+
+-- One row per revision actually done (review_no 1 = first revision after solving)
+user_problem_reviews (
+  user_id     UUID NOT NULL,
+  topic_tag   TEXT NOT NULL,
+  review_no   INT NOT NULL,
+  reviewed_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (user_id, topic_tag, review_no),
+  FOREIGN KEY (user_id, topic_tag) REFERENCES user_problem_progress ON DELETE CASCADE
 )
 ```
 

@@ -12,7 +12,7 @@ source:
   - original
 lab:
   lab_type: terminal
-  environment: mindforge/lab-docker-static:1
+  environment: mindforge/lab-docker-sysbox:27
   max_duration: 55
   max_resets: 3
   hint_penalty_pct: 10
@@ -23,105 +23,117 @@ lab:
     D=/home/labuser/work/day-22
     mkdir -p "$D/app" "$D/broken" "$D/cli"
     if [ ! -e "$D/.seeded" ]; then
-      printf 'import http.server\nprint("serving on 8080")\n' > "$D/app/app.py"
-      printf 'flask==3.0.3\nrequests==2.32.3\n' > "$D/app/requirements.txt"
+      cat > "$D/app/app.py" <<'EOT'
+    import http.server
+    import os
+
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    MESSAGE = open(os.path.join(HERE, "message.txt")).read().strip()
+
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = (MESSAGE + "\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+
+    http.server.HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+    EOT
+      echo "hello from the app" > "$D/app/message.txt"
+      printf '# This lab has no internet, so the app uses only the standard library.\n# Third-party packages would be listed here, one per line.\n' > "$D/app/requirements.txt"
       cat > "$D/broken/Dockerfile" <<'EOT'
-    FROM ubuntu:latest
-    RUN apt-get update
-    RUN apt-get install -y curl python3
+    FROM python:latest
+    RUN mkdir -p /srv
+    RUN echo built > /srv/BUILD
     ADD app.py /srv/app.py
     WORKDIR srv
+    USER root
     CMD python3 /srv/app.py
     EOT
-      printf 'print("service")\n' > "$D/broken/app.py"
+      cat > "$D/broken/app.py" <<'EOT'
+    import http.server
+    import os
+
+    MESSAGE = os.environ.get("MESSAGE", "service up")
+
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = (MESSAGE + "\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+
+    http.server.HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+    EOT
       printf '#!/bin/sh\necho "running with: $@"\n' > "$D/cli/run.sh"
       chmod +x "$D/cli/run.sh"
-      echo "No Docker daemon here: hadolint lints Dockerfiles, and the checks read your files." > "$D/README.txt"
+      echo "Only python:3.12-alpine, alpine:3.20 and busybox:1.36 are available here (no internet). Build with docker build, lint with hadolint." > "$D/README.txt"
       touch "$D/.seeded"
     fi
+    chown -R labuser:labuser "$D"
   tasks:
   - id_key: app-dockerfile
     title: Write a Dockerfile for the app that caches well
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
-      In `/home/labuser/work/day-22/app` there is a small Python app (`app.py`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:
+      In `/home/labuser/work/day-22/app` there is a small Python web app (`app.py`, `message.txt`, `requirements.txt`). Write `/home/labuser/work/day-22/app/Dockerfile` for it:
 
-      - start from a Python 3 image with an explicit tag (not `latest`), for example `python:3.12-slim`
+      - start from `python:3.12-alpine` (an explicit tag, never `latest`; there is no internet, so this is the Python image available here)
       - an absolute `WORKDIR`
       - copy `requirements.txt` first, install with `pip install -r requirements.txt`, and only then copy the rest of the source
       - document port 8080 with `EXPOSE`
       - start the app with a `CMD` in exec form
 
-      `hadolint` must report nothing at warning level.
+      Check it with `docker build -t day22-app app` and `docker run -d -p 8080:8080 day22-app`, then `curl localhost:8080`. `hadolint` must report nothing at warning level. The check builds your Dockerfile itself, runs the app, and edits `app.py` and `requirements.txt` to see which layers the build cache reuses.
     verification_script: |
-      D=/home/labuser/work/day-22; F=$D/app/Dockerfile
-      [ -s "$F" ] || { echo "write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile"; exit 1; }
-      out=$(hadolint --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-      python3 - "$F" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      ins = parse(sys.argv[1]); st = stages(ins)
-      if not st: fail("no FROM instruction")
-      if not re.fullmatch(r"python:3[\w.\-]*", st[0]["base"]) or st[0]["base"].endswith(":latest"):
-          fail("start FROM a python 3 image with an explicit tag, for example python:3.12-slim")
-      ops = [i["op"] for i in ins]
-      def idx(pred):
-          for n, i in enumerate(ins):
-              if pred(i): return n
-          return None
-      w = idx(lambda i: i["op"] == "WORKDIR")
-      if w is None or not ins[w]["args"].startswith("/"): fail("set an absolute WORKDIR")
-      cr = idx(lambda i: i["op"] == "COPY" and "requirements.txt" in i["args"])
-      pip = idx(lambda i: i["op"] == "RUN" and "pip install" in i["args"] and "requirements.txt" in i["args"])
-      cs = idx(lambda i: i["op"] == "COPY" and re.search(r"(^|\s)\.\s+\S+\s*$", i["args"]) is not None)
-      if cr is None or pip is None or cs is None: fail("copy requirements.txt, run pip install -r requirements.txt, then copy the rest of the source with COPY . .")
-      if not (cr < pip < cs): fail("order matters for the build cache: COPY requirements.txt, then RUN pip install, then COPY . .")
-      if not any(i["op"] == "EXPOSE" and re.search(r"\b8080\b", i["args"]) for i in ins): fail("document the port with EXPOSE 8080")
-      cmd = [i for i in ins if i["op"] == "CMD"]
-      if len(cmd) != 1 or not jarr(cmd[0]["args"]) or "app.py" not in " ".join(jarr(cmd[0]["args"])): fail('CMD must be in exec form and start app.py, for example CMD ["python", "app.py"]')
-      PY
+      D=/home/labuser/work/day-22; A=$D/app
+      [ -s "$A/Dockerfile" ] || { echo "write the Dockerfile at /home/labuser/work/day-22/app/Dockerfile"; exit 1; }
+      out=$(cd / && hadolint --no-color --failure-threshold warning "$A/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+      T=agv22a-$$; W=$(mktemp -d); L=$(mktemp)
+      trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+      cp -a "$A/." "$W/"
+      tok=tok$RANDOM$RANDOM; echo "$tok" > "$W/message.txt"
+      echo "# new $RANDOM$RANDOM" >> "$W/requirements.txt"
+      step_of() { sed -n 's/^#\([0-9][0-9]*\) \[.*\] RUN .*pip install.*/\1/p' "$1" | head -1; }
+      docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+      s=$(step_of "$L")
+      { [ -n "$s" ] && ! grep -q "^#$s CACHED" "$L"; } || { echo "a new requirements.txt must re-run the pip install step: it has to depend on requirements.txt (COPY requirements.txt, then RUN pip install -r requirements.txt)"; exit 1; }
+      cfg=$(docker image inspect $T --format '{{json .Config}}')
+      echo "$cfg" | jq -e '.ExposedPorts["8080/tcp"] != null' >/dev/null || { echo "document the port with EXPOSE 8080"; exit 1; }
+      echo "$cfg" | jq -e '(.WorkingDir | startswith("/")) and .WorkingDir != "/"' >/dev/null || { echo "set an absolute WORKDIR"; exit 1; }
+      echo "$cfg" | jq -e '(.Cmd[0] != "/bin/sh") and ((.Cmd | join(" ")) | contains("app.py"))' >/dev/null || { echo 'CMD must be in exec form and start app.py, for example CMD ["python", "app.py"]'; exit 1; }
+      docker run -d --name $T-c -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+      port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+      got=""
+      for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+      [ "$got" = "$tok" ] || { echo "the app does not answer on port 8080 with the content of message.txt (copy the whole source with COPY . .)"; exit 1; }
+      echo "# edit $RANDOM$RANDOM" >> "$W/app.py"
+      docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails after editing app.py"; exit 1; }
+      s=$(step_of "$L")
+      { [ -n "$s" ] && grep -q "^#$s CACHED" "$L"; } || { echo "editing app.py re-ran pip install: copy requirements.txt, install, and only then COPY . ."; exit 1; }
     hint_context: |
       Hint 1: Instructions run top to bottom and each `COPY`/`RUN` is one layer; the build cache reuses layers until the first instruction whose inputs changed.
-      Hint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer.
-      Hint 3: FROM python:3.12-slim / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD ["python", "app.py"]
+      Hint 2: Copy only `requirements.txt`, run `pip install`, then `COPY . .`: a source edit then reuses the slow dependency layer. Test it: change `app.py`, rebuild, and look for `CACHED` next to the pip step.
+      Hint 3: FROM python:3.12-alpine / WORKDIR /app / COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . . / EXPOSE 8080 / CMD ["python", "app.py"]
     explanation_context: |
-      The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. hadolint checks the file against known pitfalls, and the verifier checks the order itself.
+      The build cache is keyed on the instruction and, for COPY, on the content of the files it copies. If the source is copied before the install, every code edit invalidates the install layer and reinstalls all dependencies. Putting the rarely changing input (requirements) first keeps the expensive layer cached. The verifier builds your Dockerfile in a scratch copy, edits the source and rebuilds, and reads the build log: the pip step has to be CACHED after an `app.py` edit and has to run again after a `requirements.txt` edit. hadolint checks the file against known pitfalls.
     solution_script: |
       cat > /home/labuser/work/day-22/app/Dockerfile <<'EOT'
-      FROM python:3.12-slim
+      FROM python:3.12-alpine
       WORKDIR /app
       COPY requirements.txt .
       RUN pip install --no-cache-dir -r requirements.txt
@@ -133,136 +145,77 @@ lab:
     title: Repair a Dockerfile full of classic mistakes
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
-      `/home/labuser/work/day-22/broken/Dockerfile` builds, but it is full of habits that hurt. Run `hadolint` on it and fix the file in place, keeping what it does: Ubuntu base, `curl` and `python3` installed, `app.py` at `/srv/app.py`, started by `python3 /srv/app.py`.
+      `/home/labuser/work/day-22/broken/Dockerfile` is full of habits that hurt (and it does not even build here: there is no `python:latest` in this offline lab). Run `hadolint broken/Dockerfile` and fix the file in place, keeping what it does: a Python base (`python:3.12-alpine` is the one available), the file `/srv/BUILD`, `app.py` at `/srv/app.py`, `/srv` as the working directory, started by `python3 /srv/app.py`.
 
-      `hadolint --failure-threshold info --ignore DL3008 broken/Dockerfile` must pass (DL3008 asks to pin package versions, which is out of scope today).
+      Two more demands: the container must not run as root (create a user with `adduser -D app` and switch to it), and `hadolint --failure-threshold info broken/Dockerfile` must pass without any `hadolint ignore` comment.
+
+      The check builds the image, runs it with a message it picks itself in the `MESSAGE` environment variable, and looks inside the running container.
     verification_script: |
-      D=/home/labuser/work/day-22; F=$D/broken/Dockerfile
-      [ -s "$F" ] || { echo "broken/Dockerfile is missing"; exit 1; }
-      out=$(hadolint --failure-threshold info --ignore DL3008 "$F" 2>&1) || { echo "hadolint still reports problems:"; echo "$out" | head -8; exit 1; }
-      python3 - "$F" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      ins = parse(sys.argv[1]); st = stages(ins)
-      if len(st) != 1 or not st[0]["base"].startswith("ubuntu:") or st[0]["base"].endswith(":latest"): fail("keep Ubuntu as the base but pin an explicit tag instead of latest")
-      runs = " ".join(i["args"] for i in ins if i["op"] == "RUN")
-      if "curl" not in runs or "python3" not in runs: fail("the image must still install curl and python3")
-      if not any(i["op"] in ("COPY", "ADD") and "app.py" in i["args"] and "/srv/app.py" in i["args"] for i in ins): fail("app.py must still end up at /srv/app.py")
-      cmd = [i for i in ins if i["op"] == "CMD"]
-      if len(cmd) != 1 or not jarr(cmd[0]["args"]) or "/srv/app.py" not in " ".join(jarr(cmd[0]["args"])): fail("the CMD must still run /srv/app.py, in exec form")
-      PY
+      D=/home/labuser/work/day-22; B=$D/broken
+      [ -s "$B/Dockerfile" ] || { echo "broken/Dockerfile is missing"; exit 1; }
+      grep -qi 'hadolint ignore' "$B/Dockerfile" && { echo "fix the problems instead of silencing hadolint"; exit 1; }
+      out=$(cd / && hadolint --no-color --failure-threshold info "$B/Dockerfile" 2>&1) || { echo "hadolint still reports problems:"; echo "$out" | head -8; exit 1; }
+      T=agv22b-$$; W=$(mktemp -d); L=$(mktemp)
+      trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+      cp -a "$B/." "$W/"
+      docker build -q -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+      cfg=$(docker image inspect $T --format '{{json .Config}}')
+      echo "$cfg" | jq -e '.WorkingDir == "/srv"' >/dev/null || { echo "the working directory must be /srv (WORKDIR /srv)"; exit 1; }
+      echo "$cfg" | jq -e '(.User // "") as $u | $u != "" and $u != "root" and $u != "0"' >/dev/null || { echo "the image must run as a non-root user (USER app)"; exit 1; }
+      tok=msg$RANDOM$RANDOM
+      docker run -d --name $T-c -e MESSAGE=$tok -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+      port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+      got=""
+      for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+      [ "$got" = "$tok" ] || { echo "the app does not answer on port 8080 with the MESSAGE value (is /srv/app.py started?)"; exit 1; }
+      [ "$(docker exec $T-c cat /srv/BUILD 2>/dev/null)" = "built" ] || { echo "/srv/BUILD with the text built must still exist"; exit 1; }
+      [ "$(docker exec $T-c id -u)" != "0" ] || { echo "the container still runs as root"; exit 1; }
+      docker exec $T-c cat /proc/1/cmdline | tr '\0' ' ' | grep -q '^python3\? /srv/app.py' || { echo "python must be process 1 running /srv/app.py: use the exec form CMD [\"python3\", \"/srv/app.py\"]"; exit 1; }
     hint_context: |
-      Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3009, DL3015, DL3020, DL3000, DL3025...).
-      Hint 2: Join `apt-get update` and `install` in one `RUN`, add `--no-install-recommends`, delete `/var/lib/apt/lists/*` in the same `RUN`; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array.
-      Hint 3: Replace `ubuntu:latest` with a tag such as `ubuntu:24.04`, and re-run hadolint until it prints nothing.
+      Hint 1: Run `hadolint broken/Dockerfile` and read each rule id (DL3007, DL3059, DL3020, DL3000, DL3002, DL3025).
+      Hint 2: Pin the tag; merge consecutive `RUN` lines; use `COPY` for local files; make `WORKDIR` absolute; write `CMD` as a JSON array; end with a non-root `USER`.
+      Hint 3: FROM python:3.12-alpine / RUN mkdir -p /srv && echo built > /srv/BUILD && adduser -D app / COPY app.py /srv/app.py / WORKDIR /srv / USER app / CMD ["python3", "/srv/app.py"]
     explanation_context: |
-      `latest` is a moving target (the same Dockerfile builds different images over time). `apt-get update` in its own layer goes stale in the cache and leaves the package lists in the image. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. Shell-form `CMD` wraps the process in `/bin/sh -c`, so signals such as `SIGTERM` never reach it.
+      `latest` is a moving target (the same Dockerfile builds different images over time). Several `RUN` lines make needless layers. `ADD` also unpacks archives and fetches URLs, so `COPY` states the intent. A relative `WORKDIR` depends on the previous one. A container running as root gives an attacker root inside it. Shell-form `CMD` wraps the process in `/bin/sh -c`, so process 1 is a shell and signals such as `SIGTERM` often never reach the app. The verifier looks at process 1 of the running container to tell the forms apart.
     solution_script: |
       cat > /home/labuser/work/day-22/broken/Dockerfile <<'EOT'
-      FROM ubuntu:24.04
-      RUN apt-get update \
-          && apt-get install -y --no-install-recommends curl python3 \
-          && rm -rf /var/lib/apt/lists/*
+      FROM python:3.12-alpine
+      RUN mkdir -p /srv && echo built > /srv/BUILD && adduser -D app
       COPY app.py /srv/app.py
       WORKDIR /srv
+      USER app
       CMD ["python3", "/srv/app.py"]
       EOT
   - id_key: entrypoint-cmd
     title: Combine ENTRYPOINT and CMD
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 30
     description: |
-      In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine` with an explicit tag) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080` so that running the image with other arguments replaces only the port.
+      In `/home/labuser/work/day-22/cli` there is a script `run.sh`. Write `/home/labuser/work/day-22/cli/Dockerfile` (base `alpine:3.20`) so that the container behaves like a command: `run.sh` is copied to `/usr/local/bin/run.sh`, the **entrypoint** is that script, and the **default arguments** are `--port 8080`, so that running the image with other arguments replaces only the port.
 
-      Both instructions must be in exec form.
+      Both instructions must be in exec form. Try it with `docker build -t day22-cli cli`, `docker run --rm day22-cli` and `docker run --rm day22-cli --port 9000`.
     verification_script: |
-      D=/home/labuser/work/day-22; F=$D/cli/Dockerfile
-      [ -s "$F" ] || { echo "write /home/labuser/work/day-22/cli/Dockerfile"; exit 1; }
-      out=$(hadolint --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-      python3 - "$F" "$D/cli" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      ins = parse(sys.argv[1]); st = stages(ins)
-      ep = [i for i in ins if i["op"] == "ENTRYPOINT"]; cm = [i for i in ins if i["op"] == "CMD"]
-      if len(ep) != 1 or jarr(ep[0]["args"]) is None: fail("ENTRYPOINT must be present once, in exec form (a JSON array)")
-      if len(cm) != 1 or jarr(cm[0]["args"]) is None: fail("CMD must be present once, in exec form (a JSON array)")
-      if jarr(ep[0]["args"]) != ["/usr/local/bin/run.sh"]: fail('ENTRYPOINT must be exactly ["/usr/local/bin/run.sh"]')
-      if jarr(cm[0]["args"]) != ["--port", "8080"]: fail('CMD must hold only the default arguments: ["--port", "8080"]')
-      if not any(i["op"] == "COPY" and "run.sh" in i["args"] and "/usr/local/bin/run.sh" in i["args"] for i in ins): fail("COPY run.sh to /usr/local/bin/run.sh")
-      if not st[0]["base"].startswith("alpine:") or st[0]["base"].endswith(":latest"): fail("use an alpine image with an explicit tag")
-      if not os.access(os.path.join(sys.argv[2], "run.sh"), os.X_OK): fail("cli/run.sh must stay executable")
-      PY
+      D=/home/labuser/work/day-22; C=$D/cli
+      [ -s "$C/Dockerfile" ] || { echo "write /home/labuser/work/day-22/cli/Dockerfile"; exit 1; }
+      out=$(cd / && hadolint --no-color --failure-threshold warning "$C/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+      T=agv22c-$$; L=$(mktemp)
+      trap 'docker rmi -f $T >/dev/null 2>&1; rm -f "$L"' EXIT
+      docker build -q -t $T "$C" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+      cfg=$(docker image inspect $T --format '{{json .Config}}')
+      echo "$cfg" | jq -e '.Entrypoint == ["/usr/local/bin/run.sh"]' >/dev/null || { echo 'ENTRYPOINT must be exactly ["/usr/local/bin/run.sh"] in exec form'; exit 1; }
+      echo "$cfg" | jq -e '.Cmd == ["--port", "8080"]' >/dev/null || { echo 'CMD must hold only the default arguments: ["--port", "8080"]'; exit 1; }
+      [ "$(docker run --rm $T 2>&1)" = "running with: --port 8080" ] || { echo "docker run IMAGE must print: running with: --port 8080"; exit 1; }
+      p=$((20000 + RANDOM % 9000))
+      [ "$(docker run --rm $T --port $p --verbose 2>&1)" = "running with: --port $p --verbose" ] || { echo "arguments given to docker run must replace only CMD and reach run.sh"; exit 1; }
     hint_context: |
       Hint 1: `ENTRYPOINT` is the executable, `CMD` is its default arguments; arguments given to `docker run IMAGE ...` replace `CMD` only.
       Hint 2: Exec form is a JSON array: `ENTRYPOINT ["/usr/local/bin/run.sh"]`. Shell form runs under `/bin/sh -c` and ignores `CMD` arguments.
       Hint 3: COPY run.sh /usr/local/bin/run.sh / ENTRYPOINT ["/usr/local/bin/run.sh"] / CMD ["--port", "8080"]
     explanation_context: |
-      Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. Shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).
+      Docker joins ENTRYPOINT and CMD into the final command line: `docker run img` starts `run.sh --port 8080`, and `docker run img --port 9000` starts `run.sh --port 9000`. A CMD that holds the whole command would be replaced as a whole, and a shell-form ENTRYPOINT would drop CMD completely and wrap the process in a shell. The verifier runs the image with and without arguments to see the difference. Splitting executable and arguments is the pattern behind images that feel like tools (`docker run ... aws s3 ls`).
     solution_script: |
       cat > /home/labuser/work/day-22/cli/Dockerfile <<'EOT'
       FROM alpine:3.20
@@ -272,16 +225,16 @@ lab:
       EOT
 ---
 
-This lab has no Docker daemon, so nothing is built here: you write Dockerfiles and a linter, `hadolint`, plus the checks of the lab, tell you whether they are right. The reasoning about layers and cache is the same one a real build follows.
+This lab has a real Docker daemon. You write Dockerfiles, build them with `docker build`, run what you built, and let `hadolint` lint them. There is no internet, so you build only from the images already in the daemon (`python:3.12-alpine`, `alpine:3.20`, `busybox:1.36`); everything else you need is already inside them. The reasoning about layers and cache is the same one a build with a registry follows.
 
 ## Instructions, layers and the build cache
 
-A Dockerfile is a recipe read from top to bottom. `FROM` chooses the base image, `WORKDIR` sets the directory for the following steps, `COPY` brings files from the build context, `RUN` executes a command and keeps the resulting filesystem change, `EXPOSE` documents a port, `CMD` sets the default command. Every `RUN`, `COPY` and `ADD` is one layer (day 21), and the build cache reuses a layer as long as the instruction and, for `COPY`, the copied files are unchanged. At the first changed instruction the cache is dropped for everything below it.
+A Dockerfile is a recipe read from top to bottom. `FROM` chooses the base image, `WORKDIR` sets the directory for the following steps, `COPY` brings files from the build context, `RUN` executes a command and keeps the resulting filesystem change, `EXPOSE` documents a port, `CMD` sets the default command. Every `RUN`, `COPY` and `ADD` is one layer (day 21), and the build cache reuses a layer as long as the instruction and, for `COPY`, the copied files are unchanged. At the first changed instruction the cache is dropped for everything below it. `docker build` prints `CACHED` next to every step it reused.
 
 That is why the order is a design decision: put what changes rarely (the dependency list) before what changes often (your source).
 
 ```dockerfile
-FROM python:3.12-slim
+FROM python:3.12-alpine
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -290,11 +243,18 @@ EXPOSE 8080
 CMD ["python", "app.py"]
 ```
 
+```bash
+docker build -t day22-app app
+docker run -d --name web -p 8080:8080 day22-app
+curl localhost:8080
+docker rm -f web
+```
+
 [[lab-task:1]]
 
 ## Linting: hadolint and the usual mistakes
 
-`hadolint` reads a Dockerfile and reports known problems with a rule id (`DL3xxx`, plus ShellCheck rules for the commands in `RUN`). The recurring ones: an unpinned or `latest` tag (the build changes under you), `apt-get update` alone in a layer (stale cache, lists left in the image), missing `--no-install-recommends`, `ADD` where `COPY` is meant, a relative `WORKDIR`, and shell-form `CMD`. Fixing them makes builds repeatable and images smaller. Rules can be silenced for one line with `# hadolint ignore=DL3008` when you decide on purpose.
+`hadolint` reads a Dockerfile and reports known problems with a rule id (`DL3xxx`, plus ShellCheck rules for the commands in `RUN`). The recurring ones: an unpinned or `latest` tag (the build changes under you), `apt-get update` alone in a layer (stale cache, lists left in the image), `ADD` where `COPY` is meant, a relative `WORKDIR`, several `RUN` lines in a row, a final `USER root`, and shell-form `CMD`. Fixing them makes builds repeatable and images smaller and safer. Rules can be silenced for one line with `# hadolint ignore=DL3008` when you decide on purpose.
 
 ```bash
 hadolint Dockerfile
@@ -310,6 +270,12 @@ hadolint --failure-threshold warning Dockerfile   # exit code 1 only for warning
 ```dockerfile
 ENTRYPOINT ["/usr/local/bin/run.sh"]
 CMD ["--port", "8080"]
+```
+
+```bash
+docker run --rm day22-cli                  # run.sh --port 8080
+docker run --rm day22-cli --port 9000      # run.sh --port 9000
+docker image inspect day22-cli --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}'
 ```
 
 [[lab-task:3]]

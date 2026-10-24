@@ -42,6 +42,14 @@ func sqlNullableString(s string) string {
 	return sqlString(s)
 }
 
+// sqlNullableInt renders 0 as NULL (the column's "use the default" value).
+func sqlNullableInt(n int) string {
+	if n == 0 {
+		return "NULL"
+	}
+	return sqlInt(n)
+}
+
 // dollarQuote wraps content in a Postgres dollar-quoted string literal using
 // tag, avoiding single-quote escaping entirely for long bodies (markdown,
 // scripts, JSON). tag must not itself appear as a literal "$tag$" substring

@@ -1200,7 +1200,12 @@ func (s *Service) verifyContainerTask(ctx context.Context, session *LabSession, 
 		return nil, fmt.Errorf("labs.Service.verifyContainerTask: %w", err)
 	}
 
-	stdout, stderr, exitCode, err := s.container.Exec(ctx, *session.ContainerID, task.VerificationScript, 10)
+	timeoutSec := task.VerifyTimeout()
+	// The in-container `timeout` is the real cap; the context deadline is a
+	// backstop (exec transport hang) so a verifier can never pin the request.
+	execCtx, cancel := context.WithTimeout(ctx, time.Duration(timeoutSec+verifyExecGraceSeconds)*time.Second)
+	defer cancel()
+	stdout, stderr, exitCode, err := s.container.Exec(execCtx, *session.ContainerID, task.VerificationScript, timeoutSec)
 	if err != nil {
 		slog.Error("labs.Service.verifyContainerTask: exec", "session", session.ID, "task", task.ID, "error", err)
 		return &VerifyResult{Passed: false, Attempts: attempts, Stderr: err.Error()}, nil
