@@ -11,8 +11,8 @@ import (
 const (
 	defaultMaxDuration = 60 // minutes
 	defaultMaxResets   = 3
-	labFileHeredocTag   = "MFEOF"
-	labFileWorkdir      = "/home/labuser/work"
+	labFileHeredocTag  = "MFEOF"
+	labFileWorkdir     = "/home/labuser/work"
 )
 
 // renderLab emits the linking course_modules(type='lab') row, then delegates
@@ -108,35 +108,36 @@ func renderLabRows(out *strings.Builder, courseID, moduleID, idKey, title string
 	// 2. lab_tasks (live editable copy).
 	snapshots := make([]taskSnapshotJSON, 0, len(spec.Tasks))
 	if len(spec.Tasks) > 0 {
-		out.WriteString("INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)\nVALUES\n")
+		out.WriteString("INSERT INTO lab_tasks (id, lab_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)\nVALUES\n")
 		rows := make([]string, 0, len(spec.Tasks))
 		for i, task := range spec.Tasks {
 			taskID := canonical.ID(idKey, "task:"+task.IDKey)
 			position := i + 1
 			rows = append(rows, fmt.Sprintf(
-				"(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+				"(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
 				sqlString(taskID), sqlString(labID), sqlInt(position),
 				sqlString(task.Title), dollarQuote("md", task.Description),
 				dollarQuote("script", task.VerificationScript),
 				sqlNullableString(task.HintContext), sqlNullableString(task.ExplanationContext),
-				sqlInt(task.Points), sqlBool(task.IsOptional), sqlBool(task.IsStateful),
+				sqlInt(task.Points), sqlBool(task.IsOptional), sqlBool(task.IsStateful), sqlNullableInt(task.VerifyTimeoutSeconds),
 			))
 			snapshots = append(snapshots, taskSnapshotJSON{
 				ID: taskID, LabID: labID, Position: position,
 				Title: task.Title, Description: task.Description,
-				VerificationScript: task.VerificationScript,
-				HintContext:        task.HintContext,
-				ExplanationContext: task.ExplanationContext,
-				Points:             task.Points,
-				IsOptional:         task.IsOptional,
-				IsStateful:         task.IsStateful,
+				VerificationScript:   task.VerificationScript,
+				HintContext:          task.HintContext,
+				ExplanationContext:   task.ExplanationContext,
+				Points:               task.Points,
+				IsOptional:           task.IsOptional,
+				IsStateful:           task.IsStateful,
+				VerifyTimeoutSeconds: task.VerifyTimeoutSeconds,
 			})
 			// solution_script is intentionally never referenced above or
 			// below — it must never reach lab_tasks, lab_task_versions, or
 			// any other emitted row.
 		}
 		out.WriteString(strings.Join(rows, ",\n"))
-		out.WriteString("\nON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;\n\n")
+		out.WriteString("\nON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;\n\n")
 	}
 
 	// 3. lab_task_versions — dev/seed-time convenience: this UPSERTs version 1
@@ -160,22 +161,22 @@ func renderLabRows(out *strings.Builder, courseID, moduleID, idKey, title string
 	//     404s every student-facing lab endpoint. A generated lab without
 	//     these rows is invisible in the app even though it "loaded fine".
 	if len(spec.Tasks) > 0 {
-		out.WriteString("INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful)\nVALUES\n")
+		out.WriteString("INSERT INTO lab_task_version_items (id, task_version_id, source_task_id, position, title, description, verification_script, hint_context, explanation_context, points, is_optional, is_stateful, verify_timeout_seconds)\nVALUES\n")
 		rows := make([]string, 0, len(spec.Tasks))
 		for i, task := range spec.Tasks {
 			taskID := canonical.ID(idKey, "task:"+task.IDKey)
 			itemID := canonical.ID(idKey, "version-item:"+task.IDKey)
 			rows = append(rows, fmt.Sprintf(
-				"(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+				"(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
 				sqlString(itemID), sqlString(versionID), sqlString(taskID), sqlInt(i+1),
 				sqlString(task.Title), dollarQuote("md", task.Description),
 				dollarQuote("script", task.VerificationScript),
 				sqlNullableString(task.HintContext), sqlNullableString(task.ExplanationContext),
-				sqlInt(task.Points), sqlBool(task.IsOptional), sqlBool(task.IsStateful),
+				sqlInt(task.Points), sqlBool(task.IsOptional), sqlBool(task.IsStateful), sqlNullableInt(task.VerifyTimeoutSeconds),
 			))
 		}
 		out.WriteString(strings.Join(rows, ",\n"))
-		out.WriteString("\nON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful;\n\n")
+		out.WriteString("\nON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;\n\n")
 	}
 
 	// 4. Publish. Guard matches k8s_08_lab1.sql exactly: only fires while

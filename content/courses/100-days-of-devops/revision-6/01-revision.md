@@ -17,7 +17,7 @@ The second half of the Docker block: describing a whole application as a Compose
 ## Day 26: Compose services
 
 - A compose file lists services (`image` or `build`), published `ports` (host:container), `depends_on` and `restart`. Publish only the entry point. Pin image tags.
-- Profiles keep optional services off by default. With several `-f` files: scalars are replaced, maps merge, lists append; `!override` replaces a list. `docker compose config` renders the result without a daemon.
+- Profiles keep optional services off by default. With several `-f` files: scalars are replaced, maps merge, lists append; `!override` replaces a list. `docker compose config` renders the merged result (add `--format json` to script against it).
 
 ## Day 27: Volumes and networks
 
@@ -37,4 +37,4 @@ The second half of the Docker block: describing a whole application as a Compose
 ## Day 30: Troubleshooting
 
 - Dockerfile: walk the instructions in order and track which files exist (context paths, `WORKDIR`, copy before use). Compose: `config`, read the first error, fix, repeat; check duplicate ports and undeclared volumes or networks.
-- Registry: list what exists (`crane ls`), compare versions with `sort -V`, resolve digests; `latest` is only a label.
+- Registry: list what exists (`curl localhost:5000/v2/<name>/tags/list`), compare versions with `sort -V`, resolve digests; `latest` is only a label.

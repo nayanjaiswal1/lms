@@ -343,3 +343,16 @@ func TestRender_WrappedInSingleTransaction(t *testing.T) {
 	require.Equal(t, 1, strings.Count(out, "\nBEGIN;\n"))
 	require.True(t, strings.HasSuffix(out, "COMMIT;\n"))
 }
+
+func TestRender_VerifyTimeoutSeconds(t *testing.T) {
+	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	require.NoError(t, err)
+	require.Contains(t, out, "verify_timeout_seconds", "column must be written")
+	require.NotContains(t, out, `"verify_timeout_seconds"`, "unset timeout is omitted from the snapshot JSON")
+
+	docs := sampleDocs()
+	docs[1].Lab.Tasks[0].VerifyTimeoutSeconds = 90
+	out, err = Render(docs, canonical.CourseMeta{})
+	require.NoError(t, err)
+	require.Contains(t, out, `"verify_timeout_seconds":90`)
+}

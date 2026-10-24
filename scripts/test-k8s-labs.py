@@ -11,6 +11,7 @@ env:   LAB_IMAGE (default mindforge/lab-k8s:1.31) — build it first from lab-im
        "test -d /home/labuser/work" for images without a lab-ready marker (git course on lab-debug).
        LAB_SETUP_USER (default root) - user that runs setup_script; labuser matches the backend.
        LAB_IDEMPOTENT=1 - after the solution passes, re-run setup_script and the solution and require verify to still pass.
+       LAB_RUN_ARGS - extra `docker run` args, e.g. "--runtime sysbox-runc" for the nested-docker image.
        LAB_CHEATS=file.json - {"<task id_key>": "<shell shortcut>"}; run before the solution, verify must still FAIL.
 Works for any lab image, not just k8s.
 """
@@ -24,14 +25,15 @@ READY_CMD = os.environ.get("LAB_READY_CMD", "test -f /tmp/lab-ready")
 # which is labuser for every lab image; set LAB_SETUP_USER=labuser to reproduce that exactly.
 SETUP_USER = os.environ.get("LAB_SETUP_USER", "root")
 IDEMPOTENT = os.environ.get("LAB_IDEMPOTENT") == "1"
+RUN_ARGS = os.environ.get("LAB_RUN_ARGS", "").split()
 CHEATS = json.load(open(os.environ["LAB_CHEATS"])) if os.environ.get("LAB_CHEATS") else {}
 
 
-def sh(name, script, user="labuser"):
+def sh(name, script, user="labuser", limit=120):
     # bash -c with the script as an argument (like the backend's `timeout 10 bash -c`), so commands
     # that read stdin cannot swallow the rest of the script.
-    r = subprocess.run(["docker", "exec", "-u", user, "-w", "/home/labuser/work", name, "timeout", "120", "bash", "-c", script],
-                       capture_output=True, timeout=180)
+    r = subprocess.run(["docker", "exec", "-u", user, "-w", "/home/labuser/work", name, "timeout", str(limit), "bash", "-c", script],
+                       capture_output=True, timeout=limit + 60)
     return r.returncode, (r.stdout + r.stderr).decode(errors="replace")
 
 
@@ -44,7 +46,7 @@ def lab_of(path):
 def run(path):
     title, lab = lab_of(path)
     name = "labtest-" + uuid.uuid4().hex[:8]
-    subprocess.run(["docker", "run", "-d", "--name", name, "--cap-drop", "ALL", IMAGE], check=True, capture_output=True)
+    subprocess.run(["docker", "run", "-d", "--name", name, "--cap-drop", "ALL", *RUN_ARGS, IMAGE], check=True, capture_output=True)
     ok = True
     try:
         for _ in range(150):
@@ -59,24 +61,33 @@ def run(path):
             print(f"  SETUP FAILED: {out}")
             return False
         for t in lab["tasks"]:
-            pre, _ = sh(name, t["verification_script"])
+            # verify_timeout_seconds mirrors the backend's per-task cap (labs.TaskSnapshot.VerifyTimeout).
+            lim = min(int(t.get("verify_timeout_seconds") or 120), 120)
+            ver_sh = lambda: sh(name, t["verification_script"], limit=lim)
+            pre, _ = ver_sh()
             cheat = CHEATS.get(t["id_key"])
             if cheat:
-                sh(name, cheat)
-                if sh(name, t["verification_script"])[0] == 0:
+                crc, cout = sh(name, cheat)
+                if crc:
+                    ok = False
+                    print(f"  [CHEAT-ERROR] {t['id_key']} exited {crc}: {cout.strip()[:300]}")
+                vrc, vmsg = ver_sh()
+                if vrc == 0:
                     ok = False
                     print(f"  [CHEAT-PASSES] {t['id_key']}")
+                else:
+                    print(f"  cheat blocked ({t['id_key']}): {vmsg.strip().splitlines()[-1][:160] if vmsg.strip() else '(no message)'}")
             rc, out = sh(name, t["solution_script"])
             ver, vout = 1, ""
             for _ in range(20):  # controllers need a moment to reconcile
-                ver, vout = sh(name, t["verification_script"])
+                ver, vout = ver_sh()
                 if ver == 0:
                     break
                 time.sleep(3)
             if ver == 0 and IDEMPOTENT:
                 sh(name, lab.get("setup_script") or "true", user=SETUP_USER)
                 sh(name, t["solution_script"])
-                ver, vout = sh(name, t["verification_script"])
+                ver, vout = ver_sh()
             status = "PASS" if ver == 0 and pre != 0 else ("ALWAYS-TRUE" if pre == 0 else "FAIL")
             if status != "PASS":
                 ok = False

@@ -303,6 +303,16 @@ func TestLabValidate(t *testing.T) {
 			errSubstr: "invalid lab_type",
 		},
 		{
+			name:      "verify_timeout_seconds above the cap rejected",
+			mutate:    func(l *canonical.Lab) { l.Tasks[0].VerifyTimeoutSeconds = canonical.MaxVerifyTimeoutSeconds + 1 },
+			wantErr:   true,
+			errSubstr: "verify_timeout_seconds",
+		},
+		{
+			name:   "verify_timeout_seconds at the cap accepted",
+			mutate: func(l *canonical.Lab) { l.Tasks[0].VerifyTimeoutSeconds = canonical.MaxVerifyTimeoutSeconds },
+		},
+		{
 			name: "empty environment rejected",
 			mutate: func(l *canonical.Lab) {
 				l.Environment = ""
