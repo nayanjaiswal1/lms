@@ -1,0 +1,23 @@
+#!/bin/bash
+# Start the lab's Gitea (127.0.0.1:3300) and its host-mode runner. Idempotent.
+set -euo pipefail
+CI=/home/labuser/.ci
+export GITEA_WORK_DIR=$CI/gitea GITEA_CUSTOM=$CI/gitea/custom
+U=http://127.0.0.1:3300
+[ -d "$CI" ] || cp -a /home/labuser/.ci-seed "$CI"
+git config --global init.defaultBranch main
+git config --global user.name "Lab Student"
+git config --global user.email "student@lab.local"
+git config --global credential.helper store
+printf "http://student:%s@127.0.0.1:3300\n" lab-student-pw > ~/.git-credentials; chmod 600 ~/.git-credentials
+if ! curl -sf -m 1 $U/api/healthz >/dev/null 2>&1; then
+  setsid nohup gitea web -c "$CI/gitea/custom/conf/app.ini" >"$CI/gitea.out" 2>&1 </dev/null &
+  for _ in $(seq 1 60); do curl -sf -m 1 $U/api/healthz >/dev/null 2>&1 && break; sleep 0.25; done
+fi
+if ! pgrep -u "$(id -u)" -x gitea-runner >/dev/null; then
+  cd "$CI/runner"
+  setsid nohup gitea-runner daemon -c config.yaml >"$CI/runner.out" 2>&1 </dev/null &
+  for _ in $(seq 1 60); do grep -q "declare successfully" "$CI/runner.out" 2>/dev/null && break; sleep 0.25; done
+fi
+curl -sf -m 2 $U/api/healthz >/dev/null || { echo "gitea did not start: see $CI/gitea.out" >&2; exit 1; }
+echo "ci ready: $U (user student, password lab-student-pw)"

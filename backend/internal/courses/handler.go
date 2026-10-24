@@ -3,9 +3,9 @@ package courses
 import (
 	"context"
 	"errors"
-	"io"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -154,6 +154,12 @@ var domainErrors = map[error]httputil.ErrSpec{
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.", func(w http.ResponseWriter, err error) bool {
+	var locked ModuleLockedError
+	if errors.As(err, &locked) {
+		httputil.WriteErrorCodeWithData(w, http.StatusForbidden, "module_locked", "Complete the previous module to unlock this one.",
+			map[string]string{"unlocks_after_module_id": locked.BlockingModuleID})
+		return true
+	}
 	var ve ValidationError
 	if !errors.As(err, &ve) {
 		return false
@@ -178,6 +184,7 @@ type courseCreateReq struct {
 	DisableCodeRun        bool       `json:"disable_code_run"`
 	DisableReflection     bool       `json:"disable_reflection"`
 	DisableKnowledgeCheck bool       `json:"disable_knowledge_check"`
+	EnforceSequential     bool       `json:"enforce_sequential"`
 }
 
 func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +237,7 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		DisableCodeRun:        req.DisableCodeRun,
 		DisableReflection:     req.DisableReflection,
 		DisableKnowledgeCheck: req.DisableKnowledgeCheck,
+		EnforceSequential:     req.EnforceSequential,
 	}
 	created, err := h.repo.CreateCourse(r.Context(), c)
 	if err != nil {
@@ -339,6 +347,7 @@ type courseUpdateReq struct {
 	DisableCodeRun        bool       `json:"disable_code_run"`
 	DisableReflection     bool       `json:"disable_reflection"`
 	DisableKnowledgeCheck bool       `json:"disable_knowledge_check"`
+	EnforceSequential     bool       `json:"enforce_sequential"`
 }
 
 func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
@@ -372,6 +381,7 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 		DisableCodeRun:        req.DisableCodeRun,
 		DisableReflection:     req.DisableReflection,
 		DisableKnowledgeCheck: req.DisableKnowledgeCheck,
+		EnforceSequential:     req.EnforceSequential,
 	}
 	if c.Tags == nil {
 		c.Tags = []string{}

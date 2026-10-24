@@ -61,7 +61,8 @@ cd backend && go run ./cmd/coursegen generate --in ../content/courses/<slug> --o
 
 There is no "course" document kind; course-level fields live in one
 `<course-dir>/course.yaml` (`canonical/course_meta.go`, `CourseMeta`): `title`,
-`description`, `difficulty` (beginner|intermediate|advanced|expert), `tags`, `is_free`.
+`description`, `difficulty` (beginner|intermediate|advanced|expert), `tags`, `is_free`,
+`enforce_sequential` (bool, default false: modules unlock in order). Unknown keys fail the load.
 A missing file falls back to legacy defaults (title-cased slug, "intermediate", empty tags) —
 always write a course.yaml for a new course. `status` is always `"published"`;
 `estimated_hours` = sum of all `estimated_minutes` / 60. Working example:
@@ -285,6 +286,8 @@ notes module, then the same lab row-set `renderLab` would (`lab_definitions` /
 `lab_definitions.module_id` pointing at the **notes module's own id** — there is no
 separate lab module in the section list. Working example:
 `content/courses/docker/container-commands/01-lesson.md`.
+
+**Placement:** put each marker right after the concept it exercises, one task per concept. Do not stack all markers in a closing "practice" section.
 
 Two validator rules keep this from silently breaking in the browser: every marker's
 `N` must be `1 <= N <= len(tasks)` (an out-of-range marker renders nothing — no error

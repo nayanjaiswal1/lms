@@ -8,5 +8,12 @@ useDefault = true
 [allowlist]
 description = "course frontmatter id_key identifiers"
 regexTarget = "match"
-paths = ['''content/courses/fast-kubernetes/config-secrets/.*''']  # dummy creds in k8s Secret lessons
-regexes = ['''id_key:\s*[\w./-]+''']
+paths = [
+  '''content/courses/fast-kubernetes/config-secrets/.*''',  # dummy creds in k8s Secret lessons
+  '''content/courses/100-days-of-devops/day-87-secrets/.*''',  # planted fake leaks the student must find with gitleaks
+  '''backend/db/fixtures/100-days-of-devops\.generated\.sql''',  # generated from the lessons above
+]
+regexes = [
+  '''id_key:\s*[\w./-]+''',
+  '''student:lab-student-pw''',  # fixed password of the throwaway Gitea in the lab-ci image
+]

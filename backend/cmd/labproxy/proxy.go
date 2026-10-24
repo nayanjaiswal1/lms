@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -201,13 +202,16 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		relay(browserConn, containerConn, nil)
+		// ttyd started with -c rejects the init frame unless AuthToken carries the
+		// base64 credential. The browser must never hold it, so the proxy fills it in.
+		authToken := base64.StdEncoding.EncodeToString([]byte(ttydCredentialUser + ":" + deriveContainerCredential(h.jwtSecret, sess.ID)))
+		relay(browserConn, containerConn, nil, func(msg []byte) []byte { return withTTYDAuthToken(msg, authToken) })
 	}()
 	go func() {
 		// container -> browser: also feeds the terminal history ring buffer.
 		rec := newTermRecorder(h.rdb, sess.ID)
 		defer rec.flush()
-		relay(containerConn, browserConn, rec.record)
+		relay(containerConn, browserConn, rec.record, nil)
 	}()
 
 	<-done
@@ -251,7 +255,7 @@ func (h *ProxyHandler) startHeartbeat(sessionID string) (stop func()) {
 // relay copies WebSocket messages from src to dst until either connection
 // closes or encounters an error. Control frames with a null byte prefix are
 // filtered to avoid confusing ttyd.
-func relay(src, dst *websocket.Conn, onMsg func([]byte)) {
+func relay(src, dst *websocket.Conn, onMsg func([]byte), rewrite func([]byte) []byte) {
 	for {
 		msgType, msg, err := src.ReadMessage()
 		if err != nil {
@@ -263,10 +267,32 @@ func relay(src, dst *websocket.Conn, onMsg func([]byte)) {
 		if onMsg != nil {
 			onMsg(msg)
 		}
+		if rewrite != nil && msgType == websocket.TextMessage {
+			msg = rewrite(msg)
+		}
 		if err := dst.WriteMessage(msgType, msg); err != nil {
 			return
 		}
 	}
+}
+
+// withTTYDAuthToken sets AuthToken on ttyd's JSON init frame ({"AuthToken":…,
+// "columns":…,"rows":…}); any other frame, or one that is not valid JSON, passes
+// through unchanged.
+func withTTYDAuthToken(msg []byte, token string) []byte {
+	if len(msg) == 0 || msg[0] != '{' {
+		return msg
+	}
+	var init map[string]any
+	if err := json.Unmarshal(msg, &init); err != nil {
+		return msg
+	}
+	init["AuthToken"] = token
+	out, err := json.Marshal(init)
+	if err != nil {
+		return msg
+	}
+	return out
 }
 
 // wsAuthProtocol is the Sec-WebSocket-Protocol marker the browser offers

@@ -84,9 +84,12 @@ type Course struct {
 	DisableReflection bool `json:"disable_reflection"`
 	// DisableKnowledgeCheck hides the embedded knowledge check on every notes
 	// lesson in this course and lifts its Mark Complete gate (UpdateProgress).
-	DisableKnowledgeCheck bool      `json:"disable_knowledge_check"`
-	CreatedAt             time.Time `json:"created_at"`
-	UpdatedAt             time.Time `json:"updated_at"`
+	DisableKnowledgeCheck bool `json:"disable_knowledge_check"`
+	// EnforceSequential locks each module until every earlier required module
+	// is complete (see Service.CheckModuleAccess).
+	EnforceSequential bool      `json:"enforce_sequential"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 // CourseReview is one student's star rating (1-5) for a course. A user may
@@ -134,6 +137,8 @@ type CourseModule struct {
 	// LabIsRequired gates "required to complete this section" per placement
 	// — the same lab can be required in one course and optional in another.
 	LabIsRequired bool `json:"lab_is_required,omitempty"`
+	// Locked marks a module hidden by an enforce_sequential course; set on read.
+	Locked bool `json:"locked,omitempty"`
 	// CopiedFromModuleID is set on a notes module inserted by
 	// library.Service.Attach as a copy of another module's content_body
 	// (docs/debug-labs.md L1 "Notes lesson: Copy"). nil for every other kind

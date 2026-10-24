@@ -2,13 +2,15 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-16T19:07:57Z
+-- Generated at: 2026-10-21T18:54:00Z
 -- ══════════════════════════════════════════════════════════════════════════
 
+BEGIN;
+
 -- ─── Course: Linux: The Atlas Story ─────────────────────────────────────────────
-INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours)
-VALUES ('ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Linux: The Atlas Story', 'linux', 'Learn Linux by living it. You join Orbit Coffee as the new junior sysadmin and inherit "atlas", the server that runs the whole shop. Short, one-idea lessons take you from the shell and the filesystem map through text tools, users and permissions, processes, systemd and logs, packages and storage (including LVM), networking and SSH, and Bash scripting, then under the hood to system calls, namespaces and cgroups, performance triage, and security hardening. Every chapter ends with a hands-on terminal lab and a quiz; the last chapter is Incident Week, a troubleshooting playbook with real outage scenarios to fix, followed by flashcards and a final exam.', '/course-covers/linux.svg', 'beginner', ARRAY['linux','bash','sysadmin','devops','cli'], 'published', true, false, 17.6)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();
+INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
+VALUES ('ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Linux: The Atlas Story', 'linux', 'Learn Linux by living it. You join Orbit Coffee as the new junior sysadmin and inherit "atlas", the server that runs the whole shop. Short, one-idea lessons take you from the shell and the filesystem map through text tools, users and permissions, processes, systemd and logs, packages and storage (including LVM), networking and SSH, and Bash scripting, then under the hood to system calls, namespaces and cgroups, performance triage, and security hardening. Every chapter ends with a hands-on terminal lab and a quiz; the last chapter is Incident Week, a troubleshooting playbook with real outage scenarios to fix, followed by flashcards and a final exam.', '/course-covers/linux.svg', 'beginner', ARRAY['linux','bash','sysadmin','devops','cli'], 'published', true, false, 17.6, false)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf';
 UPDATE course_modules SET position = position + 100000 WHERE course_id = 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf';
@@ -1082,6 +1084,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'b8d0f8b5-e6cf-5443-9c94-6f515f4467ed', updated_at = now()
 WHERE id = 'eb18d200-624b-53e4-8ac5-751d4dda5229' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='eb18d200-624b-53e4-8ac5-751d4dda5229', lab_is_required=false WHERE id='a50e29c4-cd7e-5b52-bfea-bf5cd4825d59';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('aaddd255-50b2-5b9b-b090-3451a9b4f104', '00000000-0000-0000-0000-000000000001', 'mcq', 'A colleague says ''we upgraded Linux from 22.04 to 24.04''. What did they most ...', 'beginner', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -1981,6 +1985,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '4dcf5149-1aba-5323-a07f-9c7061e18ff8', updated_at = now()
 WHERE id = 'f88e3d11-37ed-5d49-a2fc-588e50584208' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='f88e3d11-37ed-5d49-a2fc-588e50584208', lab_is_required=false WHERE id='7aca830d-151a-5ddd-b824-189d87652f8d';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('44440d58-8bee-583d-8582-e57bfe163823', '00000000-0000-0000-0000-000000000001', 'mcq', 'You run echo ''port = 8080'' > app.conf on a config file that had 40 lines. Wha...', 'beginner', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -3076,6 +3082,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '24fc0e64-cd84-52bf-b66a-43d0926f076d', updated_at = now()
 WHERE id = '8fac3d77-167a-50ca-8617-771b36111113' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='8fac3d77-167a-50ca-8617-771b36111113', lab_is_required=false WHERE id='c5763494-4508-5099-965a-3b07d56d84c9';
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('e1290c82-3f3d-57a6-a129-23ffaa14daf9', 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', '97f1a659-cf0a-5ff6-a3b6-1c64ef8afacd', 'Reference: Text Tools Cheat Sheet', 'notes', 7, $md$## How to use this page
@@ -4513,6 +4521,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'acdf1861-3d00-5b64-ad7e-b0d9897ee7ed', updated_at = now()
 WHERE id = '598576e4-b7c4-5a9d-9bef-83dfe9c66470' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='598576e4-b7c4-5a9d-9bef-83dfe9c66470', lab_is_required=false WHERE id='a675c34c-0a48-58af-87ad-010cc471a6b6';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('11f5270e-c463-5492-b62c-81f51ce15cdb', '00000000-0000-0000-0000-000000000001', 'mcq', 'notes.txt is -r--rw-rw- owned by rhea, group baristas. Rhea is in baristas. C...', 'intermediate', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -5372,6 +5382,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '7c7c2435-0a8e-5f4c-83be-b8f79c54e6e7', updated_at = now()
 WHERE id = 'f9596c0e-936d-5c50-9933-2993da793da8' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='f9596c0e-936d-5c50-9933-2993da793da8', lab_is_required=false WHERE id='231dac95-528c-5b9c-a5b1-e9236c5325f8';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('cdd76c72-6ffa-5a60-881e-115137ce4afe', '00000000-0000-0000-0000-000000000001', 'mcq', 'You delete /usr/local/bin/brewbot-worker while it is running. What happens to...', 'beginner', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -6448,6 +6460,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'd8b3d0c3-601b-5aaa-9a60-f4e1fdbc3570', updated_at = now()
 WHERE id = 'bf5b7a41-b247-574c-bc5b-499280eecbd8' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='bf5b7a41-b247-574c-bc5b-499280eecbd8', lab_is_required=false WHERE id='e969cf2f-c441-5630-9036-2f68365cdbb8';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('80ba4d7c-7bff-511f-a036-9bb99029c411', '00000000-0000-0000-0000-000000000001', 'mcq', 'brewbot runs fine after systemctl start, but is gone after every reboot. Whic...', 'beginner', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -7358,6 +7372,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '66ce2671-166b-51c5-9017-75b87e77f60e', updated_at = now()
 WHERE id = '50515b20-5794-5c5f-83ed-c0d96f5353b1' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='50515b20-5794-5c5f-83ed-c0d96f5353b1', lab_is_required=false WHERE id='11b28bd9-4431-59fb-b0c4-9e422068f6cc';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('2ea86632-24aa-5064-9822-9744733340de', '00000000-0000-0000-0000-000000000001', 'mcq', 'apt install redis fails with 404 Not Found for a .deb file. What should you r...', 'beginner', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -8515,6 +8531,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'a47bb5ca-ad33-5ed0-8073-791e40bc8528', updated_at = now()
 WHERE id = 'c6764360-64ae-5f00-b5c1-1284857edd59' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='c6764360-64ae-5f00-b5c1-1284857edd59', lab_is_required=false WHERE id='05b5b666-8186-5ee0-86e5-aefff70dd17b';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('d35afc86-c217-5c41-ab9a-8a0e6bc81e54', '00000000-0000-0000-0000-000000000001', 'mcq', 'From your laptop, curl atlas:8080 says ''Connection refused''. On atlas, ss -tu...', 'intermediate', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -9628,6 +9646,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '52bb484d-fd27-5861-861c-e0f1a4c6d641', updated_at = now()
 WHERE id = '85eb0f03-4f8b-50fe-8f6c-e3e2cd227334' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='85eb0f03-4f8b-50fe-8f6c-e3e2cd227334', lab_is_required=false WHERE id='64a3a363-df99-5bae-aeba-0d274cc5bcd0';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('caeec16b-d5c7-599c-a28b-2348b83e1641', 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', 'c887f65a-8665-5c24-ae84-e8bcc9c37bb2', 'Reference: Bash Scripting Cheat Sheet', 'notes', 7, $md$## How to use this page
 
@@ -10381,6 +10401,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'a53034fc-7c2c-5061-8668-ba2cd3584d15', updated_at = now()
 WHERE id = '61e84cb3-8615-5680-8429-8ad478d636f8' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='61e84cb3-8615-5680-8429-8ad478d636f8', lab_is_required=false WHERE id='4ec6da49-ce7c-5503-bae2-95c23b81662d';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('5054644b-1e2e-529d-996a-bb0672a788af', '00000000-0000-0000-0000-000000000001', 'mcq', 'brewbot exits with only ''startup failed''. Which tool shows the exact file it ...', 'intermediate', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -11120,6 +11142,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '95a129b2-54dc-58dc-b35f-e1d8b1956ca6', updated_at = now()
 WHERE id = 'b02929e7-4264-5bbd-943a-3364c43eb66a' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='b02929e7-4264-5bbd-943a-3364c43eb66a', lab_is_required=false WHERE id='f1f33db1-7c4b-5ac8-8188-addabd6b6f4a';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('12b3cbe1-7fde-5623-a70e-9489ae85e8c5', '00000000-0000-0000-0000-000000000001', 'mcq', 'uptime shows a load average of 12 on a 4-CPU server, but top shows the CPUs m...', 'advanced', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -11925,6 +11949,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = 'e51d093a-4eb0-533a-bd1c-4ce65c49db1a', updated_at = now()
 WHERE id = '3d5814c7-4ab9-5d2a-a071-4b5f85734600' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='3d5814c7-4ab9-5d2a-a071-4b5f85734600', lab_is_required=false WHERE id='98e8fdd8-e24e-5db1-b803-395897fc53f0';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('ed4f530f-03ac-5ef4-a394-ad7f68d7a84d', '00000000-0000-0000-0000-000000000001', 'mcq', 'ss -tulpn shows redis-server on 0.0.0.0:6379. Only brewbot on the same machin...', 'intermediate', 2, ARRAY['linux','bash','sysadmin','devops','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -12952,6 +12978,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '56fb8e99-6956-5184-941f-adca04839713', updated_at = now()
 WHERE id = '02027500-659a-5c5f-b7dc-746a394f9083' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='02027500-659a-5c5f-b7dc-746a394f9083', lab_is_required=false WHERE id='99908f22-2062-52f6-88ad-daa4d7d1135f';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('92e328bd-e388-5832-ac26-28744ebfc928', 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', '716c0129-f420-5354-9147-1d8b681dd59a', 'Reference: Symptom to First Command', 'notes', 7, $md$## How to use this page
 
@@ -13529,6 +13557,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('846f1551-d0eb-56ef-829d-5275cbdcfd21', '00000000-0000-0000-0000-000000000014', 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf' AND id NOT IN ('b6b1f456-2e0a-52f7-8b19-57626f5ccdf3', '76428f04-341c-5a99-a241-aab2f94c6fb1', 'aa12b2c0-47fd-5b45-9e77-b3f8d51102fb', 'ed92d13b-2c45-5056-9163-73173039c990', 'fda98f02-7987-58e5-9ee8-2bd0421ecf2c', 'd97de623-3798-5d28-b6ee-a253e819bcc1', 'ce77c897-2d26-5f99-8ca6-6dfd33fcdfdc', 'a50e29c4-cd7e-5b52-bfea-bf5cd4825d59', '10d6dc16-476c-5e96-ae6b-efa23dae5aca', '0fd77dab-c5af-5341-97f3-61a343493b95', 'faee4b4d-9fb1-5ccd-8229-de8e4915da6d', '06d07063-e592-5091-af65-caa319274ed2', '5d0e0635-a1ba-57a3-bfac-8925114a0c0a', 'b235d4e1-d303-58e8-8e4d-abd8d4340caa', '7aca830d-151a-5ddd-b824-189d87652f8d', '9316f12f-6675-5d94-bb0a-f55dbf0c73f1', '5a5b409f-a43c-5413-8bac-dbbdd8d138d7', 'ca211df5-0a8e-5362-b113-b41608481009', 'a43a1a91-d60d-5265-9262-a02ee53c971d', 'a7a9a13d-7a23-58b3-b9e6-6a989d6ac7d8', '3b82fcaa-113c-5f02-8280-09784672b7ca', '4c86713a-ebd2-56bd-be0e-5ca781b0c6f8', 'c5763494-4508-5099-965a-3b07d56d84c9', 'e1290c82-3f3d-57a6-a129-23ffaa14daf9', 'bf0047a6-c13e-5bf5-9556-59a2f6c47e4c', '49afe0f9-ea78-5800-b816-537f12311cf3', 'e3fdea25-4723-55cf-9e13-25710487a99d', '0df028e1-6c37-546f-91cb-a92db089afa9', '2ccfc028-4aa0-5f7e-9a25-27d3fd01017a', 'aa0b609a-d2eb-537a-9efc-3e17ff38e5b4', 'fa188562-0645-5398-84e4-697ba8f4332e', '6ddf6e30-fb69-5a55-82b6-5557078b415e', '2012bf06-6b18-5c0c-a9a0-2807ef547a42', '949b7868-431b-54ca-9fdd-15adc89a0913', 'a675c34c-0a48-58af-87ad-010cc471a6b6', '8ba2fbe2-8360-5163-af09-ea100c4f9e3f', 'fee0d4cf-ff18-5a5e-b150-0ba3e30cf050', '6fd766f9-3650-5a76-921d-ae364b0278e9', '6a48b932-03c5-5902-a82b-599fdc4af2ff', '66620df3-e85f-56db-87a0-e864f424d086', '61f378d0-ef8b-5471-a452-36ed028f26fa', '231dac95-528c-5b9c-a5b1-e9236c5325f8', 'adf26bb9-07fe-518a-9fe6-a06e247aa5f1', 'fbc23bf0-026c-5d0a-9905-ae647b0dee6b', 'b47e2e9d-c0c7-5861-bd16-0e2b79970b05', '8d5f801e-52c4-56f7-9636-ebfce847344a', '390b5685-7889-5f90-87f7-36a775b9c571', 'bf821ab5-9fd6-5101-b33d-cce4cfecfac2', 'bed22685-6d92-557d-ad29-f2c0b7395b93', 'e969cf2f-c441-5630-9036-2f68365cdbb8', '2548efc3-bdc8-595c-ad95-418a1ba2fc70', 'ca50f395-ddab-592d-9cf5-1e3a6dc32c7d', '2c79ee2f-d567-5228-bbe7-d75be3009813', '27fd54a6-41f3-5e54-8be6-6d750add8e1d', 'ea13445f-9b90-57e2-af6e-4e12dd200fcf', '411b7382-5fde-533f-8918-72e6a7d58c57', '11b28bd9-4431-59fb-b0c4-9e422068f6cc', '07329dd3-5b0b-569f-bc30-70db38b74151', 'ed72dd0b-9dd2-5d1c-a2fa-69f7fc9db327', '5bf81568-4aa0-57ea-a68e-7d55082e4ec4', '2d5afd41-c59f-54d6-b0f7-5682eb472299', '914dcaa1-93db-55c5-9bb3-d537764eba2a', '1a802dd5-66ee-575e-9a29-585477a8fca7', '82e9b27a-f5da-53a1-b629-7a360b89b0a0', '58612421-3b63-54ae-acd4-4fd18e2cc748', '05b5b666-8186-5ee0-86e5-aefff70dd17b', 'b21cb753-609a-5a14-84c8-04c291868caa', 'b6fb83b0-7196-5683-a122-746fe27d3539', 'b3e204d1-7053-5c45-a3d4-60a5c03fafb3', 'c7f0b046-fe8c-55fa-87cf-259deae74fdd', 'c71c9048-4936-5e5b-aaf4-1a59f4b7c847', '44516a7d-9932-5572-a6d8-6d2e7646aee2', '4a821c00-a7e1-5030-baf7-3d9825652bb8', '64a3a363-df99-5bae-aeba-0d274cc5bcd0', 'caeec16b-d5c7-599c-a28b-2348b83e1641', '55c6c650-559a-5777-b18e-471216cab061', '9958f366-25a0-5d32-8c62-dc48d5c2b7c2', 'b2f85ef8-d84e-5d7a-b11a-d8e4fe0bde1b', 'b0fcae15-7a36-5f87-8ee6-cea618c6ea6a', '4ec6da49-ce7c-5503-bae2-95c23b81662d', 'd16ae943-dbf4-5cb8-9c60-dd0304d81e15', '0adf72de-87a1-5cd3-857e-0bdfbac9fe1b', '8a509708-8aee-541f-a44c-5f23acd47e44', '02603888-41d8-554a-8dc2-4d895a51b6cc', 'ce244c27-606e-5adc-975a-5aff24d69587', 'f1f33db1-7c4b-5ac8-8188-addabd6b6f4a', '2f33a0a9-0fde-5271-b17c-f54f0a296c1c', '7a74603b-08dc-5e6d-b8d7-07935be12863', '74f56cd2-7563-5379-983a-96ff369dcd16', '32749896-8ec8-5cc1-8030-1f065f7e2c52', 'b36783aa-e3cf-5870-b0cb-b98a0029f958', '98e8fdd8-e24e-5db1-b803-395897fc53f0', '2a490cae-71e4-59a9-a587-b59b8f867764', 'fc864796-19d3-5045-99ff-39d6b618c77f', 'a8b8174b-e741-5507-ae90-29cd8d9556b4', 'f70cdaac-4587-5fa1-8521-59ab720723bd', '6de74a5b-c7fa-561d-abaf-4a194a2053e7', 'f3d8d904-d373-57e6-b6fd-c3193f0210dc', '0827d60b-62f1-5079-a788-314cbad71256', '99908f22-2062-52f6-88ad-daa4d7d1135f', '92e328bd-e388-5832-ac26-28744ebfc928', '10e4a330-31e0-5017-b0f7-bc227acf23e9', 'f9aca5c5-1fc3-504c-98bd-addeb9db74ea', 'c09b6d0f-f9b8-5c55-9a5c-e59ac936ee3d') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf' AND id NOT IN ('b6b1f456-2e0a-52f7-8b19-57626f5ccdf3', '76428f04-341c-5a99-a241-aab2f94c6fb1', 'aa12b2c0-47fd-5b45-9e77-b3f8d51102fb', 'ed92d13b-2c45-5056-9163-73173039c990', 'fda98f02-7987-58e5-9ee8-2bd0421ecf2c', 'd97de623-3798-5d28-b6ee-a253e819bcc1', 'ce77c897-2d26-5f99-8ca6-6dfd33fcdfdc', 'a50e29c4-cd7e-5b52-bfea-bf5cd4825d59', '10d6dc16-476c-5e96-ae6b-efa23dae5aca', '0fd77dab-c5af-5341-97f3-61a343493b95', 'faee4b4d-9fb1-5ccd-8229-de8e4915da6d', '06d07063-e592-5091-af65-caa319274ed2', '5d0e0635-a1ba-57a3-bfac-8925114a0c0a', 'b235d4e1-d303-58e8-8e4d-abd8d4340caa', '7aca830d-151a-5ddd-b824-189d87652f8d', '9316f12f-6675-5d94-bb0a-f55dbf0c73f1', '5a5b409f-a43c-5413-8bac-dbbdd8d138d7', 'ca211df5-0a8e-5362-b113-b41608481009', 'a43a1a91-d60d-5265-9262-a02ee53c971d', 'a7a9a13d-7a23-58b3-b9e6-6a989d6ac7d8', '3b82fcaa-113c-5f02-8280-09784672b7ca', '4c86713a-ebd2-56bd-be0e-5ca781b0c6f8', 'c5763494-4508-5099-965a-3b07d56d84c9', 'e1290c82-3f3d-57a6-a129-23ffaa14daf9', 'bf0047a6-c13e-5bf5-9556-59a2f6c47e4c', '49afe0f9-ea78-5800-b816-537f12311cf3', 'e3fdea25-4723-55cf-9e13-25710487a99d', '0df028e1-6c37-546f-91cb-a92db089afa9', '2ccfc028-4aa0-5f7e-9a25-27d3fd01017a', 'aa0b609a-d2eb-537a-9efc-3e17ff38e5b4', 'fa188562-0645-5398-84e4-697ba8f4332e', '6ddf6e30-fb69-5a55-82b6-5557078b415e', '2012bf06-6b18-5c0c-a9a0-2807ef547a42', '949b7868-431b-54ca-9fdd-15adc89a0913', 'a675c34c-0a48-58af-87ad-010cc471a6b6', '8ba2fbe2-8360-5163-af09-ea100c4f9e3f', 'fee0d4cf-ff18-5a5e-b150-0ba3e30cf050', '6fd766f9-3650-5a76-921d-ae364b0278e9', '6a48b932-03c5-5902-a82b-599fdc4af2ff', '66620df3-e85f-56db-87a0-e864f424d086', '61f378d0-ef8b-5471-a452-36ed028f26fa', '231dac95-528c-5b9c-a5b1-e9236c5325f8', 'adf26bb9-07fe-518a-9fe6-a06e247aa5f1', 'fbc23bf0-026c-5d0a-9905-ae647b0dee6b', 'b47e2e9d-c0c7-5861-bd16-0e2b79970b05', '8d5f801e-52c4-56f7-9636-ebfce847344a', '390b5685-7889-5f90-87f7-36a775b9c571', 'bf821ab5-9fd6-5101-b33d-cce4cfecfac2', 'bed22685-6d92-557d-ad29-f2c0b7395b93', 'e969cf2f-c441-5630-9036-2f68365cdbb8', '2548efc3-bdc8-595c-ad95-418a1ba2fc70', 'ca50f395-ddab-592d-9cf5-1e3a6dc32c7d', '2c79ee2f-d567-5228-bbe7-d75be3009813', '27fd54a6-41f3-5e54-8be6-6d750add8e1d', 'ea13445f-9b90-57e2-af6e-4e12dd200fcf', '411b7382-5fde-533f-8918-72e6a7d58c57', '11b28bd9-4431-59fb-b0c4-9e422068f6cc', '07329dd3-5b0b-569f-bc30-70db38b74151', 'ed72dd0b-9dd2-5d1c-a2fa-69f7fc9db327', '5bf81568-4aa0-57ea-a68e-7d55082e4ec4', '2d5afd41-c59f-54d6-b0f7-5682eb472299', '914dcaa1-93db-55c5-9bb3-d537764eba2a', '1a802dd5-66ee-575e-9a29-585477a8fca7', '82e9b27a-f5da-53a1-b629-7a360b89b0a0', '58612421-3b63-54ae-acd4-4fd18e2cc748', '05b5b666-8186-5ee0-86e5-aefff70dd17b', 'b21cb753-609a-5a14-84c8-04c291868caa', 'b6fb83b0-7196-5683-a122-746fe27d3539', 'b3e204d1-7053-5c45-a3d4-60a5c03fafb3', 'c7f0b046-fe8c-55fa-87cf-259deae74fdd', 'c71c9048-4936-5e5b-aaf4-1a59f4b7c847', '44516a7d-9932-5572-a6d8-6d2e7646aee2', '4a821c00-a7e1-5030-baf7-3d9825652bb8', '64a3a363-df99-5bae-aeba-0d274cc5bcd0', 'caeec16b-d5c7-599c-a28b-2348b83e1641', '55c6c650-559a-5777-b18e-471216cab061', '9958f366-25a0-5d32-8c62-dc48d5c2b7c2', 'b2f85ef8-d84e-5d7a-b11a-d8e4fe0bde1b', 'b0fcae15-7a36-5f87-8ee6-cea618c6ea6a', '4ec6da49-ce7c-5503-bae2-95c23b81662d', 'd16ae943-dbf4-5cb8-9c60-dd0304d81e15', '0adf72de-87a1-5cd3-857e-0bdfbac9fe1b', '8a509708-8aee-541f-a44c-5f23acd47e44', '02603888-41d8-554a-8dc2-4d895a51b6cc', 'ce244c27-606e-5adc-975a-5aff24d69587', 'f1f33db1-7c4b-5ac8-8188-addabd6b6f4a', '2f33a0a9-0fde-5271-b17c-f54f0a296c1c', '7a74603b-08dc-5e6d-b8d7-07935be12863', '74f56cd2-7563-5379-983a-96ff369dcd16', '32749896-8ec8-5cc1-8030-1f065f7e2c52', 'b36783aa-e3cf-5870-b0cb-b98a0029f958', '98e8fdd8-e24e-5db1-b803-395897fc53f0', '2a490cae-71e4-59a9-a587-b59b8f867764', 'fc864796-19d3-5045-99ff-39d6b618c77f', 'a8b8174b-e741-5507-ae90-29cd8d9556b4', 'f70cdaac-4587-5fa1-8521-59ab720723bd', '6de74a5b-c7fa-561d-abaf-4a194a2053e7', 'f3d8d904-d373-57e6-b6fd-c3193f0210dc', '0827d60b-62f1-5079-a788-314cbad71256', '99908f22-2062-52f6-88ad-daa4d7d1135f', '92e328bd-e388-5832-ac26-28744ebfc928', '10e4a330-31e0-5017-b0f7-bc227acf23e9', 'f9aca5c5-1fc3-504c-98bd-addeb9db74ea', 'c09b6d0f-f9b8-5c55-9a5c-e59ac936ee3d')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
 DELETE FROM course_modules WHERE course_id = 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf' AND id NOT IN ('b6b1f456-2e0a-52f7-8b19-57626f5ccdf3', '76428f04-341c-5a99-a241-aab2f94c6fb1', 'aa12b2c0-47fd-5b45-9e77-b3f8d51102fb', 'ed92d13b-2c45-5056-9163-73173039c990', 'fda98f02-7987-58e5-9ee8-2bd0421ecf2c', 'd97de623-3798-5d28-b6ee-a253e819bcc1', 'ce77c897-2d26-5f99-8ca6-6dfd33fcdfdc', 'a50e29c4-cd7e-5b52-bfea-bf5cd4825d59', '10d6dc16-476c-5e96-ae6b-efa23dae5aca', '0fd77dab-c5af-5341-97f3-61a343493b95', 'faee4b4d-9fb1-5ccd-8229-de8e4915da6d', '06d07063-e592-5091-af65-caa319274ed2', '5d0e0635-a1ba-57a3-bfac-8925114a0c0a', 'b235d4e1-d303-58e8-8e4d-abd8d4340caa', '7aca830d-151a-5ddd-b824-189d87652f8d', '9316f12f-6675-5d94-bb0a-f55dbf0c73f1', '5a5b409f-a43c-5413-8bac-dbbdd8d138d7', 'ca211df5-0a8e-5362-b113-b41608481009', 'a43a1a91-d60d-5265-9262-a02ee53c971d', 'a7a9a13d-7a23-58b3-b9e6-6a989d6ac7d8', '3b82fcaa-113c-5f02-8280-09784672b7ca', '4c86713a-ebd2-56bd-be0e-5ca781b0c6f8', 'c5763494-4508-5099-965a-3b07d56d84c9', 'e1290c82-3f3d-57a6-a129-23ffaa14daf9', 'bf0047a6-c13e-5bf5-9556-59a2f6c47e4c', '49afe0f9-ea78-5800-b816-537f12311cf3', 'e3fdea25-4723-55cf-9e13-25710487a99d', '0df028e1-6c37-546f-91cb-a92db089afa9', '2ccfc028-4aa0-5f7e-9a25-27d3fd01017a', 'aa0b609a-d2eb-537a-9efc-3e17ff38e5b4', 'fa188562-0645-5398-84e4-697ba8f4332e', '6ddf6e30-fb69-5a55-82b6-5557078b415e', '2012bf06-6b18-5c0c-a9a0-2807ef547a42', '949b7868-431b-54ca-9fdd-15adc89a0913', 'a675c34c-0a48-58af-87ad-010cc471a6b6', '8ba2fbe2-8360-5163-af09-ea100c4f9e3f', 'fee0d4cf-ff18-5a5e-b150-0ba3e30cf050', '6fd766f9-3650-5a76-921d-ae364b0278e9', '6a48b932-03c5-5902-a82b-599fdc4af2ff', '66620df3-e85f-56db-87a0-e864f424d086', '61f378d0-ef8b-5471-a452-36ed028f26fa', '231dac95-528c-5b9c-a5b1-e9236c5325f8', 'adf26bb9-07fe-518a-9fe6-a06e247aa5f1', 'fbc23bf0-026c-5d0a-9905-ae647b0dee6b', 'b47e2e9d-c0c7-5861-bd16-0e2b79970b05', '8d5f801e-52c4-56f7-9636-ebfce847344a', '390b5685-7889-5f90-87f7-36a775b9c571', 'bf821ab5-9fd6-5101-b33d-cce4cfecfac2', 'bed22685-6d92-557d-ad29-f2c0b7395b93', 'e969cf2f-c441-5630-9036-2f68365cdbb8', '2548efc3-bdc8-595c-ad95-418a1ba2fc70', 'ca50f395-ddab-592d-9cf5-1e3a6dc32c7d', '2c79ee2f-d567-5228-bbe7-d75be3009813', '27fd54a6-41f3-5e54-8be6-6d750add8e1d', 'ea13445f-9b90-57e2-af6e-4e12dd200fcf', '411b7382-5fde-533f-8918-72e6a7d58c57', '11b28bd9-4431-59fb-b0c4-9e422068f6cc', '07329dd3-5b0b-569f-bc30-70db38b74151', 'ed72dd0b-9dd2-5d1c-a2fa-69f7fc9db327', '5bf81568-4aa0-57ea-a68e-7d55082e4ec4', '2d5afd41-c59f-54d6-b0f7-5682eb472299', '914dcaa1-93db-55c5-9bb3-d537764eba2a', '1a802dd5-66ee-575e-9a29-585477a8fca7', '82e9b27a-f5da-53a1-b629-7a360b89b0a0', '58612421-3b63-54ae-acd4-4fd18e2cc748', '05b5b666-8186-5ee0-86e5-aefff70dd17b', 'b21cb753-609a-5a14-84c8-04c291868caa', 'b6fb83b0-7196-5683-a122-746fe27d3539', 'b3e204d1-7053-5c45-a3d4-60a5c03fafb3', 'c7f0b046-fe8c-55fa-87cf-259deae74fdd', 'c71c9048-4936-5e5b-aaf4-1a59f4b7c847', '44516a7d-9932-5572-a6d8-6d2e7646aee2', '4a821c00-a7e1-5030-baf7-3d9825652bb8', '64a3a363-df99-5bae-aeba-0d274cc5bcd0', 'caeec16b-d5c7-599c-a28b-2348b83e1641', '55c6c650-559a-5777-b18e-471216cab061', '9958f366-25a0-5d32-8c62-dc48d5c2b7c2', 'b2f85ef8-d84e-5d7a-b11a-d8e4fe0bde1b', 'b0fcae15-7a36-5f87-8ee6-cea618c6ea6a', '4ec6da49-ce7c-5503-bae2-95c23b81662d', 'd16ae943-dbf4-5cb8-9c60-dd0304d81e15', '0adf72de-87a1-5cd3-857e-0bdfbac9fe1b', '8a509708-8aee-541f-a44c-5f23acd47e44', '02603888-41d8-554a-8dc2-4d895a51b6cc', 'ce244c27-606e-5adc-975a-5aff24d69587', 'f1f33db1-7c4b-5ac8-8188-addabd6b6f4a', '2f33a0a9-0fde-5271-b17c-f54f0a296c1c', '7a74603b-08dc-5e6d-b8d7-07935be12863', '74f56cd2-7563-5379-983a-96ff369dcd16', '32749896-8ec8-5cc1-8030-1f065f7e2c52', 'b36783aa-e3cf-5870-b0cb-b98a0029f958', '98e8fdd8-e24e-5db1-b803-395897fc53f0', '2a490cae-71e4-59a9-a587-b59b8f867764', 'fc864796-19d3-5045-99ff-39d6b618c77f', 'a8b8174b-e741-5507-ae90-29cd8d9556b4', 'f70cdaac-4587-5fa1-8521-59ab720723bd', '6de74a5b-c7fa-561d-abaf-4a194a2053e7', 'f3d8d904-d373-57e6-b6fd-c3193f0210dc', '0827d60b-62f1-5079-a788-314cbad71256', '99908f22-2062-52f6-88ad-daa4d7d1135f', '92e328bd-e388-5832-ac26-28744ebfc928', '10e4a330-31e0-5017-b0f7-bc227acf23e9', 'f9aca5c5-1fc3-504c-98bd-addeb9db74ea', 'c09b6d0f-f9b8-5c55-9a5c-e59ac936ee3d');
 DELETE FROM course_sections WHERE course_id = 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf' AND id NOT IN ('4078896b-224c-5318-8a4a-c389cca4bece', '63d08802-94af-5e70-adb6-8cdf39e53b00', '97f1a659-cf0a-5ff6-a3b6-1c64ef8afacd', 'ace77ee1-65f9-5db8-a581-1431f13b56fc', 'ec8f752c-74df-5e68-b66e-b63f6f3212a5', '1d2e633e-0589-50da-b212-4e9f881d0b3c', 'e69dc5c5-35bf-5142-9c2a-307a9fa8f8c8', '6acc183c-467b-5c2d-8bfa-3db7c961c76d', 'c887f65a-8665-5c24-ae84-e8bcc9c37bb2', '5db992b5-3341-59db-beb3-e76a644469d4', 'c5860956-2151-5bdf-bf27-28e5acab5aad', '303569e7-7bba-5e6f-a8bb-47557bde7da4', '716c0129-f420-5354-9147-1d8b681dd59a', '8b26cec3-ded3-5a1a-92dd-bb42562680dc');
 
+COMMIT;

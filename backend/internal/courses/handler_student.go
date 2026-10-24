@@ -325,13 +325,21 @@ func (h *Handler) UpdateProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	moduleID := httputil.URLParam(r, "moduleID")
-	m, err := h.repo.GetModule(r.Context(), claims.OrgID, moduleID)
+	m, err := h.service.CheckModuleAccess(r.Context(), claims.OrgID, claims.UserID, moduleID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
 
 	if req.Status == ProgressCompleted {
+		// A notes lesson carrying a required lab completes through the lab
+		// (finalizeTaskPass), never by a direct client call.
+		if m.LabID != nil && m.LabIsRequired {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+				"status": "Finish the lab to complete this module.",
+			})
+			return
+		}
 		if !clientCompletableModuleTypes[m.Type] {
 			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 				"status": "This module completes automatically once you finish it.",

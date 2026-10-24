@@ -1,0 +1,9 @@
+#!/bin/bash
+# ci-status REPO: latest workflow runs of student/REPO with job and step results.
+set -euo pipefail
+n=${1:?usage: ci-status REPO}
+U=http://127.0.0.1:3300; A="student:lab-student-pw"
+curl -sf -u $A "$U/api/v1/repos/student/$n/actions/runs" | jq -r '.workflow_runs|sort_by(.id)|reverse|.[0:5][]|"run #\(.run_number) \(.status)/\(.conclusion // "-") \(.event) \(.head_branch) \(.head_sha[0:7]) \(.path)"'
+id=$(curl -sf -u $A "$U/api/v1/repos/student/$n/actions/runs" | jq -r '[.workflow_runs[].id]|max // empty')
+[ -n "$id" ] && curl -sf -u $A "$U/api/v1/repos/student/$n/actions/runs/$id/jobs" | jq -r '.jobs[]|"  job \(.name): \(.status)/\(.conclusion // "-")", (.steps[]?|"    step \(.number) \(.name): \(.conclusion // .status)")'
+exit 0

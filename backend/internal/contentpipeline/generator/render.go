@@ -47,6 +47,11 @@ func Render(docs []*canonical.Document, meta canonical.CourseMeta) (string, erro
 	out.WriteString("-- Regenerate via: cd backend && go run ./cmd/coursegen generate\n")
 	out.WriteString(fmt.Sprintf("-- Generated at: %s\n", time.Now().UTC().Format(time.RFC3339)))
 	out.WriteString("-- ══════════════════════════════════════════════════════════════════════════\n\n")
+	// One transaction per file: course_modules.lab_id is DEFERRABLE INITIALLY
+	// DEFERRED and the module row is written before its lab_definitions row, so
+	// a runner in autocommit mode (plain `psql < file`) fails the FK check at
+	// the first module. Wrapping here makes every runner safe.
+	out.WriteString("BEGIN;\n\n")
 
 	for _, slug := range courseSlugs {
 		if err := renderCourse(&out, slug, byCourse[slug], meta); err != nil {
@@ -54,6 +59,7 @@ func Render(docs []*canonical.Document, meta canonical.CourseMeta) (string, erro
 		}
 	}
 
+	out.WriteString("COMMIT;\n")
 	return out.String(), nil
 }
 
@@ -93,7 +99,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 
 	fmt.Fprintf(out, "-- ─── Course: %s ─────────────────────────────────────────────\n", title)
 	fmt.Fprintf(out,
-		"INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours)\nVALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %.1f)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();\n\n",
+		"INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)\nVALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %.1f, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();\n\n",
 		sqlString(courseID),
 		sqlString(seededOrgID),
 		sqlString(seededInstructorID),
@@ -107,6 +113,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 		sqlBool(isFree),
 		sqlBool(isPublic),
 		estimatedHours,
+		sqlBool(meta.EnforceSequential),
 	)
 
 	// Collect and order sections.

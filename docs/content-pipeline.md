@@ -208,6 +208,14 @@ bash scripts/db-seed-courses.sh   # or: make seed-courses
 
 ---
 
+## Fixture transaction
+
+Every generated fixture is a single `BEGIN; … COMMIT;`. `course_modules.lab_id` is a deferred FK and the module row precedes its `lab_definitions` row, so autocommit loading fails. `scripts/db-seed-courses.sh` refuses a fixture without the wrapper (stale file): regenerate it. `TestRender_WrappedInSingleTransaction` guards the generator.
+
+## Course metadata (`course.yaml`)
+
+One `course.yaml` per course directory (`canonical/course_meta.go`): `title`, `description`, `difficulty`, `tags`, `is_free`, `is_public`, `cover_url`, `enforce_sequential` (modules unlock in order, see `docs/courses.md` "Sequential unlock"). Decoded strictly: an unknown or mistyped key fails the load instead of being dropped. The generator writes `enforce_sequential` in the course INSERT and its `ON CONFLICT` update.
+
 ## How to Add a New Course
 
 1. **Vendor**: `git clone --depth 1` the upstream repo into `content/<slug>/`, write a `content/<slug>/UPSTREAM.md` recording the commit SHA and re-vendor procedure (see `content/fast-kubernetes/UPSTREAM.md` for the template).

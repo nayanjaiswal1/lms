@@ -1,0 +1,5 @@
+version: 2
+secret:
+  ignored_paths:
+    - content/courses/100-days-of-devops/day-87-secrets/**   # planted fake leaks the student must find
+    - backend/db/fixtures/100-days-of-devops.generated.sql   # generated from the lessons

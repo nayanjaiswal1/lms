@@ -10,9 +10,11 @@ env:   LAB_IMAGE (default mindforge/lab-k8s:1.31) — build it first from lab-im
        LAB_READY_CMD (default "test -f /tmp/lab-ready") — in-container readiness probe, e.g.
        "test -d /home/labuser/work" for images without a lab-ready marker (git course on lab-debug).
        LAB_SETUP_USER (default root) - user that runs setup_script; labuser matches the backend.
+       LAB_IDEMPOTENT=1 - after the solution passes, re-run setup_script and the solution and require verify to still pass.
+       LAB_CHEATS=file.json - {"<task id_key>": "<shell shortcut>"}; run before the solution, verify must still FAIL.
 Works for any lab image, not just k8s.
 """
-import os, subprocess, sys, time, uuid
+import json, os, subprocess, sys, time, uuid
 
 import yaml
 
@@ -21,6 +23,8 @@ READY_CMD = os.environ.get("LAB_READY_CMD", "test -f /tmp/lab-ready")
 # The backend runs setup_script as the image's default USER (container.go ExecSetup passes no --user),
 # which is labuser for every lab image; set LAB_SETUP_USER=labuser to reproduce that exactly.
 SETUP_USER = os.environ.get("LAB_SETUP_USER", "root")
+IDEMPOTENT = os.environ.get("LAB_IDEMPOTENT") == "1"
+CHEATS = json.load(open(os.environ["LAB_CHEATS"])) if os.environ.get("LAB_CHEATS") else {}
 
 
 def sh(name, script, user="labuser"):
@@ -56,6 +60,12 @@ def run(path):
             return False
         for t in lab["tasks"]:
             pre, _ = sh(name, t["verification_script"])
+            cheat = CHEATS.get(t["id_key"])
+            if cheat:
+                sh(name, cheat)
+                if sh(name, t["verification_script"])[0] == 0:
+                    ok = False
+                    print(f"  [CHEAT-PASSES] {t['id_key']}")
             rc, out = sh(name, t["solution_script"])
             ver, vout = 1, ""
             for _ in range(20):  # controllers need a moment to reconcile
@@ -63,6 +73,10 @@ def run(path):
                 if ver == 0:
                     break
                 time.sleep(3)
+            if ver == 0 and IDEMPOTENT:
+                sh(name, lab.get("setup_script") or "true", user=SETUP_USER)
+                sh(name, t["solution_script"])
+                ver, vout = sh(name, t["verification_script"])
             status = "PASS" if ver == 0 and pre != 0 else ("ALWAYS-TRUE" if pre == 0 else "FAIL")
             if status != "PASS":
                 ok = False

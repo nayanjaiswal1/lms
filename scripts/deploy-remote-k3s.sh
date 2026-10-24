@@ -133,7 +133,7 @@ else
   success "helm installed."
 fi
 
-# ─── 5. Resolve the domain ───────────────────
+# ─── 5. Resolve the domain, point the local overlay at it ───────────────────
 if [[ -z "$DOMAIN" ]]; then
   if ! ssh_target "systemctl is-active --quiet avahi-daemon" 2>/dev/null; then
     error "avahi-daemon isn't running on ${TARGET} — can't derive a stable mDNS domain. Pass one explicitly: $0 ${TARGET} <domain>"
@@ -143,7 +143,11 @@ if [[ -z "$DOMAIN" ]]; then
   DOMAIN="mindforge.${REMOTE_HOSTNAME}.local"
   info "No domain given — using ${TARGET}'s mDNS name: ${DOMAIN}"
 fi
-success "Deploying with domain ${DOMAIN}."
+info "Pointing the local overlay at ${DOMAIN} (remote copy only)..."
+ssh_target "cd ~/mindforge && sed -i 's/mindforge\\.127\\.0\\.0\\.1\\.nip\\.io/${DOMAIN}/g' \
+  k8s/overlays/local/configmap-domain.patch.yaml \
+  k8s/overlays/local/kustomization.yaml"
+success "Local overlay targets ${DOMAIN}."
 
 # ─── 6. sysbox-ce (nested-docker lab support) ────────────────────────────────
 if ssh_target "command -v sysbox-runc" &>/dev/null; then
@@ -195,10 +199,10 @@ docker build -t mindforge-frontend:local -f frontend/Dockerfile \
   frontend/
 success "App images built locally."
 
-# The deploy sets minio.image=mindforge-minio:local, so the upstream image must
-# be pulled here, retagged, and imported like the rest.
-MINIO_UPSTREAM="$(grep -oE 'minio/minio:[^ ]+' k8s/chart/mindforge/values.yaml | head -1)"
-[[ -n "$MINIO_UPSTREAM" ]] || error "Couldn't read the minio image from k8s/chart/mindforge/values.yaml."
+# The local overlay maps minio/minio -> mindforge-minio:local (k8s/overlays/local),
+# so the upstream image must be pulled here, retagged, and imported like the rest.
+MINIO_UPSTREAM="$(grep -oE 'minio/minio:[^ ]+' k8s/base/minio.yaml | head -1)"
+[[ -n "$MINIO_UPSTREAM" ]] || error "Couldn't read the minio image from k8s/base/minio.yaml."
 info "Pulling ${MINIO_UPSTREAM} and tagging as mindforge-minio:local..."
 MINIO_IMPORT=true
 if docker pull "$MINIO_UPSTREAM"; then
@@ -242,12 +246,20 @@ declare -A LAB_IMAGES=(
   ["lab-images/lab-node-web/Dockerfile"]="mindforge/lab-node-web:22"
   ["lab-images/lab-python-web/Dockerfile"]="mindforge/lab-python-web:3.12"
   ["lab-images/lab-debug/Dockerfile"]="mindforge/lab-debug:1"
+  ["lab-images/lab-linux/Dockerfile"]="mindforge/lab-linux:24.04"
+  ["lab-images/lab-iac/Dockerfile"]="mindforge/lab-iac:1"
+  ["lab-images/lab-obs/Dockerfile"]="mindforge/lab-obs:1"
+  ["lab-images/lab-cloud/Dockerfile"]="mindforge/lab-cloud:1"
+  ["lab-images/lab-sec/Dockerfile"]="mindforge/lab-sec:1"
+  ["lab-images/lab-docker-static/Dockerfile"]="mindforge/lab-docker-static:1"
+  ["lab-images/lab-ci/Dockerfile"]="mindforge/lab-ci:1"
+  ["lab-images/lab-sre/Dockerfile"]="mindforge/lab-sre:1"
 )
 info "Building + importing lab sandbox images..."
 for dockerfile in "${!LAB_IMAGES[@]}"; do
   name="${LAB_IMAGES[$dockerfile]}"
   case "$dockerfile" in
-    lab-images/lab-node-web/Dockerfile|lab-images/lab-python-web/Dockerfile|lab-images/lab-debug/Dockerfile)
+    lab-images/lab-node-web/Dockerfile|lab-images/lab-python-web/Dockerfile|lab-images/lab-debug/Dockerfile|lab-images/lab-linux/Dockerfile|lab-images/lab-iac/Dockerfile|lab-images/lab-obs/Dockerfile|lab-images/lab-cloud/Dockerfile|lab-images/lab-sec/Dockerfile|lab-images/lab-docker-static/Dockerfile|lab-images/lab-ci/Dockerfile|lab-images/lab-sre/Dockerfile)
       context="lab-images" ;;
     *)
       context="$(dirname "$dockerfile")" ;;
@@ -260,9 +272,12 @@ done
 success "Lab images built and imported."
 
 # ─── 10. Deploy ───────────────────────────────────────────────────────────────
-info "Deploying chart..."
-ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config IMAGE_TAG=local DOMAIN=${DOMAIN} bash scripts/deploy-k8s.sh dev --set minio.image=mindforge-minio:local"
-success "Chart deployed."
+info "Applying manifests..."
+# apply -k never prunes: drop preview objects older deploys created before the
+# local overlay stopped rendering them (no DNS-01 issuer exists on this box).
+ssh_target "KUBECONFIG=\$HOME/.kube/config kubectl -n mindforge delete certificate/mindforge-preview-tls httproute/mindforge-preview --ignore-not-found"
+ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config kubectl apply -k k8s/overlays/local"
+success "Manifests applied."
 
 info "Waiting for rollouts..."
 for deploy in backend labproxy frontend; do
