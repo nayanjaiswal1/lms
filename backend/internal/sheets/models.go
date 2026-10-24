@@ -63,7 +63,8 @@ type SheetItem struct {
 	Status      string          `json:"status"`             // "todo" | "done" | "revisit"
 	SolvedAt    *time.Time      `json:"solved_at,omitempty"`
 	RevisionAt  *time.Time      `json:"revision_at,omitempty"`
-	ReviewCount int             `json:"review_count"` // successful "Reviewed" clicks since last freshly marked done
+	ReviewCount int             `json:"review_count"` // revisions done since last freshly marked done (= len(Reviews))
+	Reviews     []time.Time     `json:"reviews"`      // date of each revision done, oldest first; only ListItemsWithProgress and the progress endpoints fill it
 	Notes       json.RawMessage `json:"notes"`        // opaque TipTap JSON, same shape as wiki_pages.content
 	IsStarred   bool            `json:"is_starred"`   // per-user bookmark, independent of status
 	CreatedAt   time.Time       `json:"created_at"`
@@ -114,30 +115,36 @@ type ProgressPatchRequest struct {
 	Starred    *bool            `json:"starred"`
 }
 
-// MarkReviewedRequest is the body for POST /api/progress/{topic_tag}/reviews
-// — the "I still remember this" action. SheetID selects whose growth scheme
-// computes the next, longer interval.
-type MarkReviewedRequest struct {
-	SheetID string `json:"sheet_id"`
+// RecordReviewRequest is the body for POST /api/progress/{topic_tag}/reviews —
+// "I revised this". SheetID selects whose revision schedule applies;
+// ReviewedAt defaults to now and may be a past date.
+type RecordReviewRequest struct {
+	SheetID    string     `json:"sheet_id"`
+	ReviewedAt *time.Time `json:"reviewed_at"`
 }
 
-// UserSheetSettings is the current user's spaced-repetition configuration
-// for one sheet — every sheet a user tracks can use a different base
-// interval and growth scheme.
+// ReviewDateRequest is the body for PATCH /api/progress/{topic_tag}/reviews/{review_no}.
+type ReviewDateRequest struct {
+	SheetID    string    `json:"sheet_id"`
+	ReviewedAt time.Time `json:"reviewed_at"`
+}
+
+// UserSheetSettings is the current user's revision schedule for one sheet:
+// the days to wait after the solve (then after each revision) before the next
+// revision — for example [1, 3, 5, 7].
 type UserSheetSettings struct {
-	BaseRevisionDays int    `json:"base_revision_days"`
-	GrowthScheme     string `json:"growth_scheme"` // "doubling" | "ladder" | "linear"
+	RevisionIntervals []int `json:"revision_intervals"`
 }
 
 // UpdateSheetSettingsRequest is the body for PUT /api/sheets/settings.
 type UpdateSheetSettingsRequest struct {
-	SheetID          string `json:"sheet_id"`
-	BaseRevisionDays int    `json:"base_revision_days"`
-	GrowthScheme     string `json:"growth_scheme"`
+	SheetID           string `json:"sheet_id"`
+	RevisionIntervals []int  `json:"revision_intervals"`
 }
 
 // SheetItemsResponse is the payload for GET /api/sheets/:slug/items.
 type SheetItemsResponse struct {
-	Sheet Sheet       `json:"sheet"`
-	Items []SheetItem `json:"items"`
+	Sheet             Sheet       `json:"sheet"`
+	Items             []SheetItem `json:"items"`
+	RevisionIntervals []int       `json:"revision_intervals"` // the caller's revision schedule for this sheet
 }

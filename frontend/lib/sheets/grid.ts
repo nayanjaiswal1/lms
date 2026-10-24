@@ -2,6 +2,7 @@ import { DIFFICULTY_OPTIONS } from "@/lib/constants";
 import type { Column, Row } from "@/vendor/notion-table/notion-table";
 import type { ProgressStatus, SheetItem } from "@/lib/server/sheets";
 import type { GroupBy } from "@/lib/sheets/group-items";
+import { revisionState, type RevisionPhase } from "@/lib/sheets/revision";
 
 export const STATUS_LABEL: Record<ProgressStatus, string> = {
   todo: "To do",
@@ -28,7 +29,7 @@ export const GRID_COLUMNS: Column[] = [
   { key: "topic", label: "Topic", width: 180, readonly: true },
   { key: "title", label: "Problem", readonly: true, href: "url" },
   { key: "difficulty", label: "Difficulty", width: 110, readonly: true },
-  { key: "revision", label: "Revision", width: 120, readonly: true },
+  { key: "revision", label: "Revision", type: "button", toneKey: "revisionTone", width: 150 },
 ];
 
 /**
@@ -55,16 +56,28 @@ export interface GridRow extends Row {
   topicTag: string;
 }
 
-export function toGridRows(items: SheetItem[]): GridRow[] {
-  return items.map((item) => ({
-    status: STATUS_LABEL[item.status],
-    starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
-    day: item.metadata?.day ?? "",
-    topic: item.category ?? "",
-    title: item.title,
-    difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",
-    revision: item.revision_at ? new Date(item.revision_at).toLocaleDateString() : "",
-    url: item.external_url ?? "",
-    topicTag: item.topic_tag,
-  }));
+const REVISION_TONE: Record<RevisionPhase, string> = {
+  unsolved: "muted",
+  upcoming: "",
+  due: "due",
+  overdue: "overdue",
+  complete: "ok",
+};
+
+export function toGridRows(items: SheetItem[], intervals: number[]): GridRow[] {
+  return items.map((item) => {
+    const revision = revisionState(item, intervals);
+    return {
+      status: STATUS_LABEL[item.status],
+      starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
+      day: item.metadata?.day ?? "",
+      topic: item.category ?? "",
+      title: item.title,
+      difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",
+      revision: revision.label,
+      revisionTone: REVISION_TONE[revision.phase],
+      url: item.external_url ?? "",
+      topicTag: item.topic_tag,
+    };
+  });
 }

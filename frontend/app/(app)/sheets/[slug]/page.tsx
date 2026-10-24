@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import ROUTES from "@/lib/routes";
-import { getSheetItems, getSheetSettings, getUserSheets } from "@/lib/server/sheets";
+import { getSheetItems, getUserSheets } from "@/lib/server/sheets";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { SheetSplitView } from "@/components/sheets/sheet-split-view";
@@ -16,6 +16,7 @@ import { StatusFilterToggle, type StatusFilter } from "@/components/sheets/statu
 import { GroupExpandProvider } from "@/components/sheets/group-expand-context";
 import { NotesPanelProvider } from "@/components/sheets/notes-panel-context";
 import { GroupExpandToggle } from "@/components/sheets/group-expand-toggle";
+import { RevisionScheduleProvider } from "@/components/sheets/revision-schedule-context";
 import { RevisionSettings } from "@/components/sheets/revision-settings";
 import { PageHeader } from "@/components/shared/page-header";
 
@@ -60,7 +61,6 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
   const activeSheet = userSheets.find((s) => s.slug === slug);
   if (!activeSheet || !itemsResponse) notFound();
 
-  const revisionSettings = await getSheetSettings(itemsResponse.sheet.id);
   const visibleItems =
     activeFilters.size === 0
       ? itemsResponse.items
@@ -91,81 +91,80 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
 
       <GroupExpandProvider>
         <NotesPanelProvider>
-          <PageHeader
-            alignStart
-            description={activeSheet.description ?? undefined}
-            title={activeSheet.name}
-          >
-            <div className="flex items-center gap-3 pt-1">
-              {totalCount > 0 && (
-                <div className="flex w-72 items-center gap-3">
-                  <div className="progress-track h-3">
-                    <div
-                      className="progress-fill progress-fill-success"
-                      style={{ "--progress": `${solvedPct}%` } as React.CSSProperties}
-                    />
+          <RevisionScheduleProvider intervals={itemsResponse.revision_intervals} sheetId={itemsResponse.sheet.id}>
+            <PageHeader
+              alignStart
+              description={activeSheet.description ?? undefined}
+              title={activeSheet.name}
+            >
+              <div className="flex items-center gap-3 pt-1">
+                {totalCount > 0 && (
+                  <div className="flex w-72 items-center gap-3">
+                    <div className="progress-track h-3">
+                      <div
+                        className="progress-fill progress-fill-success"
+                        style={{ "--progress": `${solvedPct}%` } as React.CSSProperties}
+                      />
+                    </div>
+                    <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">
+                      {solvedCount}/{totalCount} solved
+                    </span>
                   </div>
-                  <span className="shrink-0 text-sm font-medium tabular-nums text-muted-foreground">
-                    {solvedCount}/{totalCount} solved
-                  </span>
-                </div>
-              )}
-              <RevisionSettings
-                baseRevisionDays={revisionSettings.base_revision_days}
-                growthScheme={revisionSettings.growth_scheme}
+                )}
+                <RevisionSettings
+                  isEditMode={isEditMode}
+                  isOwner={activeSheet.role === "owner"}
+                  toggleEditModeHref={toggleEditModeHref}
+                />
+                {activeSheet.role === "owner" && isEditMode && !isAddingItem && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={addItemHref}>
+                      <Plus aria-hidden className="h-4 w-4" />
+                      Add problem
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </PageHeader>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <StatusFilterToggle
+                activeFilters={activeFilters}
+                activeSlug={slug}
+                extraParams={{ group: carryParams.group, edit: carryParams.edit, view: carryParams.view }}
+              />
+              <GroupToggle
+                activeSlug={slug}
+                extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
+                groupBy={groupBy}
+              />
+              <div className="ml-auto flex items-center gap-4">
+                {groupBy !== "none" && <GroupExpandToggle />}
+                <ViewToggle
+                  activeSlug={slug}
+                  extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
+                  view={sheetView}
+                />
+              </div>
+            </div>
+            {isTableView ? (
+              <SheetGridView
+                filters={[...activeFilters]}
+                groupBy={groupBy}
+                items={visibleItems}
+                sheetId={itemsResponse.sheet.id}
+              />
+            ) : (
+              <SheetSplitView
+                cancelAddItemHref={baseSheetUrl}
+                groupBy={groupBy}
+                isAdding={isAddingItem}
                 isEditMode={isEditMode}
                 isOwner={activeSheet.role === "owner"}
+                items={visibleItems}
                 sheetId={itemsResponse.sheet.id}
-                toggleEditModeHref={toggleEditModeHref}
               />
-              {activeSheet.role === "owner" && isEditMode && !isAddingItem && (
-                <Button asChild size="sm" variant="outline">
-                  <Link href={addItemHref}>
-                    <Plus aria-hidden className="h-4 w-4" />
-                    Add problem
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </PageHeader>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <StatusFilterToggle
-              activeFilters={activeFilters}
-              activeSlug={slug}
-              extraParams={{ group: carryParams.group, edit: carryParams.edit, view: carryParams.view }}
-            />
-            <GroupToggle
-              activeSlug={slug}
-              extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
-              groupBy={groupBy}
-            />
-            <div className="ml-auto flex items-center gap-4">
-              {groupBy !== "none" && <GroupExpandToggle />}
-              <ViewToggle
-                activeSlug={slug}
-                extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
-                view={sheetView}
-              />
-            </div>
-          </div>
-          {isTableView ? (
-            <SheetGridView
-              filters={[...activeFilters]}
-              groupBy={groupBy}
-              items={visibleItems}
-              sheetId={itemsResponse.sheet.id}
-            />
-          ) : (
-            <SheetSplitView
-              cancelAddItemHref={baseSheetUrl}
-              groupBy={groupBy}
-              isAdding={isAddingItem}
-              isEditMode={isEditMode}
-              isOwner={activeSheet.role === "owner"}
-              items={visibleItems}
-              sheetId={itemsResponse.sheet.id}
-            />
-          )}
+            )}
+          </RevisionScheduleProvider>
         </NotesPanelProvider>
       </GroupExpandProvider>
     </main>

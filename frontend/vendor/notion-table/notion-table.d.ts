@@ -19,8 +19,11 @@ export interface Column {
    * `select`: the value is picked from `options` in a dropdown.
    * `multiselect`: the value is a `string[]` ticked from `options` in a checkbox popover.
    * `tristate`: a checkbox that cycles through `options` on click: `options[0]` unchecked, `[1]` checked, `[2]` mixed.
+   * `button`: the value is shown as a button; a click fires `cell-click` (it edits nothing).
    */
-  type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect' | 'tristate';
+  type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect' | 'tristate' | 'button';
+  /** `button` only: key of the row field (`due` | `overdue` | `ok` | `muted`) that colors the button. */
+  toneKey?: string;
   /** Key of the row field holding a URL: the cell text is shown as a link with an external-link icon (display-only). */
   href?: string;
   /** `tristate` only: draw an outline star that fills when checked, instead of a box. */
@@ -53,6 +56,14 @@ export interface SelectionChangeDetail {
   rows: Row[];
   indexes: number[];
 }
+export interface CellClickDetail {
+  row: Row;
+  index: number;
+  key: string;
+  /** The clicked button's rectangle in viewport coordinates, to anchor a popover to. */
+  rect: DOMRect;
+}
+
 export interface TableChangeDetail {
   action: 'rename' | 'color' | 'before' | 'after' | 'dup' | 'clear' | 'del' | 'move';
   target: 'row' | 'column';
@@ -79,6 +90,12 @@ export declare class NotionTable extends HTMLElement {
   addEventListener(
     type: 'selection-change',
     listener: (e: CustomEvent<SelectionChangeDetail>) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  /** A `button` column's cell was clicked. */
+  addEventListener(
+    type: 'cell-click',
+    listener: (e: CustomEvent<CellClickDetail>) => void,
     options?: boolean | AddEventListenerOptions,
   ): void;
   addEventListener(

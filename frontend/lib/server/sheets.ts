@@ -2,11 +2,9 @@ import "server-only";
 
 import type { JSONContent } from "@tiptap/react";
 import { apiGet } from "@/lib/server/api";
-import type { GrowthScheme } from "@/lib/constants";
 
 export type ProgressStatus = "todo" | "done" | "revisit";
 export type Difficulty = "easy" | "medium" | "hard";
-export type { GrowthScheme };
 
 export interface Sheet {
   id: string;
@@ -52,6 +50,8 @@ export interface SheetItem {
   solved_at: string | null;
   revision_at: string | null;
   review_count: number;
+  /** Date of each revision done, oldest first. */
+  reviews: string[];
   notes: JSONContent;
   is_starred: boolean;
   created_at: string;
@@ -60,11 +60,12 @@ export interface SheetItem {
 interface SheetItemsResponse {
   sheet: Sheet;
   items: SheetItem[];
+  /** The caller's revision schedule for this sheet: days per step, e.g. [1, 3, 5, 7]. */
+  revision_intervals: number[];
 }
 
 export interface UserSheetSettings {
-  base_revision_days: number;
-  growth_scheme: GrowthScheme;
+  revision_intervals: number[];
 }
 
 export interface CreateSheetInput {
@@ -113,8 +114,4 @@ export async function getSheetPreview(slug: string): Promise<SheetPreview> {
 
 export async function getSheetItems(slug: string): Promise<SheetItemsResponse> {
   return apiGet<SheetItemsResponse>(`/api/sheets/${encodeURIComponent(slug)}/items`);
-}
-
-export async function getSheetSettings(sheetId: string): Promise<UserSheetSettings> {
-  return apiGet<UserSheetSettings>(`/api/sheets/settings?sheet_id=${encodeURIComponent(sheetId)}`);
 }

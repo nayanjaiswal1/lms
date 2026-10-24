@@ -48,6 +48,8 @@ const CSS = `
   --_on: var(--nt-on, #448361);
   --_mixed: var(--nt-mixed, #cb912f);
   --_star: var(--nt-star, #e5a50a);
+  --_due: var(--nt-due, #cb912f);
+  --_overdue: var(--nt-overdue, #d44c47);
   --_menu: var(--nt-menu-bg, light-dark(#fff, #252525)); }
 [hidden] { display: none !important; }
 .wrap { position: relative; }
@@ -66,6 +68,14 @@ const CSS = `
 .pick { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 100%; padding: var(--_pad); cursor: pointer; }
 .cell:has(> .multi) { padding: 0; }
 .cell:has(> .tri) { padding: 0; }
+.cell:has(> .act) { padding: 0; }
+.act { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 1.4em; padding: var(--_pad); cursor: pointer; text-align: inherit; }
+.act:hover { background: var(--_hover); }
+.act:focus-visible { box-shadow: inset 0 0 0 2px var(--_focus); }
+.act[data-tone=due] { color: var(--_due); }
+.act[data-tone=overdue] { color: var(--_overdue); }
+.act[data-tone=ok] { color: var(--_on); }
+.act[data-tone=muted] { opacity: .6; }
 .tri { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 1.4em; padding: var(--_pad); cursor: pointer; }
 .tri:focus-visible { box-shadow: inset 0 0 0 2px var(--_focus); }
 .tri > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -180,7 +190,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
     });
 
     this.#wrap.addEventListener('keydown', (e) => {
-      const pick = e.target.tagName === 'SELECT' || e.target.classList.contains('multi') || e.target.classList.contains('tri');
+      const pick = e.target.tagName === 'SELECT' || e.target.classList.contains('multi') || e.target.classList.contains('tri') || e.target.classList.contains('act');
       const cell = pick ? e.target.parentNode : e.target;
       if (e.isComposing || !cell.classList.contains('cell')) return;
       const row = cell.parentNode;
@@ -211,6 +221,8 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
       if (hit) return this.#pick(hit, e.shiftKey, e.ctrlKey || e.metaKey);
       const tri = e.target.closest?.('.tri');
       if (tri) return this.#cycle(tri);
+      const act = e.target.closest?.('.act');
+      if (act) return this.#press(act);
       const btn = e.target.closest?.('.multi');
       if (btn) return this.#openMulti(btn.parentNode);
       const el = this.readOnly && e.target.closest('.row');
@@ -558,6 +570,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
         const pick = td.querySelector('select');
         const tri = td.querySelector('.tri');
         if (tri) triState(tri, this.#cols[td.dataset.c], blank(this.#cols[td.dataset.c]));
+        else if (td.querySelector('.act')) td.firstElementChild.textContent = '';
         else if (pick) pick.value = '';
         else if (td.querySelector('.multi')) td.firstElementChild.textContent = '';
         else td.textContent = '';
@@ -567,6 +580,12 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
       el.remove();
       this.#rowH.hidden = true;
     }
+  }
+
+  // A button cell reports its click (with the button's screen rect, to anchor a popover to) instead of editing anything.
+  #press(btn) {
+    const td = btn.parentNode, col = this.#cols[td.dataset.c], row = this.#data.get(td.parentNode);
+    this.dispatchEvent(new CustomEvent('cell-click', { detail: { row, index: this.#rows.indexOf(row), key: col.key, rect: btn.getBoundingClientRect() } }));
   }
 
   // A tristate click moves to the next option (wrapping), writes it into the row and reports it like any edit.
@@ -637,6 +656,14 @@ function cell(text, col, c, role, edit = true, data = null) {
     el.append(pick);
     return el;
   }
+  // A button cell shows its text as a button; `col.toneKey` names the row field (due | overdue | ok | muted) that colors it.
+  if (col.type === 'button' && role === 'cell') {
+    const btn = Object.assign(document.createElement('button'), { className: 'act', type: 'button', textContent: text });
+    const tone = data?.[col.toneKey];
+    if (tone) btn.dataset.tone = tone;
+    el.append(btn);
+    return el;
+  }
   // A tristate cell is a checkbox button (unchecked / checked / mixed) that cycles through `col.options` on click or Space/Enter.
   // (stays clickable in a `readonly` table; mark the column `readonly` to lock it)
   if (col.type === 'tristate' && role === 'cell' && !col.readonly) {
@@ -666,7 +693,7 @@ function cell(text, col, c, role, edit = true, data = null) {
 }
 
 function focusEnd(el) {
-  const pick = el.querySelector('select, .multi, .tri');
+  const pick = el.querySelector('select, .multi, .tri, .act');
   if (pick) return pick.focus();
   el.focus();
   const sel = getSelection();

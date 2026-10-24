@@ -4,11 +4,10 @@ import { Button } from "@/components/ui/button";
 import { useTransition } from "react";
 import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { RevisionDateBadge } from "@/components/sheets/revision-date-badge";
+import { RevisionChip } from "@/components/sheets/revision-chip";
 import { cn } from "@/lib/utils";
 import {
   deleteSheetItemAction,
-  markReviewedAction,
   updateProgressAction,
   updateProgressStarredAction,
 } from "@/lib/sheets/actions";
@@ -69,20 +68,12 @@ export function SheetTableRow({
 }: SheetTableRowProps) {
   const [isPending, startTransition] = useTransition();
   const StatusIcon = STATUS_ICON[item.status];
-  const isDue =
-    item.status === "done" && !!item.revision_at && new Date(item.revision_at) <= new Date();
 
   function cycleStatus(e: React.MouseEvent) {
     e.stopPropagation();
     const next = NEXT_STATUS[item.status];
     startTransition(async () => {
       await updateProgressAction(item.topic_tag, next, sheetId);
-    });
-  }
-
-  function goNext() {
-    startTransition(async () => {
-      await markReviewedAction(item.topic_tag, sheetId);
     });
   }
 
@@ -179,15 +170,7 @@ export function SheetTableRow({
                 {item.difficulty}
               </Badge>
             )}
-            {item.revision_at && (
-              <RevisionDateBadge
-                disabled={isPending}
-                isDue={isDue}
-                revisionAt={item.revision_at}
-                topicTag={item.topic_tag}
-                onAdvance={goNext}
-              />
-            )}
+            <RevisionChip item={item} />
           </div>
         </div>
       </div>

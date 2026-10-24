@@ -10,7 +10,6 @@ import type {
   AddItemInput,
   CombineSheetsInput,
   CreateSheetInput,
-  GrowthScheme,
   ImportedSheetItem,
   ProgressStatus,
   Sheet,
@@ -104,23 +103,57 @@ export async function updateProgressAction(
   return result;
 }
 
-// The "Next" action — advances an already-solved item to its next, longer
-// interval per the sheet's growth scheme, distinct from the status cycle and
-// from directly editing the date.
-export async function markReviewedAction(
+// "I revised this": stores a dated revision (today unless reviewedAt, a past
+// date, is given) and dates the next step per the sheet's schedule.
+export async function recordReviewAction(
   topicTag: string,
   sheetId: string,
+  reviewedAt?: string,
 ): Promise<ActionResult<SheetItem>> {
   const result = await apiAction<SheetItem>("POST", `/api/progress/${encodeURIComponent(topicTag)}/reviews`, {
     sheet_id: sheetId,
+    reviewed_at: reviewedAt,
   });
   if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
   return result;
 }
 
-// Reschedules an already-solved item's revision date directly — the
-// click-the-date-badge path, separate from the interval picker shown when
-// first marking an item solved.
+// Corrects the date of revision number `reviewNo` (1-based).
+export async function updateReviewDateAction(
+  topicTag: string,
+  sheetId: string,
+  reviewNo: number,
+  reviewedAt: string,
+): Promise<ActionResult<SheetItem>> {
+  const result = await apiAction<SheetItem>(
+    "PATCH",
+    `/api/progress/${encodeURIComponent(topicTag)}/reviews/${reviewNo}`,
+    { sheet_id: sheetId, reviewed_at: reviewedAt },
+  );
+  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
+  return result;
+}
+
+export async function undoLastReviewAction(topicTag: string, sheetId: string): Promise<ActionResult<SheetItem>> {
+  const result = await apiAction<SheetItem>(
+    "DELETE",
+    `/api/progress/${encodeURIComponent(topicTag)}/reviews/last?sheet_id=${encodeURIComponent(sheetId)}`,
+  );
+  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
+  return result;
+}
+
+// Clears every revision and restarts the schedule from the solve date.
+export async function resetReviewsAction(topicTag: string, sheetId: string): Promise<ActionResult<SheetItem>> {
+  const result = await apiAction<SheetItem>(
+    "DELETE",
+    `/api/progress/${encodeURIComponent(topicTag)}/reviews?sheet_id=${encodeURIComponent(sheetId)}`,
+  );
+  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
+  return result;
+}
+
+// Moves the next revision of an already-solved item to a chosen date.
 export async function updateProgressRevisionAction(
   topicTag: string,
   revisionAt: string,
@@ -134,13 +167,11 @@ export async function updateProgressRevisionAction(
 
 export async function updateSheetSettingsAction(
   sheetId: string,
-  baseRevisionDays: number,
-  growthScheme: GrowthScheme,
+  revisionIntervals: number[],
 ): Promise<ActionResult<UserSheetSettings>> {
   const result = await apiAction<UserSheetSettings>("PUT", "/api/sheets/settings", {
     sheet_id: sheetId,
-    base_revision_days: baseRevisionDays,
-    growth_scheme: growthScheme,
+    revision_intervals: revisionIntervals,
   });
   if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
   return result;

@@ -56,6 +56,14 @@ A select stays pickable in a `readonly` table; set the column's `readonly: true`
 
 The row value is a `string[]`. Clicking the cell opens a checkbox list; each tick fires `cell-change` with the new array. A value that isn't in `options` is still listed, so loading data never changes it.
 
+### Button columns
+
+```js
+{ key: 'revision', label: 'Revision', type: 'button', toneKey: 'revisionTone' }
+```
+
+The row value is shown as a button (read-only tables included). Clicking it fires `cell-click` with `{ row, index, key, rect }`; `rect` is the button's viewport rectangle, handy for anchoring a popover. `toneKey` names a row field (`due`, `overdue`, `ok` or `muted`) that colors the text (`--nt-due`, `--nt-overdue`, `--nt-on`).
+
 ### Text as a link
 
 ```js

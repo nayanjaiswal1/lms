@@ -160,8 +160,26 @@ func argInt32Slice(args map[string]any, key string) []int32 {
 	return out
 }
 
+// argIntSlice reads args[key] as a []int (e.g. update_sheet_settings' revision_intervals),
+// erroring if absent or if any element is not a number.
+func argIntSlice(args map[string]any, key string) ([]int, error) {
+	raw, ok := args[key].([]any)
+	if !ok {
+		return nil, fmt.Errorf("missing required argument %q", key)
+	}
+	out := make([]int, 0, len(raw))
+	for _, v := range raw {
+		n, ok := v.(float64)
+		if !ok {
+			return nil, fmt.Errorf("%q must be a list of whole numbers", key)
+		}
+		out = append(out, int(n))
+	}
+	return out, nil
+}
+
 // argIntRequired returns args[key] as an int, erroring if absent — the
-// required counterpart to optInt (e.g. update_sheet_settings' base_revision_days).
+// required counterpart to optInt.
 func argIntRequired(args map[string]any, key string) (int, error) {
 	v, ok := args[key].(float64)
 	if !ok {
@@ -1489,7 +1507,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_sheet_settings",
-		Description: "Get the student's spaced-repetition settings (base interval, growth scheme) for one sheet — defaults to a 7-day doubling schedule if never customized.",
+		Description: "Get the student's revision schedule for one sheet: revision_intervals, the days to wait after solving (then after each revision) before the next revision, e.g. [1,3,5,7]. Defaults to [1,3,5,7] if never customized.",
 		Scope:       ScopeSheets,
 		Permission:  sheets.PermUse,
 		InputSchema: map[string]any{
@@ -1507,17 +1525,16 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_sheet_settings",
-		Description: "Set the student's revision-scheduling settings for one sheet: base_revision_days is the interval (1-365 days) used after first marking an item done, and growth_scheme controls how the interval grows on each successful review — 'doubling' (default, doubles each time), 'ladder' (fixed 1/3/7/14/30/90-day steps), or 'linear' (base × review count).",
+		Description: "Set the student's revision schedule for one sheet: revision_intervals is 1-10 steps, each 1-365 days — the wait after solving for the 1st revision, then after each revision for the next (e.g. [1,3,5,7]). The next revision date of every solved problem in the sheet is re-dated to the new schedule.",
 		Scope:       ScopeSheets,
 		Permission:  sheets.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"sheet_id":           map[string]any{"type": "string"},
-				"base_revision_days": map[string]any{"type": "integer"},
-				"growth_scheme":      map[string]any{"type": "string", "description": "One of: doubling, ladder, linear."},
+				"revision_intervals": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "Days per revision step, e.g. [1,3,5,7]."},
 			},
-			"required": []string{"sheet_id", "base_revision_days", "growth_scheme"},
+			"required": []string{"sheet_id", "revision_intervals"},
 		},
 		TargetType: "sheet",
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
@@ -1532,25 +1549,18 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			baseRevisionDays, err := argIntRequired(args, "base_revision_days")
+			intervals, err := argIntSlice(args, "revision_intervals")
 			if err != nil {
 				return nil, err
 			}
-			if baseRevisionDays < 1 || baseRevisionDays > 365 {
-				return nil, fmt.Errorf("mcpconnect: base_revision_days must be between 1 and 365")
+			if err := sheets.ValidateIntervals(intervals); err != nil {
+				return nil, fmt.Errorf("mcpconnect: %w", err)
 			}
-			growthScheme, err := argString(args, "growth_scheme")
+			settings, err := rt.sheetsRepo.UpsertSheetSettings(ctx, id.UserID, sheetID, intervals)
 			if err != nil {
 				return nil, err
 			}
-			if !sheets.ValidGrowthSchemes[growthScheme] {
-				return nil, fmt.Errorf("mcpconnect: growth_scheme must be one of: doubling, ladder, linear")
-			}
-			settings, err := rt.sheetsRepo.UpsertSheetSettings(ctx, id.UserID, sheetID, baseRevisionDays, growthScheme)
-			if err != nil {
-				return nil, err
-			}
-			return map[string]any{"id": sheetID, "base_revision_days": settings.BaseRevisionDays, "growth_scheme": settings.GrowthScheme}, nil
+			return map[string]any{"id": sheetID, "revision_intervals": settings.RevisionIntervals}, nil
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			sheetID, ok := entryArgString(entry, "sheet_id")
@@ -1561,13 +1571,13 @@ var tools = []mcpTool{
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			_, err := rt.sheetsRepo.UpsertSheetSettings(ctx, id.UserID, sheetID, before.BaseRevisionDays, before.GrowthScheme)
+			_, err := rt.sheetsRepo.UpsertSheetSettings(ctx, id.UserID, sheetID, before.RevisionIntervals)
 			return err
 		},
 	},
 	{
 		Name:        "update_problem_progress",
-		Description: "Set a problem's solve status by topic_tag — shared across every sheet containing it, so marking \"two-sum\" done updates it everywhere it appears. status is one of: todo, done, revisit. sheet_id is required when status is \"done\", to resolve which sheet's revision schedule sets the next review date.",
+		Description: "Set a problem's solve status by topic_tag — shared across every sheet containing it, so marking \"two-sum\" done updates it everywhere it appears. status is one of: todo, done, revisit. sheet_id is required when status is \"done\", to resolve which sheet's revision schedule dates the first revision.",
 		Scope:       ScopeSheets,
 		Permission:  sheets.PermUse,
 		InputSchema: map[string]any{
@@ -1595,37 +1605,31 @@ var tools = []mcpTool{
 			if status != "todo" && status != "done" && status != "revisit" {
 				return nil, fmt.Errorf("mcpconnect: status must be one of: todo, done, revisit")
 			}
-			var revisionAt *time.Time
+			sheetID := ""
 			if status == "done" {
-				sheetID, err := argString(args, "sheet_id")
-				if err != nil {
+				if sheetID, err = argString(args, "sheet_id"); err != nil {
 					return nil, fmt.Errorf("sheet_id is required when status is \"done\"")
 				}
-				settings, err := rt.sheetsRepo.GetSheetSettings(ctx, id.UserID, sheetID)
-				if err != nil {
-					return nil, err
-				}
-				at := time.Now().AddDate(0, 0, sheets.NextRevisionDays(settings.GrowthScheme, settings.BaseRevisionDays, 0))
-				revisionAt = &at
 			}
-			return rt.sheetsRepo.UpsertProgress(ctx, id.UserID, topicTag, status, revisionAt)
+			return rt.sheetsRepo.UpsertProgress(ctx, id.UserID, topicTag, status, sheetID, nil)
 		},
 	},
 	{
 		Name:        "mark_problem_reviewed",
-		Description: "Record \"I still remember this\" for an already-solved problem — keeps it marked done but advances its revision date to the next, longer interval per the given sheet's growth scheme. No-ops if the problem isn't currently marked done.",
+		Description: "Record that the student revised an already-solved problem: stores the revision (dated reviewed_at, default now — it may be a past date, not a future one) and dates the next step per the given sheet's revision schedule. Fails if the problem isn't solved or every step is already done.",
 		Scope:       ScopeSheets,
 		Permission:  sheets.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"topic_tag": map[string]any{"type": "string"},
-				"sheet_id":  map[string]any{"type": "string"},
+				"topic_tag":   map[string]any{"type": "string"},
+				"sheet_id":    map[string]any{"type": "string"},
+				"reviewed_at": map[string]any{"type": "string", "description": "Optional RFC3339 date of the revision; defaults to now."},
 			},
 			"required": []string{"topic_tag", "sheet_id"},
 		},
 		TargetType: "problem_progress",
-		// ponytail: no Revert — the review interval has already advanced by the
+		// ponytail: no Revert — the revision is already stored and the next date set by the
 		// time this returns, same reasoning as submit_interview_prep_round_answer.
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			topicTag, err := argString(args, "topic_tag")
@@ -1636,7 +1640,15 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.MarkReviewed(ctx, id.UserID, topicTag, sheetID)
+			var reviewedAt *time.Time
+			if _, ok := args["reviewed_at"]; ok {
+				at, err := argTime(args, "reviewed_at")
+				if err != nil {
+					return nil, err
+				}
+				reviewedAt = &at
+			}
+			return rt.sheetsRepo.RecordReview(ctx, id.UserID, topicTag, sheetID, reviewedAt)
 		},
 	},
 	{

@@ -41,5 +41,8 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 		r.Patch("/api/progress/{topic_tag}", h.PatchProgress)
 		r.Post("/api/progress/{topic_tag}/reviews", h.RecordReview)
+		r.Patch("/api/progress/{topic_tag}/reviews/{review_no}", h.UpdateReviewDate)
+		r.Delete("/api/progress/{topic_tag}/reviews/last", h.UndoLastReview)
+		r.Delete("/api/progress/{topic_tag}/reviews", h.ResetReviews)
 	})
 }
