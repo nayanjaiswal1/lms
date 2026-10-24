@@ -34,9 +34,6 @@ export function SheetGridView({ sheetId, items, groupBy, filters }: SheetGridVie
       </GroupAccordion>
     );
   }
-  return (
-    <div className="h-[calc(100dvh-12rem)] min-h-[420px] overflow-y-auto">
-      <SheetGridTable hiddenColumns={hiddenColumns} items={items} sheetId={sheetId} />
-    </div>
-  );
+  // Same natural height and page scroll as a group, so switching Group by never resizes the table.
+  return <SheetGridTable hiddenColumns={hiddenColumns} items={items} sheetId={sheetId} />;
 }
