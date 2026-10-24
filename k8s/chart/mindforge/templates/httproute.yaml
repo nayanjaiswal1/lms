@@ -8,13 +8,13 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mindforge-redirect
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   parentRefs:
     - name: mindforge
       sectionName: http
   hostnames:
-    - app.yourdomain.com
+    - {{ include "mindforge.domain" . }}
   rules:
     - filters:
         - type: RequestRedirect
@@ -26,13 +26,13 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mindforge
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   parentRefs:
     - name: mindforge
       sectionName: https
   hostnames:
-    - app.yourdomain.com
+    - {{ include "mindforge.domain" . }}
   rules:
     - matches:
         - path: { type: PathPrefix, value: /api }
@@ -75,7 +75,7 @@ spec:
     # can't reference a ConfigMap value, so if the bucket name changes, update
     # this path to match.
     - matches:
-        - path: { type: PathPrefix, value: /mindforge }
+        - path: { type: PathPrefix, value: /{{ .Values.config.MINIO_BUCKET }} }
       backendRefs:
         - name: minio
           port: 9000
@@ -85,6 +85,7 @@ spec:
       backendRefs:
         - name: frontend
           port: 3000
+{{- if .Values.preview.enabled }}
 ---
 # Live preview subdomains route straight to labproxy on every path — no
 # prefix stripping (unlike the /lab-ws rule above): labproxy's host-based
@@ -96,14 +97,15 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: mindforge-preview
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   parentRefs:
     - name: mindforge
       sectionName: preview-https
   hostnames:
-    - "*.labs.yourdomain.com"
+    - "*.{{ include "mindforge.previewDomain" . }}"
   rules:
     - backendRefs:
         - name: labproxy
           port: 8081
+{{- end }}

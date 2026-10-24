@@ -45,23 +45,13 @@ pipeline {
     stage('Prepare') {
       steps {
         withCredentials([file(credentialsId: 'mindforge-secrets-env', variable: 'SECRETS_FILE')]) {
-          sh 'install -m 600 "$SECRETS_FILE" k8s/overlays/local/secrets.env'
+          sh 'install -m 600 "$SECRETS_FILE" k8s/secrets.dev.env'
         }
         script {
           env.APP_DOMAIN = params.DOMAIN?.trim() ?: sh(script: 'echo "mindforge.$(hostname).local"', returnStdout: true).trim()
           env.DOMAIN = env.APP_DOMAIN
           env.IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() // new tag per commit so k3s re-pulls
         }
-        sh '''
-          if [ -n "$IMAGE_REGISTRY" ]; then
-            awk -v r="$IMAGE_REGISTRY" -v t="$IMAGE_TAG" '/^  - name: mindforge-(backend|labproxy|frontend)$/ {print; print "    newName: " r "/" $3; f=1; next} f && /newTag:/ {print "    newTag: \\"" t "\\""; f=0; next} {print}' k8s/overlays/local/kustomization.yaml > kustomization.tmp
-            mv kustomization.tmp k8s/overlays/local/kustomization.yaml
-            # no stage builds mindforge-minio:local; use the pinned upstream image from base
-            sed -i '/^  - name: minio\\/minio$/,$d' k8s/overlays/local/kustomization.yaml
-          fi
-          sed -i "s/mindforge\\.127\\.0\\.0\\.1\\.nip\\.io/${APP_DOMAIN}/g" \
-            k8s/overlays/local/configmap-domain.patch.yaml k8s/overlays/local/kustomization.yaml
-        '''
       }
     }
     // Tests, cluster setup and image builds are independent of each other; only Deploy needs all of them.
@@ -166,7 +156,7 @@ pipeline {
       steps {
         sh '''
           if [ "$DEPLOY_TARGET" = "local" ]; then
-            bash scripts/deploy-k8s.sh local
+            IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$IMAGE_REGISTRY" DOMAIN="$APP_DOMAIN" bash scripts/deploy-k8s.sh dev
           else
             bash scripts/deploy-remote-k3s.sh "$DEPLOY_TARGET" "$APP_DOMAIN"
           fi
@@ -200,7 +190,7 @@ pipeline {
     }
   }
   post {
-    always { sh 'rm -f k8s/overlays/local/secrets.env' }
+    always { sh 'rm -f k8s/secrets.dev.env' }
     success { echo "Deployed: https://${env.APP_DOMAIN}" }
   }
 }

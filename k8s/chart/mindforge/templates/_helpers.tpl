@@ -1,0 +1,18 @@
+{{- define "mindforge.image" -}}
+{{- $reg := .root.Values.image.registry -}}
+{{- if $reg }}{{ $reg }}/{{ end }}mindforge-{{ .name }}:{{ .root.Values.image.tag }}
+{{- end -}}
+
+{{- define "mindforge.domain" -}}
+{{- required "domain is required (set it in values-<env>.yaml or --set domain=...)" .Values.domain -}}
+{{- end -}}
+
+{{/* Rolls pods when the ConfigMap or Secret content changes. */}}
+{{- define "mindforge.rollAnnotations" -}}
+checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+checksum/secret: {{ .Values.secret.checksum | quote }}
+{{- end -}}
+
+{{- define "mindforge.previewDomain" -}}
+labs.{{ include "mindforge.domain" . }}
+{{- end -}}

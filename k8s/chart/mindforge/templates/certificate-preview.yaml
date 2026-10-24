@@ -1,3 +1,4 @@
+{{- if .Values.preview.enabled }}
 # Explicit cert-manager Certificate for gateway.yaml's "preview-https"
 # listener. Not left to the Gateway's cert-manager.io/cluster-issuer
 # annotation (letsencrypt-prod, HTTP-01) — HTTP-01 cannot prove control of a
@@ -15,7 +16,7 @@
 # env vars documented in docs/infrastructure.md — the Kubernetes deploy path
 # uses this ClusterIssuer instead and ignores those two vars entirely.
 #
-# hostname/dnsNames here use the same "*.labs.yourdomain.com" placeholder as
+# hostname/dnsNames here use the same "*.{{ include "mindforge.previewDomain" . }}" placeholder as
 # gateway.yaml's preview-https listener — patch both together per overlay,
 # the same way the http/https listeners' hostnames are patched (see
 # k8s/overlays/*/kustomization.yaml).
@@ -23,11 +24,12 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: mindforge-preview-tls
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   secretName: mindforge-preview-tls
   issuerRef:
-    name: letsencrypt-dns01
+    name: {{ .Values.preview.dnsIssuer }}
     kind: ClusterIssuer
   dnsNames:
-    - "*.labs.yourdomain.com"
+    - "*.{{ include "mindforge.previewDomain" . }}"
+{{- end }}
