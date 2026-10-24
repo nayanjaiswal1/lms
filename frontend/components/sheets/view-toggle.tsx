@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { List, Table2, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
 export type SheetView = "list" | "table";
@@ -18,10 +17,11 @@ const OPTIONS: { value: SheetView; label: string; icon: LucideIcon }[] = [
 ];
 
 export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
+  const activeIndex = OPTIONS.findIndex((option) => option.value === view);
   return (
-    <div aria-label="View" className="inline-flex items-center gap-0.5 rounded-full border border-border p-0.5" role="group">
+    <div aria-label="View" className="segmented" role="group">
+      <span aria-hidden className="segmented-pill" style={{ "--i": activeIndex } as React.CSSProperties} />
       {OPTIONS.map((option) => {
-        const isActive = option.value === view;
         const qs = new URLSearchParams();
         for (const [key, value] of Object.entries(extraParams ?? {})) {
           if (value) qs.set(key, value);
@@ -32,11 +32,8 @@ export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
         return (
           <Link
             aria-label={option.label}
-            aria-pressed={isActive}
-            className={cn(
-              "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-fast",
-              isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            aria-pressed={option.value === view}
+            className="segmented-item"
             href={`${ROUTES.sheet(activeSlug)}${query ? `?${query}` : ""}`}
             key={option.value}
             replace
