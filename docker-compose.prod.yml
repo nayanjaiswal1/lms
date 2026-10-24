@@ -246,6 +246,28 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  cloudflared:
+    # Cloudflare Tunnel: outbound-only link to Cloudflare's edge, so the host
+    # needs no inbound 80/443. Token-mode (ingress rules live in the Zero Trust
+    # dashboard): public hostnames {$DOMAIN} and *.{$LABPROXY_PREVIEW_DOMAIN} ->
+    # https://caddy:443 with "No TLS Verify" off and Origin Server Name = {$DOMAIN}.
+    image: cloudflare/cloudflared:2026.10.3
+    container_name: mindforge_cloudflared_prod
+    restart: always
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env.prod}
+    networks:
+      - mindforge_prod
+    depends_on:
+      caddy:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   caddy:
     # Custom build instead of a bare image: the preview subdomain's wildcard
     # cert (see Caddyfile's *.{$LABPROXY_PREVIEW_DOMAIN} block) needs DNS-01
