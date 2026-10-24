@@ -18,7 +18,7 @@ export default function manifest(): MetadataRoute.Manifest {
 
     // Light mode brand colours — dark mode theme-color is set per-media in layout.tsx
     background_color: '#FAFAF7', // warm off-white (--background light)
-    theme_color: '#B45309',      // amber-700 (--primary light)
+    theme_color: '#B83B0A',      // amber-700 (--primary light)
 
     categories: ['education', 'productivity'],
 

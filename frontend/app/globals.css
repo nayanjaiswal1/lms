@@ -173,7 +173,7 @@
   --popover-foreground:    25 15% 10%;
 
   /* Amber-700 — darker shade satisfies WCAG AA for body text */
-  --primary:               26 90% 37%;   /* #B45309 */
+  --primary:               17 90% 38%;   /* #B83B0A */
   --primary-foreground:    0 0% 100%;    /* white on amber-700 buttons */
 
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
@@ -193,19 +193,19 @@
 
   /* Muted */
   --muted:                 34 12% 93%;
-  --muted-foreground:      25 8% 44%;    /* warm mid-gray */
+  --muted-foreground:      25 8% 38%;    /* warm mid-gray */
 
   /* Hover surface */
   --accent:                34 10% 90%;
   --accent-foreground:     25 15% 10%;
 
   /* State */
-  --destructive:           0 84% 54%;
+  --destructive:           0 72% 42%;
   --destructive-foreground:0 0% 98%;
-  --success:               142 71% 29%;
+  --success:               142 71% 25%;
   --success-foreground:    0 0% 98%;
-  --warning:               32 95% 36%;
-  --warning-foreground:    0 0% 10%;
+  --warning:               32 95% 29%;
+  --warning-foreground:    0 0% 100%;
 
   /* AI — cyan-700, WCAG AA on light bg */
   --ai:                    193 82% 31%;  /* #0E7490 */
@@ -214,7 +214,7 @@
   /* Structural */
   --border:                30 10% 91%;   /* warm stone border — subtle hairline, not a boxed line */
   --input:                 30 10% 91%;
-  --ring:                  26 90% 37%;   /* amber focus ring = brand colour */
+  --ring:                  17 90% 38%;   /* amber focus ring = brand colour */
 
   /* Sidebar (slightly deeper than page bg) */
   --sidebar:               36 22% 94%;
@@ -290,10 +290,10 @@
   --accent-foreground:     30 8% 97%;
 
   /* State */
-  --destructive:           0 72% 51%;
-  --destructive-foreground:0 0% 98%;
+  --destructive:           0 84% 66%;
+  --destructive-foreground:0 0% 0%;
   --success:               142 76% 42%;
-  --success-foreground:    0 0% 98%;
+  --success-foreground:    0 0% 0%;
   --warning:               38 92% 55%;
   --warning-foreground:    0 0% 0%;
 

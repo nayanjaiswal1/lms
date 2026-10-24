@@ -26,14 +26,23 @@ export function AIConnectorNudge({ hasConnection }: AIConnectorNudgeProps) {
 
   return (
     <AccessGate feature={FEATURES.AI_CONNECTOR} mode="hide">
-      <div className="ai-surface flex w-full items-center gap-2 px-2.5 py-1.5 lg:w-auto">
-        <Sparkles aria-hidden className="h-3.5 w-3.5 shrink-0 text-ai" />
-        <p className="min-w-0 flex-1 text-xs font-medium text-foreground">Connect your own Claude or ChatGPT</p>
-        <Button asChild className="h-7 px-2.5 text-xs" size="sm" variant="outline">
-          <Link href={ROUTES.SETTINGS_INTEGRATIONS}>Connect</Link>
-        </Button>
-        <Button aria-label="Dismiss" className="h-7 w-7" size="icon" variant="ghost" onClick={() => setDismissed(true)}>
+      <div className="ai-surface relative flex w-full flex-col gap-1 rounded-lg p-3 pr-9 sm:w-96">
+        <Button
+          aria-label="Dismiss"
+          className="absolute right-0.5 top-0.5 h-7 w-7"
+          size="icon"
+          variant="ghost"
+          onClick={() => setDismissed(true)}
+        >
           <X aria-hidden className="h-3.5 w-3.5" />
+        </Button>
+        <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-ai" />
+          Connect with Claude
+        </p>
+        <p className="text-xs text-muted-foreground">Use your own Claude or ChatGPT with your MindForge progress.</p>
+        <Button asChild className="h-auto self-start p-0 text-xs" size="sm" variant="link">
+          <Link href={ROUTES.SETTINGS_INTEGRATIONS}>Connect</Link>
         </Button>
       </div>
     </AccessGate>

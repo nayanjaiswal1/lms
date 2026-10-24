@@ -43,8 +43,8 @@ function Avatar({ name, avatarUrl, isMe }: { name: string; avatarUrl?: string; i
   return (
     <span
       className={cn(
-        "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ring-2 ring-offset-1",
-        isMe ? "ring-primary" : "ring-border",
+        "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold ",
+        isMe && "ring-2 ring-primary/40",
       )}
     >
       {avatarUrl ? (
@@ -90,7 +90,7 @@ export function MyRewardSummary({
         <div className="flex flex-wrap gap-1.5">
           {achievements.slice(0, 5).map((a) => (
             <span
-              className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
+              className="rounded-full bg-muted px-2.5 py-0.5 text-xs"
               key={a.id}
               title={a.definition.description}
             >
@@ -98,7 +98,7 @@ export function MyRewardSummary({
             </span>
           ))}
           {achievements.length > 5 && (
-            <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
               +{achievements.length - 5} more
             </span>
           )}
@@ -126,14 +126,14 @@ export function LeaderboardTable({
   const meInEntries = entries.some((e) => e.user_id === myUserID);
 
   return (
-    <div className="flex flex-col gap-0 divide-y divide-border overflow-hidden rounded-xl border border-border">
+    <div className="flex flex-col gap-1">
       {entries.map((entry) => {
         const isMe = entry.user_id === myUserID;
         return (
           <div
             className={cn(
-              "flex flex-col gap-2 px-4 py-3 transition-colors",
-              isMe ? "bg-primary/10" : "bg-card hover:bg-muted/50",
+              "flex flex-col gap-2 rounded-lg px-3 py-2.5 transition-colors duration-fast",
+              isMe ? "bg-primary/10" : "hover:bg-muted/50",
             )}
             key={entry.user_id}
           >
@@ -156,12 +156,10 @@ export function LeaderboardTable({
                 </p>
               </div>
 
-              <div className="text-right">
-                <p className="text-sm font-semibold tabular-nums">
-                  {entry.total_xp.toLocaleString()}
-                </p>
-                <p className="text-xs text-muted-foreground">XP</p>
-              </div>
+              <p className="text-sm font-semibold tabular-nums">
+                {entry.total_xp.toLocaleString()}
+                <span className="ml-1 text-xs font-normal text-muted-foreground">XP</span>
+              </p>
             </div>
 
             {isMe && <MyRewardSummary achievements={myAchievements} progressPct={myProgressPct} />}
@@ -170,7 +168,7 @@ export function LeaderboardTable({
       })}
 
       {myRank !== undefined && myUserID && !meInEntries && (
-        <div className="flex flex-col gap-2 border-t-2 border-primary/30 bg-primary/10 px-4 py-3">
+        <div className="mt-1 flex flex-col gap-2 rounded-lg bg-primary/10 px-3 py-2.5">
           <div className="flex items-center gap-3">
             <div className="flex w-8 shrink-0 items-center justify-center">
               <span className="w-7 text-center text-sm font-semibold tabular-nums text-muted-foreground">
