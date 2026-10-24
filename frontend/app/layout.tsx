@@ -112,7 +112,7 @@ export const viewport: Viewport = {
   minimumScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#B45309' }, // amber-700
+    { media: '(prefers-color-scheme: light)', color: '#A04A08' }, // amber-700
     { media: '(prefers-color-scheme: dark)',  color: '#F59E0B' }, // amber-400
   ],
 }
