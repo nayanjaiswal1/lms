@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 
 import { LeaderboardTable, MyRewardSummary } from "@/components/rewards/leaderboard-table";
-import { ScopeTabs } from "@/components/rewards/scope-tabs";
+import { ScopeSelect } from "@/components/rewards/scope-select";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
 import { CourseCard } from "@/components/courses/course-card";
 import { RandomTopicCard } from "@/components/courses/random-topic-card";
@@ -276,9 +276,11 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
   const activeGroupBatch = scope === "group" ? myBatches.find((b) => b.cohort_group_id === scopeId) : undefined;
   const standingScope: LeaderboardScope = activeBatch ? "batch" : activeGroupBatch ? "group" : "global";
   const standingScopeId = activeBatch?.id ?? activeGroupBatch?.cohort_group_id ?? undefined;
-  const leaderboardPreview = await fetchLeaderboardPreview(standingScope, standingScopeId);
+  // Leaderboard only matters inside a cohort; others keep just their own XP/level.
+  const leaderboardPreview =
+    myBatches.length > 0 ? await fetchLeaderboardPreview(standingScope, standingScopeId) : { entries: [], myRank: undefined };
 
-  if (!rewardProfile && leaderboardPreview.entries.length === 0 && myBatches.length === 0) return null;
+  if (!rewardProfile && leaderboardPreview.entries.length === 0) return null;
 
   const seenGroupIds = new Set<string>();
   const groupTabs = myBatches.flatMap((b) => {
@@ -298,7 +300,7 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
       : ROUTES.LEADERBOARD;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="card-base flex flex-col gap-4 p-4">
       <DashboardSectionHeader
         link={{ href: standingHref, label: "View all" }}
         size="subsection"
@@ -306,7 +308,7 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
       />
 
       {myBatches.length > 0 && (
-        <ScopeTabs activeScope={standingScope} activeScopeId={standingScopeId} tabs={standingTabs} />
+        <ScopeSelect activeScope={standingScope} activeScopeId={standingScopeId} options={standingTabs} />
       )}
 
       {activeBatch && (

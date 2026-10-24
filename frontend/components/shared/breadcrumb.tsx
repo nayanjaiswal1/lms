@@ -25,7 +25,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
               {item.label}
             </Link>
           ) : (
-            <span className="text-foreground">{item.label}</span>
+            <span aria-current="page" className="text-foreground">{item.label}</span>
           )}
         </span>
       ))}

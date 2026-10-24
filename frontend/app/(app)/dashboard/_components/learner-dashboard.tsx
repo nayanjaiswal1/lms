@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ROUTES from "@/lib/routes";
 import { DashboardHero } from "./dashboard-hero";
 import { DashboardSectionHeader } from "./section-header";
+import { ContinueSection } from "./tracks-sections";
 import {
   AIConnectorNudgeSection,
   CoursesSection,
@@ -54,6 +55,14 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
               <CoursesSection />
             </Suspense>
           </section>
+
+          {!coursesOnly && (
+            <Suspense fallback={null}>
+              <div className="mb-8 empty:hidden">
+                <ContinueSection />
+              </div>
+            </Suspense>
+          )}
 
           {/* Upcoming — assessments due and calendar events, merged into one timeline */}
           {!coursesOnly && (

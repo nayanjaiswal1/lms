@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Compass } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CatalogPage } from "@/components/courses/catalog-page";
 import { CourseFilters, filterAndSortCourses, hasActiveFilters, parseCourseFilters } from "@/components/courses/course-filters";
@@ -47,11 +47,11 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
 
   return (
     <main className="page-container">
-      <PageHeader description="Courses you are enrolled in." title="My courses">
-        <Button asChild variant="outline">
+      <PageHeader description="Courses you are enrolled in." title="My Courses">
+        <Button asChild className="border-primary text-primary hover:bg-primary/10" variant="outline">
           <Link href={ROUTES.COURSES_BROWSE}>
-            <Compass aria-hidden className="mr-2 h-4 w-4" />
-            Browse other courses
+            <LayoutGrid aria-hidden className="mr-2 h-4 w-4" />
+            Browse Other Courses
           </Link>
         </Button>
       </PageHeader>
