@@ -122,6 +122,7 @@ lab:
     title: Publish the package as a release, only from main
     points: 30
     is_stateful: true
+    verify_timeout_seconds: 110
     description: |
       Extend `pipeline.yml` with a job `publish` that runs after `build` and publishes the package.
 
@@ -155,14 +156,32 @@ lab:
       V=$(cat VERSION)
       J=$(ci-latest $R)
       echo "$J" | jq -e '[.runs[]|select(.path|test("pipeline.yml"))]|length>=1 and all(.[]; .status=="completed" and .conclusion=="success")' >/dev/null || { echo "no green pipeline.yml run for the latest commit: push and wait"; exit 1; }
-      REL=$(ci-curl -sf http://127.0.0.1:3300/api/v1/repos/student/$R/releases/tags/v$V) || { echo "no release v$V yet: the publish job must create it"; exit 1; }
-      echo "$REL" | jq -e --arg a "app-$V.tar.gz" '[.assets[].name]|(index($a)!=null) and (index("SHA256SUMS")!=null)' >/dev/null || { echo "release v$V needs the assets app-$V.tar.gz and SHA256SUMS"; exit 1; }
+      # Proof the JOB makes the release: push a fresh, unseen version of a copy of your repo to a throwaway repo
+      # and wait for ITS run. A release you made by hand in pkg-lab cannot appear there.
+      U=http://127.0.0.1:3300; X=probe-$(date +%s)-$RANDOM; T=$(mktemp -d)
+      trap 'ci-curl -s -X DELETE $U/api/v1/repos/student/$X >/dev/null 2>&1; rm -rf $T' EXIT
+      ci-curl -sf -H 'Content-Type: application/json' -X POST $U/api/v1/user/repos -d "{\"name\":\"$X\",\"default_branch\":\"main\"}" >/dev/null || { echo "verifier: cannot create the throwaway repo"; exit 1; }
+      git clone -q "$D/$R" $T/w && cd $T/w || exit 1
+      PV=8.$RANDOM.$((RANDOM+1)); echo $PV > VERSION; git commit -qam "probe: version $PV"
+      git remote set-url origin $U/student/$X.git; git push -q origin HEAD:main || { echo "verifier: cannot push the throwaway repo"; exit 1; }
+      ci-wait $X 90 || { echo "the pipeline did not finish for a fresh push (a copy of your repo)"; exit 1; }
+      J=$(ci-latest $X)
+      echo "$J" | jq -e '[.runs[]|select(.path|test("pipeline.yml"))]|length>=1 and all(.[]; .status=="completed" and .conclusion=="success")' >/dev/null || { echo "the pipeline failed on a fresh version $PV: it must work for any VERSION, not just yours"; exit 1; }
+      echo "$J" | jq -e '[.runs[].jobs[]|select(.name=="publish")]|length>=1 and any(.[]; .conclusion=="success")' >/dev/null || { echo "the publish job did not run on a push to main"; exit 1; }
+      REL=$(ci-curl -sf $U/api/v1/repos/student/$X/releases/tags/v$PV) || { echo "a fresh push of version $PV created no release v$PV: the publish job must create it from VERSION"; exit 1; }
+      echo "$REL" | jq -e --arg a "app-$PV.tar.gz" '[.assets[].name]|(index($a)!=null) and (index("SHA256SUMS")!=null)' >/dev/null || { echo "release v$PV needs the assets app-$PV.tar.gz and SHA256SUMS"; exit 1; }
       RID=$(echo "$J" | jq -r '[.runs[]|select(.path|test("pipeline.yml"))][-1].id')
       A=$HOME/.ci/artifacts/$RID/dist
-      for f in app-$V.tar.gz SHA256SUMS; do
+      for f in app-$PV.tar.gz SHA256SUMS; do
         url=$(echo "$REL" | jq -r --arg n $f '.assets[]|select(.name==$n)|.browser_download_url')
-        [ "$(ci-curl -sf "$url" | sha256sum)" = "$(sha256sum < $A/$f)" ] || { echo "release asset $f differs from the artifact built by CI"; exit 1; }
+        [ "$(ci-curl -sf "$url" | sha256sum)" = "$(sha256sum < $A/$f)" ] || { echo "release asset $f differs from the artifact built by that run"; exit 1; }
       done
+      # only main publishes: a push of another branch with a new version must not create a release
+      SV=8.$RANDOM.$((RANDOM+1)); echo $SV > VERSION; git commit -qam "probe: side $SV"; git push -q origin HEAD:refs/heads/side
+      sleep 4
+      for _ in $(seq 1 60); do ci-latest $X side | jq -e 'all(.runs[]; .status=="completed")' >/dev/null && break; sleep 1; done
+      ci-curl -sf $U/api/v1/repos/student/$X/releases/tags/v$SV >/dev/null && { echo "a push to a branch other than main created release v$SV: publish must run only for main"; exit 1; }
+      exit 0
     hint_context: |
       Hint 1: `publish:` with `needs: build`, `if: github.ref == 'refs/heads/main' && github.event_name == 'push'` and `permissions:` then `contents: write`.
       Hint 2: create the release with `curl -sf -H "Authorization: token $T" -H 'Content-Type: application/json' -X POST "$API/releases" -d '{"tag_name":"v1.0.0","name":"v1.0.0"}'` where `API=${{ github.server_url }}/api/v1/repos/${{ github.repository }}` and `T` comes from `env: T: ${{ secrets.GITHUB_TOKEN }}`; the JSON answer contains the release `id`.
@@ -173,6 +192,7 @@ lab:
       R=pkg-lab; D=/home/labuser/work/day-51
       cd $D/$R
       git checkout -q main; git fetch -q origin; git reset -q --hard origin/main
+      ci-curl -s -X DELETE http://127.0.0.1:3300/api/v1/repos/student/$R/releases/tags/v$(cat VERSION) >/dev/null
       cat > .gitea/workflows/pipeline.yml <<'EOF'
       name: pipeline
       on:

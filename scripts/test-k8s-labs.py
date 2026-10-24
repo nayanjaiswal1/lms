@@ -27,11 +27,11 @@ IDEMPOTENT = os.environ.get("LAB_IDEMPOTENT") == "1"
 CHEATS = json.load(open(os.environ["LAB_CHEATS"])) if os.environ.get("LAB_CHEATS") else {}
 
 
-def sh(name, script, user="labuser"):
+def sh(name, script, user="labuser", limit=120):
     # bash -c with the script as an argument (like the backend's `timeout 10 bash -c`), so commands
     # that read stdin cannot swallow the rest of the script.
-    r = subprocess.run(["docker", "exec", "-u", user, "-w", "/home/labuser/work", name, "timeout", "120", "bash", "-c", script],
-                       capture_output=True, timeout=180)
+    r = subprocess.run(["docker", "exec", "-u", user, "-w", "/home/labuser/work", name, "timeout", str(limit), "bash", "-c", script],
+                       capture_output=True, timeout=limit + 60)
     return r.returncode, (r.stdout + r.stderr).decode(errors="replace")
 
 
@@ -59,24 +59,27 @@ def run(path):
             print(f"  SETUP FAILED: {out}")
             return False
         for t in lab["tasks"]:
-            pre, _ = sh(name, t["verification_script"])
+            # verify_timeout_seconds mirrors the backend's per-task cap (labs.TaskSnapshot.VerifyTimeout).
+            lim = min(int(t.get("verify_timeout_seconds") or 120), 120)
+            ver_sh = lambda: sh(name, t["verification_script"], limit=lim)
+            pre, _ = ver_sh()
             cheat = CHEATS.get(t["id_key"])
             if cheat:
                 sh(name, cheat)
-                if sh(name, t["verification_script"])[0] == 0:
+                if ver_sh()[0] == 0:
                     ok = False
                     print(f"  [CHEAT-PASSES] {t['id_key']}")
             rc, out = sh(name, t["solution_script"])
             ver, vout = 1, ""
             for _ in range(20):  # controllers need a moment to reconcile
-                ver, vout = sh(name, t["verification_script"])
+                ver, vout = ver_sh()
                 if ver == 0:
                     break
                 time.sleep(3)
             if ver == 0 and IDEMPOTENT:
                 sh(name, lab.get("setup_script") or "true", user=SETUP_USER)
                 sh(name, t["solution_script"])
-                ver, vout = sh(name, t["verification_script"])
+                ver, vout = ver_sh()
             status = "PASS" if ver == 0 and pre != 0 else ("ALWAYS-TRUE" if pre == 0 else "FAIL")
             if status != "PASS":
                 ok = False
