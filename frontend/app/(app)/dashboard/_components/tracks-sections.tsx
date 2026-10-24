@@ -74,7 +74,7 @@ async function sheetRow(s: UserSheetSummary): Promise<TrackRow> {
 }
 
 function TrackItem({ row }: { row: TrackRow }) {
-  const external = row.continueHref.startsWith("http");
+  const linkTarget = row.continueHref.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {};
   return (
     <li className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
@@ -84,7 +84,18 @@ function TrackItem({ row }: { row: TrackRow }) {
             {row.title}
           </Link>
         </p>
-        {row.next && <p className="truncate text-xs text-foreground/80">Next: {row.next}</p>}
+        {row.next && (
+          <p className="truncate text-xs text-foreground/80">
+            Next:{" "}
+            <Link
+              className="font-medium text-foreground underline-offset-2 hover:text-primary hover:underline"
+              href={row.continueHref}
+              {...linkTarget}
+            >
+              {row.next}
+            </Link>
+          </p>
+        )}
         <p className="truncate text-xs text-muted-foreground">{row.meta}</p>
       </div>
       <div
@@ -101,7 +112,7 @@ function TrackItem({ row }: { row: TrackRow }) {
       <Link
         className="flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
         href={row.continueHref}
-        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        {...linkTarget}
       >
         Continue <ArrowRight aria-hidden className="h-3.5 w-3.5" />
       </Link>
