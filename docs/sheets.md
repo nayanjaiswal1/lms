@@ -149,6 +149,7 @@ PATCH  /api/progress/:topic_tag            partial body, one transaction: {statu
                                            status "done" without revision_at needs sheet_id (its growth scheme sets
                                            the first revision); revision_at alone reschedules a done/revisit item;
                                            notes = TipTap JSON (<= 100 KB)
+POST   /api/progress/bulk                  body: {sheet_id, updates: [{topic_tag, ops: [...]}]}  -- many changes to many problems, in order, in ONE transaction (all or nothing); returns {items} (the resulting progress of each problem touched). Ops: status, starred, no_revision, revision_at, review_add, review_date, review_undo, review_reset (same rules as the single-change endpoints). Limits: 100 problems, 50 ops each, 300 ops total. A failing op answers with the single endpoint's status (404/409/422) and names the problem.
 POST   /api/progress/:topic_tag/reviews    body: {sheet_id, reviewed_at?}  -- record a revision (default today); 404 not solved, 409 schedule complete, 422 bad date
 PATCH  /api/progress/:topic_tag/reviews/:n body: {sheet_id, reviewed_at}  -- change the date of revision n (1-based)
 DELETE /api/progress/:topic_tag/reviews/last?sheet_id=   -- undo the latest revision
@@ -167,6 +168,16 @@ Each user sets, per sheet, an ordered list of revision steps in days (`user_shee
 - **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_problem_progress.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, sheet_id}` resumes the schedule from the latest milestone. Marking the problem `todo` clears it.
 - **UI:** clicking the revision chip (list view) or cell (table view) opens the revision panel (`RevisionPanel`): a **No revision needed** checkbox, then one checkbox per step with its done date or due/projected date. Check the next step to mark it revised today (a toast offers Undo) and uncheck the latest done one to undo it; the other steps are locked, so the order always holds. A pencil beside a step (and **Revised on another day**) opens the browser's calendar right away and saves the picked date, with no extra field or Save button; **Reset** clears the revisions.
 - **Code:** `backend/internal/sheets/schedule.go` (pure rules), `revision.go` (repo), `frontend/lib/sheets/revision.ts` (the same state on the client, tested in `revision.test.ts`).
+
+### Saving progress (debounced and bulk)
+
+Every status, star and revision change on the sheet page goes through one per-page save queue (`ProgressSyncProvider`, `lib/sheets/save-queue.ts`) instead of one request per click:
+
+- **Debounce:** changes wait 500 ms of quiet (3 s at most, however busy the clicking) and are then sent as ONE `POST /api/progress/bulk`, oldest first, one at a time. Adjacent repeats of a plain value (star, no revision, due date) collapse; status and revision changes are kept exactly as clicked because the result depends on the state before them.
+- **Instant UI:** the page shows a click's result at once. `lib/sheets/progress-ops.ts` (`applyOps`) predicts what the server will store using the same rules as the backend, `useOptimisticItem(s)` applies the still-queued changes to the server data, and the server's answer replaces the guess. Keep `applyOps` and `backend/internal/sheets/revision.go` in sync.
+- **Failure:** a rejected batch is all-or-nothing on the server; the page drops the queued changes, shows the saved state again and toasts the reason (naming the problem).
+- **Leaving:** the queue flushes when the tab is hidden or the page unmounts, and closing the tab with unsaved changes asks first.
+- **Not queued:** note autosave has its own debounce, and sheet-level actions (settings, add/remove problems) are still single requests.
 
 ### Notes View
 

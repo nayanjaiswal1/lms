@@ -6,11 +6,8 @@ import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import { RevisionChip } from "@/components/sheets/revision-chip";
 import { cn } from "@/lib/utils";
-import {
-  deleteSheetItemAction,
-  updateProgressAction,
-  updateProgressStarredAction,
-} from "@/lib/sheets/actions";
+import { useOptimisticItem, useProgressQueue } from "@/components/sheets/progress-sync-context";
+import { deleteSheetItemAction } from "@/lib/sheets/actions";
 import type { ProgressStatus, SheetItem } from "@/lib/server/sheets";
 
 interface SheetTableRowProps {
@@ -59,7 +56,7 @@ const DIFFICULTY_CLASS: Record<string, string> = {
 
 export function SheetTableRow({
   sheetId,
-  item,
+  item: serverItem,
   index,
   isOwner,
   isEditMode,
@@ -67,14 +64,13 @@ export function SheetTableRow({
   onSelect,
 }: SheetTableRowProps) {
   const [isPending, startTransition] = useTransition();
+  const queue = useProgressQueue();
+  const item = useOptimisticItem(serverItem);
   const StatusIcon = STATUS_ICON[item.status];
 
   function cycleStatus(e: React.MouseEvent) {
     e.stopPropagation();
-    const next = NEXT_STATUS[item.status];
-    startTransition(async () => {
-      await updateProgressAction(item.topic_tag, next, sheetId);
-    });
+    queue.enqueue(item.topic_tag, { type: "status", status: NEXT_STATUS[item.status] });
   }
 
   function remove(e: React.MouseEvent) {
@@ -86,9 +82,7 @@ export function SheetTableRow({
 
   function toggleStarred(e: React.MouseEvent) {
     e.stopPropagation();
-    startTransition(async () => {
-      await updateProgressStarredAction(item.topic_tag, !item.is_starred);
-    });
+    queue.enqueue(item.topic_tag, { type: "starred", starred: !item.is_starred });
   }
 
   return (
@@ -122,7 +116,6 @@ export function SheetTableRow({
           "touch-target flex items-center justify-center rounded-full border shrink-0",
           STATUS_CLASS[item.status],
         )}
-        disabled={isPending}
         type="button"
         variant="unstyled"
         onClick={cycleStatus}
@@ -137,7 +130,6 @@ export function SheetTableRow({
           "touch-target shrink-0 text-muted-foreground hover:text-primary",
           item.is_starred && "text-primary",
         )}
-        disabled={isPending}
         type="button"
         variant="unstyled"
         onClick={toggleStarred}

@@ -6,12 +6,12 @@ import type { JSONContent } from "@tiptap/react";
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
+import type { ProgressUpdate } from "@/lib/sheets/progress-ops";
 import type {
   AddItemInput,
   CombineSheetsInput,
   CreateSheetInput,
   ImportedSheetItem,
-  ProgressStatus,
   Sheet,
   SheetItem,
   UpdateSheetInput,
@@ -90,91 +90,15 @@ export async function unsubscribeSheetAction(sheetId: string): Promise<ActionRes
   return result;
 }
 
-export async function updateProgressAction(
-  topicTag: string,
-  status: ProgressStatus,
-  sheetId?: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    status,
-    sheet_id: sheetId,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// "I revised this": stores a dated revision (today unless reviewedAt, a past
-// date, is given) and dates the next step per the sheet's schedule.
-export async function recordReviewAction(
-  topicTag: string,
+// Saves a batch of progress changes (status, star, revisions...) for many problems in one request and one
+// transaction; the sheet page's debounced save queue is its only caller.
+export async function bulkProgressAction(
   sheetId: string,
-  reviewedAt?: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("POST", `/api/progress/${encodeURIComponent(topicTag)}/reviews`, {
+  updates: ProgressUpdate[],
+): Promise<ActionResult<{ items: SheetItem[] }>> {
+  const result = await apiAction<{ items: SheetItem[] }>("POST", "/api/progress/bulk", {
     sheet_id: sheetId,
-    reviewed_at: reviewedAt,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// Corrects the date of revision number `reviewNo` (1-based).
-export async function updateReviewDateAction(
-  topicTag: string,
-  sheetId: string,
-  reviewNo: number,
-  reviewedAt: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>(
-    "PATCH",
-    `/api/progress/${encodeURIComponent(topicTag)}/reviews/${reviewNo}`,
-    { sheet_id: sheetId, reviewed_at: reviewedAt },
-  );
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-export async function undoLastReviewAction(topicTag: string, sheetId: string): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>(
-    "DELETE",
-    `/api/progress/${encodeURIComponent(topicTag)}/reviews/last?sheet_id=${encodeURIComponent(sheetId)}`,
-  );
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// Clears every revision and restarts the schedule from the solve date.
-export async function resetReviewsAction(topicTag: string, sheetId: string): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>(
-    "DELETE",
-    `/api/progress/${encodeURIComponent(topicTag)}/reviews?sheet_id=${encodeURIComponent(sheetId)}`,
-  );
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// Moves the next revision of an already-solved item to a chosen date.
-export async function updateProgressRevisionAction(
-  topicTag: string,
-  revisionAt: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    revision_at: revisionAt,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// "No revision needed": true takes the problem out of revising (history kept), false resumes
-// its schedule from the latest milestone.
-export async function setNoRevisionAction(
-  topicTag: string,
-  sheetId: string,
-  noRevision: boolean,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    no_revision: noRevision,
-    sheet_id: sheetId,
+    updates,
   });
   if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
   return result;
@@ -187,17 +111,6 @@ export async function updateSheetSettingsAction(
   const result = await apiAction<UserSheetSettings>("PUT", "/api/sheets/settings", {
     sheet_id: sheetId,
     revision_intervals: revisionIntervals,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-export async function updateProgressStarredAction(
-  topicTag: string,
-  starred: boolean,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    starred,
   });
   if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
   return result;

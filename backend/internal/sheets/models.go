@@ -131,6 +131,47 @@ type ReviewDateRequest struct {
 	ReviewedAt time.Time `json:"reviewed_at"`
 }
 
+// The change types of POST /api/progress/bulk; each is applied exactly like its single-change endpoint.
+const (
+	OpStatus      = "status"       // Status: todo | done | revisit
+	OpStarred     = "starred"      // Starred
+	OpNoRevision  = "no_revision"  // NoRevision: true = no revision needed, false resumes the schedule
+	OpRevisionAt  = "revision_at"  // RevisionAt: move the next due date
+	OpReviewAdd   = "review_add"   // ReviewedAt (optional, default now): one more revision done
+	OpReviewDate  = "review_date"  // ReviewNo + ReviewedAt: change the date of revision ReviewNo
+	OpReviewUndo  = "review_undo"  // remove the latest revision
+	OpReviewReset = "review_reset" // remove every revision
+)
+
+// ProgressOp is one change to one problem's progress; only the fields its Type names are read.
+type ProgressOp struct {
+	Type       string     `json:"type"`
+	Status     *string    `json:"status,omitempty"`
+	Starred    *bool      `json:"starred,omitempty"`
+	NoRevision *bool      `json:"no_revision,omitempty"`
+	RevisionAt *time.Time `json:"revision_at,omitempty"`
+	ReviewedAt *time.Time `json:"reviewed_at,omitempty"`
+	ReviewNo   int        `json:"review_no,omitempty"`
+}
+
+// ProgressUpdate is an ordered list of changes to one problem.
+type ProgressUpdate struct {
+	TopicTag string       `json:"topic_tag"`
+	Ops      []ProgressOp `json:"ops"`
+}
+
+// BulkProgressRequest is the body for POST /api/progress/bulk: many changes to many problems, applied in
+// order in one transaction (all or nothing). SheetID selects the revision schedule.
+type BulkProgressRequest struct {
+	SheetID string           `json:"sheet_id"`
+	Updates []ProgressUpdate `json:"updates"`
+}
+
+// BulkProgressResponse carries the resulting progress of every problem the request touched.
+type BulkProgressResponse struct {
+	Items []SheetItem `json:"items"`
+}
+
 // UserSheetSettings is the current user's revision schedule for one sheet:
 // the days to wait after the solve (then after each revision) before the next
 // revision — for example [1, 3, 5, 7].

@@ -14,14 +14,13 @@ const SheetGridTable = dynamic(() => import("@/components/sheets/sheet-grid-tabl
 });
 
 interface SheetGridViewProps {
-  sheetId: string;
   items: SheetItem[];
   groupBy: GroupBy;
   /** Active status filters (`done`, `revisit`, `starred`). */
   filters: string[];
 }
 
-export function SheetGridView({ sheetId, items, groupBy, filters }: SheetGridViewProps) {
+export function SheetGridView({ items, groupBy, filters }: SheetGridViewProps) {
   const hiddenColumns = useMemo(() => redundantColumns(groupBy, filters), [groupBy, filters]);
   if (items.length === 0) {
     return <p className="py-6 text-center text-sm text-muted-foreground">This sheet has no problems yet.</p>;
@@ -30,10 +29,10 @@ export function SheetGridView({ sheetId, items, groupBy, filters }: SheetGridVie
     // One grid per group: the page scrolls, each group collapses like in the list view.
     return (
       <GroupAccordion groups={groupItems(items, groupBy)}>
-        {(groupRows) => <SheetGridTable hiddenColumns={hiddenColumns} items={groupRows} sheetId={sheetId} />}
+        {(groupRows) => <SheetGridTable hiddenColumns={hiddenColumns} items={groupRows} />}
       </GroupAccordion>
     );
   }
   // Same natural height and page scroll as a group, so switching Group by never resizes the table.
-  return <SheetGridTable hiddenColumns={hiddenColumns} items={items} sheetId={sheetId} />;
+  return <SheetGridTable hiddenColumns={hiddenColumns} items={items} />;
 }

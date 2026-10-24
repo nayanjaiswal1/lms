@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var (
@@ -283,6 +282,21 @@ func setNoRevision(ctx context.Context, tx pgx.Tx, userID, topicTag string, off 
 	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
+// setRevisionAt moves the next due date of a solved (done or revisit) problem; ErrNotFound otherwise.
+func setRevisionAt(ctx context.Context, tx pgx.Tx, userID, topicTag string, at time.Time) error {
+	tag, err := tx.Exec(ctx,
+		`UPDATE user_problem_progress SET revision_at = $3
+		  WHERE user_id = $1 AND topic_tag = $2 AND status IN ('done', 'revisit')`,
+		userID, topicTag, at)
+	if err != nil {
+		return fmt.Errorf("sheets: set revision at: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // UpsertProgress sets the status for a topic_tag (see applyStatus). sheetID
 // picks the revision schedule that dates the first revision when status is
 // "done" and revisionAt is nil.
@@ -326,14 +340,7 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 	case p.Status != nil:
 		err = applyStatus(ctx, tx, userID, topicTag, *p.Status, p.RevisionAt, intervals)
 	case p.RevisionAt != nil:
-		var tag pgconn.CommandTag
-		tag, err = tx.Exec(ctx,
-			`UPDATE user_problem_progress SET revision_at = $3
-			  WHERE user_id = $1 AND topic_tag = $2 AND status IN ('done', 'revisit')`,
-			userID, topicTag, *p.RevisionAt)
-		if err == nil && tag.RowsAffected() == 0 {
-			err = ErrNotFound
-		}
+		err = setRevisionAt(ctx, tx, userID, topicTag, *p.RevisionAt)
 	}
 	if err == nil && p.NoRevision != nil {
 		err = setNoRevision(ctx, tx, userID, topicTag, *p.NoRevision, intervals)
@@ -390,19 +397,19 @@ func (p lockedProgress) milestone() *time.Time {
 	return p.solvedAt
 }
 
-// withReviews runs fn on the locked progress row inside one transaction and
-// returns the reloaded item. Every revision-history action goes through it.
-func (r *Repo) withReviews(ctx context.Context, userID, topicTag string, fn func(tx pgx.Tx, p lockedProgress) error) (SheetItem, error) {
+// inTx runs one change inside a transaction with the sheet's schedule, then returns the problem's
+// reloaded progress. Every revision-history endpoint goes through it.
+func (r *Repo) inTx(ctx context.Context, userID, topicTag, sheetID string, fn func(tx pgx.Tx, intervals []int) error) (SheetItem, error) {
+	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
+	if err != nil {
+		return SheetItem{}, err
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return SheetItem{}, fmt.Errorf("sheets: reviews: begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	p, err := lockProgress(ctx, tx, userID, topicTag)
-	if err != nil {
-		return SheetItem{}, err
-	}
-	if err := fn(tx, p); err != nil {
+	if err := fn(tx, settings.RevisionIntervals); err != nil {
 		return SheetItem{}, err
 	}
 	it, err := loadProgress(ctx, tx, userID, topicTag)
@@ -420,124 +427,215 @@ func (r *Repo) withReviews(ctx context.Context, userID, topicTag string, fn func
 // can't be in the future or before the previous milestone. ErrNotFound for a
 // "todo" problem, ErrNoRevision when it is marked "no revision needed", ErrScheduleComplete once every step is done.
 func (r *Repo) RecordReview(ctx context.Context, userID, topicTag, sheetID string, reviewedAt *time.Time) (SheetItem, error) {
-	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
-	if err != nil {
-		return SheetItem{}, err
-	}
-	return r.withReviews(ctx, userID, topicTag, func(tx pgx.Tx, p lockedProgress) error {
-		if p.status == "todo" {
-			return ErrNotFound
-		}
-		if p.noRevision {
-			return ErrNoRevision
-		}
-		done := len(p.reviews)
-		if done >= len(settings.RevisionIntervals) {
-			return ErrScheduleComplete
-		}
-		now := time.Now()
-		at := now
-		if reviewedAt != nil {
-			at = *reviewedAt
-		}
-		if !withinDays(at, p.milestone(), now) {
-			return ErrReviewDate
-		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO user_problem_reviews (user_id, topic_tag, review_no, reviewed_at) VALUES ($1, $2, $3, $4)`,
-			userID, topicTag, done+1, at); err != nil {
-			return fmt.Errorf("sheets: record review: insert: %w", err)
-		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE user_problem_progress SET status = 'done', review_count = $3, revision_at = $4
-			  WHERE user_id = $1 AND topic_tag = $2`,
-			userID, topicTag, done+1, NextDue(at, settings.RevisionIntervals, done+1)); err != nil {
-			return fmt.Errorf("sheets: record review: update: %w", err)
-		}
-		return nil
+	return r.inTx(ctx, userID, topicTag, sheetID, func(tx pgx.Tx, intervals []int) error {
+		return recordReviewTx(ctx, tx, userID, topicTag, intervals, reviewedAt)
 	})
+}
+
+func recordReviewTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int, reviewedAt *time.Time) error {
+	p, err := lockProgress(ctx, tx, userID, topicTag)
+	if err != nil {
+		return err
+	}
+	if p.status == "todo" {
+		return ErrNotFound
+	}
+	if p.noRevision {
+		return ErrNoRevision
+	}
+	done := len(p.reviews)
+	if done >= len(intervals) {
+		return ErrScheduleComplete
+	}
+	now := time.Now()
+	at := now
+	if reviewedAt != nil {
+		at = *reviewedAt
+	}
+	if !withinDays(at, p.milestone(), now) {
+		return ErrReviewDate
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO user_problem_reviews (user_id, topic_tag, review_no, reviewed_at) VALUES ($1, $2, $3, $4)`,
+		userID, topicTag, done+1, at); err != nil {
+		return fmt.Errorf("sheets: record review: insert: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE user_problem_progress SET status = 'done', review_count = $3, revision_at = $4
+		  WHERE user_id = $1 AND topic_tag = $2`,
+		userID, topicTag, done+1, NextDue(at, intervals, done+1)); err != nil {
+		return fmt.Errorf("sheets: record review: update: %w", err)
+	}
+	return nil
 }
 
 // UpdateReviewDate changes the date of revision number reviewNo (1-based). It
 // must stay between the previous milestone and the next revision (or today);
 // editing the latest revision re-dates the next step.
 func (r *Repo) UpdateReviewDate(ctx context.Context, userID, topicTag, sheetID string, reviewNo int, at time.Time) (SheetItem, error) {
-	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
-	if err != nil {
-		return SheetItem{}, err
-	}
-	return r.withReviews(ctx, userID, topicTag, func(tx pgx.Tx, p lockedProgress) error {
-		if reviewNo < 1 || reviewNo > len(p.reviews) {
-			return ErrNotFound
-		}
-		var lower *time.Time
-		if reviewNo > 1 {
-			lower = &p.reviews[reviewNo-2]
-		} else {
-			lower = p.solvedAt
-		}
-		upper := time.Now()
-		if reviewNo < len(p.reviews) {
-			upper = p.reviews[reviewNo]
-		}
-		if !withinDays(at, lower, upper) {
-			return ErrReviewDate
-		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE user_problem_reviews SET reviewed_at = $4 WHERE user_id = $1 AND topic_tag = $2 AND review_no = $3`,
-			userID, topicTag, reviewNo, at); err != nil {
-			return fmt.Errorf("sheets: update review date: %w", err)
-		}
-		if reviewNo == len(p.reviews) {
-			return recomputeDue(ctx, tx, userID, topicTag, settings.RevisionIntervals)
-		}
-		return nil
+	return r.inTx(ctx, userID, topicTag, sheetID, func(tx pgx.Tx, intervals []int) error {
+		return updateReviewDateTx(ctx, tx, userID, topicTag, intervals, reviewNo, at)
 	})
+}
+
+func updateReviewDateTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int, reviewNo int, at time.Time) error {
+	p, err := lockProgress(ctx, tx, userID, topicTag)
+	if err != nil {
+		return err
+	}
+	if reviewNo < 1 || reviewNo > len(p.reviews) {
+		return ErrNotFound
+	}
+	var lower *time.Time
+	if reviewNo > 1 {
+		lower = &p.reviews[reviewNo-2]
+	} else {
+		lower = p.solvedAt
+	}
+	upper := time.Now()
+	if reviewNo < len(p.reviews) {
+		upper = p.reviews[reviewNo]
+	}
+	if !withinDays(at, lower, upper) {
+		return ErrReviewDate
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE user_problem_reviews SET reviewed_at = $4 WHERE user_id = $1 AND topic_tag = $2 AND review_no = $3`,
+		userID, topicTag, reviewNo, at); err != nil {
+		return fmt.Errorf("sheets: update review date: %w", err)
+	}
+	if reviewNo == len(p.reviews) {
+		return recomputeDue(ctx, tx, userID, topicTag, intervals)
+	}
+	return nil
 }
 
 // UndoLastReview removes the most recent revision and re-dates the next step
 // from the milestone before it. ErrNotFound when there is none.
 func (r *Repo) UndoLastReview(ctx context.Context, userID, topicTag, sheetID string) (SheetItem, error) {
-	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
-	if err != nil {
-		return SheetItem{}, err
-	}
-	return r.withReviews(ctx, userID, topicTag, func(tx pgx.Tx, p lockedProgress) error {
-		n := len(p.reviews)
-		if n == 0 {
-			return ErrNotFound
-		}
-		if _, err := tx.Exec(ctx,
-			`DELETE FROM user_problem_reviews WHERE user_id = $1 AND topic_tag = $2 AND review_no = $3`,
-			userID, topicTag, n); err != nil {
-			return fmt.Errorf("sheets: undo review: delete: %w", err)
-		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE user_problem_progress SET review_count = $3 WHERE user_id = $1 AND topic_tag = $2`,
-			userID, topicTag, n-1); err != nil {
-			return fmt.Errorf("sheets: undo review: count: %w", err)
-		}
-		return recomputeDue(ctx, tx, userID, topicTag, settings.RevisionIntervals)
+	return r.inTx(ctx, userID, topicTag, sheetID, func(tx pgx.Tx, intervals []int) error {
+		return undoLastReviewTx(ctx, tx, userID, topicTag, intervals)
 	})
+}
+
+func undoLastReviewTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int) error {
+	p, err := lockProgress(ctx, tx, userID, topicTag)
+	if err != nil {
+		return err
+	}
+	n := len(p.reviews)
+	if n == 0 {
+		return ErrNotFound
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM user_problem_reviews WHERE user_id = $1 AND topic_tag = $2 AND review_no = $3`,
+		userID, topicTag, n); err != nil {
+		return fmt.Errorf("sheets: undo review: delete: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE user_problem_progress SET review_count = $3 WHERE user_id = $1 AND topic_tag = $2`,
+		userID, topicTag, n-1); err != nil {
+		return fmt.Errorf("sheets: undo review: count: %w", err)
+	}
+	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
 // ResetReviews clears every revision of a problem and restarts its schedule
 // from the solve date. The problem stays solved.
 func (r *Repo) ResetReviews(ctx context.Context, userID, topicTag, sheetID string) (SheetItem, error) {
+	return r.inTx(ctx, userID, topicTag, sheetID, func(tx pgx.Tx, intervals []int) error {
+		return resetReviewsTx(ctx, tx, userID, topicTag, intervals)
+	})
+}
+
+func resetReviewsTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int) error {
+	if _, err := lockProgress(ctx, tx, userID, topicTag); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM user_problem_reviews WHERE user_id = $1 AND topic_tag = $2`, userID, topicTag); err != nil {
+		return fmt.Errorf("sheets: reset reviews: delete: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE user_problem_progress SET review_count = 0 WHERE user_id = $1 AND topic_tag = $2`,
+		userID, topicTag); err != nil {
+		return fmt.Errorf("sheets: reset reviews: count: %w", err)
+	}
+	return recomputeDue(ctx, tx, userID, topicTag, intervals)
+}
+
+// BulkError says which problem's change failed a bulk request; it unwraps to the cause.
+type BulkError struct {
+	TopicTag string
+	Err      error
+}
+
+func (e *BulkError) Error() string {
+	return fmt.Sprintf("sheets: bulk progress: %s: %v", e.TopicTag, e.Err)
+}
+func (e *BulkError) Unwrap() error { return e.Err }
+
+// BulkProgress applies every update, in order, in one transaction — all or nothing, so the client's queued
+// clicks either all land or none do. It returns the resulting progress of each distinct problem touched, in
+// the order first touched. sheetID selects the revision schedule.
+func (r *Repo) BulkProgress(ctx context.Context, userID, sheetID string, updates []ProgressUpdate) ([]SheetItem, error) {
 	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
 	if err != nil {
-		return SheetItem{}, err
+		return nil, err
 	}
-	return r.withReviews(ctx, userID, topicTag, func(tx pgx.Tx, p lockedProgress) error {
-		if _, err := tx.Exec(ctx,
-			`DELETE FROM user_problem_reviews WHERE user_id = $1 AND topic_tag = $2`, userID, topicTag); err != nil {
-			return fmt.Errorf("sheets: reset reviews: delete: %w", err)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("sheets: bulk progress: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	var order []string
+	seen := map[string]bool{}
+	for _, u := range updates {
+		if !seen[u.TopicTag] {
+			seen[u.TopicTag] = true
+			order = append(order, u.TopicTag)
 		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE user_problem_progress SET review_count = 0 WHERE user_id = $1 AND topic_tag = $2`,
-			userID, topicTag); err != nil {
-			return fmt.Errorf("sheets: reset reviews: count: %w", err)
+		for _, op := range u.Ops {
+			if err := applyOp(ctx, tx, userID, u.TopicTag, op, settings.RevisionIntervals); err != nil {
+				return nil, &BulkError{TopicTag: u.TopicTag, Err: err}
+			}
 		}
-		return recomputeDue(ctx, tx, userID, topicTag, settings.RevisionIntervals)
-	})
+	}
+	items := make([]SheetItem, 0, len(order))
+	for _, tag := range order {
+		it, err := loadProgress(ctx, tx, userID, tag)
+		if err != nil {
+			return nil, &BulkError{TopicTag: tag, Err: err}
+		}
+		items = append(items, it)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("sheets: bulk progress: commit: %w", err)
+	}
+	return items, nil
+}
+
+// applyOp runs one change inside the bulk transaction, exactly as its single-change endpoint would.
+func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag string, op ProgressOp, intervals []int) error {
+	switch op.Type {
+	case OpStatus:
+		return applyStatus(ctx, tx, userID, topicTag, *op.Status, nil, intervals)
+	case OpStarred:
+		_, err := setStarred(ctx, tx, userID, topicTag, *op.Starred)
+		return err
+	case OpNoRevision:
+		return setNoRevision(ctx, tx, userID, topicTag, *op.NoRevision, intervals)
+	case OpRevisionAt:
+		return setRevisionAt(ctx, tx, userID, topicTag, *op.RevisionAt)
+	case OpReviewAdd:
+		return recordReviewTx(ctx, tx, userID, topicTag, intervals, op.ReviewedAt)
+	case OpReviewDate:
+		return updateReviewDateTx(ctx, tx, userID, topicTag, intervals, op.ReviewNo, *op.ReviewedAt)
+	case OpReviewUndo:
+		return undoLastReviewTx(ctx, tx, userID, topicTag, intervals)
+	case OpReviewReset:
+		return resetReviewsTx(ctx, tx, userID, topicTag, intervals)
+	}
+	return fmt.Errorf("sheets: unknown progress op %q", op.Type)
 }

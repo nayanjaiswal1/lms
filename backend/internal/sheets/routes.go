@@ -39,6 +39,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/api/sheets/settings", h.GetSheetSettings)
 		r.Put("/api/sheets/settings", h.UpdateSheetSettings)
 
+		r.Post("/api/progress/bulk", h.BulkProgress)
 		r.Patch("/api/progress/{topic_tag}", h.PatchProgress)
 		r.Post("/api/progress/{topic_tag}/reviews", h.RecordReview)
 		r.Patch("/api/progress/{topic_tag}/reviews/{review_no}", h.UpdateReviewDate)

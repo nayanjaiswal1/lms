@@ -212,3 +212,96 @@ func TestNoRevision(t *testing.T) {
 		t.Fatalf("fresh solve = %+v, %v", item, err)
 	}
 }
+
+// TestBulkProgress: a burst of changes to several problems lands in one transaction, in order, and a bad
+// change anywhere leaves nothing behind.
+func TestBulkProgress(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('bulk@`+testdomain.Domain+`', 'B') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	sheet, err := repo.CreateSheet(ctx, userID, "bulk-sheet", CreateSheetRequest{Name: "Bulk"})
+	if err != nil {
+		t.Fatalf("create sheet: %v", err)
+	}
+	str := func(v string) *string { return &v }
+	flag := func(v bool) *bool { return &v }
+
+	// solve two problems, star one, revise the other twice then undo once, all in one request
+	items, err := repo.BulkProgress(ctx, userID, sheet.ID, []ProgressUpdate{
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpStarred, Starred: flag(true)}}},
+		{TopicTag: "b", Ops: []ProgressOp{
+			{Type: OpStatus, Status: str("done")},
+			{Type: OpReviewAdd},
+			{Type: OpReviewAdd},
+			{Type: OpReviewUndo},
+		}},
+	})
+	if err != nil || len(items) != 2 {
+		t.Fatalf("bulk = %+v, %v", items, err)
+	}
+	a, b := items[0], items[1]
+	if a.TopicTag != "a" || a.Status != "done" || !a.IsStarred || a.ReviewCount != 0 {
+		t.Errorf("a = %+v", a)
+	}
+	if b.TopicTag != "b" || b.ReviewCount != 1 || len(b.Reviews) != 1 || !sameDay(b.RevisionAt, b.Reviews[0].AddDate(0, 0, 3)) {
+		t.Errorf("b = %+v (revise, revise, undo leaves one revision and the 3d step due)", b)
+	}
+
+	// ops apply in the order given: revisit then done resumes, done then revisit ends up revisit
+	items, err = repo.BulkProgress(ctx, userID, sheet.ID, []ProgressUpdate{
+		{TopicTag: "b", Ops: []ProgressOp{{Type: OpStatus, Status: str("revisit")}, {Type: OpStatus, Status: str("done")}}},
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpStatus, Status: str("revisit")}}},
+	})
+	if err != nil || items[0].TopicTag != "b" || items[0].Status != "done" || items[1].Status != "revisit" {
+		t.Fatalf("ordered ops = %+v, %v", items, err)
+	}
+
+	// all or nothing: the second problem's op is invalid (revising an unsolved problem), so the first one's
+	// change must not be saved either
+	_, err = repo.BulkProgress(ctx, userID, sheet.ID, []ProgressUpdate{
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStarred, Starred: flag(false)}}},
+		{TopicTag: "never-solved", Ops: []ProgressOp{{Type: OpReviewAdd}}},
+	})
+	var bulkErr *BulkError
+	if !errors.As(err, &bulkErr) || bulkErr.TopicTag != "never-solved" || !errors.Is(err, ErrNotFound) {
+		t.Fatalf("failing bulk: want a BulkError naming never-solved wrapping ErrNotFound, got %v", err)
+	}
+	after, err := loadProgress(ctx, pool, userID, "a")
+	if err != nil || !after.IsStarred {
+		t.Errorf("a was changed by a rolled-back bulk: %+v, %v", after, err)
+	}
+}
+
+func TestValidateBulk(t *testing.T) {
+	str := func(v string) *string { return &v }
+	ok := BulkProgressRequest{SheetID: "s", Updates: []ProgressUpdate{
+		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpReviewUndo}}},
+	}}
+	if got := validateBulk(ok); len(got) != 0 {
+		t.Fatalf("a well-formed request was rejected: %v", got)
+	}
+	tooMany := BulkProgressRequest{SheetID: "s"}
+	for i := 0; i <= maxBulkUpdates; i++ {
+		tooMany.Updates = append(tooMany.Updates, ok.Updates[0])
+	}
+	for name, req := range map[string]BulkProgressRequest{
+		"no sheet":        {Updates: ok.Updates},
+		"no updates":      {SheetID: "s"},
+		"too many":        tooMany,
+		"no topic":        {SheetID: "s", Updates: []ProgressUpdate{{Ops: ok.Updates[0].Ops}}},
+		"no ops":          {SheetID: "s", Updates: []ProgressUpdate{{TopicTag: "a"}}},
+		"unknown op":      {SheetID: "s", Updates: []ProgressUpdate{{TopicTag: "a", Ops: []ProgressOp{{Type: "explode"}}}}},
+		"status missing":  {SheetID: "s", Updates: []ProgressUpdate{{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus}}}}},
+		"bad status":      {SheetID: "s", Updates: []ProgressUpdate{{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("maybe")}}}}},
+		"review date bad": {SheetID: "s", Updates: []ProgressUpdate{{TopicTag: "a", Ops: []ProgressOp{{Type: OpReviewDate, ReviewNo: 0}}}}},
+	} {
+		if len(validateBulk(req)) == 0 {
+			t.Errorf("%s: want a validation error", name)
+		}
+	}
+}

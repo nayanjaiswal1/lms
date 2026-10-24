@@ -4,14 +4,13 @@ import { useCallback, useMemo, useState } from "react";
 import "@/vendor/notion-table/notion-table";
 import type { CellChangeDetail, CellClickDetail, NotionTable } from "@/vendor/notion-table/notion-table";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { useOptimisticItems, useProgressQueue } from "@/components/sheets/progress-sync-context";
 import { RevisionPanel } from "@/components/sheets/revision-panel";
 import { useRevisionSchedule } from "@/components/sheets/revision-schedule-context";
-import { updateProgressAction, updateProgressStarredAction } from "@/lib/sheets/actions";
 import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/sheets/grid";
 import type { SheetItem } from "@/lib/server/sheets";
 
 interface SheetGridTableProps {
-  sheetId: string;
   items: SheetItem[];
   /** Column keys to leave out (already stated by the active grouping/filter). */
   hiddenColumns: string[];
@@ -23,11 +22,14 @@ interface PanelTarget {
   rect: DOMRect;
 }
 
-export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetGridTableProps) {
+export default function SheetGridTable({ items, hiddenColumns }: SheetGridTableProps) {
   const { intervals } = useRevisionSchedule();
+  const queue = useProgressQueue();
   const [target, setTarget] = useState<PanelTarget | null>(null);
+  // The problems with their queued (not yet saved) changes applied, so a click shows its result at once.
+  const live = useOptimisticItems(items);
   // The element edits `rows` in place, so the array must stay stable across renders.
-  const rows = useMemo(() => toGridRows(items, intervals), [items, intervals]);
+  const rows = useMemo(() => toGridRows(live, intervals), [live, intervals]);
   const columns = useMemo(() => gridColumns(items, hiddenColumns), [items, hiddenColumns]);
 
   const bind = useCallback(
@@ -37,9 +39,9 @@ export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetG
         const { row, key, value } = e.detail;
         const { topicTag } = row as GridRow;
         if (key === "status" && STATUS_BY_LABEL[String(value)]) {
-          void updateProgressAction(topicTag, STATUS_BY_LABEL[String(value)], sheetId);
+          queue.enqueue(topicTag, { type: "status", status: STATUS_BY_LABEL[String(value)] });
         } else if (key === "starred") {
-          void updateProgressStarredAction(topicTag, value === STARRED_LABEL);
+          queue.enqueue(topicTag, { type: "starred", starred: value === STARRED_LABEL });
         }
       };
       const onCellClick = (e: CustomEvent<CellClickDetail>) => {
@@ -50,11 +52,11 @@ export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetG
       el.addEventListener("cell-click", onCellClick, { signal: ac.signal });
       return () => ac.abort();
     },
-    [sheetId],
+    [queue],
   );
 
   // Read from the live items on every render, so the panel shows the result of each action as soon as the page refreshes.
-  const targetItem = target ? items.find((i) => i.topic_tag === target.topicTag) : undefined;
+  const targetItem = target ? live.find((i) => i.topic_tag === target.topicTag) : undefined;
 
   // text-sm is set here, not inherited: a grouped table sits in accordion content (text-sm) and an ungrouped one does not,
   // which made rows and text a different size between the two.

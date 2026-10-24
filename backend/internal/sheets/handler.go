@@ -2,6 +2,8 @@ package sheets
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -590,4 +592,110 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, item)
+}
+
+// Bulk request limits: a few seconds of clicking, never a bulk edit of a whole sheet.
+const (
+	maxBulkUpdates     = 100
+	maxBulkOpsPerTopic = 50
+	maxBulkOps         = 300
+)
+
+// validateBulk checks the shape of a bulk request (each op carries the fields its type needs); the first
+// problem found is returned as a field-error map, empty when the request is well formed.
+func validateBulk(req BulkProgressRequest) map[string]string {
+	fail := func(field, msg string) map[string]string { return map[string]string{field: msg} }
+	if req.SheetID == "" {
+		return fail("sheet_id", "sheet_id is required to resolve the revision schedule.")
+	}
+	if len(req.Updates) == 0 || len(req.Updates) > maxBulkUpdates {
+		return fail("updates", fmt.Sprintf("send between 1 and %d updates.", maxBulkUpdates))
+	}
+	total := 0
+	for i, u := range req.Updates {
+		at := fmt.Sprintf("updates[%d]", i)
+		if u.TopicTag == "" {
+			return fail(at+".topic_tag", "topic_tag is required.")
+		}
+		if len(u.Ops) == 0 || len(u.Ops) > maxBulkOpsPerTopic {
+			return fail(at+".ops", fmt.Sprintf("send between 1 and %d ops per problem.", maxBulkOpsPerTopic))
+		}
+		total += len(u.Ops)
+		for j, op := range u.Ops {
+			if msg := validateOp(op); msg != "" {
+				return fail(fmt.Sprintf("%s.ops[%d]", at, j), msg)
+			}
+		}
+	}
+	if total > maxBulkOps {
+		return fail("updates", fmt.Sprintf("at most %d ops per request.", maxBulkOps))
+	}
+	return nil
+}
+
+func validateOp(op ProgressOp) string {
+	switch op.Type {
+	case OpStatus:
+		if op.Status == nil || !validProgressStatuses[*op.Status] {
+			return "status must be one of: todo, done, revisit."
+		}
+	case OpStarred:
+		if op.Starred == nil {
+			return "starred is required."
+		}
+	case OpNoRevision:
+		if op.NoRevision == nil {
+			return "no_revision is required."
+		}
+	case OpRevisionAt:
+		if op.RevisionAt == nil || op.RevisionAt.IsZero() {
+			return "revision_at must be a timestamp."
+		}
+	case OpReviewAdd:
+		if op.ReviewedAt != nil && op.ReviewedAt.IsZero() {
+			return "reviewed_at must be a timestamp."
+		}
+	case OpReviewDate:
+		if op.ReviewNo < 1 || op.ReviewedAt == nil || op.ReviewedAt.IsZero() {
+			return "review_no (1 or more) and reviewed_at are required."
+		}
+	case OpReviewUndo, OpReviewReset:
+	default:
+		return fmt.Sprintf("unknown op type %q.", op.Type)
+	}
+	return ""
+}
+
+// BulkProgress handles POST /api/progress/bulk — many progress changes (status, star, revisions...) to many
+// problems, applied in order in one transaction. It is what the sheet page's debounced save sends, so a burst
+// of clicks costs one request and lands all or nothing.
+func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req BulkProgressRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if fields := validateBulk(req); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
+	items, err := h.repo.BulkProgress(r.Context(), claims.UserID, req.SheetID, req.Updates)
+	if err != nil {
+		var bulkErr *BulkError
+		if errors.As(err, &bulkErr) {
+			// name the problem whose change failed, so the page can tell the user which one
+			for sentinel, spec := range domainErrors {
+				if errors.Is(bulkErr.Err, sentinel) {
+					httputil.WriteError(w, spec.Status, fmt.Sprintf("%s (%s)", spec.Message, bulkErr.TopicTag))
+					return
+				}
+			}
+		}
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
