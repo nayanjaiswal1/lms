@@ -23,10 +23,8 @@ export interface Column {
   type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect' | 'tristate';
   /** Key of the row field (`due` | `overdue` | `ok` | `muted`) that colors the cell's text. */
   toneKey?: string;
-  /** `tristate` only: key of the row field holding that row's tooltip (default: the option text). */
-  tipKey?: string;
-  /** `tristate` only: key of the row field that, when truthy, locks that row's checkbox (dimmed, not clickable). */
-  disabledKey?: string;
+  /** Read-only cells of this column fire `cell-click` when clicked (or Enter / Space). */
+  clickable?: boolean;
   /** Key of the row field holding a URL: the cell text is shown as a link with an external-link icon (display-only). */
   href?: string;
   /** `tristate` only: draw an outline star that fills when checked, instead of a box. */
@@ -59,6 +57,14 @@ export interface SelectionChangeDetail {
   rows: Row[];
   indexes: number[];
 }
+export interface CellClickDetail {
+  row: Row;
+  index: number;
+  key: string;
+  /** The clicked cell's rectangle in viewport coordinates, to anchor a popover to. */
+  rect: DOMRect;
+}
+
 export interface TableChangeDetail {
   action: 'rename' | 'color' | 'before' | 'after' | 'dup' | 'clear' | 'del' | 'move';
   target: 'row' | 'column';
@@ -85,6 +91,12 @@ export declare class NotionTable extends HTMLElement {
   addEventListener(
     type: 'selection-change',
     listener: (e: CustomEvent<SelectionChangeDetail>) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  /** A cell of a `clickable` column was clicked. */
+  addEventListener(
+    type: 'cell-click',
+    listener: (e: CustomEvent<CellClickDetail>) => void,
     options?: boolean | AddEventListenerOptions,
   ): void;
   addEventListener(

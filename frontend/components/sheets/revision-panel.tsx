@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Ban, CalendarCheck, RotateCcw, Undo2 } from "lucide-react";
+import { CalendarCheck, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { RevisionStepList } from "@/components/sheets/revision-step-list";
 import { useRevisionSchedule } from "@/components/sheets/revision-schedule-context";
@@ -39,14 +40,16 @@ interface PanelUi {
 
 const IDLE: PanelUi = { mode: { kind: "none" }, date: "", confirmReset: false };
 
-/** The revision timeline of one problem and every action on it: mark revised, pick dates, undo, reset. */
+/** The revision checkboxes of one problem and every action on them: check a step, pick dates, reset, no revision needed. */
 export function RevisionPanel({ item }: RevisionPanelProps) {
   const { sheetId, intervals } = useRevisionSchedule();
   const [ui, setUi] = useState<PanelUi>(IDLE);
   const [pending, startTransition] = useTransition();
   const state = revisionState(item, intervals);
   const today = toDateInput(new Date());
+  const skipped = state.phase === "skipped";
   const complete = state.phase === "complete";
+  const reviews = item.reviews ?? [];
 
   function run(action: () => Promise<ActionResult<SheetItem>>, message?: string, undoable = false) {
     startTransition(async () => {
@@ -57,12 +60,17 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
       }
       setUi(IDLE);
       if (!message) return;
-      // A mistaken "revised" click is one tap away from being undone.
+      // A mistaken "revised" check is one tap away from being undone.
       toast.success(
         message,
         undoable ? { action: { label: "Undo", onClick: () => void undoLastReviewAction(item.topic_tag, sheetId) } } : undefined,
       );
     });
+  }
+
+  function toggle(step: RevisionStep) {
+    if (step.state === "next") run(() => recordReviewAction(item.topic_tag, sheetId), "Revision saved.", true);
+    else run(() => undoLastReviewAction(item.topic_tag, sheetId), "Last revision removed.");
   }
 
   function openEdit(step: RevisionStep) {
@@ -71,13 +79,12 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
   }
 
   // The earliest and latest day the open date field may take.
-  const lastReview = item.reviews.at(-1);
   const bounds = (() => {
     const { mode } = ui;
-    if (mode.kind === "new") return { min: toDateInput(new Date(lastReview ?? item.solved_at ?? today)), max: today };
+    if (mode.kind === "new") return { min: toDateInput(new Date(reviews.at(-1) ?? item.solved_at ?? today)), max: today };
     if (mode.kind === "edit") {
-      const before = mode.no > 1 ? item.reviews[mode.no - 2] : item.solved_at;
-      const after = item.reviews[mode.no];
+      const before = mode.no > 1 ? reviews[mode.no - 2] : item.solved_at;
+      const after = reviews[mode.no];
       return { min: before ? toDateInput(new Date(before)) : undefined, max: after ? toDateInput(new Date(after)) : today };
     }
     return { min: undefined, max: undefined };
@@ -94,41 +101,36 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
   }
 
   const heading =
-    ui.mode.kind === "new"
-      ? "Revised on"
-      : ui.mode.kind === "edit"
-        ? `Date of revision ${ui.mode.no}`
-        : "Next revision on";
+    ui.mode.kind === "new" ? "Revised on" : ui.mode.kind === "edit" ? `Date of revision ${ui.mode.no}` : "Next revision on";
 
   return (
     <div className="space-y-3">
       <div>
         <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
         <p className="text-xs text-muted-foreground">
-          {complete
-            ? `All ${state.total} revisions done`
-            : `${state.done} of ${state.total} revisions done`}
+          {skipped
+            ? "No revision needed"
+            : complete
+              ? `All ${state.total} revisions done`
+              : `${state.done} of ${state.total} revisions done`}
           {item.solved_at ? ` · solved ${formatRevisionDate(new Date(item.solved_at))}` : ""}
         </p>
       </div>
 
-      {state.phase === "skipped" ? (
-        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
-          <p className="text-sm text-foreground">Marked as no revision needed.</p>
-          <p className="text-xs text-muted-foreground">It stays out of your due list. Your {item.reviews?.length ?? 0} past revisions are kept.</p>
-          <Button
-            disabled={pending}
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => run(() => setNoRevisionAction(item.topic_tag, sheetId, false), "Revisions resumed.")}
-          >
-            Resume revisions
-          </Button>
-        </div>
-      ) : (
-        <RevisionStepList disabled={pending} state={state} onEdit={openEdit} />
-      )}
+      <label
+        className="flex cursor-pointer items-center gap-3 rounded-md border border-border px-3 py-2 text-sm"
+        htmlFor={`no-revision-${item.topic_tag}`}
+      >
+        <Checkbox
+          checked={skipped}
+          id={`no-revision-${item.topic_tag}`}
+          disabled={pending}
+          onCheckedChange={(checked) => run(() => setNoRevisionAction(item.topic_tag, sheetId, checked === true))}
+        />
+        <span className="flex-1">No revision needed</span>
+      </label>
+
+      <RevisionStepList disabled={pending || skipped} state={state} onEdit={openEdit} onToggle={toggle} />
 
       {ui.mode.kind !== "none" && (
         <form className="space-y-2 rounded-md border border-border bg-muted/30 p-3" onSubmit={submitDate}>
@@ -155,44 +157,20 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
         </form>
       )}
 
-      {!complete && state.phase !== "skipped" && ui.mode.kind === "none" && (
-        <div className="flex gap-2">
-          <Button
-            className="flex-1"
-            disabled={pending}
-            size="sm"
-            type="button"
-            onClick={() => run(() => recordReviewAction(item.topic_tag, sheetId), "Revision saved.", true)}
-          >
-            <CalendarCheck aria-hidden className="h-4 w-4" />
-            Revised today
-          </Button>
-          <Button
-            disabled={pending}
-            size="sm"
-            type="button"
-            variant="outline"
-            onClick={() => setUi({ mode: { kind: "new" }, date: today, confirmReset: false })}
-          >
-            Pick a date
-          </Button>
-        </div>
-      )}
-
       <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
         <Button
           className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
-          disabled={pending || item.reviews.length === 0}
+          disabled={pending || skipped || complete || ui.mode.kind !== "none"}
           type="button"
           variant="ghost"
-          onClick={() => run(() => undoLastReviewAction(item.topic_tag, sheetId), "Last revision removed.")}
+          onClick={() => setUi({ mode: { kind: "new" }, date: today, confirmReset: false })}
         >
-          <Undo2 aria-hidden className="h-3.5 w-3.5" />
-          Undo last
+          <CalendarCheck aria-hidden className="h-3.5 w-3.5" />
+          Revised on another day
         </Button>
         <Button
           className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-destructive"
-          disabled={pending || item.reviews.length === 0}
+          disabled={pending || reviews.length === 0}
           type="button"
           variant="ghost"
           onClick={() => {
@@ -203,18 +181,6 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
           <RotateCcw aria-hidden className="h-3.5 w-3.5" />
           {ui.confirmReset ? "Click again to reset" : "Reset"}
         </Button>
-        {state.phase !== "skipped" && (
-          <Button
-            className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
-            disabled={pending}
-            type="button"
-            variant="ghost"
-            onClick={() => run(() => setNoRevisionAction(item.topic_tag, sheetId, true), "No revision needed.")}
-          >
-            <Ban aria-hidden className="h-3.5 w-3.5" />
-            No revision needed
-          </Button>
-        )}
       </div>
     </div>
   );

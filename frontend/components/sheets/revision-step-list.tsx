@@ -1,40 +1,38 @@
-import { Check, Circle, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { formatRevisionDate, type RevisionState, type RevisionStep } from "@/lib/sheets/revision";
 
 interface RevisionStepListProps {
   state: RevisionState;
   disabled: boolean;
-  /** Edit the date of a revision already done (`no`), or move the next due date (`next`). */
+  /** Check the next step (revised today) or uncheck the latest one done (undo it). */
+  onToggle: (step: RevisionStep) => void;
+  /** Edit the date of a revision already done, or move the next due date. */
   onEdit: (step: RevisionStep) => void;
 }
-
-const STEP_ICON_CLASS: Record<RevisionStep["state"], string> = {
-  done: "border-success bg-success text-success-foreground",
-  next: "border-primary text-primary",
-  upcoming: "border-border text-muted-foreground/60",
-};
 
 function dueNote(state: RevisionState): string {
   if (state.phase === "overdue") return "overdue";
   return state.phase === "due" ? "today" : "";
 }
 
-/** The timeline of a problem's revisions: which are done and when, what is due next, what follows. */
-export function RevisionStepList({ state, disabled, onEdit }: RevisionStepListProps) {
+/** The revisions of a problem as checkboxes: checked = done (with its date), the next one is due, the rest are planned. */
+export function RevisionStepList({ state, disabled, onToggle, onEdit }: RevisionStepListProps) {
   return (
     <ol className="space-y-1">
       {state.steps.map((step) => {
-        const editable = step.state !== "upcoming";
+        // Only the next step can be checked and only the latest one done unchecked, so the order always holds.
+        const toggleable = step.state === "next" || (step.state === "done" && step.no === state.done);
         return (
           <li className="flex items-center gap-3 rounded-md px-1 py-1.5" key={step.no}>
-            <span
-              aria-hidden
-              className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", STEP_ICON_CLASS[step.state])}
-            >
-              {step.state === "done" ? <Check className="h-3 w-3" /> : <Circle className="h-1.5 w-1.5 fill-current" />}
-            </span>
+            <Checkbox
+              aria-label={`Revision ${step.no}`}
+              checked={step.state === "done"}
+              disabled={disabled || !toggleable}
+              onCheckedChange={() => onToggle(step)}
+            />
             <div className="min-w-0 flex-1">
               <p className={cn("text-sm", step.state === "upcoming" ? "text-muted-foreground" : "font-medium text-foreground")}>
                 Revision {step.no}
@@ -56,7 +54,7 @@ export function RevisionStepList({ state, disabled, onEdit }: RevisionStepListPr
               {formatRevisionDate(step.date)}
               {step.state === "next" && dueNote(state) ? ` · ${dueNote(state)}` : ""}
             </span>
-            {editable && (
+            {step.state !== "upcoming" && (
               <Button
                 aria-label={step.state === "done" ? `Change the date of revision ${step.no}` : "Change the due date"}
                 className="h-7 w-7 shrink-0 text-muted-foreground"

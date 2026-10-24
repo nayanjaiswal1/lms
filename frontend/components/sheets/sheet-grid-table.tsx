@@ -1,29 +1,13 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { useCallback, useMemo, useState } from "react";
 import "@/vendor/notion-table/notion-table";
-import type { CellChangeDetail, NotionTable } from "@/vendor/notion-table/notion-table";
+import type { CellChangeDetail, CellClickDetail, NotionTable } from "@/vendor/notion-table/notion-table";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { RevisionPanel } from "@/components/sheets/revision-panel";
 import { useRevisionSchedule } from "@/components/sheets/revision-schedule-context";
-import {
-  recordReviewAction,
-  setNoRevisionAction,
-  undoLastReviewAction,
-  updateProgressAction,
-  updateProgressStarredAction,
-} from "@/lib/sheets/actions";
-import {
-  gridColumns,
-  NO_REVISION_LABEL,
-  revisionNumber,
-  REVISED_LABEL,
-  STARRED_LABEL,
-  STATUS_BY_LABEL,
-  toGridRows,
-  type GridRow,
-} from "@/lib/sheets/grid";
-import type { ActionResult } from "@/lib/server/api";
+import { updateProgressAction, updateProgressStarredAction } from "@/lib/sheets/actions";
+import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/sheets/grid";
 import type { SheetItem } from "@/lib/server/sheets";
 
 interface SheetGridTableProps {
@@ -33,24 +17,18 @@ interface SheetGridTableProps {
   hiddenColumns: string[];
 }
 
+/** The revision cell that was clicked: which problem, and where the cell is on screen. */
+interface PanelTarget {
+  topicTag: string;
+  rect: DOMRect;
+}
+
 export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetGridTableProps) {
   const { intervals } = useRevisionSchedule();
-  const router = useRouter();
+  const [target, setTarget] = useState<PanelTarget | null>(null);
   // The element edits `rows` in place, so the array must stay stable across renders.
   const rows = useMemo(() => toGridRows(items, intervals), [items, intervals]);
-  const columns = useMemo(() => gridColumns(items, hiddenColumns, intervals), [items, hiddenColumns, intervals]);
-
-  // A rejected change toasts the reason and reloads the page data, so the checkbox the table flipped locally goes back.
-  const saveRevision = useCallback(
-    (request: Promise<ActionResult<SheetItem>>) => {
-      void request.then((result) => {
-        if (result.ok) return;
-        toast.error(result.error ?? "Couldn't update the revision.");
-        router.refresh();
-      });
-    },
-    [router],
-  );
+  const columns = useMemo(() => gridColumns(items, hiddenColumns), [items, hiddenColumns]);
 
   const bind = useCallback(
     (el: NotionTable | null) => {
@@ -62,25 +40,48 @@ export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetG
           void updateProgressAction(topicTag, STATUS_BY_LABEL[String(value)], sheetId);
         } else if (key === "starred") {
           void updateProgressStarredAction(topicTag, value === STARRED_LABEL);
-        } else if (key === "skip") {
-          saveRevision(setNoRevisionAction(topicTag, sheetId, value === NO_REVISION_LABEL));
-        } else if (revisionNumber(key) !== null) {
-          // Only the next step can be checked and only the latest done one unchecked (the others are locked).
-          saveRevision(value === REVISED_LABEL ? recordReviewAction(topicTag, sheetId) : undoLastReviewAction(topicTag, sheetId));
         }
+      };
+      const onCellClick = (e: CustomEvent<CellClickDetail>) => {
+        if (e.detail.key === "revision") setTarget({ topicTag: (e.detail.row as GridRow).topicTag, rect: e.detail.rect });
       };
       const ac = new AbortController();
       el.addEventListener("cell-change", onCellChange, { signal: ac.signal });
+      el.addEventListener("cell-click", onCellClick, { signal: ac.signal });
       return () => ac.abort();
     },
-    [sheetId, saveRevision],
+    [sheetId],
   );
+
+  // Read from the live items on every render, so the panel shows the result of each action as soon as the page refreshes.
+  const targetItem = target ? items.find((i) => i.topic_tag === target.topicTag) : undefined;
 
   // text-sm is set here, not inherited: a grouped table sits in accordion content (text-sm) and an ungrouped one does not,
   // which made rows and text a different size between the two.
   return (
     <div className="text-sm">
       <notion-table readonly aria-label="Sheet problems" columns={columns} ref={bind} rows={rows} />
+      {target && targetItem && targetItem.status !== "todo" && (
+        <Popover open onOpenChange={(open) => !open && setTarget(null)}>
+          <PopoverAnchor asChild>
+            <span
+              aria-hidden
+              className="popover-anchor"
+              style={
+                {
+                  "--x": `${target.rect.left}px`,
+                  "--y": `${target.rect.top}px`,
+                  "--w": `${target.rect.width}px`,
+                  "--h": `${target.rect.height}px`,
+                } as React.CSSProperties
+              }
+            />
+          </PopoverAnchor>
+          <PopoverContent align="start" className="max-h-112 w-80 overflow-y-auto">
+            <RevisionPanel item={targetItem} />
+          </PopoverContent>
+        </Popover>
+      )}
     </div>
   );
 }

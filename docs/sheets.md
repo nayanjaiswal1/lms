@@ -51,7 +51,7 @@ Platform ships with four system-seeded sheets (`is_system = true`): Striver's A2
 | **Difficulty** | Easy / Medium / Hard badge |
 | **In Sheets** | Badge per user-pinned sheet containing this `topic_tag`; clicking badge switches to that sheet |
 | **Solved On** | Date user marked done; click checkbox → sets today; click date → clear |
-| **Revision** | List view: a chip with the progress and next due date (`1/4 · in 3d`, `due today`, `2d overdue`, `4/4 done`) that opens the revision timeline. Table view: Skip, R1…Rn and Next columns (see "Table View") |
+| **Revision** | Progress and next due date (`1/4 · in 3d`, `due today`, `2d overdue`, `4/4 done`); a chip in the list view and a cell in the table view, both opening the revision panel (see "Revision schedule") |
 
 ---
 
@@ -165,7 +165,7 @@ Each user sets, per sheet, an ordered list of revision steps in days (`user_shee
 - **Dates:** a revision can be dated today or any past day, never in the future and never before the previous milestone (422 otherwise). Editing the latest revision re-dates the next step. Comparisons are by UTC calendar day.
 - **Changing the schedule** (`PUT /api/sheets/settings`) re-dates the next revision of every solved problem in that sheet; revisions already made are kept. Progress is per `topic_tag`, so the schedule of the sheet an action is made from applies to it.
 - **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_problem_progress.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, sheet_id}` resumes the schedule from the latest milestone. Marking the problem `todo` clears it.
-- **UI (list view):** the revision chip opens a timeline panel (`RevisionPanel`): each step with its done date or due/projected date, **Revised today** (with an Undo toast), **Pick a date**, a pencil to change a done date or the next due date, **Undo last**, **Reset** and **No revision needed**. The sheet menu's **Revision schedule** dialog edits the steps and previews the days they land on.
+- **UI:** clicking the revision chip (list view) or cell (table view) opens the revision panel (`RevisionPanel`): a **No revision needed** checkbox, then one checkbox per step with its done date or due/projected date. Check the next step to mark it revised today (a toast offers Undo) and uncheck the latest done one to undo it; the other steps are locked, so the order always holds. A pencil changes a done date or the next due date, **Revised on another day** backdates a revision, and **Reset** clears them.
 - **Code:** `backend/internal/sheets/schedule.go` (pure rules), `revision.go` (repo), `frontend/lib/sheets/revision.ts` (the same state on the client, tested in `revision.test.ts`).
 
 ### Notes View
@@ -174,7 +174,7 @@ The sheet page renders a split view (`SheetSplitView`): the existing checklist t
 
 ### Table View
 
-`?view=table` swaps the split view for a Notion-style grid (`SheetGridView`, the vendored `notion-table` web component in `frontend/vendor/notion-table/`, client-only via `next/dynamic`). Columns: Status and Star (checkbox cells; Status cycles To do → Done → Revisit), Day (only when some problem has one; comes from `sheet_items.metadata->>'day'`), Topic, Problem (the name links to its `external_url`), Difficulty, then the revision columns: **Skip** (check = no revision needed), one checkbox per step **R1…Rn** and **Next** (`in 3d`, `due today`, `2d overdue`, `Done`, `Not needed`, tinted by urgency). Check the next step to mark it revised today and uncheck the latest one to undo it; the other steps are locked, so the order always holds. Hovering a checkbox shows its date. Dates can be edited from the list view's revision panel. Grouping (Topic/Difficulty, one collapsible grid per group) and the status chips work here too, and a column that a grouping or a single status filter already states is hidden. The notes panel only applies to the list view.
+`?view=table` swaps the split view for a Notion-style grid (`SheetGridView`, the vendored `notion-table` web component in `frontend/vendor/notion-table/`, client-only via `next/dynamic`). Columns: Status and Star (checkbox cells; Status cycles To do → Done → Revisit), Day (only when some problem has one; comes from `sheet_items.metadata->>'day'`), Topic, Problem (the name links to its `external_url`), Difficulty and Revision (one clickable cell showing `1/4 · in 3d`, `due today`, `2d overdue`, `4/4 done` or `No revision needed`, tinted by urgency; clicking it opens the revision panel). Grouping (Topic/Difficulty, one collapsible grid per group) and the status chips work here too, and a column that a grouping or a single status filter already states is hidden. The notes panel only applies to the list view.
 
 ### Combined View Response Shape
 

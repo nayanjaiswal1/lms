@@ -2,7 +2,7 @@ import { DIFFICULTY_OPTIONS } from "@/lib/constants";
 import type { Column, Row } from "@/vendor/notion-table/notion-table";
 import type { ProgressStatus, SheetItem } from "@/lib/server/sheets";
 import type { GroupBy } from "@/lib/sheets/group-items";
-import { formatRevisionDate, relativeDue, revisionState, type RevisionPhase } from "@/lib/sheets/revision";
+import { revisionState, type RevisionPhase } from "@/lib/sheets/revision";
 
 export const STATUS_LABEL: Record<ProgressStatus, string> = {
   todo: "To do",
@@ -29,6 +29,8 @@ export const GRID_COLUMNS: Column[] = [
   { key: "topic", label: "Topic", width: 180, readonly: true },
   { key: "title", label: "Problem", readonly: true, href: "url" },
   { key: "difficulty", label: "Difficulty", width: 110, readonly: true },
+  // Clicking a revision cell opens the revision panel (see SheetGridTable).
+  { key: "revision", label: "Revision", readonly: true, clickable: true, toneKey: "revisionTone", width: 170 },
 ];
 
 /**
@@ -44,57 +46,10 @@ export function redundantColumns(groupBy: GroupBy, filters: readonly string[]): 
   return hidden;
 }
 
-export const REVISED_LABEL = "Revised";
-const NOT_REVISED_LABEL = "Not revised";
-export const NO_REVISION_LABEL = "No revision needed";
-const REVISION_ON_LABEL = "Revision on";
-
-/** Row key of the checkbox for revision step `index` (0-based): `rev1`, `rev2`, ... */
-const stepKey = (index: number) => `rev${index + 1}`;
-const STEP_KEY = /^rev(\d+)$/;
-
-/** The 1-based revision number a grid column key stands for, or null when it is not a revision checkbox. */
-export function revisionNumber(key: string): number | null {
-  const match = STEP_KEY.exec(key);
-  return match ? Number(match[1]) : null;
-}
-
-/** A "no revision needed" checkbox, one checkbox per revision step (check = revised today, uncheck = undo the latest) and the next due date. */
-function revisionColumns(intervals: number[]): Column[] {
-  return [
-    {
-      key: "skip",
-      label: "Skip",
-      type: "tristate",
-      options: [REVISION_ON_LABEL, NO_REVISION_LABEL],
-      tipKey: "skipTip",
-      disabledKey: "skipOff",
-      width: 52,
-      align: "center",
-    },
-    ...intervals.map(
-      (_, i): Column => ({
-        key: stepKey(i),
-        label: `R${i + 1}`,
-        type: "tristate",
-        options: [NOT_REVISED_LABEL, REVISED_LABEL],
-        tipKey: `${stepKey(i)}Tip`,
-        disabledKey: `${stepKey(i)}Off`,
-        width: 44,
-        align: "center",
-      }),
-    ),
-    { key: "next", label: "Next", toneKey: "nextTone", readonly: true, width: 110 },
-  ];
-}
-
-/** The grid's columns for these rows: no `hidden` ones, no Day column unless some problem is scheduled by day, then the revision columns. */
-export function gridColumns(items: SheetItem[], hidden: readonly string[] = [], intervals: number[] = []): Column[] {
+/** The grid's columns for these rows: no `hidden` ones, and no Day column unless some problem is scheduled by day. */
+export function gridColumns(items: SheetItem[], hidden: readonly string[] = []): Column[] {
   const hasDay = items.some((item) => typeof item.metadata?.day === "number");
-  return [
-    ...GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && (hasDay || col.key !== "day")),
-    ...revisionColumns(intervals),
-  ];
+  return GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && (hasDay || col.key !== "day"));
 }
 
 /** `topicTag` is not a column — it keys the progress update fired by a cell edit. */
@@ -102,8 +57,8 @@ export interface GridRow extends Row {
   topicTag: string;
 }
 
-const NEXT_TONE: Record<RevisionPhase, string> = {
-  unsolved: "",
+const REVISION_TONE: Record<RevisionPhase, string> = {
+  unsolved: "muted",
   skipped: "muted",
   upcoming: "",
   due: "due",
@@ -114,49 +69,17 @@ const NEXT_TONE: Record<RevisionPhase, string> = {
 export function toGridRows(items: SheetItem[], intervals: number[]): GridRow[] {
   return items.map((item) => {
     const revision = revisionState(item, intervals);
-    const solved = revision.phase !== "unsolved";
-    const row: GridRow = {
+    return {
       status: STATUS_LABEL[item.status],
       starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
       day: item.metadata?.day ?? "",
       topic: item.category ?? "",
       title: item.title,
       difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",
-      next:
-        revision.phase === "complete"
-          ? "Done"
-          : revision.phase === "skipped"
-            ? "Not needed"
-            : revision.daysUntil === null
-              ? ""
-              : relativeDue(revision.daysUntil),
-      nextTone: NEXT_TONE[revision.phase],
+      revision: revision.label,
+      revisionTone: REVISION_TONE[revision.phase],
       url: item.external_url ?? "",
       topicTag: item.topic_tag,
-      skip: item.no_revision ? NO_REVISION_LABEL : REVISION_ON_LABEL,
-      skipOff: !solved,
-      skipTip: !solved
-        ? "Mark the problem solved first"
-        : item.no_revision
-          ? "No revision needed · uncheck to resume revising"
-          : "Check if this problem needs no revision",
     };
-    intervals.forEach((days, i) => {
-      const key = stepKey(i);
-      const step = revision.steps[i];
-      row[key] = i < revision.done ? REVISED_LABEL : NOT_REVISED_LABEL;
-      // Only the next revision (check) and the latest one done (uncheck) can be clicked, so the order always holds.
-      row[`${key}Off`] = !solved || item.no_revision || (i !== revision.done && i !== revision.done - 1);
-      row[`${key}Tip`] = !solved
-        ? "Mark the problem solved first"
-        : item.no_revision
-          ? "Revision is switched off for this problem"
-          : step?.state === "done"
-          ? `Revision ${i + 1} done ${formatRevisionDate(step.date)}${i === revision.done - 1 ? " · uncheck to undo" : ""}`
-          : step?.state === "next"
-            ? `Revision ${i + 1} due ${formatRevisionDate(step.date)} · check to mark it revised today`
-            : `Revision ${i + 1} · ${days}d after ${i === 0 ? "solving" : `revision ${i}`}`;
-    });
-    return row;
   });
 }
