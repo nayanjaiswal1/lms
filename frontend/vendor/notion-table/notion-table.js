@@ -65,8 +65,9 @@ const CSS = `
 .pick { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 100%; padding: var(--_pad); cursor: pointer; }
 .cell:has(> .multi) { padding: 0; }
 .cell:has(> .tri) { padding: 0; }
-.tri { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 1.4em; padding: var(--_pad); cursor: pointer; }
+.tri { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 1.4em; padding: var(--_pad); cursor: pointer; }
 .tri:focus-visible { box-shadow: inset 0 0 0 2px var(--_focus); }
+.tri > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .box { flex: none; display: grid; place-items: center; width: 1.1em; height: 1.1em; border: 1.5px solid currentColor; border-radius: 4px; opacity: .6; color: #fff; }
 .tri[aria-checked=true] .box { opacity: 1; background: var(--_on); border-color: var(--_on); }
 .tri[aria-checked=mixed] .box { opacity: 1; background: var(--_mixed); border-color: var(--_mixed); }
@@ -581,7 +582,7 @@ const TRI = ['false', 'true', 'mixed'];
 function triState(btn, col, text) {
   const i = Math.max(0, (col.options ?? []).indexOf(String(text)));
   btn.setAttribute('aria-checked', TRI[Math.min(i, 2)]);
-  btn.lastElementChild.textContent = col.options?.[i] ?? '';
+  btn.lastElementChild.textContent = btn.title = col.options?.[i] ?? ''; // the text is for the hover tooltip and screen readers; only the box is drawn
 }
 
 function cell(text, col, c, role, edit = true) {
