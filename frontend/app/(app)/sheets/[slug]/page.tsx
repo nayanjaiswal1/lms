@@ -139,12 +139,8 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
               extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
               groupBy={groupBy}
             />
-            {groupBy !== "none" && (
-              <div className="ml-1">
-                <GroupExpandToggle />
-              </div>
-            )}
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-4">
+              {groupBy !== "none" && <GroupExpandToggle />}
               <ViewToggle
                 activeSlug={slug}
                 extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
