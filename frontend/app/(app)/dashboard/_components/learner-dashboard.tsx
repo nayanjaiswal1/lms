@@ -57,11 +57,11 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
           </section>
 
           {!coursesOnly && (
-            <div className="mb-8 flex flex-col gap-8">
-              <Suspense fallback={<Skeleton className="h-32" />}>
+            <div className="mb-8 flex flex-col gap-8 empty:hidden">
+              <Suspense fallback={null}>
                 <RoadmapSection />
               </Suspense>
-              <Suspense fallback={<Skeleton className="h-32" />}>
+              <Suspense fallback={null}>
                 <SheetsSection />
               </Suspense>
             </div>
