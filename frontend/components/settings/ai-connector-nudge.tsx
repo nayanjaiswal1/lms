@@ -26,7 +26,7 @@ export function AIConnectorNudge({ hasConnection }: AIConnectorNudgeProps) {
 
   return (
     <AccessGate feature={FEATURES.AI_CONNECTOR} mode="hide">
-      <div className="ai-surface relative flex w-full flex-col items-start justify-between gap-3 rounded-lg p-4 sm:aspect-square sm:w-52">
+      <div className="ai-surface relative flex w-full flex-col items-start justify-between gap-3 rounded-lg p-4 sm:w-52">
         <Button
           aria-label="Dismiss"
           className="absolute right-1 top-1 h-8 w-8"
