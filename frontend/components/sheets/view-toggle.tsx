@@ -3,13 +3,16 @@
 import Link from "next/link";
 import { List, Table2, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
-import { saveSheetPreferencesAction } from "@/lib/sheets/actions";
+import { sheetPreferencesSaver } from "@/lib/sheets/preferences-saver";
+import type { SheetPreferences } from "@/lib/server/sheets";
 
 export type SheetView = "list" | "table";
 
 interface ViewToggleProps {
   activeSlug: string;
   view: SheetView;
+  /** The view the user has saved on their account (null = never chosen): picking it again sends nothing. */
+  saved: SheetPreferences["view"];
   /** Other active query params to carry over when switching view. */
   extraParams?: Record<string, string | undefined>;
 }
@@ -19,7 +22,7 @@ const OPTIONS: { value: SheetView; label: string; icon: LucideIcon }[] = [
   { value: "table", label: "Table view", icon: Table2 },
 ];
 
-export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
+export function ViewToggle({ activeSlug, view, saved, extraParams }: ViewToggleProps) {
   const activeIndex = OPTIONS.findIndex((option) => option.value === view);
   return (
     <div aria-label="View" className="segmented" role="group">
@@ -43,7 +46,7 @@ export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
             replace
             scroll={false}
             title={option.label}
-            onClick={() => void saveSheetPreferencesAction({ view: option.value })}
+            onClick={() => sheetPreferencesSaver.queue({ view: option.value }, { view: saved })}
           >
             <Icon aria-hidden className="h-4 w-4" />
           </Link>

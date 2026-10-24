@@ -2,12 +2,15 @@
 
 import { FilterChip, type FilterOption } from "@/components/shared/filter-chip";
 import ROUTES from "@/lib/routes";
-import { saveSheetPreferencesAction } from "@/lib/sheets/actions";
 import type { GroupBy } from "@/lib/sheets/group-items";
+import { sheetPreferencesSaver } from "@/lib/sheets/preferences-saver";
+import type { SheetPreferences } from "@/lib/server/sheets";
 
 interface GroupToggleProps {
   activeSlug: string;
   groupBy: GroupBy;
+  /** The grouping the user has saved on their account (null = never chosen): picking it again sends nothing. */
+  saved: SheetPreferences["group_by"];
   /** Other active query params (e.g. `done=1`) to carry over when switching groups. */
   extraParams?: Record<string, string | undefined>;
 }
@@ -18,7 +21,7 @@ const OPTIONS: { value: GroupBy; label: string }[] = [
   { value: "difficulty", label: "Difficulty" },
 ];
 
-export function GroupToggle({ activeSlug, groupBy, extraParams }: GroupToggleProps) {
+export function GroupToggle({ activeSlug, groupBy, saved, extraParams }: GroupToggleProps) {
   const options: FilterOption[] = OPTIONS.map((option) => {
     const qs = new URLSearchParams();
     for (const [key, value] of Object.entries(extraParams ?? {})) {
@@ -40,7 +43,7 @@ export function GroupToggle({ activeSlug, groupBy, extraParams }: GroupTogglePro
       options={options}
       onSelect={(label) => {
         const picked = OPTIONS.find((o) => o.label === label);
-        if (picked) void saveSheetPreferencesAction({ group_by: picked.value });
+        if (picked) sheetPreferencesSaver.queue({ group_by: picked.value }, { group_by: saved });
       }}
     />
   );

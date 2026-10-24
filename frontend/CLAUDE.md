@@ -38,6 +38,9 @@ Scoped rules (auto-load by path): `.claude/rules/frontend-responsive.md`, `front
 - `"use client"` only for browser APIs/handlers/hooks; leaf-level, never whole layout/page
 - TS: no `any` (`unknown` + narrow / zod infer), no `!` unless provably non-null, named exports except Next pages/layouts
 - URL state (search/filters/sort/page/open modal) via `nuqs`; refresh restores UI
+- Saving user changes: queue them, never fire a request per click. `lib/sheets/save-queue.ts` (batches of progress changes → one `POST /api/progress/bulk`) and `lib/debounced-saver.ts` (merges a settings-like record; skips values already saved) debounce ~400-500 ms, keep one request in flight, flush when the tab hides. Show the result at once from a function that mirrors the backend rules (`lib/sheets/progress-ops.ts`), keep the server's answer on screen until fresh page data arrives (no flicker), and on failure toast and roll back. Remembered choices (view, grouping) are saved on the account, not `localStorage`
+- `vendor/notion-table` is a copy of the component's own source repo: fix it there, then copy it in; never edit only the vendored file
+- Tests: only for logic that can break (state/date rules, queue ordering, failure paths); skip trivial rendering and duplicate cases
 - Files: `kebab-case.tsx`, PascalCase components, `@/` alias only, no barrel `index.ts`, route paths in `lib/routes.ts`
 - Next: `next/image` (with `sizes`), `next/link`, `next/font`, `notFound()`, `redirect()`. Monaco/React Flow/TipTap/Recharts via `dynamic(..., {ssr:false})`. Toasts: Sonner only
 - Options: no hardcoded option lists in components. Static → `lib/constants.ts`; per-org/user → fetch server-side, pass `options: {label, value}[]` as props
