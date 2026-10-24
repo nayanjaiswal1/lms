@@ -67,10 +67,16 @@ def run(path):
             pre, _ = ver_sh()
             cheat = CHEATS.get(t["id_key"])
             if cheat:
-                sh(name, cheat)
-                if ver_sh()[0] == 0:
+                crc, cout = sh(name, cheat)
+                if crc:
+                    ok = False
+                    print(f"  [CHEAT-ERROR] {t['id_key']} exited {crc}: {cout.strip()[:300]}")
+                vrc, vmsg = ver_sh()
+                if vrc == 0:
                     ok = False
                     print(f"  [CHEAT-PASSES] {t['id_key']}")
+                else:
+                    print(f"  cheat blocked ({t['id_key']}): {vmsg.strip().splitlines()[-1][:160] if vmsg.strip() else '(no message)'}")
             rc, out = sh(name, t["solution_script"])
             ver, vout = 1, ""
             for _ in range(20):  # controllers need a moment to reconcile
