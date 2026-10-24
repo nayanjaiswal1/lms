@@ -192,7 +192,6 @@ lab:
       R=pkg-lab; D=/home/labuser/work/day-51
       cd $D/$R
       git checkout -q main; git fetch -q origin; git reset -q --hard origin/main
-      ci-curl -s -X DELETE http://127.0.0.1:3300/api/v1/repos/student/$R/releases/tags/v$(cat VERSION) >/dev/null
       cat > .gitea/workflows/pipeline.yml <<'EOF'
       name: pipeline
       on:
