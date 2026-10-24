@@ -94,9 +94,11 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
           <PageHeader
             alignStart
             description={activeSheet.description ?? undefined}
-            meta={
-              totalCount > 0 && (
-                <div className="mt-2 flex max-w-xs items-center gap-3">
+            title={activeSheet.name}
+          >
+            <div className="flex items-center gap-3 pt-1">
+              {totalCount > 0 && (
+                <div className="flex w-44 items-center gap-3">
                   <div className="progress-track">
                     <div
                       className="progress-fill progress-fill-success"
@@ -107,11 +109,7 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
                     {solvedCount}/{totalCount} solved
                   </span>
                 </div>
-              )
-            }
-            title={activeSheet.name}
-          >
-            <div className="flex items-center gap-3 pt-1">
+              )}
               {groupBy !== "none" && <GroupExpandToggle />}
               <RevisionSettings
                 baseRevisionDays={revisionSettings.base_revision_days}
