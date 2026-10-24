@@ -457,6 +457,9 @@
     --nt-hover:   hsl(var(--muted));
     --nt-focus:   hsl(var(--primary));
     --nt-menu-bg: hsl(var(--popover));
+    --nt-on:      hsl(var(--success));
+    --nt-mixed:   hsl(var(--warning));
+    --nt-star:    hsl(var(--primary));
   }
 
   /* ── Page shells ──────────────────────────────────────────────── */
@@ -546,6 +549,33 @@
     transition: width var(--duration-slow) var(--ease-smooth);
   }
   .progress-fill-success { @apply bg-success; }
+
+  /* A fixed, invisible box at a viewport rect (set --x/--y/--w/--h): anchors a popover to something outside React,
+     like a cell inside a web component. */
+  .popover-anchor {
+    position: fixed;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+    pointer-events: none;
+  }
+
+  /* ── Segmented switch: icon-only 2rem items, one pill slides to the active one.
+     Set `--i` (active index) on `.segmented-pill`; the pill stays mounted across navigation, so it animates. ── */
+  .segmented      { @apply relative inline-flex items-center rounded-full border border-border p-0.5; }
+  .segmented-pill {
+    @apply absolute left-0.5 top-0.5 h-8 w-8 rounded-full bg-primary/10;
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition: transform var(--duration-normal) var(--ease-smooth);
+  }
+  .segmented-item {
+    @apply relative inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground;
+    transition: color var(--duration-fast);
+  }
+  .segmented-item:hover,
+  .segmented-item[aria-pressed="true"] { @apply text-foreground; }
+  .segmented-item[aria-pressed="true"] { @apply text-primary; }
   .progress-fill-ai      { @apply bg-ai; }
 
   /* ── Grids ──────────────────────────────────────────────────────── */

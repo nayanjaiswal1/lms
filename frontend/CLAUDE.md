@@ -16,7 +16,7 @@ Banned (ESLint `no-restricted-syntax`; disabling needs inline reason):
 - `dark:*` → never; `.dark` + CSS vars handle it
 - `style={{ color }}` → CSS var; inline style only for dynamic `--var`
 
-Spacing: card `p-6`; compact tiles `p-4`; input `px-3 py-2.5`; button `px-5 py-2.5`; page gutter `.page-container`. Radius: `--radius-sm` badge, `md` input, `lg` card, `xl` feature card. Contrast ≥4.5:1 pre-verified for `--primary`, `--ai`, `--muted-foreground`, `--success`; re-check before changing a token. Motion: `duration-fast/normal/slow` (120/200/350ms), `ease-smooth` hover, honor `prefers-reduced-motion`, no bounce/spring. Z-index: named layers only (`z-raised`10 < `z-sticky`200 < `z-overlay`300 < `z-modal`400 < `z-dropdown`450 < `z-toast`500), never `z-[N]`; popper components must out-rank `z-modal`.
+Spacing: card `p-6`; compact tiles `p-4`; input `px-3 py-2.5`; button `px-5 py-2.5`; page gutter `.page-container`. Radius: `--radius-sm` badge, `md` input, `lg` card, `xl` feature card. Contrast ≥4.5:1 pre-verified for `--primary`, `--ai`, `--muted-foreground`, `--success`; re-check before changing a token. Motion: `duration-fast/normal/slow` (120/200/350ms), `ease-smooth` hover, honor `prefers-reduced-motion`, no bounce/spring. Every switcher (segmented toggle, view/mode switch) animates its active indicator: a pill that slides to the active item (`.segmented` / `.segmented-pill` with `--i` / `.segmented-item`), never a static background swap. Z-index: named layers only (`z-raised`10 < `z-sticky`200 < `z-overlay`300 < `z-modal`400 < `z-dropdown`450 < `z-toast`500), never `z-[N]`; popper components must out-rank `z-modal`.
 
 ## Theming
 
@@ -26,7 +26,7 @@ Scoped rules (auto-load by path): `.claude/rules/frontend-responsive.md`, `front
 
 ## Reuse, don't reimplement (`globals.css`)
 
-`.app-shell/-sidebar/-main/-header/-content` `.bottom-nav(-item)` `.touch-target` `.table-responsive` `.stack-sm/md/lg` `.grid-responsive(-2/-4)` `.grid-stats` `.modal-responsive` `.safe-top/-bottom/-left/-right/-x/-y/-inset` `.page-container(-sm)` `.page-header` `.page-title` `.section-title` `.card-base/-raised/-interactive` `.ai-surface` `.ai-badge` `.mastery-*` `.difficulty-*` `.progress-track/-fill` `.form-stack` `.card-grid` `.prose-content` `.empty-state` `.divider-label` `.kbd` `.skeleton`. Same multi-class string twice → named utility. `globals.css` = tokens/base/cross-feature only; component CSS stays local. Base `h1`–`h4`, `p`, `a`, `code`, `body` styled globally; never per component.
+`.app-shell/-sidebar/-main/-header/-content` `.bottom-nav(-item)` `.touch-target` `.table-responsive` `.stack-sm/md/lg` `.grid-responsive(-2/-4)` `.grid-stats` `.modal-responsive` `.safe-top/-bottom/-left/-right/-x/-y/-inset` `.page-container(-sm)` `.page-header` `.page-title` `.section-title` `.card-base/-raised/-interactive` `.ai-surface` `.ai-badge` `.mastery-*` `.difficulty-*` `.progress-track/-fill` `.segmented(-pill/-item)` `.form-stack` `.card-grid` `.prose-content` `.empty-state` `.divider-label` `.kbd` `.skeleton`. Same multi-class string twice → named utility. `globals.css` = tokens/base/cross-feature only; component CSS stays local. Base `h1`–`h4`, `p`, `a`, `code`, `body` styled globally; never per component.
 
 ## Code Rules
 
@@ -38,6 +38,9 @@ Scoped rules (auto-load by path): `.claude/rules/frontend-responsive.md`, `front
 - `"use client"` only for browser APIs/handlers/hooks; leaf-level, never whole layout/page
 - TS: no `any` (`unknown` + narrow / zod infer), no `!` unless provably non-null, named exports except Next pages/layouts
 - URL state (search/filters/sort/page/open modal) via `nuqs`; refresh restores UI
+- Saving user changes: queue them, never fire a request per click. `lib/sheets/save-queue.ts` (batches of progress changes → one `POST /api/progress/bulk`) and `lib/debounced-saver.ts` (merges a settings-like record; skips values already saved) debounce ~400-500 ms, keep one request in flight, flush when the tab hides. Show the result at once from a function that mirrors the backend rules (`lib/sheets/progress-ops.ts`), keep the server's answer on screen until fresh page data arrives (no flicker), and on failure toast and roll back. Remembered choices (view, grouping) are saved on the account, not `localStorage`
+- `vendor/notion-table` is a copy of the component's own source repo: fix it there, then copy it in; never edit only the vendored file
+- Tests: only for logic that can break (state/date rules, queue ordering, failure paths); skip trivial rendering and duplicate cases
 - Files: `kebab-case.tsx`, PascalCase components, `@/` alias only, no barrel `index.ts`, route paths in `lib/routes.ts`
 - Next: `next/image` (with `sizes`), `next/link`, `next/font`, `notFound()`, `redirect()`. Monaco/React Flow/TipTap/Recharts via `dynamic(..., {ssr:false})`. Toasts: Sonner only
 - Options: no hardcoded option lists in components. Static → `lib/constants.ts`; per-org/user → fetch server-side, pass `options: {label, value}[]` as props

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -193,7 +192,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, sheetID, userID string
 		        si.external_url, si.order_index, si.created_at,
 		        COALESCE(upp.status, 'todo'), upp.solved_at, upp.revision_at,
 		        COALESCE(upp.review_count, 0), COALESCE(upp.notes, '{}'::jsonb),
-		        COALESCE(upp.is_starred, false), si.metadata
+		        COALESCE(upp.is_starred, false), si.metadata, `+reviewsSubquery+`, COALESCE(upp.no_revision, false)
 		 FROM sheet_items si
 		 LEFT JOIN user_problem_progress upp
 		   ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
@@ -211,7 +210,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, sheetID, userID string
 			&it.ID, &it.SheetID, &it.Title, &it.TopicTag, &it.Category, &it.Difficulty,
 			&it.ExternalURL, &it.OrderIndex, &it.CreatedAt,
 			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
-			&it.Metadata,
+			&it.Metadata, &it.Reviews, &it.NoRevision,
 		); err != nil {
 			return nil, fmt.Errorf("sheets: scan item: %w", err)
 		}
@@ -223,7 +222,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, sheetID, userID string
 // NextTasks returns, across every sheet userID tracks, the items worth
 // surfacing in a revision digest: anything with a revision_at due within the
 // next day (the existing SM-2-like growth scheme already maintained by
-// UpsertProgress/MarkReviewed — see docs/sheets.md), plus the next
+// the revision schedule in revision.go — see docs/sheets.md), plus the next
 // lowest-order_index 'todo' item per sheet so a student always has a next
 // concrete task even on a sheet with nothing due yet. No new
 // spaced-repetition math — this is a filtered read over the same join
@@ -538,212 +537,6 @@ func (r *Repo) Unsubscribe(ctx context.Context, userID, sheetID string) error {
 	return nil
 }
 
-// revisionLadder is the fixed step sequence for the "ladder" growth scheme —
-// holds at the last step once review_count runs past it.
-var revisionLadder = []int{1, 3, 7, 14, 30, 90}
-
-// NextRevisionDays returns how many days until the next revision, given how
-// many times this item has already been successfully reviewed (reviewCount)
-// and the tracking sheet's chosen growth scheme. reviewCount 0 is the first
-// scheduling (right after marking an item done). Exported so mcpconnect's
-// update_problem_progress tool can resolve the same interval the HTTP handler
-// does, instead of duplicating the growth-scheme math.
-func NextRevisionDays(scheme string, base, reviewCount int) int {
-	switch scheme {
-	case "ladder":
-		step := reviewCount
-		if step >= len(revisionLadder) {
-			step = len(revisionLadder) - 1
-		}
-		return revisionLadder[step]
-	case "linear":
-		return base * (reviewCount + 1)
-	default: // "doubling"
-		days := base
-		for i := 0; i < reviewCount; i++ {
-			days *= 2
-		}
-		return days
-	}
-}
-
-// UpsertProgress sets the status for a topic_tag, deriving solved_at and
-// revision_at from the transition:
-//   - "done"    -> solved_at = now(), revision_at = revisionAt (caller-resolved:
-//     the request's own override, or the sheet's growth scheme at review_count 0),
-//     review_count reset to 0
-//   - "revisit" -> solved_at unchanged, revision_at = now()
-//   - "todo"    -> solved_at, revision_at, and review_count cleared
-//
-// revisionAt is only consulted for the "done" branch — pass nil for any
-// other status. Progressing to a *later* interval after a "done" item comes
-// due is MarkReviewed's job, not this one.
-func (r *Repo) UpsertProgress(ctx context.Context, userID, topicTag, status string, revisionAt *time.Time) (SheetItem, error) {
-	return upsertProgress(ctx, r.pool, userID, topicTag, status, revisionAt)
-}
-
-func upsertProgress(ctx context.Context, q rowQuerier, userID, topicTag, status string, revisionAt *time.Time) (SheetItem, error) {
-	var it SheetItem
-	err := q.QueryRow(ctx,
-		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, revision_at, review_count)
-		 VALUES (
-		   $1, $2, $3,
-		   CASE WHEN $3 = 'done' THEN now()
-		        WHEN $3 = 'todo' THEN NULL
-		        ELSE (SELECT solved_at FROM user_problem_progress WHERE user_id = $1 AND topic_tag = $2)
-		   END,
-		   CASE WHEN $3 = 'done' THEN $4::timestamptz
-		        WHEN $3 = 'revisit' THEN now()
-		        ELSE NULL
-		   END,
-		   0
-		 )
-		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET
-		   status      = EXCLUDED.status,
-		   solved_at   = CASE WHEN EXCLUDED.status = 'done' THEN now()
-		                      WHEN EXCLUDED.status = 'todo' THEN NULL
-		                      ELSE user_problem_progress.solved_at
-		                 END,
-		   revision_at = CASE WHEN EXCLUDED.status = 'done' THEN $4::timestamptz
-		                      WHEN EXCLUDED.status = 'revisit' THEN now()
-		                      ELSE NULL
-		                 END,
-		   review_count = 0
-		 RETURNING topic_tag, status, solved_at, revision_at, review_count, is_starred`,
-		userID, topicTag, status, revisionAt,
-	).Scan(&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.IsStarred)
-	if err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: upsert progress: %w", err)
-	}
-	return it, nil
-}
-
-// MarkReviewed is the "I still remember this" action: keeps status "done"
-// but advances revision_at to the *next*, longer interval per the tracking
-// sheet's growth scheme, and bumps review_count. Distinct from UpsertProgress
-// — that resets the schedule, this one advances it. No-ops (ErrNotFound) on
-// anything not currently "done".
-func (r *Repo) MarkReviewed(ctx context.Context, userID, topicTag, sheetID string) (SheetItem, error) {
-	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
-	if err != nil {
-		return SheetItem{}, err
-	}
-
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: mark reviewed: begin: %w", err)
-	}
-	defer tx.Rollback(ctx)
-
-	var reviewCount int
-	err = tx.QueryRow(ctx,
-		`SELECT review_count FROM user_problem_progress
-		 WHERE user_id = $1 AND topic_tag = $2 AND status = 'done'
-		 FOR UPDATE`,
-		userID, topicTag,
-	).Scan(&reviewCount)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return SheetItem{}, ErrNotFound
-		}
-		return SheetItem{}, fmt.Errorf("sheets: mark reviewed: select: %w", err)
-	}
-
-	nextCount := reviewCount + 1
-	revisionAt := time.Now().AddDate(0, 0, NextRevisionDays(settings.GrowthScheme, settings.BaseRevisionDays, nextCount))
-
-	var it SheetItem
-	err = tx.QueryRow(ctx,
-		`UPDATE user_problem_progress
-		 SET review_count = $3, revision_at = $4
-		 WHERE user_id = $1 AND topic_tag = $2
-		 RETURNING topic_tag, status, solved_at, revision_at, review_count, is_starred`,
-		userID, topicTag, nextCount, revisionAt,
-	).Scan(&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.IsStarred)
-	if err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: mark reviewed: update: %w", err)
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: mark reviewed: commit: %w", err)
-	}
-	return it, nil
-}
-
-// UpdateRevision directly reschedules an already-"done" or "revisit" item's
-// revision_at — the click-the-date-badge path, distinct from both the
-// interval picker on the mark-solved transition and MarkReviewed. No-ops
-// (ErrNotFound) on a "todo" item since those have no revision_at to move.
-func (r *Repo) UpdateRevision(ctx context.Context, userID, topicTag string, revisionAt time.Time) (SheetItem, error) {
-	return updateRevision(ctx, r.pool, userID, topicTag, revisionAt)
-}
-
-func updateRevision(ctx context.Context, q rowQuerier, userID, topicTag string, revisionAt time.Time) (SheetItem, error) {
-	var it SheetItem
-	err := q.QueryRow(ctx,
-		`UPDATE user_problem_progress
-		 SET revision_at = $3
-		 WHERE user_id = $1 AND topic_tag = $2 AND status IN ('done', 'revisit')
-		 RETURNING topic_tag, status, solved_at, revision_at, review_count, is_starred`,
-		userID, topicTag, revisionAt,
-	).Scan(&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.IsStarred)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return SheetItem{}, ErrNotFound
-		}
-		return SheetItem{}, fmt.Errorf("sheets: update revision: %w", err)
-	}
-	return it, nil
-}
-
-// GetSheetSettings returns the user's spaced-repetition configuration for one
-// sheet, defaulting to a 7-day doubling schedule when they've never
-// customized it.
-func (r *Repo) GetSheetSettings(ctx context.Context, userID, sheetID string) (UserSheetSettings, error) {
-	settings := UserSheetSettings{BaseRevisionDays: 7, GrowthScheme: "doubling"}
-	var days *int
-	var scheme *string
-	err := r.pool.QueryRow(ctx,
-		`SELECT base_revision_days, growth_scheme FROM user_sheets WHERE user_id = $1 AND sheet_id = $2`,
-		userID, sheetID,
-	).Scan(&days, &scheme)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return settings, nil
-		}
-		return UserSheetSettings{}, fmt.Errorf("sheets: get sheet settings: %w", err)
-	}
-	if days != nil {
-		settings.BaseRevisionDays = *days
-	}
-	if scheme != nil {
-		settings.GrowthScheme = *scheme
-	}
-	return settings, nil
-}
-
-// UpsertSheetSettings sets the user's base interval and growth scheme for one
-// sheet. The caller must already have a user_sheets row (owner or
-// subscriber) — settings have no meaning for a sheet the user hasn't added.
-func (r *Repo) UpsertSheetSettings(ctx context.Context, userID, sheetID string, baseRevisionDays int, growthScheme string) (UserSheetSettings, error) {
-	var settings UserSheetSettings
-	err := r.pool.QueryRow(ctx,
-		`UPDATE user_sheets SET
-		   base_revision_days = $3,
-		   growth_scheme = $4
-		 WHERE user_id = $1 AND sheet_id = $2
-		 RETURNING base_revision_days, growth_scheme`,
-		userID, sheetID, baseRevisionDays, growthScheme,
-	).Scan(&settings.BaseRevisionDays, &settings.GrowthScheme)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return UserSheetSettings{}, ErrNotFound
-		}
-		return UserSheetSettings{}, fmt.Errorf("sheets: upsert sheet settings: %w", err)
-	}
-	return settings, nil
-}
-
 // UpsertNotes sets the free-form note for a topic_tag, independent of status —
 // autosaved from the sheet tracker's note editor without disturbing solved
 // state. Creates a "todo" progress row if the user has never touched status.
@@ -793,49 +586,32 @@ type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// ProgressPatch is a partial update of the caller's progress on one topic.
-// RevisionAt with Status "done" overrides the computed first interval;
-// without a Status it reschedules an already-done/revisit item.
-type ProgressPatch struct {
-	Status     *string
-	RevisionAt *time.Time
-	Notes      *json.RawMessage
-	Starred    *bool
+// GetSheetPreferences returns the user's saved sheet view preferences; both fields nil when never saved.
+func (r *Repo) GetSheetPreferences(ctx context.Context, userID string) (UserSheetPreferences, error) {
+	var p UserSheetPreferences
+	err := r.pool.QueryRow(ctx,
+		`SELECT view, group_by FROM user_sheet_preferences WHERE user_id = $1`, userID,
+	).Scan(&p.View, &p.GroupBy)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return UserSheetPreferences{}, fmt.Errorf("sheets: get preferences: %w", err)
+	}
+	return p, nil
 }
 
-// PatchProgress applies every field of p to userID's progress on topicTag in
-// one transaction and returns the resulting row.
-func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p ProgressPatch) (SheetItem, error) {
-	tx, err := r.pool.Begin(ctx)
+// UpsertSheetPreferences saves the fields that are non-nil and leaves the others as they were.
+func (r *Repo) UpsertSheetPreferences(ctx context.Context, userID string, view, groupBy *string) (UserSheetPreferences, error) {
+	var p UserSheetPreferences
+	err := r.pool.QueryRow(ctx,
+		`INSERT INTO user_sheet_preferences (user_id, view, group_by) VALUES ($1, $2, $3)
+		 ON CONFLICT (user_id) DO UPDATE SET
+		   view = COALESCE(EXCLUDED.view, user_sheet_preferences.view),
+		   group_by = COALESCE(EXCLUDED.group_by, user_sheet_preferences.group_by),
+		   updated_at = now()
+		 RETURNING view, group_by`,
+		userID, view, groupBy,
+	).Scan(&p.View, &p.GroupBy)
 	if err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: patch progress: begin: %w", err)
+		return UserSheetPreferences{}, fmt.Errorf("sheets: upsert preferences: %w", err)
 	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-	switch {
-	case p.Status != nil:
-		_, err = upsertProgress(ctx, tx, userID, topicTag, *p.Status, p.RevisionAt)
-	case p.RevisionAt != nil:
-		_, err = updateRevision(ctx, tx, userID, topicTag, *p.RevisionAt)
-	}
-	if err == nil && p.Notes != nil {
-		_, err = upsertNotes(ctx, tx, userID, topicTag, *p.Notes)
-	}
-	if err == nil && p.Starred != nil {
-		_, err = setStarred(ctx, tx, userID, topicTag, *p.Starred)
-	}
-	if err != nil {
-		return SheetItem{}, err
-	}
-	var it SheetItem
-	if err := tx.QueryRow(ctx,
-		`SELECT topic_tag, status, solved_at, revision_at, review_count, notes, is_starred
-		 FROM user_problem_progress WHERE user_id = $1 AND topic_tag = $2`,
-		userID, topicTag,
-	).Scan(&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred); err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: patch progress: reload: %w", err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return SheetItem{}, fmt.Errorf("sheets: patch progress: commit: %w", err)
-	}
-	return it, nil
+	return p, nil
 }
