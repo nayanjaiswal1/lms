@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { SaveQueue, type SendBatch } from "@/lib/sheets/save-queue";
 import type { ProgressUpdate } from "@/lib/sheets/progress-ops";
+import type { SheetItem } from "@/lib/server/sheets";
 
 const star = (starred: boolean) => ({ type: "starred", starred }) as const;
 const done = { type: "status", status: "done" } as const;
@@ -136,5 +137,61 @@ describe("SaveQueue", () => {
     queue.enqueue("a", done);
     expect(listener).toHaveBeenCalled();
     expect(queue.getVersion()).toBeGreaterThan(before);
+  });
+
+  describe("confirmed answers (what keeps the view from flickering)", () => {
+    const answer = (topic_tag: string, status: SheetItem["status"]) => ({ topic_tag, status }) as SheetItem;
+    const queueWith = (items: () => SheetItem[]) =>
+      new SaveQueue(async () => ({ ok: true, items: items() }), { delayMs: 10, confirmedMs: 4000 });
+
+    it("keeps the server's answer on screen after the save, then lets it go", async () => {
+      const queue = queueWith(() => [answer("a", "done")]);
+      queue.enqueue("a", done);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(queue.opsFor("a")).toEqual([]); // nothing queued any more...
+      expect(queue.confirmedFor("a")?.status).toBe("done"); // ...but the view does not step back to the old values
+      await vi.advanceTimersByTimeAsync(3999);
+      expect(queue.confirmedFor("a")).toBeDefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(queue.confirmedFor("a")).toBeUndefined();
+    });
+
+    it("lets a newer answer replace an older one without the older timer clearing it", async () => {
+      let status: SheetItem["status"] = "done";
+      const queue = queueWith(() => [answer("a", status)]);
+      queue.enqueue("a", done);
+      await vi.advanceTimersByTimeAsync(10);
+      await vi.advanceTimersByTimeAsync(2000);
+      status = "revisit";
+      queue.enqueue("a", { type: "status", status: "revisit" });
+      await vi.advanceTimersByTimeAsync(10);
+      await vi.advanceTimersByTimeAsync(2500); // the first answer's timer is due now
+      expect(queue.confirmedFor("a")?.status).toBe("revisit");
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(queue.confirmedFor("a")).toBeUndefined();
+    });
+
+    it("tells listeners when an answer appears and when it goes", async () => {
+      const queue = queueWith(() => [answer("a", "done")]);
+      const listener = vi.fn();
+      queue.subscribe(listener);
+      queue.enqueue("a", done);
+      await vi.advanceTimersByTimeAsync(10);
+      const afterSave = listener.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(listener.mock.calls.length).toBeGreaterThan(afterSave);
+    });
+
+    it("forgets answers when a save is rejected", async () => {
+      let ok = true;
+      const queue = new SaveQueue(async () => (ok ? { ok, items: [answer("a", "done")] } : { ok, error: "no" }), { delayMs: 10 });
+      queue.enqueue("a", done);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(queue.confirmedFor("a")).toBeDefined();
+      ok = false;
+      queue.enqueue("b", done);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(queue.confirmedFor("a")).toBeUndefined();
+    });
   });
 });

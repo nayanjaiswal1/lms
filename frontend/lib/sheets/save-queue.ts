@@ -1,7 +1,8 @@
 import { appendOp, type ProgressOp, type ProgressUpdate } from "@/lib/sheets/progress-ops";
+import type { SheetItem } from "@/lib/server/sheets";
 
 /** Sends one batch of updates; resolves with whether the server saved them all. */
-export type SendBatch = (updates: ProgressUpdate[]) => Promise<{ ok: boolean; error?: string }>;
+export type SendBatch = (updates: ProgressUpdate[]) => Promise<{ ok: boolean; error?: string; items?: SheetItem[] }>;
 
 interface SaveQueueOptions {
   /** Quiet time after the last change before the batch is sent. */
@@ -10,6 +11,8 @@ interface SaveQueueOptions {
   maxWaitMs?: number;
   /** A batch was rejected: its changes (and anything queued after) are dropped. */
   onError?: (message: string) => void;
+  /** How long the server's answer to a save stays on screen while the refreshed page data is on its way. */
+  confirmedMs?: number;
 }
 
 const NONE: readonly ProgressOp[] = Object.freeze([]);
@@ -19,12 +22,15 @@ const NONE: readonly ProgressOp[] = Object.freeze([]);
  * Changes wait `delayMs` of quiet (at most `maxWaitMs`), then go out as a single batch, oldest first.
  *
  * It is also a store for `useSyncExternalStore`: `opsFor(topic)` is what is still on its way for a problem
- * (sent but not yet confirmed, then queued), so the page can show the result before the save lands.
+ * (sent but not yet confirmed, then queued), so the page can show the result before the save lands, and
+ * `confirmedFor(topic)` is the server's answer to the last save, kept on screen for a moment so the view never
+ * steps back to the old values in the gap before the refreshed page data arrives (that gap was the flicker).
  * The global listeners (hide the tab, close it) only exist while something is subscribed.
  */
 export class SaveQueue {
   private pending = new Map<string, ProgressOp[]>();
   private inflight = new Map<string, ProgressOp[]>();
+  private confirmed = new Map<string, SheetItem>();
   private listeners = new Set<() => void>();
   private cache = new Map<string, readonly ProgressOp[]>();
   private version = 0;
@@ -33,6 +39,7 @@ export class SaveQueue {
   private sending: Promise<void> | null = null;
   private readonly delayMs: number;
   private readonly maxWaitMs: number;
+  private readonly confirmedMs: number;
 
   constructor(
     private readonly send: SendBatch,
@@ -40,6 +47,7 @@ export class SaveQueue {
   ) {
     this.delayMs = options.delayMs ?? 500;
     this.maxWaitMs = options.maxWaitMs ?? 3000;
+    this.confirmedMs = options.confirmedMs ?? 4000;
   }
 
   /** `useSyncExternalStore` subscribe: also arms the tab-hide and unload handlers while anyone is listening. */
@@ -67,6 +75,9 @@ export class SaveQueue {
     this.cache.set(topicTag, value);
     return value;
   };
+
+  /** The server's answer to the latest save of a problem, for a few seconds after it; undefined otherwise. */
+  confirmedFor = (topicTag: string): SheetItem | undefined => this.confirmed.get(topicTag);
 
   hasPending(): boolean {
     return this.pending.size > 0 || this.inflight.size > 0;
@@ -97,7 +108,7 @@ export class SaveQueue {
       this.firstAt = null;
       this.changed();
       const updates: ProgressUpdate[] = [...batch].map(([topic_tag, ops]) => ({ topic_tag, ops }));
-      let result: { ok: boolean; error?: string };
+      let result: { ok: boolean; error?: string; items?: SheetItem[] };
       try {
         result = await this.send(updates);
       } catch {
@@ -108,12 +119,30 @@ export class SaveQueue {
         // Later changes were made on top of the rejected ones, so they go too; the page shows the saved state again.
         this.pending = new Map();
         this.firstAt = null;
+        this.confirmed.clear();
         this.changed();
         this.options.onError?.(result.error ?? "Couldn't save your changes.");
         return;
       }
-      this.changed();
+      this.confirm(result.items ?? []);
     }
+  }
+
+  // Keep the server's answer on screen until the refreshed page data has had time to arrive, then let it go.
+  private confirm(items: SheetItem[]): void {
+    for (const item of items) this.confirmed.set(item.topic_tag, item);
+    this.changed();
+    if (items.length === 0) return;
+    const tags = items.map((i) => i.topic_tag);
+    const answered = new Map(items.map((i) => [i.topic_tag, i]));
+    setTimeout(() => {
+      let dropped = false;
+      for (const tag of tags) {
+        // a newer save has replaced it: that one's own timer will clear it
+        if (this.confirmed.get(tag) === answered.get(tag)) dropped = this.confirmed.delete(tag) || dropped;
+      }
+      if (dropped) this.changed();
+    }, this.confirmedMs);
   }
 
   private arm(): void {

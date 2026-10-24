@@ -175,6 +175,7 @@ Every status, star and revision change on the sheet page goes through one per-pa
 
 - **Debounce:** changes wait 500 ms of quiet (3 s at most, however busy the clicking) and are then sent as ONE `POST /api/progress/bulk`, oldest first, one at a time. Adjacent repeats of a plain value (star, no revision, due date) collapse; status and revision changes are kept exactly as clicked because the result depends on the state before them.
 - **Instant UI:** the page shows a click's result at once. `lib/sheets/progress-ops.ts` (`applyOps`) predicts what the server will store using the same rules as the backend, `useOptimisticItem(s)` applies the still-queued changes to the server data, and the server's answer replaces the guess. Keep `applyOps` and `backend/internal/sheets/revision.go` in sync.
+- **No flicker:** after a save the server's answer stays on screen for a few seconds (`SaveQueue.confirmedFor`), so the view never steps back to the old values in the gap before the refreshed page data arrives, and the table only rebuilds its rows when what they show changes.
 - **Failure:** a rejected batch is all-or-nothing on the server; the page drops the queued changes, shows the saved state again and toasts the reason (naming the problem).
 - **Leaving:** the queue flushes when the tab is hidden or the page unmounts, and closing the tab with unsaved changes asks first.
 - **Not queued:** note autosave has its own debounce, and sheet-level actions (settings, add/remove problems) are still single requests.

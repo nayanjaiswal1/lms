@@ -28,8 +28,13 @@ export default function SheetGridTable({ items, hiddenColumns }: SheetGridTableP
   const [target, setTarget] = useState<PanelTarget | null>(null);
   // The problems with their queued (not yet saved) changes applied, so a click shows its result at once.
   const live = useOptimisticItems(items);
-  // The element edits `rows` in place, so the array must stay stable across renders.
-  const rows = useMemo(() => toGridRows(live, intervals), [live, intervals]);
+  // The element edits `rows` in place, so the array must stay stable across renders. It is also only replaced when
+  // what the rows show changes: a save, or the refreshed page data after it, usually repeats what the click
+  // already put on screen, and rebuilding the table for that is what made it flicker.
+  const next = useMemo(() => toGridRows(live, intervals), [live, intervals]);
+  const shown = useMemo(() => JSON.stringify(next), [next]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what is shown (`shown`), not on `next`'s identity
+  const rows = useMemo(() => next, [shown]);
   const columns = useMemo(() => gridColumns(items, hiddenColumns), [items, hiddenColumns]);
 
   const bind = useCallback(
