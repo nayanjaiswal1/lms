@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { apiGet } from "@/lib/server/api";
+import { apiGet, BackendUnavailableError } from "@/lib/server/api";
 import type { AuthMeResponse } from "@/lib/server/auth";
 import type { FeatureConfig } from "@/lib/server/features";
 import type { ActiveLabSession } from "@/lib/labs";
@@ -18,6 +18,9 @@ interface Bootstrap {
   // Only the fields the app shell reads (lib/orgs/server.ts) — a shared lib
   // can't import the orgs feature's Org type (boundaries/dependencies).
   org?: { name: string; logo_url: string | null; org_type: string | null };
+  // The backend could not be reached. Distinct from a missing `me` (logged out):
+  // getAuthMe rethrows it so a restart is an error page, not a silent logout.
+  unavailable?: true;
 }
 
 const SHELL_INCLUDES = "permissions,features,active_lab_sessions,org";
@@ -31,7 +34,7 @@ export async function getBootstrap(): Promise<Bootstrap> {
   if (!(await cookies()).get("access_token")?.value) return {};
   try {
     return await apiGet<Bootstrap>(`/api/me?include=${SHELL_INCLUDES}`);
-  } catch {
-    return {};
+  } catch (err) {
+    return err instanceof BackendUnavailableError ? { unavailable: true } : {};
   }
 }

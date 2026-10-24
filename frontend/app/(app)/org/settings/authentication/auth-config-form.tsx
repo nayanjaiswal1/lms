@@ -15,7 +15,7 @@ import type { OrgAuthConfig } from "@/lib/orgs/types";
 import {
   saveAuthConfigAction,
   type AuthConfigActionState,
-} from "@/app/org/settings/authentication/actions";
+} from "@/app/(app)/org/settings/authentication/actions";
 
 const SSO_PROVIDERS: { value: string; label: string }[] = [
   { value: "google",   label: "Google Workspace" },

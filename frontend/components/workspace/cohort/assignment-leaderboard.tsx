@@ -30,11 +30,11 @@ export function AssignmentLeaderboard({ leaderboard }: AssignmentLeaderboardProp
       <table className="w-full text-sm">
         <thead>
           <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-            <th className="py-2 pr-2 font-medium">#</th>
-            <th className="py-2 pr-2 font-medium">Student</th>
-            <th className="py-2 pr-2 font-medium">Team</th>
-            <th className="py-2 pr-2 text-right font-medium">Commits</th>
-            <th className="py-2 pr-2 text-right font-medium">+/-</th>
+            <th scope="col" className="py-2 pr-2 font-medium">#</th>
+            <th scope="col" className="py-2 pr-2 font-medium">Student</th>
+            <th scope="col" className="py-2 pr-2 font-medium">Team</th>
+            <th scope="col" className="py-2 pr-2 text-right font-medium">Commits</th>
+            <th scope="col" className="py-2 pr-2 text-right font-medium">+/-</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">

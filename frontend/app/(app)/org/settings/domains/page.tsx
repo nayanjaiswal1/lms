@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { getOrgDomains } from "@/lib/orgs/server";
-import { DomainList } from "@/app/org/settings/domains/domain-list";
-import { AddDomainForm } from "@/app/org/settings/domains/add-domain-form";
+import { DomainList } from "@/app/(app)/org/settings/domains/domain-list";
+import { AddDomainForm } from "@/app/(app)/org/settings/domains/add-domain-form";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";

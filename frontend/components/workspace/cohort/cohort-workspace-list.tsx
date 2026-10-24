@@ -13,7 +13,12 @@ interface CohortWorkspaceListProps {
 
 export function CohortWorkspaceList({ cohortId, workspaces }: CohortWorkspaceListProps) {
   if (workspaces.length === 0) {
-    return <p className="text-sm text-muted-foreground">No team workspaces yet.</p>;
+    return (
+      <div className="empty-state">
+        <p className="font-medium">No team workspaces yet</p>
+        <p className="text-sm text-muted-foreground">Create one and pick its members from the unassigned students.</p>
+      </div>
+    );
   }
 
   return (

@@ -14,11 +14,12 @@ export default function CohortGroupsLoading() {
         </div>
       </header>
 
-      <div className="card-grid">
+      <div className="grid-stats mb-8">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton className="h-36" key={i} />
+          <Skeleton className="h-28" key={i} />
         ))}
       </div>
+      <Skeleton className="h-96" />
     </main>
   );
 }

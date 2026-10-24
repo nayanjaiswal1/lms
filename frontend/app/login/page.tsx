@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 
@@ -8,6 +7,7 @@ import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { IconMessage } from "@/components/shared/icon-message";
 import ROUTES from "@/lib/routes";
+import { getCurrentUser } from "@/lib/server/auth";
 import { safeNextPath } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -22,8 +22,10 @@ interface LoginPageProps {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
 
-  const cookieStore = await cookies();
-  if (cookieStore.get("access_token")?.value) {
+  // Cookie presence is not a session: a revoked/rotated-secret token still
+  // passes the proxy's expiry check, and /dashboard bounces it back here.
+  // Only redirect when the backend actually resolves the user.
+  if (await getCurrentUser()) {
     redirect(safeNextPath(params.next) ?? ROUTES.DASHBOARD);
   }
 

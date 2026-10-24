@@ -58,7 +58,8 @@ const ROUTES = {
 
   // Mentoring
   MENTORING:               "/mentoring",
-  MENTORING_TICKETS:       "/mentoring/tickets",
+  TICKETS:                 "/tickets",
+  MENTORING_TICKETS:       "/tickets?kind=mentorship",
   MENTORING_CONVERSATIONS: "/mentoring/conversations",
 
   // Mentor directory
@@ -132,7 +133,7 @@ const ROUTES = {
   // Support — general-purpose helpdesk tickets. /support is the learner's own
   // tickets; /support/queue is the staff queue (support.manage).
   SUPPORT:             "/support",
-  SUPPORT_QUEUE:       "/support/queue",
+  SUPPORT_QUEUE:       "/tickets?kind=support",
 
   // Focus Wall — personal sticky-note corkboard
   FOCUS_WALL:          "/focus-wall",

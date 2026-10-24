@@ -160,24 +160,24 @@ const hub = (role: Role, groups: NavGroup[]) =>
 describe("sidebar per role", () => {
   it("viewer: dashboard, help, Learn hub (courses only); no learner tools", () => {
     const l = labels(sidebar("viewer"));
-    expect(l).toEqual(["Dashboard", "Help & Support", "Learn"]);
+    expect(l).toEqual(["Dashboard", "Learn"]);
     expect(hub("viewer", LEARN_HUB_GROUPS)).toEqual(["My Courses"]);
   });
 
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
-    expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Help & Support", "Learn", "Mentors"]);
+    expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
     expect(l).toEqual(expect.arrayContaining(["Labs", "Roadmap", "Revision", "Saved Highlights", "Workspaces"]));
   });
 
-  it("instructor: Instructor hub + Batches, no Mentors directory, ticket queue via Teach hub", () => {
+  it("instructor: Instructor hub + Batches, no Mentors directory, ticket inbox in sidebar", () => {
     const l = labels(sidebar("instructor"));
     expect(l).toEqual(expect.arrayContaining(["Instructor", "Batches", "Learn"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Overview");
     expect(l).not.toContain("Roles & Permissions");
     expect(hub("instructor", TEACHING_HUB_GROUPS)).toEqual(
-      expect.arrayContaining(["Ticket Queue", "Library", "Lab library", "Create Debug Lab", "Question Bank"]),
+      expect.arrayContaining(["Library", "Lab library", "Create Debug Lab", "Question Bank"]),
     );
   });
 
@@ -185,17 +185,16 @@ describe("sidebar per role", () => {
     const groups = sidebar("mentor");
     const l = labels(groups);
     expect(groups.map((g) => g.label)).toContain("Mentoring");
-    expect(l).toEqual(expect.arrayContaining(["Overview", "Ticket Queue", "Calendar"]));
+    expect(l).toEqual(expect.arrayContaining(["Batches", "Tickets", "Calendar"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Instructor");
-    expect(l).not.toContain("Batches");
   });
 
   it("tenant_admin: admin + support surfaces, no Mentors directory, no learner tools", () => {
     const l = labels(sidebar("tenant_admin"));
     expect(l).toEqual(
       expect.arrayContaining([
-        "Calendar", "Instructor", "Batches", "Overview", "Ticket Queue", "Support Queue",
+        "Calendar", "Instructor", "Batches", "Tickets",
         "Roles & Permissions", "Users", "Coupons", "Content Reports", "Organization Settings",
       ]),
     );
@@ -208,7 +207,7 @@ describe("sidebar per role", () => {
   });
 
   it("support_agent: Support Queue only, Learn hub hidden", () => {
-    expect(labels(sidebar("support_agent"))).toEqual(["Dashboard", "Help & Support", "Support Queue"]);
+    expect(labels(sidebar("support_agent"))).toEqual(["Dashboard", "Tickets"]);
   });
 
   it("viewer (courses.view only) sees none of the newly gated items", () => {
@@ -237,7 +236,8 @@ describe("no duplicate hrefs within a surface", () => {
   const surfaces = { sidebar: MAIN_NAV_GROUPS, learn: LEARN_HUB_GROUPS, teach: TEACHING_HUB_GROUPS };
   for (const [name, groups] of Object.entries(surfaces)) {
     it(name, () => {
-      const hrefs = groups.flatMap((g) => g.items.map((i) => i.href));
+      // Items with hideForPermission are mutually exclusive with their twin (e.g. mentor vs instructor Batches).
+      const hrefs = groups.flatMap((g) => g.items.filter((i) => !i.hideForPermission).map((i) => i.href));
       expect(hrefs.filter((h, i) => hrefs.indexOf(h) !== i)).toEqual([]);
     });
   }
@@ -252,7 +252,7 @@ describe("org settings nav", () => {
 
   it("tenant_admin sees every entry", () => {
     expect(visible("tenant_admin")).toEqual([
-      "Overview", "Domains", "Authentication", "Integrations", "Labs", "Lab usage", "Warm pools", "Audit Log", "Jobs",
+      "Overview", "Domains", "Authentication", "Integrations", "Labs", "Audit Log", "Jobs",
     ]);
   });
 

@@ -29,10 +29,15 @@ function ChartTooltip({ active, payload }: ChartTooltipProps) {
 export default function AssignmentBurndownInner({ checkpoints }: { checkpoints: BurndownCheckpoint[] }) {
   return (
     <div className="flex flex-col gap-2">
-      <ResponsiveContainer height={260} width="100%">
+      <ul aria-label="Closed and open issues per checkpoint" className="sr-only">
+        {checkpoints.map((cp) => (
+          <li key={cp.title}>{cp.title}: {cp.closed_issues} closed, {cp.open_issues} open</li>
+        ))}
+      </ul>
+      <ResponsiveContainer aria-hidden height={260} width="100%">
         <BarChart data={checkpoints} margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
           <CartesianGrid stroke="hsl(var(--border))" vertical={false} />
-          <XAxis dataKey="title" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 12 }} />
+          <XAxis dataKey="title" interval={0} stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 12 }} tickFormatter={(v: string) => (v.length > 14 ? `${v.slice(0, 13)}…` : v)} />
           <YAxis allowDecimals={false} stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 12 }} />
           <Tooltip content={<ChartTooltip />} cursor={{ fill: "hsl(var(--muted))" }} />
           <Legend wrapperStyle={{ fontSize: 12 }} />

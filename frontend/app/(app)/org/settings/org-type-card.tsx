@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ORG_TYPE_OPTIONS } from "@/lib/constants";
-import { updateOrgTypeAction } from "@/app/org/settings/actions";
+import { updateOrgTypeAction } from "@/app/(app)/org/settings/actions";
 
 interface OrgTypeCardProps {
   orgId: string;

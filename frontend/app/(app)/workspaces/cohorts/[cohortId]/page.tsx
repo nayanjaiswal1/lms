@@ -18,6 +18,7 @@ import {
   listAllDesignProposals,
 } from "@/lib/workspace/cohort-server";
 import { listCohortWorkspaces } from "@/lib/workspace/server";
+import { BackendUnavailableError } from "@/lib/server/api";
 import { getBatch, getBatchMembers } from "@/lib/server/batches";
 import { PublishAssignmentButton } from "@/components/workspace/cohort/publish-assignment-button";
 import { EditAssignmentPanel } from "@/components/workspace/cohort/edit-assignment-panel";
@@ -57,7 +58,9 @@ export default async function CohortPage({ params }: PageProps) {
   let teams: Awaited<ReturnType<typeof getCohortTeams>>;
   try {
     [cohort, teams] = await Promise.all([getCohort(cohortId), getCohortTeams(cohortId)]);
-  } catch {
+  } catch (err) {
+    // Only a missing/forbidden cohort is a 404; an outage must reach error.tsx.
+    if (err instanceof BackendUnavailableError) throw err;
     notFound();
   }
 
@@ -112,6 +115,12 @@ export default async function CohortPage({ params }: PageProps) {
           {cohort.status === "draft" && <DeleteAssignmentButton assignmentId={cohort.id} />}
         </div>
       </PageHeader>
+
+      {cohort.status === "draft" && (
+        <p className="mt-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground" role="status">
+          Draft: teams have no GitLab repos yet. Publish this cohort to provision them; submissions, originality scans and the leaderboard fill in after that.
+        </p>
+      )}
 
       <AssignmentTabs
         checkpointCount={checkpoints.length}

@@ -143,6 +143,12 @@ export function NotificationBell() {
     void apiFetch("/notifications/read-all", { method: "POST" });
   }
 
+  function handleClearAll() {
+    setSharedUnreadCount(0);
+    setList((s) => ({ ...s, items: [] }));
+    void apiFetch("/notifications", { method: "DELETE" });
+  }
+
   return (
     <DropdownMenu onOpenChange={(open) => void handleOpenChange(open)}>
       <DropdownMenuTrigger asChild>
@@ -163,15 +169,26 @@ export function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80" sideOffset={8}>
         <div className="flex-between px-2 py-1.5">
           <DropdownMenuLabel className="p-0 text-sm font-normal">Notifications</DropdownMenuLabel>
-          {unreadCount > 0 && (
-            <Button className="text-xs font-medium text-primary hover:underline"
-              type="button"
-              variant="unstyled"
-              onClick={handleMarkAllRead}
-            >
-              Mark all read
-            </Button>
-          )}
+          <div className="flex items-center gap-3">
+            {unreadCount > 0 && (
+              <Button className="text-xs font-medium text-primary hover:underline"
+                type="button"
+                variant="unstyled"
+                onClick={handleMarkAllRead}
+              >
+                Mark all read
+              </Button>
+            )}
+            {list.items.length > 0 && (
+              <Button className="text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+                type="button"
+                variant="unstyled"
+                onClick={handleClearAll}
+              >
+                Clear all
+              </Button>
+            )}
+          </div>
         </div>
         <DropdownMenuSeparator />
         <div className="max-h-96 overflow-y-auto">

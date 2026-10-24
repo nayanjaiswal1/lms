@@ -105,7 +105,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                     const status = moduleStatus(mod.id, progress);
                     const Icon = MODULE_TYPE_ICON[mod.type] ?? FileText;
                     const isCurrent = mod.id === currentModuleId;
-                    const isLocked = !isEnrolled && !mod.is_free_preview;
+                    const isLocked = (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
 
                     return (
                       <li key={mod.id}>
@@ -128,7 +128,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
                           )}
                           <span className="min-w-0 flex-1 break-words leading-snug" title={mod.title}>{mod.title}</span>
                           {isLocked ? (
-                            <Lock aria-label="Requires enrollment" className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
+                            <Lock aria-label={mod.locked ? "Complete the previous module to unlock" : "Requires enrollment"} className="ml-auto h-3 w-3 shrink-0 text-muted-foreground" />
                           ) : (
                             mod.estimated_minutes && (
                               <span className="ml-auto shrink-0 text-xs text-muted-foreground">{mod.estimated_minutes}m</span>
