@@ -110,7 +110,6 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
                   </span>
                 </div>
               )}
-              {groupBy !== "none" && <GroupExpandToggle />}
               <RevisionSettings
                 baseRevisionDays={revisionSettings.base_revision_days}
                 growthScheme={revisionSettings.growth_scheme}
@@ -140,6 +139,11 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
               extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
               groupBy={groupBy}
             />
+            {groupBy !== "none" && (
+              <div className="ml-1">
+                <GroupExpandToggle />
+              </div>
+            )}
             <div className="ml-auto">
               <ViewToggle
                 activeSlug={slug}
