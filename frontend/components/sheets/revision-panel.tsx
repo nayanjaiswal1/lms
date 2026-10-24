@@ -65,7 +65,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
   const lastMilestone = reviews.at(-1) ?? item.solved_at;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div>
         <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
         <p className="text-xs text-muted-foreground">
@@ -92,7 +92,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
 
       <RevisionStepList disabled={skipped} rangeFor={rangeFor} state={state} onPickDate={pickDate} onToggle={toggle} />
 
-      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
         <DatePickButton
           className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
           disabled={skipped || complete}
