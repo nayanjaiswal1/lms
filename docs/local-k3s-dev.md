@@ -93,7 +93,7 @@ itself is out of scope for this script.
 ### Getting lab sandbox images into the cluster
 
 Every `lab-images/*` Dockerfile (`lab-docker`, `lab-docker-sysbox`, `lab-k8s`,
-`lab-node-web`, `lab-python-web`, `lab-debug`, `lab-linux`) is built and pushed to a registry by:
+`lab-node-web`, `lab-python-web`) is built and pushed to a registry by:
 
 ```bash
 bash scripts/push-lab-images.sh                              # local default: localhost:5000
@@ -197,17 +197,11 @@ Jenkins runs at `http://<host>:8080` (user `admin`, password in `/var/lib/jenkin
 Remote access from your own devices only:
 
 ```bash
-# on the box, once (Tailscale installed on both machines; the config survives reboots):
-bash scripts/tailscale-serve.sh
-# It serves on :8443, NOT 443: k3s servicelb publishes Traefik with hostPort 443, which
-# captures tailnet :443 (self-signed "TRAEFIK DEFAULT CERT") before tailscaled sees it.
-# app: https://<host>.<tailnet>.ts.net:8443/   lab terminal: wss://<host>.<tailnet>.ts.net:8443/lab-ws/ws
-# tailnet-only; never use `tailscale funnel`
+# on the box (Tailscale installed on both machines)
+tailscale serve --bg 3000      # tailnet-only; never use `tailscale funnel`
 # or, without Tailscale, from your PC:
 ssh -L 3000:localhost:3000 nayan@ideapad
 ```
-
-If `openssl s_client` to the tailnet name on :443 returns `TRAEFIK DEFAULT CERT`, the k3s servicelb hostPort is shadowing `tailscale serve`: serve on 8443 as above.
 
 One-shot box setup: `bash scripts/setup-dev-box.sh`.
 
@@ -258,11 +252,11 @@ Restart Next after changing any `NEXT_PUBLIC_*` (inlined at build/dev start).
 
 ## Migrating an existing kustomize-deployed cluster to Helm
 
-Resources applied with `kubectl apply -k` lack Helm ownership metadata, so the first `helm upgrade --install` fails with "exists and cannot be imported". Either `kubectl delete -k` the old overlay first (loses PVC data only if you delete PVCs — do not), or adopt each object:
+Resources applied with `kubectl apply -k` lack Helm ownership metadata, so the first `helm upgrade --install` fails with "exists and cannot be imported". Adopt each object first (do not delete PVCs):
 
 ```bash
 kubectl annotate -n mindforge <kind>/<name> meta.helm.sh/release-name=mindforge meta.helm.sh/release-namespace=mindforge --overwrite
 kubectl label    -n mindforge <kind>/<name> app.kubernetes.io/managed-by=Helm --overwrite
 ```
 
-The old `secretGenerator` Secret had a hash suffix; `deploy-k8s.sh` now creates plain `mindforge-secrets` from `k8s/secrets.<env>.env`.
+The old `secretGenerator` Secret had a hash suffix; `deploy-k8s.sh` now creates plain `mindforge-secrets` from `k8s/secrets.<env>.env`. Check no workload still references the old Secret before deleting it.
