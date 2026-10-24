@@ -20,25 +20,25 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: mindforge
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/cluster-issuer: {{ .Values.gateway.clusterIssuer }}
 spec:
-  gatewayClassName: traefik
+  gatewayClassName: {{ .Values.gateway.className }}
   listeners:
     # Kept open (no TLS) so cert-manager's HTTP-01 solver can complete the
     # ACME challenge, and so the redirect rule in httproute.yaml can send
     # plain-HTTP visitors to HTTPS.
     - name: http
-      hostname: app.yourdomain.com
-      port: 80
+      hostname: {{ include "mindforge.domain" . }}
+      port: {{ .Values.gateway.httpPort }}
       protocol: HTTP
       allowedRoutes:
         namespaces:
           from: Same
     - name: https
-      hostname: app.yourdomain.com
-      port: 443
+      hostname: {{ include "mindforge.domain" . }}
+      port: {{ .Values.gateway.httpsPort }}
       protocol: HTTPS
       tls:
         mode: Terminate
@@ -64,9 +64,10 @@ spec:
     # per your cert-manager version's docs, so only
     # certificate-preview.yaml's Certificate ever owns the
     # mindforge-preview-tls secret.
+{{- if .Values.preview.enabled }}
     - name: preview-https
-      hostname: "*.labs.yourdomain.com"
-      port: 443
+      hostname: "*.{{ include "mindforge.previewDomain" . }}"
+      port: {{ .Values.gateway.httpsPort }}
       protocol: HTTPS
       tls:
         mode: Terminate
@@ -75,3 +76,4 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+{{- end }}

@@ -1,0 +1,32 @@
+{{- $d := include "mindforge.domain" . -}}
+{{- $url := printf "%s://%s" .Values.publicScheme $d -}}
+{{- $ws := ternary "wss" "ws" (eq .Values.publicScheme "https") -}}
+{{- $c := dict
+  "PORT" "8080"
+  "BACKEND_URL" "http://backend:8080"
+  "DOMAIN" $d
+  "FRONTEND_URL" $url
+  "NEXT_PUBLIC_API_URL" $url
+  "NEXT_PUBLIC_APP_URL" $url
+  "NEXT_PUBLIC_MEDIA_URL" $url
+  "NEXT_PUBLIC_LAB_PROXY_URL" (printf "%s://%s/lab-ws" $ws $d)
+  "MINIO_ENDPOINT" "minio:9000"
+  "MINIO_PUBLIC_ENDPOINT" $d
+  "MINIO_USE_SSL" "false"
+  "MINIO_PUBLIC_USE_SSL" (ternary "true" "false" (eq .Values.publicScheme "https"))
+  "PISTON_URL" (printf "http://piston.%s.svc.cluster.local:2000" .Values.namespaces.piston)
+  "LABS_RUNTIME" "kubernetes"
+  "LABS_K8S_NAMESPACE" .Values.namespaces.labs
+  "LABPROXY_PORT" "8081"
+  "LABPROXY_JWT_ISSUER" "mindforge-labproxy"
+  "LABPROXY_PREVIEW_DOMAIN" (include "mindforge.previewDomain" .) -}}
+{{- range $k, $v := .Values.config }}{{ $_ := set $c $k $v }}{{ end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mindforge-config
+  namespace: {{ .Release.Namespace }}
+data:
+{{- range $k, $v := $c }}
+  {{ $k }}: {{ $v | toString | quote }}
+{{- end }}
