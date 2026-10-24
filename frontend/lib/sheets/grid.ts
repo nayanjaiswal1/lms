@@ -13,6 +13,7 @@ export const STATUS_BY_LABEL: Record<string, ProgressStatus> = Object.fromEntrie
 );
 
 export const STARRED_LABEL = "★ Starred";
+const UNSTARRED_LABEL = "Not starred";
 
 const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
   DIFFICULTY_OPTIONS.map((o) => [o.value, o.label]),
@@ -21,7 +22,7 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
 export const GRID_COLUMNS: Column[] = [
   // Checkbox order = cycle order: unchecked → checked → mixed, same as the list view (todo → done → revisit).
   { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 72 },
-  { key: "starred", label: "Star", type: "select", options: [STARRED_LABEL], width: 120 },
+  { key: "starred", label: "Star", type: "tristate", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56 },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, readonly: true },
   { key: "title", label: "Problem", readonly: true },
@@ -38,7 +39,7 @@ export interface GridRow extends Row {
 export function toGridRows(items: SheetItem[]): GridRow[] {
   return items.map((item) => ({
     status: STATUS_LABEL[item.status],
-    starred: item.is_starred ? STARRED_LABEL : "",
+    starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
     day: item.metadata?.day ?? "",
     topic: item.category ?? "",
     title: item.title,
