@@ -10,12 +10,14 @@ import type { SheetItem } from "@/lib/server/sheets";
 interface SheetGridTableProps {
   sheetId: string;
   items: SheetItem[];
+  /** Column keys to leave out (already stated by the active grouping/filter). */
+  hiddenColumns: string[];
 }
 
-export default function SheetGridTable({ sheetId, items }: SheetGridTableProps) {
+export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetGridTableProps) {
   // The element edits `rows` in place, so the array must stay stable across renders.
   const rows = useMemo(() => toGridRows(items), [items]);
-  const columns = useMemo(() => gridColumns(items), [items]);
+  const columns = useMemo(() => gridColumns(items, hiddenColumns), [items, hiddenColumns]);
 
   const bind = useCallback(
     (el: NotionTable | null) => {

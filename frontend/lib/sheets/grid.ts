@@ -1,6 +1,7 @@
 import { DIFFICULTY_OPTIONS } from "@/lib/constants";
 import type { Column, Row } from "@/vendor/notion-table/notion-table";
 import type { ProgressStatus, SheetItem } from "@/lib/server/sheets";
+import type { GroupBy } from "@/lib/sheets/group-items";
 
 export const STATUS_LABEL: Record<ProgressStatus, string> = {
   todo: "To do",
@@ -25,16 +26,28 @@ export const GRID_COLUMNS: Column[] = [
   { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, readonly: true },
-  { key: "title", label: "Problem", readonly: true },
+  { key: "title", label: "Problem", readonly: true, href: "url" },
   { key: "difficulty", label: "Difficulty", width: 110, readonly: true },
   { key: "revision", label: "Revision", width: 120, readonly: true },
-  { key: "url", label: "Link", type: "link", width: 80 },
 ];
 
-/** The Day column only makes sense for a sheet that schedules problems by day; without any, drop it. */
-export function gridColumns(items: SheetItem[]): Column[] {
+/**
+ * Columns that a grouping or a single status filter already states for every visible row:
+ * grouping by topic/difficulty makes that column constant per group, and one `done` / `revisit`
+ * / `starred` filter makes Status / Star constant. Showing them again is noise.
+ */
+export function redundantColumns(groupBy: GroupBy, filters: readonly string[]): string[] {
+  const hidden: string[] = [];
+  if (groupBy === "topic") hidden.push("topic");
+  if (groupBy === "difficulty") hidden.push("difficulty");
+  if (filters.length === 1) hidden.push(filters[0] === "starred" ? "starred" : "status");
+  return hidden;
+}
+
+/** The grid's columns for these rows: no `hidden` ones, and no Day column unless some problem is scheduled by day. */
+export function gridColumns(items: SheetItem[], hidden: readonly string[] = []): Column[] {
   const hasDay = items.some((item) => typeof item.metadata?.day === "number");
-  return hasDay ? GRID_COLUMNS : GRID_COLUMNS.filter((col) => col.key !== "day");
+  return GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && (hasDay || col.key !== "day"));
 }
 
 /** `topicTag` is not a column — it keys the progress update fired by a cell edit. */

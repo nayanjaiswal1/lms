@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { List, Table2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
@@ -11,15 +12,14 @@ interface ViewToggleProps {
   extraParams?: Record<string, string | undefined>;
 }
 
-const OPTIONS: { value: SheetView; label: string }[] = [
-  { value: "list", label: "List" },
-  { value: "table", label: "Table" },
+const OPTIONS: { value: SheetView; label: string; icon: LucideIcon }[] = [
+  { value: "list", label: "List view", icon: List },
+  { value: "table", label: "Table view", icon: Table2 },
 ];
 
 export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
   return (
-    <div aria-label="View" className="inline-flex items-center gap-1 rounded-md bg-muted p-1" role="group">
-      <span className="px-2 text-xs font-medium text-muted-foreground">View:</span>
+    <div aria-label="View" className="inline-flex items-center gap-0.5 rounded-full border border-border p-0.5" role="group">
       {OPTIONS.map((option) => {
         const isActive = option.value === view;
         const qs = new URLSearchParams();
@@ -28,17 +28,22 @@ export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
         }
         if (option.value !== "list") qs.set("view", option.value);
         const query = qs.toString();
+        const Icon = option.icon;
         return (
           <Link
+            aria-label={option.label}
             aria-pressed={isActive}
             className={cn(
-              "touch-target rounded-sm px-3 text-xs font-medium transition-colors duration-fast",
-              isActive ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
+              "inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-fast",
+              isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
             href={`${ROUTES.sheet(activeSlug)}${query ? `?${query}` : ""}`}
             key={option.value}
+            replace
+            scroll={false}
+            title={option.label}
           >
-            {option.label}
+            <Icon aria-hidden className="h-4 w-4" />
           </Link>
         );
       })}

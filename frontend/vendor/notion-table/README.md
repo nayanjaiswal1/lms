@@ -56,6 +56,14 @@ A select stays pickable in a `readonly` table; set the column's `readonly: true`
 
 The row value is a `string[]`. Clicking the cell opens a checkbox list; each tick fires `cell-change` with the new array. A value that isn't in `options` is still listed, so loading data never changes it.
 
+### Text as a link
+
+```js
+{ key: 'title', label: 'Problem', readonly: true, href: 'url' }
+```
+
+`href` names the row field that holds a URL: the cell shows its text as a link (new tab) with a small external-link icon, so no separate link column is needed. A row without that URL shows plain text.
+
 ### Tristate columns
 
 ```js

@@ -87,6 +87,10 @@ const CSS = `
 .opts label { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; cursor: pointer; }
 .opts label:hover { background: var(--_hover); }
 .pick:focus-visible { box-shadow: inset 0 0 0 2px var(--_focus); }
+.ext { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: inherit; text-decoration: none; }
+.ext:hover { text-decoration: underline; }
+.ext svg { flex: none; width: .9em; height: .9em; opacity: .55; }
+.ext:hover svg, .ext:focus-visible svg { opacity: 1; }
 .img { display: block; width: 1.4em; height: 1.4em; object-fit: contain; border-radius: 4px; background: #fff; }
 .add { all: unset; box-sizing: border-box; display: block; width: 100%; padding: var(--_pad); opacity: .65; cursor: pointer; }
 .add:hover, .add:focus-visible { background: var(--_hover); opacity: 1; }
@@ -333,7 +337,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
     el.setAttribute('role', 'row');
     el.setAttribute('part', 'row');
     const edit = !this.readOnly;
-    this.#cols.forEach((col, c) => el.append(cell(data[col.key] ?? '', col, c, 'cell', edit)));
+    this.#cols.forEach((col, c) => el.append(cell(data[col.key] ?? '', col, c, 'cell', edit, data)));
     this.#data.set(el, data);
     el.classList.toggle('picked', this.#picked.has(data));
     return el;
@@ -586,6 +590,7 @@ const blank = (col) => (col.type === 'multiselect' ? [] : col.type === 'tristate
 
 // Tristate: options[0] = unchecked, [1] = checked, [2] = mixed (aria-checked false/true/mixed). A value outside `options` shows as unchecked.
 const TRI = ['false', 'true', 'mixed'];
+const EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 function triState(btn, col, text) {
   const i = Math.max(0, (col.options ?? []).indexOf(String(text)));
@@ -593,7 +598,7 @@ function triState(btn, col, text) {
   btn.lastElementChild.textContent = btn.title = col.options?.[i] ?? ''; // the text is for the hover tooltip and screen readers; only the box is drawn
 }
 
-function cell(text, col, c, role, edit = true) {
+function cell(text, col, c, role, edit = true, data = null) {
   const el = document.createElement('div');
   el.className = `cell ${col.type === 'number' ? 'num' : ''} ${col.color ?? ''}`;
   el.dataset.c = c;
@@ -608,6 +613,15 @@ function cell(text, col, c, role, edit = true) {
   // A link cell holds a URL, shown as an "Open" anchor in a new tab; display-only.
   if (col.type === 'link' && role === 'cell') {
     if (text) el.append(Object.assign(document.createElement('a'), { href: text, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open' }));
+    return el;
+  }
+  // `col.href` names the row key that holds a URL: the cell text becomes a link with a small external-link icon (display-only).
+  if (col.href && role === 'cell' && data?.[col.href]) {
+    const a = Object.assign(document.createElement('a'), { href: data[col.href], target: '_blank', rel: 'noopener noreferrer', className: 'ext' });
+    a.append(Object.assign(document.createElement('span'), { textContent: text }));
+    a.insertAdjacentHTML('beforeend', EXT);
+    el.classList.add('ro');
+    el.append(a);
     return el;
   }
   // A select cell picks its value from `col.options` with a native <select>; a value that isn't

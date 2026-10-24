@@ -111,13 +111,8 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
             }
             title={activeSheet.name}
           >
-            <div className="flex items-center gap-4 pt-1">
+            <div className="flex items-center gap-3 pt-1">
               {groupBy !== "none" && <GroupExpandToggle />}
-              <ViewToggle
-                activeSlug={slug}
-                extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
-                view={sheetView}
-              />
               <RevisionSettings
                 baseRevisionDays={revisionSettings.base_revision_days}
                 growthScheme={revisionSettings.growth_scheme}
@@ -125,16 +120,6 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
                 isOwner={activeSheet.role === "owner"}
                 sheetId={itemsResponse.sheet.id}
                 toggleEditModeHref={toggleEditModeHref}
-              />
-              <StatusFilterToggle
-                activeFilters={activeFilters}
-                activeSlug={slug}
-                extraParams={{ group: carryParams.group, edit: carryParams.edit, view: carryParams.view }}
-              />
-              <GroupToggle
-                activeSlug={slug}
-                extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
-                groupBy={groupBy}
               />
               {activeSheet.role === "owner" && isEditMode && !isAddingItem && (
                 <Button asChild size="sm" variant="outline">
@@ -146,8 +131,31 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
               )}
             </div>
           </PageHeader>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <ViewToggle
+              activeSlug={slug}
+              extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
+              view={sheetView}
+            />
+            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+            <StatusFilterToggle
+              activeFilters={activeFilters}
+              activeSlug={slug}
+              extraParams={{ group: carryParams.group, edit: carryParams.edit, view: carryParams.view }}
+            />
+            <GroupToggle
+              activeSlug={slug}
+              extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
+              groupBy={groupBy}
+            />
+          </div>
           {isTableView ? (
-            <SheetGridView groupBy={groupBy} items={visibleItems} sheetId={itemsResponse.sheet.id} />
+            <SheetGridView
+              filters={[...activeFilters]}
+              groupBy={groupBy}
+              items={visibleItems}
+              sheetId={itemsResponse.sheet.id}
+            />
           ) : (
             <SheetSplitView
               cancelAddItemHref={baseSheetUrl}
