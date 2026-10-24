@@ -46,6 +46,7 @@ interface OriginalityReportProps {
 export function OriginalityReport({ assignmentId, reports, teamsById }: OriginalityReportProps) {
   const [pending, setPending] = React.useState(false);
   const latest = reports[0];
+  const scanning = latest?.status === "pending" || latest?.status === "running";
 
   async function handleRunScan() {
     setPending(true);
@@ -66,14 +67,17 @@ export function OriginalityReport({ assignmentId, reports, teamsById }: Original
         <p className="text-sm text-muted-foreground">
           Compares every team&apos;s files against each other and the template project, flagging pairs at or above 60% similarity.
         </p>
-        <Button disabled={pending} size="sm" onClick={() => void handleRunScan()}>
+        <Button disabled={pending || scanning} size="sm" onClick={() => void handleRunScan()}>
           <ScanSearch aria-hidden className="mr-1.5 h-3.5 w-3.5" />
-          {pending ? "Starting…" : "Run originality scan"}
+          {pending ? "Starting…" : scanning ? "Scan in progress…" : "Run originality scan"}
         </Button>
       </div>
 
       {reports.length === 0 ? (
-        <p className="empty-state text-sm text-muted-foreground">No scans run yet.</p>
+        <div className="empty-state">
+          <p className="font-medium">No scans run yet</p>
+          <p className="text-sm text-muted-foreground">Run a scan once teams have pushed code.</p>
+        </div>
       ) : (
         <div className="flex flex-col gap-4">
           {reports.map((report) => (
@@ -95,7 +99,7 @@ export function OriginalityReport({ assignmentId, reports, teamsById }: Original
               </div>
 
               {(report.status === "pending" || report.status === "running") && (
-                <p className="text-sm text-muted-foreground">Scan running — this page refreshes automatically, check back shortly.</p>
+                <p aria-live="polite" className="text-sm text-muted-foreground" role="status">Scan running — this page refreshes automatically, check back shortly.</p>
               )}
 
               {report.status === "failed" && report.error && <p className="text-sm text-destructive">{report.error}</p>}

@@ -232,7 +232,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
                           {section.modules.map((mod) => {
                             const Icon = MODULE_TYPE_ICON[mod.type] ?? FileText;
                             const status = moduleStatus(mod.id, progress);
-                            const isLocked = !isEnrolled && !mod.is_free_preview;
+                            const isLocked = (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
 
                             const rowContent = (
                               <>
@@ -249,7 +249,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
                                   <Badge className="shrink-0 text-xs" variant="secondary">Preview</Badge>
                                 )}
                                 {isLocked ? (
-                                  <Lock aria-label="Requires enrollment" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                                  <Lock aria-label={mod.locked ? "Complete the previous module to unlock" : "Requires enrollment"} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                                 ) : (
                                   mod.estimated_minutes && (
                                     <span className="shrink-0 text-xs text-muted-foreground">{mod.estimated_minutes}m</span>

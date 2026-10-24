@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { Shield } from "lucide-react";
 import { getOrgAuthConfig } from "@/lib/orgs/server";
-import { AuthConfigForm } from "@/app/org/settings/authentication/auth-config-form";
+import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
 import { SectionHeader } from "@/components/shared/section-header";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";

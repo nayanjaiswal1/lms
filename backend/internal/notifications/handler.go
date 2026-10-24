@@ -95,3 +95,16 @@ func (h *Handler) MarkAllRead(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "All notifications marked read."})
 }
+
+// ClearAll handles DELETE /api/notifications.
+func (h *Handler) ClearAll(w http.ResponseWriter, r *http.Request) {
+	userID, ok := claimsOrUnauthorized(w, r)
+	if !ok {
+		return
+	}
+	if err := h.service.ClearAll(r.Context(), userID); err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Could not clear notifications.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": "All notifications cleared."})
+}

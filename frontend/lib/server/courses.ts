@@ -54,6 +54,8 @@ interface CourseModule {
   lab_id?: string | null;
   lab_is_required?: boolean;
   copied_from_module_id?: string | null;
+  // Set by the API on enforce_sequential courses until earlier modules are complete.
+  locked?: boolean;
 }
 
 export interface CourseSection {

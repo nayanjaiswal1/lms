@@ -47,7 +47,13 @@ export function BatchRow({ batch, options, orgMembers, depth = 0 }: BatchRowProp
       <Link className="flex min-w-0 items-center gap-2" href={ROUTES.batch(batch.id)}>
         <BatchAvatar batchId={batch.id} imageUrl={batch.image_url} name={batch.name} />
         <span className="truncate text-sm font-medium">{batch.name}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">{batch.member_count} members</span>
+        <span className="shrink-0 text-xs text-muted-foreground">{batch.member_count} {batch.member_count === 1 ? "member" : "members"}</span>
+        {batch.unresolved_count > 0 && (
+          <span className="shrink-0 rounded-sm bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">{batch.unresolved_count} unresolved</span>
+        )}
+        {batch.status === "active" && !batch.mentor_id && (
+          <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">No mentor</span>
+        )}
       </Link>
       <div className="flex items-center gap-1.5">
         <MoveBatchSelect batchId={batch.id} batchName={batch.name} className="w-full sm:w-[200px]" currentGroupId={batch.cohort_group_id} options={options} />

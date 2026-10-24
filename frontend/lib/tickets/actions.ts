@@ -10,7 +10,7 @@ export async function createSupportTicketAction(subject: string, message: string
   const result = await apiAction<Ticket>("POST", "/api/tickets", { subject, message });
   if (result.ok) {
     revalidatePath(ROUTES.SUPPORT);
-    revalidatePath(ROUTES.SUPPORT_QUEUE);
+    revalidatePath(ROUTES.TICKETS);
   }
   return result;
 }
@@ -23,7 +23,7 @@ export async function updateSupportTicketPropertiesAction(
   const result = await apiAction<Ticket>("PATCH", `/api/tickets/${ticketId}/properties`, { category, priority });
   if (result.ok) {
     revalidatePath(ROUTES.SUPPORT);
-    revalidatePath(ROUTES.SUPPORT_QUEUE);
+    revalidatePath(ROUTES.TICKETS);
   }
   return result;
 }
@@ -32,7 +32,7 @@ export async function updateSupportTicketStatusAction(ticketId: string, status: 
   const result = await apiAction<Ticket>("PATCH", `/api/tickets/${ticketId}/status`, { status });
   if (result.ok) {
     revalidatePath(ROUTES.SUPPORT);
-    revalidatePath(ROUTES.SUPPORT_QUEUE);
+    revalidatePath(ROUTES.TICKETS);
   }
   return result;
 }

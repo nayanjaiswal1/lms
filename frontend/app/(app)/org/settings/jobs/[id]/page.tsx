@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchJob } from "@/lib/jobs/server";
 import type { JobStatus, JobPriority } from "@/lib/jobs/types";
-import { cancelJobAction, retryJobAction, pauseJobAction } from "@/app/org/settings/jobs/[id]/actions";
+import { cancelJobAction, retryJobAction, pauseJobAction } from "@/app/(app)/org/settings/jobs/[id]/actions";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";

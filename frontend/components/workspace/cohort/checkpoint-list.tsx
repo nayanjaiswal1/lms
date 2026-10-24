@@ -41,15 +41,16 @@ export function CheckpointList({
       </div>
 
       {checkpoints.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">
-          No checkpoints yet. Add one to start collecting team submissions.
-        </p>
+        <div className="empty-state">
+          <p className="font-medium">No checkpoints yet</p>
+          <p className="text-sm text-muted-foreground">Add one to start collecting team submissions.</p>
+        </div>
       ) : (
         checkpoints.map((cp) => (
           <article className="card-base flex flex-col gap-3 p-6" key={cp.id}>
             <div className="flex items-start justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-base font-semibold">
                     {cp.position}. {cp.title}
                   </span>

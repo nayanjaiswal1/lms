@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { updateOrgBrandingAction, uploadOrgLogoAction } from "@/app/org/settings/actions";
+import { updateOrgBrandingAction, uploadOrgLogoAction } from "@/app/(app)/org/settings/actions";
 
 interface OrgBrandingCardProps {
   orgId: string;

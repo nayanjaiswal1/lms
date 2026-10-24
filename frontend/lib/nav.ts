@@ -176,12 +176,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     hideFromBottomNav: true,
     exact: true,
   },
-  support_queue: {
-    label:              "Support Queue",
-    href:               ROUTES.SUPPORT_QUEUE,
-    icon:               Inbox,
-    requiredPermission: PERMISSIONS.SUPPORT.MANAGE,
-  },
   learn_hub: {
     label: "Learn",
     href:  ROUTES.LEARN,
@@ -314,26 +308,26 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               Briefcase,
     requiredPermission: PERMISSIONS.PROJECTS.VIEW,
   },
-  mentor_dashboard: {
-    label:               "Overview",
-    href:                ROUTES.MENTORING,
-    icon:                LayoutDashboard,
+  // Mentors (mentoring.manage_batches) reach the same Batches page as
+  // instructors, scoped to their assigned batches.
+  mentor_batches: {
+    label:               "Batches",
+    href:                ROUTES.COHORT_GROUPS,
+    icon:                FolderTree,
     requiredPermission:  PERMISSIONS.MENTORING.MANAGE_BATCHES,
-    exact:               true,
+    hideForPermission:   [PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES],
   },
-  mentor_tickets: {
-    label:               "Ticket Queue",
-    href:                ROUTES.MENTORING_TICKETS,
+  // One inbox for mentorship questions and support tickets; /tickets shows
+  // the kinds the viewer's permissions allow.
+  tickets: {
+    label:               "Tickets",
+    href:                ROUTES.TICKETS,
     icon:                Ticket,
-    requiredPermission:  PERMISSIONS.MENTORING.VIEW_TICKETS,
-  },
-  // Sidebar copy of the ticket queue, for mentors (manage_batches). Instructors
-  // hold view_tickets but not manage_batches and reach the queue via the Teach hub.
-  mentor_tickets_nav: {
-    label:               "Ticket Queue",
-    href:                ROUTES.MENTORING_TICKETS,
-    icon:                Ticket,
-    requiredPermission:  PERMISSIONS.MENTORING.MANAGE_BATCHES,
+    requiredPermission:  [
+      PERMISSIONS.SUPPORT.MANAGE,
+      PERMISSIONS.MENTORING.VIEW_TICKETS,
+      PERMISSIONS.MENTORING.MANAGE_BATCHES,
+    ],
   },
 
   admin_rbac: {
@@ -535,8 +529,7 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
   {
     label: "Mentoring",
     items: [
-      ALL_NAV_ITEMS.mentor_dashboard,
-      ALL_NAV_ITEMS.mentor_tickets,
+      ALL_NAV_ITEMS.mentor_batches,
     ],
   },
   {
@@ -553,7 +546,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     items: [
       ALL_NAV_ITEMS.dashboard,
       ALL_NAV_ITEMS.calendar,
-      ALL_NAV_ITEMS.support,
+      ALL_NAV_ITEMS.tickets,
     ],
   },
   {
@@ -573,13 +566,8 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
   {
     label: "Mentoring",
     items: [
-      ALL_NAV_ITEMS.mentor_dashboard,
-      ALL_NAV_ITEMS.mentor_tickets_nav,
+      ALL_NAV_ITEMS.mentor_batches,
     ],
-  },
-  {
-    label: "Support",
-    items: [ALL_NAV_ITEMS.support_queue],
   },
   {
     label: "Administration",

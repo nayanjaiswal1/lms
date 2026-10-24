@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { LandingPage } from "@/components/landing/landing-page";
@@ -18,13 +17,10 @@ export const metadata: Metadata = {
 };
 
 export default async function RootPage() {
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get("access_token")?.value;
-
-  if (accessToken) {
-    const user = await getCurrentUser().catch(() => null);
-    redirect(user?.default_landing_page || ROUTES.DASHBOARD);
-  }
+  // Resolve the user, not just the cookie: a stale token must fall through to
+  // the landing page instead of looping through /dashboard -> /login.
+  const user = await getCurrentUser();
+  if (user) redirect(user.default_landing_page || ROUTES.DASHBOARD);
 
   // Degrade, don't crash: the public landing must stay up when the API is
   // down, slow, or miswired — LandingPage already handles total=0 ("New

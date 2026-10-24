@@ -36,7 +36,7 @@ export default async function CohortsPage() {
           </p>}>
         <Button asChild>
           <Link href={ROUTES.WORKSPACES_COHORTS_NEW}>
-            <Plus /> New cohort
+            <Plus aria-hidden /> New cohort
           </Link>
         </Button>
       </PageHeader>
@@ -46,6 +46,11 @@ export default async function CohortsPage() {
           <FolderGit2 aria-hidden className="h-10 w-10 text-muted-foreground" />
           <p className="mt-3 font-medium">No cohorts yet</p>
           <p className="text-sm text-muted-foreground">Create one, then publish it so teams provision real GitLab repos.</p>
+          <Button asChild className="mt-4">
+            <Link href={ROUTES.WORKSPACES_COHORTS_NEW}>
+              <Plus aria-hidden /> New cohort
+            </Link>
+          </Button>
         </div>
       ) : (
         <div className="mt-8">

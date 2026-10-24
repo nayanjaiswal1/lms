@@ -33,7 +33,7 @@ export async function purchaseStatusAction(courseId: string): Promise<ActionResu
   if (result.ok && result.data?.status === "completed") {
     revalidatePath(ROUTES.COURSES);
     revalidatePath(ROUTES.course(courseId));
-    revalidatePath(ROUTES.MENTORING_TICKETS);
+    revalidatePath(ROUTES.TICKETS);
   }
   return result;
 }
@@ -54,7 +54,7 @@ export async function requestMentorAction(courseId: string): Promise<ActionResul
 
 export async function claimTicketAction(ticketId: string): Promise<ActionResult<Ticket>> {
   const result = await apiAction<Ticket>("POST", `/api/mentor-tickets/${ticketId}/claim`);
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }
 
@@ -62,13 +62,13 @@ export async function assignTicketAction(ticketId: string, mentorId: string): Pr
   const result = await apiAction<Ticket>("POST", `/api/mentor-tickets/${ticketId}/assign`, {
     mentor_id: mentorId,
   });
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }
 
 export async function closeTicketAction(ticketId: string): Promise<ActionResult<Ticket>> {
   const result = await apiAction<Ticket>("POST", `/api/mentor-tickets/${ticketId}/close`);
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }
 
@@ -108,13 +108,13 @@ export async function requestMentorChangeAction(ticketId: string, reason: string
 
 export async function approveChangeRequestAction(requestId: string, note?: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/mentor-change-requests/${requestId}/approve`, { note });
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }
 
 export async function denyChangeRequestAction(requestId: string, note?: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/mentor-change-requests/${requestId}/deny`, { note });
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }
 
@@ -127,7 +127,7 @@ export async function resolveReportAction(
     status,
     resolution_note: note,
   });
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }
 
@@ -165,6 +165,6 @@ export async function issueCertificateAction(
   const result = await apiAction<Certificate>("POST", `/api/courses/${courseId}/certificates/issue`, {
     student_id: studentId,
   });
-  if (result.ok) revalidatePath(ROUTES.MENTORING_TICKETS);
+  if (result.ok) revalidatePath(ROUTES.TICKETS);
   return result;
 }

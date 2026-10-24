@@ -35,4 +35,5 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/notifications/unread-count", rt.handler.UnreadCount)
 	r.Post("/api/notifications/{id}/read", rt.handler.MarkRead)
 	r.Post("/api/notifications/read-all", rt.handler.MarkAllRead)
+	r.Delete("/api/notifications", rt.handler.ClearAll)
 }
