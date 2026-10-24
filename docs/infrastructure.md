@@ -143,6 +143,7 @@ LABPROXY_PREVIEW_DOMAIN=labs.yourdomain.com   # Required; dev uses "localhost". 
 # both vars below entirely.
 CADDY_DNS_PROVIDER=cloudflare                 # Required (compose only) — caddy-dns module name, see Dockerfile.caddy
 CADDY_DNS_API_TOKEN=                          # Required (compose only) — zone-edit token for CADDY_DNS_PROVIDER
+CLOUDFLARE_TUNNEL_TOKEN=                       # Required (compose only) — Cloudflare Tunnel connector token; hostnames {DOMAIN} and *.{LABPROXY_PREVIEW_DOMAIN} -> https://caddy:443, Origin Server Name = DOMAIN
 ```
 
 ### Lab proxy isolation (audit C4)

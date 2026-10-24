@@ -1,4 +1,9 @@
 {$DOMAIN} {
+	# DNS-01: behind a Cloudflare Tunnel nothing reaches :80, so HTTP-01 cannot
+	# validate.
+	tls {
+		dns {$CADDY_DNS_PROVIDER} {$CADDY_DNS_API_TOKEN}
+	}
 	encode gzip
 
 	# Route all /api/* requests to the Go backend
