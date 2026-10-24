@@ -122,7 +122,7 @@ export async function CourseCard({
             aria-valuemax={100}
             aria-valuemin={0}
             aria-valuenow={progressPct}
-            className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+            className="h-2 flex-1 overflow-hidden rounded-full bg-foreground/20"
             role="progressbar"
           >
             <div
