@@ -53,7 +53,7 @@ async function ContinueLearning({
             course={e.course}
             enrolled
             key={e.id}
-            progress={e.progress}
+           
             progressPct={e.progress.pct}
           />
         ))}
@@ -151,7 +151,7 @@ async function CourseGrid({
               enrolled={Boolean(e)}
               key={course.id}
               owned={ownedIds.has(course.id)}
-              progress={e?.progress}
+             
               progressPct={e?.progress.pct}
             />
           );

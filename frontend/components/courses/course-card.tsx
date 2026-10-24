@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { BookOpen, Clock, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { ProgressRing } from "@/components/courses/progress-ring";
 import { InstructorHover } from "@/components/courses/instructor-hover";
 import { ManageCourseMenu } from "@/components/courses/manage-course-menu";
 import type { Course } from "@/lib/server/courses";
@@ -17,7 +16,6 @@ interface CourseCardProps {
   canEdit?: boolean;
   canViewAnalytics?: boolean;
   progressPct?: number;
-  progress?: { completed: number; total: number };
   href?: string;
 }
 
@@ -30,7 +28,6 @@ export async function CourseCard({
   canEdit,
   canViewAnalytics,
   progressPct,
-  progress,
   href,
 }: CourseCardProps) {
   const currency = await getPaymentsCurrency();
@@ -101,7 +98,6 @@ export async function CourseCard({
                 {course.is_free ? "Free" : formatMoney(course.price_cents, currency)}
               </span>
             )}
-            {showProgress && <ProgressRing completed={progress?.completed} pct={progressPct} total={progress?.total} />}
           </p>
         )}
 
@@ -120,18 +116,21 @@ export async function CourseCard({
       </div>
 
       {showProgress && (
-        <div
-          aria-label={`${progressPct}% complete`}
-          aria-valuemax={100}
-          aria-valuemin={0}
-          aria-valuenow={progressPct}
-          className="absolute inset-x-0 bottom-0 h-1.5 bg-muted"
-          role="progressbar"
-        >
+        <div className="flex items-center gap-3 px-4 pb-4">
           <div
-            className="h-full bg-primary"
-            style={{ "--progress": `${progressPct}%`, width: "var(--progress)" } as CSSProperties}
-          />
+            aria-label={`${progressPct}% complete`}
+            aria-valuemax={100}
+            aria-valuemin={0}
+            aria-valuenow={progressPct}
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+          >
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ "--progress": `${progressPct}%`, width: "var(--progress)" } as CSSProperties}
+            />
+          </div>
+          <span className="w-9 text-right text-xs font-semibold tabular-nums">{progressPct}%</span>
         </div>
       )}
     </article>
