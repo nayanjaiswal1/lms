@@ -6,15 +6,15 @@ import type { JSONContent } from "@tiptap/react";
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
+import type { ProgressUpdate } from "@/lib/sheets/progress-ops";
 import type {
   AddItemInput,
   CombineSheetsInput,
   CreateSheetInput,
-  GrowthScheme,
   ImportedSheetItem,
-  ProgressStatus,
   Sheet,
   SheetItem,
+  SheetPreferences,
   UpdateSheetInput,
   UserSheetSettings,
 } from "@/lib/server/sheets";
@@ -91,42 +91,15 @@ export async function unsubscribeSheetAction(sheetId: string): Promise<ActionRes
   return result;
 }
 
-export async function updateProgressAction(
-  topicTag: string,
-  status: ProgressStatus,
-  sheetId?: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    status,
-    sheet_id: sheetId,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// The "Next" action — advances an already-solved item to its next, longer
-// interval per the sheet's growth scheme, distinct from the status cycle and
-// from directly editing the date.
-export async function markReviewedAction(
-  topicTag: string,
+// Saves a batch of progress changes (status, star, revisions...) for many problems in one request and one
+// transaction; the sheet page's debounced save queue is its only caller.
+export async function bulkProgressAction(
   sheetId: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("POST", `/api/progress/${encodeURIComponent(topicTag)}/reviews`, {
+  updates: ProgressUpdate[],
+): Promise<ActionResult<{ items: SheetItem[] }>> {
+  const result = await apiAction<{ items: SheetItem[] }>("POST", "/api/progress/bulk", {
     sheet_id: sheetId,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-// Reschedules an already-solved item's revision date directly — the
-// click-the-date-badge path, separate from the interval picker shown when
-// first marking an item solved.
-export async function updateProgressRevisionAction(
-  topicTag: string,
-  revisionAt: string,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    revision_at: revisionAt,
+    updates,
   });
   if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
   return result;
@@ -134,24 +107,11 @@ export async function updateProgressRevisionAction(
 
 export async function updateSheetSettingsAction(
   sheetId: string,
-  baseRevisionDays: number,
-  growthScheme: GrowthScheme,
+  revisionIntervals: number[],
 ): Promise<ActionResult<UserSheetSettings>> {
   const result = await apiAction<UserSheetSettings>("PUT", "/api/sheets/settings", {
     sheet_id: sheetId,
-    base_revision_days: baseRevisionDays,
-    growth_scheme: growthScheme,
-  });
-  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
-  return result;
-}
-
-export async function updateProgressStarredAction(
-  topicTag: string,
-  starred: boolean,
-): Promise<ActionResult<SheetItem>> {
-  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
-    starred,
+    revision_intervals: revisionIntervals,
   });
   if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
   return result;
@@ -165,4 +125,13 @@ export async function updateProgressNotesAction(
   notes: JSONContent,
 ): Promise<ActionResult<SheetItem>> {
   return apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, { notes });
+}
+
+// Saves the view (list/table) and/or grouping the user just picked on the sheet page, on their account, so the
+// next sheet they open (on any browser) starts that way. Fire-and-forget from the toggles; the page the click
+// navigates to already carries the choice in its URL, so nothing needs revalidating.
+export async function saveSheetPreferencesAction(
+  input: Partial<NonNullable<SheetPreferences>>,
+): Promise<ActionResult<SheetPreferences>> {
+  return apiAction<SheetPreferences>("PUT", "/api/sheets/preferences", input);
 }

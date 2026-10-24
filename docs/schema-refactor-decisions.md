@@ -20,7 +20,7 @@ twice before. The old numbered files are gone from the working tree; every versi
 | New/surviving shape | Absorbed | Discriminator |
 |---|---|---|
 | `user_profiles` | `user_social_links`, `user_skills`, `whatnow_user_state` | columns: `linkedin_url`/`github_url`/`portfolio_url`/`skills` (jsonb), `whatnow_energy` |
-| `user_sheets` | `user_sheet_settings` | columns: `base_revision_days`, `growth_scheme` |
+| `user_sheets` | `user_sheet_settings` | columns: `revision_intervals` |
 | `courses` | `certificate_rules` | column: `certificate_threshold_percent` |
 | `mentor_sessions` | `mentor_session_notes` | columns: `notes`, `notes_visible_to_student` |
 | `org_settings` | `org_auth_config`, `org_ai_connector_config`, `org_job_quotas`, `gitlab_org_config`, `lab_org_config`, `org_session_booking_config` | namespaced JSONB, one namespace per former table |

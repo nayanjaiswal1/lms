@@ -1,44 +1,54 @@
+"use client";
+
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { List, Table2, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
+import { sheetPreferencesSaver } from "@/lib/sheets/preferences-saver";
+import type { SheetPreferences } from "@/lib/server/sheets";
 
 export type SheetView = "list" | "table";
 
 interface ViewToggleProps {
   activeSlug: string;
   view: SheetView;
+  /** The view the user has saved on their account (null = never chosen): picking it again sends nothing. */
+  saved: SheetPreferences["view"];
   /** Other active query params to carry over when switching view. */
   extraParams?: Record<string, string | undefined>;
 }
 
-const OPTIONS: { value: SheetView; label: string }[] = [
-  { value: "list", label: "List" },
-  { value: "table", label: "Table" },
+const OPTIONS: { value: SheetView; label: string; icon: LucideIcon }[] = [
+  { value: "list", label: "List view", icon: List },
+  { value: "table", label: "Table view", icon: Table2 },
 ];
 
-export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
+export function ViewToggle({ activeSlug, view, saved, extraParams }: ViewToggleProps) {
+  const activeIndex = OPTIONS.findIndex((option) => option.value === view);
   return (
-    <div aria-label="View" className="inline-flex items-center gap-1 rounded-md bg-muted p-1" role="group">
-      <span className="px-2 text-xs font-medium text-muted-foreground">View:</span>
+    <div aria-label="View" className="segmented" role="group">
+      <span aria-hidden className="segmented-pill" style={{ "--i": activeIndex } as React.CSSProperties} />
       {OPTIONS.map((option) => {
-        const isActive = option.value === view;
         const qs = new URLSearchParams();
         for (const [key, value] of Object.entries(extraParams ?? {})) {
           if (value) qs.set(key, value);
         }
-        if (option.value !== "list") qs.set("view", option.value);
+        // always explicit: a bare URL means "however I last left it", so "list" has to be spelled out
+        qs.set("view", option.value);
         const query = qs.toString();
+        const Icon = option.icon;
         return (
           <Link
-            aria-pressed={isActive}
-            className={cn(
-              "touch-target rounded-sm px-3 text-xs font-medium transition-colors duration-fast",
-              isActive ? "bg-background text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
-            )}
+            aria-label={option.label}
+            aria-pressed={option.value === view}
+            className="segmented-item"
             href={`${ROUTES.sheet(activeSlug)}${query ? `?${query}` : ""}`}
             key={option.value}
+            replace
+            scroll={false}
+            title={option.label}
+            onClick={() => sheetPreferencesSaver.queue({ view: option.value }, { view: saved })}
           >
-            {option.label}
+            <Icon aria-hidden className="h-4 w-4" />
           </Link>
         );
       })}

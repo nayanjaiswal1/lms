@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Check, RotateCcw, Star } from "lucide-react";
+import { Check, RotateCcw, Star, type LucideIcon } from "lucide-react";
+import { filterChipClass } from "@/components/shared/filter-chip-class";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
@@ -12,15 +13,16 @@ interface StatusFilterToggleProps {
   extraParams?: Record<string, string | undefined>;
 }
 
-const OPTIONS: { value: StatusFilter; label: string; icon: typeof Check }[] = [
+const OPTIONS: { value: StatusFilter; label: string; icon: LucideIcon }[] = [
   { value: "done", label: "Done", icon: Check },
   { value: "revisit", label: "Revisit", icon: RotateCcw },
   { value: "starred", label: "Starred", icon: Star },
 ];
 
+// Toggle chips (same look as the courses FilterChip): each one adds/removes its value in the `filter` URL param.
 export function StatusFilterToggle({ activeSlug, activeFilters, extraParams }: StatusFilterToggleProps) {
   return (
-    <div aria-label="Filter by status" className="inline-flex items-center gap-1 rounded-md bg-muted p-1" role="group">
+    <div aria-label="Filter by status" className="flex flex-wrap items-center gap-2" role="group">
       {OPTIONS.map((option) => {
         const isActive = activeFilters.has(option.value);
         const nextFilters = new Set(activeFilters);
@@ -39,16 +41,13 @@ export function StatusFilterToggle({ activeSlug, activeFilters, extraParams }: S
         return (
           <Link
             aria-pressed={isActive}
-            className={cn(
-              "touch-target inline-flex items-center gap-1.5 rounded-sm px-3 text-xs font-medium transition-colors duration-fast",
-              isActive
-                ? "bg-background text-foreground shadow-card"
-                : "text-muted-foreground hover:text-foreground",
-            )}
+            className={filterChipClass(isActive)}
             href={href}
             key={option.value}
+            replace
+            scroll={false}
           >
-            <Icon aria-hidden className="h-3.5 w-3.5" />
+            <Icon aria-hidden className={cn("h-4 w-4", isActive && option.value === "starred" && "fill-current")} />
             {option.label}
           </Link>
         );

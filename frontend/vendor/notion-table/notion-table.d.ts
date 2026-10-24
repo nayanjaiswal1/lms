@@ -18,9 +18,18 @@ export interface Column {
    * `link`: the value is a URL shown as an "Open" link (new tab), not editable.
    * `select`: the value is picked from `options` in a dropdown.
    * `multiselect`: the value is a `string[]` ticked from `options` in a checkbox popover.
+   * `tristate`: a checkbox that cycles through `options` on click: `options[0]` unchecked, `[1]` checked, `[2]` mixed.
    */
-  type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect';
-  /** The choices of a `select`/`multiselect` column. A row's value that isn't listed is still shown. */
+  type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect' | 'tristate';
+  /** Key of the row field (`due` | `overdue` | `ok` | `muted`) that colors the cell's text. */
+  toneKey?: string;
+  /** Read-only cells of this column fire `cell-click` when clicked (or Enter / Space). */
+  clickable?: boolean;
+  /** Key of the row field holding a URL: the cell text is shown as a link with an external-link icon (display-only). */
+  href?: string;
+  /** `tristate` only: draw an outline star that fills when checked, instead of a box. */
+  icon?: 'check' | 'star';
+  /** The choices of a `select`/`multiselect`/`tristate` column. A row's value that isn't listed is still shown. */
   options?: string[];
   /** Width in px; omitted = flexible. */
   width?: number;
@@ -48,6 +57,14 @@ export interface SelectionChangeDetail {
   rows: Row[];
   indexes: number[];
 }
+export interface CellClickDetail {
+  row: Row;
+  index: number;
+  key: string;
+  /** The clicked cell's rectangle in viewport coordinates, to anchor a popover to. */
+  rect: DOMRect;
+}
+
 export interface TableChangeDetail {
   action: 'rename' | 'color' | 'before' | 'after' | 'dup' | 'clear' | 'del' | 'move';
   target: 'row' | 'column';
@@ -74,6 +91,12 @@ export declare class NotionTable extends HTMLElement {
   addEventListener(
     type: 'selection-change',
     listener: (e: CustomEvent<SelectionChangeDetail>) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  /** A cell of a `clickable` column was clicked. */
+  addEventListener(
+    type: 'cell-click',
+    listener: (e: CustomEvent<CellClickDetail>) => void,
     options?: boolean | AddEventListenerOptions,
   ): void;
   addEventListener(
