@@ -67,6 +67,7 @@ type SheetItem struct {
 	Reviews     []time.Time     `json:"reviews"`      // date of each revision done, oldest first; only ListItemsWithProgress and the progress endpoints fill it
 	Notes       json.RawMessage `json:"notes"`        // opaque TipTap JSON, same shape as wiki_pages.content
 	IsStarred   bool            `json:"is_starred"`   // per-user bookmark, independent of status
+	NoRevision  bool            `json:"no_revision"`  // the user opted this solved problem out of revising: it never comes due
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
@@ -113,6 +114,7 @@ type ProgressPatchRequest struct {
 	RevisionAt *time.Time       `json:"revision_at"`
 	Notes      *json.RawMessage `json:"notes"`
 	Starred    *bool            `json:"starred"`
+	NoRevision *bool            `json:"no_revision"` // true = no revision needed; false resumes the schedule (needs sheet_id)
 }
 
 // RecordReviewRequest is the body for POST /api/progress/{topic_tag}/reviews —

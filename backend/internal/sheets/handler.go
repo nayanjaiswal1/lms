@@ -23,6 +23,7 @@ func NewHandler(pool *pgxpool.Pool) *Handler {
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:         {Status: http.StatusNotFound, Message: "Not found."},
 	ErrScheduleComplete: {Status: http.StatusConflict, Message: "Every revision step is already done."},
+	ErrNoRevision:       {Status: http.StatusConflict, Message: "Revision is switched off for this problem."},
 	ErrReviewDate:       {Status: http.StatusUnprocessableEntity, Message: "That date can't be in the future or before the previous step."},
 }
 
@@ -543,9 +544,9 @@ var validProgressStatuses = map[string]bool{"todo": true, "done": true, "revisit
 
 // PatchProgress handles PATCH /api/progress/{topic_tag} — a partial update of
 // the caller's progress on one topic (shared by every sheet that tracks it):
-// any of status, revision_at, notes, starred. Marking "done" without an
-// explicit revision_at needs sheet_id, whose schedule dates the first
-// revision; revision_at alone reschedules a done/revisit item.
+// any of status, revision_at, notes, starred, no_revision. Marking "done" without an
+// explicit revision_at, or switching no_revision off, needs sheet_id, whose
+// schedule dates the next revision; revision_at alone reschedules a done/revisit item.
 func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -556,8 +557,8 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fields := map[string]string{}
-	if req.Status == nil && req.RevisionAt == nil && req.Notes == nil && req.Starred == nil {
-		fields["status"] = "provide at least one of status, revision_at, notes, starred."
+	if req.Status == nil && req.RevisionAt == nil && req.Notes == nil && req.Starred == nil && req.NoRevision == nil {
+		fields["status"] = "provide at least one of status, revision_at, notes, starred, no_revision."
 	}
 	if req.Status != nil && !validProgressStatuses[*req.Status] {
 		fields["status"] = "status must be one of: todo, done, revisit."
@@ -573,10 +574,15 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Status != nil && *req.Status == "done" && req.RevisionAt == nil && !reviewTarget(w, req.SheetID) {
+	needsSchedule := (req.Status != nil && *req.Status == "done" && req.RevisionAt == nil) ||
+		(req.NoRevision != nil && !*req.NoRevision)
+	if needsSchedule && !reviewTarget(w, req.SheetID) {
 		return
 	}
-	patch := ProgressPatch{Status: req.Status, SheetID: req.SheetID, RevisionAt: req.RevisionAt, Notes: req.Notes, Starred: req.Starred}
+	patch := ProgressPatch{
+		Status: req.Status, SheetID: req.SheetID, RevisionAt: req.RevisionAt,
+		Notes: req.Notes, Starred: req.Starred, NoRevision: req.NoRevision,
+	}
 
 	item, err := h.repo.PatchProgress(r.Context(), claims.UserID, chi.URLParam(r, "topic_tag"), patch)
 	if err != nil {

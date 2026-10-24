@@ -54,6 +54,8 @@ export interface SheetItem {
   reviews: string[];
   notes: JSONContent;
   is_starred: boolean;
+  /** The user marked this solved problem "no revision needed": it never comes due. */
+  no_revision: boolean;
   created_at: string;
 }
 

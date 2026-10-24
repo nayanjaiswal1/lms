@@ -16,11 +16,13 @@ var (
 	ErrScheduleComplete = errors.New("sheets: every revision step is already done")
 	// ErrReviewDate: a revision date in the future, or out of order with its neighbours.
 	ErrReviewDate = errors.New("sheets: revision date out of order")
+	// ErrNoRevision: the user marked this problem "no revision needed", so it can't be revised.
+	ErrNoRevision = errors.New("sheets: revision is switched off for this problem")
 )
 
 // progressSelect loads one progress row with its dated revisions ($1 user, $2 topic_tag).
 const progressSelect = `SELECT upp.topic_tag, upp.status, upp.solved_at, upp.revision_at, upp.review_count,
-	       upp.notes, upp.is_starred, ` + reviewsSubquery + `
+	       upp.notes, upp.is_starred, ` + reviewsSubquery + `, upp.no_revision
 	  FROM user_problem_progress upp
 	 WHERE upp.user_id = $1 AND upp.topic_tag = $2`
 
@@ -32,7 +34,7 @@ const reviewsSubquery = `COALESCE((SELECT array_agg(r.reviewed_at ORDER BY r.rev
 func loadProgress(ctx context.Context, q rowQuerier, userID, topicTag string) (SheetItem, error) {
 	var it SheetItem
 	err := q.QueryRow(ctx, progressSelect, userID, topicTag).Scan(
-		&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred, &it.Reviews)
+		&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred, &it.Reviews, &it.NoRevision)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return SheetItem{}, ErrNotFound
@@ -117,17 +119,18 @@ func (r *Repo) UpsertSheetSettings(ctx context.Context, userID, sheetID string, 
 
 // recomputeDue re-dates the next revision of a solved problem from its latest
 // milestone (last revision, else the solve) and the schedule; a no-op for any
-// problem that is not "done". NULL once every step is done.
+// problem that is not "done". NULL once every step is done, or when the user marked it "no revision needed".
 func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int) error {
 	var solvedAt, lastReview *time.Time
 	var count int
+	var noRevision bool
 	err := tx.QueryRow(ctx,
-		`SELECT upp.solved_at, upp.review_count,
+		`SELECT upp.solved_at, upp.review_count, upp.no_revision,
 		        (SELECT max(r.reviewed_at) FROM user_problem_reviews r
 		          WHERE r.user_id = upp.user_id AND r.topic_tag = upp.topic_tag)
 		   FROM user_problem_progress upp
 		  WHERE upp.user_id = $1 AND upp.topic_tag = $2 AND upp.status = 'done'`,
-		userID, topicTag).Scan(&solvedAt, &count, &lastReview)
+		userID, topicTag).Scan(&solvedAt, &count, &noRevision, &lastReview)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -141,16 +144,20 @@ func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, inter
 	if anchor == nil {
 		return nil
 	}
+	var due *time.Time
+	if !noRevision {
+		due = NextDue(*anchor, intervals, count)
+	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE user_problem_progress SET revision_at = $3 WHERE user_id = $1 AND topic_tag = $2`,
-		userID, topicTag, NextDue(*anchor, intervals, count)); err != nil {
+		userID, topicTag, due); err != nil {
 		return fmt.Errorf("sheets: recompute due: update: %w", err)
 	}
 	return nil
 }
 
 // applyStatus moves a topic to status, keeping the revision history coherent:
-//   - "todo"    clears solved_at, the next due date and every revision
+//   - "todo"    clears solved_at, the next due date, every revision and "no revision needed"
 //   - "done"    from todo (or never touched) starts a fresh schedule: solved_at = now,
 //     no revisions, due = the first step; from "revisit" it resumes the schedule
 //     from the latest milestone. revisionAt, when set, overrides the due date.
@@ -161,10 +168,11 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string
 	var prev string
 	var solvedAt *time.Time
 	var count int
+	var noRevision bool
 	exists := true
 	err := tx.QueryRow(ctx,
-		`SELECT status, solved_at, review_count FROM user_problem_progress
-		  WHERE user_id = $1 AND topic_tag = $2 FOR UPDATE`, userID, topicTag).Scan(&prev, &solvedAt, &count)
+		`SELECT status, solved_at, review_count, no_revision FROM user_problem_progress
+		  WHERE user_id = $1 AND topic_tag = $2 FOR UPDATE`, userID, topicTag).Scan(&prev, &solvedAt, &count, &noRevision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		exists = false
 	} else if err != nil {
@@ -185,18 +193,20 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string
 		if err := clearReviews(); err != nil {
 			return err
 		}
-		solvedAt, count = nil, 0
+		solvedAt, count, noRevision = nil, 0, false
 	case "done":
 		if !exists || prev == "todo" {
 			if err := clearReviews(); err != nil {
 				return err
 			}
-			solvedAt, count = &now, 0
+			solvedAt, count, noRevision = &now, 0, false
 		} else if solvedAt == nil {
 			solvedAt = &now
 		}
 		due = revisionAt
-		if due == nil {
+		if noRevision {
+			due = nil
+		} else if due == nil {
 			anchor := *solvedAt
 			if count > 0 {
 				var last time.Time
@@ -214,28 +224,63 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string
 	}
 
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, revision_at, review_count)
-		 VALUES ($1, $2, $3, $4, $5, $6)
+		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, revision_at, review_count, no_revision)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
 		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET
 		   status = EXCLUDED.status, solved_at = EXCLUDED.solved_at,
-		   revision_at = EXCLUDED.revision_at, review_count = EXCLUDED.review_count`,
-		userID, topicTag, status, solvedAt, due, count); err != nil {
+		   revision_at = EXCLUDED.revision_at, review_count = EXCLUDED.review_count,
+		   no_revision = EXCLUDED.no_revision`,
+		userID, topicTag, status, solvedAt, due, count, noRevision); err != nil {
 		return fmt.Errorf("sheets: apply status: upsert: %w", err)
 	}
 	return nil
 }
 
-// intervalsFor resolves the schedule a "done" transition needs, or nil when
-// the transition does not use one.
-func (r *Repo) intervalsFor(ctx context.Context, userID, sheetID, status string, revisionAt *time.Time) ([]int, error) {
-	if status != "done" || revisionAt != nil {
+// intervalsFor resolves the schedule a patch needs: a "done" transition without
+// a revisionAt override, or switching "no revision needed" back off. nil when
+// the patch does not use one.
+func (r *Repo) intervalsFor(ctx context.Context, userID string, p ProgressPatch) ([]int, error) {
+	solving := p.Status != nil && *p.Status == "done" && p.RevisionAt == nil
+	resuming := p.NoRevision != nil && !*p.NoRevision
+	if !solving && !resuming {
 		return nil, nil
 	}
-	s, err := r.GetSheetSettings(ctx, userID, sheetID)
+	s, err := r.GetSheetSettings(ctx, userID, p.SheetID)
 	if err != nil {
 		return nil, err
 	}
 	return s.RevisionIntervals, nil
+}
+
+// setNoRevision switches "no revision needed" on (no next due date, history kept) or
+// off (the schedule resumes from the latest milestone; a revisit item is due now).
+// ErrNotFound unless the problem is solved.
+func setNoRevision(ctx context.Context, tx pgx.Tx, userID, topicTag string, off bool, intervals []int) error {
+	var status string
+	err := tx.QueryRow(ctx,
+		`UPDATE user_problem_progress SET no_revision = $3
+		  WHERE user_id = $1 AND topic_tag = $2 AND status IN ('done', 'revisit') RETURNING status`,
+		userID, topicTag, off).Scan(&status)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return fmt.Errorf("sheets: set no revision: %w", err)
+	}
+	var due *time.Time
+	if !off && status == "revisit" {
+		now := time.Now()
+		due = &now
+	}
+	if off || status == "revisit" {
+		if _, err := tx.Exec(ctx,
+			`UPDATE user_problem_progress SET revision_at = $3 WHERE user_id = $1 AND topic_tag = $2`,
+			userID, topicTag, due); err != nil {
+			return fmt.Errorf("sheets: set no revision: due: %w", err)
+		}
+		return nil
+	}
+	return recomputeDue(ctx, tx, userID, topicTag, intervals)
 }
 
 // UpsertProgress sets the status for a topic_tag (see applyStatus). sheetID
@@ -254,24 +299,22 @@ func (r *Repo) UpdateRevision(ctx context.Context, userID, topicTag string, revi
 // ProgressPatch is a partial update of the caller's progress on one topic.
 // RevisionAt with Status "done" overrides the computed first due date; without
 // a Status it reschedules an already-done/revisit item. SheetID picks the
-// schedule when Status is "done" and RevisionAt is nil.
+// schedule when Status is "done" (RevisionAt nil) or NoRevision is false.
 type ProgressPatch struct {
 	Status     *string
 	SheetID    string
 	RevisionAt *time.Time
 	Notes      *json.RawMessage
 	Starred    *bool
+	NoRevision *bool // true = no revision needed; false resumes the schedule (needs SheetID)
 }
 
 // PatchProgress applies every field of p to userID's progress on topicTag in
 // one transaction and returns the resulting row.
 func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p ProgressPatch) (SheetItem, error) {
-	var intervals []int
-	if p.Status != nil {
-		var err error
-		if intervals, err = r.intervalsFor(ctx, userID, p.SheetID, *p.Status, p.RevisionAt); err != nil {
-			return SheetItem{}, err
-		}
+	intervals, err := r.intervalsFor(ctx, userID, p)
+	if err != nil {
+		return SheetItem{}, err
 	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -291,6 +334,9 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 		if err == nil && tag.RowsAffected() == 0 {
 			err = ErrNotFound
 		}
+	}
+	if err == nil && p.NoRevision != nil {
+		err = setNoRevision(ctx, tx, userID, topicTag, *p.NoRevision, intervals)
 	}
 	if err == nil && p.Notes != nil {
 		_, err = upsertNotes(ctx, tx, userID, topicTag, *p.Notes)
@@ -313,18 +359,19 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 
 // lockedProgress is a progress row held FOR UPDATE with its dated revisions.
 type lockedProgress struct {
-	status   string
-	solvedAt *time.Time
-	reviews  []time.Time
+	status     string
+	solvedAt   *time.Time
+	reviews    []time.Time
+	noRevision bool
 }
 
 func lockProgress(ctx context.Context, tx pgx.Tx, userID, topicTag string) (lockedProgress, error) {
 	var p lockedProgress
 	err := tx.QueryRow(ctx,
-		`SELECT upp.status, upp.solved_at, `+reviewsSubquery+`
+		`SELECT upp.status, upp.solved_at, `+reviewsSubquery+`, upp.no_revision
 		   FROM user_problem_progress upp
 		  WHERE upp.user_id = $1 AND upp.topic_tag = $2 FOR UPDATE OF upp`,
-		userID, topicTag).Scan(&p.status, &p.solvedAt, &p.reviews)
+		userID, topicTag).Scan(&p.status, &p.solvedAt, &p.reviews, &p.noRevision)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return lockedProgress{}, ErrNotFound
@@ -371,7 +418,7 @@ func (r *Repo) withReviews(ctx context.Context, userID, topicTag string, fn func
 // RecordReview records one more revision ("I revised this"), dated reviewedAt
 // (default now), keeps the problem "done" and dates the next step. The date
 // can't be in the future or before the previous milestone. ErrNotFound for a
-// "todo" problem, ErrScheduleComplete once every step is done.
+// "todo" problem, ErrNoRevision when it is marked "no revision needed", ErrScheduleComplete once every step is done.
 func (r *Repo) RecordReview(ctx context.Context, userID, topicTag, sheetID string, reviewedAt *time.Time) (SheetItem, error) {
 	settings, err := r.GetSheetSettings(ctx, userID, sheetID)
 	if err != nil {
@@ -380,6 +427,9 @@ func (r *Repo) RecordReview(ctx context.Context, userID, topicTag, sheetID strin
 	return r.withReviews(ctx, userID, topicTag, func(tx pgx.Tx, p lockedProgress) error {
 		if p.status == "todo" {
 			return ErrNotFound
+		}
+		if p.noRevision {
+			return ErrNoRevision
 		}
 		done := len(p.reviews)
 		if done >= len(settings.RevisionIntervals) {

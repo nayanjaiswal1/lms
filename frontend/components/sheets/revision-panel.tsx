@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CalendarCheck, RotateCcw, Undo2 } from "lucide-react";
+import { Ban, CalendarCheck, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { useRevisionSchedule } from "@/components/sheets/revision-schedule-conte
 import {
   recordReviewAction,
   resetReviewsAction,
+  setNoRevisionAction,
   undoLastReviewAction,
   updateProgressRevisionAction,
   updateReviewDateAction,
@@ -111,7 +112,23 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
         </p>
       </div>
 
-      <RevisionStepList disabled={pending} state={state} onEdit={openEdit} />
+      {state.phase === "skipped" ? (
+        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-3">
+          <p className="text-sm text-foreground">Marked as no revision needed.</p>
+          <p className="text-xs text-muted-foreground">It stays out of your due list. Your {item.reviews?.length ?? 0} past revisions are kept.</p>
+          <Button
+            disabled={pending}
+            size="sm"
+            type="button"
+            variant="outline"
+            onClick={() => run(() => setNoRevisionAction(item.topic_tag, sheetId, false), "Revisions resumed.")}
+          >
+            Resume revisions
+          </Button>
+        </div>
+      ) : (
+        <RevisionStepList disabled={pending} state={state} onEdit={openEdit} />
+      )}
 
       {ui.mode.kind !== "none" && (
         <form className="space-y-2 rounded-md border border-border bg-muted/30 p-3" onSubmit={submitDate}>
@@ -138,7 +155,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
         </form>
       )}
 
-      {!complete && ui.mode.kind === "none" && (
+      {!complete && state.phase !== "skipped" && ui.mode.kind === "none" && (
         <div className="flex gap-2">
           <Button
             className="flex-1"
@@ -162,7 +179,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t border-border pt-2">
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
         <Button
           className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
           disabled={pending || item.reviews.length === 0}
@@ -186,6 +203,18 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
           <RotateCcw aria-hidden className="h-3.5 w-3.5" />
           {ui.confirmReset ? "Click again to reset" : "Reset"}
         </Button>
+        {state.phase !== "skipped" && (
+          <Button
+            className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
+            disabled={pending}
+            type="button"
+            variant="ghost"
+            onClick={() => run(() => setNoRevisionAction(item.topic_tag, sheetId, true), "No revision needed.")}
+          >
+            <Ban aria-hidden className="h-3.5 w-3.5" />
+            No revision needed
+          </Button>
+        )}
       </div>
     </div>
   );

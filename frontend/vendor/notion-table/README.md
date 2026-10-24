@@ -56,14 +56,6 @@ A select stays pickable in a `readonly` table; set the column's `readonly: true`
 
 The row value is a `string[]`. Clicking the cell opens a checkbox list; each tick fires `cell-change` with the new array. A value that isn't in `options` is still listed, so loading data never changes it.
 
-### Button columns
-
-```js
-{ key: 'revision', label: 'Revision', type: 'button', toneKey: 'revisionTone' }
-```
-
-The row value is shown as a button (read-only tables included). Clicking it fires `cell-click` with `{ row, index, key, rect }`; `rect` is the button's viewport rectangle, handy for anchoring a popover. `toneKey` names a row field (`due`, `overdue`, `ok` or `muted`) that colors the text (`--nt-due`, `--nt-overdue`, `--nt-on`).
-
 ### Text as a link
 
 ```js
@@ -72,13 +64,17 @@ The row value is shown as a button (read-only tables included). Clicking it fire
 
 `href` names the row field that holds a URL: the cell shows its text as a link (new tab) with a small external-link icon, so no separate link column is needed. A row without that URL shows plain text.
 
+### Colored cells
+
+`toneKey: 'tone'` names a row field (`due`, `overdue`, `ok` or `muted`) that colors that cell's text (`--nt-due`, `--nt-overdue`, `--nt-on`).
+
 ### Tristate columns
 
 ```js
 { key: 'status', label: 'Status', type: 'tristate', options: ['To do', 'Done', 'Revisit'] }
 ```
 
-A checkbox with three states: `options[0]` is unchecked, `options[1]` checked, `options[2]` mixed (`aria-checked="mixed"`). A click, Space or Enter moves to the next option and wraps; each change fires `cell-change` with the option text. Only the box is drawn (`align: 'center'` centers it); the option text is the hover tooltip and the accessible name. Like a select it stays clickable in a `readonly` table unless the column is `readonly`. Colors: `--nt-on` (checked) and `--nt-mixed`. Add `icon: 'star'` to draw an outline star that fills when checked (`--nt-star`), e.g. a two-option `['Not starred', 'Starred']` column.
+A checkbox with three states: `options[0]` is unchecked, `options[1]` checked, `options[2]` mixed (`aria-checked="mixed"`). A click, Space or Enter moves to the next option and wraps; each change fires `cell-change` with the option text. Only the box is drawn (`align: 'center'` centers it); the option text is the hover tooltip and the accessible name. Like a select it stays clickable in a `readonly` table unless the column is `readonly`. Per row, `tipKey` names the row field used as that checkbox's tooltip and `disabledKey` one that locks it (dimmed, not clickable). Colors: `--nt-on` (checked) and `--nt-mixed`. Add `icon: 'star'` to draw an outline star that fills when checked (`--nt-star`), e.g. a two-option `['Not starred', 'Starred']` column.
 
 ### Selecting rows
 

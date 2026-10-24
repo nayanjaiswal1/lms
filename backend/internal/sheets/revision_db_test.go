@@ -148,3 +148,67 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("fresh solve = %+v, %v", item, err)
 	}
 }
+
+// TestNoRevision: "no revision needed" keeps the history, removes the due date, blocks new revisions and
+// is undone by switching it off (the schedule resumes) or by marking the problem todo again.
+func TestNoRevision(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('norev@`+testdomain.Domain+`', 'N') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	sheet, err := repo.CreateSheet(ctx, userID, "norev-sheet", CreateSheetRequest{Name: "NoRev"})
+	if err != nil {
+		t.Fatalf("create sheet: %v", err)
+	}
+	const tag = "valid-anagram"
+	done, off, on := "done", true, false
+
+	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("no revision on an unsolved problem: want ErrNotFound, got %v", err)
+	}
+
+	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, SheetID: sheet.ID}); err != nil {
+		t.Fatalf("solve: %v", err)
+	}
+	if _, err := repo.RecordReview(ctx, userID, tag, sheet.ID, nil); err != nil {
+		t.Fatalf("revision 1: %v", err)
+	}
+
+	item, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off})
+	if err != nil || !item.NoRevision || item.RevisionAt != nil || len(item.Reviews) != 1 {
+		t.Fatalf("switched off = %+v, %v", item, err)
+	}
+	if _, err := repo.RecordReview(ctx, userID, tag, sheet.ID, nil); !errors.Is(err, ErrNoRevision) {
+		t.Errorf("revising a switched-off problem: want ErrNoRevision, got %v", err)
+	}
+	// a schedule change or an undo must not bring a due date back
+	if _, err := repo.UpsertSheetSettings(ctx, userID, sheet.ID, []int{2, 4}); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	item, err = repo.UndoLastReview(ctx, userID, tag, sheet.ID)
+	if err != nil || item.RevisionAt != nil || !item.NoRevision {
+		t.Fatalf("undo while switched off = %+v, %v", item, err)
+	}
+
+	// switching it back on resumes the schedule from the solve (no revisions left)
+	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &on, SheetID: sheet.ID})
+	if err != nil || item.NoRevision || !sameDay(item.RevisionAt, item.SolvedAt.AddDate(0, 0, 2)) {
+		t.Fatalf("resumed = %+v, %v", item, err)
+	}
+
+	// todo clears the flag with everything else
+	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off}); err != nil {
+		t.Fatalf("switch off again: %v", err)
+	}
+	todo := "todo"
+	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo}); err != nil || item.NoRevision {
+		t.Fatalf("todo = %+v, %v", item, err)
+	}
+	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, SheetID: sheet.ID}); err != nil || item.NoRevision || item.RevisionAt == nil {
+		t.Fatalf("fresh solve = %+v, %v", item, err)
+	}
+}

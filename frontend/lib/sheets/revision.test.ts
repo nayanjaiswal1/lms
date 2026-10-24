@@ -47,6 +47,12 @@ describe("revisionState", () => {
     expect(s).toMatchObject({ phase: "complete", done: 2, total: 2 });
   });
 
+  it("is skipped, with no due date, when the problem needs no revision", () => {
+    const s = revisionState(item({ no_revision: true, revision_at: null, reviews: [iso(-1)] }), STEPS, NOW);
+    expect(s).toMatchObject({ phase: "skipped", done: 1, nextDue: null, daysUntil: null, label: "No revision needed" });
+    expect(s.steps.map((x) => x.state)).toEqual(["done", "upcoming", "upcoming", "upcoming"]);
+  });
+
   it("treats a revisit item as due now", () => {
     const s = revisionState(item({ status: "revisit", revision_at: iso(0) }), STEPS, NOW);
     expect(s.phase).toBe("due");

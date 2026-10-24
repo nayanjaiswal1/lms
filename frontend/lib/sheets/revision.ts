@@ -7,9 +7,11 @@ export interface RevisionSource {
   revision_at: string | null;
   /** Date of each revision done, oldest first. */
   reviews?: string[];
+  /** Marked "no revision needed". */
+  no_revision?: boolean;
 }
 
-export type RevisionPhase = "unsolved" | "upcoming" | "due" | "overdue" | "complete";
+export type RevisionPhase = "unsolved" | "skipped" | "upcoming" | "due" | "overdue" | "complete";
 
 export interface RevisionStep {
   /** 1-based revision number. */
@@ -50,7 +52,8 @@ function addDays(d: Date, days: number): Date {
   return next;
 }
 
-function relative(daysUntil: number): string {
+/** `due today`, `2d overdue` or `in 3d` for a number of calendar days until a revision. */
+export function relativeDue(daysUntil: number): string {
   if (daysUntil === 0) return "due today";
   return daysUntil < 0 ? `${-daysUntil}d overdue` : `in ${daysUntil}d`;
 }
@@ -67,7 +70,7 @@ export function revisionState(item: RevisionSource, intervals: number[], now: Da
 
   const reviews = (item.reviews ?? []).map((r) => new Date(r));
   const done = Math.min(reviews.length, total);
-  const nextDue = done >= total || !item.revision_at ? null : new Date(item.revision_at);
+  const nextDue = item.no_revision || done >= total || !item.revision_at ? null : new Date(item.revision_at);
 
   const steps: RevisionStep[] = [];
   let cursor = new Date(item.solved_at);
@@ -87,6 +90,9 @@ export function revisionState(item: RevisionSource, intervals: number[], now: Da
     cursor = date;
   });
 
+  if (item.no_revision) {
+    return { phase: "skipped", done, total, nextDue: null, daysUntil: null, steps, label: "No revision needed" };
+  }
   if (done >= total) {
     return { phase: "complete", done, total, nextDue: null, daysUntil: null, steps, label: `${total}/${total} done` };
   }
@@ -95,7 +101,7 @@ export function revisionState(item: RevisionSource, intervals: number[], now: Da
   }
   const daysUntil = dayDiff(nextDue, now);
   const phase: RevisionPhase = daysUntil < 0 ? "overdue" : daysUntil === 0 ? "due" : "upcoming";
-  return { phase, done, total, nextDue, daysUntil, steps, label: `${done}/${total} · ${relative(daysUntil)}` };
+  return { phase, done, total, nextDue, daysUntil, steps, label: `${done}/${total} · ${relativeDue(daysUntil)}` };
 }
 
 /** The cumulative day each step lands on if every revision is done on time, for previewing a schedule. */

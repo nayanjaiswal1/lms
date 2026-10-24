@@ -165,6 +165,21 @@ export async function updateProgressRevisionAction(
   return result;
 }
 
+// "No revision needed": true takes the problem out of revising (history kept), false resumes
+// its schedule from the latest milestone.
+export async function setNoRevisionAction(
+  topicTag: string,
+  sheetId: string,
+  noRevision: boolean,
+): Promise<ActionResult<SheetItem>> {
+  const result = await apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, {
+    no_revision: noRevision,
+    sheet_id: sheetId,
+  });
+  if (result.ok) revalidatePath(ROUTES.SHEETS, "layout");
+  return result;
+}
+
 export async function updateSheetSettingsAction(
   sheetId: string,
   revisionIntervals: number[],
