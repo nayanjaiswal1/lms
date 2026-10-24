@@ -1,0 +1,28 @@
+name: cache save
+description: "Lab stand-in for actions/cache/save. A key is immutable: saving to an existing key does nothing."
+inputs:
+  path:
+    description: Files or directories to save (one per line)
+    required: true
+  key:
+    description: Cache key
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MF_KEY: ${{ inputs.key }}
+        MF_PATHS: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        store="$HOME/.ci/cache"; mkdir -p "$store"
+        for d in "$store"/*/; do
+          if [ -f "$d/key" ] && [ "$(cat "$d/key")" = "$MF_KEY" ]; then echo "Cache hit occurred on the primary key $MF_KEY, not saving cache."; exit 0; fi
+        done
+        mapfile -t pats < <(printf '%s\n' "$MF_PATHS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | grep -v '^$')
+        existing=(); for p in "${pats[@]}"; do if [ -e "$p" ]; then existing+=("$p"); fi; done
+        if [ "${#existing[@]}" = 0 ]; then echo "::warning::Path Validation Error: Path(s) specified in the action for caching do(es) not exist, hence no cache is being saved."; exit 0; fi
+        d="$store/$(printf '%s' "$MF_KEY" | sha1sum | cut -c1-16)"
+        mkdir -p "$d"; tar -cf "$d/data.tar" "${existing[@]}"; printf '%s' "$MF_KEY" > "$d/key"
+        echo "Cache saved with key: $MF_KEY"

@@ -360,6 +360,12 @@ An instructor authors a course as `draft`, builds out sections/modules, then `PO
 
 `module_progress` tracks per-user, per-module status (`not_started`/`in_progress`/`completed`). For `video`/`pdf`/`notes` modules the student (or the frontend, on scroll/watch-complete) calls `PATCH /api/modules/{moduleID}/progress` directly. For `assessment` and `lab` modules, completion is driven by the owning domain instead — an assessment attempt passing, or a lab session reaching `status='completed'` (see `docs/labs.md`'s "Task Verification" section, `finalizeTaskPass` → `coursesSvc.CompleteModule`) calls into the courses domain to mark the module complete, rather than the student calling the progress endpoint themselves.
 
+### Sequential unlock (`courses.enforce_sequential`)
+
+Per-course flag (migration 017; set via course create/update or `enforce_sequential: true` in `course.yaml`). When true, module M is open only if every earlier module in section then module position is `completed`. Every module is required except a lab module whose placement has `lab_is_required = false`. Authors and org staff (`courses.edit`) are exempt; free-preview does not bypass an earlier lock.
+
+One gate, `Service.checkEnrolled` → `checkUnlocked` (exported as `CheckModuleAccess`), shared by module content, lesson notes, reflections, `PATCH /api/modules/{moduleID}/progress`, and lab start/get (`labs.requireLabAccess`; a course lab started without `module_id` resolves its own placement via `Repo.PlacementModuleID`). A locked module returns 403 `{"code":"module_locked","data":{"unlocks_after_module_id":"..."}}`. `GetCourseDetailForViewer` redacts content, storage key, assessment/lab links and knowledge check of locked modules and sets `locked: true`. A notes module that carries a required lab (`lab_id` + `lab_is_required`) cannot be completed through the progress endpoint; the lab completes it (`finalizeTaskPass`).
+
 `CourseProgressSummary` (`GET /api/courses/{courseID}/progress/me`) aggregates `completed`/`total`/`pct` across every module in the course plus the raw per-module rows, so the frontend can render completion badges and resume-at-the-right-module navigation without a second query.
 
 ---

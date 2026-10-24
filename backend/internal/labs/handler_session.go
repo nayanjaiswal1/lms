@@ -1,6 +1,7 @@
 package labs
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/httputil"
 )
 
@@ -122,6 +124,38 @@ func (h *Handler) requireLabAccess(w http.ResponseWriter, r *http.Request, claim
 	}
 	if !ok {
 		writeDomainError(w, ErrForbidden)
+		return false
+	}
+	return h.requireModuleUnlocked(w, r, claims, lab, moduleID)
+}
+
+// requireModuleUnlocked applies the course's enforce_sequential gate to the
+// module placing lab: the caller's module_id, or for a course lab started
+// without one, the lab's own placement. Enrollment is already settled by
+// CanAccessLab, so only a lock verdict blocks here.
+func (h *Handler) requireModuleUnlocked(w http.ResponseWriter, r *http.Request, claims *auth.Claims, lab *LabDefinition, moduleID *string) bool {
+	if h.service.coursesSvc == nil {
+		return true
+	}
+	if moduleID == nil {
+		if lab.Scope == ScopeStandalone {
+			return true
+		}
+		id, err := h.repo.PlacementModuleID(r.Context(), lab.ID, claims.OrgID)
+		if err != nil {
+			writeDomainError(w, err)
+			return false
+		}
+		if id == "" {
+			return true
+		}
+		moduleID = &id
+	}
+	_, err := h.service.coursesSvc.CheckModuleAccess(r.Context(), claims.OrgID, claims.UserID, *moduleID)
+	var locked courses.ModuleLockedError
+	if errors.As(err, &locked) {
+		httputil.WriteErrorCodeWithData(w, http.StatusForbidden, "module_locked", "Complete the previous module to unlock this lab.",
+			map[string]string{"unlocks_after_module_id": locked.BlockingModuleID})
 		return false
 	}
 	return true

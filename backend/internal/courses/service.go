@@ -5,10 +5,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"net/http"
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -202,15 +202,18 @@ func (s *Service) GetCourseTree(ctx context.Context, orgID, userID, courseID str
 // structure plus free-preview lesson bodies: paid lesson content, storage keys,
 // knowledge-check answers and assessment/lab links are stripped.
 func (s *Service) restrictTreeForViewer(ctx context.Context, orgID, userID string, tree *CourseTree, enrolled bool) error {
-	if enrolled || tree.CreatorID == userID {
-		return nil
-	}
-	staff, err := s.repo.IsOrgStaff(ctx, orgID, userID)
-	if err != nil {
-		return fmt.Errorf("courses.restrictTreeForViewer: %w", err)
+	staff := tree.CreatorID == userID
+	if !staff {
+		var err error
+		if staff, err = s.repo.IsOrgStaff(ctx, orgID, userID); err != nil {
+			return fmt.Errorf("courses.restrictTreeForViewer: %w", err)
+		}
 	}
 	if staff {
 		return nil
+	}
+	if enrolled {
+		return s.lockTree(ctx, userID, tree)
 	}
 	if tree.Status != StatusPublished {
 		return ErrNotFound
@@ -227,21 +230,42 @@ func (s *Service) restrictTreeForViewer(ctx context.Context, orgID, userID strin
 	return nil
 }
 
+// lockTree strips content from every module after the learner's first
+// incomplete required module when the course enforces order, so a locked day's
+// body, lab and assessment links never reach the client.
+func (s *Service) lockTree(ctx context.Context, userID string, tree *CourseTree) error {
+	if !tree.EnforceSequential {
+		return nil
+	}
+	progress, err := s.repo.GetModuleProgressForCourse(ctx, userID, tree.ID)
+	if err != nil {
+		return fmt.Errorf("courses.lockTree: %w", err)
+	}
+	done := make(map[string]bool, len(progress))
+	for _, p := range progress {
+		done[p.ModuleID] = p.Status == ProgressCompleted
+	}
+	locked := false
+	for si := range tree.Sections {
+		for mi := range tree.Sections[si].Modules {
+			m := &tree.Sections[si].Modules[mi]
+			if locked {
+				m.Locked = true
+				m.ContentBody, m.StorageKey, m.AssessmentID, m.LabID, m.KnowledgeCheck = nil, nil, nil, nil, nil
+			}
+			if !done[m.ID] && (m.Type != ModuleTypeLab || m.LabIsRequired) {
+				locked = true
+			}
+		}
+	}
+	return nil
+}
+
 // GetModuleContent verifies access and returns module content + presigned URL when needed.
 func (s *Service) GetModuleContent(ctx context.Context, orgID, userID, moduleID string) (ModuleContent, error) {
-	m, err := s.repo.GetModule(ctx, orgID, moduleID)
+	m, err := s.checkEnrolled(ctx, orgID, userID, moduleID)
 	if err != nil {
 		return ModuleContent{}, fmt.Errorf("courses.GetModuleContent: %w", err)
-	}
-
-	if !m.IsFreePreview {
-		enrolled, err := s.repo.IsEnrolled(ctx, userID, m.CourseID)
-		if err != nil {
-			return ModuleContent{}, fmt.Errorf("courses.GetModuleContent: %w", err)
-		}
-		if !enrolled {
-			return ModuleContent{}, ErrForbidden
-		}
 	}
 
 	mc := ModuleContent{Module: m}
@@ -275,7 +299,38 @@ func (s *Service) checkEnrolled(ctx context.Context, orgID, userID, moduleID str
 	if !enrolled {
 		return CourseModule{}, ErrForbidden
 	}
+	if err := s.checkUnlocked(ctx, orgID, userID, m); err != nil {
+		return CourseModule{}, err
+	}
 	return m, nil
+}
+
+// checkUnlocked returns ModuleLockedError when the course enforces order and an
+// earlier required module is incomplete. Authors and org staff are exempt so
+// they can preview every day.
+func (s *Service) checkUnlocked(ctx context.Context, orgID, userID string, m CourseModule) error {
+	seq, err := s.repo.IsSequential(ctx, m.CourseID)
+	if err != nil || !seq {
+		return err
+	}
+	blocker, err := s.repo.BlockingModuleID(ctx, userID, m)
+	if err != nil || blocker == "" {
+		return err
+	}
+	staff, err := s.repo.IsOrgStaff(ctx, orgID, userID)
+	if err != nil {
+		return fmt.Errorf("courses.checkUnlocked: %w", err)
+	}
+	if staff {
+		return nil
+	}
+	return ModuleLockedError{BlockingModuleID: blocker}
+}
+
+// CheckModuleAccess is the exported gate for other packages (labs): enrolled
+// (or free preview) and unlocked.
+func (s *Service) CheckModuleAccess(ctx context.Context, orgID, userID, moduleID string) (CourseModule, error) {
+	return s.checkEnrolled(ctx, orgID, userID, moduleID)
 }
 
 // GetMyLessonNote returns the caller's personal note for a module, requiring

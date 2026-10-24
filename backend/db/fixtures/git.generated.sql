@@ -2,13 +2,15 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-16T15:57:22Z
+-- Generated at: 2026-10-21T18:53:50Z
 -- ══════════════════════════════════════════════════════════════════════════
 
+BEGIN;
+
 -- ─── Course: Git: Commits, Branches, Merges, Rebase and Recovery ─────────────────────────────────────────────
-INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours)
-VALUES ('ece2cd04-2e10-5cb1-a0b5-9eef2950ce44', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Git: Commits, Branches, Merges, Rebase and Recovery', 'git', 'A hands-on Git course in short, one-idea lessons, each followed by graded labs in a real terminal and scenario quizzes. Start from commits, the staging area, remotes and authentication; learn branching, merging, conflicts and rebase; see how Git works inside (objects, refs, the index, the reflog); undo and recover anything with restore, reset, revert, cherry-pick and stash; investigate history with blame, pickaxe search and bisect; then work like a team with branching strategies, tags and releases, hooks, commit signing, worktrees, submodules, large-repo tools and a troubleshooting playbook, ending in a capstone feature-to-release workflow and a final exam.', '/course-covers/git.png', 'beginner', ARRAY['git','version-control','cli'], 'published', true, false, 16.8)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();
+INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
+VALUES ('ece2cd04-2e10-5cb1-a0b5-9eef2950ce44', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Git: Commits, Branches, Merges, Rebase and Recovery', 'git', 'A hands-on Git course in short, one-idea lessons, each followed by graded labs in a real terminal and scenario quizzes. Start from commits, the staging area, remotes and authentication; learn branching, merging, conflicts and rebase; see how Git works inside (objects, refs, the index, the reflog); undo and recover anything with restore, reset, revert, cherry-pick and stash; investigate history with blame, pickaxe search and bisect; then work like a team with branching strategies, tags and releases, hooks, commit signing, worktrees, submodules, large-repo tools and a troubleshooting playbook, ending in a capstone feature-to-release workflow and a final exam.', '/course-covers/git.png', 'beginner', ARRAY['git','version-control','cli'], 'published', true, false, 16.8, false)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44';
 UPDATE course_modules SET position = position + 100000 WHERE course_id = 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44';
@@ -476,6 +478,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '9e9ba1b8-3cd8-58df-a3f2-91061f21f5cf', updated_at = now()
 WHERE id = 'cc52be6c-09b7-567c-9a9c-e61e072f27ba' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='cc52be6c-09b7-567c-9a9c-e61e072f27ba', lab_is_required=false WHERE id='0f965b49-b633-5fb1-82b3-2b65dcf9af2e';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('e229f8ed-c11b-55ee-b634-2fe4c052b423', '00000000-0000-0000-0000-000000000001', 'mcq', 'You are on a plane with no Wi-Fi. Which of these can you still do in your clo...', 'beginner', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -1444,6 +1448,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'ff32e128-79ca-5208-a651-3aae00f780d4', updated_at = now()
 WHERE id = 'f5d6201c-312b-5a8a-a6ab-266493edfa55' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='f5d6201c-312b-5a8a-a6ab-266493edfa55', lab_is_required=false WHERE id='74b2f660-185b-521e-8bba-942899d63e41';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('c8965b12-fa4a-5c4b-8cab-3e220e008169', '00000000-0000-0000-0000-000000000001', 'mcq', 'You edit config.py and utils.py, run `git add config.py`, then `git commit -m...', 'beginner', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -1950,6 +1956,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '29967a89-042d-52f1-9f58-17eca219b36c', updated_at = now()
 WHERE id = 'c34c02e3-aeb7-5608-b7c0-a601eac54d2e' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='c34c02e3-aeb7-5608-b7c0-a601eac54d2e', lab_is_required=false WHERE id='65110615-38ef-5178-bc97-6e91ff88397c';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('7f7ff6c6-401b-535a-94d5-db9192fc8acf', '00000000-0000-0000-0000-000000000001', 'mcq', '`git fetch` fails with ''ERROR: Repository not found.'' `git remote -v` shows o...', 'beginner', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -2743,6 +2751,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '292d0dec-8892-5e07-b9f1-c367e915691b', updated_at = now()
 WHERE id = '6c5b265a-1410-5ebf-b84d-e855e2ddd1ab' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='6c5b265a-1410-5ebf-b84d-e855e2ddd1ab', lab_is_required=false WHERE id='947b350f-4ed2-52fc-a567-1835f9dc5805';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('3cfc11f9-a5a6-514d-9eaf-49da3c14445a', '00000000-0000-0000-0000-000000000001', 'mcq', '`git status` says ''Your branch is up to date with origin/main'', yet a teammat...', 'beginner', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -3372,6 +3382,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = 'e9c7b17a-351a-50d3-8f53-c4a2043f4bbd', updated_at = now()
 WHERE id = 'e94f6752-6fb4-5825-8c8b-d36ed06f5eb5' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='e94f6752-6fb4-5825-8c8b-d36ed06f5eb5', lab_is_required=false WHERE id='e7308f90-9b11-586e-a880-349ba6e409b0';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('ef1e87a9-3645-5dba-b0e8-0bf5bf09a5a4', '00000000-0000-0000-0000-000000000001', 'mcq', 'You are on main. You run `git merge feature`. main has had no new commits sin...', 'beginner', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -4212,6 +4224,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '89d20ac8-0796-5272-812e-4292bd52f6fc', updated_at = now()
 WHERE id = '08fe5130-784d-56e8-ad02-34ff566fe34c' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='08fe5130-784d-56e8-ad02-34ff566fe34c', lab_is_required=false WHERE id='74fb2616-b5a3-50ad-a6ed-381dfce33769';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('bf5761e4-dcd4-5d13-83d6-15891d18ba21', '00000000-0000-0000-0000-000000000001', 'mcq', 'Since the merge base, main changed line 10 of api.py and feature changed line...', 'beginner', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -4901,6 +4915,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '8d4746fc-546f-5132-b6a6-ca3f976674c4', updated_at = now()
 WHERE id = 'b53cde06-8936-588a-96d2-50fbbc77bb3f' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='b53cde06-8936-588a-96d2-50fbbc77bb3f', lab_is_required=false WHERE id='f9c6c023-3368-50eb-bde8-3f297f6ed5ea';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('f9695cae-b185-5907-8d49-22e9b02fb074', '00000000-0000-0000-0000-000000000001', 'mcq', 'You rename src/util.py to src/helpers.py without changing its content and com...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -5831,6 +5847,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '203db899-fc15-5412-ab91-ebf9232eb368', updated_at = now()
 WHERE id = '3aad60ea-7c5d-53e8-af8f-aec913118978' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='3aad60ea-7c5d-53e8-af8f-aec913118978', lab_is_required=false WHERE id='86e78574-a4f8-5c6a-9b7a-7100dd51962d';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('ca5ee70d-7799-5687-a3ba-733d4a1b5fb9', '00000000-0000-0000-0000-000000000001', 'mcq', 'You rebase your private branch feature/x onto main. A colleague asks why the ...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
@@ -7086,6 +7104,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'd38247c4-782e-542b-99a2-5bbdba9f4d1d', updated_at = now()
 WHERE id = '04d7844d-96d2-5567-8035-339262255ab7' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='04d7844d-96d2-5567-8035-339262255ab7', lab_is_required=false WHERE id='a9dbf033-3c13-5141-b45d-b5b6a1e8d407';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('e81bb4ec-300b-53f4-a3e8-4138e75b1351', '00000000-0000-0000-0000-000000000001', 'mcq', 'A commit with a broken migration was pushed to main an hour ago; CI and two t...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -7967,6 +7987,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '94eabe80-9819-53bb-8ac8-0f6b2f3604d8', updated_at = now()
 WHERE id = 'fa0d802e-7fab-5376-a664-5c4af7a73dd5' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='fa0d802e-7fab-5376-a664-5c4af7a73dd5', lab_is_required=false WHERE id='e9c35a89-dd93-5e9a-bcb3-722e6879a5f3';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('e238deeb-14ca-5d09-92e3-7c0e2675eefe', '00000000-0000-0000-0000-000000000001', 'mcq', 'A function `legacyAuth()` no longer exists anywhere in the code. You need to ...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -8759,6 +8781,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'dd24556d-4ee1-53fe-b631-c3215a624e85', updated_at = now()
 WHERE id = 'bc0ca6ba-ee7b-5816-823d-252442cb20fc' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='bc0ca6ba-ee7b-5816-823d-252442cb20fc', lab_is_required=false WHERE id='5390022b-f895-5bd5-9d13-e3b338776aab';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('20d1ee55-c001-5eec-8a3e-8a5188612bdd', '00000000-0000-0000-0000-000000000001', 'mcq', 'A SaaS team deploys main to production many times a day. Which branching stra...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -9431,6 +9455,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '110b039d-543c-58b9-a63d-03481d85a1bf', updated_at = now()
 WHERE id = 'a8a427b3-a034-57da-a92b-640dd62d39c4' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='a8a427b3-a034-57da-a92b-640dd62d39c4', lab_is_required=false WHERE id='cc041893-9627-556a-aacc-8628ed11567e';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('ec967e7d-1257-5581-9302-5d92a15b9a41', '00000000-0000-0000-0000-000000000001', 'mcq', 'You are mid-feature with a running dev server and uncommitted edits. A produc...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -9967,6 +9993,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '09ce9d13-d9fa-5cee-a923-20f3a4d5f90e', updated_at = now()
 WHERE id = '565f05f0-fc31-5d0c-a770-5b74e2d1d8a1' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='565f05f0-fc31-5d0c-a770-5b74e2d1d8a1', lab_is_required=false WHERE id='05a166ac-81a6-5466-9507-cf531dbab488';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('45f688e8-7930-5585-abdf-ab68b2b79bc2', '00000000-0000-0000-0000-000000000001', 'mcq', 'You pushed a commit containing a live cloud access key to a private repo 10 m...', 'intermediate', 2, ARRAY['git','version-control','cli'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -10402,6 +10430,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '54c2960c-8c22-5cf6-9a52-1e7813c77002', updated_at = now()
 WHERE id = 'dd19c2d2-b23f-540c-a234-9c4126c54766' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='dd19c2d2-b23f-540c-a234-9c4126c54766', lab_is_required=false WHERE id='6d5dda11-b14a-5131-aa88-7b55ea3b1fe0';
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('b2514430-3a8d-5ec2-abef-1b11498475ab', 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44', '8231161f-ca60-5da8-bf27-4161f81d0844', 'Course Review: Flashcards for Spaced Recall', 'notes', 1, $md$## How to use this page
@@ -10856,6 +10886,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('77fd5af5-36a1-58bd-8e72-f1087ec57d24', '00000000-0000-0000-0000-000000000014', 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44' AND id NOT IN ('d6dc6197-76ec-5c0b-8983-66c2a01b5a38', '1c094615-76a8-5b1f-8648-dafea434db57', '0f965b49-b633-5fb1-82b3-2b65dcf9af2e', '0d98c661-e4d9-5afb-b37d-daa8aa72b66d', 'a9550002-456c-5497-9e5b-c003a8ee3911', '5a838085-8cf1-5b89-826b-3cd3fc75a0b7', '659a4382-f208-55a0-8b4a-959595e3ee51', '4a5cf9bb-5097-5349-9cfc-c053e5dd500a', 'a246bc5f-7923-5df0-9f3b-464b8fccb699', '74b2f660-185b-521e-8bba-942899d63e41', '72b998d1-c7e1-597d-9061-ca868befdaa3', '1d8b92d2-c0e0-5c8d-a6ab-5cd7178913ab', '5e0fd21a-c311-570b-afc8-2810dc21eab6', '65110615-38ef-5178-bc97-6e91ff88397c', '0b58b4f0-df56-5e5b-a3aa-d2f262507f7b', '47d223f7-3f28-5818-8db6-b6749b2830cb', '0cc26ec8-10e6-5ba0-9bba-6594b7666c7d', '07675baf-17f1-59ee-b3cd-f6a001ad47b2', '947b350f-4ed2-52fc-a567-1835f9dc5805', 'f256ea86-e619-5891-91da-63c4bcaac387', '47c62acd-63ce-5106-abed-6470491a63dc', '52cae17c-b055-5328-bae9-2f3b5be104f8', 'e7308f90-9b11-586e-a880-349ba6e409b0', 'cb571aa7-e3b5-5f39-a2cc-dfcb18bf5ce4', '1db9f751-9cff-5192-b741-bc7fb7400c76', 'cfc858d6-1d98-5314-bc5c-48de47f625c1', '3e253d61-0096-5930-a0c8-71326f790755', '74fb2616-b5a3-50ad-a6ed-381dfce33769', '20ad5e4c-0262-5bcd-8650-8c54dac29f73', '500a4b7b-7cfd-592d-814b-a3d8396d6537', 'c093176a-bb3b-5ea2-872c-e5dae4804077', '0476992a-d624-5231-9954-81609f76eba5', 'f9c6c023-3368-50eb-bde8-3f297f6ed5ea', 'e5a7bc3d-8d91-5d20-aae7-6d0e4957ad07', '06333fa0-0a73-5674-8283-1273b143ddca', '55df3884-66ec-5229-87e6-269aac20c1fb', '48da31e4-f78a-5e0d-9848-adb9a0866d71', '9c513ab8-e630-5148-b54a-cda3727cf505', '86e78574-a4f8-5c6a-9b7a-7100dd51962d', '7e585198-89cd-5b29-a6ee-139fcba6245d', '619ea6a0-66c9-5105-ac7d-e8430ee6ee3c', '444e98ed-bd14-56fd-ab33-637c7e30f968', '57793e90-a4e4-54ea-8067-00633a4dfcf4', 'cbd2e806-7598-55ef-9e8b-02aba5067f5c', '461a1a8c-3466-5f4d-8982-e9f2063c6d21', 'f02760d9-646a-5b96-9caf-9dc2b1c09e96', 'a9dbf033-3c13-5141-b45d-b5b6a1e8d407', '8c6e0590-7180-5b22-8458-4d3ad9353d1f', 'c88b17d1-e601-5190-8efa-b6f4d275192e', '860fbf9f-197a-5bc2-bfa6-2cf196f6eada', '0067b420-0f5e-52bc-a262-582ab17dc51b', '575d0948-fdbb-511c-a687-a5c46700fb79', 'e9c35a89-dd93-5e9a-bcb3-722e6879a5f3', '22e0a992-56e3-559d-8189-3eebb0232e71', '5531cbf5-4631-5f85-9266-50bad4dd2776', '2df84d55-b6ad-5e0b-98f8-fd4de8dc2d6c', '89a9d394-e5fa-5c01-bba3-37bcdfb18e5c', '0f1c8982-6dc1-57e7-a0a0-286515db7b75', '5390022b-f895-5bd5-9d13-e3b338776aab', 'fa392afe-ceae-5502-a3ee-fad508319da3', '42932fd5-7539-5e4e-94a6-23ebcf6adb20', '8155f7ed-47e1-5f8d-9c55-e2131a82b967', 'c3c96639-7da2-5670-a5d4-ff195ed6f239', 'cc041893-9627-556a-aacc-8628ed11567e', 'a681d69d-1026-54a9-b13e-7ca9038ca38f', '8627ebc6-e7af-5c09-9dce-264ff7489106', '2ba53323-54d5-56ba-8688-991b02a47555', '05a166ac-81a6-5466-9507-cf531dbab488', '80d4a547-b1e4-5290-bc65-4040eb18d56e', '6d5dda11-b14a-5131-aa88-7b55ea3b1fe0', 'b2514430-3a8d-5ec2-abef-1b11498475ab', '4b761e29-c0f6-5fad-bd39-6b2727b84320', '2462e786-3387-523e-acf7-0bb1e9635c31') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44' AND id NOT IN ('d6dc6197-76ec-5c0b-8983-66c2a01b5a38', '1c094615-76a8-5b1f-8648-dafea434db57', '0f965b49-b633-5fb1-82b3-2b65dcf9af2e', '0d98c661-e4d9-5afb-b37d-daa8aa72b66d', 'a9550002-456c-5497-9e5b-c003a8ee3911', '5a838085-8cf1-5b89-826b-3cd3fc75a0b7', '659a4382-f208-55a0-8b4a-959595e3ee51', '4a5cf9bb-5097-5349-9cfc-c053e5dd500a', 'a246bc5f-7923-5df0-9f3b-464b8fccb699', '74b2f660-185b-521e-8bba-942899d63e41', '72b998d1-c7e1-597d-9061-ca868befdaa3', '1d8b92d2-c0e0-5c8d-a6ab-5cd7178913ab', '5e0fd21a-c311-570b-afc8-2810dc21eab6', '65110615-38ef-5178-bc97-6e91ff88397c', '0b58b4f0-df56-5e5b-a3aa-d2f262507f7b', '47d223f7-3f28-5818-8db6-b6749b2830cb', '0cc26ec8-10e6-5ba0-9bba-6594b7666c7d', '07675baf-17f1-59ee-b3cd-f6a001ad47b2', '947b350f-4ed2-52fc-a567-1835f9dc5805', 'f256ea86-e619-5891-91da-63c4bcaac387', '47c62acd-63ce-5106-abed-6470491a63dc', '52cae17c-b055-5328-bae9-2f3b5be104f8', 'e7308f90-9b11-586e-a880-349ba6e409b0', 'cb571aa7-e3b5-5f39-a2cc-dfcb18bf5ce4', '1db9f751-9cff-5192-b741-bc7fb7400c76', 'cfc858d6-1d98-5314-bc5c-48de47f625c1', '3e253d61-0096-5930-a0c8-71326f790755', '74fb2616-b5a3-50ad-a6ed-381dfce33769', '20ad5e4c-0262-5bcd-8650-8c54dac29f73', '500a4b7b-7cfd-592d-814b-a3d8396d6537', 'c093176a-bb3b-5ea2-872c-e5dae4804077', '0476992a-d624-5231-9954-81609f76eba5', 'f9c6c023-3368-50eb-bde8-3f297f6ed5ea', 'e5a7bc3d-8d91-5d20-aae7-6d0e4957ad07', '06333fa0-0a73-5674-8283-1273b143ddca', '55df3884-66ec-5229-87e6-269aac20c1fb', '48da31e4-f78a-5e0d-9848-adb9a0866d71', '9c513ab8-e630-5148-b54a-cda3727cf505', '86e78574-a4f8-5c6a-9b7a-7100dd51962d', '7e585198-89cd-5b29-a6ee-139fcba6245d', '619ea6a0-66c9-5105-ac7d-e8430ee6ee3c', '444e98ed-bd14-56fd-ab33-637c7e30f968', '57793e90-a4e4-54ea-8067-00633a4dfcf4', 'cbd2e806-7598-55ef-9e8b-02aba5067f5c', '461a1a8c-3466-5f4d-8982-e9f2063c6d21', 'f02760d9-646a-5b96-9caf-9dc2b1c09e96', 'a9dbf033-3c13-5141-b45d-b5b6a1e8d407', '8c6e0590-7180-5b22-8458-4d3ad9353d1f', 'c88b17d1-e601-5190-8efa-b6f4d275192e', '860fbf9f-197a-5bc2-bfa6-2cf196f6eada', '0067b420-0f5e-52bc-a262-582ab17dc51b', '575d0948-fdbb-511c-a687-a5c46700fb79', 'e9c35a89-dd93-5e9a-bcb3-722e6879a5f3', '22e0a992-56e3-559d-8189-3eebb0232e71', '5531cbf5-4631-5f85-9266-50bad4dd2776', '2df84d55-b6ad-5e0b-98f8-fd4de8dc2d6c', '89a9d394-e5fa-5c01-bba3-37bcdfb18e5c', '0f1c8982-6dc1-57e7-a0a0-286515db7b75', '5390022b-f895-5bd5-9d13-e3b338776aab', 'fa392afe-ceae-5502-a3ee-fad508319da3', '42932fd5-7539-5e4e-94a6-23ebcf6adb20', '8155f7ed-47e1-5f8d-9c55-e2131a82b967', 'c3c96639-7da2-5670-a5d4-ff195ed6f239', 'cc041893-9627-556a-aacc-8628ed11567e', 'a681d69d-1026-54a9-b13e-7ca9038ca38f', '8627ebc6-e7af-5c09-9dce-264ff7489106', '2ba53323-54d5-56ba-8688-991b02a47555', '05a166ac-81a6-5466-9507-cf531dbab488', '80d4a547-b1e4-5290-bc65-4040eb18d56e', '6d5dda11-b14a-5131-aa88-7b55ea3b1fe0', 'b2514430-3a8d-5ec2-abef-1b11498475ab', '4b761e29-c0f6-5fad-bd39-6b2727b84320', '2462e786-3387-523e-acf7-0bb1e9635c31')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
 DELETE FROM course_modules WHERE course_id = 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44' AND id NOT IN ('d6dc6197-76ec-5c0b-8983-66c2a01b5a38', '1c094615-76a8-5b1f-8648-dafea434db57', '0f965b49-b633-5fb1-82b3-2b65dcf9af2e', '0d98c661-e4d9-5afb-b37d-daa8aa72b66d', 'a9550002-456c-5497-9e5b-c003a8ee3911', '5a838085-8cf1-5b89-826b-3cd3fc75a0b7', '659a4382-f208-55a0-8b4a-959595e3ee51', '4a5cf9bb-5097-5349-9cfc-c053e5dd500a', 'a246bc5f-7923-5df0-9f3b-464b8fccb699', '74b2f660-185b-521e-8bba-942899d63e41', '72b998d1-c7e1-597d-9061-ca868befdaa3', '1d8b92d2-c0e0-5c8d-a6ab-5cd7178913ab', '5e0fd21a-c311-570b-afc8-2810dc21eab6', '65110615-38ef-5178-bc97-6e91ff88397c', '0b58b4f0-df56-5e5b-a3aa-d2f262507f7b', '47d223f7-3f28-5818-8db6-b6749b2830cb', '0cc26ec8-10e6-5ba0-9bba-6594b7666c7d', '07675baf-17f1-59ee-b3cd-f6a001ad47b2', '947b350f-4ed2-52fc-a567-1835f9dc5805', 'f256ea86-e619-5891-91da-63c4bcaac387', '47c62acd-63ce-5106-abed-6470491a63dc', '52cae17c-b055-5328-bae9-2f3b5be104f8', 'e7308f90-9b11-586e-a880-349ba6e409b0', 'cb571aa7-e3b5-5f39-a2cc-dfcb18bf5ce4', '1db9f751-9cff-5192-b741-bc7fb7400c76', 'cfc858d6-1d98-5314-bc5c-48de47f625c1', '3e253d61-0096-5930-a0c8-71326f790755', '74fb2616-b5a3-50ad-a6ed-381dfce33769', '20ad5e4c-0262-5bcd-8650-8c54dac29f73', '500a4b7b-7cfd-592d-814b-a3d8396d6537', 'c093176a-bb3b-5ea2-872c-e5dae4804077', '0476992a-d624-5231-9954-81609f76eba5', 'f9c6c023-3368-50eb-bde8-3f297f6ed5ea', 'e5a7bc3d-8d91-5d20-aae7-6d0e4957ad07', '06333fa0-0a73-5674-8283-1273b143ddca', '55df3884-66ec-5229-87e6-269aac20c1fb', '48da31e4-f78a-5e0d-9848-adb9a0866d71', '9c513ab8-e630-5148-b54a-cda3727cf505', '86e78574-a4f8-5c6a-9b7a-7100dd51962d', '7e585198-89cd-5b29-a6ee-139fcba6245d', '619ea6a0-66c9-5105-ac7d-e8430ee6ee3c', '444e98ed-bd14-56fd-ab33-637c7e30f968', '57793e90-a4e4-54ea-8067-00633a4dfcf4', 'cbd2e806-7598-55ef-9e8b-02aba5067f5c', '461a1a8c-3466-5f4d-8982-e9f2063c6d21', 'f02760d9-646a-5b96-9caf-9dc2b1c09e96', 'a9dbf033-3c13-5141-b45d-b5b6a1e8d407', '8c6e0590-7180-5b22-8458-4d3ad9353d1f', 'c88b17d1-e601-5190-8efa-b6f4d275192e', '860fbf9f-197a-5bc2-bfa6-2cf196f6eada', '0067b420-0f5e-52bc-a262-582ab17dc51b', '575d0948-fdbb-511c-a687-a5c46700fb79', 'e9c35a89-dd93-5e9a-bcb3-722e6879a5f3', '22e0a992-56e3-559d-8189-3eebb0232e71', '5531cbf5-4631-5f85-9266-50bad4dd2776', '2df84d55-b6ad-5e0b-98f8-fd4de8dc2d6c', '89a9d394-e5fa-5c01-bba3-37bcdfb18e5c', '0f1c8982-6dc1-57e7-a0a0-286515db7b75', '5390022b-f895-5bd5-9d13-e3b338776aab', 'fa392afe-ceae-5502-a3ee-fad508319da3', '42932fd5-7539-5e4e-94a6-23ebcf6adb20', '8155f7ed-47e1-5f8d-9c55-e2131a82b967', 'c3c96639-7da2-5670-a5d4-ff195ed6f239', 'cc041893-9627-556a-aacc-8628ed11567e', 'a681d69d-1026-54a9-b13e-7ca9038ca38f', '8627ebc6-e7af-5c09-9dce-264ff7489106', '2ba53323-54d5-56ba-8688-991b02a47555', '05a166ac-81a6-5466-9507-cf531dbab488', '80d4a547-b1e4-5290-bc65-4040eb18d56e', '6d5dda11-b14a-5131-aa88-7b55ea3b1fe0', 'b2514430-3a8d-5ec2-abef-1b11498475ab', '4b761e29-c0f6-5fad-bd39-6b2727b84320', '2462e786-3387-523e-acf7-0bb1e9635c31');
 DELETE FROM course_sections WHERE course_id = 'ece2cd04-2e10-5cb1-a0b5-9eef2950ce44' AND id NOT IN ('0384711a-2cc2-592c-ab3b-3c6fe336cbcc', '30bd438b-14f7-5688-bfd5-d78aef9b27d3', '578c95ce-e505-5625-828c-b7e7a369f64b', 'd7c6f575-b087-5a71-9221-aabdc36b6f72', '498e7765-54bf-5ac3-a80c-bab3bb98f650', '0bfdc51c-0996-5a60-beac-0ac183d3389c', 'e0b3c433-037f-599c-a7bf-214e35421662', 'bc66d97b-4855-5638-8fbb-d9d46ae7f1b7', '7a77d065-f51b-5ec5-9aea-a09bdcfb797c', '462878a1-6134-50d3-953c-444b70b83668', 'b512cc2b-eecf-5fd0-8acd-e11f22b48966', 'b2ad8505-d4d2-5871-a812-03fb6c8db169', 'be6c1623-145f-564c-b5fb-dc4ae6b24ddb', '8231161f-ca60-5da8-bf27-4161f81d0844', '0bb14d20-e0f6-573d-b293-2dd7b7d0a02b');
 
+COMMIT;

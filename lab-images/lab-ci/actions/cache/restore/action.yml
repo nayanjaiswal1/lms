@@ -1,0 +1,50 @@
+name: cache restore
+description: Lab stand-in for actions/cache/restore. Exact key hit or the newest cache whose key starts with a restore-keys prefix.
+inputs:
+  path:
+    description: Files or directories to restore (one per line)
+    required: true
+  key:
+    description: Exact cache key
+    required: true
+  restore-keys:
+    description: Fallback key prefixes (one per line, tried in order)
+    default: ''
+outputs:
+  cache-hit:
+    description: true only when the exact key matched
+    value: ${{ steps.r.outputs.cache-hit }}
+  cache-matched-key:
+    description: The key of the restored cache, empty on a miss
+    value: ${{ steps.r.outputs.cache-matched-key }}
+runs:
+  using: composite
+  steps:
+    - id: r
+      shell: bash
+      env:
+        MF_KEY: ${{ inputs.key }}
+        MF_RESTORE: ${{ inputs.restore-keys }}
+      run: |
+        set -euo pipefail
+        store="$HOME/.ci/cache"; mkdir -p "$store"
+        hit=false; matched=""
+        find_key() { for d in $(ls -1dt "$store"/*/ 2>/dev/null); do if [ "$(cat "$d/key")" = "$1" ]; then echo "$d"; return 0; fi; done; return 0; }
+        find_prefix() { for d in $(ls -1dt "$store"/*/ 2>/dev/null); do case "$(cat "$d/key")" in "$1"*) echo "$d"; return 0;; esac; done; return 0; }
+        dir=$(find_key "$MF_KEY")
+        if [ -n "$dir" ]; then hit=true; matched="$MF_KEY"
+        else
+          while IFS= read -r p; do
+            p="${p#"${p%%[![:space:]]*}"}"; [ -z "$p" ] && continue
+            dir=$(find_prefix "$p")
+            if [ -n "$dir" ]; then matched=$(cat "$dir/key"); break; fi
+          done <<< "$MF_RESTORE"
+        fi
+        if [ -n "$matched" ]; then
+          tar -xf "$dir/data.tar"
+          echo "Cache restored from key: $matched"
+        else
+          echo "Cache not found for input keys: $MF_KEY"
+        fi
+        echo "cache-hit=$hit" >> "$GITHUB_OUTPUT"
+        echo "cache-matched-key=$matched" >> "$GITHUB_OUTPUT"

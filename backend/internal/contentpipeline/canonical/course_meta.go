@@ -1,7 +1,10 @@
 package canonical
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -25,6 +28,8 @@ type CourseMeta struct {
 	IsFree      *bool    `yaml:"is_free"`   // pointer: nil (unset) defaults to true, distinct from an explicit false
 	IsPublic    *bool    `yaml:"is_public"` // pointer: nil (unset) defaults to false, distinct from an explicit true
 	CoverURL    string   `yaml:"cover_url"`
+	// EnforceSequential locks each module until every earlier required one is complete.
+	EnforceSequential bool `yaml:"enforce_sequential"`
 }
 
 // LoadCourseMeta reads <canonicalDir>/course.yaml. A missing file is not an
@@ -42,7 +47,9 @@ func LoadCourseMeta(canonicalDir string) (CourseMeta, error) {
 	}
 
 	var meta CourseMeta
-	if err := yaml.Unmarshal(raw, &meta); err != nil {
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true) // a mistyped key (enforce_sequental) must fail, not silently drop
+	if err := dec.Decode(&meta); err != nil && !errors.Is(err, io.EOF) {
 		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: %w", path, err)
 	}
 	if meta.Difficulty != "" && !validDifficulties[meta.Difficulty] {

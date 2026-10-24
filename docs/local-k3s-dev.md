@@ -1,6 +1,6 @@
 # Local Kubernetes dev — k3s in WSL
 
-Runs the full MindForge stack on a real Kubernetes cluster (k3s) inside WSL2, using the **same Helm chart** (`k8s/chart/mindforge`) the cloud deploy uses — only `values-dev.yaml` differs from `values-stage.yaml` / `values-prod.yaml` (domain, registry, replicas, gateway ports).
+Runs the full MindForge stack on a real Kubernetes cluster (k3s) inside WSL2, using the **same manifests** (`k8s/base/`) the cloud deploy uses — only `k8s/overlays/local/` differs from `k8s/overlays/prod/`, the same way `prod` already differs per-cloud (domain, secrets, image registry).
 
 This exists for testing the actual k8s deployment path locally before/instead of `docker-compose.dev.yml` — e.g. verifying the Gateway API routing, RBAC, NetworkPolicy, and resource limits actually work, not just the application code.
 
@@ -93,7 +93,7 @@ itself is out of scope for this script.
 ### Getting lab sandbox images into the cluster
 
 Every `lab-images/*` Dockerfile (`lab-docker`, `lab-docker-sysbox`, `lab-k8s`,
-`lab-node-web`, `lab-python-web`) is built and pushed to a registry by:
+`lab-node-web`, `lab-python-web`, `lab-debug`, `lab-linux`) is built and pushed to a registry by:
 
 ```bash
 bash scripts/push-lab-images.sh                              # local default: localhost:5000
@@ -104,7 +104,7 @@ REGISTRY=ghcr.io/youruser bash scripts/push-lab-images.sh     # any other regist
 frontmatter and `LABS_IMAGE_PROFILES` always reference the bare image name
 (`mindforge/lab-k8s:1.31`) so the same value works in every environment —
 only `LABS_IMAGE_REGISTRY` (set in `backend/.env` for native hybrid dev, or
-`k8s/chart/mindforge/values-dev.yaml (config:)` for an in-cluster backend)
+`k8s/overlays/local/configmap-domain.patch.yaml` for an in-cluster backend)
 decides where the Kubernetes runtime actually pulls it from. See
 `ENV_VARS.md` "LABS_IMAGE_REGISTRY" and "Bugs found and fixed" #13 below for
 why this replaced a manual `docker save | k3s ctr images import` step.
@@ -127,7 +127,7 @@ bash scripts/restore-db-to-k3s.sh /path/to/mindforge_dev.dump
 
 ```bash
 bash scripts/build-k3s-local-images.sh   # rebuild + reimport whichever images changed
-bash scripts/deploy-k8s.sh dev         # helm upgrade --install — picks up the new :local tags
+bash scripts/deploy-k8s.sh local         # kubectl apply -k — picks up the new :local tags
 ```
 
 `kubectl apply -k` doesn't force a rollout just because the underlying `:local` image content changed (the tag is unchanged, so k8s doesn't know to re-pull) — the app Deployments' `imagePullPolicy: IfNotPresent` means the cluster won't re-fetch on tag-content change either, since `k3s ctr images import` already replaced the local image the same tag points to. If a redeploy doesn't seem to pick up your change:
@@ -144,8 +144,8 @@ kubectl rollout restart deployment/backend deployment/frontend deployment/labpro
 | Logs | `kubectl logs -n mindforge -l app=backend -f` |
 | Gateway/route status | `kubectl get gateway,httproute -n mindforge` |
 | Certificate status | `kubectl get certificate -n mindforge` |
-| Render the overlay without applying | `helm template mindforge k8s/chart/mindforge -f k8s/chart/mindforge/values-dev.yaml` |
-| Tear down the app (keep cluster/addons) | `helm uninstall mindforge -n mindforge` |
+| Render the overlay without applying | `kubectl kustomize k8s/overlays/local` |
+| Tear down the app (keep cluster/addons) | `kubectl delete -k k8s/overlays/local` |
 | Tear down everything | `sudo /usr/local/bin/k3s-uninstall.sh` |
 
 ---
@@ -165,7 +165,7 @@ None of these were local-only issues — they'd have broken the cloud deploy pat
 | 7 | (same migration) | The old `ingress.yaml` only routed `/api`, `/mindforge`, and `/` — the AI Connector's `/oauth`, `/.well-known`, and `/mcp` routes (real backend routes — see `backend/internal/mcpconnect/`) silently fell through to the frontend's catch-all `/` instead of reaching the backend. Present since before this migration; just never exercised via an actual k8s deploy. | Added explicit `/oauth`, `/.well-known`, `/mcp` rules to `httproute.yaml`, matching what `Caddyfile.dev` already proxies correctly for docker-compose dev. |
 | 8 | `k8s/base/configmap.yaml` + `k8s/base/frontend.yaml` | `mindforge-config`'s `PORT: "8080"` (meant for the backend) is pulled into **every** container sharing that ConfigMap via `envFrom`. Next.js's server reads the bare `PORT` var directly, so the frontend container silently listened on 8080 while its Service/readiness/liveness probes all target 3000 — permanent `CrashLoopBackOff`. | Added an explicit `env: [{name: PORT, value: "3000"}]` to `frontend.yaml` — an explicit `env` entry takes precedence over `envFrom` for the same key. |
 | 9 | `scripts/restore-db-to-k3s.sh` | Bundled `DROP DATABASE` in the same multi-statement `psql -c "..."` call as a preceding `SELECT`, but `DROP/CREATE DATABASE` cannot run inside a transaction block, which is what psql wraps multi-statement `-c` calls in. | Split into three separate `psql -c` invocations (terminate connections, drop, create). |
-| 10 | `k8s/chart/mindforge/values-dev.yaml` (new) | Traefik's Gateway API provider requires a Gateway listener's `port` to exactly match one of Traefik's own entryPoint ports — but k3s's bundled Traefik runs its entryPoints on **8000/8443 internally** (avoids needing `CAP_NET_BIND_SERVICE` for <1024 in-container), separately mapped to the standard external 80/443 by its Service. `k8s/base/gateway.yaml` correctly declares standard ports 80/443 (right for prod/any standards-compliant Gateway API implementation) — but that mismatch made both listeners fail with `PortUnavailable: no matching entryPoint`, so every request 404'd from Traefik itself before ever reaching a route. | Added a JSON6902 patch (local overlay only) setting `spec.listeners[].port` to `8000`/`8443`. Base stays standards-correct; this is purely a k3s/Traefik packaging quirk. |
+| 10 | `k8s/overlays/local/kustomization.yaml` (new) | Traefik's Gateway API provider requires a Gateway listener's `port` to exactly match one of Traefik's own entryPoint ports — but k3s's bundled Traefik runs its entryPoints on **8000/8443 internally** (avoids needing `CAP_NET_BIND_SERVICE` for <1024 in-container), separately mapped to the standard external 80/443 by its Service. `k8s/base/gateway.yaml` correctly declares standard ports 80/443 (right for prod/any standards-compliant Gateway API implementation) — but that mismatch made both listeners fail with `PortUnavailable: no matching entryPoint`, so every request 404'd from Traefik itself before ever reaching a route. | Added a JSON6902 patch (local overlay only) setting `spec.listeners[].port` to `8000`/`8443`. Base stays standards-correct; this is purely a k3s/Traefik packaging quirk. |
 | 11 | (native hybrid dev, `LABS_RUNTIME=kubernetes`) | Pre-existing gap, not introduced by this migration: `docs/labs.md` already noted Docker Desktop can't run `sysbox-runc` at all, so nested-docker labs (the "docker" course) never worked locally even under the old `docker-compose.dev.yml` setup. Moving to `LABS_RUNTIME=kubernetes` surfaced the same gap as a different, earlier failure — `KubernetesContainerService.startPod` hard-fails any `nested-docker`-profile image with no `RuntimeClass` configured, by design (no `--cap-add` equivalent in Kubernetes — see `runtime_kubernetes.go`), and this k3s cluster had no `RuntimeClass` beyond what k3s ships by default (`crun`, `nvidia`, the wasm family). Also caught in the same pass: `k8s/base/configmap.yaml` bakes `LABS_RUNTIME=kubernetes` into every environment including prod, and no overlay ever set `LABS_NESTED_DOCKER_RUNTIME_CLASS` or shipped a `RuntimeClass` — this course was equally broken in the real cloud deploy, not just locally. | `scripts/setup-sysbox-local.sh` registers an already-installed `sysbox-ce`'s `sysbox-runc` as a k3s containerd runtime, labels the node, and applies `k8s/base/runtimeclass-sysbox.yaml` — a base (not local-only) manifest, since prod needs it too — which declares `scheduling.nodeSelector: mindforge.io/sysbox=true` so a Pod using it can never land on a node without sysbox registered, plus a matching toleration for the `mindforge.io/sysbox-only` taint production uses to dedicate a node pool (inert locally — see "Known local-only limitations"). The script then imports the nested-docker lab images into containerd and smoke-tests with a throwaway Pod. Pods using this RuntimeClass also need `hostUsers: false` — sysbox virtualizes the container's root user via its own user namespace, and without that field the kubelet maps the pod to the host's real root UID first, defeating the isolation (`runtime_kubernetes.go` sets this only when `K8sRuntimeClass == "sysbox-runc"`, not for RuntimeClasses generally). See "Nested-docker labs" above for the one-time setup. |
 | 12 | `backend/internal/labs/runtime_kubernetes.go` | The `nested-docker` Pod's `/var/lib/docker` `emptyDir` had no `SizeLimit`, and the container had no matching `ephemeral-storage` resource request/limit — a student's `docker build`/image pulls could grow unbounded and pressure the node's disk, affecting every other pod on it, not just their own session. Not caught by any manifest-apply check because it's a resource-shape issue, not a syntax one. | Added `NestedContainerDiskGB` (`models.go`) and `ImageProfile.K8sExtraVolumeSizeGB` (`profile.go`), same fallback-to-constant idiom as `CPU`/`MemoryMB`; `startPod` sets both the `emptyDir`'s `SizeLimit` and the container's `ephemeral-storage` request/limit from it. Separately: none of steps 1-4 actually *verify* a deploy works beyond "kubectl apply didn't error" — a RuntimeClass with no node labeled, or an unbounded volume, would both apply cleanly and still leave the docker course broken for the next student. `scripts/bootstrap-k3s-local.sh` (new) chains all four steps and adds a real verification pass: rollout `Available` checks, a `/health` request through a port-forward, Gateway/HTTPRoute `Programmed`/`Accepted` checks, and — if sysbox is wired in — an actual `mindforge/lab-docker-sysbox:27` Pod whose nested `dockerd` is confirmed to come up, the same readiness check the course content itself uses. |
 | 13 | `scripts/setup-sysbox-local.sh` | Its ad hoc `docker save \| k3s ctr images import` loop hardcoded a fixed list of images. When the fast-kubernetes course's `lab-k8s` module went live (`environment: mindforge/lab-k8s:1.31`, also mapped in `LABS_IMAGE_PROFILES` as a `nested-docker` profile), nothing ever added it to that loop — so `mindforge/lab-k8s:1.31` was never imported into containerd, and a real student session hit `ImagePullBackOff` against Docker Hub (`pull access denied` — there's no such public image there). The failure surfaced generically as "Lab failed to start" in the frontend toast, with the real cause only visible via `kubectl get events -n mindforge-labs`. Same root problem the app-images side already avoids: a bare image name plus a manual, easy-to-forget import step, one entry at a time. | Replaced the whole class of "forgot to add it to the import list" bug with a registry: `scripts/push-lab-images.sh` builds every `lab-images/*` Dockerfile from a single source of truth (its `IMAGES` map) and pushes all of them together, so a new lab image is missing only if its Dockerfile itself is missing from `lab-images/`. `LABS_IMAGE_REGISTRY` (`config.go`, `runtime_kubernetes.go`'s `qualifyImage`) prepends the registry at Pod-creation time, after profile classification (which stays keyed on the bare name) — content and `LABS_IMAGE_PROFILES` needed zero changes. `scripts/setup-k3s-local.sh` configures containerd to trust the default local registry (`localhost:5000`, plain HTTP, no cert to manage) as part of cluster setup, the same category as the Traefik HelmChartConfig it already installs there. |
@@ -197,11 +197,17 @@ Jenkins runs at `http://<host>:8080` (user `admin`, password in `/var/lib/jenkin
 Remote access from your own devices only:
 
 ```bash
-# on the box (Tailscale installed on both machines)
-tailscale serve --bg 3000      # tailnet-only; never use `tailscale funnel`
+# on the box, once (Tailscale installed on both machines; the config survives reboots):
+bash scripts/tailscale-serve.sh
+# It serves on :8443, NOT 443: k3s servicelb publishes Traefik with hostPort 443, which
+# captures tailnet :443 (self-signed "TRAEFIK DEFAULT CERT") before tailscaled sees it.
+# app: https://<host>.<tailnet>.ts.net:8443/   lab terminal: wss://<host>.<tailnet>.ts.net:8443/lab-ws/ws
+# tailnet-only; never use `tailscale funnel`
 # or, without Tailscale, from your PC:
 ssh -L 3000:localhost:3000 nayan@ideapad
 ```
+
+If `openssl s_client` to the tailnet name on :443 returns `TRAEFIK DEFAULT CERT`, the k3s servicelb hostPort is shadowing `tailscale serve`: serve on 8443 as above.
 
 One-shot box setup: `bash scripts/setup-dev-box.sh`.
 
@@ -249,14 +255,3 @@ ss -ltnp | grep 18081            # must be labproxy, not kubectl
 kubectl -n mindforge get cm mindforge-config -o jsonpath='{.data.LABPROXY_PREVIEW_DOMAIN}'
 ```
 Restart Next after changing any `NEXT_PUBLIC_*` (inlined at build/dev start).
-
-## Migrating an existing kustomize-deployed cluster to Helm
-
-Resources applied with `kubectl apply -k` lack Helm ownership metadata, so the first `helm upgrade --install` fails with "exists and cannot be imported". Adopt each object first (do not delete PVCs):
-
-```bash
-kubectl annotate -n mindforge <kind>/<name> meta.helm.sh/release-name=mindforge meta.helm.sh/release-namespace=mindforge --overwrite
-kubectl label    -n mindforge <kind>/<name> app.kubernetes.io/managed-by=Helm --overwrite
-```
-
-The old `secretGenerator` Secret had a hash suffix; `deploy-k8s.sh` now creates plain `mindforge-secrets` from `k8s/secrets.<env>.env`. Check no workload still references the old Secret before deleting it.

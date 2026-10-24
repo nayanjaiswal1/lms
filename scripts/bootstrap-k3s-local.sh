@@ -76,7 +76,7 @@ LABS_IMAGE_REGISTRY="${REGISTRY:-localhost:5000}"
 
 # ─── 4. Deploy ────────────────────────────────────────────────────────────────
 info "── Step 5/6: deploy ──"
-bash scripts/deploy-k8s.sh dev
+bash scripts/deploy-k8s.sh local
 
 # ─── 5. Verify ───────────────────────────────────────────────────────────────
 bash scripts/verify-k3s-local.sh
@@ -90,6 +90,6 @@ echo ""
 echo "  App: https://${DOMAIN:-mindforge.127.0.0.1.nip.io} (accept the self-signed cert warning)"
 [[ "$SYSBOX_READY" == true ]] && echo "  Nested-docker courses: verified working." || echo "  Nested-docker courses: NOT working yet (sysbox not installed)."
 echo "  Lab images pushed to: ${LABS_IMAGE_REGISTRY} — set LABS_IMAGE_REGISTRY=${LABS_IMAGE_REGISTRY}"
-echo "  in backend/.env (native hybrid dev) or k8s/chart/mindforge/values-dev.yaml (config:)"
+echo "  in backend/.env (native hybrid dev) or k8s/overlays/local/configmap-domain.patch.yaml"
 echo "  (in-cluster backend), then restart it, if not already set."
 echo ""

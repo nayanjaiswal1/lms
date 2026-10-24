@@ -2,13 +2,15 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-13T15:11:54Z
+-- Generated at: 2026-10-21T18:53:49Z
 -- ══════════════════════════════════════════════════════════════════════════
 
+BEGIN;
+
 -- ─── Course: The Engineering Playbook ─────────────────────────────────────────────
-INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours)
-VALUES ('42cbe755-2969-5b7b-a4d1-bd3063987435', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'The Engineering Playbook', 'engineering-playbook', 'Software engineering concepts explained from first principles, one topic at a time, and growing over time across backend and UI. Each lesson builds intuition first, then goes deep: how it works, where it breaks, and how to explain it clearly. Starts with backend API and auth (JSON Web Tokens end to end, with working FastAPI + PyJWT code and a Hinglish version of the main lesson, switchable on the lesson page).', '/course-covers/engineering-playbook.png', 'intermediate', ARRAY['backend','frontend','api','security'], 'published', true, true, 2.2)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();
+INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
+VALUES ('42cbe755-2969-5b7b-a4d1-bd3063987435', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'The Engineering Playbook', 'engineering-playbook', 'Software engineering concepts explained from first principles, one topic at a time, and growing over time across backend and UI. Each lesson builds intuition first, then goes deep: how it works, where it breaks, and how to explain it clearly. Starts with backend API and auth (JSON Web Tokens end to end, with working FastAPI + PyJWT code and a Hinglish version of the main lesson, switchable on the lesson page).', '/course-covers/engineering-playbook.png', 'intermediate', ARRAY['backend','frontend','api','security'], 'published', true, true, 2.2, false)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = '42cbe755-2969-5b7b-a4d1-bd3063987435';
 UPDATE course_modules SET position = position + 100000 WHERE course_id = '42cbe755-2969-5b7b-a4d1-bd3063987435';
@@ -1531,6 +1533,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('94ad0368-5144-5de5-9c61-18a48f0d33d8', '00000000-0000-0000-0000-000000000014', '42cbe755-2969-5b7b-a4d1-bd3063987435', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = '42cbe755-2969-5b7b-a4d1-bd3063987435' AND id NOT IN ('7a72cbb9-675d-54fb-8cb2-5b893666658f', '7f22a489-7bed-5c99-9c30-dd05f7055657', '8e941b74-8e99-5a73-a366-691dfc9f7955', 'c7bf7084-6d1e-53ac-8228-9414c8ff3251', 'b6ab2dcb-d89a-5bd2-80de-dbad8ce23d3a') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = '42cbe755-2969-5b7b-a4d1-bd3063987435' AND id NOT IN ('7a72cbb9-675d-54fb-8cb2-5b893666658f', '7f22a489-7bed-5c99-9c30-dd05f7055657', '8e941b74-8e99-5a73-a366-691dfc9f7955', 'c7bf7084-6d1e-53ac-8228-9414c8ff3251', 'b6ab2dcb-d89a-5bd2-80de-dbad8ce23d3a')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
 DELETE FROM course_modules WHERE course_id = '42cbe755-2969-5b7b-a4d1-bd3063987435' AND id NOT IN ('7a72cbb9-675d-54fb-8cb2-5b893666658f', '7f22a489-7bed-5c99-9c30-dd05f7055657', '8e941b74-8e99-5a73-a366-691dfc9f7955', 'c7bf7084-6d1e-53ac-8228-9414c8ff3251', 'b6ab2dcb-d89a-5bd2-80de-dbad8ce23d3a');
 DELETE FROM course_sections WHERE course_id = '42cbe755-2969-5b7b-a4d1-bd3063987435' AND id NOT IN ('ed63228d-2db0-5bfe-8103-49095f4670b1', '40d127c8-f913-5144-93b6-65a4e379c0c4');
 
+COMMIT;

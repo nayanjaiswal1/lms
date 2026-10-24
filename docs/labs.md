@@ -119,8 +119,15 @@ JWT — only the scoped `session_token`.
   `lab_sessions.container_id`, never by name; the name exists only for the prefix-based
   `cleanup_dead_containers` sweep (`mindforge-lab-*`).
 - Base images pre-built per lab type (stored in private registry):
-  - `mindforge/lab-linux:24.04` — Ubuntu, common CLI tools
+  - `mindforge/lab-linux:24.04` — Ubuntu 24.04, terminal only (`lab-images/lab-linux/Dockerfile`, about 250 MB, idle about 3 MB RAM). No systemd, cron daemon not running. Used by the Linux and Git days of `docs/100-days-devops.md`
   - `mindforge/lab-k8s:1.31` — kubectl + helm against a real control plane (etcd, apiserver, controller-manager, scheduler) with kwok simulating the nodes; no real container processes, so no exec/logs. Enabled controllers and known gaps: `docs/content-pipeline.md` "Known Constraints When Authoring Lab Tasks"
+  - `mindforge/lab-iac:1` — Terraform 1.9 (offline provider mirror: local, null, random) + ansible-core, for the 100 Days IaC block (`lab-images/lab-iac/`).
+  - `mindforge/lab-obs:1` — Prometheus, Alertmanager, node_exporter, promtool/amtool, jq (no Grafana), for the observability block.
+  - `mindforge/lab-cloud:1` — moto (mock AWS API on 127.0.0.1:5566) + AWS CLI v2 + Terraform aws provider mirror; verifiers read the mock API via `/opt/moto/bin/python`.
+  - `mindforge/lab-docker-static:1` — docker CLI + compose (no daemon), hadolint, skopeo, crane and a local registry on 127.0.0.1:5050. `ponytail:` ceiling: real `docker run`/exec needs the nested-docker host fix.
+  - `mindforge/lab-ci:1` — Gitea + host-mode runner with actionlint/yamllint/shellcheck; `ci-up` starts it (see `docs/100-days-devops-spikes.md` S1).
+  - `mindforge/lab-sec:1` — trivy (trimmed offline DB), conftest/OPA, cosign 2.x, gitleaks, semgrep, kubeconform.
+  - `mindforge/lab-sre:1` — PostgreSQL 16, ApacheBench, python3, make, for backup/restore, load and capstone days.
   - `mindforge/lab-docker:27` — Docker-in-Docker, rootless (see "Nested Docker labs" below — NOT privileged; requires operator + org opt-in, off by default)
   - `mindforge/lab-terraform:1.9` — Terraform, cloud CLIs
   - `mindforge/lab-python:3.12` — Python with common packages

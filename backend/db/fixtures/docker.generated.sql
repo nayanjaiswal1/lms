@@ -2,13 +2,15 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-16T15:22:19Z
+-- Generated at: 2026-10-21T18:53:47Z
 -- ══════════════════════════════════════════════════════════════════════════
 
+BEGIN;
+
 -- ─── Course: Docker Essentials ─────────────────────────────────────────────
-INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours)
-VALUES ('27527dc6-807c-51bf-beb9-a499519888d9', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Docker Essentials', 'docker', 'Learn Docker from first principles to production in short, one-idea lessons: what a container really is (namespaces, cgroups), images and layers, running and debugging containers, writing fast and small Dockerfiles (build cache, multi-stage builds, BuildKit), networking and volumes, Docker Compose and registries, then security, healthchecks and resource limits, a troubleshooting playbook and cleanup. Every lesson ends with self-check questions, every section with a quiz, and hands-on labs run real Docker commands in a sandbox.', '/course-covers/docker.svg', 'beginner', ARRAY['docker','containers','devops','cli','dockerfile','docker-compose'], 'published', true, false, 9.2)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();
+INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
+VALUES ('27527dc6-807c-51bf-beb9-a499519888d9', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Docker Essentials', 'docker', 'Learn Docker from first principles to production in short, one-idea lessons: what a container really is (namespaces, cgroups), images and layers, running and debugging containers, writing fast and small Dockerfiles (build cache, multi-stage builds, BuildKit), networking and volumes, Docker Compose and registries, then security, healthchecks and resource limits, a troubleshooting playbook and cleanup. Every lesson ends with self-check questions, every section with a quiz, and hands-on labs run real Docker commands in a sandbox.', '/course-covers/docker.svg', 'beginner', ARRAY['docker','containers','devops','cli','dockerfile','docker-compose'], 'published', true, false, 9.2, false)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = '27527dc6-807c-51bf-beb9-a499519888d9';
 UPDATE course_modules SET position = position + 100000 WHERE course_id = '27527dc6-807c-51bf-beb9-a499519888d9';
@@ -1407,6 +1409,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '76a8d19f-7cf6-5751-91aa-ec3139d3db58', updated_at = now()
 WHERE id = 'f9f516ae-38a5-5f99-ac05-eecb4b3457a4' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='f9f516ae-38a5-5f99-ac05-eecb4b3457a4', lab_is_required=false WHERE id='50cc2134-9259-58f1-b58c-e745804d8042';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('b9b25580-f1da-5867-91b9-0102884cf409', '27527dc6-807c-51bf-beb9-a499519888d9', 'aafccd23-0abe-53b5-a951-5b01f113868c', 'Reference: Container Commands Cheat Sheet', 'notes', 5, $md$Use this page to **look things up**, not to learn from. Every command here was
 explained in this section's lessons. Syntax: `docker [COMMAND] [OPTIONS] [CONTAINER]`.
@@ -2127,6 +2131,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '692dc45a-14ec-5424-8980-133670eadf3a', updated_at = now()
 WHERE id = '176a62d7-cf17-5b81-8d01-33a4ee89f337' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='176a62d7-cf17-5b81-8d01-33a4ee89f337', lab_is_required=false WHERE id='8688da8c-d6a3-53d3-9307-8f12ab174b02';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('13c86bc6-6732-574c-a3c6-8f85d66482f6', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Dockerfile downloads a 2 GB file in one RUN step and deletes it in the next...', 'intermediate', 2, ARRAY['docker','containers','devops','cli','dockerfile','docker-compose'], 1, '00000000-0000-0000-0000-000000000012')
@@ -3296,6 +3302,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '84b8359d-5354-597c-ad45-437228d9bf6e', updated_at = now()
 WHERE id = '066ee5fe-29dd-5dce-b852-52ee85e60bca' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='066ee5fe-29dd-5dce-b852-52ee85e60bca', lab_is_required=false WHERE id='e473f1c5-c300-5a6f-bdd3-84e5c2d8ff24';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('3afb2453-2a2b-587a-8e42-d2ef98e457a0', '27527dc6-807c-51bf-beb9-a499519888d9', '18aaecad-38b6-53ef-86ff-4ed976c8bbad', 'Reference: Dockerfile and Build Cheat Sheet', 'notes', 7, $md$Use this page to **look things up**. Every item was explained in this section.
 
@@ -3855,6 +3863,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '6b132d62-f23c-5236-beb5-2f0c742f9acb', updated_at = now()
 WHERE id = '85ace03d-4a36-536d-bd8b-63043a0c295f' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='85ace03d-4a36-536d-bd8b-63043a0c295f', lab_is_required=false WHERE id='45110f93-674a-54e1-9bea-c54ec8fb73c4';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('7c01605e-8073-5f0d-a631-bdae401bef05', '00000000-0000-0000-0000-000000000001', 'mcq', 'Two containers started with plain `docker run` (no --network) cannot reach ea...', 'beginner', 2, ARRAY['docker','containers','devops','cli','dockerfile','docker-compose'], 1, '00000000-0000-0000-0000-000000000012')
@@ -4539,6 +4549,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'c0055992-dbf7-5f9d-a52c-e5512d9c629e', updated_at = now()
 WHERE id = '871b5216-5e02-59e0-bdd1-db78f4e78d63' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='871b5216-5e02-59e0-bdd1-db78f4e78d63', lab_is_required=false WHERE id='ccf2c203-70e2-536f-92f7-4cc6568329ca';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('2b326c59-0832-5671-97d1-8cd071a8156d', '27527dc6-807c-51bf-beb9-a499519888d9', '5a6f4fb1-d93e-5010-bf79-1c44730b36cc', 'Lab: A Health-Gated Two-Service Stack', 'notes', 4, $md$## Why this matters
 
@@ -4667,6 +4679,8 @@ ON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title,
 UPDATE lab_definitions
 SET is_published = true, published_version_id = '84661e5a-b590-5aea-90aa-8d5c0881d048', updated_at = now()
 WHERE id = '9a06dfb8-3923-5bb6-a1b1-7c9f3c7ed7f1' AND published_version_id IS NULL;
+
+UPDATE course_modules SET lab_id='9a06dfb8-3923-5bb6-a1b1-7c9f3c7ed7f1', lab_is_required=false WHERE id='2b326c59-0832-5671-97d1-8cd071a8156d';
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('df8a4efb-b02f-5a6a-8c2d-a4c585b512af', '00000000-0000-0000-0000-000000000001', 'mcq', 'In a compose.yaml with services `web` and `db`, which hostname should web use...', 'beginner', 2, ARRAY['docker','containers','devops','cli','dockerfile','docker-compose'], 1, '00000000-0000-0000-0000-000000000012')
@@ -5496,6 +5510,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = 'bf1f65b0-07a2-52d4-ac70-5ad372dc70fc', updated_at = now()
 WHERE id = '61d0c40d-f9c0-5a10-943c-bd7da592647a' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='61d0c40d-f9c0-5a10-943c-bd7da592647a', lab_is_required=false WHERE id='84d3de2d-c60c-5f30-b36f-e59c7ee50f72';
+
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('f11d6e6d-878f-58f8-b787-3af7c613af72', '00000000-0000-0000-0000-000000000001', 'mcq', 'A container needs to listen on port 80 and nothing else privileged. What is t...', 'intermediate', 2, ARRAY['docker','containers','devops','cli','dockerfile','docker-compose'], 1, '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
@@ -6264,6 +6280,8 @@ UPDATE lab_definitions
 SET is_published = true, published_version_id = '459ac5d9-419c-517c-b16c-d324209e5372', updated_at = now()
 WHERE id = '7b001873-fb9b-551b-9b8c-f5ac24ba4455' AND published_version_id IS NULL;
 
+UPDATE course_modules SET lab_id='7b001873-fb9b-551b-9b8c-f5ac24ba4455', lab_is_required=false WHERE id='6a98ace6-cec3-5801-978f-6a3a3c7fc18a';
+
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('b862dd85-ba8a-531f-b382-5056d6030946', '27527dc6-807c-51bf-beb9-a499519888d9', 'abd4b653-4e59-5e16-9ea5-6ecaff379ed9', 'Course Review: Docker on One Page', 'notes', 1, $md$## How to use this page
 
@@ -6457,6 +6475,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('ecbeb3e7-aa38-504d-b2ef-db45e6f0a820', '00000000-0000-0000-0000-000000000014', '27527dc6-807c-51bf-beb9-a499519888d9', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = '27527dc6-807c-51bf-beb9-a499519888d9' AND id NOT IN ('dc39d161-9502-5abb-b9e0-18ac27659353', '2531d509-05f1-5c52-93d5-e38ad14e08ba', '30ffb6ba-46a7-53e9-bf63-7635c7939d8a', '8c756c3f-1a2d-5c2d-bd4c-d85c4f772575', '3116d636-ac04-5bc8-9b29-9ab048aafae2', 'a178e7db-37ff-5eaa-ae37-875087041171', '7efd9428-1ac7-5426-a93e-a8d1c997cbb9', '742cdd1c-acd4-5809-a6c3-493026af4687', '7c5d1a24-f9cb-5794-91a4-e34cf6c0fae6', '50cc2134-9259-58f1-b58c-e745804d8042', 'b9b25580-f1da-5867-91b9-0102884cf409', '472312dd-6846-5e0d-b561-1510db9d6037', '6fdd3661-f499-56ea-aa73-720b41025027', '7ce61692-fdb2-5280-b68e-30fd5dce6533', '697257e9-c37f-5e19-a1ed-f971bd9c3640', '8688da8c-d6a3-53d3-9307-8f12ab174b02', 'fce64ff8-0530-5470-bf41-a46815ca2e8a', '83aa82b8-4d05-5c58-b28f-8b9f20e1dd7a', 'e7c368fe-5d6f-5a54-8d3f-3a6540400ee5', '4d5f4a7e-858d-5844-b7c7-f3395b2f839c', '071c024b-3911-5ad2-ad69-b128b9e30631', '1a0b1a96-0b7a-5908-9df1-7251a89e96d8', '1ca73668-d795-59ca-a6ee-a23b57b3d520', 'e473f1c5-c300-5a6f-bdd3-84e5c2d8ff24', '3afb2453-2a2b-587a-8e42-d2ef98e457a0', 'e4397d58-c3b5-50f5-8fc7-4fb1f0dd3833', 'b040bf53-c4fd-55bd-b660-9e7db2dae45a', '074a526d-564e-5fc1-8433-21664c101fc9', '45110f93-674a-54e1-9bea-c54ec8fb73c4', '3426d34f-6f9f-50dd-a867-9f614ec612f4', '1efe97b4-e06c-57d2-9bea-2ad7fb2a127e', 'f2caeeff-6da0-5f10-a8b1-bb6e41e3e5c0', '3c9ad4fc-634e-576d-aecd-5f544c34301b', 'ccf2c203-70e2-536f-92f7-4cc6568329ca', '2b326c59-0832-5671-97d1-8cd071a8156d', '784678b7-85ef-5cc2-9575-fd8066409380', 'cd29543a-819b-5a09-b50d-cf9cbac6a86f', '0982ab00-00c6-5191-a94f-e5d1d8c464ec', '01ce7af7-3e2a-5e71-9bfa-d5401ad8689a', '1015fcd4-ce0a-5577-a3c1-a7320c82a81d', '84d3de2d-c60c-5f30-b36f-e59c7ee50f72', '63f4f1ed-0b4d-55f1-9470-87490e982302', 'ec12699d-cd7e-5cd3-88a4-e82cc7f304fc', '8f8e5c37-f7f5-547a-9ed8-d07c46bbe1db', '14dacb5e-5f0c-5dec-bcf0-ed9bce9648ce', '6575b202-478e-5623-8169-649a1e8f0c8f', '6a98ace6-cec3-5801-978f-6a3a3c7fc18a', 'b862dd85-ba8a-531f-b382-5056d6030946', '6a7712f6-818a-5436-ac43-f2442a2d7997') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = '27527dc6-807c-51bf-beb9-a499519888d9' AND id NOT IN ('dc39d161-9502-5abb-b9e0-18ac27659353', '2531d509-05f1-5c52-93d5-e38ad14e08ba', '30ffb6ba-46a7-53e9-bf63-7635c7939d8a', '8c756c3f-1a2d-5c2d-bd4c-d85c4f772575', '3116d636-ac04-5bc8-9b29-9ab048aafae2', 'a178e7db-37ff-5eaa-ae37-875087041171', '7efd9428-1ac7-5426-a93e-a8d1c997cbb9', '742cdd1c-acd4-5809-a6c3-493026af4687', '7c5d1a24-f9cb-5794-91a4-e34cf6c0fae6', '50cc2134-9259-58f1-b58c-e745804d8042', 'b9b25580-f1da-5867-91b9-0102884cf409', '472312dd-6846-5e0d-b561-1510db9d6037', '6fdd3661-f499-56ea-aa73-720b41025027', '7ce61692-fdb2-5280-b68e-30fd5dce6533', '697257e9-c37f-5e19-a1ed-f971bd9c3640', '8688da8c-d6a3-53d3-9307-8f12ab174b02', 'fce64ff8-0530-5470-bf41-a46815ca2e8a', '83aa82b8-4d05-5c58-b28f-8b9f20e1dd7a', 'e7c368fe-5d6f-5a54-8d3f-3a6540400ee5', '4d5f4a7e-858d-5844-b7c7-f3395b2f839c', '071c024b-3911-5ad2-ad69-b128b9e30631', '1a0b1a96-0b7a-5908-9df1-7251a89e96d8', '1ca73668-d795-59ca-a6ee-a23b57b3d520', 'e473f1c5-c300-5a6f-bdd3-84e5c2d8ff24', '3afb2453-2a2b-587a-8e42-d2ef98e457a0', 'e4397d58-c3b5-50f5-8fc7-4fb1f0dd3833', 'b040bf53-c4fd-55bd-b660-9e7db2dae45a', '074a526d-564e-5fc1-8433-21664c101fc9', '45110f93-674a-54e1-9bea-c54ec8fb73c4', '3426d34f-6f9f-50dd-a867-9f614ec612f4', '1efe97b4-e06c-57d2-9bea-2ad7fb2a127e', 'f2caeeff-6da0-5f10-a8b1-bb6e41e3e5c0', '3c9ad4fc-634e-576d-aecd-5f544c34301b', 'ccf2c203-70e2-536f-92f7-4cc6568329ca', '2b326c59-0832-5671-97d1-8cd071a8156d', '784678b7-85ef-5cc2-9575-fd8066409380', 'cd29543a-819b-5a09-b50d-cf9cbac6a86f', '0982ab00-00c6-5191-a94f-e5d1d8c464ec', '01ce7af7-3e2a-5e71-9bfa-d5401ad8689a', '1015fcd4-ce0a-5577-a3c1-a7320c82a81d', '84d3de2d-c60c-5f30-b36f-e59c7ee50f72', '63f4f1ed-0b4d-55f1-9470-87490e982302', 'ec12699d-cd7e-5cd3-88a4-e82cc7f304fc', '8f8e5c37-f7f5-547a-9ed8-d07c46bbe1db', '14dacb5e-5f0c-5dec-bcf0-ed9bce9648ce', '6575b202-478e-5623-8169-649a1e8f0c8f', '6a98ace6-cec3-5801-978f-6a3a3c7fc18a', 'b862dd85-ba8a-531f-b382-5056d6030946', '6a7712f6-818a-5436-ac43-f2442a2d7997')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
 DELETE FROM course_modules WHERE course_id = '27527dc6-807c-51bf-beb9-a499519888d9' AND id NOT IN ('dc39d161-9502-5abb-b9e0-18ac27659353', '2531d509-05f1-5c52-93d5-e38ad14e08ba', '30ffb6ba-46a7-53e9-bf63-7635c7939d8a', '8c756c3f-1a2d-5c2d-bd4c-d85c4f772575', '3116d636-ac04-5bc8-9b29-9ab048aafae2', 'a178e7db-37ff-5eaa-ae37-875087041171', '7efd9428-1ac7-5426-a93e-a8d1c997cbb9', '742cdd1c-acd4-5809-a6c3-493026af4687', '7c5d1a24-f9cb-5794-91a4-e34cf6c0fae6', '50cc2134-9259-58f1-b58c-e745804d8042', 'b9b25580-f1da-5867-91b9-0102884cf409', '472312dd-6846-5e0d-b561-1510db9d6037', '6fdd3661-f499-56ea-aa73-720b41025027', '7ce61692-fdb2-5280-b68e-30fd5dce6533', '697257e9-c37f-5e19-a1ed-f971bd9c3640', '8688da8c-d6a3-53d3-9307-8f12ab174b02', 'fce64ff8-0530-5470-bf41-a46815ca2e8a', '83aa82b8-4d05-5c58-b28f-8b9f20e1dd7a', 'e7c368fe-5d6f-5a54-8d3f-3a6540400ee5', '4d5f4a7e-858d-5844-b7c7-f3395b2f839c', '071c024b-3911-5ad2-ad69-b128b9e30631', '1a0b1a96-0b7a-5908-9df1-7251a89e96d8', '1ca73668-d795-59ca-a6ee-a23b57b3d520', 'e473f1c5-c300-5a6f-bdd3-84e5c2d8ff24', '3afb2453-2a2b-587a-8e42-d2ef98e457a0', 'e4397d58-c3b5-50f5-8fc7-4fb1f0dd3833', 'b040bf53-c4fd-55bd-b660-9e7db2dae45a', '074a526d-564e-5fc1-8433-21664c101fc9', '45110f93-674a-54e1-9bea-c54ec8fb73c4', '3426d34f-6f9f-50dd-a867-9f614ec612f4', '1efe97b4-e06c-57d2-9bea-2ad7fb2a127e', 'f2caeeff-6da0-5f10-a8b1-bb6e41e3e5c0', '3c9ad4fc-634e-576d-aecd-5f544c34301b', 'ccf2c203-70e2-536f-92f7-4cc6568329ca', '2b326c59-0832-5671-97d1-8cd071a8156d', '784678b7-85ef-5cc2-9575-fd8066409380', 'cd29543a-819b-5a09-b50d-cf9cbac6a86f', '0982ab00-00c6-5191-a94f-e5d1d8c464ec', '01ce7af7-3e2a-5e71-9bfa-d5401ad8689a', '1015fcd4-ce0a-5577-a3c1-a7320c82a81d', '84d3de2d-c60c-5f30-b36f-e59c7ee50f72', '63f4f1ed-0b4d-55f1-9470-87490e982302', 'ec12699d-cd7e-5cd3-88a4-e82cc7f304fc', '8f8e5c37-f7f5-547a-9ed8-d07c46bbe1db', '14dacb5e-5f0c-5dec-bcf0-ed9bce9648ce', '6575b202-478e-5623-8169-649a1e8f0c8f', '6a98ace6-cec3-5801-978f-6a3a3c7fc18a', 'b862dd85-ba8a-531f-b382-5056d6030946', '6a7712f6-818a-5436-ac43-f2442a2d7997');
 DELETE FROM course_sections WHERE course_id = '27527dc6-807c-51bf-beb9-a499519888d9' AND id NOT IN ('35aeeb53-49c4-50de-a1ec-f1b34e695109', 'aafccd23-0abe-53b5-a951-5b01f113868c', 'a78c1c7b-0f90-5144-98fd-18f96bedea51', '18aaecad-38b6-53ef-86ff-4ed976c8bbad', '6d7e7b79-30a3-5600-ad5d-d6899edcc0e6', '5a6f4fb1-d93e-5010-bf79-1c44730b36cc', '1ef055b7-cca8-517f-bf42-4e6b2c8ffd89', 'e548c0f3-4414-5323-9baa-70ce7f49c47a', 'abd4b653-4e59-5e16-9ea5-6ecaff379ed9');
 
+COMMIT;

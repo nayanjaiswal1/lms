@@ -2,18 +2,23 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-07-20T13:03:01Z
+-- Generated at: 2026-10-21T18:53:56Z
 -- ══════════════════════════════════════════════════════════════════════════
 
+BEGIN;
+
 -- ─── Course: Java Mastery: From Scratch to Interview-Ready ─────────────────────────────────────────────
-INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, estimated_hours)
-VALUES ('2166677d-878d-5c38-b01b-0ce7d5e4edc7', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Java Mastery: From Scratch to Interview-Ready', 'java-mastery', 'A comprehensive, hands-on Java course built around a single running example — TaskFlow, a small task-management system (tasks, users, projects, teams) that grows in sophistication as the course progresses. Every lesson ships runnable "Try it Yourself" Java code boxes (server-side execution, real javac/java under the hood) so you write and run real Java with zero local setup. Covers syntax and control flow, full OOP (encapsulation, inheritance, polymorphism, interfaces), arrays and strings, exceptions, the Collections Framework, generics, file I/O and NIO, lambdas and the Stream API, concurrency, JVM and memory internals, JDBC, classic design patterns, modern Java (records, sealed types, pattern matching), testing with JUnit, Maven/Gradle build tooling, and a final interview-mastery module of theory questions and mixed assessments.', '/course-covers/java-mastery.svg', 'beginner', ARRAY['java','programming','oop','interview-prep'], 'published', true, 29.1)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, estimated_hours=EXCLUDED.estimated_hours, updated_at=now();
+INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
+VALUES ('2166677d-878d-5c38-b01b-0ce7d5e4edc7', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Java Mastery: From Scratch to Interview-Ready', 'java-mastery', 'A comprehensive, hands-on Java course built around a single running example — TaskFlow, a small task-management system (tasks, users, projects, teams) that grows in sophistication as the course progresses. Every lesson ships runnable "Try it Yourself" Java code boxes (server-side execution, real javac/java under the hood) so you write and run real Java with zero local setup. Covers syntax and control flow, full OOP (encapsulation, inheritance, polymorphism, interfaces), arrays and strings, exceptions, the Collections Framework, generics, file I/O and NIO, lambdas and the Stream API, concurrency, JVM and memory internals, JDBC, classic design patterns, modern Java (records, sealed types, pattern matching), testing with JUnit, Maven/Gradle build tooling, and a final interview-mastery module of theory questions and mixed assessments.', '/course-covers/java-mastery.svg', 'beginner', ARRAY['java','programming','oop','interview-prep'], 'published', true, false, 29.1, false)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
+
+UPDATE course_sections SET position = position + 100000 WHERE course_id = '2166677d-878d-5c38-b01b-0ce7d5e4edc7';
+UPDATE course_modules SET position = position + 100000 WHERE course_id = '2166677d-878d-5c38-b01b-0ce7d5e4edc7';
 
 -- Section: Getting Started
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('2c18af73-0348-5ae9-9e0d-ca78a0f72f27', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Getting Started', 1)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('2c18af73-0348-5ae9-9e0d-ca78a0f72f27', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Getting Started', 1, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('4ab1266a-fe70-5985-89be-cad047931d35', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '2c18af73-0348-5ae9-9e0d-ca78a0f72f27', 'What Java Is, and Your First Program', 'notes', 0, $md$Java is a **compiled, statically-typed, object-oriented** language that runs on the **JVM** (Java Virtual Machine) instead of talking to your CPU directly. That one design decision — compile to an intermediate format, run it on a virtual machine — is why "write once, run anywhere" became Java's slogan: the same compiled output runs unmodified on Windows, Linux, or macOS, as long as a JVM is installed.
@@ -137,7 +142,7 @@ Answer all questions correctly to unlock **Mark as Complete** for this lesson. E
 
 You can already write and run a minimal Java program. The next lesson covers **variables and primitive types** — the building blocks every TaskFlow feature from here on will be made of.
 $md$, 20, $json$[{"id":"getting-started-what-is-java-q1","type":"mcq","correct":"b"},{"id":"getting-started-what-is-java-q2","type":"mcq","correct":"b"},{"id":"getting-started-what-is-java-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('96ab3467-c4cd-565d-98a1-da09a6b18503', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '2c18af73-0348-5ae9-9e0d-ca78a0f72f27', 'Variables, Primitive Types & Casting', 'notes', 1, $md$Java is **statically typed**: every variable has a fixed type, declared up front, and the compiler rejects code that tries to put the wrong kind of value into it. This catches a whole class of bugs before the program ever runs — the tradeoff is you have to be explicit about types everywhere.
@@ -281,7 +286,7 @@ Casting `double` to `int` **truncates** the decimal part rather than rounding �
 
 With variables and types in hand, the next lesson covers Java's **operators** — arithmetic, comparison, logical, and the assignment operators you'll use to manipulate TaskFlow's data.
 $md$, 25, $json$[{"id":"getting-started-variables-q1","type":"mcq","correct":"b"},{"id":"getting-started-variables-q2","type":"mcq","correct":"b"},{"id":"getting-started-variables-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('17e430c5-09f9-5117-8c14-5df39c728cdb', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '2c18af73-0348-5ae9-9e0d-ca78a0f72f27', 'Operators & Expressions', 'notes', 2, $md$Operators combine variables and values into expressions. Java groups them into a few families you'll use constantly.
@@ -423,7 +428,7 @@ Once `+` sees a `String` on either side, everything to its right is concatenated
 
 The last lesson in this module puts everything together: reading input from the user with `Scanner`, so TaskFlow can respond to something other than hardcoded values.
 $md$, 20, $json$[{"id":"getting-started-operators-q1","type":"mcq","correct":"b"},{"id":"getting-started-operators-q2","type":"mcq","correct":"b"},{"id":"getting-started-operators-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('449b4bd5-330e-5d20-b9e1-11eec176325d', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '2c18af73-0348-5ae9-9e0d-ca78a0f72f27', 'Reading Input with Scanner', 'notes', 3, $md$Every program so far has printed hardcoded values. `Scanner` is the standard way to read input — from the keyboard, a file, or any text source — and is what you'll reach for constantly for exercises and small tools.
@@ -549,11 +554,11 @@ This previews something important: `simulatedInput[0]` is **array indexing**, an
 
 That's the full toolkit for basic programs: syntax, variables, operators, and input. The module quiz below checks your understanding across all four lessons before you move on to **control flow**.
 $md$, 20, $json$[{"id":"getting-started-scanner-q1","type":"mcq","correct":"b"},{"id":"getting-started-scanner-q2","type":"mcq","correct":"b"},{"id":"getting-started-scanner-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('34f5e338-722f-5842-a0fd-eb1e13c08298', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which of these do you need installed to compile Java source code, not just ru...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('720f6707-7422-5bf2-940d-8d4e1c01904f', '34f5e338-722f-5842-a0fd-eb1e13c08298', 1, $json${"prompt":"Which of these do you need installed to compile Java source code, not just run already-compiled programs?","multiple":false,"options":[{"id":"a","text":"JRE only","is_correct":false},{"id":"b","text":"JVM only","is_correct":false},{"id":"c","text":"JDK","is_correct":true},{"id":"d","text":"None — any text editor is sufficient","is_correct":false}],"explanation":"The JDK includes javac (the compiler) plus everything in the JRE. The JRE alone can run compiled bytecode but cannot compile source."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -561,7 +566,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('f5e857ab-735e-5f31-a9b5-16a5fc08b077', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does it mean that Java is statically typed?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('a3839b41-2d3a-5f2e-999a-34168eb80078', 'f5e857ab-735e-5f31-a9b5-16a5fc08b077', 1, $json${"prompt":"What does it mean that Java is statically typed?","multiple":false,"options":[{"id":"a","text":"Variable types are checked and fixed at compile time, not decided at runtime","is_correct":true},{"id":"b","text":"Variables cannot change their value once set","is_correct":false},{"id":"c","text":"Every variable must be declared final","is_correct":false},{"id":"d","text":"Types are only enforced when the program crashes","is_correct":false}],"explanation":"Static typing means the compiler knows and enforces every variable's type before the program ever runs — a type mismatch is a compile error, not a runtime surprise."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -569,7 +574,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('39a2b35e-0b5e-5d62-a421-969127941c9f', '00000000-0000-0000-0000-000000000001', 'mcq', 'A TaskFlow report divides totalMinutes (int) by 60 to get hours, using totalM...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('454a2eb2-0d84-5562-b0fe-441413601bdc', '39a2b35e-0b5e-5d62-a421-969127941c9f', 1, $json${"prompt":"A TaskFlow report divides totalMinutes (int) by 60 to get hours, using totalMinutes / 60. For totalMinutes = 150, what's the risk?","multiple":false,"options":[{"id":"a","text":"No risk — this correctly gives 2.5 hours","is_correct":false},{"id":"b","text":"Integer division truncates to 2, silently discarding the remaining 30 minutes' worth of decimal precision","is_correct":true},{"id":"c","text":"It throws an ArithmeticException","is_correct":false},{"id":"d","text":"It's a compile error because int can't be divided","is_correct":false}],"explanation":"150 / 60 with two ints is integer division: it truncates to 2, not 2.5. Getting a decimal result requires making at least one operand a double, e.g. totalMinutes / 60.0."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -577,7 +582,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('94e68847-f08f-5adf-8dec-76de1739f03d', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which declaration is invalid?', 'intermediate', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('000c1711-a349-51ca-b696-29f260cd800f', '94e68847-f08f-5adf-8dec-76de1739f03d', 1, $json${"prompt":"Which declaration is invalid?","multiple":false,"options":[{"id":"a","text":"var taskCount = 5;","is_correct":false},{"id":"b","text":"var taskName = \"Deploy\";","is_correct":false},{"id":"c","text":"var pending;","is_correct":true},{"id":"d","text":"final var MAX = 100;","is_correct":false}],"explanation":"var requires an initializer on the same line so the compiler has something to infer the type from — var pending; alone is a compile error."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -585,7 +590,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('eb08ae0d-3858-5814-bd2e-e94a7857327e', '00000000-0000-0000-0000-000000000001', 'mcq', 'Code calls scanner.nextInt() to read a priority number, then immediately scan...', 'advanced', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('df11d9f3-f35f-5b34-8a38-56d6d73373f7', 'eb08ae0d-3858-5814-bd2e-e94a7857327e', 1, $json${"prompt":"Code calls scanner.nextInt() to read a priority number, then immediately scanner.nextLine() expecting the task description on the next line — but it gets an empty string. Why?","multiple":false,"options":[{"id":"a","text":"nextInt() left the trailing newline character in the buffer, which the following nextLine() immediately consumed as an empty line","is_correct":true},{"id":"b","text":"Scanner can only be used once per program","is_correct":false},{"id":"c","text":"nextLine() always returns an empty string after any numeric read","is_correct":false},{"id":"d","text":"The Scanner needs to be re-created between reads","is_correct":false}],"explanation":"nextInt() stops at the numeric token and doesn't consume the newline after it. The next nextLine() call reads up to that leftover newline, returning an empty string — a very common real-world Scanner bug."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -593,7 +598,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('111f572c-ea30-5882-9ea3-178ab17b233b', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow needs a quick utility. Read two integers from a single line of input...', 'beginner', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('cd23017e-26c1-5b2f-94de-d0457ca5263f', '111f572c-ea30-5882-9ea3-178ab17b233b', 1, $json${"prompt":"TaskFlow needs a quick utility. Read two integers from a single line of input, separated by a space: the estimated hours for a task, and the number of team members assigned. Print a single integer: hours multiplied by members (the total person-hours), with no extra text.","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Read two space-separated integers from one line and print their product.\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"6 3","expected":"18","hidden":false,"weight":1},{"id":"t2","stdin":"10 2","expected":"20","hidden":true,"weight":1},{"id":"t3","stdin":"0 5","expected":"0","hidden":true,"weight":1},{"id":"t4","stdin":"7 1","expected":"7","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -601,7 +606,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('7a4b5e88-6422-5beb-9eb0-b1eda8a1d228', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which single concept from this module (JVM/JDK/JRE, primit...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('42702116-7801-598e-800c-b50a548c150f', '7a4b5e88-6422-5beb-9eb0-b1eda8a1d228', 1, $json${"prompt":"In your own words: which single concept from this module (JVM/JDK/JRE, primitive types and casting, operators, or Scanner input) felt least intuitive to you, and why? Be specific about what confused you — this answer feeds directly into what gets flagged for extra review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which topic you're actually shakiest on, not to test recall."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -610,6 +615,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('090b102e-9aa1-5477-806b-f62d6d58e627', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Java Fundamentals', 'java-mastery-getting-started-quiz', 'Quiz covering Getting Started.', 'mixed', 'published', 'module', '31eca51e-ba72-580d-8511-f25f73b3ff4d', 20, 70, 5, 12, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = '090b102e-9aa1-5477-806b-f62d6d58e627' AND question_id NOT IN ('34f5e338-722f-5842-a0fd-eb1e13c08298', 'f5e857ab-735e-5f31-a9b5-16a5fc08b077', '39a2b35e-0b5e-5d62-a421-969127941c9f', '94e68847-f08f-5adf-8dec-76de1739f03d', 'eb08ae0d-3858-5814-bd2e-e94a7857327e', '111f572c-ea30-5882-9ea3-178ab17b233b', '7a4b5e88-6422-5beb-9eb0-b1eda8a1d228');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -624,12 +631,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('31eca51e-ba72-580d-8511-f25f73b3ff4d', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '2c18af73-0348-5ae9-9e0d-ca78a0f72f27', 'Module Assessment: Java Fundamentals', 'assessment', 4, 20, '090b102e-9aa1-5477-806b-f62d6d58e627')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Control Flow
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('0a1568fb-eae1-5692-9d3e-8035568fb4d8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Control Flow', 2)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('0a1568fb-eae1-5692-9d3e-8035568fb4d8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Control Flow', 2, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('f25ac64c-4c5e-5a82-ba02-d36e4756bcaa', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '0a1568fb-eae1-5692-9d3e-8035568fb4d8', 'if / else and the Ternary Operator', 'notes', 0, $md$Every program so far has run top to bottom with no decisions. Real programs branch — TaskFlow needs to decide what to show a user based on a task's priority, status, or deadline. `if` / `else` is the fundamental branching tool, and the ternary operator is a compact expression form of the same idea.
@@ -775,7 +782,7 @@ Nesting `if` inside `if` lets you combine independent conditions, but deeply nes
 
 The next lesson covers `switch` — both the classic form with fall-through and `break`, and the modern arrow form introduced in recent Java versions, which fixes several of `switch`'s oldest footguns.
 $md$, 20, $json$[{"id":"control-flow-if-else-ternary-q1","type":"mcq","correct":"b"},{"id":"control-flow-if-else-ternary-q2","type":"mcq","correct":"b"},{"id":"control-flow-if-else-ternary-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('26d551dd-4096-5c44-a430-ceb1070f83a8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '0a1568fb-eae1-5692-9d3e-8035568fb4d8', 'switch: Classic and Arrow Form', 'notes', 1, $md$`switch` picks a branch based on matching a single value against a list of candidates. It has two forms in modern Java: the original **classic** form (fall-through, `break`), and the **arrow** form added in Java 14, which is safer by default and can produce a value directly.
@@ -931,7 +938,7 @@ Prefer the **arrow form** for new code: it can't fall through by accident, it wo
 
 Next up: loops. `for`, `while`, `do-while`, and the enhanced for-each — the tools for repeating work across TaskFlow's tasks instead of writing out each one by hand.
 $md$, 20, $json$[{"id":"control-flow-switch-q1","type":"mcq","correct":"c"},{"id":"control-flow-switch-q2","type":"mcq","correct":"b"},{"id":"control-flow-switch-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('5b7a02e6-129b-561b-a8a2-ba6873144f06', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '0a1568fb-eae1-5692-9d3e-8035568fb4d8', 'Loops: for, while, do-while, and for-each', 'notes', 2, $md$Loops repeat a block of code without you writing it out N times. Java has four loop forms, each suited to a different shape of problem: counting through indices, repeating while a condition holds, guaranteeing at least one run, and walking every element of a collection.
@@ -1069,7 +1076,7 @@ The for-each loop (`for (Type element : collection)`) reads "for each `taskName`
 
 The last lesson in this module covers `break`, `continue`, and **labeled** loops — how to exit early, skip an iteration, and control nested loops precisely when scanning through TaskFlow's tasks grouped by project.
 $md$, 25, $json$[{"id":"control-flow-loops-q1","type":"mcq","correct":"b"},{"id":"control-flow-loops-q2","type":"mcq","correct":"b"},{"id":"control-flow-loops-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('ffcfe770-8b73-57b4-a8fb-3a28f65d08b1', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '0a1568fb-eae1-5692-9d3e-8035568fb4d8', 'break, continue, and Labeled Loops', 'notes', 3, $md$`break` and `continue` change a loop's normal flow: `break` exits the loop entirely, `continue` skips straight to the next iteration. Both work on the loop they're written inside — but sometimes you need to control an **outer** loop from inside a **nested** one, which is what labels are for.
@@ -1197,11 +1204,11 @@ Labeled breaks are a niche tool — reach for them only when a genuinely nested 
 
 The module quiz below covers all four control-flow topics together — branching, switch, loops, and break/continue/labels — before you move on to **object-oriented basics**, where TaskFlow's tasks become real classes.
 $md$, 20, $json$[{"id":"control-flow-break-continue-labels-q1","type":"mcq","correct":"b"},{"id":"control-flow-break-continue-labels-q2","type":"mcq","correct":"b"},{"id":"control-flow-break-continue-labels-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('d4b4ea90-a676-573e-bfea-ce68a61665fe', '00000000-0000-0000-0000-000000000001', 'mcq', 'TaskFlow code compares two task status Strings with `status == "DONE"` instea...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('c4476d66-a618-5806-8d85-69dcda578ef1', 'd4b4ea90-a676-573e-bfea-ce68a61665fe', 1, $json${"prompt":"TaskFlow code compares two task status Strings with `status == \"DONE\"` instead of `status.equals(\"DONE\")`. What's the risk?","multiple":false,"options":[{"id":"a","text":"No risk — == and .equals() always behave identically for String","is_correct":false},{"id":"b","text":"== may return false for Strings with identical content if they aren't the same object in memory","is_correct":true},{"id":"c","text":"== throws a NullPointerException whenever used on a String","is_correct":false},{"id":"d","text":"It's a compile error to use == on String values","is_correct":false}],"explanation":"== compares object references, not content. Two String variables can hold the same text but be different objects, so == can return false when .equals() would correctly return true."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -1209,7 +1216,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('8bdf5881-1615-54ce-9d20-037270d4bed9', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why can `String label = score >= 5 ? "HIGH" : "LOW";` be written on one line,...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('73718eac-b0f9-55dc-85e9-aa1b9468df76', '8bdf5881-1615-54ce-9d20-037270d4bed9', 1, $json${"prompt":"Why can `String label = score \u003e= 5 ? \"HIGH\" : \"LOW\";` be written on one line, unlike an equivalent if/else?","multiple":false,"options":[{"id":"a","text":"The ternary operator is a statement, just like if/else","is_correct":false},{"id":"b","text":"The ternary operator is an expression that evaluates to a value, so it can appear on the right side of an assignment","is_correct":true},{"id":"c","text":"String assignments always require a single line in Java","is_correct":false},{"id":"d","text":"It only works because both branches return the same literal length","is_correct":false}],"explanation":"condition ? a : b evaluates to a value in place, which is why it fits directly into an assignment. if/else is a statement — it controls flow but doesn't produce a value itself."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -1217,7 +1224,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('cd4c7e58-feb4-538c-b216-f7e9abf3aba4', '00000000-0000-0000-0000-000000000001', 'mcq', 'A classic switch case has code but no break, and its condition matches. What ...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('f9cc534a-efe8-5089-aec5-948ed877f9d7', 'cd4c7e58-feb4-538c-b216-f7e9abf3aba4', 1, $json${"prompt":"A classic switch case has code but no break, and its condition matches. What happens next?","multiple":false,"options":[{"id":"a","text":"The switch exits immediately, identical to having a break","is_correct":false},{"id":"b","text":"Execution falls through into the following case's code, regardless of whether that case's label matches","is_correct":true},{"id":"c","text":"A runtime exception is thrown","is_correct":false},{"id":"d","text":"The switch skips to the default case","is_correct":false}],"explanation":"Classic switch has no implicit break. Without one, execution keeps running straight into the next case's statements — this is fall-through, and it's the single most common classic-switch bug."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -1225,7 +1232,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('9fb3fd35-4307-5dfe-b142-321a819a73db', '00000000-0000-0000-0000-000000000001', 'mcq', 'While scanning tasks nested inside projects with two for loops, a plain (unla...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('258d5e02-338b-5dc9-9770-c0bf30705b68', '9fb3fd35-4307-5dfe-b142-321a819a73db', 1, $json${"prompt":"While scanning tasks nested inside projects with two for loops, a plain (unlabeled) break inside the inner loop only stops the inner loop — the outer loop keeps going. What fixes this?","multiple":false,"options":[{"id":"a","text":"Using continue instead of break","is_correct":false},{"id":"b","text":"Labeling the outer loop and using break with that label from inside the inner loop","is_correct":true},{"id":"c","text":"Nothing — break always exits every enclosing loop","is_correct":false},{"id":"d","text":"Switching the inner loop to a while loop","is_correct":false}],"explanation":"An unlabeled break only exits the loop it's directly written inside. A label on the outer loop, combined with `break label;`, lets you exit both loops at once from deep inside the nested search."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -1233,7 +1240,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('67269706-99c1-50c2-b370-ecb9e278afbe', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow needs to classify a task''s priority. Read a single integer from stdi...', 'beginner', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('da4c6f8d-01c1-5dd2-a1e4-16a678f6a289', '67269706-99c1-50c2-b370-ecb9e278afbe', 1, $json${"prompt":"TaskFlow needs to classify a task's priority. Read a single integer from stdin (1 through 5). Print exactly one word: \"LOW\" for 1 or 2, \"MEDIUM\" for 3 or 4, and \"HIGH\" for 5. No extra text.","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        int priority = scanner.nextInt();\n        // TODO: print LOW for 1-2, MEDIUM for 3-4, HIGH for 5\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"1","expected":"LOW","hidden":false,"weight":1},{"id":"t2","stdin":"2","expected":"LOW","hidden":false,"weight":1},{"id":"t3","stdin":"3","expected":"MEDIUM","hidden":true,"weight":1},{"id":"t4","stdin":"4","expected":"MEDIUM","hidden":true,"weight":1},{"id":"t5","stdin":"5","expected":"HIGH","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -1241,7 +1248,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('46764cd7-ef3c-543b-932d-249ef63780ac', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which single concept from this module (if/else and the ter...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('08d54068-3917-5f6b-add0-d77655c23f23', '46764cd7-ef3c-543b-932d-249ef63780ac', 1, $json${"prompt":"In your own words: which single concept from this module (if/else and the ternary operator, classic vs. arrow switch, the four loop forms, or break/continue/labeled loops) felt least intuitive to you, and why? Be specific about what confused you — this answer feeds directly into what gets flagged for extra review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which topic you're actually shakiest on, not to test recall."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -1250,6 +1257,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('f48fa80e-73af-5632-96ef-4e9eee9795a4', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Control Flow', 'java-mastery-control-flow-quiz', 'Quiz covering Control Flow.', 'mixed', 'published', 'module', '09768de8-c574-5406-ad53-eb82dda41f6f', 20, 70, 5, 11, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = 'f48fa80e-73af-5632-96ef-4e9eee9795a4' AND question_id NOT IN ('d4b4ea90-a676-573e-bfea-ce68a61665fe', '8bdf5881-1615-54ce-9d20-037270d4bed9', 'cd4c7e58-feb4-538c-b216-f7e9abf3aba4', '9fb3fd35-4307-5dfe-b142-321a819a73db', '67269706-99c1-50c2-b370-ecb9e278afbe', '46764cd7-ef3c-543b-932d-249ef63780ac');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -1263,12 +1272,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('09768de8-c574-5406-ad53-eb82dda41f6f', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '0a1568fb-eae1-5692-9d3e-8035568fb4d8', 'Module Assessment: Control Flow', 'assessment', 4, 20, 'f48fa80e-73af-5632-96ef-4e9eee9795a4')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: OOP Basics
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('786686a6-acde-511a-bc38-d9ee94637e39', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'OOP Basics', 3)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('786686a6-acde-511a-bc38-d9ee94637e39', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'OOP Basics', 3, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('394d0139-5549-525b-b69c-add83f522748', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '786686a6-acde-511a-bc38-d9ee94637e39', 'Classes and Objects', 'notes', 0, $md$Every TaskFlow task so far has been loose data — a `String` here, an `int` there, passed around independently. A **class** bundles related data (fields) and behavior (methods) into one reusable blueprint. An **object** is a specific instance created from that blueprint, with its own copy of the fields. This is the shift from "a bunch of variables that happen to describe a task" to "an actual `Task`."
@@ -1411,7 +1420,7 @@ class Task {
 
 `name` and `estimatedHours` are currently plain public fields — any code anywhere can set `estimatedHours` to a negative number with no pushback. The next lesson covers **encapsulation**: making fields private and controlling access through methods, so a class can protect its own invariants.
 $md$, 20, $json$[{"id":"oop-basics-classes-and-objects-q1","type":"mcq","correct":"b"},{"id":"oop-basics-classes-and-objects-q2","type":"mcq","correct":"b"},{"id":"oop-basics-classes-and-objects-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('ff53edc9-0957-5907-9066-bb2a3e1bea7d', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '786686a6-acde-511a-bc38-d9ee94637e39', 'Encapsulation', 'notes', 1, $md$The previous lesson's `Task` had public fields — any code, anywhere, could write `task.estimatedHours = -5;` and the class would have no way to stop it. **Encapsulation** means making fields `private` and exposing controlled access through public methods, so the class itself is the only code that can put its fields in an invalid state.
@@ -1586,7 +1595,7 @@ Encapsulation isn't only about validation — it's also about deciding what's mu
 
 The next lesson covers `this` in more depth — including constructor delegation — plus the difference between **static** members (shared across every instance) and **instance** members (one copy per object), using a running count of every `Task` ever created.
 $md$, 20, $json$[{"id":"oop-basics-encapsulation-q1","type":"mcq","correct":"b"},{"id":"oop-basics-encapsulation-q2","type":"mcq","correct":"c"},{"id":"oop-basics-encapsulation-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('8962bd3a-5dbd-5dc6-862b-15927bb81474', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '786686a6-acde-511a-bc38-d9ee94637e39', 'this, plus static vs. Instance Members', 'notes', 2, $md$Every field and method you've written so far has been an **instance** member — it belongs to a specific object, and each object gets its own copy. `static` members belong to the *class itself*, shared by every instance. `this` is the keyword that refers to "the current object" from inside an instance method or constructor — you've already seen it disambiguate a constructor parameter from a same-named field; there's more to both ideas.
@@ -1727,7 +1736,7 @@ class Task {
 
 The final lesson in this module steps back from any single class to look at **packages** — how Java organizes classes into namespaces, and why splitting TaskFlow's growing codebase into packages like `core`, `service`, and `util` starts to matter well before it feels necessary.
 $md$, 20, $json$[{"id":"oop-basics-this-and-static-q1","type":"mcq","correct":"b"},{"id":"oop-basics-this-and-static-q2","type":"mcq","correct":"b"},{"id":"oop-basics-this-and-static-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('5bfbc648-6b2c-511c-82cf-5268ad481445', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '786686a6-acde-511a-bc38-d9ee94637e39', 'Packages and Project Structure', 'notes', 3, $md$Every class in this course so far has lived in Java's unnamed **default package** — fine for a single-file example, but untenable for a real project. A **package** is a namespace: a way of grouping related classes together, avoiding name collisions, and controlling which classes are visible to which other classes as a codebase grows past a handful of files.
@@ -1867,12 +1876,12 @@ A handful of classes in one file is manageable without packages — this course'
 
 With classes, encapsulation, this/static, and packages in hand, you've built real TaskFlow objects for the first time — but every `Task` so far has stood alone. The next module, **advanced OOP**, covers inheritance, polymorphism, abstract classes and interfaces, and the equals/hashCode/toString contract — the tools for building a family of related task types instead of one flat class.
 $md$, 20, $json$[{"id":"oop-basics-packages-q1","type":"mcq","correct":"b"},{"id":"oop-basics-packages-q2","type":"mcq","correct":"b"},{"id":"oop-basics-packages-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Advanced OOP
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('6af27360-9589-5cf3-9394-55c5a590d09e', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Advanced OOP', 4)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('6af27360-9589-5cf3-9394-55c5a590d09e', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Advanced OOP', 4, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('82f62a23-4d33-5c7a-9f1d-470961db37b7', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '6af27360-9589-5cf3-9394-55c5a590d09e', 'Inheritance and super', 'notes', 0, $md$Every `Task` so far has been the same shape. Real TaskFlow tasks aren't uniform — an urgent task needs an escalation contact that a normal task doesn't. **Inheritance** lets one class (a subclass) build on another (a superclass), reusing its fields and methods and adding its own on top, instead of copy-pasting `Task` and modifying the copy.
@@ -2062,7 +2071,7 @@ class UrgentTask extends Task {
 
 The next lesson goes deeper into overriding — plus its easily-confused cousin, **overloading** — and shows how a `Task[]` holding a mix of `Task` and `UrgentTask` objects can call one overridden method and get different behavior depending on each object's actual runtime type.
 $md$, 20, $json$[{"id":"oop-advanced-inheritance-and-super-q1","type":"mcq","correct":"b"},{"id":"oop-advanced-inheritance-and-super-q2","type":"mcq","correct":"b"},{"id":"oop-advanced-inheritance-and-super-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('173a7428-a1ef-5cbe-9917-609db63903b1', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '6af27360-9589-5cf3-9394-55c5a590d09e', 'Overriding vs. Overloading, and Polymorphism', 'notes', 1, $md$"Overriding" and "overloading" sound alike and get confused constantly, but they're different mechanisms solving different problems. Overriding is what makes **polymorphism** work — the ability to call one method through a supertype reference and get behavior that depends on the object's real, runtime type.
@@ -2247,7 +2256,7 @@ class UrgentTask extends Task {
 
 The next lesson covers **abstract classes and interfaces** — two different ways to define a contract that multiple classes can share, tied to how TaskFlow sends notifications through different channels.
 $md$, 25, $json$[{"id":"oop-advanced-overriding-overloading-polymorphism-q1","type":"mcq","correct":"b"},{"id":"oop-advanced-overriding-overloading-polymorphism-q2","type":"mcq","correct":"b"},{"id":"oop-advanced-overriding-overloading-polymorphism-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('77fefa82-493e-59cd-b93d-fd05d437a5a0', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '6af27360-9589-5cf3-9394-55c5a590d09e', 'Abstract Classes and Interfaces', 'notes', 2, $md$Inheritance so far has meant "reuse a concrete class's implementation." Sometimes you want to describe a **contract** — a set of behaviors something must support — without committing to how it's implemented, or without forcing unrelated classes into the same inheritance tree. Java gives you two tools for this: **abstract classes** and **interfaces**.
@@ -2431,7 +2440,7 @@ class UrgentTask implements Notifiable, Loggable {
 
 The final lesson in this module covers the contract every Java object inherits — `equals()`, `hashCode()`, and `toString()` — including why overriding one without the other silently breaks `HashSet` and `HashMap`, plus **enums**, for a fixed, type-safe set of values like a task's status.
 $md$, 25, $json$[{"id":"oop-advanced-abstract-and-interfaces-q1","type":"mcq","correct":"b"},{"id":"oop-advanced-abstract-and-interfaces-q2","type":"mcq","correct":"b"},{"id":"oop-advanced-abstract-and-interfaces-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('315ebf43-bd88-553d-af79-915e741258b6', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '6af27360-9589-5cf3-9394-55c5a590d09e', 'equals, hashCode, toString, and Enums', 'notes', 3, $md$Every class implicitly extends `Object`, which provides default `equals()` (identity comparison, same as `==`), `hashCode()` (an identity-based number), and `toString()` (an unhelpful `ClassName@hexhash`). Overriding these correctly — together — is one of the most consequential things a class can get right or wrong, because collections like `HashSet` and `HashMap` depend on them working as a pair.
@@ -2657,11 +2666,11 @@ enum TaskStatus {
 
 The module quiz below checks your understanding of inheritance, overriding/overloading/polymorphism, abstract classes vs. interfaces, and the equals/hashCode/enum material together, before you move on to **arrays and strings** — TaskFlow's data structures in depth.
 $md$, 25, $json$[{"id":"oop-advanced-equals-hashcode-enums-q1","type":"mcq","correct":"b"},{"id":"oop-advanced-equals-hashcode-enums-q2","type":"mcq","correct":"b"},{"id":"oop-advanced-equals-hashcode-enums-q3","type":"mcq","correct":"b"},{"id":"oop-advanced-equals-hashcode-enums-q4","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('b0d2bfd8-a23f-5702-bea4-e400e4c26af8', '00000000-0000-0000-0000-000000000001', 'mcq', 'UrgentTask extends Task. Where must the call to super(...) appear inside Urge...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('dc3c0e33-b1a8-5035-be02-b12a9c36dbb7', 'b0d2bfd8-a23f-5702-bea4-e400e4c26af8', 1, $json${"prompt":"UrgentTask extends Task. Where must the call to super(...) appear inside UrgentTask's constructor?","multiple":false,"options":[{"id":"a","text":"As the first statement in the constructor","is_correct":true},{"id":"b","text":"As the last statement in the constructor","is_correct":false},{"id":"c","text":"Anywhere, order doesn't matter","is_correct":false},{"id":"d","text":"It's never required, even when Task has no no-argument constructor","is_correct":false}],"explanation":"The superclass portion of an object must be fully initialized before the subclass adds anything on top, so super(...) is required to be the first statement in a subclass constructor."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2669,7 +2678,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('d7d1493d-5bdb-5c77-a6d2-d95c5ff2b5cc', '00000000-0000-0000-0000-000000000001', 'mcq', 'What''s the key difference in how overriding and overloading are resolved?', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('337de8ba-9eb4-574f-8cbb-3026842143c4', 'd7d1493d-5bdb-5c77-a6d2-d95c5ff2b5cc', 1, $json${"prompt":"What's the key difference in how overriding and overloading are resolved?","multiple":false,"options":[{"id":"a","text":"Both are resolved identically, at compile time","is_correct":false},{"id":"b","text":"Overloading is resolved at compile time by argument types; overriding is resolved at runtime by the object's actual type","is_correct":true},{"id":"c","text":"Overriding is resolved at compile time; overloading is resolved at runtime","is_correct":false},{"id":"d","text":"Neither is ever resolved until the JVM shuts down","is_correct":false}],"explanation":"Overload resolution picks a method signature at compile time based on argument types. Overridden methods are dispatched at runtime based on the real type of the object a reference points to — this is what makes polymorphism work."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2677,7 +2686,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('dce24e07-ca7c-569f-904b-afb7e6267146', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why can a class implement multiple interfaces but extend only one abstract (o...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('8df2fd55-bbec-5bd7-b7d8-78fa4aa6ba72', 'dce24e07-ca7c-569f-904b-afb7e6267146', 1, $json${"prompt":"Why can a class implement multiple interfaces but extend only one abstract (or any) class?","multiple":false,"options":[{"id":"a","text":"Interfaces and abstract classes are functionally identical, this is arbitrary","is_correct":false},{"id":"b","text":"Java supports multiple implementation of interfaces but only single inheritance of classes, by design","is_correct":true},{"id":"c","text":"A class can actually extend multiple classes too, this is a common misconception","is_correct":false},{"id":"d","text":"Interfaces can only be implemented one at a time as well","is_correct":false}],"explanation":"Java deliberately allows a class to implement any number of interfaces (composing multiple capabilities) while restricting it to a single superclass (avoiding the ambiguity of multiple concrete implementation inheritance)."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2685,7 +2694,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('49bcb612-5f6f-5ac7-9c2b-af39cfedf300', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Task class overrides equals() to compare by id but leaves hashCode() as Obj...', 'advanced', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('39a36c81-6172-5507-b012-3acbca6cbbd3', '49bcb612-5f6f-5ac7-9c2b-af39cfedf300', 1, $json${"prompt":"A Task class overrides equals() to compare by id but leaves hashCode() as Object's default. Two logically-equal Task objects are added to a HashSet. What happens?","multiple":false,"options":[{"id":"a","text":"The HashSet correctly recognizes them as duplicates and stores only one","is_correct":false},{"id":"b","text":"Both get added — different default hashCodes route them to different buckets, so equals() is never even called to compare them","is_correct":true},{"id":"c","text":"The program throws an exception at runtime","is_correct":false},{"id":"d","text":"It fails to compile, since equals() requires a matching hashCode() override","is_correct":false}],"explanation":"HashSet buckets by hashCode() first. Without a matching override, two equals()-equal objects can still get different hash codes, land in different buckets, and never be compared — silently breaking de-duplication."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2693,7 +2702,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('da525952-fc78-5a88-af51-c0b6da84ed99', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why is it both safe and idiomatic to compare two TaskStatus enum values with ...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('2ed180a4-44b0-5517-b0f2-e847100544fc', 'da525952-fc78-5a88-af51-c0b6da84ed99', 1, $json${"prompt":"Why is it both safe and idiomatic to compare two TaskStatus enum values with ==, unlike comparing two String values?","multiple":false,"options":[{"id":"a","text":"== on enums secretly calls .equals() internally, so they're identical","is_correct":false},{"id":"b","text":"Each enum constant is a single shared instance for the whole program, so identity comparison correctly reflects value equality","is_correct":true},{"id":"c","text":"It isn't actually safe; == should always be avoided for enums too","is_correct":false},{"id":"d","text":"Enums are primitives under the hood, like int","is_correct":false}],"explanation":"There is exactly one object per enum constant (e.g., one single TaskStatus.DONE), so reference equality (==) and logical equality coincide — unlike String, where two equal-content objects can be different instances."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2701,7 +2710,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('01439230-4f48-51a7-839b-1d1cb87d2663', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow scores task priority. Read two integers from a single line of input,...', 'intermediate', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('4a3141aa-72e1-5171-b89b-7bfd4ba3d86e', '01439230-4f48-51a7-839b-1d1cb87d2663', 1, $json${"prompt":"TaskFlow scores task priority. Read two integers from a single line of input, space-separated: estimated hours, and an urgent flag (1 for urgent, 0 for not). Print a single integer: the effective priority score, computed as hours, plus 10 more if the task is urgent. Print only that number, with no extra text.","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        int hours = scanner.nextInt();\n        int urgentFlag = scanner.nextInt();\n        // TODO: print hours, plus 10 more if urgentFlag == 1\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"5 1","expected":"15","hidden":false,"weight":1},{"id":"t2","stdin":"5 0","expected":"5","hidden":false,"weight":1},{"id":"t3","stdin":"3 1","expected":"13","hidden":true,"weight":1},{"id":"t4","stdin":"8 0","expected":"8","hidden":true,"weight":1},{"id":"t5","stdin":"0 1","expected":"10","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2709,7 +2718,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('1ef71467-8d61-58dc-bf48-4d3b4512f5d8', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which single concept from this module (inheritance and sup...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('731a2e10-588e-5679-b03c-b594d43b8cd6', '1ef71467-8d61-58dc-bf48-4d3b4512f5d8', 1, $json${"prompt":"In your own words: which single concept from this module (inheritance and super, overriding vs. overloading and polymorphism, abstract classes vs. interfaces, or the equals/hashCode/enum contract) felt least intuitive to you, and why? Be specific about what confused you — this answer feeds directly into what gets flagged for extra review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which topic you're actually shakiest on, not to test recall."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -2718,6 +2727,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('d1ad889f-b019-5951-9bae-b619e1513b1d', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Advanced OOP', 'java-mastery-oop-advanced-quiz', 'Quiz covering Advanced OOP.', 'mixed', 'published', 'module', 'cbf1b277-064a-5167-8366-a90b978345ac', 25, 70, 5, 13, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = 'd1ad889f-b019-5951-9bae-b619e1513b1d' AND question_id NOT IN ('b0d2bfd8-a23f-5702-bea4-e400e4c26af8', 'd7d1493d-5bdb-5c77-a6d2-d95c5ff2b5cc', 'dce24e07-ca7c-569f-904b-afb7e6267146', '49bcb612-5f6f-5ac7-9c2b-af39cfedf300', 'da525952-fc78-5a88-af51-c0b6da84ed99', '01439230-4f48-51a7-839b-1d1cb87d2663', '1ef71467-8d61-58dc-bf48-4d3b4512f5d8');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -2732,12 +2743,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('cbf1b277-064a-5167-8366-a90b978345ac', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '6af27360-9589-5cf3-9394-55c5a590d09e', 'Module Assessment: Advanced OOP', 'assessment', 4, 25, 'd1ad889f-b019-5951-9bae-b619e1513b1d')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Arrays & Strings
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('9acdce49-6a77-5258-919e-724f9604bafe', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Arrays & Strings', 5)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('9acdce49-6a77-5258-919e-724f9604bafe', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Arrays & Strings', 5, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('b260bb08-68d3-5410-a2df-5c501c021922', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '9acdce49-6a77-5258-919e-724f9604bafe', 'Arrays: Fixed-Size Collections', 'notes', 0, $md$Every TaskFlow feature so far has worked with one value at a time — one task name, one estimate. Real programs need to hold many related values together. An **array** is Java's most basic way to do that: a fixed-size, ordered block of memory holding values of the same type.
@@ -2878,7 +2889,7 @@ Assigning one array variable to another doesn't copy the elements — both varia
 
 Arrays don't have to be one-dimensional. The next lesson covers **2D arrays** — grids of values, like a team member's assignment schedule across days of the week.
 $md$, 20, $json$[{"id":"arrays-strings-arrays-q1","type":"mcq","correct":"b"},{"id":"arrays-strings-arrays-q2","type":"mcq","correct":"b"},{"id":"arrays-strings-arrays-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('3041a729-7137-5c7e-b508-b852e3475407', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '9acdce49-6a77-5258-919e-724f9604bafe', '2D Arrays: Grids of Data', 'notes', 1, $md$A 1D array is a single row of values. Plenty of real data is naturally a **grid** — TaskFlow, for instance, needs to track which team member is assigned to which day of the week. A 2D array is Java's way to model that: an array of arrays.
@@ -3035,7 +3046,7 @@ public class Main {
 
 Grids of numbers are useful, but TaskFlow deals constantly with text — task names, tags, descriptions. The next lesson digs into **Strings**: immutability, and the methods you'll use on them every day.
 $md$, 20, $json$[{"id":"arrays-strings-two-dimensional-arrays-q1","type":"mcq","correct":"a"},{"id":"arrays-strings-two-dimensional-arrays-q2","type":"mcq","correct":"b"},{"id":"arrays-strings-two-dimensional-arrays-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('9ed20644-6738-5265-9664-a742a5eb82b7', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '9acdce49-6a77-5258-919e-724f9604bafe', 'String Immutability & Common Methods', 'notes', 2, $md$You've been using `String` since the first lesson without a formal introduction. It's time for one — because one property of `String` shapes almost every method it has: **Strings are immutable**. Once created, a `String`'s characters never change.
@@ -3166,7 +3177,7 @@ public class Main {
 
 `+`-concatenating Strings works fine for a line or two, but doing it repeatedly in a loop is quietly wasteful. The next lesson covers `StringBuilder` and proper string formatting for building up TaskFlow reports.
 $md$, 20, $json$[{"id":"arrays-strings-string-methods-q1","type":"mcq","correct":"b"},{"id":"arrays-strings-string-methods-q2","type":"mcq","correct":"b"},{"id":"arrays-strings-string-methods-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('9dd38ed4-92fd-5882-98de-a4dc268bd936', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '9acdce49-6a77-5258-919e-724f9604bafe', 'StringBuilder & String Formatting', 'notes', 3, $md$The previous lesson established that every `String` "modification" actually builds a brand-new `String`. That's fine for one or two concatenations — but inside a loop, it becomes a real performance problem. This lesson covers the fix, plus proper formatted output.
@@ -3328,12 +3339,12 @@ This combines both tools naturally: `StringBuilder` accumulates the growing repo
 
 You now have a solid handle on arrays and strings — the fixed-size and text building blocks TaskFlow leans on constantly. Up next: **exceptions**, so TaskFlow can handle bad input and failures gracefully instead of crashing.
 $md$, 20, $json$[{"id":"arrays-strings-stringbuilder-and-formatting-q1","type":"mcq","correct":"b"},{"id":"arrays-strings-stringbuilder-and-formatting-q2","type":"mcq","correct":"b"},{"id":"arrays-strings-stringbuilder-and-formatting-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Exceptions
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('787aab16-66d4-5c26-abd9-7759bd92aa37', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Exceptions', 6)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('787aab16-66d4-5c26-abd9-7759bd92aa37', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Exceptions', 6, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('aa6e7d97-661c-57b7-a214-e61a071929a1', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '787aab16-66d4-5c26-abd9-7759bd92aa37', 'Checked vs. Unchecked Exceptions & try/catch/finally', 'notes', 0, $md$Every program eventually meets bad input, a missing file, or a network failure. Java's answer is **exceptions**: objects that represent something going wrong, thrown at the point of failure and caught wherever it's handled — instead of every function returning an error code that callers might forget to check.
@@ -3504,7 +3515,7 @@ public class Main {
 
 `finally` is the manual way to guarantee cleanup. The next lesson covers `try-with-resources`, which does the same job automatically for anything that implements `AutoCloseable`.
 $md$, 20, $json$[{"id":"exceptions-try-catch-finally-q1","type":"mcq","correct":"b"},{"id":"exceptions-try-catch-finally-q2","type":"mcq","correct":"c"},{"id":"exceptions-try-catch-finally-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('522577fe-1de0-5732-ab3d-f3a17def238a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '787aab16-66d4-5c26-abd9-7759bd92aa37', 'try-with-resources', 'notes', 1, $md$The previous lesson showed `finally` guaranteeing cleanup code runs. The single most common thing that cleanup does is **close a resource** — a file, a network connection, a database cursor. That pattern is so common Java has dedicated syntax for it: `try-with-resources`.
@@ -3642,7 +3653,7 @@ Implementing `AutoCloseable` requires exactly one method: `close()`. Once a clas
 
 You've handled built-in exceptions like `IllegalArgumentException` and `IOException`. The next lesson covers writing your **own** exception types — tailored to TaskFlow's own error conditions — and chaining a lower-level cause into a higher-level one.
 $md$, 20, $json$[{"id":"exceptions-try-with-resources-q1","type":"mcq","correct":"b"},{"id":"exceptions-try-with-resources-q2","type":"mcq","correct":"b"},{"id":"exceptions-try-with-resources-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('371822ca-7c83-54da-8b60-86aed32777a4', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '787aab16-66d4-5c26-abd9-7759bd92aa37', 'Custom Exceptions & Exception Chaining', 'notes', 2, $md$`IllegalArgumentException` is a reasonable general-purpose exception, but it says nothing specific about what went wrong in TaskFlow's domain. A **custom exception type** lets calling code catch and react to precisely the failure it cares about — "this task doesn't exist" is a very different problem from "this argument was invalid" in general.
@@ -3798,7 +3809,7 @@ public class Main {
 
 You've now got the mechanics — throw, catch, finally, try-with-resources, custom types, chaining. The final lesson in this module covers **best practices**: the habits that separate exception handling that helps from exception handling that quietly hides bugs.
 $md$, 20, $json$[{"id":"exceptions-custom-exceptions-q1","type":"mcq","correct":"b"},{"id":"exceptions-custom-exceptions-q2","type":"mcq","correct":"b"},{"id":"exceptions-custom-exceptions-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('cb698ea8-d33c-58b5-b919-838231009764', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '787aab16-66d4-5c26-abd9-7759bd92aa37', 'Exception-Handling Best Practices', 'notes', 3, $md$Knowing the mechanics of `try`/`catch`/`throw` is only half the story. Exceptions can also be misused in ways that compile fine and quietly make a codebase worse. This lesson covers the habits that keep exception handling honest.
@@ -3960,11 +3971,11 @@ Checked exceptions make sense when a caller genuinely has a reasonable, differen
 
 That covers exception handling end to end. The module quiz below checks your understanding across all four lessons — checked vs. unchecked, try-with-resources, custom exceptions and chaining, and these best practices — before you move on to the **Collections Framework**.
 $md$, 20, $json$[{"id":"exceptions-best-practices-q1","type":"mcq","correct":"b"},{"id":"exceptions-best-practices-q2","type":"mcq","correct":"b"},{"id":"exceptions-best-practices-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('dea26637-e61a-5ce8-83f0-b512b67f278f', '00000000-0000-0000-0000-000000000001', 'mcq', 'What determines whether an exception is checked or unchecked?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('01054aaa-a2c6-58e1-9159-4756ad303abd', 'dea26637-e61a-5ce8-83f0-b512b67f278f', 1, $json${"prompt":"What determines whether an exception is checked or unchecked?","multiple":false,"options":[{"id":"a","text":"Whether it extends Exception (checked) vs. RuntimeException (unchecked)","is_correct":true},{"id":"b","text":"Whether it has a message string","is_correct":false},{"id":"c","text":"Whether it's thrown inside a try block","is_correct":false},{"id":"d","text":"Whether it's a custom exception or a built-in one","is_correct":false}],"explanation":"Extending RuntimeException (directly or transitively) makes an exception unchecked, meaning the compiler does not require it to be caught or declared. Extending Exception directly makes it checked."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -3972,7 +3983,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('0532da6f-642c-5ab9-8d9d-d03c672a157c', '00000000-0000-0000-0000-000000000001', 'mcq', 'A try block throws an exception that is NOT caught by any matching catch bloc...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('7b0ddcb0-7142-5cc0-8886-b10caeb9ed52', '0532da6f-642c-5ab9-8d9d-d03c672a157c', 1, $json${"prompt":"A try block throws an exception that is NOT caught by any matching catch block. Does the finally block still run?","multiple":false,"options":[{"id":"a","text":"No, finally is skipped entirely if nothing catches the exception","is_correct":false},{"id":"b","text":"Yes, finally always runs before the uncaught exception continues propagating up the call stack","is_correct":true},{"id":"c","text":"Only if the exception is a checked exception","is_correct":false},{"id":"d","text":"Only if System.exit() has not been called","is_correct":false}],"explanation":"finally runs in every case: normal completion, a caught exception, or an exception that propagates uncaught. It's the one block guaranteed to execute regardless of how the try block exits (short of the JVM itself terminating abruptly)."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -3980,7 +3991,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('c271b05e-76df-5eca-92ac-9e3e63cd043b', '00000000-0000-0000-0000-000000000001', 'mcq', 'What must a class implement to be used inside try-with-resources parentheses?', 'intermediate', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('55ffc3a7-d47a-56a5-b348-d26419f0fd64', 'c271b05e-76df-5eca-92ac-9e3e63cd043b', 1, $json${"prompt":"What must a class implement to be used inside try-with-resources parentheses?","multiple":false,"options":[{"id":"a","text":"Serializable","is_correct":false},{"id":"b","text":"AutoCloseable","is_correct":true},{"id":"c","text":"Comparable","is_correct":false},{"id":"d","text":"Cloneable","is_correct":false}],"explanation":"Try-with-resources works with any type implementing AutoCloseable (which declares close()). The compiler guarantees close() is invoked automatically when the try block exits, normally or via an exception."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -3988,7 +3999,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('69b7517d-9757-5c3f-9e45-56a08e6f61e5', '00000000-0000-0000-0000-000000000001', 'mcq', 'A method has catch (RuntimeException e) followed by catch (NumberFormatExcept...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('0f59dcbc-ed93-5352-ae99-e5665b350aed', '69b7517d-9757-5c3f-9e45-56a08e6f61e5', 1, $json${"prompt":"A method has catch (RuntimeException e) followed by catch (NumberFormatException e) for the same try block. What happens?","multiple":false,"options":[{"id":"a","text":"It compiles and works fine — order never matters","is_correct":false},{"id":"b","text":"It's a compile error: NumberFormatException is a subtype of RuntimeException, so the second catch is unreachable","is_correct":true},{"id":"c","text":"The NumberFormatException catch silently takes priority at runtime","is_correct":false},{"id":"d","text":"It throws a runtime exception the first time a NumberFormatException occurs","is_correct":false}],"explanation":"Catch blocks are evaluated top to bottom. Since NumberFormatException IS-A RuntimeException, placing the broader RuntimeException catch first means the more specific catch below it can never be reached — Java rejects this at compile time."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -3996,7 +4007,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('685fb195-ae98-5645-a11a-9ee0c3dfe1a1', '00000000-0000-0000-0000-000000000001', 'mcq', 'A TaskNotFoundException is constructed as new TaskNotFoundException("task mis...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('3a1cf0ba-a995-5b03-8079-2a3454b9979f', '685fb195-ae98-5645-a11a-9ee0c3dfe1a1', 1, $json${"prompt":"A TaskNotFoundException is constructed as new TaskNotFoundException(\"task missing\", originalDbError), with originalDbError passed through to super(message, cause). What is the benefit?","multiple":false,"options":[{"id":"a","text":"It makes the exception checked instead of unchecked","is_correct":false},{"id":"b","text":"It preserves the original low-level failure as the cause, retrievable later via getCause(), so debugging can trace the full failure chain","is_correct":true},{"id":"c","text":"It suppresses the original exception so it never appears in logs","is_correct":false},{"id":"d","text":"It has no functional effect, only cosmetic","is_correct":false}],"explanation":"Exception chaining preserves the original cause instead of discarding it when translating a low-level failure into a higher-level, more meaningful exception type. getCause() and full chained stack traces make root-causing far easier."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4004,7 +4015,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('755e15fe-82ec-544b-9a04-9d50a1317d20', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow needs to validate an hours estimate coming from user input. Read a s...', 'intermediate', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('b20cac43-c641-523b-93d2-10e7592238d3', '755e15fe-82ec-544b-9a04-9d50a1317d20', 1, $json${"prompt":"TaskFlow needs to validate an hours estimate coming from user input. Read a single integer from stdin representing estimated hours. If the value is negative, catch or detect that condition and print exactly INVALID (no other text). Otherwise, print exactly OK: \u003chours\u003e where \u003chours\u003e is the integer value, e.g. \"OK: 5\".","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Read one integer (hours). If it's negative, print INVALID.\n        // Otherwise print \"OK: \" followed by the hours value.\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"5","expected":"OK: 5","hidden":false,"weight":1},{"id":"t2","stdin":"-3","expected":"INVALID","hidden":false,"weight":1},{"id":"t3","stdin":"0","expected":"OK: 0","hidden":true,"weight":1},{"id":"t4","stdin":"100","expected":"OK: 100","hidden":true,"weight":1},{"id":"t5","stdin":"-1","expected":"INVALID","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4012,7 +4023,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('68452d95-9085-5505-b183-018218246dc3', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which single concept from this module (checked vs. uncheck...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('62d47a03-d32b-5b3a-ad3a-981b2bf8d341', '68452d95-9085-5505-b183-018218246dc3', 1, $json${"prompt":"In your own words: which single concept from this module (checked vs. unchecked exceptions, try-with-resources, custom exceptions and chaining, or exception-handling best practices) felt least intuitive to you, and why? Be specific about what confused you — this answer feeds directly into what gets flagged for extra review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which topic you're actually shakiest on, not to test recall."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4021,6 +4032,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('e1cb9302-2278-550c-9ee5-1e43fbdd1d5d', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Exceptions', 'java-mastery-exceptions-quiz', 'Quiz covering Exceptions.', 'mixed', 'published', 'module', '0343c192-9c30-5a27-945c-b33a46025af4', 25, 70, 5, 12, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = 'e1cb9302-2278-550c-9ee5-1e43fbdd1d5d' AND question_id NOT IN ('dea26637-e61a-5ce8-83f0-b512b67f278f', '0532da6f-642c-5ab9-8d9d-d03c672a157c', 'c271b05e-76df-5eca-92ac-9e3e63cd043b', '69b7517d-9757-5c3f-9e45-56a08e6f61e5', '685fb195-ae98-5645-a11a-9ee0c3dfe1a1', '755e15fe-82ec-544b-9a04-9d50a1317d20', '68452d95-9085-5505-b183-018218246dc3');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -4035,12 +4048,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('0343c192-9c30-5a27-945c-b33a46025af4', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '787aab16-66d4-5c26-abd9-7759bd92aa37', 'Module Assessment: Exceptions', 'assessment', 4, 25, 'e1cb9302-2278-550c-9ee5-1e43fbdd1d5d')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Collections Framework
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('fffbddf7-506a-52e9-ad39-ee3687665870', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Collections Framework', 7)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('fffbddf7-506a-52e9-ad39-ee3687665870', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Collections Framework', 7, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('51526e38-4a17-5ef8-a561-b3e346b1e685', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'fffbddf7-506a-52e9-ad39-ee3687665870', 'The Collections Framework & List', 'notes', 0, $md$Arrays have a hard limit: fixed size, set once at creation. TaskFlow's real task list grows and shrinks constantly as tasks are created and completed. The **Collections Framework** — `java.util`'s family of `List`, `Set`, `Map`, and `Queue` — is Java's answer: resizable, richly-featured containers that replace hand-rolled array management.
@@ -4192,7 +4205,7 @@ The enhanced for-loop works on any `List` (and any `Collection`) exactly like it
 
 `List` allows duplicates and preserves insertion order (mostly). The next lesson covers `Set` — for when you specifically need to guarantee no duplicates, like a list of unique team members assigned across tasks.
 $md$, 20, $json$[{"id":"collections-list-q1","type":"mcq","correct":"b"},{"id":"collections-list-q2","type":"mcq","correct":"b"},{"id":"collections-list-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('baf51c13-7067-58bd-a716-a73d37dbff91', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'fffbddf7-506a-52e9-ad39-ee3687665870', 'Set: HashSet, LinkedHashSet, TreeSet', 'notes', 1, $md$A `List` happily holds duplicates. Sometimes that's wrong — if TaskFlow collects the names of every team member assigned across a project's tasks, the same person appears on multiple tasks, but the "who's on this project" view should list each name exactly once. That's exactly what `Set` guarantees.
@@ -4337,7 +4350,7 @@ Rule of thumb: default to `HashSet` for raw performance when order is irrelevant
 
 `Set` answers "is this value present." The next lesson covers `Map` — for when you need to associate a **key** with a **value**, like looking up a full `Task` by its ID.
 $md$, 20, $json$[{"id":"collections-set-q1","type":"mcq","correct":"b"},{"id":"collections-set-q2","type":"mcq","correct":"b"},{"id":"collections-set-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('dcc44621-8d7e-5824-b303-3c3d949e05f2', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'fffbddf7-506a-52e9-ad39-ee3687665870', 'Map: HashMap, LinkedHashMap, TreeMap', 'notes', 2, $md$`List` and `Set` both hold single values. TaskFlow constantly needs the other shape of data: looking a `Task` up **by its ID**, instantly, without scanning a whole list. That's what `Map<K, V>` is for — a key-to-value lookup table.
@@ -4531,7 +4544,7 @@ For TaskFlow, `TreeMap<String, Task>` keyed by task ID is a natural fit whenever
 
 The last lesson in this module covers `Queue`/`Deque` for FIFO task processing, `Iterator` for safely removing elements while iterating, and `Comparable`/`Comparator` for sorting a `List<Task>` by priority.
 $md$, 20, $json$[{"id":"collections-map-q1","type":"mcq","correct":"b"},{"id":"collections-map-q2","type":"mcq","correct":"b"},{"id":"collections-map-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('6e4ffa74-ca92-5fe3-87ef-7ce87e2e683a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'fffbddf7-506a-52e9-ad39-ee3687665870', 'Queue/Deque, Iterator, and Comparable vs. Comparator', 'notes', 3, $md$This last lesson covers three remaining tools that come up constantly once TaskFlow has real collections of tasks to manage: processing them in order with a `Queue`, safely removing while iterating, and sorting by priority.
@@ -4742,11 +4755,11 @@ public class Main {
 
 That's the full Collections Framework toolkit — List, Set, Map, Queue/Deque, Iterator, and sorting. The module quiz below checks your understanding across all four lessons before you continue deeper into the course.
 $md$, 25, $json$[{"id":"collections-queue-iterator-comparator-q1","type":"mcq","correct":"b"},{"id":"collections-queue-iterator-comparator-q2","type":"mcq","correct":"b"},{"id":"collections-queue-iterator-comparator-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('e563881e-96d8-5d57-bd8e-24211adc071f', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which List implementation should you default to for most use cases, and why?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('c768f4c4-388c-5249-a524-5603b8b01575', 'e563881e-96d8-5d57-bd8e-24211adc071f', 1, $json${"prompt":"Which List implementation should you default to for most use cases, and why?","multiple":false,"options":[{"id":"a","text":"LinkedList, because it's always faster","is_correct":false},{"id":"b","text":"ArrayList, because it offers fast O(1) indexed access and good cache locality for typical access patterns","is_correct":true},{"id":"c","text":"Either one, they perform identically in every case","is_correct":false},{"id":"d","text":"Neither — arrays should always be used instead","is_correct":false}],"explanation":"ArrayList's array-backed storage gives fast indexed access and covers the large majority of real-world use cases. LinkedList only wins when you specifically need frequent insert/remove at arbitrary positions without indexed access."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4754,7 +4767,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('73ee4447-8bca-5e4e-9140-394c4dad9886', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the defining guarantee of any Set implementation?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('d1d517e7-49e3-55cb-b711-fdea022b1390', '73ee4447-8bca-5e4e-9140-394c4dad9886', 1, $json${"prompt":"What is the defining guarantee of any Set implementation?","multiple":false,"options":[{"id":"a","text":"Elements are always sorted","is_correct":false},{"id":"b","text":"No duplicate elements are allowed","is_correct":true},{"id":"c","text":"Elements are always accessible by index","is_correct":false},{"id":"d","text":"Insertion order is always preserved","is_correct":false}],"explanation":"Every Set implementation guarantees no duplicates. Ordering behavior (none, insertion order, sorted order) varies by implementation — HashSet, LinkedHashSet, TreeSet respectively — but dedup is the one guarantee they all share."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4762,7 +4775,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('6f3fbba7-0713-5201-a062-3ae5426b97f1', '00000000-0000-0000-0000-000000000001', 'mcq', 'What problem does map.getOrDefault(key, fallback) solve compared to plain map...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('13fd16b6-d1be-5e9b-8faf-85ab964a65c0', '6f3fbba7-0713-5201-a062-3ae5426b97f1', 1, $json${"prompt":"What problem does map.getOrDefault(key, fallback) solve compared to plain map.get(key)?","multiple":false,"options":[{"id":"a","text":"It's faster than get() for large maps","is_correct":false},{"id":"b","text":"It avoids getting back null for a missing key, returning a supplied fallback value instead, without a manual containsKey check","is_correct":true},{"id":"c","text":"It removes the key after reading it","is_correct":false},{"id":"d","text":"It only works on TreeMap","is_correct":false}],"explanation":"get() returns null for a missing key, which callers must guard against. getOrDefault() supplies a safe fallback directly, removing the need for a manual containsKey + get pair."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4770,7 +4783,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('0b7bcd03-55ea-5135-92a9-96be8ba8c197', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the safe way to remove elements from a List while iterating over it?', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('43e18c64-373f-5bd8-87fc-03ea2f54e9c0', '0b7bcd03-55ea-5135-92a9-96be8ba8c197', 1, $json${"prompt":"What is the safe way to remove elements from a List while iterating over it?","multiple":false,"options":[{"id":"a","text":"Call list.remove(element) directly inside an enhanced for-loop over the same list","is_correct":false},{"id":"b","text":"Use the list's own Iterator and call Iterator.remove(), which adjusts the iterator's internal state as part of the removal","is_correct":true},{"id":"c","text":"It's never safe to remove elements while iterating, under any circumstance","is_correct":false},{"id":"d","text":"Convert the list to an array first, always","is_correct":false}],"explanation":"Modifying a List directly during an enhanced for-loop throws ConcurrentModificationException. Iterator.remove() is safe specifically because it's a method on the iterator itself, which can keep its position consistent as it removes."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4778,7 +4791,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('72668068-a4ef-5988-86be-994b4020a6e6', '00000000-0000-0000-0000-000000000001', 'mcq', 'A Task class needs to be sorted by priority in one report and by estimated ho...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('92bbc970-d041-5d42-bd55-6ae37c876f34', '72668068-a4ef-5988-86be-994b4020a6e6', 1, $json${"prompt":"A Task class needs to be sorted by priority in one report and by estimated hours in another. What's the appropriate approach?","multiple":false,"options":[{"id":"a","text":"Implement Comparable\u003cTask\u003e twice with two different compareTo methods","is_correct":false},{"id":"b","text":"Implement Comparable\u003cTask\u003e once for one natural ordering (e.g. priority), and use separate Comparator instances (e.g. via Comparator.comparing) for the other orderings needed","is_correct":true},{"id":"c","text":"Sorting by more than one field is not possible in Java","is_correct":false},{"id":"d","text":"Rewrite the Task class fields every time a new sort order is needed","is_correct":false}],"explanation":"A class can only implement Comparable once, giving it a single natural ordering. Additional orderings are supplied externally as Comparator instances passed to list.sort(comparator) or Collections.sort(list, comparator), without modifying the class."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4786,7 +4799,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('85734273-ff2f-5bf2-93f6-48f511598bcb', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow needs to sort a batch of task priorities. Read a single line of spac...', 'intermediate', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('a5cf0168-b5da-508f-8fb4-4ad8cae9c3a4', '85734273-ff2f-5bf2-93f6-48f511598bcb', 1, $json${"prompt":"TaskFlow needs to sort a batch of task priorities. Read a single line of space-separated integers from stdin (the priority values). Print them sorted in ascending order, space-separated, on one line, with no leading or trailing spaces.","languages":["java"],"starter_code":{"java":"import java.util.ArrayList;\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        String line = scanner.nextLine();\n        // Split line on spaces, parse each as an int, sort ascending,\n        // then print them space-separated on one line.\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"5 3 8 1","expected":"1 3 5 8","hidden":false,"weight":1},{"id":"t2","stdin":"9","expected":"9","hidden":false,"weight":1},{"id":"t3","stdin":"2 2 1","expected":"1 2 2","hidden":true,"weight":1},{"id":"t4","stdin":"10 -3 4 0","expected":"-3 0 4 10","hidden":true,"weight":1},{"id":"t5","stdin":"7 6 5 4 3 2 1","expected":"1 2 3 4 5 6 7","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4794,7 +4807,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('d10a4617-c76f-501b-86e6-7f3d763fa956', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which single concept from this module (List/ArrayList vs. ...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('47651d1c-d4f7-5aa0-b3d9-87b4950f1b6b', 'd10a4617-c76f-501b-86e6-7f3d763fa956', 1, $json${"prompt":"In your own words: which single concept from this module (List/ArrayList vs. LinkedList, Set implementations, Map and computeIfAbsent, or Queue/Deque/Iterator/ Comparator) felt least intuitive to you, and why? Be specific about what confused you — this answer feeds directly into what gets flagged for extra review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which topic you're actually shakiest on, not to test recall."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -4803,6 +4816,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('02b5321c-c926-5990-ab24-8b6053e3d8a9', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Collections Framework', 'java-mastery-collections-quiz', 'Quiz covering Collections Framework.', 'mixed', 'published', 'module', '705367bc-31d7-5d5e-a5bf-3471cbc2b9f2', 25, 70, 5, 13, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = '02b5321c-c926-5990-ab24-8b6053e3d8a9' AND question_id NOT IN ('e563881e-96d8-5d57-bd8e-24211adc071f', '73ee4447-8bca-5e4e-9140-394c4dad9886', '6f3fbba7-0713-5201-a062-3ae5426b97f1', '0b7bcd03-55ea-5135-92a9-96be8ba8c197', '72668068-a4ef-5988-86be-994b4020a6e6', '85734273-ff2f-5bf2-93f6-48f511598bcb', 'd10a4617-c76f-501b-86e6-7f3d763fa956');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -4817,12 +4832,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('705367bc-31d7-5d5e-a5bf-3471cbc2b9f2', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'fffbddf7-506a-52e9-ad39-ee3687665870', 'Module Assessment: Collections Framework', 'assessment', 4, 25, '02b5321c-c926-5990-ab24-8b6053e3d8a9')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Generics
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('715667db-8cab-51d1-8cb3-0a54b3c62662', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Generics', 8)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('715667db-8cab-51d1-8cb3-0a54b3c62662', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Generics', 8, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('30ca9f1f-fbc3-572c-9807-9ed98266f6b0', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '715667db-8cab-51d1-8cb3-0a54b3c62662', 'Why Generics Exist & Generic Classes', 'notes', 0, $md$TaskFlow needs an in-memory store for `Task` objects. Then it needs one for `User` objects. Then `Project` objects. Writing `TaskRepository`, `UserRepository`, and `ProjectRepository` as three separate, nearly-identical classes is exactly the kind of duplication generics exist to eliminate — one `Repository<T>` class, parameterized by type, replaces all three.
@@ -4986,7 +5001,7 @@ A class can declare more than one type parameter when it needs to relate two ind
 
 `Repository<T>` works for storing and retrieving items, but what about operations that need to *compare* the items inside — finding the largest task by hours, for example? The next lesson covers generic methods and bounded type parameters, which let you say "T can be any type, as long as it supports comparison."
 $md$, 20, $json$[{"id":"generics-generic-classes-q1","type":"mcq","correct":"b"},{"id":"generics-generic-classes-q2","type":"mcq","correct":"b"},{"id":"generics-generic-classes-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('4ce46093-64f5-5149-95dc-8ed59bf9dea3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '715667db-8cab-51d1-8cb3-0a54b3c62662', 'Generic Methods & Bounded Type Parameters', 'notes', 1, $md$A generic *class* like last lesson's `Repository<T>` fixes its type parameter for the whole object's lifetime. A generic **method** is narrower and more common in practice: a single method that introduces its own type parameter, usable with any type, independent of what class it lives in — even a plain `static` utility method.
@@ -5157,7 +5172,7 @@ Because `Task implements Comparable<Task>`, it satisfies `<T extends Comparable<
 
 Generic methods handle "any type that supports X." The next lesson covers wildcards — `? extends` and `? super` — for when you're working with generic *collections* whose exact type parameter you don't need to know, only whether you're reading from or writing into them. It also covers type erasure, the runtime reality behind everything generics do at compile time.
 $md$, 20, $json$[{"id":"generics-generic-methods-bounds-q1","type":"mcq","correct":"b"},{"id":"generics-generic-methods-bounds-q2","type":"mcq","correct":"b"},{"id":"generics-generic-methods-bounds-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('656a8db0-0faf-5df0-a5c0-426c7a007197', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '715667db-8cab-51d1-8cb3-0a54b3c62662', 'Wildcards & Type Erasure', 'notes', 2, $md$So far every generic has used a concrete type parameter: `Repository<Task>`, `List<Task>`. Sometimes a method doesn't care about the *exact* type parameter — it just needs "a list of tasks, or anything more specific" to read from, or "a list I can dump tasks into." That's what wildcards (`?`) are for.
@@ -5357,12 +5372,12 @@ Type erasure is why `new T[10]` inside a generic class is a compile error (the J
 
 That closes out generics. The next module moves to file I/O and NIO — reading and writing files, which is where TaskFlow's data starts persisting beyond a single program run.
 $md$, 20, $json$[{"id":"generics-wildcards-type-erasure-q1","type":"mcq","correct":"b"},{"id":"generics-wildcards-type-erasure-q2","type":"mcq","correct":"b"},{"id":"generics-wildcards-type-erasure-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: File I/O & NIO
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('3ba16252-7402-5de5-b14c-40cced0b2022', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'File I/O & NIO', 9)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('3ba16252-7402-5de5-b14c-40cced0b2022', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'File I/O & NIO', 9, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('347663b7-7881-53fa-8605-d8d30177b22b', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3ba16252-7402-5de5-b14c-40cced0b2022', 'File I/O Basics & Try-With-Resources', 'notes', 0, $md$Everything TaskFlow has done so far lives only in memory — the moment the program ends, every `Task` and `User` object vanishes. Real applications persist data, and the most basic way Java writes and reads text is `FileWriter` and `FileReader`.
@@ -5512,7 +5527,7 @@ public class Main {
 
 Reading one character (or one byte) at a time is correct but slow. The next lesson introduces `BufferedReader` and `BufferedWriter`, which batch reads and writes internally for a dramatic performance difference on anything beyond trivially small files.
 $md$, 20, $json$[{"id":"io-nio-file-io-try-with-resources-q1","type":"mcq","correct":"c"},{"id":"io-nio-file-io-try-with-resources-q2","type":"mcq","correct":"a"},{"id":"io-nio-file-io-try-with-resources-q3","type":"mcq","correct":"a"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('4e710b81-5cb5-5b7f-92b3-b8cb2765bf50', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3ba16252-7402-5de5-b14c-40cced0b2022', 'BufferedReader & BufferedWriter', 'notes', 1, $md$Every `FileReader.read()` call and every `FileWriter.write()` call is, underneath, a request to the operating system — and system calls are expensive relative to in-memory work. Reading a 10,000-line file one character at a time means potentially tens of thousands of system calls. `BufferedReader` and `BufferedWriter` fix this by batching.
@@ -5653,7 +5668,7 @@ Buffering changes *when* data physically reaches the disk, not *whether* it need
 
 `FileReader`/`FileWriter`/`BufferedReader`/`BufferedWriter` are all part of the original `java.io` package. The next lesson covers `java.nio.file` — the modern, more capable file API introduced in Java 7 (NIO.2), and when it's preferable to the classic `java.io.File`.
 $md$, 20, $json$[{"id":"io-nio-buffered-reader-writer-q1","type":"mcq","correct":"b"},{"id":"io-nio-buffered-reader-writer-q2","type":"mcq","correct":"c"},{"id":"io-nio-buffered-reader-writer-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('48087965-9a03-5c91-9008-5b228e573a75', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3ba16252-7402-5de5-b14c-40cced0b2022', 'java.nio.file: Path and Files', 'notes', 2, $md$`java.io.File`, from the very first Java release, represents a filesystem path — but its API is thin and its error handling is famously bad (many operations just return `false` on failure instead of telling you *why*). Java 7 introduced `java.nio.file` (often called "NIO.2") as a modern replacement: the `Path` interface plus the `Files` utility class, with richer operations and exceptions that actually explain what went wrong.
@@ -5825,12 +5840,12 @@ Without `StandardOpenOption.APPEND`, each `Files.write` call overwrites the file
 
 That's file I/O covered from the classic streams up through the modern NIO.2 API. The next module shifts to functional programming in Java: lambda expressions, method references, and the Stream API — tools that transform how you process collections like TaskFlow's lists of tasks.
 $md$, 20, $json$[{"id":"io-nio-nio-file-path-q1","type":"mcq","correct":"b"},{"id":"io-nio-nio-file-path-q2","type":"mcq","correct":"c"},{"id":"io-nio-nio-file-path-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Lambdas & the Stream API
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('503925bd-1831-50e2-8467-8f19bc854a15', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Lambdas & the Stream API', 10)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('503925bd-1831-50e2-8467-8f19bc854a15', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Lambdas & the Stream API', 10, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('2de1c32b-6c5f-519e-b112-3906d2a252ed', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '503925bd-1831-50e2-8467-8f19bc854a15', 'Functional Interfaces & Lambda Expressions', 'notes', 0, $md$Java 8 added the ability to pass a *chunk of behavior* — not just a value — as an argument to a method. That capability is built entirely on top of an existing Java concept: an interface with exactly one abstract method, called a **functional interface**.
@@ -6057,7 +6072,7 @@ public class Main {
 
 Lambdas that just call one existing method — like `task -> task.getName()` — have an even shorter form: method references. The next lesson shows the same logic written both ways, side by side.
 $md$, 20, $json$[{"id":"streams-lambdas-functional-interfaces-lambdas-q1","type":"mcq","correct":"b"},{"id":"streams-lambdas-functional-interfaces-lambdas-q2","type":"mcq","correct":"b"},{"id":"streams-lambdas-functional-interfaces-lambdas-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('3eb171f4-a554-5aec-a551-889991564ffb', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '503925bd-1831-50e2-8467-8f19bc854a15', 'Method References', 'notes', 1, $md$A lot of lambdas do nothing but call one existing method and pass along their arguments — `task -> task.getName()` is just "call `getName()` on whatever's passed in." When a lambda is *that* thin, Java lets you skip writing it out entirely and reference the method directly. That's a **method reference**, written `Type::method`.
@@ -6243,7 +6258,7 @@ Method references are a pure readability tool — they compile to functionally i
 
 Method references show up constantly inside `Stream` pipelines. The next lesson covers the Stream API itself — `filter`, `map`, `collect`, `reduce`, and `sorted` — for processing TaskFlow's collections declaratively instead of with manual loops.
 $md$, 15, $json$[{"id":"streams-lambdas-method-references-q1","type":"mcq","correct":"b"},{"id":"streams-lambdas-method-references-q2","type":"mcq","correct":"a"},{"id":"streams-lambdas-method-references-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('a0c44f8f-b8f5-5965-880f-606956e9e658', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '503925bd-1831-50e2-8467-8f19bc854a15', 'The Stream API', 'notes', 2, $md$A `Stream` is a pipeline for processing a sequence of elements — filter some out, transform the rest, and collect or reduce the result — expressed declaratively (*what* you want) instead of imperatively (a manual loop describing *how* to get it, step by step). Streams don't store data themselves; they're a view over a source (usually a collection) that you build a pipeline on top of.
@@ -6485,7 +6500,7 @@ Each stage — `filter`, `sorted`, `map` — returns a new stream, so calls chai
 
 Stream pipelines that search for something — like finding a specific task by name — often come up empty. The next lesson covers `Optional`, Java's type-safe alternative to returning `null` for "nothing found."
 $md$, 25, $json$[{"id":"streams-lambdas-stream-api-q1","type":"mcq","correct":"c"},{"id":"streams-lambdas-stream-api-q2","type":"mcq","correct":"b"},{"id":"streams-lambdas-stream-api-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('e1dcf5c8-6d9f-513d-a7f9-a4815c6b670a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '503925bd-1831-50e2-8467-8f19bc854a15', 'Optional', 'notes', 3, $md$"Find the task named X" is a search that might fail — the task might not exist. The traditional Java answer is to return `null` when nothing's found, but `null` is a landmine: nothing in a method's signature warns a caller that it might come back, so a missed `null` check surfaces later as a `NullPointerException`, often far from where the actual problem originated. `Optional<T>` makes "this might have nothing in it" part of the type itself, impossible to ignore silently.
@@ -6688,11 +6703,11 @@ public class Main {
 
 That covers functional interfaces, lambdas, method references, the Stream API, and Optional — the full functional-programming toolkit this module set out to build. The module quiz below checks your understanding across all four lessons.
 $md$, 20, $json$[{"id":"streams-lambdas-optional-q1","type":"mcq","correct":"b"},{"id":"streams-lambdas-optional-q2","type":"mcq","correct":"b"},{"id":"streams-lambdas-optional-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('e16325a2-19e1-555c-b37c-e524ce7358f5', '00000000-0000-0000-0000-000000000001', 'mcq', 'What defines a functional interface in Java?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('5cccf75b-6bf9-5a15-9aed-574b861e9a93', 'e16325a2-19e1-555c-b37c-e524ce7358f5', 1, $json${"prompt":"What defines a functional interface in Java?","multiple":false,"options":[{"id":"a","text":"It has exactly one abstract method","is_correct":true},{"id":"b","text":"It has no methods at all","is_correct":false},{"id":"c","text":"It is annotated @FunctionalInterface, and that annotation alone is what makes it one","is_correct":false},{"id":"d","text":"It must be declared inside another interface","is_correct":false}],"explanation":"A functional interface has exactly one abstract method, which is what makes it possible for a lambda expression to implement it. @FunctionalInterface is an optional annotation that asks the compiler to enforce this — it documents the intent, it doesn't create it."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6700,7 +6715,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('f05a0f64-5d8f-513b-a4d4-082d6c1efe7a', '00000000-0000-0000-0000-000000000001', 'mcq', 'What is the difference between the method references Task::getName and someTa...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('ca7e455a-99aa-54e7-a69f-d66ffc2d3ff2', 'f05a0f64-5d8f-513b-a4d4-082d6c1efe7a', 1, $json${"prompt":"What is the difference between the method references Task::getName and someTask::getPriority (where someTask is an existing Task variable)?","multiple":false,"options":[{"id":"a","text":"Task::getName is unbound (the instance arrives as the lambda's argument); someTask::getPriority is bound to that specific already-existing object","is_correct":true},{"id":"b","text":"There is no difference — both forms behave identically","is_correct":false},{"id":"c","text":"Task::getName only works inside streams, someTask::getPriority only works outside them","is_correct":false},{"id":"d","text":"someTask::getPriority is invalid syntax","is_correct":false}],"explanation":"Class::instanceMethod (Task::getName) is unbound: the object to call the method on is supplied later. instance::instanceMethod (someTask::getPriority) is bound: it always operates on that one specific, already-created object."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6708,7 +6723,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('5d7e62f5-bed2-5229-859e-26c32e5e3192', '00000000-0000-0000-0000-000000000001', 'mcq', 'Given `tasks.stream().filter(t -> t.getPriority().equals("HIGH"))` with no te...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('6d4dd4d3-9cd1-5ea8-b9e6-1fcc153b9cf9', '5d7e62f5-bed2-5229-859e-26c32e5e3192', 1, $json${"prompt":"Given `tasks.stream().filter(t -\u003e t.getPriority().equals(\"HIGH\"))` with no terminal operation called afterward, what happens?","multiple":false,"options":[{"id":"a","text":"The filter runs immediately over every task","is_correct":false},{"id":"b","text":"Nothing happens yet — filter() only builds up the pipeline; it isn't executed until a terminal operation like collect() or forEach() is called","is_correct":true},{"id":"c","text":"It throws an exception because a stream must always end in collect()","is_correct":false},{"id":"d","text":"It returns a List\u003cTask\u003e directly","is_correct":false}],"explanation":"Streams are lazy. Intermediate operations like filter() and map() just describe the pipeline; nothing actually iterates the source until a terminal operation triggers execution."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6716,7 +6731,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('00fc6ac3-fc74-54ca-9431-0bb2240f483f', '00000000-0000-0000-0000-000000000001', 'mcq', 'A pipeline needs to combine every Task''s estimateHours into a single running ...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('b98bf518-b284-5ccb-a237-599e897f0280', '00fc6ac3-fc74-54ca-9431-0bb2240f483f', 1, $json${"prompt":"A pipeline needs to combine every Task's estimateHours into a single running total (an int). Which terminal operation is designed for that?","multiple":false,"options":[{"id":"a","text":"collect(Collectors.toList())","is_correct":false},{"id":"b","text":"sorted()","is_correct":false},{"id":"c","text":"reduce(0, (total, hours) -\u003e total + hours), typically after mapping each Task to its hours","is_correct":true},{"id":"d","text":"filter()","is_correct":false}],"explanation":"reduce() folds a stream down to a single combined value using an identity starting point and an accumulator function — exactly the shape needed for a running total. collect(Collectors.toList()) instead gathers elements into a new collection, not a single scalar."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6724,7 +6739,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('a7b8c067-04d7-5899-af98-ed983a57e386', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why is Optional<Task> generally preferred over returning a possibly-null Task...', 'advanced', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('d9beff42-9c39-5050-ab6a-eb6a7ddaaf87', 'a7b8c067-04d7-5899-af98-ed983a57e386', 1, $json${"prompt":"Why is Optional\u003cTask\u003e generally preferred over returning a possibly-null Task from a search method?","multiple":false,"options":[{"id":"a","text":"Optional makes the method run faster than returning null","is_correct":false},{"id":"b","text":"Optional forces the 'might be empty' case into the method's return type, so callers use map/orElse/ifPresent instead of silently forgetting a null check","is_correct":true},{"id":"c","text":"Optional\u003cTask\u003e and Task are interchangeable, so it makes no real difference","is_correct":false},{"id":"d","text":"Returning null is illegal in modern Java","is_correct":false}],"explanation":"Optional communicates possible absence directly through the type system. A caller working with Optional\u003cTask\u003e is guided toward handling the empty case (via orElse, ifPresent, map) rather than relying on discipline to remember a null check on a plain Task return."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6732,7 +6747,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('90721500-189b-5464-98d7-27b2632592be', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow needs to report total hours spent on tasks above a certain size. Rea...', 'intermediate', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('c53c2ca6-22b0-5d9d-8177-aa4ddfa8a95d', '90721500-189b-5464-98d7-27b2632592be', 1, $json${"prompt":"TaskFlow needs to report total hours spent on tasks above a certain size. Read a single integer threshold from the first line of input. Read the second line as a space-separated list of integers (task hours). Using a Stream with a filter and a sum, print a single integer: the sum of only the hours strictly greater than the threshold, with no extra text.","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\nimport java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        int threshold = Integer.parseInt(scanner.nextLine().trim());\n        String[] tokens = scanner.nextLine().trim().split(\"\\\\s+\");\n\n        List\u003cInteger\u003e hours = new ArrayList\u003c\u003e();\n        for (String token : tokens) {\n            hours.add(Integer.parseInt(token));\n        }\n\n        // TODO: use hours.stream() with .filter() and .mapToInt(...).sum()\n        // to print the sum of only the values strictly greater than threshold.\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"5\n6 3 8 2 10\n","expected":"24","hidden":false,"weight":1},{"id":"t2","stdin":"0\n1 2 3\n","expected":"6","hidden":false,"weight":1},{"id":"t3","stdin":"100\n10 20 30\n","expected":"0","hidden":true,"weight":1},{"id":"t4","stdin":"5\n5 5 5\n","expected":"0","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6740,7 +6755,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('52de115e-8af8-563a-b40f-16377ac270df', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which concept from this module (functional interfaces and ...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('67176ec1-92ce-5097-8a33-960a6cace809', '52de115e-8af8-563a-b40f-16377ac270df', 1, $json${"prompt":"In your own words: which concept from this module (functional interfaces and lambdas, method references, the Stream API, or Optional) felt least intuitive, and why? Be specific — this feeds directly into what gets flagged for review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which topic you're actually shakiest on, not to test recall."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -6749,6 +6764,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('dc637973-d4f2-5b72-a15a-e7c7d2eccbf2', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Lambdas & the Stream API', 'java-mastery-streams-lambdas-quiz', 'Quiz covering Lambdas & the Stream API.', 'mixed', 'published', 'module', '9948e0bc-3c89-504d-90f5-43db14dd925f', 25, 70, 5, 14, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = 'dc637973-d4f2-5b72-a15a-e7c7d2eccbf2' AND question_id NOT IN ('e16325a2-19e1-555c-b37c-e524ce7358f5', 'f05a0f64-5d8f-513b-a4d4-082d6c1efe7a', '5d7e62f5-bed2-5229-859e-26c32e5e3192', '00fc6ac3-fc74-54ca-9431-0bb2240f483f', 'a7b8c067-04d7-5899-af98-ed983a57e386', '90721500-189b-5464-98d7-27b2632592be', '52de115e-8af8-563a-b40f-16377ac270df');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -6763,12 +6780,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('9948e0bc-3c89-504d-90f5-43db14dd925f', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '503925bd-1831-50e2-8467-8f19bc854a15', 'Module Assessment: Lambdas & the Stream API', 'assessment', 4, 25, 'dc637973-d4f2-5b72-a15a-e7c7d2eccbf2')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Concurrency
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('3c0af571-5278-514d-b5e2-0c8a2fc060b7', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Concurrency', 11)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('3c0af571-5278-514d-b5e2-0c8a2fc060b7', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Concurrency', 11, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('86f4c625-e4a6-5fc3-8486-ff7abfcbb7ff', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3c0af571-5278-514d-b5e2-0c8a2fc060b7', 'Threads and Runnable Basics', 'notes', 0, $md$Every TaskFlow program you've written so far runs on a single thread: one instruction after another, top to bottom. That's fine for small examples, but real TaskFlow workloads don't look like that — imagine a nightly job that has to process a batch of 10,000 overdue tasks (recalculating priority, sending reminder emails, updating status). Doing that one task at a time, waiting for each to finish before starting the next, wastes the CPU's other cores sitting idle while each individual task is mostly waiting on I/O anyway. **Concurrency** is how Java lets a program make progress on more than one unit of work at a time.
@@ -6906,7 +6923,7 @@ Creating a `Thread` per unit of work is fine for a handful of tasks, but it does
 
 Sharing state safely between threads — not just writing to separate array slots — is where concurrency gets genuinely tricky. The next lesson demonstrates a real race condition and fixes it with `synchronized`.
 $md$, 20, $json$[{"id":"concurrency-threads-and-runnable-q1","type":"mcq","correct":"b"},{"id":"concurrency-threads-and-runnable-q2","type":"mcq","correct":"c"},{"id":"concurrency-threads-and-runnable-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('ff6bacd6-ae8d-5dde-b163-dea29b427211', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3c0af571-5278-514d-b5e2-0c8a2fc060b7', 'synchronized and Race Conditions', 'notes', 1, $md$The previous lesson's example avoided a whole category of bug by having each thread write only to its own array slot. Real TaskFlow code isn't always that lucky — sometimes multiple threads genuinely need to update the *same* shared value, like a running counter of how many tasks a batch job has completed so far. That's where **race conditions** come from, and where `synchronized` earns its keep.
@@ -7119,7 +7136,7 @@ Using a dedicated private `lock` object (rather than `this`) is a common defensi
 
 Manually creating and synchronizing raw threads doesn't scale past a handful of tasks. The next lesson introduces `ExecutorService`, a managed thread pool that TaskFlow can submit jobs to instead.
 $md$, 20, $json$[{"id":"concurrency-synchronized-and-race-conditions-q1","type":"mcq","correct":"a"},{"id":"concurrency-synchronized-and-race-conditions-q2","type":"mcq","correct":"b"},{"id":"concurrency-synchronized-and-race-conditions-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('9f28e2da-cf59-5af7-bd2f-4a1da74cd6bd', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3c0af571-5278-514d-b5e2-0c8a2fc060b7', 'ExecutorService, Callable, and Future', 'notes', 2, $md$The first lesson in this module flagged the problem: creating a raw `Thread` per unit of work doesn't scale, because every OS thread costs real memory and scheduling overhead. If TaskFlow needs to process 10,000 overdue tasks, you don't want 10,000 threads fighting over the CPU at once. What you actually want is a small, fixed pool of worker threads that pulls jobs off a queue and reuses itself for the next job when it finishes the current one. That's exactly what `ExecutorService` gives you.
@@ -7284,7 +7301,7 @@ public class Main {
 
 `Future.get()` is a blocking way to wait for a result. The next lesson covers `CompletableFuture`, which lets you chain async work without blocking, plus a look at thread-safe collections like `ConcurrentHashMap`.
 $md$, 20, $json$[{"id":"concurrency-executorservice-callable-future-q1","type":"mcq","correct":"b"},{"id":"concurrency-executorservice-callable-future-q2","type":"mcq","correct":"b"},{"id":"concurrency-executorservice-callable-future-q3","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('2582346e-a845-5855-8af6-ca7d1a13cd3d', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3c0af571-5278-514d-b5e2-0c8a2fc060b7', 'CompletableFuture and Concurrent Collections', 'notes', 3, $md$`Future.get()` works, but it's a blocking call — the thread that calls it just sits there waiting. `CompletableFuture` is a richer version of `Future` that lets you describe a *pipeline* of async work — "when this finishes, then do that" — without ever having to block a thread just to chain the next step.
@@ -7457,11 +7474,11 @@ public class Main {
 
 This module's quiz mixes multiple-choice theory with a hands-on coding question that uses an `ExecutorService` internally, then reflects on which concurrency concept felt least intuitive.
 $md$, 20, $json$[{"id":"concurrency-completablefuture-concurrent-collections-q1","type":"mcq","correct":"b"},{"id":"concurrency-completablefuture-concurrent-collections-q2","type":"mcq","correct":"b"},{"id":"concurrency-completablefuture-concurrent-collections-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('a4a4c9c3-2802-5757-8be9-5cc47d3163b2', '00000000-0000-0000-0000-000000000001', 'mcq', 'A single-core machine runs a program with three worker threads. Can that prog...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('5d772e08-32e0-5e9d-940f-587fa462b528', 'a4a4c9c3-2802-5757-8be9-5cc47d3163b2', 1, $json${"prompt":"A single-core machine runs a program with three worker threads. Can that program be concurrent? Can it be parallel?","multiple":false,"options":[{"id":"a","text":"Concurrent, yes — the OS can time-slice between the three threads. Parallel, no — only one instruction from any thread can execute at the exact same physical instant on one core.","is_correct":true},{"id":"b","text":"Neither concurrent nor parallel is possible on a single core","is_correct":false},{"id":"c","text":"Both concurrent and parallel, since Thread objects guarantee true simultaneous execution","is_correct":false},{"id":"d","text":"Parallel, yes — but not concurrent","is_correct":false}],"explanation":"Concurrency is a structural property (independent tasks that can interleave); parallelism requires multiple cores actually executing at the same instant. A single core can be concurrent via time-slicing but can never be truly parallel."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7469,7 +7486,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('349f283d-1fe1-5632-acb1-973a491d6478', '00000000-0000-0000-0000-000000000001', 'mcq', 'Two threads both execute balance++ on a shared int field with no synchronizat...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('4abb2dc4-f3db-5541-8023-b06e10ab71bb', '349f283d-1fe1-5632-acb1-973a491d6478', 1, $json${"prompt":"Two threads both execute balance++ on a shared int field with no synchronization. What is the root cause of the race condition?","multiple":false,"options":[{"id":"a","text":"int is not a valid type for shared fields","is_correct":false},{"id":"b","text":"balance++ is really a read, a modify, and a write, and the JVM offers no guarantee those three steps from one thread won't interleave with another thread's three steps on the same field","is_correct":true},{"id":"c","text":"Java caches variable values per-thread with no way to synchronize them","is_correct":false},{"id":"d","text":"The ++ operator only works correctly on final fields","is_correct":false},{"id":"e","text":"It's not actually a race condition, that's a myth about Java","is_correct":false}],"explanation":"The three-step read-modify-write nature of ++ is the whole story: without a lock, two threads can interleave those steps and one thread's update is silently lost."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7477,7 +7494,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('00d71267-fa3c-5ae4-b2c7-72b054f4ae9e', '00000000-0000-0000-0000-000000000001', 'mcq', 'What does synchronized guarantee about two methods on the same object, both m...', 'intermediate', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('590beead-b031-562b-b5d7-eb52ba876658', '00d71267-fa3c-5ae4-b2c7-72b054f4ae9e', 1, $json${"prompt":"What does synchronized guarantee about two methods on the same object, both marked synchronized?","multiple":false,"options":[{"id":"a","text":"They run in parallel on separate cores for speed","is_correct":false},{"id":"b","text":"Only one of them can be executing on that object at a time — the second caller blocks until the first exits","is_correct":true},{"id":"c","text":"They are automatically retried if they throw an exception","is_correct":false},{"id":"d","text":"Nothing — synchronized only affects static methods","is_correct":false}],"explanation":"synchronized methods on the same object share that object's intrinsic lock. Only one thread can hold the lock at a time, so calls to any synchronized method on that object are mutually exclusive."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7485,7 +7502,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('c86e4fda-2fc3-5fcb-bf4b-baf102c5c79b', '00000000-0000-0000-0000-000000000001', 'mcq', 'TaskFlow needs to process 50,000 queued tasks. Why is submitting them to a fi...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('cdb151cf-88d5-5e3f-8d0f-674a21e75448', 'c86e4fda-2fc3-5fcb-bf4b-baf102c5c79b', 1, $json${"prompt":"TaskFlow needs to process 50,000 queued tasks. Why is submitting them to a fixed-size ExecutorService a better default than creating 50,000 raw Thread objects?","multiple":false,"options":[{"id":"a","text":"Raw threads cannot return a result at all, under any circumstances","is_correct":false},{"id":"b","text":"A bounded pool reuses a small number of threads and queues excess work, avoiding the memory and scheduling overhead of 50,000 live OS threads at once","is_correct":true},{"id":"c","text":"ExecutorService tasks run without any actual threads being created","is_correct":false},{"id":"d","text":"There's no practical difference; both approaches scale identically","is_correct":false},{"id":"e","text":"Raw Thread objects are deprecated in modern Java","is_correct":false}],"explanation":"Each OS thread costs memory (a stack) and scheduling overhead. A bounded pool processes a large backlog with a small, fixed number of live threads, queuing the rest — this is precisely the reuse-and-bounded-resource-usage argument for thread pools."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7493,7 +7510,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('f1b508d7-8219-568c-8d37-140ced7317dc', '00000000-0000-0000-0000-000000000001', 'mcq', 'What''s the key advantage of chaining work with CompletableFuture''s thenApply/...', 'advanced', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('d6b8bdec-9d14-572e-8b88-0482898df8a7', 'f1b508d7-8219-568c-8d37-140ced7317dc', 1, $json${"prompt":"What's the key advantage of chaining work with CompletableFuture's thenApply/thenCompose over calling Future.get() and then doing the next step manually?","multiple":false,"options":[{"id":"a","text":"thenApply and thenCompose describe the next step to run once a result is ready without blocking the calling thread to wait for it, unlike get() which blocks immediately","is_correct":true},{"id":"b","text":"CompletableFuture cannot throw exceptions, making it strictly safer","is_correct":false},{"id":"c","text":"thenApply runs on the same thread as the original computation, guaranteeing ordering","is_correct":false},{"id":"d","text":"There's no real difference — CompletableFuture is just a renamed Future","is_correct":false}],"explanation":"Future.get() blocks the calling thread right away. CompletableFuture lets you describe a pipeline of dependent steps that run as results become available, only blocking (if ever) at the very end when you need the final value."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7501,7 +7518,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('90573eb6-5ddc-5d0a-9fe6-0ea4cd9952aa', '00000000-0000-0000-0000-000000000001', 'coding', 'TaskFlow needs to compute the sum of squares of a list of numeric task weight...', 'intermediate', 4, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('a6e07c45-959f-5041-b22a-f4639b40ef64', '90573eb6-5ddc-5d0a-9fe6-0ea4cd9952aa', 1, $json${"prompt":"TaskFlow needs to compute the sum of squares of a list of numeric task weights using a thread pool. Read an integer N, then read N integers (whitespace/newline separated). Submit each number as a separate Callable\u003cInteger\u003e task to an ExecutorService that computes its square. Collect every Future, sum all the squared results (joining all tasks before summing so the result is deterministic), and print a single integer: the total sum. Print nothing else.","languages":["java"],"starter_code":{"java":"import java.util.ArrayList;\nimport java.util.List;\nimport java.util.Scanner;\nimport java.util.concurrent.Callable;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Scanner scanner = new Scanner(System.in);\n        int n = scanner.nextInt();\n\n        ExecutorService pool = Executors.newFixedThreadPool(4);\n        List\u003cFuture\u003cInteger\u003e\u003e futures = new ArrayList\u003c\u003e();\n\n        // TODO: for each of the n integers read from input, submit a Callable\u003cInteger\u003e\n        // to the pool that computes its square, collecting each Future in `futures`.\n\n        // TODO: sum every future's result (future.get() blocks until that task is done)\n        // and print the total sum, with no extra text.\n\n        pool.shutdown();\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"3\n1 2 3","expected":"14","hidden":false,"weight":1},{"id":"t2","stdin":"4\n2 2 2 2","expected":"16","hidden":true,"weight":1},{"id":"t3","stdin":"1\n5","expected":"25","hidden":true,"weight":1},{"id":"t4","stdin":"5\n1 2 3 4 5","expected":"55","hidden":true,"weight":1},{"id":"t5","stdin":"2\n0 0","expected":"0","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7509,7 +7526,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('552430d7-4d1c-567c-a296-83f10fc59fb7', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which concept from this module (raw Threads and Runnable, ...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('9f81bdbe-9d56-5c06-b2f2-bec35b22a36e', '552430d7-4d1c-567c-a296-83f10fc59fb7', 1, $json${"prompt":"In your own words: which concept from this module (raw Threads and Runnable, race conditions and synchronized, ExecutorService/Callable/Future, or CompletableFuture and concurrent collections) felt least intuitive, and why? Be specific — this feeds directly into what gets flagged for review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which concurrency concept you're actually shakiest on."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -7518,6 +7535,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('77e4cb74-4288-50db-87a8-21a334ad3c45', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Concurrency', 'java-mastery-concurrency-quiz', 'Quiz covering Concurrency.', 'mixed', 'published', 'module', '251087ea-6107-56ba-b92b-4029033f24dc', 30, 70, 5, 14, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = '77e4cb74-4288-50db-87a8-21a334ad3c45' AND question_id NOT IN ('a4a4c9c3-2802-5757-8be9-5cc47d3163b2', '349f283d-1fe1-5632-acb1-973a491d6478', '00d71267-fa3c-5ae4-b2c7-72b054f4ae9e', 'c86e4fda-2fc3-5fcb-bf4b-baf102c5c79b', 'f1b508d7-8219-568c-8d37-140ced7317dc', '90573eb6-5ddc-5d0a-9fe6-0ea4cd9952aa', '552430d7-4d1c-567c-a296-83f10fc59fb7');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -7532,12 +7551,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('251087ea-6107-56ba-b92b-4029033f24dc', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3c0af571-5278-514d-b5e2-0c8a2fc060b7', 'Module Assessment: Concurrency', 'assessment', 4, 30, '77e4cb74-4288-50db-87a8-21a334ad3c45')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: JVM & Memory Internals
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('d0c7a70b-3a84-5e6a-8575-aff49f4781ad', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'JVM & Memory Internals', 12)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('d0c7a70b-3a84-5e6a-8575-aff49f4781ad', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'JVM & Memory Internals', 12, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('7c9f4112-6572-53be-bd83-7b08e667b140', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'd0c7a70b-3a84-5e6a-8575-aff49f4781ad', 'JVM Architecture and Class Loading', 'notes', 0, $md$You've been running `.java` files all course without thinking much about what happens between "hit Run" and "output appears." Every TaskFlow program you write goes through the same pipeline: source code becomes bytecode, bytecode gets loaded into the JVM, and only then does anything actually execute. Understanding that pipeline is genuinely useful — it explains real errors you'll hit (`NoClassDefFoundError`, `OutOfMemoryError`) and is a near-guaranteed interview topic.
@@ -7656,7 +7675,7 @@ Once a class is loaded and initialized, running its code needs memory, organized
 
 The next lesson zooms into the two most important runtime data areas: the **stack** and the **heap** — where your local variables live versus where your `Task` and `User` objects actually live.
 $md$, 20, $json$[{"id":"jvm-memory-jvm-architecture-and-class-loading-q1","type":"mcq","correct":"b"},{"id":"jvm-memory-jvm-architecture-and-class-loading-q2","type":"mcq","correct":"b"},{"id":"jvm-memory-jvm-architecture-and-class-loading-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('dc976001-cf60-5e38-bbd2-b541d0656779', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'd0c7a70b-3a84-5e6a-8575-aff49f4781ad', 'Stack vs. Heap', 'notes', 1, $md$Every time TaskFlow code calls a method or creates an object, that data has to live somewhere in memory. Java splits that "somewhere" into two very differently-behaved regions: the **stack** and the **heap**. Knowing which one a piece of data lives in explains a lot of Java's behavior that otherwise looks mysterious — why passing an object to a method lets you mutate it, why a `NullPointerException` doesn't mean the variable itself vanished, and why deeply recursive methods eventually blow up with `StackOverflowError`.
@@ -7799,7 +7818,7 @@ The next lesson covers exactly how the JVM decides an object is no longer reacha
 
 The next lesson explains **garbage collection**: how the JVM figures out an object is unreachable and reclaims its heap memory, so you never have to manually free anything like you would in C or C++.
 $md$, 20, $json$[{"id":"jvm-memory-stack-vs-heap-q1","type":"mcq","correct":"b"},{"id":"jvm-memory-stack-vs-heap-q2","type":"mcq","correct":"b"},{"id":"jvm-memory-stack-vs-heap-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('3d834d8c-3d05-59a3-87da-96bcf33442f4', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'd0c7a70b-3a84-5e6a-8575-aff49f4781ad', 'Garbage Collection Basics', 'notes', 2, $md$In C or C++, you're responsible for manually freeing every object you allocate — forget to, and the program leaks memory forever; free it too early or twice, and you get corruption or a crash. Java sidesteps that entire category of bug with **garbage collection (GC)**: a background process built into the JVM that automatically finds objects nothing can reach anymore and reclaims their heap memory, without you ever calling `free()`.
@@ -7935,7 +7954,7 @@ Manual memory management (C/C++'s `malloc`/`free`) trades control for risk: use-
 
 Garbage collection handles unreachable objects automatically — but code can still accidentally keep objects reachable forever, which leaks memory despite having a GC. The next lesson covers those patterns, plus the string constant pool.
 $md$, 20, $json$[{"id":"jvm-memory-garbage-collection-basics-q1","type":"mcq","correct":"b"},{"id":"jvm-memory-garbage-collection-basics-q2","type":"mcq","correct":"b"},{"id":"jvm-memory-garbage-collection-basics-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('71518a94-74e0-5e4e-8954-66f1942b3617', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'd0c7a70b-3a84-5e6a-8575-aff49f4781ad', 'Common Memory Leaks in Java, and the String Pool', 'notes', 3, $md$Java has a garbage collector, so it seems like "memory leak" shouldn't be a thing that happens — and yet Java programs leak memory constantly in production. The GC only reclaims **unreachable** objects; it has no idea whether you actually still need something you're still holding a reference to. A "Java memory leak" almost always means: code is unintentionally keeping a reference alive long after the object should have been forgotten.
@@ -8099,12 +8118,12 @@ public class Main {
 
 That closes out JVM and memory internals. The next module moves to **JDBC** — how Java programs talk to a relational database like the one backing TaskFlow itself.
 $md$, 20, $json$[{"id":"jvm-memory-memory-leaks-and-string-pool-q1","type":"mcq","correct":"b"},{"id":"jvm-memory-memory-leaks-and-string-pool-q2","type":"mcq","correct":"b"},{"id":"jvm-memory-memory-leaks-and-string-pool-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: JDBC
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('21c030ba-f5d0-5868-8173-da49499df3a3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'JDBC', 13)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('21c030ba-f5d0-5868-8173-da49499df3a3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'JDBC', 13, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('9b73e783-4b83-5567-b6a2-33f20b98184d', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '21c030ba-f5d0-5868-8173-da49499df3a3', 'JDBC Basics and Connection', 'notes', 0, $md$Everything TaskFlow does eventually needs to persist somewhere — tasks, users, projects, teams all live in a relational database, not in memory. **JDBC** (Java Database Connectivity) is the standard Java API for talking to a relational database, and it's worth understanding even if you later use a higher-level tool on top of it, because those tools are almost always built on JDBC underneath.
@@ -8217,7 +8236,7 @@ The example above used a plain `Statement` with a fixed query string containing 
 
 The next lesson covers `PreparedStatement` — parameterized queries that are both safer and, for repeated queries, more efficient than building SQL strings by hand.
 $md$, 20, $json$[{"id":"jdbc-jdbc-basics-and-connection-q1","type":"mcq","correct":"b"},{"id":"jdbc-jdbc-basics-and-connection-q2","type":"mcq","correct":"b"},{"id":"jdbc-jdbc-basics-and-connection-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('0929d9e4-ab90-5d85-8dbe-d7e10997e245', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '21c030ba-f5d0-5868-8173-da49499df3a3', 'PreparedStatement and ResultSet', 'notes', 1, $md$As with the previous lesson, **these examples describe the JDBC pattern and would need a real database connection to actually execute** — treat them as accurate reference code, not something to run here.
@@ -8390,7 +8409,7 @@ public class Main {
 
 The final lesson in this module covers connection pooling and ties PreparedStatement's injection prevention together with why both are considered non-negotiable, day-one production practices.
 $md$, 20, $json$[{"id":"jdbc-preparedstatement-and-resultset-q1","type":"mcq","correct":"b"},{"id":"jdbc-preparedstatement-and-resultset-q2","type":"mcq","correct":"b"},{"id":"jdbc-preparedstatement-and-resultset-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('d20dbe1f-a252-5286-bd9a-41d510c55c8b', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '21c030ba-f5d0-5868-8173-da49499df3a3', 'Connection Pooling & Why These Practices Are Non-Negotiable', 'notes', 2, $md$The previous two lessons covered the mechanics: `Connection` → `PreparedStatement` → `ResultSet`, and why parameterized queries prevent SQL injection. This lesson ties them together with the one piece still missing — what happens when TaskFlow needs to serve *many* concurrent requests, each needing a database connection — and makes the case for why none of this is optional polish.
@@ -8519,12 +8538,12 @@ Both are the same shape of decision: cheap now, expensive later, and neither one
 
 That closes out JDBC and database access. The next module, **Design Patterns**, moves from data access back to structuring the code itself — recurring, named solutions to recurring design problems, several of which you've already used informally earlier in this course without naming them.
 $md$, 20, $json$[{"id":"jdbc-connection-pooling-and-injection-recap-q1","type":"mcq","correct":"b"},{"id":"jdbc-connection-pooling-and-injection-recap-q2","type":"mcq","correct":"c"},{"id":"jdbc-connection-pooling-and-injection-recap-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Design Patterns
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('b9291cb7-99ee-5957-824b-9b8fb8918b66', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Design Patterns', 14)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('b9291cb7-99ee-5957-824b-9b8fb8918b66', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Design Patterns', 14, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('35753afb-b20a-51d5-a38e-e1d32dc149b8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', 'SOLID Principles', 'notes', 0, $md$Design patterns are named, reusable solutions to problems that show up again and again in object-oriented code. Before you can recognize a pattern, though, it helps to know the five principles that patterns are usually solving for — collectively nicknamed **SOLID**. As TaskFlow has grown across this course, some of its classes have started to strain in predictable ways: one class doing too much, a method that needs editing every time a new task type shows up, a subclass that quietly breaks what callers expect. SOLID names those problems precisely enough that you can spot them before they cause a bug.
@@ -8767,7 +8786,7 @@ SOLID is the theory; the rest of this module is concrete patterns that put it in
 
 Next up: the **DRY** principle — the companion rule to SOLID that governs duplication *between* classes, and the last piece of theory before this module turns to concrete patterns.
 $md$, 25, $json$[{"id":"design-patterns-solid-principles-q1","type":"mcq","correct":"b"},{"id":"design-patterns-solid-principles-q2","type":"mcq","correct":"b"},{"id":"design-patterns-solid-principles-q3","type":"mcq","correct":"a"},{"id":"design-patterns-solid-principles-q4","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('4669924c-9d85-586c-9edd-b4d4489dc746', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', 'DRY Principle', 'notes', 1, $md$SOLID tells you how to shape individual classes. DRY is the principle that governs everything *between* them: as TaskFlow grew, the same validation rule or the same message-formatting logic started showing up in more than one place, copy-pasted rather than shared. DRY — **Don't Repeat Yourself** — is the discipline that catches that before it becomes a bug.
@@ -8934,7 +8953,7 @@ Before copy-pasting a block of logic, ask: *if this rule changes tomorrow, will 
 
 Next up: the **Singleton** and **Factory** patterns — two ways of controlling how TaskFlow objects get created, starting with a `TaskIdGenerator` that must only ever exist once.
 $md$, 20, $json$[{"id":"design-patterns-dry-principle-q1","type":"mcq","correct":"a"},{"id":"design-patterns-dry-principle-q2","type":"mcq","correct":"b"},{"id":"design-patterns-dry-principle-q3","type":"mcq","correct":"b"},{"id":"design-patterns-dry-principle-q4","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('9606212e-e7f8-53a1-9471-8213019e605a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', 'Singleton and Factory Patterns', 'notes', 2, $md$Singleton and Factory are both **creational** patterns — they're about controlling *how* objects come into existence, rather than what they do once they exist.
@@ -9164,7 +9183,7 @@ Callers never call `new BugTask(...)` directly — they ask the factory for a `T
 
 Next: **Builder** and **Observer** — a fluent way to construct a `Task` with many optional fields, and a way for other parts of TaskFlow to react when a task's status changes.
 $md$, 25, $json$[{"id":"design-patterns-singleton-factory-q1","type":"mcq","correct":"b"},{"id":"design-patterns-singleton-factory-q2","type":"mcq","correct":"b"},{"id":"design-patterns-singleton-factory-q3","type":"mcq","correct":"a"},{"id":"design-patterns-singleton-factory-q4","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('76d11bd8-6c59-5344-a242-c73bdb389cc8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', 'Builder and Observer Patterns', 'notes', 3, $md$Builder is another creational pattern, this time solving a *construction* problem. Observer is a **behavioral** pattern — it's about how objects react to each other's changes over time, rather than how they get built.
@@ -9403,7 +9422,7 @@ class NotificationListener implements TaskListener {
 
 Last lesson in this module: the **Strategy** pattern, for swapping how TaskFlow sorts and prioritizes a task list at runtime.
 $md$, 25, $json$[{"id":"design-patterns-builder-observer-q1","type":"mcq","correct":"b"},{"id":"design-patterns-builder-observer-q2","type":"mcq","correct":"b"},{"id":"design-patterns-builder-observer-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('0bc8fd5e-b5a6-5503-b293-2ca1aea25943', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', 'Strategy Pattern', 'notes', 4, $md$Strategy encapsulates a family of interchangeable algorithms behind one common interface, so the algorithm in use can be swapped at runtime without touching the code that uses it.
@@ -9634,11 +9653,11 @@ class Task {
 
 The module wraps up with a graded quiz covering SOLID, Singleton, Factory, Builder, Observer, and Strategy.
 $md$, 20, $json$[{"id":"design-patterns-strategy-pattern-q1","type":"mcq","correct":"a"},{"id":"design-patterns-strategy-pattern-q2","type":"mcq","correct":"b"},{"id":"design-patterns-strategy-pattern-q3","type":"mcq","correct":"a"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('08bf5b62-d5d5-5486-9f6d-d2d868ce9f6e', '00000000-0000-0000-0000-000000000001', 'mcq', 'A TaskService class both saves tasks to the database AND formats them into HT...', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('cd8545a0-4222-5179-844d-7e84db07c7b2', '08bf5b62-d5d5-5486-9f6d-d2d868ce9f6e', 1, $json${"prompt":"A TaskService class both saves tasks to the database AND formats them into HTML for email notifications. Which SOLID principle does this violate?","multiple":false,"options":[{"id":"a","text":"Single Responsibility Principle — the class has two reasons to change (persistence logic and presentation logic)","is_correct":true},{"id":"b","text":"Liskov Substitution Principle","is_correct":false},{"id":"c","text":"Interface Segregation Principle","is_correct":false},{"id":"d","text":"It doesn't violate any SOLID principle","is_correct":false}],"explanation":"A class with two unrelated responsibilities has two independent reasons to change — a hallmark SRP violation. Persistence and presentation should live in separate classes."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9646,7 +9665,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('4fa10f57-2733-5b56-a534-47e3463c8c75', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why is a naive lazy Singleton (checking `if (instance == null) instance = new...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('a2a95af2-bf41-51d4-8a41-8e94c61a10ad', '4fa10f57-2733-5b56-a534-47e3463c8c75', 1, $json${"prompt":"Why is a naive lazy Singleton (checking `if (instance == null) instance = new Thing();` with no synchronization) unsafe under concurrency?","multiple":false,"options":[{"id":"a","text":"It isn't unsafe — Singletons are always thread-safe by design","is_correct":false},{"id":"b","text":"Two threads can both see instance as null at the same time and each construct a separate instance, breaking the single-instance guarantee","is_correct":true},{"id":"c","text":"Java forbids static fields from being null","is_correct":false},{"id":"d","text":"Singleton and thread-safety are unrelated concepts","is_correct":false}],"explanation":"The null-check-then-create sequence isn't atomic. Two threads can both pass the null check before either finishes constructing, producing two 'singleton' instances — exactly the race condition the concurrency module covered."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9654,7 +9673,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('a8035bac-b6be-5f66-929e-0960a36c8401', '00000000-0000-0000-0000-000000000001', 'mcq', 'What problem does the Factory pattern solve?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('1a7ef695-84c5-5520-a249-0b812eef988d', 'a8035bac-b6be-5f66-929e-0960a36c8401', 1, $json${"prompt":"What problem does the Factory pattern solve?","multiple":false,"options":[{"id":"a","text":"It centralizes object-creation logic so calling code doesn't need to know which concrete subtype to instantiate","is_correct":true},{"id":"b","text":"It makes classes immutable","is_correct":false},{"id":"c","text":"It replaces the need for constructors entirely","is_correct":false},{"id":"d","text":"It's only useful for creating Singletons","is_correct":false}],"explanation":"A Factory encapsulates the decision of which concrete class to instantiate, so callers depend on an interface/supertype and a creation method rather than on every concrete subtype's constructor directly."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9662,7 +9681,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('0151b94d-c022-54bd-b65a-9dd19064dfc3', '00000000-0000-0000-0000-000000000001', 'mcq', 'What problem does the Builder pattern solve that a class with many optional c...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('852d9d62-7c3a-566b-a505-e3ae14a556aa', '0151b94d-c022-54bd-b65a-9dd19064dfc3', 1, $json${"prompt":"What problem does the Builder pattern solve that a class with many optional constructor parameters runs into?","multiple":false,"options":[{"id":"a","text":"It avoids 'telescoping constructors' — many overloaded constructors for every combination of optional fields — by letting callers set only the fields they care about, fluently, before building","is_correct":true},{"id":"b","text":"It makes a class's fields public","is_correct":false},{"id":"c","text":"It eliminates the need for a class to have any fields","is_correct":false},{"id":"d","text":"It's required for every Java class regardless of parameter count","is_correct":false}],"explanation":"Builder trades a combinatorial explosion of overloaded constructors for one fluent, readable construction path, especially valuable once several fields are optional."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9670,7 +9689,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('16d6ec98-3c35-5d2e-a272-6188f028f58b', '00000000-0000-0000-0000-000000000001', 'mcq', 'In the Observer pattern, what is the relationship between the subject (e.g. a...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('fb57d7f1-80c0-5026-8a32-01cfaae9e0fc', '16d6ec98-3c35-5d2e-a272-6188f028f58b', 1, $json${"prompt":"In the Observer pattern, what is the relationship between the subject (e.g. a Task) and its observers (e.g. TaskListeners)?","multiple":false,"options":[{"id":"a","text":"The subject holds a list of observers and notifies all of them when relevant state changes, without needing to know what each observer does with that notification","is_correct":true},{"id":"b","text":"Each observer directly modifies the subject's private fields","is_correct":false},{"id":"c","text":"Only one observer may be registered at a time","is_correct":false},{"id":"d","text":"Observers poll the subject continuously instead of being notified","is_correct":false}],"explanation":"Observer decouples the subject from the specific reactions its observers take — the subject just announces \"this changed,\" and each observer decides independently how to react."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9678,7 +9697,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('91fafda2-8ce5-5df3-9dcd-7ce2b50dd8fa', '00000000-0000-0000-0000-000000000001', 'mcq', 'How does the Strategy pattern improve on a method full of if/else branches ch...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('b9b87123-e4ae-51af-8bb6-2664977d0cd5', '91fafda2-8ce5-5df3-9dcd-7ce2b50dd8fa', 1, $json${"prompt":"How does the Strategy pattern improve on a method full of if/else branches choosing behavior by a type flag?","multiple":false,"options":[{"id":"a","text":"It encapsulates each behavior as its own class implementing a common interface, so adding a new behavior means adding a new class instead of editing an existing method (Open/Closed in practice)","is_correct":true},{"id":"b","text":"It removes the need for interfaces entirely","is_correct":false},{"id":"c","text":"It only works with numeric comparisons","is_correct":false},{"id":"d","text":"It requires fewer classes than an if/else chain","is_correct":false}],"explanation":"Strategy turns \"which behavior\" into \"which object,\" letting new behaviors be added as new classes without touching the code that uses them — a direct, practical example of the Open/Closed Principle from this module's first lesson."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9686,7 +9705,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('396c021d-b45f-50ed-a30b-f29d1e4cc806', '00000000-0000-0000-0000-000000000001', 'coding', 'Using a Builder-style class, construct a simple report line. Read a task name...', 'intermediate', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('2739bfa6-0c28-5700-bcd6-661283b17d06', '396c021d-b45f-50ed-a30b-f29d1e4cc806', 1, $json${"prompt":"Using a Builder-style class, construct a simple report line. Read a task name and an integer hours value from one line of stdin, space-separated (the name has no spaces). Build the output using method chaining on a small builder class with methods like withName(...) and withHours(...) and a build() method that returns a formatted String, then print exactly: \"\u003cname\u003e: \u003chours\u003eh\" (e.g. \"Deploy: 6h\").","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\n\npublic class Main {\n    static class ReportBuilder {\n        private String name;\n        private int hours;\n\n        ReportBuilder withName(String name) {\n            this.name = name;\n            return this;\n        }\n\n        ReportBuilder withHours(int hours) {\n            this.hours = hours;\n            return this;\n        }\n\n        String build() {\n            return name + \": \" + hours + \"h\";\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Read a task name and an integer hours value from one line, then\n        // use ReportBuilder via method chaining to build and print the report line.\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"Deploy 6","expected":"Deploy: 6h","hidden":false,"weight":1},{"id":"t2","stdin":"Design 3","expected":"Design: 3h","hidden":true,"weight":1},{"id":"t3","stdin":"Review 0","expected":"Review: 0h","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9694,7 +9713,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('64c0a9a2-a8ce-5372-939c-15154794ffd5', '00000000-0000-0000-0000-000000000001', 'subjective', 'In your own words: which pattern from this module (Singleton, Factory, Builde...', 'beginner', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('c17867cb-996f-5dba-959a-0fd1b61bdcd3', '64c0a9a2-a8ce-5372-939c-15154794ffd5', 1, $json${"prompt":"In your own words: which pattern from this module (Singleton, Factory, Builder, Observer, or Strategy) felt least intuitive, and why? Be specific about what confused you — this feeds directly into what gets flagged for review.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific reflection rather than a single correct answer — the goal is to surface which pattern you're actually shakiest on."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -9703,6 +9722,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('10a89080-de59-5f60-8894-11a9d66cbc03', '00000000-0000-0000-0000-000000000001', 'Module Assessment: Design Patterns', 'java-mastery-design-patterns-quiz', 'Quiz covering Design Patterns.', 'mixed', 'published', 'module', 'a9bbee92-e1fd-5232-a35a-bbc6b1b98f5f', 25, 70, 5, 15, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = '10a89080-de59-5f60-8894-11a9d66cbc03' AND question_id NOT IN ('08bf5b62-d5d5-5486-9f6d-d2d868ce9f6e', '4fa10f57-2733-5b56-a534-47e3463c8c75', 'a8035bac-b6be-5f66-929e-0960a36c8401', '0151b94d-c022-54bd-b65a-9dd19064dfc3', '16d6ec98-3c35-5d2e-a272-6188f028f58b', '91fafda2-8ce5-5df3-9dcd-7ce2b50dd8fa', '396c021d-b45f-50ed-a30b-f29d1e4cc806', '64c0a9a2-a8ce-5372-939c-15154794ffd5');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -9718,12 +9739,12 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('a9bbee92-e1fd-5232-a35a-bbc6b1b98f5f', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', 'Module Assessment: Design Patterns', 'assessment', 5, 25, '10a89080-de59-5f60-8894-11a9d66cbc03')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 -- Section: Modern Java
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('433a1b55-5834-524a-8f91-c09d34e4b80a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Modern Java', 15)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('433a1b55-5834-524a-8f91-c09d34e4b80a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Modern Java', 15, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('6e0ebcd3-6ac6-563a-8c4a-a7b3cb97b22a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '433a1b55-5834-524a-8f91-c09d34e4b80a', 'var Recap & Text Blocks', 'notes', 0, $md$Java's release cadence sped up dramatically starting with Java 9 (a new version every six months, instead of the old multi-year cycles), and a steady stream of quality-of-life features has landed since. This module tours the ones that show up constantly in modern Java code — and increasingly, in interviews expecting you to know them.
@@ -9840,7 +9861,7 @@ public class Main {
 
 Next: **records** — a feature that eliminates most of the boilerplate you hand-wrote for immutable data classes back in the OOP module.
 $md$, 15, $json$[{"id":"modern-java-var-and-text-blocks-q1","type":"mcq","correct":"b"},{"id":"modern-java-var-and-text-blocks-q2","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('b410668f-1e94-5fcc-8169-d73f4f34def3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '433a1b55-5834-524a-8f91-c09d34e4b80a', 'Records', 'notes', 1, $md$Back in the OOP modules, giving `Task` proper encapsulation meant hand-writing a constructor, private fields, getters, and — if you wanted correct `Set`/`Map` behavior and useful debug output — `equals()`, `hashCode()`, and `toString()` too. For a class that's really just "a fixed bundle of values," that's a lot of boilerplate to write and keep in sync. **Records** (Java 16+) generate all of it for you.
@@ -9981,7 +10002,7 @@ Records are for **immutable data**, not every class:
 
 Next: **sealed classes and interfaces** — restricting exactly which types are allowed to extend or implement a type, which pairs directly with the next lesson's pattern matching.
 $md$, 20, $json$[{"id":"modern-java-records-q1","type":"mcq","correct":"a"},{"id":"modern-java-records-q2","type":"mcq","correct":"b"},{"id":"modern-java-records-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('5131b0a5-b07b-53bd-b53a-13bb41f7cf0c', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '433a1b55-5834-524a-8f91-c09d34e4b80a', 'Sealed Classes & Interfaces', 'notes', 2, $md$An interface like `Notifiable` (from the OOP module) can be implemented by literally any class, anywhere, including ones written years later by someone who's never seen TaskFlow's code. Usually that openness is exactly what you want. Sometimes it isn't: you know, deliberately, the *complete* set of types something can be — and you want the compiler to enforce that, not just document it in a comment.
@@ -10115,7 +10136,7 @@ Contrast this with a plain (unsealed) interface: a `switch` over an open interfa
 
 The last lesson in this module puts pattern matching front and center — for both `instanceof` and `switch` — including the exhaustive switch-over-a-sealed-hierarchy pattern previewed above.
 $md$, 20, $json$[{"id":"modern-java-sealed-classes-q1","type":"mcq","correct":"b"},{"id":"modern-java-sealed-classes-q2","type":"mcq","correct":"b"},{"id":"modern-java-sealed-classes-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('02e51f7b-fe7e-56a3-b5d4-08fa30991b18', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '433a1b55-5834-524a-8f91-c09d34e4b80a', 'Pattern Matching for instanceof and switch', 'notes', 3, $md$The OOP module's polymorphism lesson used `instanceof` with a manual cast to recover a subtype's specific behavior. Modern Java lets you skip the manual cast entirely — the language does it for you, safely, as part of the check itself.
@@ -10269,12 +10290,12 @@ Order matters here, same as any `if`/`else if` chain: the more specific guarded 
 
 That closes out modern Java syntax. The next module, **Testing with JUnit**, shifts from language features to engineering practice: how you actually verify TaskFlow's classes behave correctly, automatically, every time the code changes.
 $md$, 20, $json$[{"id":"modern-java-pattern-matching-q1","type":"mcq","correct":"b"},{"id":"modern-java-pattern-matching-q2","type":"mcq","correct":"b"},{"id":"modern-java-pattern-matching-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Testing with JUnit
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('3e88fe71-1b9a-5949-ac39-969591085ec3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Testing with JUnit', 16)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('3e88fe71-1b9a-5949-ac39-969591085ec3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Testing with JUnit', 16, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('ea814409-93e6-527e-9004-25b0622fb9f5', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3e88fe71-1b9a-5949-ac39-969591085ec3', 'Why Automated Tests Matter & JUnit 5 Basics', 'notes', 0, $md$Every TaskFlow example so far has been verified by eyeballing printed output. That works for a 20-line example. It does not work for a real codebase: once TaskFlow has dozens of classes and someone changes `TaskService`, how do you know they didn't silently break `markComplete()` while fixing something else? **Automated tests** answer that question in seconds, every time, without a human re-checking by hand.
@@ -10454,7 +10475,7 @@ Run it — both hand-rolled checks pass. This is exactly the value JUnit automat
 
 Next: structuring tests properly — setup/teardown lifecycle hooks, naming conventions, and the Arrange-Act-Assert shape that keeps a large test suite readable.
 $md$, 25, $json$[{"id":"testing-junit-junit-basics-q1","type":"mcq","correct":"a"},{"id":"testing-junit-junit-basics-q2","type":"mcq","correct":"b"},{"id":"testing-junit-junit-basics-q3","type":"mcq","correct":"a"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('0918d80f-e1e4-50f7-a2c2-ca53a57e264c', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3e88fe71-1b9a-5949-ac39-969591085ec3', 'Test Lifecycle & Organization', 'notes', 1, $md$A handful of standalone `@Test` methods works fine for a toy example. A real test suite needs shared setup, a consistent shape per test, and a naming convention that makes a failing test's *purpose* obvious from its name alone — before you even read the assertion that failed.
@@ -10602,7 +10623,7 @@ The convention that scales: `TaskService` gets `TaskServiceTest`, `TaskRepositor
 
 The last lesson in this module covers **mocking** — what to do when the class you're testing depends on something you don't want a unit test to actually touch, like a real email service.
 $md$, 20, $json$[{"id":"testing-junit-lifecycle-and-organization-q1","type":"mcq","correct":"a"},{"id":"testing-junit-lifecycle-and-organization-q2","type":"mcq","correct":"b"},{"id":"testing-junit-lifecycle-and-organization-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('1bb1a723-bd72-5b33-8579-bf16b56d4a27', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '3e88fe71-1b9a-5949-ac39-969591085ec3', 'The Idea of Mocking', 'notes', 2, $md$Suppose `TaskService.markComplete(...)` should also send a notification email when a task finishes. Testing that directly means either actually sending an email every time the test suite runs (slow, unreliable, and genuinely emails someone every CI run), or finding another way to verify "the service *tried* to notify" without a real email service in the loop. That's the problem mocking solves.
@@ -10750,12 +10771,12 @@ In a real Maven/Gradle project, you'd typically reach for a library like **Mocki
 
 That closes out testing. The final content module, **Build Tools**, covers how a real TaskFlow project — with JUnit, and every other dependency this course has touched — actually gets built, packaged, and its dependencies managed via Maven and Gradle.
 $md$, 20, $json$[{"id":"testing-junit-mocking-concept-q1","type":"mcq","correct":"b"},{"id":"testing-junit-mocking-concept-q2","type":"mcq","correct":"b"},{"id":"testing-junit-mocking-concept-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Build Tools
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('c4610163-c54b-59ff-b444-e4eeabab4e60', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Build Tools', 17)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('c4610163-c54b-59ff-b444-e4eeabab4e60', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Build Tools', 17, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('33a657b6-561a-5a7f-a1c7-b617de304e57', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c4610163-c54b-59ff-b444-e4eeabab4e60', 'Maven Basics', 'notes', 0, $md$Every real Java project — including TaskFlow — needs a way to declare its dependencies, compile consistently across machines, run its tests, and package itself into something deployable. So far in this course, every code box has been a single self-contained file with no dependencies. **Maven** is one of the two dominant tools (Gradle is the other, next lesson) that solves the "how do I build a multi-file, multi-dependency Java project the same way every time" problem.
@@ -10911,7 +10932,7 @@ If a TaskFlow contributor changes a class and its tests suddenly fail, `mvn test
 
 Maven isn't the only build tool in wide use — the next lesson covers **Gradle**, which solves the same problems with a different philosophy: a build *script* instead of a declarative XML document.
 $md$, 25, $json$[{"id":"build-tools-maven-basics-q1","type":"mcq","correct":"b"},{"id":"build-tools-maven-basics-q2","type":"mcq","correct":"c"},{"id":"build-tools-maven-basics-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('1af31567-2a46-5857-92c3-db920145e73a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c4610163-c54b-59ff-b444-e4eeabab4e60', 'Gradle Basics', 'notes', 1, $md$**Gradle** solves the same problem as Maven — reproducible dependency management, compilation, testing, and packaging — but with a different core idea: instead of a declarative XML document that a fixed engine interprets, a Gradle build script is written in a real programming language (Groovy or Kotlin) and executed directly. This lesson uses the **Groovy DSL** (`build.gradle`), the older and still extremely common option; Gradle also supports a Kotlin DSL (`build.gradle.kts`) with the same structure but Kotlin syntax.
@@ -11019,7 +11040,7 @@ Gradle projects ship with a **wrapper** — `gradlew` (Linux/macOS) and `gradlew
 
 With both major build tools covered, the last lesson in this module looks at what actually goes wrong as a project's dependency list and package structure grow — dependency conflicts, scopes, and how TaskFlow should organize its packages as it scales past a handful of classes.
 $md$, 25, $json$[{"id":"build-tools-gradle-basics-q1","type":"mcq","correct":"b"},{"id":"build-tools-gradle-basics-q2","type":"mcq","correct":"b"},{"id":"build-tools-gradle-basics-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('911eacab-3514-5ab4-b3ba-8efb86962521', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c4610163-c54b-59ff-b444-e4eeabab4e60', 'Dependency Management & Project Structure', 'notes', 2, $md$Declaring a dependency in `pom.xml` or `build.gradle` is the easy part. The harder part — the part that actually causes real production incidents — is what happens once a project has dozens of dependencies that depend on *other* dependencies, and two of them disagree about which version of a shared library they need.
@@ -11182,12 +11203,12 @@ The value isn't visible in a five-class toy example — it's visible six months 
 
 That's the full build-tools picture: how Maven and Gradle structure a project, run through their lifecycle, and manage dependencies. From here, the course moves into its final module — **interview-ready** — pulling every topic you've learned across the whole course, including this one, into the kind of theory questions you'll actually be asked.
 $md$, 25, $json$[{"id":"build-tools-dependency-management-q1","type":"mcq","correct":"c"},{"id":"build-tools-dependency-management-q2","type":"mcq","correct":"b"},{"id":"build-tools-dependency-management-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Interview Ready
-INSERT INTO course_sections (id, course_id, title, position)
-VALUES ('c34f1e45-8786-58ed-afcf-af84b44f06c8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Interview Ready', 18)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position;
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('c34f1e45-8786-58ed-afcf-af84b44f06c8', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'Interview Ready', 18, NULL)
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('20004b02-61ea-55cb-b905-a497fea6507c', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c34f1e45-8786-58ed-afcf-af84b44f06c8', 'Core Language & OOP Theory', 'notes', 0, $md$You've written TaskFlow's core objects, wired up inheritance and interfaces, and handled exceptions across earlier modules. This module assumes all of that and does something different with it: it drills the exact questions interviewers ask about those same topics, with the full reasoning behind each answer — not just the one-line fact, but *why* it's true and what follow-up an interviewer typically asks next. Five lessons, one theme each, all still built on TaskFlow.
@@ -11434,7 +11455,7 @@ A `String`'s backing character data cannot be changed after construction — eve
 
 Next up: the Collections Framework and generics, at the depth interviewers actually probe — HashMap internals, Big-O tradeoffs, and what type erasure really means at runtime.
 $md$, 35, $json$[{"id":"interview-ready-core-language-oop-theory-q1","type":"mcq","correct":"b"},{"id":"interview-ready-core-language-oop-theory-q2","type":"mcq","correct":"c"},{"id":"interview-ready-core-language-oop-theory-q3","type":"mcq","correct":"b"},{"id":"interview-ready-core-language-oop-theory-q4","type":"mcq","correct":"d"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('435a5448-c5eb-529f-a948-97d2b55697e3', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c34f1e45-8786-58ed-afcf-af84b44f06c8', 'Collections & Generics Theory', 'notes', 1, $md$Collections questions are where interviewers separate "I've used `HashMap`" from "I understand what it's doing." This lesson goes underneath the API you already know from the collections module — TaskFlow's `Map<Long, Task>` lookups and `List<Task>` iterations — to the mechanics interviewers actually probe.
@@ -11614,7 +11635,7 @@ This has real, interview-tested consequences: you cannot do `new T()` inside a g
 
 Next: concurrency and JVM internals at interview depth — race conditions, deadlock, volatile vs. synchronized, and why the stack/heap split matters more than it first seems.
 $md$, 35, $json$[{"id":"interview-ready-collections-generics-theory-q1","type":"mcq","correct":"b"},{"id":"interview-ready-collections-generics-theory-q2","type":"mcq","correct":"b"},{"id":"interview-ready-collections-generics-theory-q3","type":"mcq","correct":"c"},{"id":"interview-ready-collections-generics-theory-q4","type":"mcq","correct":"c"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('d7893943-7fef-5106-bbe4-3437462d974a', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c34f1e45-8786-58ed-afcf-af84b44f06c8', 'Concurrency & JVM Theory', 'notes', 2, $md$Concurrency and JVM internals questions have a reputation for being the hardest part of a Java interview, mostly because they're the topics people learn by copying a pattern (`synchronized` this, `ExecutorService` that) without ever building the mental model underneath. This lesson builds that model, still grounded in TaskFlow.
@@ -11855,7 +11876,7 @@ For `n` names, the `+=` version does roughly `1 + 2 + 3 + ... + n` characters wo
 
 Next: design principles and modern Java at interview depth — SOLID with concrete violation-and-fix examples, composition vs. inheritance, and when records and functional interfaces are (and aren't) the right tool.
 $md$, 35, $json$[{"id":"interview-ready-concurrency-jvm-theory-q1","type":"mcq","correct":"b"},{"id":"interview-ready-concurrency-jvm-theory-q2","type":"mcq","correct":"a"},{"id":"interview-ready-concurrency-jvm-theory-q3","type":"mcq","correct":"b"},{"id":"interview-ready-concurrency-jvm-theory-q4","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('2e2505d1-7de6-5528-9f1e-9e45cbbcde4f', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c34f1e45-8786-58ed-afcf-af84b44f06c8', 'Design & Modern Java Theory', 'notes', 3, $md$This lesson pressure-tests design judgment and modern-Java awareness — the questions interviewers ask to see whether you've internalized *why* certain choices are good, not just whether you can define a term.
@@ -11981,7 +12002,7 @@ public class Main {
 
 The final lesson closes the loop: not what to know, but how to *talk through* what you know under interview pressure.
 $md$, 35, $json$[{"id":"interview-ready-design-modern-q1","type":"mcq","correct":"b"},{"id":"interview-ready-design-modern-q2","type":"mcq","correct":"a"},{"id":"interview-ready-design-modern-q3","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('8188a7c1-ce2a-5c53-9ee7-bc31bd2815c2', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c34f1e45-8786-58ed-afcf-af84b44f06c8', 'How to Talk Through Java Interview Questions', 'notes', 4, $md$Knowing the material and *demonstrating* that you know it under pressure are different skills. This closing lesson is about the second one — how to structure an answer live, in a room (or on a call), where silence reads as uncertainty even when you're actually thinking.
@@ -12056,11 +12077,11 @@ That response demonstrates the same reasoning skills as a correct answer would h
 
 Every concept, pattern, and tradeoff from this course converges in the capstone assessment below — mixed questions spanning the entire curriculum, two coding problems, and a final reflection question on where your own confidence is weakest.
 $md$, 25, $json$[{"id":"interview-ready-how-to-talk-q1","type":"mcq","correct":"b"},{"id":"interview-ready-how-to-talk-q2","type":"mcq","correct":"b"}]$json$::jsonb)
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('2ea519ac-dc89-5e1b-b358-f047051691a1', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why does overriding equals() without also overriding hashCode() break HashSet...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('63599b21-429a-5435-a712-0d57d0e960dc', '2ea519ac-dc89-5e1b-b358-f047051691a1', 1, $json${"prompt":"Why does overriding equals() without also overriding hashCode() break HashSet/HashMap behavior?","multiple":false,"options":[{"id":"a","text":"It doesn't — equals() alone is sufficient","is_correct":false},{"id":"b","text":"Two objects considered equal by equals() can still land in different hash buckets if hashCode() wasn't overridden to match, so a HashSet can silently store 'duplicate' entries","is_correct":true},{"id":"c","text":"hashCode() is deprecated and should never be overridden","is_correct":false},{"id":"d","text":"Java throws a compile error if hashCode() is missing","is_correct":false}],"explanation":"The equals/hashCode contract requires equal objects to produce equal hash codes. Breaking that contract means hash-based collections can't reliably detect that two 'equal' objects are the same entry."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12068,7 +12089,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('728ab827-74b2-5f71-9671-751ee6b8604e', '00000000-0000-0000-0000-000000000001', 'mcq', 'What can an abstract class provide that a plain interface (pre-Java 8, no def...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('c6fde323-546e-53cc-9132-be3618c8465f', '728ab827-74b2-5f71-9671-751ee6b8604e', 1, $json${"prompt":"What can an abstract class provide that a plain interface (pre-Java 8, no default methods) could not?","multiple":false,"options":[{"id":"a","text":"Shared instance state (fields) and partially-implemented behavior subclasses inherit directly","is_correct":true},{"id":"b","text":"The ability to be instantiated directly with new","is_correct":false},{"id":"c","text":"Multiple inheritance of implementation from unrelated types","is_correct":false},{"id":"d","text":"There was never any difference between the two","is_correct":false}],"explanation":"Abstract classes can hold real fields and concrete method bodies that subclasses inherit outright — the core distinction from interfaces, even now that interfaces support default methods for shared behavior."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12076,7 +12097,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('26b336e5-c829-5eb0-94db-514eefc152ad', '00000000-0000-0000-0000-000000000001', 'mcq', 'What triggers a HashMap to resize (rehash) its internal bucket array?', 'advanced', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('45c4245a-0fd2-5adb-9d2c-ab3bb9c005ec', '26b336e5-c829-5eb0-94db-514eefc152ad', 1, $json${"prompt":"What triggers a HashMap to resize (rehash) its internal bucket array?","multiple":false,"options":[{"id":"a","text":"It never resizes — the initial capacity is fixed for the object's lifetime","is_correct":false},{"id":"b","text":"The number of entries exceeds capacity * loadFactor (default load factor 0.75), triggering a resize (typically doubling) and a full rehash of existing entries","is_correct":true},{"id":"c","text":"Resizing happens on every single put() call","is_correct":false},{"id":"d","text":"Only calling clear() can change the internal capacity","is_correct":false}],"explanation":"HashMap grows once its entry count crosses capacity times the load factor, to keep the average bucket chain short — this rehash is also why HashMap iteration order can appear to shift as entries are added."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12084,7 +12105,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('3bee42ee-cc52-51eb-89e2-6d529bf22bb6', '00000000-0000-0000-0000-000000000001', 'mcq', 'Which of these is NOT one of the four necessary conditions for deadlock?', 'advanced', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('30d2171c-ab07-58fd-be2c-28e528980231', '3bee42ee-cc52-51eb-89e2-6d529bf22bb6', 1, $json${"prompt":"Which of these is NOT one of the four necessary conditions for deadlock?","multiple":false,"options":[{"id":"a","text":"Mutual exclusion","is_correct":false},{"id":"b","text":"Hold and wait","is_correct":false},{"id":"c","text":"Garbage collection pause","is_correct":true},{"id":"d","text":"Circular wait","is_correct":false}],"explanation":"The four classic necessary conditions are mutual exclusion, hold-and-wait, no preemption, and circular wait. Garbage collection is unrelated to deadlock formation."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12092,7 +12113,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('54fed140-ee78-55d1-8d89-4fc6d0378084', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why can''t you write `if (list instanceof List<String>)` in Java?', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('51e6977e-3206-50b6-ac7d-bd2725bef5c3', '54fed140-ee78-55d1-8d89-4fc6d0378084', 1, $json${"prompt":"Why can't you write `if (list instanceof List\u003cString\u003e)` in Java?","multiple":false,"options":[{"id":"a","text":"instanceof cannot be used with any collection type","is_correct":false},{"id":"b","text":"Generic type information is erased at runtime (type erasure), so the JVM only knows list is a List, not what it's a List of","is_correct":true},{"id":"c","text":"It's valid syntax and works exactly as expected","is_correct":false},{"id":"d","text":"List\u003cString\u003e is not a real type","is_correct":false}],"explanation":"Type erasure removes generic type parameters at compile time — at runtime, all List\u003cT\u003e instances are just List. This is why unchecked wildcard casts and raw-type warnings exist in Java's generics."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12100,7 +12121,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('dab4d70e-6ecf-54c8-a5c1-83d87178ad88', '00000000-0000-0000-0000-000000000001', 'mcq', 'What problem does Optional primarily address?', 'beginner', 1, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('b2350ce0-94b4-5ed2-b3e9-cf0d5e410c53', 'dab4d70e-6ecf-54c8-a5c1-83d87178ad88', 1, $json${"prompt":"What problem does Optional primarily address?","multiple":false,"options":[{"id":"a","text":"Making a method run faster","is_correct":false},{"id":"b","text":"Making the possibility of \"no value\" explicit in a method's return type, instead of relying on a possibly-null reference the caller might forget to check","is_correct":true},{"id":"c","text":"Replacing all collections in Java","is_correct":false},{"id":"d","text":"Enforcing thread safety","is_correct":false}],"explanation":"Optional\u003cT\u003e makes 'this might not have a value' part of the type signature, nudging callers to explicitly handle absence instead of silently risking a NullPointerException."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12108,7 +12129,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('fe233cec-4919-5535-bb77-ddb2b8da273a', '00000000-0000-0000-0000-000000000001', 'mcq', 'Beyond thread-safety, why does String immutability matter for the string cons...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('1359ad2c-4474-55c7-b8cf-89c51d3d11b0', 'fe233cec-4919-5535-bb77-ddb2b8da273a', 1, $json${"prompt":"Beyond thread-safety, why does String immutability matter for the string constant pool?","multiple":false,"options":[{"id":"a","text":"It doesn't relate to the pool at all","is_correct":false},{"id":"b","text":"Because Strings can't change after creation, the JVM can safely let multiple references share one pooled instance without any reference's mutation affecting another","is_correct":true},{"id":"c","text":"The pool only exists for numeric wrapper types","is_correct":false},{"id":"d","text":"Immutability makes string concatenation faster in all cases","is_correct":false}],"explanation":"String pooling relies entirely on immutability — sharing one object across many references would be unsafe if any one of them could mutate it out from under the others."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12116,7 +12137,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('40587d1b-13f4-5684-b2aa-c5b2ff500b61', '00000000-0000-0000-0000-000000000001', 'mcq', 'Why prefer an ExecutorService thread pool over manually creating a new Thread...', 'intermediate', 2, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('4890071d-60a0-5d7b-ac99-debbc80187d8', '40587d1b-13f4-5684-b2aa-c5b2ff500b61', 1, $json${"prompt":"Why prefer an ExecutorService thread pool over manually creating a new Thread per task?","multiple":false,"options":[{"id":"a","text":"Thread pools reuse a bounded set of worker threads instead of paying thread-creation cost per task and risking unbounded resource usage under load","is_correct":true},{"id":"b","text":"new Thread() is deprecated and no longer compiles","is_correct":false},{"id":"c","text":"ExecutorService tasks run synchronously, unlike raw threads","is_correct":false},{"id":"d","text":"There is no real difference between the two approaches","is_correct":false}],"explanation":"Unbounded thread creation under load can exhaust memory and CPU scheduling overhead. A pool caps concurrency and reuses threads, which is why it's the production-standard approach over raw Thread management."}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12124,7 +12145,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('9c54d43d-6127-57d3-bbb5-b7a092a5314c', '00000000-0000-0000-0000-000000000001', 'coding', 'Read a single line of space-separated integers (task priority scores) from st...', 'intermediate', 4, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('e778de67-8a43-5bab-8fdd-74f2969f080b', '9c54d43d-6127-57d3-bbb5-b7a092a5314c', 1, $json${"prompt":"Read a single line of space-separated integers (task priority scores) from stdin. Using a Stream pipeline, print the count of scores strictly greater than 5, followed by a space, followed by the sum of exactly those scores — on one line, e.g. \"3 27\" (no other text).","languages":["java"],"starter_code":{"java":"import java.util.Arrays;\nimport java.util.Scanner;\nimport java.util.stream.Collectors;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        String line = scanner.nextLine();\n        int[] scores = Arrays.stream(line.trim().split(\"\\\\s+\")).mapToInt(Integer::parseInt).toArray();\n        // Using a stream, count how many scores are \u003e 5, and sum exactly those scores.\n        // Print: \"\u003ccount\u003e \u003csum\u003e\"\n\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"1 6 8 3 9 2","expected":"3 23","hidden":false,"weight":1},{"id":"t2","stdin":"10 10 10","expected":"3 30","hidden":true,"weight":1},{"id":"t3","stdin":"1 2 3 4 5","expected":"0 0","hidden":true,"weight":1},{"id":"t4","stdin":"6","expected":"1 6","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12132,7 +12153,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('674ed6ba-133b-5866-8c8f-d20939f2f9bb', '00000000-0000-0000-0000-000000000001', 'coding', 'Complete the Task class below so hoursRemaining() returns estimateHours minus...', 'intermediate', 4, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('ce9a787c-f76a-52eb-bb2b-daa81f312fc8', '674ed6ba-133b-5866-8c8f-d20939f2f9bb', 1, $json${"prompt":"Complete the Task class below so hoursRemaining() returns estimateHours minus hoursLogged, but never a negative number (clamp at 0). Read three integers from one line of stdin — estimateHours, hoursLogged, and a third value ignored — and print only the result of calling hoursRemaining() on a Task built from the first two values.","languages":["java"],"starter_code":{"java":"import java.util.Scanner;\n\npublic class Main {\n    static class Task {\n        private final int estimateHours;\n        private final int hoursLogged;\n\n        Task(int estimateHours, int hoursLogged) {\n            this.estimateHours = estimateHours;\n            this.hoursLogged = hoursLogged;\n        }\n\n        int hoursRemaining() {\n            // Return estimateHours - hoursLogged, but never less than 0.\n\n            return 0;\n        }\n    }\n\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        int estimateHours = scanner.nextInt();\n        int hoursLogged = scanner.nextInt();\n        scanner.nextInt(); // ignored third value\n        Task task = new Task(estimateHours, hoursLogged);\n        System.out.println(task.hoursRemaining());\n    }\n}\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"10 4 99","expected":"6","hidden":false,"weight":1},{"id":"t2","stdin":"5 5 0","expected":"0","hidden":true,"weight":1},{"id":"t3","stdin":"3 9 1","expected":"0","hidden":true,"weight":1},{"id":"t4","stdin":"20 1 5","expected":"19","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12140,7 +12161,7 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
 VALUES ('99c5039f-8eda-56ef-9771-8193682303e3', '00000000-0000-0000-0000-000000000001', 'subjective', 'Looking back across the whole course, which module or concept are you least c...', 'beginner', 3, ARRAY['java','programming','oop','interview-prep'], 1, '00000000-0000-0000-0000-000000000012')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
 
 INSERT INTO question_versions (id, question_id, version, content, created_by)
 VALUES ('4c0ac0f3-0cec-5d6f-835c-1adba5bcefd4', '99c5039f-8eda-56ef-9771-8193682303e3', 1, $json${"prompt":"Looking back across the whole course, which module or concept are you least confident you could explain correctly in a live interview right now? Be specific — this is the strongest signal for what should show up in your revision plan.","word_limit":400,"rubric":[{"criterion":"Overall correctness","weight":1,"description":"Graded for genuine, specific self-assessment rather than a single correct answer — the single richest signal this course collects for what deserves focused review."}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
@@ -12149,6 +12170,8 @@ ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
 VALUES ('f1447257-630a-5ea2-beba-2f18baed94f2', '00000000-0000-0000-0000-000000000001', 'Capstone Assessment: Java Mastery', 'java-mastery-interview-ready-quiz', 'Quiz covering Interview Ready.', 'mixed', 'published', 'module', '0900d381-5b65-53fa-b3f4-5381da3bf995', 45, 75, 5, 27, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = 'f1447257-630a-5ea2-beba-2f18baed94f2' AND question_id NOT IN ('2ea519ac-dc89-5e1b-b358-f047051691a1', '728ab827-74b2-5f71-9671-751ee6b8604e', '26b336e5-c829-5eb0-94db-514eefc152ad', '3bee42ee-cc52-51eb-89e2-6d529bf22bb6', '54fed140-ee78-55d1-8d89-4fc6d0378084', 'dab4d70e-6ecf-54c8-a5c1-83d87178ad88', 'fe233cec-4919-5535-bb77-ddb2b8da273a', '40587d1b-13f4-5684-b2aa-c5b2ff500b61', '9c54d43d-6127-57d3-bbb5-b7a092a5314c', '674ed6ba-133b-5866-8c8f-d20939f2f9bb', '99c5039f-8eda-56ef-9771-8193682303e3');
 
 INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
 VALUES
@@ -12167,9 +12190,15 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('0900d381-5b65-53fa-b3f4-5381da3bf995', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', 'c34f1e45-8786-58ed-afcf-af84b44f06c8', 'Capstone Assessment: Java Mastery', 'assessment', 5, 45, 'f1447257-630a-5ea2-beba-2f18baed94f2')
-ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('08664d69-976d-587c-b35c-059a9a2c68ef', '00000000-0000-0000-0000-000000000014', '2166677d-878d-5c38-b01b-0ce7d5e4edc7', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = '2166677d-878d-5c38-b01b-0ce7d5e4edc7' AND id NOT IN ('4ab1266a-fe70-5985-89be-cad047931d35', '96ab3467-c4cd-565d-98a1-da09a6b18503', '17e430c5-09f9-5117-8c14-5df39c728cdb', '449b4bd5-330e-5d20-b9e1-11eec176325d', '31eca51e-ba72-580d-8511-f25f73b3ff4d', 'f25ac64c-4c5e-5a82-ba02-d36e4756bcaa', '26d551dd-4096-5c44-a430-ceb1070f83a8', '5b7a02e6-129b-561b-a8a2-ba6873144f06', 'ffcfe770-8b73-57b4-a8fb-3a28f65d08b1', '09768de8-c574-5406-ad53-eb82dda41f6f', '394d0139-5549-525b-b69c-add83f522748', 'ff53edc9-0957-5907-9066-bb2a3e1bea7d', '8962bd3a-5dbd-5dc6-862b-15927bb81474', '5bfbc648-6b2c-511c-82cf-5268ad481445', '82f62a23-4d33-5c7a-9f1d-470961db37b7', '173a7428-a1ef-5cbe-9917-609db63903b1', '77fefa82-493e-59cd-b93d-fd05d437a5a0', '315ebf43-bd88-553d-af79-915e741258b6', 'cbf1b277-064a-5167-8366-a90b978345ac', 'b260bb08-68d3-5410-a2df-5c501c021922', '3041a729-7137-5c7e-b508-b852e3475407', '9ed20644-6738-5265-9664-a742a5eb82b7', '9dd38ed4-92fd-5882-98de-a4dc268bd936', 'aa6e7d97-661c-57b7-a214-e61a071929a1', '522577fe-1de0-5732-ab3d-f3a17def238a', '371822ca-7c83-54da-8b60-86aed32777a4', 'cb698ea8-d33c-58b5-b919-838231009764', '0343c192-9c30-5a27-945c-b33a46025af4', '51526e38-4a17-5ef8-a561-b3e346b1e685', 'baf51c13-7067-58bd-a716-a73d37dbff91', 'dcc44621-8d7e-5824-b303-3c3d949e05f2', '6e4ffa74-ca92-5fe3-87ef-7ce87e2e683a', '705367bc-31d7-5d5e-a5bf-3471cbc2b9f2', '30ca9f1f-fbc3-572c-9807-9ed98266f6b0', '4ce46093-64f5-5149-95dc-8ed59bf9dea3', '656a8db0-0faf-5df0-a5c0-426c7a007197', '347663b7-7881-53fa-8605-d8d30177b22b', '4e710b81-5cb5-5b7f-92b3-b8cb2765bf50', '48087965-9a03-5c91-9008-5b228e573a75', '2de1c32b-6c5f-519e-b112-3906d2a252ed', '3eb171f4-a554-5aec-a551-889991564ffb', 'a0c44f8f-b8f5-5965-880f-606956e9e658', 'e1dcf5c8-6d9f-513d-a7f9-a4815c6b670a', '9948e0bc-3c89-504d-90f5-43db14dd925f', '86f4c625-e4a6-5fc3-8486-ff7abfcbb7ff', 'ff6bacd6-ae8d-5dde-b163-dea29b427211', '9f28e2da-cf59-5af7-bd2f-4a1da74cd6bd', '2582346e-a845-5855-8af6-ca7d1a13cd3d', '251087ea-6107-56ba-b92b-4029033f24dc', '7c9f4112-6572-53be-bd83-7b08e667b140', 'dc976001-cf60-5e38-bbd2-b541d0656779', '3d834d8c-3d05-59a3-87da-96bcf33442f4', '71518a94-74e0-5e4e-8954-66f1942b3617', '9b73e783-4b83-5567-b6a2-33f20b98184d', '0929d9e4-ab90-5d85-8dbe-d7e10997e245', 'd20dbe1f-a252-5286-bd9a-41d510c55c8b', '35753afb-b20a-51d5-a38e-e1d32dc149b8', '4669924c-9d85-586c-9edd-b4d4489dc746', '9606212e-e7f8-53a1-9471-8213019e605a', '76d11bd8-6c59-5344-a242-c73bdb389cc8', '0bc8fd5e-b5a6-5503-b293-2ca1aea25943', 'a9bbee92-e1fd-5232-a35a-bbc6b1b98f5f', '6e0ebcd3-6ac6-563a-8c4a-a7b3cb97b22a', 'b410668f-1e94-5fcc-8169-d73f4f34def3', '5131b0a5-b07b-53bd-b53a-13bb41f7cf0c', '02e51f7b-fe7e-56a3-b5d4-08fa30991b18', 'ea814409-93e6-527e-9004-25b0622fb9f5', '0918d80f-e1e4-50f7-a2c2-ca53a57e264c', '1bb1a723-bd72-5b33-8579-bf16b56d4a27', '33a657b6-561a-5a7f-a1c7-b617de304e57', '1af31567-2a46-5857-92c3-db920145e73a', '911eacab-3514-5ab4-b3ba-8efb86962521', '20004b02-61ea-55cb-b905-a497fea6507c', '435a5448-c5eb-529f-a948-97d2b55697e3', 'd7893943-7fef-5106-bbe4-3437462d974a', '2e2505d1-7de6-5528-9f1e-9e45cbbcde4f', '8188a7c1-ce2a-5c53-9ee7-bc31bd2815c2', '0900d381-5b65-53fa-b3f4-5381da3bf995') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = '2166677d-878d-5c38-b01b-0ce7d5e4edc7' AND id NOT IN ('4ab1266a-fe70-5985-89be-cad047931d35', '96ab3467-c4cd-565d-98a1-da09a6b18503', '17e430c5-09f9-5117-8c14-5df39c728cdb', '449b4bd5-330e-5d20-b9e1-11eec176325d', '31eca51e-ba72-580d-8511-f25f73b3ff4d', 'f25ac64c-4c5e-5a82-ba02-d36e4756bcaa', '26d551dd-4096-5c44-a430-ceb1070f83a8', '5b7a02e6-129b-561b-a8a2-ba6873144f06', 'ffcfe770-8b73-57b4-a8fb-3a28f65d08b1', '09768de8-c574-5406-ad53-eb82dda41f6f', '394d0139-5549-525b-b69c-add83f522748', 'ff53edc9-0957-5907-9066-bb2a3e1bea7d', '8962bd3a-5dbd-5dc6-862b-15927bb81474', '5bfbc648-6b2c-511c-82cf-5268ad481445', '82f62a23-4d33-5c7a-9f1d-470961db37b7', '173a7428-a1ef-5cbe-9917-609db63903b1', '77fefa82-493e-59cd-b93d-fd05d437a5a0', '315ebf43-bd88-553d-af79-915e741258b6', 'cbf1b277-064a-5167-8366-a90b978345ac', 'b260bb08-68d3-5410-a2df-5c501c021922', '3041a729-7137-5c7e-b508-b852e3475407', '9ed20644-6738-5265-9664-a742a5eb82b7', '9dd38ed4-92fd-5882-98de-a4dc268bd936', 'aa6e7d97-661c-57b7-a214-e61a071929a1', '522577fe-1de0-5732-ab3d-f3a17def238a', '371822ca-7c83-54da-8b60-86aed32777a4', 'cb698ea8-d33c-58b5-b919-838231009764', '0343c192-9c30-5a27-945c-b33a46025af4', '51526e38-4a17-5ef8-a561-b3e346b1e685', 'baf51c13-7067-58bd-a716-a73d37dbff91', 'dcc44621-8d7e-5824-b303-3c3d949e05f2', '6e4ffa74-ca92-5fe3-87ef-7ce87e2e683a', '705367bc-31d7-5d5e-a5bf-3471cbc2b9f2', '30ca9f1f-fbc3-572c-9807-9ed98266f6b0', '4ce46093-64f5-5149-95dc-8ed59bf9dea3', '656a8db0-0faf-5df0-a5c0-426c7a007197', '347663b7-7881-53fa-8605-d8d30177b22b', '4e710b81-5cb5-5b7f-92b3-b8cb2765bf50', '48087965-9a03-5c91-9008-5b228e573a75', '2de1c32b-6c5f-519e-b112-3906d2a252ed', '3eb171f4-a554-5aec-a551-889991564ffb', 'a0c44f8f-b8f5-5965-880f-606956e9e658', 'e1dcf5c8-6d9f-513d-a7f9-a4815c6b670a', '9948e0bc-3c89-504d-90f5-43db14dd925f', '86f4c625-e4a6-5fc3-8486-ff7abfcbb7ff', 'ff6bacd6-ae8d-5dde-b163-dea29b427211', '9f28e2da-cf59-5af7-bd2f-4a1da74cd6bd', '2582346e-a845-5855-8af6-ca7d1a13cd3d', '251087ea-6107-56ba-b92b-4029033f24dc', '7c9f4112-6572-53be-bd83-7b08e667b140', 'dc976001-cf60-5e38-bbd2-b541d0656779', '3d834d8c-3d05-59a3-87da-96bcf33442f4', '71518a94-74e0-5e4e-8954-66f1942b3617', '9b73e783-4b83-5567-b6a2-33f20b98184d', '0929d9e4-ab90-5d85-8dbe-d7e10997e245', 'd20dbe1f-a252-5286-bd9a-41d510c55c8b', '35753afb-b20a-51d5-a38e-e1d32dc149b8', '4669924c-9d85-586c-9edd-b4d4489dc746', '9606212e-e7f8-53a1-9471-8213019e605a', '76d11bd8-6c59-5344-a242-c73bdb389cc8', '0bc8fd5e-b5a6-5503-b293-2ca1aea25943', 'a9bbee92-e1fd-5232-a35a-bbc6b1b98f5f', '6e0ebcd3-6ac6-563a-8c4a-a7b3cb97b22a', 'b410668f-1e94-5fcc-8169-d73f4f34def3', '5131b0a5-b07b-53bd-b53a-13bb41f7cf0c', '02e51f7b-fe7e-56a3-b5d4-08fa30991b18', 'ea814409-93e6-527e-9004-25b0622fb9f5', '0918d80f-e1e4-50f7-a2c2-ca53a57e264c', '1bb1a723-bd72-5b33-8579-bf16b56d4a27', '33a657b6-561a-5a7f-a1c7-b617de304e57', '1af31567-2a46-5857-92c3-db920145e73a', '911eacab-3514-5ab4-b3ba-8efb86962521', '20004b02-61ea-55cb-b905-a497fea6507c', '435a5448-c5eb-529f-a948-97d2b55697e3', 'd7893943-7fef-5106-bbe4-3437462d974a', '2e2505d1-7de6-5528-9f1e-9e45cbbcde4f', '8188a7c1-ce2a-5c53-9ee7-bc31bd2815c2', '0900d381-5b65-53fa-b3f4-5381da3bf995')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = '2166677d-878d-5c38-b01b-0ce7d5e4edc7' AND id NOT IN ('4ab1266a-fe70-5985-89be-cad047931d35', '96ab3467-c4cd-565d-98a1-da09a6b18503', '17e430c5-09f9-5117-8c14-5df39c728cdb', '449b4bd5-330e-5d20-b9e1-11eec176325d', '31eca51e-ba72-580d-8511-f25f73b3ff4d', 'f25ac64c-4c5e-5a82-ba02-d36e4756bcaa', '26d551dd-4096-5c44-a430-ceb1070f83a8', '5b7a02e6-129b-561b-a8a2-ba6873144f06', 'ffcfe770-8b73-57b4-a8fb-3a28f65d08b1', '09768de8-c574-5406-ad53-eb82dda41f6f', '394d0139-5549-525b-b69c-add83f522748', 'ff53edc9-0957-5907-9066-bb2a3e1bea7d', '8962bd3a-5dbd-5dc6-862b-15927bb81474', '5bfbc648-6b2c-511c-82cf-5268ad481445', '82f62a23-4d33-5c7a-9f1d-470961db37b7', '173a7428-a1ef-5cbe-9917-609db63903b1', '77fefa82-493e-59cd-b93d-fd05d437a5a0', '315ebf43-bd88-553d-af79-915e741258b6', 'cbf1b277-064a-5167-8366-a90b978345ac', 'b260bb08-68d3-5410-a2df-5c501c021922', '3041a729-7137-5c7e-b508-b852e3475407', '9ed20644-6738-5265-9664-a742a5eb82b7', '9dd38ed4-92fd-5882-98de-a4dc268bd936', 'aa6e7d97-661c-57b7-a214-e61a071929a1', '522577fe-1de0-5732-ab3d-f3a17def238a', '371822ca-7c83-54da-8b60-86aed32777a4', 'cb698ea8-d33c-58b5-b919-838231009764', '0343c192-9c30-5a27-945c-b33a46025af4', '51526e38-4a17-5ef8-a561-b3e346b1e685', 'baf51c13-7067-58bd-a716-a73d37dbff91', 'dcc44621-8d7e-5824-b303-3c3d949e05f2', '6e4ffa74-ca92-5fe3-87ef-7ce87e2e683a', '705367bc-31d7-5d5e-a5bf-3471cbc2b9f2', '30ca9f1f-fbc3-572c-9807-9ed98266f6b0', '4ce46093-64f5-5149-95dc-8ed59bf9dea3', '656a8db0-0faf-5df0-a5c0-426c7a007197', '347663b7-7881-53fa-8605-d8d30177b22b', '4e710b81-5cb5-5b7f-92b3-b8cb2765bf50', '48087965-9a03-5c91-9008-5b228e573a75', '2de1c32b-6c5f-519e-b112-3906d2a252ed', '3eb171f4-a554-5aec-a551-889991564ffb', 'a0c44f8f-b8f5-5965-880f-606956e9e658', 'e1dcf5c8-6d9f-513d-a7f9-a4815c6b670a', '9948e0bc-3c89-504d-90f5-43db14dd925f', '86f4c625-e4a6-5fc3-8486-ff7abfcbb7ff', 'ff6bacd6-ae8d-5dde-b163-dea29b427211', '9f28e2da-cf59-5af7-bd2f-4a1da74cd6bd', '2582346e-a845-5855-8af6-ca7d1a13cd3d', '251087ea-6107-56ba-b92b-4029033f24dc', '7c9f4112-6572-53be-bd83-7b08e667b140', 'dc976001-cf60-5e38-bbd2-b541d0656779', '3d834d8c-3d05-59a3-87da-96bcf33442f4', '71518a94-74e0-5e4e-8954-66f1942b3617', '9b73e783-4b83-5567-b6a2-33f20b98184d', '0929d9e4-ab90-5d85-8dbe-d7e10997e245', 'd20dbe1f-a252-5286-bd9a-41d510c55c8b', '35753afb-b20a-51d5-a38e-e1d32dc149b8', '4669924c-9d85-586c-9edd-b4d4489dc746', '9606212e-e7f8-53a1-9471-8213019e605a', '76d11bd8-6c59-5344-a242-c73bdb389cc8', '0bc8fd5e-b5a6-5503-b293-2ca1aea25943', 'a9bbee92-e1fd-5232-a35a-bbc6b1b98f5f', '6e0ebcd3-6ac6-563a-8c4a-a7b3cb97b22a', 'b410668f-1e94-5fcc-8169-d73f4f34def3', '5131b0a5-b07b-53bd-b53a-13bb41f7cf0c', '02e51f7b-fe7e-56a3-b5d4-08fa30991b18', 'ea814409-93e6-527e-9004-25b0622fb9f5', '0918d80f-e1e4-50f7-a2c2-ca53a57e264c', '1bb1a723-bd72-5b33-8579-bf16b56d4a27', '33a657b6-561a-5a7f-a1c7-b617de304e57', '1af31567-2a46-5857-92c3-db920145e73a', '911eacab-3514-5ab4-b3ba-8efb86962521', '20004b02-61ea-55cb-b905-a497fea6507c', '435a5448-c5eb-529f-a948-97d2b55697e3', 'd7893943-7fef-5106-bbe4-3437462d974a', '2e2505d1-7de6-5528-9f1e-9e45cbbcde4f', '8188a7c1-ce2a-5c53-9ee7-bc31bd2815c2', '0900d381-5b65-53fa-b3f4-5381da3bf995');
+DELETE FROM course_sections WHERE course_id = '2166677d-878d-5c38-b01b-0ce7d5e4edc7' AND id NOT IN ('2c18af73-0348-5ae9-9e0d-ca78a0f72f27', '0a1568fb-eae1-5692-9d3e-8035568fb4d8', '786686a6-acde-511a-bc38-d9ee94637e39', '6af27360-9589-5cf3-9394-55c5a590d09e', '9acdce49-6a77-5258-919e-724f9604bafe', '787aab16-66d4-5c26-abd9-7759bd92aa37', 'fffbddf7-506a-52e9-ad39-ee3687665870', '715667db-8cab-51d1-8cb3-0a54b3c62662', '3ba16252-7402-5de5-b14c-40cced0b2022', '503925bd-1831-50e2-8467-8f19bc854a15', '3c0af571-5278-514d-b5e2-0c8a2fc060b7', 'd0c7a70b-3a84-5e6a-8575-aff49f4781ad', '21c030ba-f5d0-5868-8173-da49499df3a3', 'b9291cb7-99ee-5957-824b-9b8fb8918b66', '433a1b55-5834-524a-8f91-c09d34e4b80a', '3e88fe71-1b9a-5949-ac39-969591085ec3', 'c4610163-c54b-59ff-b444-e4eeabab4e60', 'c34f1e45-8786-58ed-afcf-af84b44f06c8');
+
+COMMIT;

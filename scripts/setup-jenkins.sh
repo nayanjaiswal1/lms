@@ -7,7 +7,7 @@
 #
 # Usage: sudo SECRETS_FILE=/path/to/secrets.env [GIT_TOKEN=ghp_...] \
 #          [REPO_URL=...] [BRANCH=master] bash scripts/setup-jenkins.sh
-#   SECRETS_FILE  Filled-in copy of k8s/secrets.dev.env. Imported
+#   SECRETS_FILE  Filled-in copy of k8s/overlays/local/secrets.env. Imported
 #                 into Jenkins as the "mindforge-secrets-env" credential.
 #   GIT_TOKEN     GitHub PAT, only if the repo is private.
 # Writes the generated admin password to /var/lib/jenkins/admin-password.txt.

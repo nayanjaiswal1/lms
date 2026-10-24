@@ -17,6 +17,14 @@ var ErrNotFound = errors.New("courses: not found")
 var ErrForbidden = errors.New("courses: forbidden")
 var ErrConflict = errors.New("courses: conflict")
 
+// ModuleLockedError means an enforce_sequential course blocks the module until
+// BlockingModuleID is complete.
+type ModuleLockedError struct{ BlockingModuleID string }
+
+func (e ModuleLockedError) Error() string {
+	return "courses: module locked until " + e.BlockingModuleID + " is complete"
+}
+
 // ValidationError is returned by Service methods that are reachable directly
 // from an MCP tool call — with no HTTP handler in front of them to pre-check
 // input — when a caller-supplied field would otherwise fail a DB CHECK
@@ -73,12 +81,12 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 func (r *Repo) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx,
-			`INSERT INTO courses (org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, price_cents, is_free, estimated_hours, starts_at, ends_at, disable_code_run, disable_reflection, disable_knowledge_check)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+			`INSERT INTO courses (org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, price_cents, is_free, estimated_hours, starts_at, ends_at, disable_code_run, disable_reflection, disable_knowledge_check, enforce_sequential)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
 			 RETURNING id, created_at, updated_at`,
 			c.OrgID, c.CreatorID, c.Title, c.Slug, c.Description, c.CoverURL, c.Difficulty,
 			c.Tags, c.Status, c.PriceCents, c.IsFree, c.EstimatedHours, c.StartsAt, c.EndsAt,
-			c.DisableCodeRun, c.DisableReflection,
+			c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential,
 		).Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt)
 		if err != nil {
 			return fmt.Errorf("courses: create: %w", err)
@@ -104,14 +112,14 @@ func (r *Repo) GetCourse(ctx context.Context, orgID, id string) (Course, error) 
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
 		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
-		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.created_at, c.updated_at
+		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.enforce_sequential, c.created_at, c.updated_at
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
 		 WHERE c.id = $1 AND c.org_id = $2`, id, orgID,
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
 		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
-		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.CreatedAt, &c.UpdatedAt)
+		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.EnforceSequential, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Course{}, ErrNotFound
@@ -323,11 +331,11 @@ func (r *Repo) UpdateCourse(ctx context.Context, orgID string, c Course) (Course
 	err := r.pool.QueryRow(ctx,
 		`UPDATE courses SET title=$3, description=$4, cover_url=$5, difficulty=$6, tags=$7,
 		        estimated_hours=$8, price_cents=$9, is_free=$10, is_public=$11, starts_at=$12, ends_at=$13,
-		        disable_code_run=$14, disable_reflection=$15, disable_knowledge_check=$16, updated_at=now()
+		        disable_code_run=$14, disable_reflection=$15, disable_knowledge_check=$16, enforce_sequential=$17, updated_at=now()
 		 WHERE id=$1 AND org_id=$2
 		 RETURNING updated_at`,
 		c.ID, orgID, c.Title, c.Description, c.CoverURL, c.Difficulty, c.Tags,
-		c.EstimatedHours, c.PriceCents, c.IsFree, c.IsPublic, c.StartsAt, c.EndsAt, c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck,
+		c.EstimatedHours, c.PriceCents, c.IsFree, c.IsPublic, c.StartsAt, c.EndsAt, c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential,
 	).Scan(&c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -375,14 +383,14 @@ func (r *Repo) GetCourseBySlug(ctx context.Context, orgID, slug string) (Course,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
 		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
-		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.created_at, c.updated_at
+		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.enforce_sequential, c.created_at, c.updated_at
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
 		 WHERE c.slug = $1 AND c.org_id = $2`, slug, orgID,
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
 		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
-		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.CreatedAt, &c.UpdatedAt)
+		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.EnforceSequential, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Course{}, ErrNotFound
@@ -404,7 +412,7 @@ func (r *Repo) GetPublicCourseBySlug(ctx context.Context, slug string) (Course, 
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
 		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
-		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.created_at, c.updated_at
+		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.enforce_sequential, c.created_at, c.updated_at
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
 		 WHERE c.slug = $1 AND c.status = 'published' AND c.is_public
@@ -412,7 +420,7 @@ func (r *Repo) GetPublicCourseBySlug(ctx context.Context, slug string) (Course, 
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
 		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
-		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.CreatedAt, &c.UpdatedAt)
+		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.EnforceSequential, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Course{}, ErrNotFound
@@ -1596,6 +1604,42 @@ func (r *Repo) AssessmentInOrg(ctx context.Context, orgID, assessmentID string) 
 		`SELECT EXISTS(SELECT 1 FROM assessments WHERE id=$1 AND org_id=$2)`, assessmentID, orgID).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("courses.Repo.AssessmentInOrg: %w", err)
+	}
+	return ok, nil
+}
+
+// BlockingModuleID returns the first required module before moduleID, in
+// section then module order, that userID has not completed ("" when none).
+// Every module is required except a lab module whose placement is optional.
+func (r *Repo) BlockingModuleID(ctx context.Context, userID string, m CourseModule) (string, error) {
+	var id string
+	err := r.pool.QueryRow(ctx,
+		`SELECT cm.id
+		 FROM course_modules cm
+		 JOIN course_sections s ON s.id = cm.section_id
+		 LEFT JOIN module_progress mp ON mp.module_id = cm.id AND mp.user_id = $1
+		 WHERE cm.course_id = $2 AND cm.deleted_at IS NULL
+		   AND (s.position, cm.position) < (SELECT s2.position, m2.position FROM course_modules m2
+		                                    JOIN course_sections s2 ON s2.id = m2.section_id WHERE m2.id = $3)
+		   AND (cm.type <> 'lab' OR cm.lab_is_required)
+		   AND COALESCE(mp.status, '') <> 'completed'
+		 ORDER BY s.position, cm.position
+		 LIMIT 1`, userID, m.CourseID, m.ID,
+	).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("courses: blocking module: %w", err)
+	}
+	return id, nil
+}
+
+// IsSequential reports whether the course enforces module order.
+func (r *Repo) IsSequential(ctx context.Context, courseID string) (bool, error) {
+	var ok bool
+	if err := r.pool.QueryRow(ctx, `SELECT enforce_sequential FROM courses WHERE id = $1`, courseID).Scan(&ok); err != nil {
+		return false, fmt.Errorf("courses: is sequential: %w", err)
 	}
 	return ok, nil
 }

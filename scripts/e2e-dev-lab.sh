@@ -10,6 +10,8 @@ WAIT_SECS="${WAIT_SECS:-240}"
 # One source for the dev password: the header comment of the seed that creates the accounts.
 SEED_PW=$(grep -m1 'Password for all dev users:' "$ROOT/backend/db/fixtures/dev_seed.sql" | sed 's/.*users: *//' | tr -d '[:cntrl:]')
 [ -n "$SEED_PW" ] || { echo "cannot read the dev password from dev_seed.sql" >&2; exit 1; }
+# "Day 1" must not match "Day 11": lesson titles are "Day N: ...".
+[[ "$LABTITLE" =~ ^Day\ [0-9]+$ ]] && LABTITLE="$LABTITLE:"
 csrf() { awk '$6=="csrf_token"{print $7}' "$JAR"; }
 j() { python3 -c "import sys,json;d=json.load(sys.stdin);print(eval('d'+sys.argv[1]))" "$1"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -17,7 +19,7 @@ step() { printf '\n== %s\n' "$*"; }
 step "login"
 rm -f "$JAR"
 curl -s -c "$JAR" -H 'Content-Type: application/json' -X POST $API/api/auth/login \
-  -d "$(python3 -c 'import json,sys;print(json.dumps({"email":"student@mindforge.dev","password":sys.argv[1]}))' "$SEED_PW")" -o /dev/null -w 'HTTP %{http_code}'; echo
+  -d "$(python3 -c 'import json,sys;print(json.dumps({"email":sys.argv[2],"password":sys.argv[1]}))' "$SEED_PW" "${E2E_EMAIL:-student@mindforge.dev}")" -o /dev/null -w 'HTTP %{http_code}'; echo
 
 step "find lab: $LABTITLE"
 LAB=$(psql "$DB" -Atc "select id from lab_definitions where is_published and title ilike '%${LABTITLE}%' limit 1")
@@ -46,7 +48,7 @@ echo "token length: ${#TOK}"
 [ -n "$TOK" ] || { echo "FAIL: no ws token - the session never became ready (check: kubectl get pods -n mindforge-labs)"; exit 1; }
 
 step "terminal websocket via labproxy (:18081) and via Tailscale path"
-export TOK ORIGIN="https://${TSHOST}"
+export TOK ORIGIN="https://${TSHOST}:8443"
 cat > /tmp/e2e-ws.ts <<'TS'
 const url = process.env.WS_URL!;
 const ws = new WebSocket(url, { protocols: ["mf-lab", process.env.TOK!], headers: { Origin: process.env.ORIGIN! } } as any);
@@ -68,7 +70,7 @@ setTimeout(() => { console.log("TIMEOUT"); done(4); }, 25000);
 TS
 export PATH=$HOME/.bun/bin:$PATH
 echo "-- direct labproxy"; WS_URL=ws://127.0.0.1:18081/ws bun /tmp/e2e-ws.ts; R1=$?
-echo "-- via tailscale /lab-ws (wss)"; WS_URL="wss://${TSHOST}/lab-ws/ws" bun /tmp/e2e-ws.ts; R2=$?
+echo "-- via tailscale /lab-ws (wss)"; WS_URL="wss://${TSHOST}:8443/lab-ws/ws" bun /tmp/e2e-ws.ts; R2=$?
 
 step "end session"
 curl -s -b "$JAR" -H "X-CSRF-Token: $(csrf)" -X POST $API/api/labs/sessions/$SID/end -o /dev/null -w "HTTP %{http_code}\n"

@@ -1003,3 +1003,24 @@ func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabD
 	}
 	return ok, nil
 }
+
+// PlacementModuleID returns the first course module (section then module order)
+// that places labID, or "" when the lab is not placed in any module.
+func (r *Repo) PlacementModuleID(ctx context.Context, labID, orgID string) (string, error) {
+	var id string
+	err := r.pool.QueryRow(ctx, `
+		SELECT cm.id
+		FROM course_modules cm
+		JOIN course_sections s ON s.id = cm.section_id
+		JOIN courses c ON c.id = cm.course_id
+		WHERE cm.lab_id = $1 AND c.org_id = $2 AND cm.deleted_at IS NULL
+		ORDER BY s.position, cm.position
+		LIMIT 1`, labID, orgID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("labs.Repo.PlacementModuleID: %w", err)
+	}
+	return id, nil
+}

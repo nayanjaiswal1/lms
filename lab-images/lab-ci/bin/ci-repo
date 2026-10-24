@@ -1,0 +1,9 @@
+#!/bin/bash
+# ci-repo NAME [DIR]: create repo student/NAME on the lab Gitea (if missing) and clone it to DIR (default ./NAME).
+set -euo pipefail
+n=${1:?usage: ci-repo NAME [DIR]}; d=${2:-$n}
+U=http://127.0.0.1:3300; A="student:lab-student-pw"
+curl -sf -u $A $U/api/v1/repos/student/$n >/dev/null 2>&1 || \
+  curl -sf -u $A -H 'Content-Type: application/json' -X POST $U/api/v1/user/repos -d "{\"name\":\"$n\",\"default_branch\":\"main\"}" >/dev/null
+[ -d "$d/.git" ] || git clone -q $U/student/$n.git "$d" 2>/dev/null
+echo "repo student/$n cloned to $d"

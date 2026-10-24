@@ -333,3 +333,13 @@ func TestRender_LabModuleSatisfiesLabModuleHasLab(t *testing.T) {
 	require.Contains(t, out, fmt.Sprintf("'lab', 1, 30, '%s', true)", labID))
 	require.NotRegexp(t, `'lab', \d+, \d+\)\n`, out, "lab module row without lab_id violates lab_module_has_lab")
 }
+
+// A fixture must be one transaction: course_modules.lab_id is DEFERRABLE
+// INITIALLY DEFERRED and its module row precedes the lab_definitions row, so
+// autocommit runners (plain `psql < file`) would fail the FK at the first module.
+func TestRender_WrappedInSingleTransaction(t *testing.T) {
+	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	require.NoError(t, err)
+	require.Equal(t, 1, strings.Count(out, "\nBEGIN;\n"))
+	require.True(t, strings.HasSuffix(out, "COMMIT;\n"))
+}
