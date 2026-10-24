@@ -457,6 +457,8 @@
     --nt-hover:   hsl(var(--muted));
     --nt-focus:   hsl(var(--primary));
     --nt-menu-bg: hsl(var(--popover));
+    --nt-on:      hsl(var(--success));
+    --nt-mixed:   hsl(var(--warning));
   }
 
   /* ── Page shells ──────────────────────────────────────────────── */

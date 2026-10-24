@@ -19,7 +19,8 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
 );
 
 export const GRID_COLUMNS: Column[] = [
-  { key: "status", label: "Status", type: "select", options: Object.values(STATUS_LABEL), width: 120 },
+  // Checkbox order = cycle order: unchecked → checked → mixed, same as the list view (todo → done → revisit).
+  { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 120 },
   { key: "starred", label: "Star", type: "select", options: [STARRED_LABEL], width: 120 },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, readonly: true },

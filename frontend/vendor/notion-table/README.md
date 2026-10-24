@@ -6,6 +6,7 @@ Notion-style editable table as a zero-dependency Web Component. Works in plain H
 - Fast: typing never re-renders; off-screen rows aren't painted (10k rows stay smooth)
 - Select columns: pick a value from a dropdown (native `<select>`, keyboard friendly)
 - Multiselect columns: tick several values from a checkbox popover
+- Tristate columns: a checkbox that cycles unchecked / checked / mixed
 - Column/row handle menu: search, color, insert, duplicate (Ctrl+D), clear, delete
 - Drag handles to reorder rows and columns
 - Light/dark aware, themeable with CSS variables
@@ -54,6 +55,14 @@ A select stays pickable in a `readonly` table; set the column's `readonly: true`
 ```
 
 The row value is a `string[]`. Clicking the cell opens a checkbox list; each tick fires `cell-change` with the new array. A value that isn't in `options` is still listed, so loading data never changes it.
+
+### Tristate columns
+
+```js
+{ key: 'status', label: 'Status', type: 'tristate', options: ['To do', 'Done', 'Revisit'] }
+```
+
+A checkbox with three states: `options[0]` is unchecked, `options[1]` checked, `options[2]` mixed (`aria-checked="mixed"`). A click, Space or Enter moves to the next option and wraps; each change fires `cell-change` with the option text. Like a select it stays clickable in a `readonly` table unless the column is `readonly`. Colors: `--nt-on` (checked) and `--nt-mixed`.
 
 ### Selecting rows
 

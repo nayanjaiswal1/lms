@@ -18,9 +18,10 @@ export interface Column {
    * `link`: the value is a URL shown as an "Open" link (new tab), not editable.
    * `select`: the value is picked from `options` in a dropdown.
    * `multiselect`: the value is a `string[]` ticked from `options` in a checkbox popover.
+   * `tristate`: a checkbox that cycles through `options` on click: `options[0]` unchecked, `[1]` checked, `[2]` mixed.
    */
-  type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect';
-  /** The choices of a `select`/`multiselect` column. A row's value that isn't listed is still shown. */
+  type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect' | 'tristate';
+  /** The choices of a `select`/`multiselect`/`tristate` column. A row's value that isn't listed is still shown. */
   options?: string[];
   /** Width in px; omitted = flexible. */
   width?: number;
