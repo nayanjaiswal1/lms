@@ -1,8 +1,9 @@
+{{- if .Values.postgres.inCluster }}
 apiVersion: v1
 kind: Service
 metadata:
   name: postgres
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   clusterIP: None
   selector:
@@ -15,7 +16,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: postgres
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   serviceName: postgres
   replicas: 1
@@ -24,18 +25,20 @@ spec:
       app: postgres
   template:
     metadata:
+      annotations:
+        {{- include "mindforge.rollAnnotations" $ | nindent 8 }}
       labels:
         app: postgres
     spec:
       containers:
         - name: postgres
-          image: postgres:16-alpine
+          image: {{ .Values.postgres.image }}
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5432
           envFrom:
             - secretRef:
-                name: mindforge-secrets
+                name: {{ .Values.secret.name }}
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
@@ -67,4 +70,27 @@ spec:
         accessModes: ["ReadWriteOnce"]
         resources:
           requests:
-            storage: 10Gi
+            storage: {{ .Values.postgres.storage }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-allow-ingress
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: backend
+        - podSelector:
+            matchLabels:
+              app: labproxy
+      ports:
+        - { protocol: TCP, port: 5432 }
+{{- end }}
