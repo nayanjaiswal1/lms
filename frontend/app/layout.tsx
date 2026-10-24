@@ -117,6 +117,10 @@ export const viewport: Viewport = {
   ],
 }
 
+// Same key and class convention as <ThemeProvider> below (storageKey default "theme",
+// attribute "class"); "system" or a missing/blocked value follows the OS preference.
+const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('theme');var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light'}catch(e){}`
+
 // ── Root layout ────────────────────────────────────────────────────────────
 // The layout itself stays synchronous so <html>/<body> and a skeleton flush on
 // the first byte. The per-user reads (one /api/me/bootstrap call + currency)
@@ -137,6 +141,11 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       lang="en"
     >
+      <head>
+        {/* Runs in <head>, before <body> is parsed, so the first paint already has the right
+            .dark class. next-themes' own script sits inside <body>, after the skeleton starts. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         <ThemeProvider
           disableTransitionOnChange // prevents flash-of-wrong-theme on initial load

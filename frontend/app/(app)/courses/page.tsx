@@ -63,7 +63,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {mine.map((e) => (
-            <CourseCard course={e.course} enrolled key={e.id} progressPct={e.progress.pct} />
+            <CourseCard course={e.course} enrolled key={e.id} progress={e.progress} progressPct={e.progress.pct} />
           ))}
         </div>
       )}
