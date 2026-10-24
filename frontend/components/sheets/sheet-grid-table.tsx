@@ -38,5 +38,11 @@ export default function SheetGridTable({ sheetId, items, hiddenColumns }: SheetG
     [sheetId],
   );
 
-  return <notion-table readonly aria-label="Sheet problems" columns={columns} ref={bind} rows={rows} />;
+  // text-sm is set here, not inherited: a grouped table sits in accordion content (text-sm) and an ungrouped one does not,
+  // which made rows and text a different size between the two.
+  return (
+    <div className="text-sm">
+      <notion-table readonly aria-label="Sheet problems" columns={columns} ref={bind} rows={rows} />
+    </div>
+  );
 }
