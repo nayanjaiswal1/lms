@@ -11,6 +11,7 @@ image:
   registry: ""          # e.g. ghcr.io/nayanjaiswal1; empty = local image names
   tag: latest
   pullPolicy: IfNotPresent
+  overrides: {}         # full image ref per service, e.g. labproxy: localhost:5000/mindforge-labproxy:ide1
 
 replicas:
   backend: 2

@@ -42,6 +42,7 @@ spec:
             capabilities:
               drop: ["ALL"]
             readOnlyRootFilesystem: true
+            runAsUser: 10001 # matches Dockerfile.labproxy; also makes older images without a numeric USER start
           # Explicit secret keys only: mindforge-secrets also holds JWT_SECRET
           # and the app DB creds, which labproxy must never see (audit C4).
           envFrom:

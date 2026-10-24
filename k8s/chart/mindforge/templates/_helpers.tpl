@@ -1,6 +1,10 @@
 {{- define "mindforge.image" -}}
 {{- $reg := .root.Values.image.registry -}}
+{{- $o := index (.root.Values.image.overrides | default dict) .name -}}
+{{- if $o }}{{ $o }}
+{{- else -}}
 {{- if $reg }}{{ $reg }}/{{ end }}mindforge-{{ .name }}:{{ .root.Values.image.tag }}
+{{- end -}}
 {{- end -}}
 
 {{- define "mindforge.domain" -}}
