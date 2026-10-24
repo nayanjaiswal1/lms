@@ -1,90 +1,137 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { AccessGate } from "@/components/shared/access-gate";
+import { ArrowRight } from "lucide-react";
+import { resourceHref } from "@/components/roadmap/module-row";
 import { ACCESS, PERMISSIONS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
+import { getFeatureConfig } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
-import { listRoadmaps } from "@/lib/server/roadmap";
-import { getUserSheets } from "@/lib/server/sheets";
+import { getRoadmap, listRoadmaps } from "@/lib/server/roadmap";
+import type { Roadmap } from "@/lib/server/roadmap";
+import { getSheetItems, getUserSheets } from "@/lib/server/sheets";
+import type { UserSheetSummary } from "@/lib/server/sheets";
 import { DashboardSectionHeader } from "./section-header";
 
 const MAX_ROWS = 3;
 
+interface TrackRow {
+  key: string;
+  kind: "Roadmap" | "Sheet";
+  title: string;
+  /** What to do next, so the learner can jump straight in. */
+  next: string | null;
+  meta: string;
+  pct: number;
+  /** Page for the whole track. */
+  href: string;
+  /** The next step itself; falls back to the track page. */
+  continueHref: string;
+}
+
 const hasAny = (held: string[], needed: readonly string[]) => needed.some((c) => held.includes(c));
 
-function TrackRow({ href, title, meta, pct }: { href: string; title: string; meta: string; pct: number }) {
+async function roadmapRow(r: Roadmap): Promise<TrackRow> {
+  const detail = await getRoadmap(r.id).catch(() => null);
+  let next: string | null = null;
+  let continueHref: string = ROUTES.roadmap(r.id);
+  for (const phase of detail?.phases ?? []) {
+    for (const milestone of phase.milestones) {
+      const mod = milestone.modules.find((m) => !m.completed_at);
+      if (mod) {
+        next = `${milestone.title}: ${mod.title}${mod.estimated_minutes ? ` · ${mod.estimated_minutes} min` : ""}`;
+        continueHref = resourceHref(mod) ?? continueHref;
+        break;
+      }
+    }
+    if (next) break;
+  }
+  return {
+    key: `r-${r.id}`,
+    kind: "Roadmap",
+    title: r.title,
+    next,
+    meta: `${r.completed_count}/${r.module_count} modules${r.is_behind ? " · behind plan" : ""}`,
+    pct: Math.round(r.progress_pct),
+    href: ROUTES.roadmap(r.id),
+    continueHref,
+  };
+}
+
+async function sheetRow(s: UserSheetSummary): Promise<TrackRow> {
+  const items = await getSheetItems(s.slug).catch(() => null);
+  const item = items?.items.find((i) => i.status !== "done");
+  return {
+    key: `s-${s.id}`,
+    kind: "Sheet",
+    title: s.name,
+    next: item ? `${item.title}${item.difficulty ? ` · ${item.difficulty}` : ""}` : null,
+    meta: `${s.solved_count}/${s.item_count} solved`,
+    pct: Math.round((s.solved_count / s.item_count) * 100),
+    href: ROUTES.sheet(s.slug),
+    continueHref: item?.external_url ?? ROUTES.sheet(s.slug),
+  };
+}
+
+function TrackItem({ row }: { row: TrackRow }) {
+  const external = row.continueHref.startsWith("http");
   return (
-    <li className="relative flex items-center gap-3 py-2.5">
+    <li className="flex items-center gap-3 py-3">
       <div className="min-w-0 flex-1">
-        <Link
-          className="block truncate text-sm font-medium text-foreground no-underline after:absolute after:inset-0 after:content-['']"
-          href={href}
-        >
-          {title}
-        </Link>
-        <p className="truncate text-xs text-muted-foreground">{meta}</p>
+        <p className="flex items-baseline gap-2">
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{row.kind}</span>
+          <Link className="truncate text-sm font-medium text-foreground no-underline hover:underline" href={row.href}>
+            {row.title}
+          </Link>
+        </p>
+        {row.next && <p className="truncate text-xs text-foreground/80">Next: {row.next}</p>}
+        <p className="truncate text-xs text-muted-foreground">{row.meta}</p>
       </div>
       <div
-        aria-label={`${pct}% complete`}
+        aria-label={`${row.pct}% complete`}
         aria-valuemax={100}
         aria-valuemin={0}
-        aria-valuenow={pct}
-        className="progress-track hidden w-24 sm:block"
+        aria-valuenow={row.pct}
+        className="progress-track hidden w-20 sm:block"
         role="progressbar"
       >
-        <div className="progress-fill" style={{ "--progress": `${pct}%` } as CSSProperties} />
+        <div className="progress-fill" style={{ "--progress": `${row.pct}%` } as CSSProperties} />
       </div>
-      <span className="w-10 text-right text-xs font-semibold tabular-nums text-foreground">{pct}%</span>
+      <span className="w-10 text-right text-xs font-semibold tabular-nums text-foreground">{row.pct}%</span>
+      <Link
+        className="flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
+        href={row.continueHref}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
+        Continue <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+      </Link>
     </li>
   );
 }
 
-// Shown only when the learner actually has one running; nothing otherwise.
-export async function RoadmapSection() {
-  if (!hasAny(await getMyPermissions(), ACCESS.PRACTICE)) return null;
-  const running = (await listRoadmaps().catch(() => [])).filter((r) => r.status === "active").slice(0, MAX_ROWS);
-  if (running.length === 0) return null;
+// One list of everything in progress (roadmaps and sheets) with the next step
+// inline. Renders nothing when the learner has nothing running.
+export async function ContinueSection() {
+  const [perms, { orgFeatures, entitlements }] = await Promise.all([getMyPermissions(), getFeatureConfig()]);
+  const sheetsEnabled = orgFeatures.includes(FEATURES.SHEET_TRACKER) && entitlements.includes(FEATURES.SHEET_TRACKER);
+  const [roadmaps, sheets] = await Promise.all([
+    hasAny(perms, ACCESS.PRACTICE) ? listRoadmaps().catch(() => []) : [],
+    sheetsEnabled && hasAny(perms, [PERMISSIONS.CONTENT.SHEETS]) ? getUserSheets().catch(() => []) : [],
+  ]);
+  const rows = await Promise.all([
+    ...roadmaps.filter((r) => r.status === "active").slice(0, MAX_ROWS).map(roadmapRow),
+    ...sheets.filter((s) => s.solved_count < s.item_count).slice(0, MAX_ROWS).map(sheetRow),
+  ]);
+  if (rows.length === 0) return null;
 
   return (
     <section>
-      <DashboardSectionHeader link={{ href: ROUTES.ROADMAP, label: "All roadmaps" }} title="Running roadmap" />
+      <DashboardSectionHeader link={{ href: ROUTES.ROADMAP, label: "All roadmaps" }} title="Continue learning" />
       <ul className="divide-y divide-border">
-        {running.map((r) => (
-          <TrackRow
-            href={ROUTES.roadmap(r.id)}
-            key={r.id}
-            meta={`${r.completed_count}/${r.module_count} modules${r.is_behind ? " · behind plan" : ""}`}
-            pct={Math.round(r.progress_pct)}
-            title={r.title}
-          />
+        {rows.map((row) => (
+          <TrackItem key={row.key} row={row} />
         ))}
       </ul>
     </section>
-  );
-}
-
-export async function SheetsSection() {
-  if (!hasAny(await getMyPermissions(), [PERMISSIONS.CONTENT.SHEETS])) return null;
-  const sheets = (await getUserSheets().catch(() => [])).filter((s) => s.solved_count < s.item_count).slice(0, MAX_ROWS);
-  if (sheets.length === 0) return null;
-
-  return (
-    <AccessGate feature={FEATURES.SHEET_TRACKER} mode="hide">
-      <section>
-        <DashboardSectionHeader link={{ href: ROUTES.SHEETS, label: "All sheets" }} title="Sheets" />
-        <ul className="divide-y divide-border">
-          {sheets.map((s) => (
-            <TrackRow
-              href={ROUTES.sheet(s.slug)}
-              key={s.id}
-              meta={`${s.solved_count}/${s.item_count} solved`}
-              pct={Math.round((s.solved_count / s.item_count) * 100)}
-              title={s.name}
-            />
-          ))}
-        </ul>
-      </section>
-    </AccessGate>
   );
 }
