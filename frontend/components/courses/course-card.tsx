@@ -77,7 +77,7 @@ export async function CourseCard({
           )}
         </div>
         <Link
-          className="line-clamp-2 text-sm font-semibold leading-snug after:absolute after:inset-0 after:content-['']"
+          className="line-clamp-2 text-base font-semibold leading-snug text-foreground no-underline after:absolute after:inset-0 after:content-['']"
           href={href ?? (enrolled ? ROUTES.courseLearn(course.slug) : ROUTES.course(course.slug))}
         >
           {course.title}
