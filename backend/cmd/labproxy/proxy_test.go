@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 // TestDeriveContainerCredential covers the ttyd auth fix (docs/labs.md
 // "Proxy ↔ Container Channel Security"; docs/debug-labs.md Phase 0):
@@ -45,5 +48,20 @@ func TestDeriveContainerCredential_KnownVector(t *testing.T) {
 	got := deriveContainerCredential("test-lab-jwt-secret", "session-a")
 	if got != want {
 		t.Fatalf("deriveContainerCredential known vector mismatch: got %q, want %q", got, want)
+	}
+}
+
+func TestWithTTYDAuthToken(t *testing.T) {
+	var m map[string]any
+	if err := json.Unmarshal(withTTYDAuthToken([]byte(`{"AuthToken":"","columns":80,"rows":24}`), "abc"), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m["AuthToken"] != "abc" || m["columns"] != float64(80) {
+		t.Fatalf("init frame not rewritten: %v", m)
+	}
+	for _, passthrough := range []string{"0ls\r", "{not json", ""} {
+		if got := string(withTTYDAuthToken([]byte(passthrough), "abc")); got != passthrough {
+			t.Fatalf("frame %q altered to %q", passthrough, got)
+		}
 	}
 }

@@ -85,6 +85,14 @@ declare -A IMAGES=(
   ["lab-images/lab-node-web/Dockerfile"]="mindforge/lab-node-web:22"
   ["lab-images/lab-python-web/Dockerfile"]="mindforge/lab-python-web:3.12"
   ["lab-images/lab-debug/Dockerfile"]="mindforge/lab-debug:1"
+  ["lab-images/lab-linux/Dockerfile"]="mindforge/lab-linux:24.04"
+  ["lab-images/lab-iac/Dockerfile"]="mindforge/lab-iac:1"
+  ["lab-images/lab-obs/Dockerfile"]="mindforge/lab-obs:1"
+  ["lab-images/lab-cloud/Dockerfile"]="mindforge/lab-cloud:1"
+  ["lab-images/lab-sec/Dockerfile"]="mindforge/lab-sec:1"
+  ["lab-images/lab-docker-static/Dockerfile"]="mindforge/lab-docker-static:1"
+  ["lab-images/lab-ci/Dockerfile"]="mindforge/lab-ci:1"
+  ["lab-images/lab-sre/Dockerfile"]="mindforge/lab-sre:1"
 )
 
 for dockerfile in "${!IMAGES[@]}"; do
@@ -94,7 +102,7 @@ for dockerfile in "${!IMAGES[@]}"; do
   # so those two need the wider lab-images/ context; every other image's
   # Dockerfile still only COPYs from its own directory.
   case "$dockerfile" in
-    lab-images/lab-node-web/Dockerfile|lab-images/lab-python-web/Dockerfile|lab-images/lab-debug/Dockerfile)
+    lab-images/lab-node-web/Dockerfile|lab-images/lab-python-web/Dockerfile|lab-images/lab-debug/Dockerfile|lab-images/lab-linux/Dockerfile|lab-images/lab-iac/Dockerfile|lab-images/lab-obs/Dockerfile|lab-images/lab-cloud/Dockerfile|lab-images/lab-sec/Dockerfile|lab-images/lab-docker-static/Dockerfile|lab-images/lab-ci/Dockerfile|lab-images/lab-sre/Dockerfile)
       context="lab-images" ;;
     *)
       context="$(dirname "$dockerfile")" ;;

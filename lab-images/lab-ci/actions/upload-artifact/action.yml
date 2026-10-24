@@ -1,0 +1,52 @@
+name: upload-artifact
+description: Lab stand-in for actions/upload-artifact. Stores files under the run's artifact area; names must be unique per run.
+inputs:
+  name:
+    description: Artifact name
+    default: artifact
+  path:
+    description: Files, directories or globs (one per line). A single directory is stored relative to itself, anything else relative to the workspace.
+    required: true
+  if-no-files-found:
+    description: warn, error or ignore
+    default: warn
+  retention-days:
+    description: Accepted for compatibility, not enforced in the lab
+    default: '0'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        MF_NAME: ${{ inputs.name }}
+        MF_PATHS: ${{ inputs.path }}
+        MF_NOFILES: ${{ inputs.if-no-files-found }}
+        MF_RUN: ${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        shopt -s globstar nullglob dotglob
+        dest="$HOME/.ci/artifacts/$MF_RUN/$MF_NAME"
+        if [ -e "$dest" ]; then echo "::error::Failed to CreateArtifact: an artifact named '$MF_NAME' already exists in this run"; exit 1; fi
+        mapfile -t pats < <(printf '%s\n' "$MF_PATHS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | grep -v '^$')
+        n=0
+        if [ "${#pats[@]}" = 1 ] && [ -d "${pats[0]}" ]; then
+          mkdir -p "$dest"
+          while IFS= read -r f; do mkdir -p "$dest/$(dirname "${f#"${pats[0]%/}"/}")"; cp -p "$f" "$dest/${f#"${pats[0]%/}"/}"; n=$((n+1)); done < <(find "${pats[0]}" -type f)
+        else
+          for p in "${pats[@]}"; do
+            for f in $p; do
+              if [ -d "$f" ]; then
+                while IFS= read -r g; do mkdir -p "$dest/$(dirname "$g")"; cp -p "$g" "$dest/$g"; n=$((n+1)); done < <(find "$f" -type f)
+              else mkdir -p "$dest/$(dirname "$f")"; cp -p "$f" "$dest/$f"; n=$((n+1)); fi
+            done
+          done
+        fi
+        if [ "$n" = 0 ]; then
+          case "$MF_NOFILES" in
+            error) echo "::error::No files were found with the provided path: $MF_PATHS. No artifacts will be uploaded."; exit 1;;
+            ignore) ;;
+            *) echo "::warning::No files were found with the provided path: $MF_PATHS. No artifacts will be uploaded.";;
+          esac
+        else
+          echo "Artifact $MF_NAME uploaded: $n file(s)"
+        fi

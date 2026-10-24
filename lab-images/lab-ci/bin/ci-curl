@@ -1,0 +1,3 @@
+#!/bin/sh
+# curl with the lab Gitea credentials, so lesson text never carries "-u user:password"
+exec curl -u "student:lab-student-pw" "$@"

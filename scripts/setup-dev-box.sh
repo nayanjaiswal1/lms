@@ -51,10 +51,7 @@ grep -q KUBECONFIG ~/.bashrc || echo 'export KUBECONFIG="$HOME/.kube/config"' >>
 kubectl get pods -n mindforge >/dev/null || { echo "kubectl cannot reach the mindforge namespace" >&2; exit 1; }
 
 # ── Tailscale (tailnet-only HTTPS in front of the localhost-bound Next dev server) ──
-tailscale status >/dev/null 2>&1 || sudo tailscale up
-sudo tailscale serve --bg "$FRONTEND_PORT"
-# The lab terminal websocket goes browser -> labproxy; Tailscale strips the /lab-ws prefix like Caddy does.
-sudo tailscale serve --bg --set-path /lab-ws http://127.0.0.1:18081
+bash "$(dirname "${BASH_SOURCE[0]}")/tailscale-serve.sh"
 ts_host="$(tailscale status --json | python3 -c 'import sys,json;print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
 
 # ── backend/.env: values that must hold on this box ──────────────────────────
@@ -72,7 +69,7 @@ fi
 # ── frontend/.env.local: proxy target + HMR origin ───────────────────────────
 set_env frontend/.env.local BACKEND_URL "http://127.0.0.1:${BACKEND_PORT}"
 set_env frontend/.env.local NEXT_ALLOWED_DEV_ORIGINS "$ts_host"
-set_env frontend/.env.local NEXT_PUBLIC_LAB_PROXY_URL "wss://${ts_host}/lab-ws"
+set_env frontend/.env.local NEXT_PUBLIC_LAB_PROXY_URL "wss://${ts_host}:8443/lab-ws"
 
 # ── Dev database: `mindforge_dev` on the cluster's Postgres ──────────────────
 # A database (not a schema): the baseline migration hard-codes `public.`, so a schema would not
@@ -114,4 +111,4 @@ if [[ "$ans" =~ ^[Yy]$ ]]; then
   bash scripts/import-lab-artifacts.sh --target local "$labset"
 fi
 
-echo "Ready: make dev-k3s  →  https://${ts_host}"
+echo "Ready: make dev-k3s  →  https://${ts_host}:8443"

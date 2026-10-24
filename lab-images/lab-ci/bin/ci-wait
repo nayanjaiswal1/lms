@@ -1,0 +1,8 @@
+#!/bin/bash
+# ci-wait REPO [SECONDS] [BRANCH]: wait until the branch head commit has at least one run and all of them finished.
+n=${1:?usage: ci-wait REPO [SECONDS]}; t=${2:-30}; b=${3:-main}
+for _ in $(seq 1 $((t*2))); do
+  ci-latest "$n" "$b" | jq -e '(.runs|length)>0 and all(.runs[]; .status=="completed")' >/dev/null && exit 0
+  sleep 0.5
+done
+echo "ci-wait: runs for $n/$b not finished after ${t}s" >&2; exit 1

@@ -49,7 +49,7 @@ Full list in `Makefile`. Main ones:
 ```
 backend/    Go API. cmd/server entry, internal/<domain> packages, db/migrations, db/fixtures
 frontend/   Next.js App Router app (app/, components/, lib/)
-k8s/        Helm chart (chart/mindforge, values-dev|stage|prod.yaml)
+k8s/        Kustomize manifests (base/ + overlays/prod/)
 scripts/    dev-setup, deploy-prod, deploy-k8s, build-push-k8s-images, db-*
 docs/       Per-domain design docs (index in CLAUDE.md)
 docker-compose.{dev,prod}.yml, Caddyfile, Makefile, .env.example, .env.prod.example
@@ -85,17 +85,17 @@ make prod-deploy                 # build, create mindforge-labs network, start, 
 
 `k8s/` deploys the same stack to a cluster. Lab sandboxes run as Pods (`LABS_RUNTIME=kubernetes`, default `docker`). Local test: [docs/local-k3s-dev.md](docs/local-k3s-dev.md).
 
-Needs: Gateway API + implementation (e.g. Traefik), cert-manager with Gateway API and a `letsencrypt-prod` ClusterIssuer, a registry, a domain, `kubectl`, `helm`.
+Needs: Gateway API + implementation (e.g. Traefik), cert-manager with Gateway API and a `letsencrypt-prod` ClusterIssuer, a registry, a domain, `kubectl`, `kustomize`.
 
 ```bash
-cp k8s/secrets.env.example k8s/secrets.prod.env   # fill in
-# set domain in k8s/chart/mindforge/values-prod.yaml (or pass DOMAIN=...)
+cp k8s/overlays/prod/secrets.env.example k8s/overlays/prod/secrets.env   # fill in
+# replace app.yourdomain.com in configmap-domain.patch.yaml and overlays/prod/kustomization.yaml
 REGISTRY=ghcr.io/youruser bash scripts/build-push-k8s-images.sh
-IMAGE_REGISTRY=ghcr.io/youruser IMAGE_TAG=<tag printed above> bash scripts/deploy-k8s.sh prod
+bash scripts/deploy-k8s.sh
 ```
 
 Limitations:
 - Under k8s, lab `setup_script` runs as the image's default user, not root.
-- Piston needs a privileged Pod. If forbidden (GKE Autopilot etc.), set `piston.enabled: false` in the values file and set `config.PISTON_URL` to an external instance.
+- Piston needs a privileged Pod. If forbidden (GKE Autopilot etc.), remove it from `k8s/base/kustomization.yaml` and set `PISTON_URL` to an external instance.
 - Postgres/Redis/MinIO run in-cluster as StatefulSets. Swap for managed services via `DATABASE_URL` / `REDIS_URL` / `MINIO_*`.
 - Lab pod egress is not restricted beyond `k8s/base/networkpolicy-labs.yaml`.

@@ -55,6 +55,12 @@ fi
 for seed_file in "${FIXTURE_FILES[@]}"; do
   fixture_name="$(basename "$seed_file")"
   info "Loading generated fixture: backend/db/fixtures/${fixture_name}"
+  # Generated fixtures are one transaction (course_modules.lab_id is a deferred
+  # FK written before its lab_definitions row). A stale file from before that
+  # change fails mid-load, so refuse it up front with the fix.
+  if [[ "$fixture_name" != "lab-blocks.generated.sql" ]] && ! grep -qx 'BEGIN;' "$seed_file"; then
+    error "${fixture_name} is stale (no BEGIN;/COMMIT; wrapper). Regenerate: cd backend && go run ./cmd/coursegen generate --in ../content/courses/<course> --out db/fixtures/${fixture_name}"
+  fi
   # Pipe over stdin instead of `docker cp` + `-f <in-container path>` — the
   # latter needs an in-container /tmp/... path as a CLI arg, which Git Bash
   # on Windows rewrites into a host path before docker ever sees it. Stdin

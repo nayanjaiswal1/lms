@@ -135,12 +135,20 @@ INSERT INTO org_settings (org_id, labs)
 VALUES (
   '00000000-0000-0000-0000-000000000001',
   jsonb_build_object('allowed_images', jsonb_build_array(
+    'mindforge/lab-ci:1',
+    'mindforge/lab-cloud:1',
     'mindforge/lab-debug:1',
+    'mindforge/lab-docker-static:1',
     'mindforge/lab-docker:27',
     'mindforge/lab-docker-sysbox:27',
+    'mindforge/lab-iac:1',
     'mindforge/lab-k8s:1.31',
+    'mindforge/lab-linux:24.04',
+    'mindforge/lab-sec:1',
+    'mindforge/lab-obs:1',
     'mindforge/lab-node-web:22',
     'mindforge/lab-python-web:3.12',
+    'mindforge/lab-sre:1',
     'node:18-alpine'
   ))
 )
