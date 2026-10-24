@@ -12,6 +12,10 @@ import (
 // lesson body (see frontend/lib/courses/markdown.ts's identical regex) — the
 // inline anchor that renders a LessonLabTaskCard for task N (1-based) of the
 // lesson's attached lab.
+// MaxVerifyTimeoutSeconds caps Task.VerifyTimeoutSeconds. Must equal
+// labs.MaxVerifyTimeoutSeconds (asserted in labs tests).
+const MaxVerifyTimeoutSeconds = 120
+
 var labTaskMarkerPattern = regexp.MustCompile(`(?m)^\[\[lab-task:(\d+)\]\]\s*$`)
 
 // Allowed enum values, mirrored from the real DB CHECK constraints
@@ -229,6 +233,9 @@ func (s *LabSpec) validate(ctx string) []error {
 		}
 		if strings.TrimSpace(task.VerificationScript) == "" {
 			errs = append(errs, fmt.Errorf("%s: verification_script is required", tctx))
+		}
+		if task.VerifyTimeoutSeconds < 0 || task.VerifyTimeoutSeconds > MaxVerifyTimeoutSeconds {
+			errs = append(errs, fmt.Errorf("%s: verify_timeout_seconds must be 0 (default) or 1..%d, got %d", tctx, MaxVerifyTimeoutSeconds, task.VerifyTimeoutSeconds))
 		}
 	}
 

@@ -12,7 +12,7 @@ source:
   - original
 lab:
   lab_type: terminal
-  environment: mindforge/lab-docker-static:1
+  environment: mindforge/lab-docker-sysbox:27
   max_duration: 60
   max_resets: 3
   hint_penalty_pct: 10
@@ -21,142 +21,121 @@ lab:
     #!/bin/bash
     set -euo pipefail
     D=/home/labuser/work/day-23
-    mkdir -p "$D/go" "$D/py/tests" "$D/stages"
+    mkdir -p "$D/svc" "$D/py/tests" "$D/stages/tests"
     if [ ! -e "$D/.seeded" ]; then
-      printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("hello") }\n' > "$D/go/main.go"
-      printf 'module example.com/hello\n\ngo 1.22\n' > "$D/go/go.mod"
-      cat > "$D/go/Dockerfile" <<'EOT'
-    FROM golang:1.22
+      # svc: a "compiled" service. compile.py is the stand-in for a compiler (go build, cargo build ...):
+      # it bakes message.txt into one self-contained executable. The lab has no internet for real toolchains.
+      echo "hello from the compiled service" > "$D/svc/message.txt"
+      cat > "$D/svc/compile.py" <<'EOT'
+    """Stand-in for a compiler: bakes message.txt into one executable script."""
+    import os
+    import re
+    import sys
+
+    SERVER = (
+        "#!/bin/sh\n"
+        "while true; do\n"
+        "  printf 'HTTP/1.1 200 OK\\r\\nContent-Length: {n}\\r\\nConnection: close\\r\\n\\r\\n{m}' | nc -l -p 8080 >/dev/null\n"
+        "done\n"
+    )
+
+    out_dir = sys.argv[1]
+    message = open("message.txt").read().strip()
+    if not re.fullmatch(r"[A-Za-z0-9 ._-]+", message):
+        sys.exit("message.txt: use only letters, digits, space, dot, dash and underscore")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "app")
+    with open(path, "w") as f:
+        f.write(SERVER.format(n=len(message), m=message))
+    os.chmod(path, 0o755)
+    EOT
+      cat > "$D/svc/Dockerfile" <<'EOT'
+    FROM python:3.12-alpine
     WORKDIR /src
     COPY . .
-    RUN go build -o /out/app .
+    RUN python compile.py /out
     EXPOSE 8080
     CMD ["/out/app"]
     EOT
-      printf 'flask==3.0.3\n' > "$D/py/requirements.txt"
-      printf 'print("app")\n' > "$D/py/app.py"; echo "docs" > "$D/py/README.md"; echo "def test_ok(): pass" > "$D/py/tests/test_app.py"
+      # py: copies everything before installing
+      printf '# This lab has no internet, so the app uses only the standard library.\n# Third-party packages would be listed here, one per line.\n' > "$D/py/requirements.txt"
+      echo "hello from py" > "$D/py/greeting.txt"
+      printf 'import os\n\nHERE = os.path.dirname(os.path.abspath(__file__))\nprint(open(os.path.join(HERE, "greeting.txt")).read().strip())\n' > "$D/py/app.py"
+      echo "docs" > "$D/py/README.md"
+      printf 'import unittest\n\n\nclass Smoke(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n' > "$D/py/tests/test_app.py"
       cat > "$D/py/Dockerfile" <<'EOT'
-    FROM python:3.12-slim
+    FROM python:3.12-alpine
     WORKDIR /app
     COPY . .
     RUN pip install --no-cache-dir -r requirements.txt
     CMD ["python", "app.py"]
     EOT
-      cp "$D/py/requirements.txt" "$D/py/app.py" "$D/stages/"
+      # stages: the runtime stage inherits from the test stage
+      cp "$D/py/requirements.txt" "$D/stages/"
+      printf 'def greeting():\n    return "stages app running"\n\n\nif __name__ == "__main__":\n    print(greeting())\n' > "$D/stages/app.py"
+      printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "stages app running")\n' > "$D/stages/tests/test_app.py"
       cat > "$D/stages/Dockerfile" <<'EOT'
-    FROM python:3.12-slim AS deps
+    FROM python:3.12-alpine AS deps
     WORKDIR /app
     COPY requirements.txt .
     RUN pip install --no-cache-dir -r requirements.txt
 
     FROM deps AS test
     COPY . .
-    RUN pip install --no-cache-dir pytest==8.3.3 && pytest -q
+    RUN python -m unittest discover -s tests
 
     FROM test AS runtime
     CMD ["python", "app.py"]
     EOT
-      echo "No Docker daemon here: write the Dockerfiles, the checks read them." > "$D/README.txt"
+      echo "Build with docker build. Only python:3.12-alpine, alpine:3.20 and busybox:1.36 are available here (no internet)." > "$D/README.txt"
       touch "$D/.seeded"
     fi
+    chown -R labuser:labuser "$D"
   tasks:
   - id_key: multi-stage
-    title: Turn a single-stage Go build into a multi-stage one
+    title: Turn a single-stage build into a multi-stage one
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
-      `/home/labuser/work/day-23/go/Dockerfile` builds a Go program in the 800 MB `golang` image and ships that whole image. Rewrite it as a multi-stage Dockerfile:
+      `/home/labuser/work/day-23/svc/Dockerfile` "compiles" a service with `python compile.py /out` (a stand-in for `go build` or `cargo build`: it bakes `message.txt` into the executable `/out/app`) and ships the whole 49 MB Python image, toolchain and source included. Rewrite it as a multi-stage Dockerfile:
 
-      - a named build stage (`AS builder`) from a versioned `golang` image that downloads modules and runs `go build -o <path>`
-      - a small final stage (`alpine`, a distroless image or `scratch`) that only gets the compiled binary with `COPY --from=builder`
-      - no toolchain in the final stage, and `CMD` or `ENTRYPOINT` in exec form
+      - a named build stage (`AS builder`) from `python:3.12-alpine` that runs the compile step
+      - a small final stage from `alpine:3.20` that only gets the compiled executable with `COPY --from=builder`
+      - no Python and no source in the final image, and `CMD` or `ENTRYPOINT` in exec form
 
-      `hadolint` must pass at warning level.
+      Test it with `docker build -t day23-svc svc`, `docker run -d -p 8080:8080 day23-svc` and `curl localhost:8080`; compare `docker images`. `hadolint` must pass at warning level. The check builds your Dockerfile with a message of its own, so a service that was not really compiled in the build cannot pass.
     verification_script: |
-      D=/home/labuser/work/day-23; F=$D/go/Dockerfile
-      out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-      python3 - "$F" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      def stage_deps(st):
-          """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-          names = [s["name"] for s in st if s["name"]]
-          direct = {}
-          for s in st:
-              d = set()
-              if s["base"].lower() in names: d.add(s["base"].lower())
-              for i in s["ins"]:
-                  m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-                  if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-              if s["name"]: direct[s["name"]] = d
-          def closure(n, seen=()):
-              out = set()
-              for x in direct.get(n, ()):
-                  if x not in seen: out |= {x} | closure(x, seen + (n,))
-              return out
-          return {n: closure(n) for n in direct}
-      ins = parse(sys.argv[1]); st = stages(ins)
-      if len(st) < 2: fail("make it a multi-stage build: a build stage and a final stage (two FROM lines)")
-      b, f = st[0], st[-1]
-      if not b["name"]: fail("name the build stage: FROM golang:... AS builder")
-      if not re.match(r"golang:\d", b["base"]): fail("the build stage must start from a golang image with a version tag")
-      if re.search(r"golang", f["base"]) or f["base"].endswith(":latest"): fail("the final stage must not use the golang image or latest")
-      if not (f["base"] == "scratch" or f["base"].startswith(("alpine:", "gcr.io/distroless/", "debian:", "busybox:"))): fail("final stage: use a small runtime base such as alpine:3.20, distroless or scratch")
-      build = [i for i in b["ins"] if i["op"] == "RUN" and "go build" in i["args"]]
-      if not build: fail("the build stage must run go build")
-      m = re.search(r"-o\s+(\S+)", build[0]["args"])
-      if not m: fail("go build needs -o <path> so the next stage knows what to copy")
-      if not any(i["op"] == "COPY" and f"--from={b['name']}" in i["args"] and m.group(1) in i["args"] for i in f["ins"]): fail(f"the final stage must COPY --from={b['name']} {m.group(1)} ...")
-      if any(i["op"] == "RUN" and "go " in i["args"] for i in f["ins"]): fail("the final stage must not contain the toolchain: no RUN go ...")
-      last = [i for i in f["ins"] if i["op"] in ("CMD", "ENTRYPOINT")]
-      if not last or any(jarr(i["args"]) is None for i in last): fail("the final stage needs CMD or ENTRYPOINT in exec form")
-      PY
+      D=/home/labuser/work/day-23; S=$D/svc
+      [ -s "$S/Dockerfile" ] || { echo "svc/Dockerfile is missing"; exit 1; }
+      out=$(cd / && hadolint --no-color --failure-threshold warning "$S/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+      T=agv23a-$$; W=$(mktemp -d); L=$(mktemp)
+      trap 'docker rm -f $T-c >/dev/null 2>&1; docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+      cp -a "$S/." "$W/"
+      tok="svc $RANDOM$RANDOM ok"; echo "$tok" > "$W/message.txt"
+      docker build -q -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+      size=$(docker image inspect $T --format '{{.Size}}'); base=$(docker image inspect python:3.12-alpine --format '{{.Size}}')
+      [ "$size" -lt $((base / 2)) ] || { echo "the final image is $((size / 1000000)) MB: start the last stage from a small base such as alpine:3.20 and copy only the executable into it"; exit 1; }
+      docker run --rm --entrypoint sh $T -c 'command -v python3 || command -v python || command -v pip' >/dev/null 2>&1 && { echo "the final image still contains Python: the toolchain must stay in the builder stage"; exit 1; }
+      docker run --rm --entrypoint sh $T -c 'find / -xdev \( -name compile.py -o -name message.txt \) | grep -q .' >/dev/null 2>&1 && { echo "the source (compile.py, message.txt) is still in the final image"; exit 1; }
+      docker image inspect $T --format '{{json .Config}}' | jq -e '((.Entrypoint // []) + (.Cmd // [])) | (length > 0 and .[0] != "/bin/sh")' >/dev/null || { echo "use the exec form for CMD or ENTRYPOINT (a JSON array)"; exit 1; }
+      docker run -d --name $T-c -p 127.0.0.1::8080 $T >/dev/null || { echo "the container does not start"; exit 1; }
+      port=$(docker port $T-c 8080/tcp | head -1 | sed 's/.*://')
+      got=""
+      for i in $(seq 1 30); do got=$(curl -sf -m 1 "localhost:$port") && break; sleep 0.2; done
+      [ "$got" = "$tok" ] || { echo "the service does not answer on port 8080 with the compiled-in message (is the executable from the builder stage copied and started?)"; exit 1; }
     hint_context: |
       Hint 1: Every `FROM` starts a new stage. Only the last stage becomes the image; earlier stages are thrown away after their files are copied out.
-      Hint 2: Name the first stage with `FROM golang:1.22 AS builder`, build to `/out/app`, then in the second stage use `COPY --from=builder /out/app /usr/local/bin/app`.
-      Hint 3: Add `CGO_ENABLED=0` when the final image has no libc, and copy `go.mod` and run `go mod download` before `COPY . .` so module downloads are cached.
+      Hint 2: Name the first stage with `FROM python:3.12-alpine AS builder`, compile to `/out/app`, then in a second stage `FROM alpine:3.20` use `COPY --from=builder /out/app /usr/local/bin/app`.
+      Hint 3: With a real compiled language you would also copy the module file and download dependencies before `COPY . .` so that step is cached. `FROM scratch` only works for a static binary; this executable is a shell script, so use alpine.
     explanation_context: |
-      A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds a binary and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image).
+      A multi-stage build separates the environment that builds from the one that runs. The compiler, caches and source stay in the builder; the final image holds the executable and a minimal base. Less code in the image is a smaller download and a smaller attack surface. `COPY --from` reads files from an earlier stage (or from another image). The verifier builds your Dockerfile with a message it chose, so only a build that really ran the compile step and carried its output into a small image passes.
     solution_script: |
-      cat > /home/labuser/work/day-23/go/Dockerfile <<'EOT'
-      FROM golang:1.22 AS builder
+      cat > /home/labuser/work/day-23/svc/Dockerfile <<'EOT'
+      FROM python:3.12-alpine AS builder
       WORKDIR /src
-      COPY go.mod ./
-      RUN go mod download
       COPY . .
-      RUN CGO_ENABLED=0 go build -o /out/app .
+      RUN python compile.py /out
 
       FROM alpine:3.20
       COPY --from=builder /out/app /usr/local/bin/app
@@ -167,102 +146,42 @@ lab:
     title: Reorder instructions so a code change does not reinstall dependencies
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
       `/home/labuser/work/day-23/py/Dockerfile` copies everything before installing. Fix the order so that
 
       - changing `requirements.txt` re-runs the `pip install`, and
-      - changing only `app.py` leaves the install layer cached.
+      - changing only the application source (`app.py`, `greeting.txt`) leaves the install layer cached.
 
-      Keep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image, and keep `CMD` in exec form.
+      Keep `RUN pip install -r requirements.txt`, make sure the app source still ends up in the image (`docker run --rm IMAGE` prints the greeting), and keep `CMD` in exec form. Rebuild twice with `docker build -t day23-py py` and look for `CACHED` in the output. The check does exactly that with new file contents.
     verification_script: |
-      D=/home/labuser/work/day-23; F=$D/py/Dockerfile
-      out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-      python3 - "$F" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      def stage_deps(st):
-          """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-          names = [s["name"] for s in st if s["name"]]
-          direct = {}
-          for s in st:
-              d = set()
-              if s["base"].lower() in names: d.add(s["base"].lower())
-              for i in s["ins"]:
-                  m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-                  if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-              if s["name"]: direct[s["name"]] = d
-          def closure(n, seen=()):
-              out = set()
-              for x in direct.get(n, ()):
-                  if x not in seen: out |= {x} | closure(x, seen + (n,))
-              return out
-          return {n: closure(n) for n in direct}
-      import fnmatch
-      ins = parse(sys.argv[1])
-      CTX = ["requirements.txt", "app.py", "README.md", "tests/test_app.py"]
-      def copies(i):
-          a = [x for x in i["args"].split() if not x.startswith("--")]
-          out = set()
-          for s in a[:-1]:
-              s = s.rstrip("/")
-              for f in CTX:
-                  if s in (".", "./*", "*") or f == s or f.startswith(s + "/") or fnmatch.fnmatch(f, s): out.add(f)
-          return out
-      def first_rebuilt(changed):
-          for n, i in enumerate(ins):
-              if i["op"] in ("COPY", "ADD") and copies(i) & {changed}: return n
-          return len(ins)
-      pip = [n for n, i in enumerate(ins) if i["op"] == "RUN" and "pip install" in i["args"] and "requirements.txt" in i["args"]]
-      if not pip: fail("keep RUN pip install -r requirements.txt")
-      p = pip[0]
-      if first_rebuilt("requirements.txt") > p: fail("changing requirements.txt must re-run the pip install: copy it before the install")
-      n = first_rebuilt("app.py")
-      if n <= p: fail("changing app.py still re-runs pip install; with your order the first invalidated step is line %d, before or at the install (line %d)" % (ins[n]["line"], ins[p]["line"]))
-      if not any(i["op"] == "COPY" and copies(i) >= {"app.py"} for i in ins): fail("the application source must still be copied into the image")
-      cmd = [i for i in ins if i["op"] == "CMD"]
-      if len(cmd) != 1 or jarr(cmd[0]["args"]) is None: fail("keep CMD in exec form")
-      PY
+      D=/home/labuser/work/day-23; P=$D/py
+      [ -s "$P/Dockerfile" ] || { echo "py/Dockerfile is missing"; exit 1; }
+      out=$(cd / && hadolint --no-color --failure-threshold warning "$P/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+      T=agv23b-$$; W=$(mktemp -d); L=$(mktemp)
+      trap 'docker rmi -f $T >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+      cp -a "$P/." "$W/"
+      step_of() { sed -n 's/^#\([0-9][0-9]*\) \[.*\] RUN .*pip install.*/\1/p' "$1" | head -1; }
+      echo "# new $RANDOM$RANDOM" >> "$W/requirements.txt"; g1=g$RANDOM$RANDOM; echo "$g1" > "$W/greeting.txt"
+      docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails:"; tail -5 "$L"; exit 1; }
+      s=$(step_of "$L")
+      { [ -n "$s" ] && ! grep -q "^#$s CACHED" "$L"; } || { echo "a changed requirements.txt must re-run the pip install: copy requirements.txt before the install (and keep RUN pip install -r requirements.txt)"; exit 1; }
+      docker image inspect $T --format '{{json .Config.Cmd}}' | jq -e '.[0] != "/bin/sh"' >/dev/null || { echo "keep CMD in exec form"; exit 1; }
+      [ "$(docker run --rm $T 2>&1)" = "$g1" ] || { echo "the application source must still end up in the image: docker run should print the greeting"; exit 1; }
+      g2=g$RANDOM$RANDOM; echo "$g2" > "$W/greeting.txt"; echo "# edit $RANDOM$RANDOM" >> "$W/app.py"
+      docker build --progress=plain -t $T "$W" >"$L" 2>&1 || { echo "docker build fails after editing the source"; exit 1; }
+      s=$(step_of "$L")
+      { [ -n "$s" ] && grep -q "^#$s CACHED" "$L"; } || { echo "changing only the source re-ran pip install: the install layer must come before the layer that copies the source"; exit 1; }
+      [ "$(docker run --rm $T 2>&1)" = "$g2" ] || { echo "after a source edit the image must contain the new source"; exit 1; }
     hint_context: |
       Hint 1: A `COPY` layer is invalidated when any file it copies changes, and every later layer is rebuilt with it.
       Hint 2: Copy only `requirements.txt` before the install; copy the rest afterwards.
       Hint 3: COPY requirements.txt . / RUN pip install --no-cache-dir -r requirements.txt / COPY . .
     explanation_context: |
-      The check simulates the cache: it edits one file at a time, finds the first instruction whose inputs changed, and asks whether that comes before or after the install. A correct order makes the first edit rebuild everything and the second only the last layers, which is the difference between a two minute and a two second rebuild.
+      The check runs the experiment: it builds with a fresh `requirements.txt` (the install must run), then edits only the source and rebuilds (the install step must show `CACHED`). A correct order makes the first edit rebuild everything and the second only the last layer, which is the difference between a two minute and a two second rebuild.
     solution_script: |
       cat > /home/labuser/work/day-23/py/Dockerfile <<'EOT'
-      FROM python:3.12-slim
+      FROM python:3.12-alpine
       WORKDIR /app
       COPY requirements.txt .
       RUN pip install --no-cache-dir -r requirements.txt
@@ -273,98 +192,53 @@ lab:
     title: Keep test tooling out of the runtime stage
     points: 25
     is_stateful: true
+    verify_timeout_seconds: 60
     description: |
-      `/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so pytest and the test files ship in production. Fix it:
+      `/home/labuser/work/day-23/stages/Dockerfile` has three stages: `deps`, `test` and `runtime`. The runtime stage is built `FROM test`, so the test files (and the test layer) ship in production. Fix it:
 
-      - `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source itself
-      - `test` stays and keeps running `pytest` (so `docker build --target test` still works)
+      - `runtime` must not depend on `test` (directly or through `COPY --from`) but on `deps`, and it must copy the application source (`app.py`) itself
+      - `test` stays and keeps running the unit tests (so `docker build --target test` still works and fails when a test fails)
       - declare `ARG VERSION=dev` inside the `runtime` stage and record it with `LABEL version=$VERSION`
+
+      Try `docker build --target test stages` and `docker build --build-arg VERSION=2.0 -t day23-stages stages`, then `docker image inspect day23-stages --format '{{json .Config.Labels}}'`.
     verification_script: |
-      D=/home/labuser/work/day-23; F=$D/stages/Dockerfile
-      out=$(hadolint --no-color --failure-threshold warning "$F" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
-      python3 - "$F" <<'PY'
-      import re, json, sys, os
-      def fail(m):
-          print(m); sys.exit(1)
-      def parse(path):
-          """Dockerfile -> [{op,args,line}]; continuations joined, comments dropped."""
-          out, buf, start = [], "", 0
-          for i, raw in enumerate(open(path).read().split("\n"), 1):
-              s = raw.strip()
-              if s.startswith("#") or (not s and not buf):
-                  continue
-              if not buf:
-                  start = i
-              if raw.rstrip().endswith("\\"):
-                  buf += raw.rstrip()[:-1] + " "
-                  continue
-              line = (buf + raw).strip(); buf = ""
-              op, _, args = line.partition(" ")
-              out.append(dict(op=op.upper(), args=args.strip(), line=start))
-          return out
-      def jarr(args):
-          try:
-              v = json.loads(args)
-              return v if isinstance(v, list) and all(isinstance(x, str) for x in v) else None
-          except Exception:
-              return None
-      def stages(ins):
-          st = []
-          for i in ins:
-              if i["op"] == "FROM":
-                  a = [x for x in i["args"].split() if not x.startswith("--")]
-                  st.append(dict(name=a[2].lower() if len(a) >= 3 and a[1].lower() == "as" else None, base=a[0], ins=[]))
-              elif st:
-                  st[-1]["ins"].append(i)
-          return st
-      def stage_deps(st):
-          """stage name -> set of earlier stage names it depends on (FROM <stage>, COPY --from=<stage>), transitive."""
-          names = [s["name"] for s in st if s["name"]]
-          direct = {}
-          for s in st:
-              d = set()
-              if s["base"].lower() in names: d.add(s["base"].lower())
-              for i in s["ins"]:
-                  m = re.search(r"--from=(\S+)", i["args"]) if i["op"] == "COPY" else None
-                  if m and m.group(1).lower() in names: d.add(m.group(1).lower())
-              if s["name"]: direct[s["name"]] = d
-          def closure(n, seen=()):
-              out = set()
-              for x in direct.get(n, ()):
-                  if x not in seen: out |= {x} | closure(x, seen + (n,))
-              return out
-          return {n: closure(n) for n in direct}
-      ins = parse(sys.argv[1]); st = stages(ins); by = {s["name"]: s for s in st if s["name"]}
-      for n in ("deps", "test", "runtime"):
-          if n not in by: fail("keep the three named stages: deps, test, runtime")
-      if st[-1]["name"] != "runtime": fail("runtime must be the last stage, so a plain build produces it")
-      dp = stage_deps(st)
-      if "test" in dp["runtime"]: fail("the runtime stage still inherits from the test stage (pytest and test files would ship); build it from deps")
-      if "deps" not in dp["runtime"] and not any(i["op"] == "RUN" and "pip install" in i["args"] for i in by["runtime"]["ins"]): fail("runtime still needs the installed dependencies: derive it from deps")
-      if not any(i["op"] == "RUN" and "pytest" in i["args"] for i in by["test"]["ins"]): fail("the test stage must still run pytest (docker build --target test)")
-      if "deps" not in dp["test"]: fail("the test stage must build on deps")
-      if not any(i["op"] == "COPY" and not i["args"].startswith("--from") for i in by["runtime"]["ins"]): fail("runtime must copy the application source itself")
-      if not any(i["op"] == "ARG" and i["args"].split("=")[0].strip() == "VERSION" and "=" in i["args"] for i in by["runtime"]["ins"]): fail("declare ARG VERSION=<default> inside the runtime stage (an ARG before FROM is not visible there)")
-      if not any(i["op"] == "LABEL" and re.search(r"\$\{?VERSION\}?", i["args"]) for i in by["runtime"]["ins"]): fail("record the version: LABEL version=$VERSION in the runtime stage")
-      cmd = [i for i in by["runtime"]["ins"] if i["op"] == "CMD"]
-      if len(cmd) != 1 or jarr(cmd[0]["args"]) is None: fail("keep CMD in exec form")
-      PY
+      D=/home/labuser/work/day-23; S=$D/stages
+      [ -s "$S/Dockerfile" ] || { echo "stages/Dockerfile is missing"; exit 1; }
+      out=$(cd / && hadolint --no-color --failure-threshold warning "$S/Dockerfile" 2>&1) || { echo "hadolint reports problems:"; echo "$out" | head -6; exit 1; }
+      T=agv23c-$$; W=$(mktemp -d); L=$(mktemp)
+      trap 'docker rmi -f $T-rt $T-test >/dev/null 2>&1; rm -rf "$W" "$L"' EXIT
+      cp -a "$S/." "$W/"
+      tok="greets-$RANDOM$RANDOM"
+      printf 'def greeting():\n    return "%s"\n\n\nif __name__ == "__main__":\n    print(greeting())\n' "$tok" > "$W/app.py"
+      printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "%s")\n' "$tok" > "$W/tests/test_app.py"
+      docker build -q -t $T-rt "$W" >"$L" 2>&1 || { echo "a plain docker build fails:"; tail -5 "$L"; exit 1; }
+      [ "$(docker image inspect $T-rt --format '{{index .Config.Labels "version"}}')" = "dev" ] || { echo "the runtime image needs the label version=dev by default (ARG VERSION=dev, LABEL version=\$VERSION inside the runtime stage)"; exit 1; }
+      v=v$RANDOM.$RANDOM
+      docker build -q --build-arg VERSION=$v -t $T-rt "$W" >"$L" 2>&1 || { echo "docker build --build-arg fails:"; tail -5 "$L"; exit 1; }
+      [ "$(docker image inspect $T-rt --format '{{index .Config.Labels "version"}}')" = "$v" ] || { echo "--build-arg VERSION=$v did not reach the label: declare ARG VERSION inside the runtime stage, after its FROM"; exit 1; }
+      [ "$(docker run --rm $T-rt 2>&1)" = "$tok" ] || { echo "the runtime image must still run app.py (COPY app.py into the runtime stage)"; exit 1; }
+      docker run --rm --entrypoint sh $T-rt -c 'find / -xdev -name "test_app.py" | grep -q .' >/dev/null 2>&1 && { echo "the test files are still in the runtime image"; exit 1; }
+      docker history --no-trunc --format '{{.CreatedBy}}' $T-rt | grep -q unittest && { echo "the runtime image still contains the test layer: do not build runtime FROM test"; exit 1; }
+      docker build -q --target test -t $T-test "$W" >"$L" 2>&1 || { echo "docker build --target test must work and pass:"; tail -5 "$L"; exit 1; }
+      printf 'import unittest\n\nimport app\n\n\nclass Greeting(unittest.TestCase):\n    def test_greeting(self):\n        self.assertEqual(app.greeting(), "not-the-greeting")\n' > "$W/tests/test_app.py"
+      docker build -q --target test -t $T-test "$W" >"$L" 2>&1 && { echo "the test stage must run the unit tests: a failing test has to make docker build --target test fail"; exit 1; }
+      exit 0
     hint_context: |
       Hint 1: Stages form a graph: `FROM stage` and `COPY --from=stage` are the edges. The final image contains everything reachable from the last stage.
       Hint 2: Change `FROM test AS runtime` to build on `deps`, then `COPY app.py .` into it.
       Hint 3: An `ARG` declared before the first `FROM` is not visible inside a stage; redeclare it in the stage: `ARG VERSION=dev` then `LABEL version=$VERSION`.
     explanation_context: |
-      Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test tools in. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier computes the dependency graph from `FROM` and `COPY --from`.
+      Because the stages are a graph, you can build the test stage in CI with `--target test` while production builds the last stage and never pulls test files in. Deleting the tests in the runtime stage with `rm` would not help: the layer that added them stays in the image history. Build arguments are scoped per stage, which is why the version has to be declared in the stage that uses it. The verifier builds the runtime image with a fresh `--build-arg`, inspects its files and history, and breaks a test on purpose to see the test stage fail.
     solution_script: |
       cat > /home/labuser/work/day-23/stages/Dockerfile <<'EOT'
-      FROM python:3.12-slim AS deps
+      FROM python:3.12-alpine AS deps
       WORKDIR /app
       COPY requirements.txt .
       RUN pip install --no-cache-dir -r requirements.txt
 
       FROM deps AS test
       COPY . .
-      RUN pip install --no-cache-dir pytest==8.3.3 && pytest -q
+      RUN python -m unittest discover -s tests
 
       FROM deps AS runtime
       ARG VERSION=dev
@@ -374,32 +248,30 @@ lab:
       EOT
 ---
 
-No Docker daemon runs in this lab, so you write the Dockerfiles and the checks reason about them, including a small simulation of the build cache. The ideas are those of a real build.
+This lab has a real Docker daemon. You write the Dockerfiles, build them, run the result and watch the build cache work. There is no internet, so builds use only the images in the daemon (`python:3.12-alpine`, `alpine:3.20`, `busybox:1.36`); where a real project would run `go build` or `cargo build`, a small `compile.py` stands in for the compiler. The ideas are those of a real build.
 
 ## Multi-stage builds
 
 A Dockerfile may contain several `FROM` lines. Each starts a **stage**; only the last one becomes the image, the others exist to produce files. The classic case is compiled software: build in a stage with the compiler, copy the result into a small stage that only runs it.
 
 ```dockerfile
-FROM golang:1.22 AS builder
+FROM python:3.12-alpine AS builder
 WORKDIR /src
-COPY go.mod ./
-RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -o /out/app .
+RUN python compile.py /out
 
 FROM alpine:3.20
 COPY --from=builder /out/app /usr/local/bin/app
 CMD ["/usr/local/bin/app"]
 ```
 
-The final image has no compiler, no source and no module cache. Smaller images pull faster and expose less to attackers.
+The final image has no compiler, no source and no build cache. Smaller images pull faster and expose less to attackers. Compare the result with `docker images` and look inside with `docker run --rm --entrypoint sh IMAGE -c 'ls /'`.
 
 [[lab-task:1]]
 
 ## Cache order, measured
 
-The cache rule is simple: an instruction is reused when it and its inputs are unchanged and every instruction above it was reused. For `COPY` the inputs are the file contents. So list inputs from least to most often changed. Dependency manifests change rarely, source code constantly. Copy the manifest, install, then copy the source. You can check any order by asking "if I change this one file, what is the first instruction that reruns?"
+The cache rule is simple: an instruction is reused when it and its inputs are unchanged and every instruction above it was reused. For `COPY` the inputs are the file contents. So list inputs from least to most often changed. Dependency manifests change rarely, source code constantly. Copy the manifest, install, then copy the source. You can measure any order: change one file, rebuild with `docker build --progress=plain .`, and read which steps say `CACHED`.
 
 ```dockerfile
 COPY requirements.txt .
@@ -411,13 +283,19 @@ COPY . .
 
 ## Stages as a graph, targets and build arguments
 
-Stages can build on each other (`FROM deps AS test`) and copy from each other (`COPY --from=deps`). The final image is everything the last stage reaches. That lets one Dockerfile serve several jobs: `docker build --target test .` stops at the test stage and runs the tests, a normal build ends at `runtime`. Keep test tools out of the stages the runtime depends on. `ARG` values come from `--build-arg` and are scoped to the stage that declares them, so declare one where you use it.
+Stages can build on each other (`FROM deps AS test`) and copy from each other (`COPY --from=deps`). The final image is everything the last stage reaches, including every layer it is built on. That lets one Dockerfile serve several jobs: `docker build --target test .` stops at the test stage and runs the tests, a normal build ends at `runtime`. Keep test tools out of the stages the runtime depends on; deleting them later does not remove the layer that added them. `ARG` values come from `--build-arg` and are scoped to the stage that declares them, so declare one where you use it.
 
 ```dockerfile
 FROM deps AS runtime
 ARG VERSION=dev
 LABEL version=$VERSION
 COPY app.py .
+```
+
+```bash
+docker build --target test stages
+docker build --build-arg VERSION=2.0 -t day23-stages stages
+docker image inspect day23-stages --format '{{json .Config.Labels}}'
 ```
 
 [[lab-task:3]]

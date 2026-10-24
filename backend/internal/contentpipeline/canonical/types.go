@@ -101,6 +101,10 @@ type Task struct {
 	VerificationScript string `yaml:"verification_script"`
 	HintContext        string `yaml:"hint_context"`
 	ExplanationContext string `yaml:"explanation_context"`
+	// VerifyTimeoutSeconds raises the verification exec cap above the 10 s
+	// default for a task whose verifier runs a real workflow (e.g. push and
+	// wait for CI). 0 = default; max MaxVerifyTimeoutSeconds.
+	VerifyTimeoutSeconds int `yaml:"verify_timeout_seconds"`
 	// SolutionScript is parsed for the generator's optional self-test mode only
 	// (spins a disposable container, runs solution scripts through the real
 	// tasks, confirms every verification_script passes before committing). It

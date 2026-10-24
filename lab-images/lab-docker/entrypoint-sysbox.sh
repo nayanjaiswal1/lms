@@ -60,9 +60,16 @@ log "starting ttyd as labuser"
 # docs/debug-labs.md Phase 0) runs inside the su-exec'd labuser shell, same
 # as every other lab image's entrypoint — see shared/entrypoint.sh's
 # identical block for the full rationale.
+# One difference from the other images: this image's default user is root, and on
+# Kubernetes the backend writes the credential through ExecStdin AS the image's
+# default user, so the file arrives root:root 0600 and labuser could not read it
+# (ttyd died with "cat: can't open ... Permission denied" and the pod exited, so
+# every session failed with "sandbox exited before becoming ready"). Wait for it
+# here, as root, and hand it to labuser (mode stays 0600) before dropping privileges.
+cred_file=/home/labuser/.mf-ttyd-cred
+while [ ! -s "$cred_file" ]; do sleep 0.5; done
+chown labuser:labuser "$cred_file"
 exec su-exec labuser sh -c '
-  cred_file=/home/labuser/.mf-ttyd-cred
-  while [ ! -s "$cred_file" ]; do sleep 0.5; done
-  cred="$(cat "$cred_file")"
+  cred="$(cat /home/labuser/.mf-ttyd-cred)"
   cd /home/labuser/work && exec ttyd -W -p 7681 -c "$cred" bash
 '
