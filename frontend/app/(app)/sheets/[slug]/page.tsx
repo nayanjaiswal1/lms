@@ -130,12 +130,6 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
             </div>
           </PageHeader>
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <ViewToggle
-              activeSlug={slug}
-              extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
-              view={sheetView}
-            />
-            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
             <StatusFilterToggle
               activeFilters={activeFilters}
               activeSlug={slug}
@@ -146,6 +140,13 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
               extraParams={{ filter: carryParams.filter, edit: carryParams.edit, view: carryParams.view }}
               groupBy={groupBy}
             />
+            <div className="ml-auto">
+              <ViewToggle
+                activeSlug={slug}
+                extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
+                view={sheetView}
+              />
+            </div>
           </div>
           {isTableView ? (
             <SheetGridView
