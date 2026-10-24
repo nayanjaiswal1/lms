@@ -154,6 +154,8 @@ POST   /api/progress/:topic_tag/reviews    body: {sheet_id, reviewed_at?}  -- re
 PATCH  /api/progress/:topic_tag/reviews/:n body: {sheet_id, reviewed_at}  -- change the date of revision n (1-based)
 DELETE /api/progress/:topic_tag/reviews/last?sheet_id=   -- undo the latest revision
 DELETE /api/progress/:topic_tag/reviews?sheet_id=        -- clear every revision, restart from the solve date
+GET    /api/sheets/preferences             -> {view: "list"|"table"|null, group_by: "none"|"topic"|"difficulty"|null}  -- how the user likes to see sheets (account-level)
+PUT    /api/sheets/preferences             body: {view?, group_by?}  -- saves the fields sent, keeps the rest; 422 on any other value
 GET    /api/sheets/settings?sheet_id=      -> {revision_intervals: [1,3,5,7]}
 PUT    /api/sheets/settings                body: {sheet_id, revision_intervals}  -- 1-10 steps of 1-365 days
 ```
@@ -168,6 +170,10 @@ Each user sets, per sheet, an ordered list of revision steps in days (`user_shee
 - **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_problem_progress.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, sheet_id}` resumes the schedule from the latest milestone. Marking the problem `todo` clears it.
 - **UI:** clicking the revision chip (list view) or cell (table view) opens the revision panel (`RevisionPanel`): a **No revision needed** checkbox, then one checkbox per step with its done date or due/projected date. Check the next step to mark it revised today (a toast offers Undo) and uncheck the latest done one to undo it; the other steps are locked, so the order always holds. A pencil beside a step (and **Revised on another day**) opens the browser's calendar right away and saves the picked date, with no extra field or Save button; **Reset** clears the revisions.
 - **Code:** `backend/internal/sheets/schedule.go` (pure rules), `revision.go` (repo), `frontend/lib/sheets/revision.ts` (the same state on the client, tested in `revision.test.ts`).
+
+### View preferences (kept on the account)
+
+The list/table choice and the grouping are saved per user (`user_sheet_preferences`, migration 022), not in the browser, so they follow the user to another browser or device. The toggles always put their choice in the URL (`?view=list|table`, `?group=none|topic|difficulty`) and save it when clicked (`saveSheetPreferencesAction`). The page resolves **URL, then the saved preference, then the default (list, no grouping)**, so a bare `/sheets/<slug>` opens the way the user last left sheets while a shared link with explicit parameters still opens exactly as written. Status filters stay in the URL only.
 
 ### Saving progress (debounced and bulk)
 

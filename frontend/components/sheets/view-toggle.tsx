@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { List, Table2, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
+import { saveSheetPreferencesAction } from "@/lib/sheets/actions";
 
 export type SheetView = "list" | "table";
 
@@ -26,7 +29,8 @@ export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
         for (const [key, value] of Object.entries(extraParams ?? {})) {
           if (value) qs.set(key, value);
         }
-        if (option.value !== "list") qs.set("view", option.value);
+        // always explicit: a bare URL means "however I last left it", so "list" has to be spelled out
+        qs.set("view", option.value);
         const query = qs.toString();
         const Icon = option.icon;
         return (
@@ -39,6 +43,7 @@ export function ViewToggle({ activeSlug, view, extraParams }: ViewToggleProps) {
             replace
             scroll={false}
             title={option.label}
+            onClick={() => void saveSheetPreferencesAction({ view: option.value })}
           >
             <Icon aria-hidden className="h-4 w-4" />
           </Link>

@@ -585,3 +585,33 @@ func setStarred(ctx context.Context, q rowQuerier, userID, topicTag string, star
 type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
+
+// GetSheetPreferences returns the user's saved sheet view preferences; both fields nil when never saved.
+func (r *Repo) GetSheetPreferences(ctx context.Context, userID string) (UserSheetPreferences, error) {
+	var p UserSheetPreferences
+	err := r.pool.QueryRow(ctx,
+		`SELECT view, group_by FROM user_sheet_preferences WHERE user_id = $1`, userID,
+	).Scan(&p.View, &p.GroupBy)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return UserSheetPreferences{}, fmt.Errorf("sheets: get preferences: %w", err)
+	}
+	return p, nil
+}
+
+// UpsertSheetPreferences saves the fields that are non-nil and leaves the others as they were.
+func (r *Repo) UpsertSheetPreferences(ctx context.Context, userID string, view, groupBy *string) (UserSheetPreferences, error) {
+	var p UserSheetPreferences
+	err := r.pool.QueryRow(ctx,
+		`INSERT INTO user_sheet_preferences (user_id, view, group_by) VALUES ($1, $2, $3)
+		 ON CONFLICT (user_id) DO UPDATE SET
+		   view = COALESCE(EXCLUDED.view, user_sheet_preferences.view),
+		   group_by = COALESCE(EXCLUDED.group_by, user_sheet_preferences.group_by),
+		   updated_at = now()
+		 RETURNING view, group_by`,
+		userID, view, groupBy,
+	).Scan(&p.View, &p.GroupBy)
+	if err != nil {
+		return UserSheetPreferences{}, fmt.Errorf("sheets: upsert preferences: %w", err)
+	}
+	return p, nil
+}

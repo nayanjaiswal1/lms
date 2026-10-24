@@ -117,3 +117,13 @@ export async function getSheetPreview(slug: string): Promise<SheetPreview> {
 export async function getSheetItems(slug: string): Promise<SheetItemsResponse> {
   return apiGet<SheetItemsResponse>(`/api/sheets/${encodeURIComponent(slug)}/items`);
 }
+
+/** How the user likes to see sheets, saved on their account; null = never chosen. */
+export interface SheetPreferences {
+  view: "list" | "table" | null;
+  group_by: "none" | "topic" | "difficulty" | null;
+}
+
+export async function getSheetPreferences(): Promise<SheetPreferences> {
+  return apiGet<SheetPreferences>("/api/sheets/preferences");
+}

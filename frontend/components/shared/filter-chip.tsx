@@ -22,13 +22,15 @@ interface FilterChipProps {
   options: FilterOption[];
   /** True when a non-default option is selected; highlights the chip. */
   filtered: boolean;
+  /** Called with the label of the option the user picked, e.g. to remember the choice. */
+  onSelect?: (label: string) => void;
 }
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 // Dropdown-style chip: shows "Label: Value" and opens a menu of link options,
 // so filter state stays in the URL (server-rendered results, shareable links).
-export function FilterChip({ label, options, filtered }: FilterChipProps) {
+export function FilterChip({ label, options, filtered, onSelect }: FilterChipProps) {
   const current = options.find((o) => o.active);
   return (
     <DropdownMenu>
@@ -46,7 +48,7 @@ export function FilterChip({ label, options, filtered }: FilterChipProps) {
             className={cn("min-h-9 px-3 text-sm", o.active ? "font-medium text-primary" : "text-foreground")}
             key={o.label}
           >
-            <Link aria-current={o.active ? "true" : undefined} href={o.href} replace scroll={false}>
+            <Link aria-current={o.active ? "true" : undefined} href={o.href} replace scroll={false} onClick={() => onSelect?.(o.label)}>
               <span className="flex-1">{capitalize(o.label)}</span>
               {o.active && <Check aria-hidden className="ml-3 h-4 w-4 text-primary" />}
             </Link>

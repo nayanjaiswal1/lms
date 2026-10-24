@@ -14,6 +14,7 @@ import type {
   ImportedSheetItem,
   Sheet,
   SheetItem,
+  SheetPreferences,
   UpdateSheetInput,
   UserSheetSettings,
 } from "@/lib/server/sheets";
@@ -124,4 +125,13 @@ export async function updateProgressNotesAction(
   notes: JSONContent,
 ): Promise<ActionResult<SheetItem>> {
   return apiAction<SheetItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, { notes });
+}
+
+// Saves the view (list/table) and/or grouping the user just picked on the sheet page, on their account, so the
+// next sheet they open (on any browser) starts that way. Fire-and-forget from the toggles; the page the click
+// navigates to already carries the choice in its URL, so nothing needs revalidating.
+export async function saveSheetPreferencesAction(
+  input: Partial<NonNullable<SheetPreferences>>,
+): Promise<ActionResult<SheetPreferences>> {
+  return apiAction<SheetPreferences>("PUT", "/api/sheets/preferences", input);
 }

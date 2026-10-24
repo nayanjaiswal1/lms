@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import ROUTES from "@/lib/routes";
-import { getSheetItems, getUserSheets } from "@/lib/server/sheets";
+import { getSheetItems, getSheetPreferences, getUserSheets, type SheetPreferences } from "@/lib/server/sheets";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { SheetSplitView } from "@/components/sheets/sheet-split-view";
@@ -44,9 +44,6 @@ function sheetHref(slug: string, params: Record<string, string | undefined>): st
 export default async function SheetDetailPage({ params, searchParams }: SheetDetailPageProps) {
   const { slug } = await params;
   const { item, group, edit, filter, view } = await searchParams;
-  const isTableView = view === "table";
-  const sheetView: SheetView = isTableView ? "table" : "list";
-  const groupBy: GroupBy = VALID_GROUP_BY.includes(group as GroupBy) ? (group as GroupBy) : "none";
   const isAddingItem = item === "new";
   const isEditMode = edit === "1";
   const activeFilters = new Set(
@@ -55,12 +52,19 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
 
   // Parallel: items don't depend on the sheet list. A slug the user doesn't
   // have makes getSheetItems fail — swallowed here so notFound() still wins.
-  const [userSheets, itemsResponse] = await Promise.all([
+  const [userSheets, itemsResponse, preferences] = await Promise.all([
     getUserSheets(),
     getSheetItems(slug).catch(() => null),
+    getSheetPreferences().catch((): SheetPreferences => ({ view: null, group_by: null })),
   ]);
   const activeSheet = userSheets.find((s) => s.slug === slug);
   if (!activeSheet || !itemsResponse) notFound();
+
+  // What the URL says wins (the toggles always spell their choice out); a bare URL opens the way the user last
+  // left sheets, which is saved on their account; otherwise the defaults.
+  const sheetView: SheetView = view === "table" || view === "list" ? view : (preferences.view ?? "list");
+  const isTableView = sheetView === "table";
+  const groupBy: GroupBy = VALID_GROUP_BY.includes(group as GroupBy) ? (group as GroupBy) : (preferences.group_by ?? "none");
 
   const visibleItems =
     activeFilters.size === 0
@@ -73,10 +77,10 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
         );
 
   const carryParams = {
-    group: groupBy !== "none" ? groupBy : undefined,
+    group: groupBy,
     edit: isEditMode ? "1" : undefined,
     filter: activeFilters.size > 0 ? [...activeFilters].join(",") : undefined,
-    view: isTableView ? "table" : undefined,
+    view: sheetView,
   };
   const baseSheetUrl = sheetHref(slug, carryParams);
   const toggleEditModeHref = sheetHref(slug, { ...carryParams, edit: isEditMode ? undefined : "1" });

@@ -699,3 +699,49 @@ func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
+
+// GetSheetPreferences handles GET /api/sheets/preferences — the caller's saved view and grouping (null = never chosen).
+func (h *Handler) GetSheetPreferences(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	prefs, err := h.repo.GetSheetPreferences(r.Context(), claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, prefs)
+}
+
+// UpdateSheetPreferences handles PUT /api/sheets/preferences — saves the fields sent, keeps the rest.
+func (h *Handler) UpdateSheetPreferences(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req UpdateSheetPreferencesRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	fields := map[string]string{}
+	if req.View == nil && req.GroupBy == nil {
+		fields["view"] = "send view and/or group_by."
+	}
+	if req.View != nil && !validSheetViews[*req.View] {
+		fields["view"] = "view must be one of: list, table."
+	}
+	if req.GroupBy != nil && !validSheetGroupBys[*req.GroupBy] {
+		fields["group_by"] = "group_by must be one of: none, topic, difficulty."
+	}
+	if len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
+	prefs, err := h.repo.UpsertSheetPreferences(r.Context(), claims.UserID, req.View, req.GroupBy)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, prefs)
+}

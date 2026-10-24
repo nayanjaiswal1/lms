@@ -191,3 +191,22 @@ type SheetItemsResponse struct {
 	Items             []SheetItem `json:"items"`
 	RevisionIntervals []int       `json:"revision_intervals"` // the caller's revision schedule for this sheet
 }
+
+// Values of UserSheetPreferences.View and .GroupBy; mirror the user_sheet_preferences CHECK constraints.
+var (
+	validSheetViews    = map[string]bool{"list": true, "table": true}
+	validSheetGroupBys = map[string]bool{"none": true, "topic": true, "difficulty": true}
+)
+
+// UserSheetPreferences is how the user likes to see sheets, kept on the account so it follows them across
+// browsers. A nil field means they never chose; the app's default applies.
+type UserSheetPreferences struct {
+	View    *string `json:"view"`     // "list" | "table"
+	GroupBy *string `json:"group_by"` // "none" | "topic" | "difficulty"
+}
+
+// UpdateSheetPreferencesRequest is the body for PUT /api/sheets/preferences; only the fields sent change.
+type UpdateSheetPreferencesRequest struct {
+	View    *string `json:"view"`
+	GroupBy *string `json:"group_by"`
+}

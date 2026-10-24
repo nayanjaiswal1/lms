@@ -305,3 +305,40 @@ func TestValidateBulk(t *testing.T) {
 		}
 	}
 }
+
+// TestSheetPreferences: nothing saved reads as nil, saving one field keeps the other, and a user only sees their own.
+func TestSheetPreferences(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	user := func(email string) string {
+		var id string
+		if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id`, email).Scan(&id); err != nil {
+			t.Fatalf("seed user: %v", err)
+		}
+		return id
+	}
+	me, other := user("prefs@"+testdomain.Domain), user("prefs2@"+testdomain.Domain)
+	str := func(v string) *string { return &v }
+
+	if p, err := repo.GetSheetPreferences(ctx, me); err != nil || p.View != nil || p.GroupBy != nil {
+		t.Fatalf("never saved = %+v, %v", p, err)
+	}
+	p, err := repo.UpsertSheetPreferences(ctx, me, str("table"), nil)
+	if err != nil || p.View == nil || *p.View != "table" || p.GroupBy != nil {
+		t.Fatalf("save the view = %+v, %v", p, err)
+	}
+	p, err = repo.UpsertSheetPreferences(ctx, me, nil, str("topic"))
+	if err != nil || *p.View != "table" || *p.GroupBy != "topic" {
+		t.Fatalf("save the grouping keeps the view = %+v, %v", p, err)
+	}
+	if p, err = repo.UpsertSheetPreferences(ctx, me, str("list"), nil); err != nil || *p.View != "list" || *p.GroupBy != "topic" {
+		t.Fatalf("change the view keeps the grouping = %+v, %v", p, err)
+	}
+	if p, err = repo.GetSheetPreferences(ctx, other); err != nil || p.View != nil {
+		t.Fatalf("another user's preferences leaked = %+v, %v", p, err)
+	}
+	if _, err := repo.UpsertSheetPreferences(ctx, me, str("grid"), nil); err == nil {
+		t.Error("a value outside the CHECK constraint must be rejected")
+	}
+}
