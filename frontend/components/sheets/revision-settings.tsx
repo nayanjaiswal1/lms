@@ -55,7 +55,7 @@ export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: Re
       </DropdownMenu>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="modal-responsive sm:max-w-md">
+        <DialogContent className="modal-responsive max-h-[85dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Revision schedule</DialogTitle>
           </DialogHeader>

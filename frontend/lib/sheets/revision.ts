@@ -6,7 +6,7 @@ export interface RevisionSource {
   solved_at: string | null;
   revision_at: string | null;
   /** Date of each revision done, oldest first. */
-  reviews: string[];
+  reviews?: string[];
 }
 
 export type RevisionPhase = "unsolved" | "upcoming" | "due" | "overdue" | "complete";
@@ -65,7 +65,7 @@ export function revisionState(item: RevisionSource, intervals: number[], now: Da
     return { phase: "unsolved", done: 0, total, nextDue: null, daysUntil: null, steps: [], label: "—" };
   }
 
-  const reviews = item.reviews.map((r) => new Date(r));
+  const reviews = (item.reviews ?? []).map((r) => new Date(r));
   const done = Math.min(reviews.length, total);
   const nextDue = done >= total || !item.revision_at ? null : new Date(item.revision_at);
 

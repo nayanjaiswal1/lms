@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { DEFAULT_REVISION_INTERVALS } from "@/lib/constants";
 
 interface RevisionScheduleValue {
   sheetId: string;
@@ -18,7 +19,8 @@ export function RevisionScheduleProvider({
   intervals,
   children,
 }: RevisionScheduleValue & { children: ReactNode }) {
-  return <RevisionScheduleContext.Provider value={{ sheetId, intervals }}>{children}</RevisionScheduleContext.Provider>;
+  const schedule = intervals?.length ? intervals : [...DEFAULT_REVISION_INTERVALS];
+  return <RevisionScheduleContext.Provider value={{ sheetId, intervals: schedule }}>{children}</RevisionScheduleContext.Provider>;
 }
 
 export function useRevisionSchedule(): RevisionScheduleValue {

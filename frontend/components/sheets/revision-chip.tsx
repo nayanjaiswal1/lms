@@ -35,7 +35,7 @@ export function RevisionChip({ item }: { item: SheetItem }) {
           {state.label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent align="end" className="max-h-112 w-80 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <RevisionPanel item={item} />
       </PopoverContent>
     </Popover>

@@ -47,7 +47,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
   const today = toDateInput(new Date());
   const complete = state.phase === "complete";
 
-  function run(action: () => Promise<ActionResult<SheetItem>>, message?: string) {
+  function run(action: () => Promise<ActionResult<SheetItem>>, message?: string, undoable = false) {
     startTransition(async () => {
       const result = await action();
       if (!result.ok) {
@@ -55,7 +55,12 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
         return;
       }
       setUi(IDLE);
-      if (message) toast.success(message);
+      if (!message) return;
+      // A mistaken "revised" click is one tap away from being undone.
+      toast.success(
+        message,
+        undoable ? { action: { label: "Undo", onClick: () => void undoLastReviewAction(item.topic_tag, sheetId) } } : undefined,
+      );
     });
   }
 
@@ -82,7 +87,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
     if (!ui.date) return;
     const iso = fromDateInput(ui.date);
     const { mode } = ui;
-    if (mode.kind === "new") run(() => recordReviewAction(item.topic_tag, sheetId, iso), "Revision saved.");
+    if (mode.kind === "new") run(() => recordReviewAction(item.topic_tag, sheetId, iso), "Revision saved.", true);
     else if (mode.kind === "edit") run(() => updateReviewDateAction(item.topic_tag, sheetId, mode.no, iso), "Date updated.");
     else if (mode.kind === "reschedule") run(() => updateProgressRevisionAction(item.topic_tag, iso), "Next revision moved.");
   }
@@ -140,7 +145,7 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
             disabled={pending}
             size="sm"
             type="button"
-            onClick={() => run(() => recordReviewAction(item.topic_tag, sheetId), "Revision saved.")}
+            onClick={() => run(() => recordReviewAction(item.topic_tag, sheetId), "Revision saved.", true)}
           >
             <CalendarCheck aria-hidden className="h-4 w-4" />
             Revised today
