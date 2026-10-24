@@ -11,6 +11,7 @@ env:   LAB_IMAGE (default mindforge/lab-k8s:1.31) — build it first from lab-im
        "test -d /home/labuser/work" for images without a lab-ready marker (git course on lab-debug).
        LAB_SETUP_USER (default root) - user that runs setup_script; labuser matches the backend.
        LAB_IDEMPOTENT=1 - after the solution passes, re-run setup_script and the solution and require verify to still pass.
+       LAB_RUN_ARGS - extra `docker run` args, e.g. "--runtime sysbox-runc" for the nested-docker image.
        LAB_CHEATS=file.json - {"<task id_key>": "<shell shortcut>"}; run before the solution, verify must still FAIL.
 Works for any lab image, not just k8s.
 """
@@ -24,6 +25,7 @@ READY_CMD = os.environ.get("LAB_READY_CMD", "test -f /tmp/lab-ready")
 # which is labuser for every lab image; set LAB_SETUP_USER=labuser to reproduce that exactly.
 SETUP_USER = os.environ.get("LAB_SETUP_USER", "root")
 IDEMPOTENT = os.environ.get("LAB_IDEMPOTENT") == "1"
+RUN_ARGS = os.environ.get("LAB_RUN_ARGS", "").split()
 CHEATS = json.load(open(os.environ["LAB_CHEATS"])) if os.environ.get("LAB_CHEATS") else {}
 
 
@@ -44,7 +46,7 @@ def lab_of(path):
 def run(path):
     title, lab = lab_of(path)
     name = "labtest-" + uuid.uuid4().hex[:8]
-    subprocess.run(["docker", "run", "-d", "--name", name, "--cap-drop", "ALL", IMAGE], check=True, capture_output=True)
+    subprocess.run(["docker", "run", "-d", "--name", name, "--cap-drop", "ALL", *RUN_ARGS, IMAGE], check=True, capture_output=True)
     ok = True
     try:
         for _ in range(150):
