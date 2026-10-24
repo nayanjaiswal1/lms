@@ -459,6 +459,7 @@
     --nt-menu-bg: hsl(var(--popover));
     --nt-on:      hsl(var(--success));
     --nt-mixed:   hsl(var(--warning));
+    --nt-star:    hsl(var(--primary));
   }
 
   /* ── Page shells ──────────────────────────────────────────────── */

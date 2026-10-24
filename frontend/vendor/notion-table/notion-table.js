@@ -47,6 +47,7 @@ const CSS = `
   --_focus: var(--nt-focus, #2383e2);
   --_on: var(--nt-on, #448361);
   --_mixed: var(--nt-mixed, #cb912f);
+  --_star: var(--nt-star, #e5a50a);
   --_menu: var(--nt-menu-bg, light-dark(#fff, #252525)); }
 [hidden] { display: none !important; }
 .wrap { position: relative; }
@@ -73,6 +74,12 @@ const CSS = `
 .tri[aria-checked=mixed] .box { opacity: 1; background: var(--_mixed); border-color: var(--_mixed); }
 .tri[aria-checked=true] .box::after { content: ''; width: .3em; height: .55em; margin-top: -.1em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .tri[aria-checked=mixed] .box::after { content: ''; width: .55em; height: 2px; background: currentColor; }
+/* icon: 'star': an outline star that fills when checked, instead of a box */
+.tri.star .box { width: 1.25em; height: 1.25em; border: 0; background: none; color: inherit; opacity: .5; }
+.tri.star .box::after { content: none; }
+.tri.star .box svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.tri.star[aria-checked=true] .box { background: none; color: var(--_star); opacity: 1; }
+.tri.star[aria-checked=true] .box svg { fill: currentColor; }
 .multi { all: unset; box-sizing: border-box; display: block; width: 100%; min-height: 1.4em; padding: var(--_pad); cursor: pointer; white-space: pre-wrap; }
 .multi:focus-visible { box-shadow: inset 0 0 0 2px var(--_focus); }
 .opts { position: fixed; inset: auto; margin: 0; min-width: 180px; max-height: 50vh; overflow: auto; padding: 6px; color: inherit;
@@ -579,6 +586,7 @@ const blank = (col) => (col.type === 'multiselect' ? [] : col.type === 'tristate
 
 // Tristate: options[0] = unchecked, [1] = checked, [2] = mixed (aria-checked false/true/mixed). A value outside `options` shows as unchecked.
 const TRI = ['false', 'true', 'mixed'];
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
 function triState(btn, col, text) {
   const i = Math.max(0, (col.options ?? []).indexOf(String(text)));
   btn.setAttribute('aria-checked', TRI[Math.min(i, 2)]);
@@ -622,6 +630,8 @@ function cell(text, col, c, role, edit = true) {
     btn.setAttribute('role', 'checkbox');
     btn.append(Object.assign(document.createElement('span'), { className: 'box' }), document.createElement('span'));
     btn.firstElementChild.setAttribute('aria-hidden', 'true');
+    if (col.icon === 'star') { btn.classList.add('star'); btn.firstElementChild.innerHTML = STAR; }
+    if (col.align) btn.style.justifyContent = { left: 'flex-start', center: 'center', right: 'flex-end' }[col.align];
     triState(btn, col, text);
     el.append(btn);
     return el;

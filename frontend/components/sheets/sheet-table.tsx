@@ -1,9 +1,8 @@
 import type { SheetItem } from "@/lib/server/sheets";
 import { SheetTableRow } from "@/components/sheets/sheet-table-row";
-import { SheetItemGroups, type ItemGroup } from "@/components/sheets/sheet-item-groups";
+import { SheetItemGroups } from "@/components/sheets/sheet-item-groups";
 import { AddItemInlineRow } from "@/components/sheets/add-item-inline-row";
-
-export type GroupBy = "none" | "topic" | "difficulty";
+import { groupItems, type GroupBy } from "@/lib/sheets/group-items";
 
 interface SheetTableProps {
   sheetId: string;
@@ -15,29 +14,6 @@ interface SheetTableProps {
   cancelAddItemHref: string;
   activeItemId?: string | null;
   onSelectItem?: (itemId: string) => void;
-}
-
-const DIFFICULTY_ORDER = ["easy", "medium", "hard"] as const;
-const DIFFICULTY_LABEL: Record<string, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
-const UNSPECIFIED = "Unspecified";
-
-function groupItems(items: SheetItem[], groupBy: GroupBy): ItemGroup[] {
-  const groups = new Map<string, SheetItem[]>();
-  for (const item of items) {
-    const key = groupBy === "topic" ? item.category ?? UNSPECIFIED : item.difficulty ?? UNSPECIFIED;
-    const bucket = groups.get(key);
-    if (bucket) bucket.push(item);
-    else groups.set(key, [item]);
-  }
-
-  if (groupBy === "difficulty") {
-    const orderedKeys = [...DIFFICULTY_ORDER, UNSPECIFIED];
-    return orderedKeys
-      .filter((key) => groups.has(key))
-      .map((key) => ({ label: DIFFICULTY_LABEL[key] ?? key, items: groups.get(key) ?? [] }));
-  }
-
-  return Array.from(groups.entries()).map(([label, groupItems]) => ({ label, items: groupItems }));
 }
 
 export function SheetTable({

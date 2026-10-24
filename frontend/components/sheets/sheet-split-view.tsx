@@ -2,7 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
-import { SheetTable, type GroupBy } from "@/components/sheets/sheet-table";
+import { SheetTable } from "@/components/sheets/sheet-table";
+import type { GroupBy } from "@/lib/sheets/group-items";
 import { sheetRowId } from "@/components/sheets/sheet-table-row";
 import { SheetNotesPanel } from "@/components/sheets/sheet-notes-panel";
 import { noteBlockId } from "@/components/sheets/sheet-note-block";

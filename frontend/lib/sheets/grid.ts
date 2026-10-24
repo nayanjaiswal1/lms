@@ -21,8 +21,8 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
 
 export const GRID_COLUMNS: Column[] = [
   // Checkbox order = cycle order: unchecked → checked → mixed, same as the list view (todo → done → revisit).
-  { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 72 },
-  { key: "starred", label: "Star", type: "tristate", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56 },
+  { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 72, align: "center" },
+  { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, readonly: true },
   { key: "title", label: "Problem", readonly: true },
@@ -30,6 +30,12 @@ export const GRID_COLUMNS: Column[] = [
   { key: "revision", label: "Revision", width: 120, readonly: true },
   { key: "url", label: "Link", type: "link", width: 80 },
 ];
+
+/** The Day column only makes sense for a sheet that schedules problems by day; without any, drop it. */
+export function gridColumns(items: SheetItem[]): Column[] {
+  const hasDay = items.some((item) => typeof item.metadata?.day === "number");
+  return hasDay ? GRID_COLUMNS : GRID_COLUMNS.filter((col) => col.key !== "day");
+}
 
 /** `topicTag` is not a column — it keys the progress update fired by a cell edit. */
 export interface GridRow extends Row {

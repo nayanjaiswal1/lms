@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
-import type { GroupBy } from "@/components/sheets/sheet-table";
+import type { GroupBy } from "@/lib/sheets/group-items";
 
 interface GroupToggleProps {
   activeSlug: string;

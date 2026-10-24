@@ -21,6 +21,8 @@ export interface Column {
    * `tristate`: a checkbox that cycles through `options` on click: `options[0]` unchecked, `[1]` checked, `[2]` mixed.
    */
   type?: 'text' | 'number' | 'image' | 'link' | 'select' | 'multiselect' | 'tristate';
+  /** `tristate` only: draw an outline star that fills when checked, instead of a box. */
+  icon?: 'check' | 'star';
   /** The choices of a `select`/`multiselect`/`tristate` column. A row's value that isn't listed is still shown. */
   options?: string[];
   /** Width in px; omitted = flexible. */

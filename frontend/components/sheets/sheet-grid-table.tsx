@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import "@/vendor/notion-table/notion-table";
 import type { CellChangeDetail, NotionTable } from "@/vendor/notion-table/notion-table";
 import { updateProgressAction, updateProgressStarredAction } from "@/lib/sheets/actions";
-import { GRID_COLUMNS, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/sheets/grid";
+import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/sheets/grid";
 import type { SheetItem } from "@/lib/server/sheets";
 
 interface SheetGridTableProps {
@@ -15,6 +15,7 @@ interface SheetGridTableProps {
 export default function SheetGridTable({ sheetId, items }: SheetGridTableProps) {
   // The element edits `rows` in place, so the array must stay stable across renders.
   const rows = useMemo(() => toGridRows(items), [items]);
+  const columns = useMemo(() => gridColumns(items), [items]);
 
   const bind = useCallback(
     (el: NotionTable | null) => {
@@ -35,5 +36,5 @@ export default function SheetGridTable({ sheetId, items }: SheetGridTableProps) 
     [sheetId],
   );
 
-  return <notion-table readonly aria-label="Sheet problems" columns={GRID_COLUMNS} ref={bind} rows={rows} />;
+  return <notion-table readonly aria-label="Sheet problems" columns={columns} ref={bind} rows={rows} />;
 }

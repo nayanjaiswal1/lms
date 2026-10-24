@@ -8,7 +8,7 @@ import { getSheetItems, getSheetSettings, getUserSheets } from "@/lib/server/she
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { SheetSplitView } from "@/components/sheets/sheet-split-view";
-import type { GroupBy } from "@/components/sheets/sheet-table";
+import type { GroupBy } from "@/lib/sheets/group-items";
 import { GroupToggle } from "@/components/sheets/group-toggle";
 import { SheetGridView } from "@/components/sheets/sheet-grid-view";
 import { ViewToggle, type SheetView } from "@/components/sheets/view-toggle";
@@ -112,7 +112,7 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
             title={activeSheet.name}
           >
             <div className="flex items-center gap-4 pt-1">
-              {!isTableView && groupBy !== "none" && <GroupExpandToggle />}
+              {groupBy !== "none" && <GroupExpandToggle />}
               <ViewToggle
                 activeSlug={slug}
                 extraParams={{ group: carryParams.group, filter: carryParams.filter, edit: carryParams.edit }}
@@ -147,7 +147,7 @@ export default async function SheetDetailPage({ params, searchParams }: SheetDet
             </div>
           </PageHeader>
           {isTableView ? (
-            <SheetGridView items={visibleItems} sheetId={itemsResponse.sheet.id} />
+            <SheetGridView groupBy={groupBy} items={visibleItems} sheetId={itemsResponse.sheet.id} />
           ) : (
             <SheetSplitView
               cancelAddItemHref={baseSheetUrl}

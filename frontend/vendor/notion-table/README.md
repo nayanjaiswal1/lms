@@ -62,7 +62,7 @@ The row value is a `string[]`. Clicking the cell opens a checkbox list; each tic
 { key: 'status', label: 'Status', type: 'tristate', options: ['To do', 'Done', 'Revisit'] }
 ```
 
-A checkbox with three states: `options[0]` is unchecked, `options[1]` checked, `options[2]` mixed (`aria-checked="mixed"`). A click, Space or Enter moves to the next option and wraps; each change fires `cell-change` with the option text. Only the box is drawn; the option text is the hover tooltip and the accessible name. Like a select it stays clickable in a `readonly` table unless the column is `readonly`. Colors: `--nt-on` (checked) and `--nt-mixed`.
+A checkbox with three states: `options[0]` is unchecked, `options[1]` checked, `options[2]` mixed (`aria-checked="mixed"`). A click, Space or Enter moves to the next option and wraps; each change fires `cell-change` with the option text. Only the box is drawn (`align: 'center'` centers it); the option text is the hover tooltip and the accessible name. Like a select it stays clickable in a `readonly` table unless the column is `readonly`. Colors: `--nt-on` (checked) and `--nt-mixed`. Add `icon: 'star'` to draw an outline star that fills when checked (`--nt-star`), e.g. a two-option `['Not starred', 'Starred']` column.
 
 ### Selecting rows
 
