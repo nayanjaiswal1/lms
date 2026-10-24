@@ -27,13 +27,14 @@ interface LearnerDashboardProps {
 export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
   return (
     <main className="page-container">
-      <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Here's your learning overview.">
-        {!coursesOnly && (
+      <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Here's your learning overview." />
+      {!coursesOnly && (
+        <div className="mb-6 empty:hidden">
           <Suspense fallback={null}>
             <AIConnectorNudgeSection />
           </Suspense>
-        )}
-      </DashboardHero>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
