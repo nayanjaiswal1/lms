@@ -90,7 +90,8 @@ Needs: Gateway API + implementation (e.g. Traefik), cert-manager with Gateway AP
 ```bash
 cp k8s/secrets.env.example k8s/secrets.prod.env   # fill in
 # set domain in k8s/chart/mindforge/values-prod.yaml (or pass DOMAIN=...)
-bash scripts/deploy-k8s.sh prod
+REGISTRY=ghcr.io/youruser bash scripts/build-push-k8s-images.sh
+IMAGE_REGISTRY=ghcr.io/youruser IMAGE_TAG=<tag printed above> bash scripts/deploy-k8s.sh prod
 ```
 
 Limitations:
