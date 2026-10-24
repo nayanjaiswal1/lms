@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Globe, Shield, ScrollText, Cpu, GitBranch, FlaskConical, Gauge, Flame,
+  LayoutDashboard, Globe, Shield, ScrollText, Cpu, GitBranch, FlaskConical,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -23,8 +23,6 @@ export const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Authentication", href: ROUTES.ORG_SETTINGS_AUTH,         icon: Shield,          requiredPermission: MANAGE_ORG },
   { label: "Integrations",   href: ROUTES.ORG_SETTINGS_INTEGRATIONS, icon: GitBranch,       requiredPermission: MANAGE_ORG },
   { label: "Labs",           href: ROUTES.ORG_SETTINGS_LABS,         icon: FlaskConical,    requiredPermission: MANAGE_ORG },
-  { label: "Lab usage",      href: ROUTES.ADMIN_LABS_USAGE,          icon: Gauge,           requiredPermission: MANAGE_ORG },
-  { label: "Warm pools",     href: ROUTES.ADMIN_LABS_WARM_POOLS,     icon: Flame,           requiredPermission: MANAGE_ORG },
   { label: "Audit Log",      href: ROUTES.ORG_SETTINGS_AUDIT,        icon: ScrollText,      requiredPermission: VIEW_AUDIT_LOG },
   { label: "Jobs",           href: ROUTES.ORG_SETTINGS_JOBS,         icon: Cpu,             requiredPermission: MANAGE_ORG },
 ];

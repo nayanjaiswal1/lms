@@ -1,4 +1,4 @@
-import { Briefcase, Calculator, Cpu, FlaskConical, Sparkles, Tag, ToggleLeft, type LucideIcon } from "lucide-react";
+import { Briefcase, FlaskConical, Sparkles, Tag, ToggleLeft, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 
 interface PlatformNavItem {
@@ -24,12 +24,12 @@ export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   {
     label: "Platform",
     items: [
-      { label: "Jobs",          href: ROUTES.PLATFORM_JOBS,         icon: Briefcase, exact: true },
-      { label: "Worker Health", href: ROUTES.PLATFORM_JOBS_WORKERS, icon: Cpu },
+      // Jobs + Worker health share one entry; tabs live in app/platform/jobs/layout.tsx.
+      { label: "Jobs",          href: ROUTES.PLATFORM_JOBS,         icon: Briefcase },
       { label: "Features",      href: ROUTES.PLATFORM_FEATURES,     icon: ToggleLeft },
       { label: "Pricing",       href: ROUTES.PLATFORM_PRICING,      icon: Tag },
-      { label: "Platform labs", href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical },
-      { label: "Lab economics", href: ROUTES.PLATFORM_LAB_ECONOMICS, icon: Calculator },
+      // Platform labs + Lab economics share one entry; tabs in components/layout/labs-tabs.tsx.
+      { label: "Labs",          href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical },
       { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
     ],
   },

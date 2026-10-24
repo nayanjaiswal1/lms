@@ -160,6 +160,48 @@ function appendSetCookies(response: NextResponse, setCookies: string[]): NextRes
   return response
 }
 
+const REFRESH_ATTEMPTS = 4
+const REFRESH_RETRY_DELAY_MS = 1500
+
+// POSTs /api/auth/refresh, retrying only on a network error or 5xx: a backend
+// restart (dev live-reload, rolling deploy) takes a few seconds, and treating
+// that as a rejected session logs the user out. A 2xx/4xx is returned as-is,
+// since a 401 is the backend's real "session is dead" answer. Throws after the
+// last attempt fails.
+async function refreshWithRetry(
+  backendUrl: string,
+  refreshToken: string,
+  csrfToken: string | undefined,
+  forwardedFor: string | null,
+): Promise<Response> {
+  let lastError: unknown = new Error("refresh failed")
+  for (let attempt = 0; attempt < REFRESH_ATTEMPTS; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS))
+    try {
+      const res = await fetch(`${backendUrl}/api/auth/refresh`, {
+        method: "POST",
+        headers: {
+          // eslint-disable-next-line no-restricted-syntax -- Proxy runs before Server Components render; lib/server/api.ts is server-only (next/headers-backed) and can't be imported here. Both cookies are needed: refresh_token authenticates the rotation, csrf_token satisfies the CSRF guard now applied to /api/auth/refresh.
+          Cookie: `refresh_token=${refreshToken}; csrf_token=${csrfToken ?? ""}`,
+          "X-CSRF-Token": csrfToken ?? "",
+          // Preserve the browser's address so the backend's auth rate limiter
+          // does not bucket every user behind this server's own IP.
+          ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+        },
+        cache: "no-store",
+        // Bound each attempt: an unbounded fetch blocks every navigation with
+        // nothing on screen (no loading.tsx fires for a redirect).
+        signal: AbortSignal.timeout(5000),
+      })
+      if (res.status < 500) return res
+      lastError = new Error(`refresh returned ${res.status}`)
+    } catch (err) {
+      lastError = err
+    }
+  }
+  throw lastError
+}
+
 async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<NextResponse> {
   const { pathname } = request.nextUrl
 
@@ -189,25 +231,7 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
   }
 
   try {
-    const refreshRes = await fetch(`${backendUrl}/api/auth/refresh`, {
-      method: "POST",
-      headers: {
-        // eslint-disable-next-line no-restricted-syntax -- Proxy runs before Server Components render; lib/server/api.ts is server-only (next/headers-backed) and can't be imported here. Both cookies are needed: refresh_token authenticates the rotation, csrf_token satisfies the CSRF guard now applied to /api/auth/refresh.
-        Cookie: `refresh_token=${refreshToken}; csrf_token=${csrfToken ?? ""}`,
-        "X-CSRF-Token": csrfToken ?? "",
-        // Preserve the browser's address so the backend's auth rate limiter
-        // does not bucket every user behind this server's own IP.
-        ...(request.headers.get("x-forwarded-for")
-          ? { "X-Forwarded-For": request.headers.get("x-forwarded-for") as string }
-          : {}),
-      },
-      cache: "no-store",
-      // Bound the stall: an unbounded fetch here blocks every navigation on
-      // this backend call with nothing on screen (no loading.tsx fires for a
-      // redirect). Timing out and sending the user to /login is strictly
-      // better than hanging the whole app for an indeterminate time.
-      signal: AbortSignal.timeout(5000),
-    })
+    const refreshRes = await refreshWithRetry(backendUrl, refreshToken, csrfToken, request.headers.get("x-forwarded-for"))
 
     if (!refreshRes.ok) {
       // Forward the backend's cookie clearing (sent on reuse detection) so the
@@ -233,11 +257,14 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
 
     return appendSetCookies(trackLastPage(request, NextResponse.next({ request }), event), setCookies)
   } catch {
-    // Backend unreachable or timed out. Send the user to /login rather than
-    // through: the session could not be refreshed, so there is nothing to
-    // let through, and an auth gate that opens when its dependency is down
-    // is not a gate.
-    return loginRedirect(request)
+    // Backend unreachable (restart, rolling deploy, dropped tunnel) after the
+    // retries. The session is intact, so do not send the user to /login, which
+    // reads as a logout and drops their page; fail closed with a retryable 503.
+    // The gate still never opens: no refreshed session, no protected page.
+    return new NextResponse("Service temporarily unavailable. Retry in a moment.", {
+      status: 503,
+      headers: { "Retry-After": "2", "Cache-Control": "no-store" },
+    })
   }
 }
 

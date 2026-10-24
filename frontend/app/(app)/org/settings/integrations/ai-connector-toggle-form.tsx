@@ -7,7 +7,7 @@ import type { OrgAIConnectorConfig } from "@/lib/orgs/types";
 import {
   saveAIConnectorConfigAction,
   type AIConnectorConfigActionState,
-} from "@/app/org/settings/integrations/actions";
+} from "@/app/(app)/org/settings/integrations/actions";
 
 interface AIConnectorToggleFormProps {
   orgId: string;

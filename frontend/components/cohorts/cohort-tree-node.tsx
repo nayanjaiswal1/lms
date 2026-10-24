@@ -86,6 +86,16 @@ export function CohortTreeNode({ node, depth, allGroups, mode, selectedId, onSel
     setArchiveState("idle");
   }
 
+  const label = (
+    <>
+      <span className="truncate">{node.name}</span>
+      {node.level_label && <span className="shrink-0 text-xs text-muted-foreground">({node.level_label})</span>}
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {node.batch_count} batch{node.batch_count !== 1 ? "es" : ""}
+      </span>
+    </>
+  );
+
   return (
     <div>
       <div
@@ -110,20 +120,16 @@ export function CohortTreeNode({ node, depth, allGroups, mode, selectedId, onSel
           <ChevronRight aria-hidden className={cn("h-3.5 w-3.5 transition-transform duration-fast", open && "rotate-90")} />
         </Button>
 
-        <Button className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
-          type="button"
-          variant="unstyled"
-          onClick={mode === "picker" ? () => onSelect?.(node.id) : undefined}
-        >
-          <span className="truncate">{node.name}</span>
-          {node.level_label && <span className="shrink-0 text-xs text-muted-foreground">({node.level_label})</span>}
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {node.batch_count} batch{node.batch_count !== 1 ? "es" : ""}
-          </span>
-        </Button>
+        {mode === "picker" ? (
+          <Button className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left" type="button" variant="unstyled" onClick={() => onSelect?.(node.id)}>
+            {label}
+          </Button>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5">{label}</div>
+        )}
 
         {mode === "manage" && (
-          <div className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
+          <div className="flex shrink-0 items-center gap-0.5 lg:opacity-0 lg:transition-opacity lg:duration-fast lg:group-hover:opacity-100 lg:focus-within:opacity-100">
             <EditCohortGroupPanel group={node} groups={allGroups} />
             <CohortGroupsPanel groups={allGroups} presetParentId={node.id} triggerLabel="Add sub-group" triggerSize="icon" triggerVariant="ghost" />
             <Button

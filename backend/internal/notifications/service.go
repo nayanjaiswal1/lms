@@ -147,3 +147,8 @@ func (s *Service) MarkRead(ctx context.Context, userID, id string) error {
 func (s *Service) MarkAllRead(ctx context.Context, userID string) error {
 	return s.repo.MarkAllRead(ctx, userID)
 }
+
+// ClearAll deletes every notification for userID.
+func (s *Service) ClearAll(ctx context.Context, userID string) error {
+	return s.repo.DeleteAll(ctx, userID)
+}

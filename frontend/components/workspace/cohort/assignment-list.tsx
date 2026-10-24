@@ -36,7 +36,7 @@ export function AssignmentList({ assignments, batchNameById }: Props) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          {filtered.length} assignment{filtered.length === 1 ? "" : "s"}
+          {filtered.length} cohort{filtered.length === 1 ? "" : "s"}
         </p>
         <Select value={status} onValueChange={(v) => void setStatus(v as (typeof STATUS_FILTERS)[number])}>
           <SelectTrigger aria-label="Filter by status" className="h-8 w-40">
@@ -51,7 +51,7 @@ export function AssignmentList({ assignments, batchNameById }: Props) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">No assignments match this filter.</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">No cohorts match this filter.</p>
       ) : (
         <section className="card-grid">
           {filtered.map((a) => (

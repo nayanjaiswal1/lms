@@ -11,7 +11,7 @@ import {
   toggleAutoJoinAction,
   removeDomainAction,
   type DomainActionState,
-} from "@/app/org/settings/domains/actions";
+} from "@/app/(app)/org/settings/domains/actions";
 
 interface DomainCardProps {
   domain: Domain;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
-import { OrgSettingsMobileNav, OrgSettingsDesktopNav } from "@/app/org/settings/settings-nav";
+import { OrgSettingsNav } from "./org-nav";
 import ROUTES from "@/lib/routes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 import { ORG_SETTINGS_ACCESS } from "@/lib/org-settings-nav";
@@ -24,10 +24,10 @@ export default async function OrgSettingsLayout({
           Organisation Settings
         </h1>
 
-        <OrgSettingsMobileNav />
+        <OrgSettingsNav variant="mobile" />
 
         <div className="lg:flex lg:gap-8">
-          <OrgSettingsDesktopNav />
+          <OrgSettingsNav variant="desktop" />
           <main className="flex-1 min-w-0">{children}</main>
         </div>
       </div>

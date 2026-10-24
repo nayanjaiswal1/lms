@@ -1,4 +1,5 @@
 import "server-only";
+import { BackendUnavailableError } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 
 export interface AuthUser {
@@ -18,7 +19,11 @@ export interface AuthMeResponse {
 }
 
 export async function getAuthMe(): Promise<AuthMeResponse | null> {
-  return (await getBootstrap()).me ?? null;
+  const boot = await getBootstrap();
+  // Rethrow so pages hit error.tsx; returning null here would send a logged-in
+  // user to /login (callers treat null as logged out) whenever the backend restarts.
+  if (boot.unavailable) throw new BackendUnavailableError("GET /api/me");
+  return boot.me ?? null;
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {

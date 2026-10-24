@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { OrgLandingPage } from "@/components/landing/org-landing-page";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import ROUTES from "@/lib/routes";
+import { getCurrentUser } from "@/lib/server/auth";
 
 // Like app/(landing)/page.tsx, this is a descendant of the root layout, so the
 // root layout's `%s | {name}` title template applies normally here.
@@ -15,12 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function OrgLandingRoute() {
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get("access_token")?.value;
-
-  if (accessToken) {
-    redirect(ROUTES.DASHBOARD);
-  }
+  if (await getCurrentUser()) redirect(ROUTES.DASHBOARD);
 
   // Degrade, don't crash — same as app/(landing)/page.tsx: an empty tiers array renders
   // the pricing section with no cards. Branding already swallows its own errors.

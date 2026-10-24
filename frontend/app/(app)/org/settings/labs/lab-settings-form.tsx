@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormSelectField } from "@/components/ui/form-select-field";
 import { DEBUG_UI_MODE, DEBUG_UI_OPTIONS } from "@/lib/constants";
-import { saveLabSettingsAction, type LabSettings } from "@/app/org/settings/labs/actions";
+import { saveLabSettingsAction, type LabSettings } from "@/app/(app)/org/settings/labs/actions";
 
 const Schema = z.object({
   debug_ui: z.enum([DEBUG_UI_MODE.OLD, DEBUG_UI_MODE.NEW]),

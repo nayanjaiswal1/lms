@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import ROUTES from "@/lib/routes";
+import { DashboardHero } from "./dashboard-hero";
 import { DashboardSectionHeader } from "./section-header";
 import {
   AIConnectorNudgeSection,
@@ -26,19 +27,13 @@ interface LearnerDashboardProps {
 export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
   return (
     <main className="page-container">
-      <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-6">
-        <div className="flex flex-col gap-2">
-          <h1>Welcome back, {firstName}</h1>
-          <p className="text-muted-foreground">Here&apos;s your learning overview.</p>
-        </div>
+      <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Here's your learning overview.">
         {!coursesOnly && (
-          <div className="lg:ml-auto">
-            <Suspense fallback={null}>
-              <AIConnectorNudgeSection />
-            </Suspense>
-          </div>
+          <Suspense fallback={null}>
+            <AIConnectorNudgeSection />
+          </Suspense>
         )}
-      </div>
+      </DashboardHero>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">

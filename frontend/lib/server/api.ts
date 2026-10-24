@@ -78,6 +78,20 @@ export function apiPost<T>(path: string, payload?: unknown): Promise<T> {
   return fetchData<T>("POST", path, payload);
 }
 
+/**
+ * The backend could not be reached or answered 502/503/504 (restart, rolling
+ * deploy, dropped tunnel). Distinct from a 401: the session is fine, so callers
+ * must show an error and let the user retry, never treat it as "logged out".
+ */
+export class BackendUnavailableError extends Error {
+  constructor(detail: string) {
+    super(`Backend unavailable: ${detail}`);
+    this.name = "BackendUnavailableError";
+  }
+}
+
+const UNAVAILABLE_STATUSES = new Set([502, 503, 504]);
+
 async function fetchData<T>(method: "GET" | "POST", path: string, payload?: unknown): Promise<T> {
   // authHeaders() reads cookies(), which marks the render dynamic. It must run before
   // baseURL(): that throws when BACKEND_URL is unset, and a throw ahead of the dynamic
@@ -88,7 +102,10 @@ async function fetchData<T>(method: "GET" | "POST", path: string, payload?: unkn
     headers,
     body: jsonBody(payload),
     cache: "no-store",
+  }).catch((err: unknown) => {
+    throw new BackendUnavailableError(`${method} ${path}: ${err instanceof Error ? err.message : "network error"}`);
   });
+  if (UNAVAILABLE_STATUSES.has(res.status)) throw new BackendUnavailableError(`${method} ${path}: ${res.status}`);
   if (res.status === 401) redirect("/login");
   // A forbidden read means the caller may not see this page at all. 404 matches the
   // convention for permission-gated pages (existence stays unknown) instead of

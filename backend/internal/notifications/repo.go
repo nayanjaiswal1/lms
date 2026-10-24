@@ -137,3 +137,12 @@ func (r *Repo) MarkAllRead(ctx context.Context, userID string) error {
 	}
 	return nil
 }
+
+// DeleteAll removes every notification for userID. Scoped to the caller's own
+// rows, so no one can clear another user's inbox.
+func (r *Repo) DeleteAll(ctx context.Context, userID string) error {
+	if _, err := r.pool.Exec(ctx, `DELETE FROM notifications WHERE user_id = $1`, userID); err != nil {
+		return fmt.Errorf("notifications: delete all: %w", err)
+	}
+	return nil
+}

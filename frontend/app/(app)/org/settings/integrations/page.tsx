@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
 import { GitlabInstallationManager, type GitlabInstallationStatus, type GitlabOrgConfig } from "@/components/settings/gitlab-installation-manager";
 import { getOrgAIConnectorConfig } from "@/lib/orgs/server";
-import { AIConnectorToggleForm } from "@/app/org/settings/integrations/ai-connector-toggle-form";
+import { AIConnectorToggleForm } from "@/app/(app)/org/settings/integrations/ai-connector-toggle-form";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";

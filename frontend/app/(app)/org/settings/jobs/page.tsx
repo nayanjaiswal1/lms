@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { fetchOrgJobs, fetchOrgJobStats } from "@/lib/jobs/server";
 import type { Job, JobStatus, JobPriority } from "@/lib/jobs/types";
-import { cancelJobAction, retryJobAction } from "@/app/org/settings/jobs/[id]/actions";
+import { cancelJobAction, retryJobAction } from "@/app/(app)/org/settings/jobs/[id]/actions";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";

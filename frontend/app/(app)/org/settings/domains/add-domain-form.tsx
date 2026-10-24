@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addDomainAction, type DomainActionState } from "@/app/org/settings/domains/actions";
+import { addDomainAction, type DomainActionState } from "@/app/(app)/org/settings/domains/actions";
 
 interface AddDomainFormProps {
   orgId: string;

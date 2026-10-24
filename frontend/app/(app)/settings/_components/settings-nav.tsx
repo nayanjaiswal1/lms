@@ -7,24 +7,21 @@ import { SETTINGS_NAV, type NavGroup } from '@/lib/nav'
 
 type SettingsNavItem = NavGroup['items'][number]
 
-const NAV_ITEMS = SETTINGS_NAV.flatMap((group) => group.items)
-
-// A nav with a single destination is pure chrome — both variants hide it.
-const HAS_NAV = NAV_ITEMS.length > 1
-
 function isActiveItem(item: SettingsNavItem, pathname: string): boolean {
   return item.exact ? pathname === item.href : pathname.startsWith(item.href)
 }
 
 /** Mobile: scrollable segmented control — hidden on lg+ */
-export function SettingsMobileNav() {
+export function SettingsMobileNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
   const pathname = usePathname()
-  if (!HAS_NAV) return null
+  const items = groups.flatMap((group) => group.items)
+  // A nav with a single destination is pure chrome — both variants hide it.
+  if (items.length <= 1) return null
 
   return (
     <nav aria-label="Settings sections" className="mb-6 lg:hidden">
       <div className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const Icon = item.icon
           const isActive = isActiveItem(item, pathname)
           return (
@@ -52,14 +49,14 @@ export function SettingsMobileNav() {
 }
 
 /** Desktop: sticky left sidebar — hidden below lg */
-export function SettingsDesktopNav() {
+export function SettingsDesktopNav({ groups = SETTINGS_NAV }: { groups?: NavGroup[] }) {
   const pathname = usePathname()
-  if (!HAS_NAV) return null
+  if (groups.flatMap((group) => group.items).length <= 1) return null
 
   return (
     <aside className="hidden w-full shrink-0 lg:sticky lg:top-20 lg:block lg:w-52">
       <nav aria-label="Settings sections" className="space-y-6">
-        {SETTINGS_NAV.map((group) => (
+        {groups.map((group) => (
           <div className="space-y-1" key={group.label ?? 'group'}>
             {group.label && (
               <p className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</p>
