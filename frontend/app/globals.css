@@ -303,7 +303,7 @@
 
   /* Structural */
   --border:                20 7% 19%;    /* warm visible border */
-  --input:                 20 7% 19%;
+  --input:                 20 6% 40%;    /* control edge: 3.4:1 on page and card (WCAG 1.4.11) */
   --ring:                  38 92% 50%;   /* amber focus ring */
 
   /* Sidebar — slightly darker than bg */
