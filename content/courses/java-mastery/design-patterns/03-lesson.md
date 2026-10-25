@@ -194,8 +194,6 @@ class NotificationListener implements TaskListener {
 
 `Task` only knows about the `TaskListener` interface — never about `LoggingListener` or `NotificationListener` specifically. New listener types (a dashboard updater, a Slack integration) can be added later without touching `Task` at all. That's Open/Closed again, this time applied to a runtime-event scenario instead of a creation scenario.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

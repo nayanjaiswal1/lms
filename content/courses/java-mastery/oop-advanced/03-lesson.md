@@ -139,8 +139,6 @@ class UrgentTask implements Notifiable, Loggable {
 
 `UrgentTask implements Notifiable, Loggable` picks up both contracts at once — something no `extends` clause could do, since Java only allows extending one superclass. Interfaces let unrelated capabilities compose freely; abstract classes let closely related classes share real code.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

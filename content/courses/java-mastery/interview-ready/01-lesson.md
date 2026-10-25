@@ -189,8 +189,6 @@ A `String`'s backing character data cannot be changed after construction — eve
 - **Thread-safety.** An immutable object can be freely shared across threads with zero synchronization, because there's no mutation to race on. `Task` names, `User` usernames — anything modeled as `String` — never needs a lock just to be read concurrently.
 - **Security and reliability.** `String` is used constantly for things like file paths, class names, and network hosts. If `String` were mutable, code that validated a value and then handed it to something else (e.g., a security check followed by a file open) could have the value changed out from under it between the check and the use — immutability closes that entire class of bug.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

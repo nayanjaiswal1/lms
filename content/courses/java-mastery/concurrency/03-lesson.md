@@ -120,8 +120,6 @@ public class Main {
 }
 ```
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

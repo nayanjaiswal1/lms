@@ -158,8 +158,6 @@ public class Main {
 
 `Optional` is meant for **return types**, signaling "this might not have a result" — it's generally discouraged as a field type or a method parameter type, since those already have simpler ways (like just checking for `null`, or not allowing it in the first place) to express the same thing.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

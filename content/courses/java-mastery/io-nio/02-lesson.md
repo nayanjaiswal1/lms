@@ -96,8 +96,6 @@ public class Main {
 
 Buffering changes *when* data physically reaches the disk, not *whether* it needs to. A `BufferedWriter` accumulates written text in its internal buffer and only flushes it out to the underlying `FileWriter` once that buffer fills up — or when `close()` (or an explicit `flush()`) runs. Skip the `try-with-resources` block, or crash before it exits, and whatever's still sitting in the buffer never makes it to disk at all, even though your code technically "wrote" it. This is a sharper version of the same resource-leak problem the previous lesson covered with `FileWriter`: with buffering in the mix, an unclosed writer doesn't just leak a handle, it can silently drop data that was never flushed.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

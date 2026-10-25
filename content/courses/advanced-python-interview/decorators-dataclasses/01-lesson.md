@@ -141,8 +141,6 @@ print(obj.new_method())  # I am a new method!
 
 Frameworks use this pattern to inject methods, register classes in a lookup table, or wrap every method with instrumentation — without the class author having to write that plumbing themselves.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

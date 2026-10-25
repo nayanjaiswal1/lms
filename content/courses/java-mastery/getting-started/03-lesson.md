@@ -97,8 +97,6 @@ public class Main {
 
 Once `+` sees a `String` on either side, everything to its right is concatenated as text, left to right — `1 + 2` inside `"Total: " + 1 + 2` never gets a chance to run as arithmetic, because `"Total: " + 1` already produced a `String`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -63,8 +63,6 @@ total = sum(squares_gen(10_000_000))
 
 `squares_gen` never holds more than one value in memory at a time — this is why generators are the standard tool for streaming large datasets, reading huge files line by line, or building infinite sequences that would be impossible to materialize as a list.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

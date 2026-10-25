@@ -111,8 +111,6 @@ public class Main {
 
 `new TaskNotFoundException("...", lowLevelFailure)` **wraps** the original low-level exception as the `cause`, rather than discarding it. `e.getCause()` recovers that original exception later — critical for debugging, since a stack trace with chained causes shows the *entire* failure path (the low-level database error *and* the higher-level "task not found" it triggered), instead of losing the real root cause the moment a higher layer translates it into its own exception type.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

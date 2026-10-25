@@ -44,8 +44,6 @@ if __name__ == "__main__":
 
 Unlike languages where threads (or even processes, via certain OS mechanisms) share memory by default and you have to opt *out* with isolation, Python's `multiprocessing` defaults to isolation and makes sharing something you opt *into*, deliberately, through `Value`/`Array` (for simple types) or `Manager` objects (for shared dicts, lists, and more complex structures, at higher overhead since they proxy access through a server process). This is a design choice, not an accident: shared mutable state is exactly where race conditions live, so Python makes you name the shared thing explicitly and think about locking it, rather than making sharing the invisible default.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

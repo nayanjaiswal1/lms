@@ -99,8 +99,6 @@ public class Main {
 
 Casting `double` to `int` **truncates** the decimal part rather than rounding — `(int) 6.75` gives `6`, not `7`. For proper rounding, use `Math.round(actualHoursSpent)` instead.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

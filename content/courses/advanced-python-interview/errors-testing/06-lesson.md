@@ -70,8 +70,6 @@ with temp_db() as conn:
 
 Repeating `sqlite3.connect(":memory:")` + table creation + seed data in every test function that needs a database means a schema change requires editing every test. A shared fixture means the schema and seed data live in exactly one place, and every test that needs a database just declares a `temp_db` parameter.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

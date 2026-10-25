@@ -91,8 +91,6 @@ Each loop iteration's `shortLived` object becomes unreachable the instant the ne
 
 Manual memory management (C/C++'s `malloc`/`free`) trades control for risk: use-after-free bugs, double-frees, and memory leaks from a forgotten `free()` call are a huge, historically expensive source of security vulnerabilities and crashes. Garbage collection removes that entire failure mode by making memory safety an automatic, JVM-enforced guarantee — you can never accidentally free memory something is still using, and you can never (in the classic C sense) forget to free it, because the JVM tracks reachability for you. The tradeoff is that GC costs some CPU time and can introduce brief pauses while it runs — a cost most applications happily accept in exchange for never debugging a use-after-free crash.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

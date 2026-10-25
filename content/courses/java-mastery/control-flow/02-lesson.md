@@ -111,8 +111,6 @@ public class Main {
 
 Prefer the **arrow form** for new code: it can't fall through by accident, it works naturally as an expression, and the compiler checks exhaustiveness more strictly. Reach for the **classic form** when you deliberately need fall-through behavior (rare but real, as in the notification example above), or when maintaining existing code that already uses it. Both forms support `String`, primitives like `int`, `char`, and `enum` values as the switched-on type.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

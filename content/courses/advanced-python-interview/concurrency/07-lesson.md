@@ -70,8 +70,6 @@ Just like the `asyncio.Queue` producer/consumer pattern from the previous lesson
 
 `Queue` is the right tool when processes are exchanging discrete *messages* — this is the message-passing model, and it avoids the GIL by using real OS-level processes instead of threads. When processes instead need to operate on the *same* large block of memory (a big NumPy array, for instance) without copying it through pickle on every exchange, `multiprocessing.shared_memory` (covered in an earlier lesson) is the better fit — `Queue` copies data on every `put`/`get`, which is fine for small messages but wasteful for large buffers.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

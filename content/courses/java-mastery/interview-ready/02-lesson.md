@@ -122,8 +122,6 @@ public class Main {
 
 This has real, interview-tested consequences: you cannot do `new T()` inside a generic class (the JVM has no idea what `T` erased to), you cannot create an array of a generic type directly (`new T[10]` doesn't compile), and `instanceof` cannot check a parameterized type (`obj instanceof List<String>` is a compile error — you can only check the raw `obj instanceof List`). Erasure exists specifically for backward compatibility: it let generics get bolted onto Java 5 without breaking every `.class` file compiled before generics existed.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

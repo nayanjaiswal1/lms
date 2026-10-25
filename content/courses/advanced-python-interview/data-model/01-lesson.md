@@ -71,8 +71,6 @@ print(v1)                # Vector(1, 2) — __repr__ backs print()/the REPL
 - `__enter__` / `__exit__` — backs the `with` statement (context managers, covered later in this course)
 - `__iter__` / `__next__` — backs `for x in obj` (iterators, covered later in this course)
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

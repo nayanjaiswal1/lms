@@ -93,8 +93,6 @@ print(greet("Lin", excited=True))
 
 A type checker sees `greet` as still having the signature `(name: str, excited: bool = False) -> str` after decoration — `greet(excited="yes")` would be flagged as wrong, even though `wrapper` itself is written generically with `*args`/`**kwargs`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

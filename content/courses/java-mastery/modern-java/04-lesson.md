@@ -109,8 +109,6 @@ public class Main {
 
 Order matters here, same as any `if`/`else if` chain: the more specific guarded case (`when c.actualHours() > 10`) must come before the general one, or it would never be reached.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

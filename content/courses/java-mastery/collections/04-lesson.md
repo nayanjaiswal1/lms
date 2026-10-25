@@ -166,8 +166,6 @@ public class Main {
 
 `Comparator` defines an ordering **externally**, without the class needing to implement anything — essential when `Task` has no single "natural" order, or when you need several different orderings for different reports. `Comparator.comparing(keyExtractor)` builds a comparator from a lambda that pulls out the field to sort by; `.reversed()` flips it; `.thenComparing(...)` adds a tiebreaker for when the primary key is equal. `list.sort(comparator)` sorts in place using it — this is the idiomatic modern way to sort by priority, by hours, or by any other field, all without touching the `Task` class itself.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

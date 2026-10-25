@@ -75,8 +75,6 @@ print(sys.getsizeof(nested))   # shallow -- just the dict's own overhead
 print(deep_size(nested))       # much larger -- recurses into every value
 ```
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

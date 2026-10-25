@@ -109,8 +109,6 @@ DRY is easy to over-apply. A few cases where duplication is the right call:
 
 Before copy-pasting a block of logic, ask: *if this rule changes tomorrow, will I remember every place it lives?* If the honest answer is no, that's the signal to extract it — not on principle, but because a "no" there is how TaskFlow ends up with three different definitions of "overdue."
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

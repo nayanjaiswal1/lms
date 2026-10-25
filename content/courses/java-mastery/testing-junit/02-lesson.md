@@ -103,8 +103,6 @@ Keeping these three phases visually separated (even just with the comments, or a
 
 The convention that scales: `TaskService` gets `TaskServiceTest`, `TaskRepository` gets `TaskRepositoryTest`, and so on — a 1:1 mapping that means anyone can find a class's tests immediately, and a test file never becomes an unfocused grab-bag testing five unrelated classes at once. Individual test method names should read like a sentence describing the specific behavior under test — `markCompleteSetsTaskAsComplete` and `markCompleteRejectsNullTask`, not `test1` and `test2` — since a failing test's *name* is often the first (and sometimes only) thing a teammate reads in a CI failure notification.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -172,8 +172,6 @@ class TaskFactory {
 
 Callers never call `new BugTask(...)` directly — they ask the factory for a `Task` by type and get back the right concrete subtype, already correctly configured. This decouples "what kind of task am I creating" from "how does the rest of the app use a `Task`" — callers only ever depend on the `Task` abstraction, which is Dependency Inversion in action. Notice the `switch` inside the factory is the one place OCP is deliberately relaxed: the factory itself *does* need editing when a new task type is added, but that's a single, contained location instead of `instanceof` checks and `new` calls scattered across the codebase.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

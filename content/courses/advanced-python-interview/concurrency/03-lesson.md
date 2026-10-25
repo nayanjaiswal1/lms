@@ -67,8 +67,6 @@ with ThreadPoolExecutor() as executor:
 
 Threading shines specifically when a task spends most of its time **waiting**, not computing — an HTTP request, a database round-trip, reading a large file from a slow disk. During that wait, the GIL is released and other threads run. The moment the work becomes CPU-bound (parsing, hashing, numeric computation), threading stops helping — see the GIL lesson — and `multiprocessing` becomes the right tool instead.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -90,8 +90,6 @@ print(total)  # 10
 
 `sum()` already covers the addition case — `reduce` earns its place for anything without a dedicated built-in: running max with custom comparison, merging dicts, composing a chain of functions.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -141,8 +141,6 @@ public class Main {
 
 Method references are a pure readability tool — they compile to functionally identical bytecode as the equivalent lambda. Use one when the lambda would do nothing but forward its argument(s) to an existing method or constructor unchanged; reach for a full lambda the moment there's any actual logic (a condition, a transformation, multiple statements) in the body, since forcing that into a method reference usually means writing an awkward extra helper method just to have something to reference.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

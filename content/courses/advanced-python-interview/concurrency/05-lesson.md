@@ -68,8 +68,6 @@ if __name__ == "__main__":
 
 Locks are the most common tool, but the same idea shows up as semaphores (allow N concurrent holders instead of 1), `RLock` (a lock a single thread can acquire multiple times, for recursive code), and higher-level structures like queues that make sharing state explicit instead of implicit. The underlying principle is always the same: identify the smallest region of code that touches shared, mutable state, and make sure only one execution context is inside it at any instant.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

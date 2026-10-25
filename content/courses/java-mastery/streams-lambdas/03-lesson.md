@@ -197,8 +197,6 @@ public class Main {
 
 Each stage — `filter`, `sorted`, `map` — returns a new stream, so calls chain fluently into a single pipeline that reads top to bottom as a description of the transformation, with `collect` as the one terminal operation at the end that actually triggers all of it to run.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

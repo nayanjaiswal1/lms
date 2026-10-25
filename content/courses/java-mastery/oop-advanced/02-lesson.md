@@ -140,8 +140,6 @@ class UrgentTask extends Task {
 
 `Task[] tasks` holds a mix of `Task` and `UrgentTask` objects — legal because `UrgentTask` **is a** `Task`. The loop calls `t.describe()` through the `Task` type of the array, but at each iteration, Java dispatches to whichever `describe()` actually belongs to that object's **real** runtime type: the plain `Task` entries print without `[URGENT]`, the `UrgentTask` entry prints with it, even though every element in the loop is typed as `Task`. This is polymorphism: the same line of code, `t.describe()`, produces different behavior depending on what `t` actually points to — decided at runtime, not compile time. It's what lets you write one loop that correctly handles every kind of task TaskFlow will ever add, without an `instanceof` check for each one.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

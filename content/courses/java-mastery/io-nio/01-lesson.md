@@ -105,8 +105,6 @@ public class Main {
 
 `FileReader.read()` returns one character at a time as an `int` (the `char` value, or `-1` once the stream is exhausted — `-1` can't be confused with a real character because `char` values are never negative). Reading one character at a time works, but it's slow for anything beyond tiny files — that's exactly the problem the next lesson's `BufferedReader` solves.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

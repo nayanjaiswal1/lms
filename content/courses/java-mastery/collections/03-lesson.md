@@ -149,8 +149,6 @@ public class Main {
 
 For TaskFlow, `TreeMap<String, Task>` keyed by task ID is a natural fit whenever a report needs tasks listed in ID order without a separate sort step.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

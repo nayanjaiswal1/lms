@@ -127,8 +127,6 @@ Without `StandardOpenOption.APPEND`, each `Files.write` call overwrites the file
 
 `java.io.File` is still around (plenty of older code and some libraries still use it), but for new code `java.nio.file` is the better default: better exceptions (`Files.readAllLines` throws a specific, descriptive `IOException` rather than `File`'s pattern of silently returning `false`/`null` on failure), a richer `Files` API (symbolic links, file attributes, directory walking, atomic moves), and `Path`'s cleaner separation between "a location" (`Path`) and "operations on that location" (`Files`).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
