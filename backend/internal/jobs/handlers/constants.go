@@ -10,6 +10,7 @@ const (
 	HandlerAnalytics           = "analytics.task"
 	HandlerRetentionPurge      = "retention.purge"
 	HandlerPresenceRollup      = "presence.rollup"
+	HandlerLeetcodeSync        = "leetcode.sync"
 	HandlerPaymentReconcile    = "payments.reconcile"
 	HandlerMentorEscalate      = "mentoring.escalate_tickets"
 	HandlerCalendarReminder    = "calendar.reminder"

@@ -37,6 +37,7 @@ import (
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/learnhub"
+	"github.com/mindforge/backend/internal/leetcode"
 	"github.com/mindforge/backend/internal/legal"
 	"github.com/mindforge/backend/internal/library"
 	"github.com/mindforge/backend/internal/mcpconnect"
@@ -515,6 +516,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Paths — curated problem-list tracker: create/start a path, track
 		// per-problem progress (todo/done/revisit).
 		pathsRouter.RegisterRoutes(r, authzHandler.Service())
+
+		// LeetCode sync — link a LeetCode account and mark its solved problems done on every sheet.
+		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
 
 		// Learning Journal — personal day-by-day log of what the user
 		// learned, under a free-typed category.

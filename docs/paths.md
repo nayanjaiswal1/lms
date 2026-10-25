@@ -346,3 +346,23 @@ user_problem_reviews (
 | `neetcode-150` | NeetCode 150 | DSA |
 | `blind-75` | Blind 75 | DSA |
 | `grind-169` | Grind 169 | DSA |
+
+---
+
+## LeetCode sync
+
+A user links their LeetCode account in **Settings → Integrations** (`LeetcodeSyncCard`), and problems solved there are marked done on every list that contains them. This works because progress is keyed by `topic_tag`, which for a LeetCode problem is its slug (`TopicTag`).
+
+- **Sources:** the public GraphQL `recentAcSubmissionList` (username only, LeetCode caps it at the 20 most recent accepted solves, dated) for link, "Sync now" and auto-sync. For a full history, the user pastes their `LEETCODE_SESSION` cookie once, and `GET leetcode.com/api/problems/all/` returns every solved problem (`status = "ac"`, undated). The username that cookie proves becomes the linked one.
+- **Writes:** `paths.MarkSolved` in one transaction with the account row. It only touches problems with no progress or `todo`, so an import never downgrades, re-dates or resets progress made here. A dated solve from the last 7 days goes on the default schedule from its real date. Older or undated solves are marked "no revision needed", so an import never floods the revision queue (the user can turn revision back on per problem).
+- **Auto-sync:** cron `leetcode.sync` runs hourly and syncs, stalest first, every account not synced in 6h (batch of 300, 500 ms apart). A failure is stored in `leetcode_accounts.last_error`, and the card shows it.
+- **Security:** fixed host (`https://leetcode.com`), `netguard` transport, no redirects followed (a signed-out cookie gets redirected to login), 20 s timeout, 8 MB body cap. Upstream slugs are re-validated before they become topic tags. The cookie must be bare JWT characters (no `;`, `,` or CR/LF, so nothing can be injected into the header). It is used for one request and is never stored, logged or echoed. Link, sync and import share a per-user limit of 10/hour (Redis, 429 with Retry-After). All routes need `content.paths` and CSRF.
+
+```
+GET    /api/leetcode           {account: {username, linked_at, last_synced_at, last_full_import_at, last_marked, last_error} | null}
+PUT    /api/leetcode           {username} -> checks the user exists, links it, syncs recent  (422 fields.username if unknown)
+POST   /api/leetcode/sync      recent solves now -> {checked, marked, account}  (404 when not linked)
+POST   /api/leetcode/import    {session} -> full history, one shot  (422 fields.session when signed out)
+DELETE /api/leetcode           unlink; marked progress stays
+```
+Code: `backend/internal/leetcode/`, `backend/internal/paths/import_solved.go`, migration `002_leetcode_accounts.sql`.
