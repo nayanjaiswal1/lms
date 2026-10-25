@@ -1,1 +1,0 @@
-ALTER TABLE paths DROP COLUMN icon;
