@@ -27,7 +27,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
   const summary = path.goal_description ?? path.description;
 
   return (
-    <li className="card-interactive relative flex flex-col gap-4 rounded-xl">
+    <li className="card-interactive relative flex flex-col gap-4">
       {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex-center size-20 shrink-0 rounded-lg bg-primary/10">
