@@ -197,7 +197,7 @@ export function TopBar({ user }: { user: AuthUser | null }) {
       <SearchBar key={pathname} pathname={pathname} />
       {user && (
         <div className="nav-top-only shrink-0">
-          <SidebarUserMenu collapsed user={user} />
+          <SidebarUserMenu inline user={user} />
         </div>
       )}
     </div>

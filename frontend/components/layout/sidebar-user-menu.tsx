@@ -24,18 +24,21 @@ interface Props {
   onNavigate?: () => void;
   /** Icon-only rail mode — hides name/email, centers the avatar. */
   collapsed?: boolean;
+  /** Top bar: avatar and name inline (no sidebar footer frame), menu opens downward. */
+  inline?: boolean;
 }
 
-export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) {
+export function SidebarUserMenu({ user, onNavigate, collapsed = false, inline = false }: Props) {
   const [pending, startTransition] = useTransition();
 
   return (
-    <div className="border-t border-sidebar-border p-3">
+    <div className={inline ? undefined : "border-t border-sidebar-border p-3"}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button aria-label="User menu"
             className={cn(
-              "flex w-full items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-accent/60 transition-colors duration-fast touch-target",
+              "flex items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-accent/60 transition-colors duration-fast touch-target",
+              !inline && "w-full",
               collapsed && "justify-center px-0",
             )}
             variant="unstyled"
@@ -43,7 +46,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
             <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="sm" />
             {!collapsed && (
               <>
-                <div className="flex min-w-0 flex-1 flex-col items-start">
+                <div className={cn("flex min-w-0 flex-col items-start", inline ? "max-w-40" : "flex-1")}>
                   <span className="w-full truncate text-sm font-medium text-foreground">
                     {user.name}
                   </span>
@@ -51,12 +54,12 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
                     {user.email}
                   </span>
                 </div>
-                <ChevronsUpDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+                {!inline && <ChevronsUpDown aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />}
               </>
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56" side="top" sideOffset={8}>
+        <DropdownMenuContent align="end" className="w-56" side={inline ? "bottom" : "top"} sideOffset={8}>
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground">{user.name}</span>
