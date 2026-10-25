@@ -15,7 +15,7 @@ export function PathsDemo() {
       <ul className="card-grid-2">
         {DEMO_PATHS.map(({ solved, ...path }) => (
           <PathRowCard key={path.id} path={path} solvedCount={solved}>
-            <Button asChild size="sm">
+            <Button asChild>
               <Link href={ROUTES.learningPath(path.slug)}>{solved > 0 ? "Continue" : "Start"}</Link>
             </Button>
           </PathRowCard>
@@ -28,7 +28,7 @@ export function PathsDemo() {
         <ul className="card-grid-2">
           {DEMO_DISCOVER_PATHS.map((path) => (
             <PathRowCard key={path.id} path={path}>
-              <Button asChild size="sm" variant="outline">
+              <Button asChild variant="outline">
                 <Link href={ROUTES.learningPath(path.slug)}>View</Link>
               </Button>
             </PathRowCard>

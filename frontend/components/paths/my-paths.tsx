@@ -89,7 +89,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
                 path={path}
                 solvedCount={path.solved_count}
               >
-                <Button asChild size="sm">
+                <Button asChild>
                   <Link href={ROUTES.learningPath(path.slug)}>
                     {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
                   </Link>
@@ -118,7 +118,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
           </ul>
           {discoverPaths.length > DISCOVER_PREVIEW && (
             <div className="mt-4 flex justify-center">
-              <Button asChild size="sm" variant="outline">
+              <Button asChild variant="outline">
                 <Link href={discoverHref(!showDiscover)} replace scroll={false}>
                   {showDiscover ? "Show less" : `See more (${discoverPaths.length - DISCOVER_PREVIEW})`}
                 </Link>

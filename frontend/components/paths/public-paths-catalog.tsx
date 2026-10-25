@@ -25,7 +25,7 @@ async function CatalogList() {
     <ol aria-label="Public paths" className="card-grid-2">
       {paths.map((path) => (
         <PathRowCard key={path.id} path={path}>
-          <Button asChild size="sm" variant="secondary">
+          <Button asChild variant="secondary">
             <Link href={ROUTES.learningPath(path.slug)}>{path.kind === "list" ? "View list" : "View roadmap"}</Link>
           </Button>
         </PathRowCard>
