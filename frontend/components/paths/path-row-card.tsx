@@ -30,8 +30,8 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
     <li className="card-interactive relative flex flex-col gap-4">
       {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
-        <div className="flex-center size-14 shrink-0 rounded-md bg-gradient-to-br from-primary/20 to-muted">
-          <PathIcon className="size-7 text-primary/60" kind={path.kind} name={path.icon} />
+        <div className="flex-center size-12 shrink-0 rounded-md bg-primary/10">
+          <PathIcon className="size-6 text-primary" kind={path.kind} name={path.icon} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -50,7 +50,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
               </>
             ) : null}
           </p>
-          {summary && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{summary}</p>}
+          {summary && <p className="mt-1 line-clamp-3 text-sm text-muted-foreground" title={summary}>{summary}</p>}
         </div>
       </div>
 
@@ -65,7 +65,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
           <span className="rounded-full border px-2.5 py-1">behind plan</span>
         )}
         {tracked && <span className="rounded-full border bg-muted px-2.5 py-1">{pct}% complete</span>}
-        {children && <div className="relative z-10 ml-auto flex items-center gap-2">{children}</div>}
+        {children && <div className="relative z-10 ml-auto flex items-center gap-2 sm:[&_a]:h-9 sm:[&_a]:px-3">{children}</div>}
       </div>
     </li>
   );
