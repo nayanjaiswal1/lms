@@ -93,6 +93,8 @@ export function HighlightProvider({
     // popup instead of leaving the panel alone. LessonFloatingPanel's root marks
     // itself role="dialog" for exactly this check.
     if ((e.target as HTMLElement).closest('[role="dialog"]')) return
+    // Knowledge Check questions are graded — AI explain on them would leak answers.
+    if ((e.target as HTMLElement).closest("[data-no-highlight]")) return
 
     const sel = window.getSelection()
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) return
