@@ -18,10 +18,10 @@ export function BatchTabs({ batchId, testsLabel }: Props) {
   const TABS = [
     { href: base, label: "People", Icon: Users, exact: true },
     { href: `${base}/courses`, label: "Courses", Icon: BookOpen, exact: false },
-    { href: `${base}/progress`, label: "Progress", Icon: BarChart3, exact: false },
-    { href: `${base}/analytics`, label: "Analytics", Icon: LineChart, exact: false },
-    { href: `${base}/tests`, label: testsLabel, Icon: ClipboardList, exact: false },
-    { href: `${base}/chat`, label: "Chat", Icon: MessageSquare, exact: false },
+    { href: ROUTES.batchProgress(batchId), label: "Progress", Icon: BarChart3, exact: false },
+    { href: ROUTES.batchAnalytics(batchId), label: "Analytics", Icon: LineChart, exact: false },
+    { href: ROUTES.batchTests(batchId), label: testsLabel, Icon: ClipboardList, exact: false },
+    { href: ROUTES.batchChat(batchId), label: "Chat", Icon: MessageSquare, exact: false },
   ] as const;
 
   return (
