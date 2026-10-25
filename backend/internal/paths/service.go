@@ -26,6 +26,24 @@ func Slugify(s string) string {
 	return base + "-" + randomHex(4)
 }
 
+var leetcodeSlugRe = regexp.MustCompile(`(?i)^https?://(?:www\.)?leetcode\.com/problems/([a-z0-9-]+)`)
+
+// TopicTag is the key an item's progress is stored under, shared by every path that holds the same problem:
+// the LeetCode slug when the URL is a LeetCode problem (what the system lists use), else the plain title slug.
+// Unlike Slugify it is deterministic, so a custom "Two Sum" lines up with Grind 169's "two-sum".
+func TopicTag(title string, externalURL *string) string {
+	if externalURL != nil {
+		if m := leetcodeSlugRe.FindStringSubmatch(strings.TrimSpace(*externalURL)); m != nil {
+			return strings.ToLower(m[1])
+		}
+	}
+	tag := strings.Trim(slugRe.ReplaceAllString(strings.ToLower(strings.TrimSpace(title)), "-"), "-")
+	if len(tag) > 80 {
+		tag = strings.Trim(tag[:80], "-")
+	}
+	return tag
+}
+
 func randomHex(n int) string {
 	buf := make([]byte, n)
 	if _, err := rand.Read(buf); err != nil {

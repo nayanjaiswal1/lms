@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { Check, FileText, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { STATUS_CLASS } from "@/components/paths/path-table-row";
+import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
+import { MODULE_TYPE_ICON, MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { NOT_TICKABLE_REASON, type TrackerModule } from "@/lib/courses/tracker";
+import { pathRowId } from "@/lib/paths/row-id";
+import type { PathItem } from "@/lib/server/paths";
+import { cn } from "@/lib/utils";
+
+// a small circle; the button's ::after grows its tap area to 44px without growing what is drawn
+const TICK = "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border";
+
+interface CourseModuleRowProps {
+  item: PathItem;
+  module: TrackerModule;
+  href: string;
+  /** The course order keeps this module closed until the earlier ones are done. */
+  locked: boolean;
+  /** Set on the next lesson to open: the label of the button that opens it. */
+  cta?: string;
+}
+
+/** One module in the overview: a tick (or the reason there is none), its type, and a link into the lesson. */
+export function CourseModuleRow({ item: serverItem, module, href, locked, cta }: CourseModuleRowProps) {
+  const queue = useProgressQueue();
+  const item = useOptimisticItem(serverItem);
+  const done = item.status === "done";
+  const Icon = MODULE_TYPE_ICON[module.type] ?? FileText;
+  const canTick = module.tickable && !locked;
+  const why = locked ? NOT_TICKABLE_REASON.locked : module.reason;
+
+  return (
+    <li
+      aria-current={cta ? "step" : undefined}
+      className={cn("flex items-center gap-2.5 px-3 py-2", cta && "bg-primary/5 ring-1 ring-inset ring-primary", locked && "text-muted-foreground")}
+      id={pathRowId(item.id)}
+    >
+      {canTick ? (
+        <Button
+          aria-label={done ? `Mark ${item.title} as not done` : `Mark ${item.title} as done`}
+          aria-pressed={done}
+          className={cn(TICK, "relative after:absolute after:-inset-2.5", STATUS_CLASS[done ? "done" : "todo"])}
+          type="button"
+          variant="unstyled"
+          onClick={() => queue.enqueue(item.topic_tag, { type: "status", status: done ? "todo" : "done" })}
+        >
+          <Check aria-hidden className={cn("h-3 w-3", !done && "opacity-0")} />
+        </Button>
+      ) : (
+        <span className={cn(TICK, STATUS_CLASS[done ? "done" : "todo"])}>
+          {locked ? <Lock aria-hidden className="h-3 w-3" /> : <Check aria-hidden className={cn("h-3 w-3", !done && "opacity-0")} />}
+          <span className="sr-only">{done ? "Completed" : (why ?? "Not completed")}</span>
+        </span>
+      )}
+
+      <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+        {locked ? (
+          <p className="truncate text-sm font-medium">{item.title}</p>
+        ) : (
+          <Link className="truncate text-sm font-medium text-foreground hover:text-primary" href={href} prefetch={false}>
+            {item.title}
+          </Link>
+        )}
+        {!canTick && !done && why && <p className="truncate text-xs text-muted-foreground">{why}</p>}
+      </div>
+      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{MODULE_TYPE_LABEL[module.type] ?? module.type}</span>
+      {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{item.estimated_minutes}m</span> : null}
+      {cta && (
+        <Button asChild className="shrink-0" size="sm">
+          <Link href={href} prefetch={false}>
+            {cta}
+          </Link>
+        </Button>
+      )}
+    </li>
+  );
+}

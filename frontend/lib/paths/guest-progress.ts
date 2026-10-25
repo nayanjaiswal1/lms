@@ -96,6 +96,24 @@ function loadStored(kind: string, ref: string, now: number): Stored | null {
   return s;
 }
 
+/** Every other path of this kind that has stored progress in this browser (its key and stored state). */
+function otherStored(kind: string, ref: string): { key: string; stored: Stored }[] {
+  const own = storageKey(kind, ref);
+  const prefix = `mf:guest:v1:${kind}:`;
+  const out: { key: string; stored: Stored }[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix) || key === own || key.endsWith(":probe")) continue;
+      const stored = read<Stored>(key);
+      if (stored && stored.v === 1 && Array.isArray(stored.done)) out.push({ key, stored });
+    }
+  } catch {
+    // storage blocked: nothing shared
+  }
+  return out;
+}
+
 /** The anonymous id this browser was issued, if any (also sent when its progress is imported into an account). */
 export function readGuestId(): string | null {
   const s = read<{ id: string; at: number }>(ID_KEY);
@@ -181,7 +199,10 @@ export class GuestStore {
     const known = new Set(this.refs);
     const stored = loadStored(this.kind, this.ref, now);
     const next: Partial<GuestState> = {
-      done: new Set((stored?.done ?? []).filter((r) => known.has(r))),
+      // a problem ticked on any other sheet in this browser counts here too, like the account's shared progress
+      done: new Set(
+        [...(stored?.done ?? []), ...otherStored(this.kind, this.ref).flatMap((o) => o.stored.done)].filter((r) => known.has(r)),
+      ),
       start: stored?.start ?? null,
       perDay: stored?.perDay ?? null,
       persisted: write(`${storageKey(this.kind, this.ref)}:probe`, 1),
@@ -218,8 +239,16 @@ export class GuestStore {
 
   toggle(ref: string): void {
     const done = new Set(this.state.done);
-    if (!done.delete(ref)) done.add(ref);
+    if (done.delete(ref)) this.forgetElsewhere(ref);
+    else done.add(ref);
     this.commit({ done });
+  }
+
+  /** Unticking must stick: drop the ref from the other sheets' saved progress, or it would come back on reload. */
+  private forgetElsewhere(ref: string): void {
+    for (const { key, stored } of otherStored(this.kind, this.ref)) {
+      if (stored.done.includes(ref)) write(key, { ...stored, done: stored.done.filter((r) => r !== ref) });
+    }
   }
 
   /** Apply the waiting link: a union with what is already done, plus its plan. Never removes anything. */

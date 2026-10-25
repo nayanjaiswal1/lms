@@ -16,7 +16,7 @@ interface PathSidebarProps {
 export function PathSidebar({ groups, title }: PathSidebarProps) {
   const entries = groups.map((group, i) => ({ id: groupAnchorId(i), text: group.label, level: 2 as const }));
   return (
-    <aside className="card-base sticky top-20 hidden max-h-[calc(100dvh-6rem)] flex-col overflow-hidden p-4 lg:flex">
+    <aside className="card-base sticky top-20 hidden max-h-(--path-pane-h) flex-col overflow-hidden p-4 lg:flex">
       <ModuleToc
         className="min-h-0"
         entries={entries}

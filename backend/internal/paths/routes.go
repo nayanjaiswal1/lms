@@ -51,6 +51,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/api/paths/preferences", h.GetPathPreferences)
 		r.Put("/api/paths/preferences", h.UpdatePathPreferences)
 
+		r.Post("/api/paths/{id}/progress/reset", h.ResetPathProgress)
 		r.Post("/api/progress/bulk", h.BulkProgress)
 		r.Patch("/api/progress/{topic_tag}", h.PatchProgress)
 		r.Post("/api/progress/{topic_tag}/reviews", h.RecordReview)

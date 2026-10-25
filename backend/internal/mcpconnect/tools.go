@@ -1346,8 +1346,9 @@ var tools = []mcpTool{
 			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return rt.pathsRepo.AddItem(ctx, pathID, paths.Slugify(title), paths.AddItemRequest{
-				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
+			extURL := optString(args, "external_url")
+			return rt.pathsRepo.AddItem(ctx, pathID, paths.TopicTag(title, extURL), paths.AddItemRequest{
+				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: extURL,
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {

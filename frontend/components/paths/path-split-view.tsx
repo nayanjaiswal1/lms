@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { PathTable } from "@/components/paths/path-table";
 import type { GroupBy } from "@/lib/paths/group-items";
-import { pathRowId } from "@/components/paths/path-table-row";
+import { pathRowId } from "@/lib/paths/row-id";
 import { PathNotesPanel } from "@/components/paths/path-notes-panel";
 import { noteBlockId } from "@/components/paths/path-note-block";
 import { useNotesPanel } from "@/components/paths/notes-panel-context";
@@ -97,7 +97,7 @@ export function PathSplitView(props: PathSplitViewProps) {
     // panel — that only creates an actual (independently-scrolling) box when
     // an ancestor gives the group a real height, so this wrapper is required,
     // not decorative.
-    <div className="h-[calc(100dvh-12rem)] min-h-[420px] overflow-y-auto">
+    <div className="h-(--path-pane-h) overflow-y-auto">
       {notesOpen ? (
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel defaultSize="32%" id="path-list" maxSize="55%" minSize="22%">

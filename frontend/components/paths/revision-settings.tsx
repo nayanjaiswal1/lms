@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Settings2 } from "lucide-react";
+import { RotateCcw, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { RevisionScheduleForm } from "@/components/paths/revision-schedule-form";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
+import { ResetProgressDialog } from "@/components/paths/reset-progress-dialog";
 import { useNotesPanel } from "@/components/paths/notes-panel-context";
 
 interface RevisionSettingsProps {
@@ -24,6 +25,7 @@ interface RevisionSettingsProps {
 
 export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: RevisionSettingsProps) {
   const [open, setOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const { pathId, intervals } = useRevisionSchedule();
   const notesPanel = useNotesPanel();
 
@@ -51,6 +53,11 @@ export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: Re
               <DropdownMenuItem onSelect={notesPanel.closePanel}>Hide notes</DropdownMenuItem>
             </>
           )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setResetOpen(true)}>
+            <RotateCcw aria-hidden className="mr-2 h-4 w-4" />
+            Reset sheet
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -63,6 +70,7 @@ export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: Re
           <RevisionScheduleForm intervals={intervals} pathId={pathId} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
+      <ResetProgressDialog open={resetOpen} pathId={pathId} onOpenChange={setResetOpen} />
     </>
   );
 }

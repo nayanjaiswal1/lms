@@ -1,4 +1,5 @@
 import { HelpCircle } from "lucide-react";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import type { CourseFAQ } from "@/lib/server/messaging";
 
 interface FAQPanelProps {
@@ -16,21 +17,21 @@ export function FAQPanel({ faqs }: FAQPanelProps) {
   }
 
   return (
-    <section aria-label="Frequently asked questions">
-      <h2 className="section-title mb-4">Frequently Asked Questions</h2>
-      <dl className="flex flex-col gap-4">
+    <section aria-label="Frequently asked questions" className="mt-8">
+      <h2 className="section-title mb-4">Frequently asked questions</h2>
+      <Accordion className="card-base divide-y divide-border overflow-hidden rounded-none p-0" collapsible type="single">
         {faqs.map((faq) => (
-          <div className="card-base p-5" key={faq.id}>
-            <dt className="flex items-start gap-2 font-medium">
-              {faq.ai_generated && (
-                <span className="ai-badge mt-0.5 shrink-0">AI</span>
-              )}
-              {faq.question}
-            </dt>
-            <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">{faq.answer}</dd>
-          </div>
+          <AccordionItem className="border-b-0" key={faq.id} value={faq.id}>
+            <AccordionTrigger className="gap-4 px-5 py-4 text-sm font-medium normal-case tracking-normal text-foreground">
+              <span className="flex min-w-0 flex-1 items-start gap-2">
+                {faq.ai_generated && <span className="ai-badge mt-0.5 shrink-0">AI</span>}
+                <span>{faq.question}</span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent className="px-5 pb-4 text-sm leading-relaxed text-muted-foreground">{faq.answer}</AccordionContent>
+          </AccordionItem>
         ))}
-      </dl>
+      </Accordion>
     </section>
   );
 }

@@ -79,6 +79,12 @@ export class SaveQueue {
   /** The server's answer to the latest save of a problem, for a few seconds after it; undefined otherwise. */
   confirmedFor = (topicTag: string): PathItem | undefined => this.confirmed.get(topicTag);
 
+  /** Drops the server's recent answers, so fresh page data (after a sheet reset) shows at once. */
+  forget(): void {
+    this.confirmed.clear();
+    this.changed();
+  }
+
   hasPending(): boolean {
     return this.pending.size > 0 || this.inflight.size > 0;
   }

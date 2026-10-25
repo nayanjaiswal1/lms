@@ -6,7 +6,7 @@ import { useGuest } from "@/components/paths/guest-context";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { bulkProgressAction } from "@/lib/paths/actions";
 import { applyOps } from "@/lib/paths/progress-ops";
-import { SaveQueue } from "@/lib/paths/save-queue";
+import { SaveQueue, type SendBatch } from "@/lib/paths/save-queue";
 import type { PathItem } from "@/lib/server/paths";
 
 const ProgressSyncContext = createContext<SaveQueue | null>(null);
@@ -24,18 +24,20 @@ export function usePathCaps(): PathCaps {
 
 // One save queue per path page: every status, star and revision change made on it is collected here and saved
 // as a single debounced request, while the page already shows the result (see useOptimisticItem).
-export function ProgressSyncProvider({ children }: { children: ReactNode }) {
+// `send` swaps the request (a course saves its module ticks through its own action); it must be a stable reference.
+export function ProgressSyncProvider({ children, send }: { children: ReactNode; send?: SendBatch }) {
   const { pathId } = useRevisionSchedule();
   const queue = useMemo(
     () =>
       new SaveQueue(
-        async (updates) => {
-          const result = await bulkProgressAction(pathId, updates);
-          return { ok: Boolean(result.ok), error: result.error, items: result.ok ? result.data?.items : undefined };
-        },
+        send ??
+          (async (updates) => {
+            const result = await bulkProgressAction(pathId, updates);
+            return { ok: Boolean(result.ok), error: result.error, items: result.ok ? result.data?.items : undefined };
+          }),
         { onError: (message) => toast.error(message) },
       ),
-    [pathId],
+    [pathId, send],
   );
   return <ProgressSyncContext.Provider value={queue}>{children}</ProgressSyncContext.Provider>;
 }
