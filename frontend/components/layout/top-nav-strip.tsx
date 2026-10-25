@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Check, ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { NotificationBell } from "@/components/shared/notification-bell";
+import { TopBackButton } from "@/components/layout/top-back-button";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,8 +75,10 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-4">
       <Link aria-label="Go to your home page" className="shrink-0" href={user?.default_landing_page || ROUTES.DASHBOARD}>
-        <BrandMark showName={false} />
+        <BrandMark showName />
       </Link>
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-6">
+      <TopBackButton />
       <nav aria-label="Main navigation" className="min-w-0 flex-1 overflow-x-auto">
         <ul className="flex items-center gap-1">
           {menus.map((menu) => {
@@ -135,6 +138,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
           ))}
         </ul>
       </nav>
+      </div>
       {user && (
         <NotificationBell />
       )}
