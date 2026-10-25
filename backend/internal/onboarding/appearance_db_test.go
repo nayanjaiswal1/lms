@@ -35,7 +35,9 @@ func TestAppearanceSaveRoundTrip(t *testing.T) {
 
 	get := func() map[string]any {
 		w := call(t, h.HandleGet, userID, http.MethodGet, "")
-		var out struct{ Data struct{ Profile map[string]any } }
+		var out struct {
+			Data struct{ Profile map[string]any }
+		}
 		if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 			t.Fatalf("decode get: %v (%s)", err, w.Body.String())
 		}

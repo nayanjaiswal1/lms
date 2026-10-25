@@ -147,9 +147,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   (user_id, timeline, experience_level, role_intent, completed_at,
 		    learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		    industry, career_goal,
-		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent, ui_nav,
-		    ui_font_size, ui_font, ui_leading, ui_radius, ui_motion)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_prefs)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   timeline              = COALESCE($2,  user_profiles.timeline),
 		   experience_level      = COALESCE($3,  user_profiles.experience_level),
@@ -168,14 +167,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   weekly_goal_hrs       = COALESCE($16, user_profiles.weekly_goal_hrs),
 		   notifications         = COALESCE($17, user_profiles.notifications),
 		   meta                  = COALESCE($18, user_profiles.meta),
-		   ui_density            = COALESCE($19, user_profiles.ui_density),
-		   ui_accent             = COALESCE($20, user_profiles.ui_accent),
-		   ui_nav                = COALESCE($21, user_profiles.ui_nav),
-		   ui_font_size          = COALESCE($22, user_profiles.ui_font_size),
-		   ui_font               = COALESCE($23, user_profiles.ui_font),
-		   ui_leading            = COALESCE($24, user_profiles.ui_leading),
-		   ui_radius             = COALESCE($25, user_profiles.ui_radius),
-		   ui_motion             = COALESCE($26, user_profiles.ui_motion)`,
+		   ui_prefs              = user_profiles.ui_prefs || $19::jsonb`,
 		claims.UserID,
 		req.Timeline,
 		req.ExperienceLevel,
@@ -194,14 +186,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		req.WeeklyGoalHrs,
 		req.Notifications,
 		req.Meta,
-		req.UIDensity,
-		req.UIAccent,
-		req.UINav,
-		req.UIFontSize,
-		req.UIFont,
-		req.UILeading,
-		req.UIRadius,
-		req.UIMotion,
+		appearancePatch(req),
 	); err != nil {
 		slog.Error("onboarding: save upsert", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to save profile.")
@@ -223,13 +208,13 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	p := profileResponse{UserID: claims.UserID}
+	var uiPrefs []byte
 
 	err := h.pool.QueryRow(r.Context(),
 		`SELECT timeline, experience_level, role_intent, completed_at,
 		        learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		        industry, career_goal,
-		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent, ui_nav,
-		        ui_font_size, ui_font, ui_leading, ui_radius, ui_motion
+		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_prefs
 		 FROM user_profiles
 		 WHERE user_id = $1`,
 		claims.UserID,
@@ -238,8 +223,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		&p.LearningGoal, &p.JobTitle, &p.TopicsInterest, &p.WeeklyTimeCommitment, &p.SkillLevel,
 		&p.Industry, &p.CareerGoal,
 		&p.UITheme, &p.Language, &p.Timezone, &p.WeeklyGoalHrs,
-		&p.Notifications, &p.Meta, &p.UIDensity, &p.UIAccent, &p.UINav,
-		&p.UIFontSize, &p.UIFont, &p.UILeading, &p.UIRadius, &p.UIMotion,
+		&p.Notifications, &p.Meta, &uiPrefs,
 	)
 	if err != nil {
 		// No profile row yet — return the zero-value profile (all nulls)
@@ -247,6 +231,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	applyAppearance(&p, uiPrefs)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"profile": p})
 }
 
@@ -255,7 +240,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 var accentHex = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
 // appearanceChoices are the allowed values of each text appearance field; the
-// DB CHECK constraints (035, 034, 029) mirror them.
+// jsonb column has no CHECK, so this is the only gate.
 var appearanceChoices = map[string][]string{
 	"ui_density": {"compact", "comfortable"},
 	"ui_nav":     {"sidebar", "top"},
@@ -290,4 +275,39 @@ func validateAppearance(req saveRequest) map[string]string {
 		errs["ui_font_size"] = "Must be between 12 and 20."
 	}
 	return errs
+}
+
+// storedAppearance is the shape of user_profiles.ui_prefs.
+type storedAppearance struct {
+	Density  *string `json:"density,omitempty"`
+	Accent   *string `json:"accent,omitempty"`
+	Nav      *string `json:"nav,omitempty"`
+	FontSize *int16  `json:"font_size,omitempty"`
+	Font     *string `json:"font,omitempty"`
+	Leading  *string `json:"leading,omitempty"`
+	Radius   *string `json:"radius,omitempty"`
+	Motion   *string `json:"motion,omitempty"`
+}
+
+// appearancePatch is the JSON merged into ui_prefs: only the fields the request set.
+func appearancePatch(req saveRequest) string {
+	b, err := json.Marshal(storedAppearance{
+		Density: req.UIDensity, Accent: req.UIAccent, Nav: req.UINav, FontSize: req.UIFontSize,
+		Font: req.UIFont, Leading: req.UILeading, Radius: req.UIRadius, Motion: req.UIMotion,
+	})
+	if err != nil {
+		return "{}" // unreachable: plain strings and ints
+	}
+	return string(b)
+}
+
+// applyAppearance fills the response's appearance fields from the stored ui_prefs.
+func applyAppearance(p *profileResponse, raw []byte) {
+	var a storedAppearance
+	if err := json.Unmarshal(raw, &a); err != nil {
+		slog.Error("onboarding: decode ui_prefs", "user_id", p.UserID, "error", err)
+		return
+	}
+	p.UIDensity, p.UIAccent, p.UINav, p.UIFontSize = a.Density, a.Accent, a.Nav, a.FontSize
+	p.UIFont, p.UILeading, p.UIRadius, p.UIMotion = a.Font, a.Leading, a.Radius, a.Motion
 }
