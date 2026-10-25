@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
 import { useAllVisibleNavItems } from "@/lib/nav";
 import { isCourseLearnRoute } from "@/lib/routes";
+import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 
-const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
 const SEARCH_DEBOUNCE_MS = 300;
 
 // Pages whose search filters the page's own list through a query param. Every
@@ -32,24 +32,6 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/library$/, { placeholder: "Search labs, quizzes, notes…", param: "q" }],
 ];
 const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
-
-function humanize(segment: string): string {
-  if (ID_SEGMENT.test(segment)) return "Details";
-  const words = decodeURIComponent(segment).replace(/[-_]+/g, " ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-// Trail derived from the URL: Home / Segment / … / Current. Labels come from
-// the sidebar nav where a segment is a nav destination, else the humanized slug.
-function useTrail(pathname: string) {
-  const items = useAllVisibleNavItems();
-  const navLabels = new Map(items.map((i) => [i.href, i.label]));
-  const segments = pathname.split("/").filter(Boolean);
-  return segments.map((segment, i) => {
-    const href = "/" + segments.slice(0, i + 1).join("/");
-    return { href, label: navLabels.get(href) ?? humanize(segment), current: i === segments.length - 1 };
-  });
-}
 
 function SearchBar({ pathname }: { pathname: string }) {
   const router = useRouter();
@@ -159,7 +141,7 @@ function SearchBar({ pathname }: { pathname: string }) {
 
 export function TopBar() {
   const pathname = usePathname();
-  const trail = useTrail(pathname);
+  const trail = useBreadcrumbTrail(pathname);
 
   if (isCourseLearnRoute(pathname)) return null;
 

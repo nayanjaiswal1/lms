@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 import { AiAssistantCard } from "@/components/gitlab-planning/ai-assistant-card";
 import { ChangeLogCard } from "@/components/gitlab-planning/change-log-card";
@@ -9,21 +10,25 @@ import { TaskDetailPanel } from "@/components/gitlab-planning/task-detail-panel"
 import { getPlanningBoard } from "@/lib/server/gitlab-planning";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { tabSlug } from "@/components/gitlab-planning/task-detail-panel";
 import { requireAccess } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
 
 export const metadata = { title: "Planning Board" };
 
 interface PlanningPageProps {
-  searchParams: Promise<{ view?: string; tab?: string }>;
+  params: Promise<{ view?: string[] }>;
 }
 
-export default async function PlanningPage({ searchParams }: PlanningPageProps) {
+export default async function PlanningPage({ params }: PlanningPageProps) {
   await requireAccess(FEATURES.GITLAB_INTEGRATION);
-  const [board, params] = await Promise.all([getPlanningBoard(), searchParams]);
-  // Mobile shows one pane at a time (Matrix | Active Task); xl shows both.
-  const showTask = params.view === "task";
-  const tab = Math.max(0, Math.min(board.task.tabs.length - 1, Number(params.tab) || 0));
+  const [board, { view: segments = [] }] = await Promise.all([getPlanningBoard(), params]);
+  // /gitlab/planning = matrix; /gitlab/planning/task[/<section>] = the task pane. Mobile shows one pane at a time; xl shows both.
+  const [pane, section, ...extra] = segments;
+  const tabIndex = section ? board.task.tabs.findIndex((t) => tabSlug(t.label) === section) : 0;
+  if (extra.length > 0 || (pane && pane !== "task") || (section && tabIndex < 0)) notFound();
+  const showTask = pane === "task";
+  const tab = tabIndex;
   const taskCount = board.quadrants.reduce((n, q) => n + q.tasks.length, 0);
 
   const segment = (active: boolean) =>
@@ -42,7 +47,7 @@ export default async function PlanningPage({ searchParams }: PlanningPageProps) 
             <LayoutGrid aria-hidden className="size-3.5" />
             <span>Matrix ({taskCount})</span>
           </Link>
-          <Link aria-current={showTask ? "page" : undefined} className={segment(showTask)} href={`${ROUTES.GITLAB_PLANNING}?view=task`} scroll={false}>
+          <Link aria-current={showTask ? "page" : undefined} className={segment(showTask)} href={ROUTES.gitlabPlanningTask()} scroll={false}>
             <span className="size-2 rounded-full bg-(--t-dot)" data-tone={board.task.dot} />
             <span>Active Task ({board.task.steps.length})</span>
           </Link>

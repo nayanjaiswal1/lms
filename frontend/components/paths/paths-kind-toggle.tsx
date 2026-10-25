@@ -14,15 +14,15 @@ const OPTIONS: { value: KindFilter; label: string }[] = [
 
 interface PathsKindToggleProps {
   kind: KindFilter;
-  /** The page the tabs live on, e.g. the list or the create flow. */
-  basePath: string;
+  /** Where each kind lives, e.g. `/paths`, `/paths/lists`, `/paths/roadmaps`. */
+  hrefs: Record<KindFilter, string>;
   /** Kinds on offer; the create flow has no "All". */
   values?: readonly KindFilter[];
   /** Spacing around the tabs; the default leaves room below. */
   className?: string;
 }
 
-export function PathsKindToggle({ kind, basePath, values = ["all", "list", "roadmap"], className = "mb-4" }: PathsKindToggleProps) {
+export function PathsKindToggle({ kind, hrefs, values = ["all", "list", "roadmap"], className = "mb-4" }: PathsKindToggleProps) {
   const options = OPTIONS.filter((o) => values.includes(o.value));
   const activeIndex = Math.max(options.findIndex((o) => o.value === kind), 0);
   return (
@@ -36,7 +36,7 @@ export function PathsKindToggle({ kind, basePath, values = ["all", "list", "road
         <Link
           aria-pressed={o.value === kind}
           className="segmented-item text-sm"
-          href={o.value === "all" ? basePath : `${basePath}?kind=${o.value}`}
+          href={hrefs[o.value]}
           key={o.value}
           replace
           style={TAB_WIDTH}

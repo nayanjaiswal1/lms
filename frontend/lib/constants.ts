@@ -939,12 +939,19 @@ export const UI_ACCENT_OPTIONS = [
   { label: "Amber", value: "amber" },
 ] as const;
 
+export const UI_NAV_OPTIONS = [
+  { label: "Sidebar",   value: "sidebar" },
+  { label: "Top bar",   value: "top" },
+] as const;
+
 export type UiDensity = (typeof UI_DENSITY_OPTIONS)[number]["value"];
 export type UiAccent = (typeof UI_ACCENT_OPTIONS)[number]["value"];
+export type UiNav = (typeof UI_NAV_OPTIONS)[number]["value"];
 
 export interface UiPreferences {
   density: UiDensity;
   accent: UiAccent;
+  nav: UiNav;
 }
 
-export const DEFAULT_UI_PREFERENCES: UiPreferences = { density: "compact", accent: "ink" };
+export const DEFAULT_UI_PREFERENCES: UiPreferences = { density: "compact", accent: "ink", nav: "sidebar" };

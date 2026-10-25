@@ -12,8 +12,8 @@ interface IndexViewToggleProps {
   view: IndexView;
   /** The layout saved on the account (null = never chosen): picking it again sends nothing. */
   saved: PathPreferences["index_view"];
-  /** Other active query params to carry over. */
-  extraParams?: Record<string, string | undefined>;
+  /** The index route the toggle lives on (one per kind tab); default `/paths`. */
+  basePath?: string;
 }
 
 const OPTIONS: { value: IndexView; label: string; icon: LucideIcon }[] = [
@@ -21,16 +21,13 @@ const OPTIONS: { value: IndexView; label: string; icon: LucideIcon }[] = [
   { value: "sheet", label: "Sheet view", icon: Table2 },
 ];
 
-export function IndexViewToggle({ view, saved, extraParams }: IndexViewToggleProps) {
+export function IndexViewToggle({ view, saved, basePath = ROUTES.PATHS }: IndexViewToggleProps) {
   const activeIndex = OPTIONS.findIndex((o) => o.value === view);
   return (
     <div aria-label="Layout" className="segmented" role="group">
       <span aria-hidden className="segmented-pill" style={{ "--i": activeIndex } as React.CSSProperties} />
       {OPTIONS.map((o) => {
         const qs = new URLSearchParams();
-        for (const [key, value] of Object.entries(extraParams ?? {})) {
-          if (value) qs.set(key, value);
-        }
         // always explicit: a bare URL means "however I last left it"
         qs.set("layout", o.value);
         const Icon = o.icon;
@@ -39,7 +36,7 @@ export function IndexViewToggle({ view, saved, extraParams }: IndexViewTogglePro
             aria-label={o.label}
             aria-pressed={o.value === view}
             className="segmented-item"
-            href={`${ROUTES.PATHS}?${qs.toString()}`}
+            href={`${basePath}?${qs.toString()}`}
             key={o.value}
             replace
             scroll={false}

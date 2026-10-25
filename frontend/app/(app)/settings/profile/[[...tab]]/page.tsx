@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { NextPageLink } from "@/components/shared/next-page-link";
 import { ArrowLeft, History } from 'lucide-react'
@@ -13,31 +13,23 @@ import { ProfileOverview } from '@/components/profile/profile-overview'
 import { ProfileCompletion } from '@/components/profile/profile-completion'
 import { ProfileStats } from '@/components/profile/profile-stats'
 import { SkillsManager } from '@/components/profile/skills-manager'
-import { LearningPreferences } from '@/components/profile/learning-preferences'
 import { AchievementsCard } from '@/components/profile/achievements-card'
 import { SocialLinksForm } from '@/components/profile/social-links-form'
-import { PreferencesForm } from '@/components/profile/preferences-form'
-import { getUiPreferences } from '@/lib/server/ui-prefs'
-import { AppearanceSection } from '@/components/profile/appearance-section'
-import { KnowledgeCheckToggle } from '@/components/courses/knowledge-check-toggle'
 import { ResumeUpload } from '@/components/profile/resume-upload'
-import { BasicInfoForm } from './_components/basic-info-form'
+import { BasicInfoForm } from '../_components/basic-info-form'
 import {
   updateBasicInfoAction,
-  updateLearningAction,
   updateSocialLinksAction,
-  updatePreferencesAction,
   addSkillAction,
   removeSkillAction,
   uploadAvatarAction,
   parseResumeAction,
   applyResumeAction,
-} from './actions'
+} from '../actions'
 import { cn } from '@/lib/utils'
 
 const EDIT_TABS = [
   { key: 'profile',     label: 'Profile' },
-  { key: 'preferences', label: 'Preferences' },
   { key: 'activity',    label: 'Activity' },
 ] as const
 
@@ -45,25 +37,23 @@ const TABS = [{ key: 'overview', label: 'Overview' }, ...EDIT_TABS] as const
 
 type TabKey = typeof TABS[number]['key']
 
-// Tabs that were folded into the three above — keeps old links working.
-const LEGACY_TABS: Record<string, TabKey> = {
-  skills:       'profile',
-  learning:     'preferences',
-  achievements: 'activity',
-}
-
 export default async function SettingsProfilePage({
+  params,
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; cursor?: string }>
+  params: Promise<{ tab?: string[] }>
+  searchParams: Promise<{ cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
-  const uiPrefs = await getUiPreferences()
   if (!profile) redirect(ROUTES.LOGIN)
 
-  const { tab: rawTab, cursor } = await searchParams
-  const activeTab: TabKey =
-    TABS.find((t) => t.key === rawTab)?.key ?? LEGACY_TABS[rawTab ?? ''] ?? 'overview'
+  const { tab: segments = [] } = await params
+  const { cursor } = await searchParams
+  if (segments.length > 1) notFound()
+  const rawTab = segments[0]
+  if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
+  const activeTab: TabKey | undefined = rawTab ? TABS.find((t) => t.key === rawTab)?.key : 'overview'
+  if (!activeTab) notFound()
 
   const rewardProfile = await getMyRewardProfile()
 
@@ -130,7 +120,7 @@ export default async function SettingsProfilePage({
                       ? 'border-primary text-foreground'
                       : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
                   )}
-                  href={`?tab=${tab.key}`}
+                  href={ROUTES.settingsProfileTab(tab.key)}
                 >
                   {tab.label}
                 </Link>
@@ -163,21 +153,6 @@ export default async function SettingsProfilePage({
           </>
         )}
 
-        {activeTab === 'preferences' && (
-          <>
-            <LearningPreferences
-              profile={profile}
-              updateAction={updateLearningAction}
-            />
-            <PreferencesForm
-              profile={profile}
-              updateAction={updatePreferencesAction}
-            />
-            <AppearanceSection saved={uiPrefs} />
-            <KnowledgeCheckToggle />
-          </>
-        )}
-
         {activeTab === 'activity' && (
           <>
             <AchievementsCard achievements={rewardProfile?.achievements ?? null} stats={profile.stats} />
@@ -194,7 +169,7 @@ export default async function SettingsProfilePage({
               ) : (
                 <>
                   <ActivityTimeline entries={activityPage.entries} />
-                  <NextPageLink nextCursor={activityPage.next_cursor} searchParams={{ tab: "activity" }} />
+                  <NextPageLink nextCursor={activityPage.next_cursor} />
                 </>
               )
             )}
