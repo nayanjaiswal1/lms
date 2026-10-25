@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
@@ -78,5 +79,26 @@ func TestExternalInvite_AcceptRequiresMatchingVerifiedSession(t *testing.T) {
 	var n int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM calendar_event_attendees WHERE event_id=$1 AND user_id=$2`, eventID, invitee).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("invitee attendee rows = %d err=%v, want 1", n, err)
+	}
+
+	// The accepted invitee belongs to no org of the event's, yet sees it from
+	// their own org; an account that was never invited does not.
+	var otherOrg string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('cal-inv-other', 'cal-inv-other') RETURNING id`).Scan(&otherOrg); err != nil {
+		t.Fatalf("seed other org: %v", err)
+	}
+	if got, _, _, err := svc.GetEvent(ctx, otherOrg, eventID, invitee); err != nil || got.ID != eventID {
+		t.Fatalf("invitee GetEvent from own org = %v, %v", got.ID, err)
+	}
+	if _, _, _, err := svc.GetEvent(ctx, otherOrg, eventID, stranger); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("stranger GetEvent: err=%v, want ErrNotFound", err)
+	}
+	from, to := time.Now().Add(-time.Hour), time.Now().Add(time.Hour)
+	listed, err := svc.ListRange(ctx, otherOrg, invitee, from, to)
+	if err != nil || len(listed) != 1 || listed[0].ID != eventID {
+		t.Fatalf("invitee ListRange = %+v, %v", listed, err)
+	}
+	if listed, err := svc.ListRange(ctx, otherOrg, stranger, from, to); err != nil || len(listed) != 0 {
+		t.Fatalf("stranger ListRange = %+v, %v", listed, err)
 	}
 }
