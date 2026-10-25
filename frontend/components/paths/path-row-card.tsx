@@ -51,7 +51,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
               </>
             ) : null}
           </p>
-          {summary && <p className="line-clamp-2 text-sm text-muted-foreground" title={summary}>{summary}</p>}
+          {summary && <p className="line-clamp-1 text-sm text-muted-foreground" title={summary}>{summary}</p>}
         </div>
       </div>
 
