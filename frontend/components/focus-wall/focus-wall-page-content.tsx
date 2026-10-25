@@ -18,8 +18,8 @@ export async function FocusWallPageContent({ standalone = false }: { standalone?
         !standalone &&
           // Cancels .app-content's own padding so the wall runs edge-to-edge.
           // .app-header is `lg:hidden` (desktop uses the sidebar, no top bar),
-          // so only mobile/sm subtract --header-height.
-          "-mx-4 -mt-4 h-[calc(100dvh-var(--header-height)-5rem)] sm:-mx-6 sm:-my-6 sm:h-[calc(100dvh-var(--header-height))] lg:-mx-8 lg:-my-8 lg:h-dvh",
+          // so only mobile/sm subtract --header-height; the top-bar nav layout subtracts it on lg too.
+          "-mx-4 -mt-4 h-[calc(100dvh-var(--header-height)-5rem)] sm:-mx-6 sm:-my-6 sm:h-[calc(100dvh-var(--header-height))] lg:-mx-8 lg:-my-8 lg:h-dvh [[data-nav=top]_&]:lg:h-[calc(100dvh-var(--header-height))]",
       )}
     >
       <FocusWallCanvas initialCategories={categories} initialNotes={notes} />

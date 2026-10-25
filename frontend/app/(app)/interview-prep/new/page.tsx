@@ -9,11 +9,10 @@ export default function NewInterviewPrepPage() {
   return (
     <main className="page-container-sm">
       <Breadcrumb items={[{ href: ROUTES.INTERVIEW_PREP, label: "Interview Prep" }, { label: "New" }]} />
-      <PageHeader title="New Interview Prep Plan" />
-      <p className="mb-8 text-muted-foreground">
-        Type a topic for a quick practice drill, or paste a job title/description for a full scored
-        mock test — we&apos;ll figure out which one you mean.
-      </p>
+      <PageHeader
+        title="New Interview Prep Plan"
+        description="Type a topic for a quick practice drill, or paste a job title/description for a full scored mock test — we'll figure out which one you mean."
+      />
       <NewPlanForm />
     </main>
   );

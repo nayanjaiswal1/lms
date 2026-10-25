@@ -38,14 +38,18 @@ async function CatalogList() {
 export function PublicPathsCatalog() {
   return (
     <main className="page-container">
-      <PageHeader title="Paths" />
-      <p className="mb-6 text-muted-foreground">
-        Problem lists and learning roadmaps, free to view. Tick items off right here, or{" "}
-        <Link className="underline" href={ROUTES.REGISTER}>
-          sign up
-        </Link>{" "}
-        to keep your progress on your account.
-      </p>
+      <PageHeader
+        title="Paths"
+        description={
+          <p className="page-description">
+            Problem lists and learning roadmaps, free to view. Tick items off right here, or{" "}
+            <Link className="underline" href={ROUTES.REGISTER}>
+              sign up
+            </Link>{" "}
+            to keep your progress on your account.
+          </p>
+        }
+      />
       <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
         <CatalogList />
       </Suspense>

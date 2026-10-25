@@ -1019,5 +1019,5 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   radius: "default",
   motion: "system",
   accent: "ink",
-  nav: "sidebar",
+  nav: "top",
 };
