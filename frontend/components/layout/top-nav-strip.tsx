@@ -14,7 +14,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
+import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
@@ -24,6 +24,9 @@ interface Menu {
   label: string;
   sections: NavGroup[];
 }
+
+// The Learn hub entry's label in the nav (the menu inherits it).
+const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
 
 const LINK = "flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors";
 const LINK_IDLE = "text-muted-foreground hover:text-foreground";
@@ -41,6 +44,8 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
 
   const menus: Menu[] = [];
   const links: Item[] = [];
+  // Everyday pages (Calendar, Tickets, Mentors) go in the Learn menu's last section.
+  const everyday: Item[] = [];
   for (const group of mainGroups) {
     const rest: Item[] = [];
     for (const item of group.items) {
@@ -53,9 +58,13 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
         rest.push(item);
       }
     }
-    if (rest.length > 1 && group.label) menus.push({ label: group.label, sections: [{ ...group, items: rest }] });
+    if (!group.label || group.label === "Learn") everyday.push(...rest);
+    else if (rest.length > 1) menus.push({ label: group.label, sections: [{ ...group, items: rest }] });
     else links.push(...rest);
   }
+  const learn = menus.find((m) => m.label === ALL_LEARN_LABEL);
+  if (learn) learn.sections.push({ label: "More", items: everyday });
+  else links.unshift(...everyday);
 
   const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
   const menuItems = (menu: Menu) => menu.sections.flatMap((s) => s.items);
