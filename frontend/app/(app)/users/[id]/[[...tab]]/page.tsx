@@ -10,7 +10,7 @@ import { RoleBadges } from "@/app/(app)/users/role-badges"
 import { UserActionsMenu } from "@/app/(app)/users/user-actions-menu"
 import { ManageRolesDialog } from "@/app/(app)/users/manage-roles-dialog"
 import { ManageFeaturesDialog } from "@/app/(app)/users/manage-features-dialog"
-import { UserDetailTabs } from "@/app/(app)/users/[id]/user-detail-tabs"
+import { UserDetailTabs, TAB_VALUES, type TabValue } from "@/app/(app)/users/[id]/user-detail-tabs"
 import { OverviewTab } from "@/app/(app)/users/[id]/overview-tab"
 import { CoursesTab } from "@/app/(app)/users/[id]/courses-tab"
 import { AccessTab } from "@/app/(app)/users/[id]/access-tab"
@@ -40,11 +40,18 @@ function orgRoleBadgeClass(role: string): string {
 }
 
 interface PageProps {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; tab?: string[] }>
+  searchParams: Promise<{ tab?: string }>
 }
 
-export default async function UserDetailPage({ params }: PageProps) {
-  const { id } = await params
+export default async function UserDetailPage({ params, searchParams }: PageProps) {
+  const { id, tab: segments = [] } = await params
+  // Old `?tab=` links: the tab is a path segment now.
+  const { tab: legacyTab } = await searchParams
+  if (legacyTab) redirect(ROUTES.userDetailTab(id, TAB_VALUES.includes(legacyTab as TabValue) ? legacyTab : "overview"))
+  if (segments.length > 1 || (segments[0] && !TAB_VALUES.includes(segments[0] as TabValue))) notFound()
+  if (segments[0] === "overview") redirect(ROUTES.userDetail(id))
+  const activeTab: TabValue = (segments[0] as TabValue | undefined) ?? "overview"
 
   const myPerms = await getMyPermissions()
   const canView = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS) || myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)
@@ -146,7 +153,7 @@ export default async function UserDetailPage({ params }: PageProps) {
         </div>
       </div>
 
-      <UserDetailTabs tabs={tabs} />
+      <UserDetailTabs active={activeTab} tabs={tabs} userId={user.id} />
     </div>
   )
 }

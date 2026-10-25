@@ -6,6 +6,7 @@ const ROUTES = {
   COURSES_BROWSE:      "/courses/browse",
   DEMO:                "/demo",
   DEMO_TOUR:           "/demo/tour",
+  demoTour:            (tab: string, selection?: string) => (tab === "dashboard" ? "/demo/tour" : `/demo/tour/${tab}${selection ? `/${selection}` : ""}`),
   LEGAL_TERMS:         "/legal/terms",
   LEGAL_PRIVACY:       "/legal/privacy",
   LEGAL_REFUND_POLICY: "/legal/refund-policy",
@@ -42,9 +43,12 @@ const ROUTES = {
   PLAN:                "/plan",
   BOARD:               "/board",
   GITLAB_PLANNING:     "/gitlab/planning",
+  // The mobile "Active Task" pane and its section: /gitlab/planning/task[/<section>]
+  gitlabPlanningTask:  (section?: string) => (section ? `/gitlab/planning/task/${section}` : "/gitlab/planning/task"),
   GITLAB_ISSUES:       "/gitlab/issues",
   HABITS:              "/habits",
   CALENDAR:            "/calendar",
+  CALENDAR_SESSIONS:   "/calendar/sessions",
   LEADERBOARD:         "/leaderboard",
   REVIEW:              "/review",
   MISTAKES:            "/mistakes",
@@ -154,6 +158,7 @@ const ROUTES = {
   ADMIN_RBAC_PERMISSIONS:  "/admin/rbac/permissions",
   USERS:                   "/users",
   userDetail:              (id: string)                        => `/users/${id}`,
+  userDetailTab:           (id: string, tab: string)           => (tab === "overview" ? `/users/${id}` : `/users/${id}/${tab}`),
 
   // Admin — Labs
   ADMIN_LABS_WARM_POOLS:   "/admin/labs/warm-pools",
@@ -266,6 +271,7 @@ const ROUTES = {
   // Project Workspace
   workspace:              (id: string) => `/workspaces/${id}`,
   workspaceCohort:        (id: string) => `/workspaces/cohorts/${id}`,
+  workspaceCohortTab:     (id: string, tab: string) => (tab === "teams" ? `/workspaces/cohorts/${id}` : `/workspaces/cohorts/${id}/${tab}`),
   workspaceCheckpoints:   (id: string) => `/workspaces/${id}/checkpoints`,
   workspaceInterests:     (id: string) => `/workspaces/${id}/interests`,
   workspaceMembers:       (id: string) => `/workspaces/${id}/members`,

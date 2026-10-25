@@ -37,7 +37,7 @@ const TAB_ICONS: Record<DemoTabId, LucideIcon> = {
 };
 
 function tabHref(id: DemoTabId): string {
-  return `${ROUTES.DEMO_TOUR}?tab=${id}`;
+  return ROUTES.demoTour(id);
 }
 
 function TabView({ tab, courseSlug, labKind, nonce }: { tab: DemoTabId; courseSlug?: string; labKind: DemoLabKind; nonce: string }) {

@@ -40,7 +40,7 @@ export async function SessionsSection({ currentUserId, when }: SessionsSectionPr
                 "touch-target-dense flex flex-1 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium capitalize transition-colors duration-fast ease-smooth lg:h-8",
                 key === when ? "bg-background text-foreground shadow-raised" : "text-muted-foreground hover:text-foreground",
               )}
-              href={`${ROUTES.CALENDAR}?tab=sessions&when=${key}`}
+              href={`${ROUTES.CALENDAR_SESSIONS}?when=${key}`}
               key={key}
               scroll={false}
             >

@@ -44,6 +44,7 @@ const PUBLIC_EXACT_PATHS = new Set([
 // [code], [...path]) or where nested auth is out of scope for this gate.
 const PUBLIC_PREFIXES = [
   ROUTES.AUTH_CALLBACK, // OAuth redirect target — fires before any session cookie exists
+  "/demo/tour/", // public demo tour tabs: /demo/tour/<tab>[/<selection>]
   "/calendar/invite/", // (public) route group — public calendar-invite acceptance link
   "/certificates/", // (public) route group — public certificate verification link
   "/hire/", // (public) route group — public hiring-code landing link

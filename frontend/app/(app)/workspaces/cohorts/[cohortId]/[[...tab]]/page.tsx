@@ -31,7 +31,7 @@ import { OriginalityReport } from "@/components/workspace/cohort/originality-rep
 import { AssignmentLeaderboard } from "@/components/workspace/cohort/assignment-leaderboard";
 import { AssignmentBurndown } from "@/components/workspace/cohort/assignment-burndown";
 import { OwnershipTable } from "@/components/workspace/gitlab/ownership-table";
-import { AssignmentTabs } from "@/components/workspace/cohort/assignment-tabs";
+import { AssignmentTabs, isAssignmentTab, type AssignmentTab } from "@/components/workspace/cohort/assignment-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
@@ -39,7 +39,8 @@ import { PageHeader } from "@/components/shared/page-header";
 export const metadata: Metadata = { title: "Cohort" };
 
 interface PageProps {
-  params: Promise<{ cohortId: string }>;
+  params: Promise<{ cohortId: string; tab?: string[] }>;
+  searchParams: Promise<{ tab?: string }>;
 }
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -48,11 +49,17 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
   archived: "secondary",
 };
 
-export default async function CohortPage({ params }: PageProps) {
+export default async function CohortPage({ params, searchParams }: PageProps) {
   await requireAccess(FEATURES.GITLAB_INTEGRATION);
   const permissions = await getMyPermissions();
   if (!permissions.includes(PERMISSIONS.PROJECTS.MANAGE)) redirect(ROUTES.WORKSPACES);
-  const { cohortId } = await params;
+  const { cohortId, tab: segments = [] } = await params;
+  // Old `?tab=` links: the tab is a path segment now.
+  const { tab: legacyTab } = await searchParams;
+  if (legacyTab) redirect(ROUTES.workspaceCohortTab(cohortId, isAssignmentTab(legacyTab) ? legacyTab : "teams"));
+  if (segments.length > 1 || (segments[0] && !isAssignmentTab(segments[0]))) notFound();
+  if (segments[0] === "teams") redirect(ROUTES.workspaceCohort(cohortId));
+  const activeTab: AssignmentTab = isAssignmentTab(segments[0]) ? segments[0] : "teams";
 
   let cohort: Awaited<ReturnType<typeof getCohort>>;
   let teams: Awaited<ReturnType<typeof getCohortTeams>>;
@@ -123,6 +130,8 @@ export default async function CohortPage({ params }: PageProps) {
       )}
 
       <AssignmentTabs
+        active={activeTab}
+        cohortId={cohort.id}
         checkpointCount={checkpoints.length}
         checkpointsTab={
           <CheckpointList
