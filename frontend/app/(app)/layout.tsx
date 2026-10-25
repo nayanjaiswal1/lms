@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/top-bar";
 import { TopNavBar } from "@/components/layout/top-nav-bar";
+import { ContentColumn } from "@/components/layout/content-column";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { AnonProgressMigrator } from "@/components/courses/anon-progress-migrator";
 
@@ -21,7 +22,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="nav-top-only contents">
           <TopNavBar user={user} />
         </div>
-        <main className="app-content">{children}</main>
+        <main className="app-content">
+          <ContentColumn>{children}</ContentColumn>
+        </main>
       </div>
     </div>
   );

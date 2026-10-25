@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/server/auth";
 import { Sidebar } from "@/components/layout/sidebar";
+import { ContentColumn } from "@/components/layout/content-column";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { TopBar } from "@/components/layout/top-bar";
 import { TopNavBar } from "@/components/layout/top-nav-bar";
@@ -23,7 +24,9 @@ export default async function PlatformLayout({ children }: { children: React.Rea
         <div className="nav-top-only contents">
           <TopNavBar user={user} />
         </div>
-        <main className="app-content">{children}</main>
+        <main className="app-content">
+          <ContentColumn>{children}</ContentColumn>
+        </main>
       </div>
     </div>
   );
