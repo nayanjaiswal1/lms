@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-21T18:53:46Z
+-- Generated at: 2026-10-25T14:32:43Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
