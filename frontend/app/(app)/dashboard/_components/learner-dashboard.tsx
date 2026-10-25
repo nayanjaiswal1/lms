@@ -3,16 +3,12 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ROUTES from "@/lib/routes";
 import { DashboardHero } from "./dashboard-hero";
+import { LearnerContinue } from "./learner/learner-continue";
+import { LearnerReviews } from "./learner/learner-reviews";
+import { LearnerUpNext, LearnerUpNextSkeleton } from "./learner/learner-up-next";
 import { DashboardSectionHeader } from "./section-header";
-import { ContinueSection } from "./tracks-sections";
-import {
-  AIConnectorNudgeSection,
-  CoursesSection,
-  RandomTopicSection,
-  ReviewSection,
-  StandingSection,
-  UpcomingSection,
-} from "../sections";
+import { ListSkeleton } from "./stat-tiles";
+import { AIConnectorNudgeSection, RandomTopicSection, StandingSection, UpcomingSection } from "../sections";
 
 interface LearnerDashboardProps {
   firstName: string;
@@ -23,12 +19,12 @@ interface LearnerDashboardProps {
   coursesOnly?: boolean;
 }
 
-// Static shell (header, section titles, links) paints immediately; each data
-// section streams in behind its own Suspense boundary.
+// Action-first learner home: one "Up next" step (deadlines first) with the week so far, then
+// what's due and everything in progress on the left; reviews, standing and discovery on the right.
 export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnly = false }: LearnerDashboardProps) {
   return (
     <main className="page-container">
-      <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Here's your learning overview.">
+      <DashboardHero firstName={firstName} roleLabel="Learn" subtitle="Pick up where you left off.">
         {!coursesOnly && (
           <Suspense fallback={null}>
             <AIConnectorNudgeSection />
@@ -36,72 +32,41 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
         )}
       </DashboardHero>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <section className="mb-8">
-            <DashboardSectionHeader
-              link={{ href: ROUTES.COURSES, label: "View all" }}
-              title="Your courses"
-            />
-            <Suspense
-              fallback={
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton className="h-48" key={i} />
-                  ))}
-                </div>
-              }
-            >
-              <CoursesSection />
+      <div className="flex flex-col gap-8">
+        <Suspense fallback={<LearnerUpNextSkeleton />}>
+          <LearnerUpNext coursesOnly={coursesOnly} />
+        </Suspense>
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
+            {!coursesOnly && (
+              <section aria-labelledby="learner-upcoming">
+                <DashboardSectionHeader id="learner-upcoming" link={{ href: ROUTES.CALENDAR, label: "Calendar" }} title="Coming up" />
+                <Suspense fallback={<ListSkeleton />}>
+                  <UpcomingSection />
+                </Suspense>
+              </section>
+            )}
+            <Suspense fallback={<ListSkeleton rows={4} />}>
+              <LearnerContinue coursesOnly={coursesOnly} />
             </Suspense>
-          </section>
+          </div>
 
           {!coursesOnly && (
-            <Suspense fallback={null}>
-              <div className="mb-8 empty:hidden">
-                <ContinueSection />
-              </div>
-            </Suspense>
-          )}
-
-          {/* Upcoming — assessments due and calendar events, merged into one timeline */}
-          {!coursesOnly && (
-          <section>
-            <DashboardSectionHeader
-              link={{ href: ROUTES.CALENDAR, label: "Calendar" }}
-              title="Upcoming"
-            />
-            <Suspense
-              fallback={
-                <div className="flex flex-col gap-3">
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <Skeleton className="h-16" key={i} />
-                  ))}
-                </div>
-              }
-            >
-              <UpcomingSection />
-            </Suspense>
-          </section>
+            <aside aria-label="Review and standing" className="flex min-w-0 flex-col gap-8">
+              <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
+                <LearnerReviews />
+              </Suspense>
+              {/* Your standing: XP, level and leaderboard rank, scoped by batch or group. */}
+              <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
+                <StandingSection scope={scope} scopeId={scopeId} userId={userId} />
+              </Suspense>
+              <Suspense fallback={<Skeleton className="h-32 rounded-xl" />}>
+                <RandomTopicSection />
+              </Suspense>
+            </aside>
           )}
         </div>
-
-        {!coursesOnly && (
-        <aside className="flex flex-col gap-8 lg:col-span-1">
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <RandomTopicSection />
-          </Suspense>
-          <Suspense fallback={<Skeleton className="h-32" />}>
-            <ReviewSection />
-          </Suspense>
-          {/* Your standing — XP/achievements, batch, and leaderboard rank, one card.
-              Batch used to be its own box; it's now a scope filter here instead,
-              since "which leaderboard" and "which batch" are the same question. */}
-          <Suspense fallback={<Skeleton className="h-72" />}>
-            <StandingSection scope={scope} scopeId={scopeId} userId={userId} />
-          </Suspense>
-        </aside>
-        )}
       </div>
     </main>
   );
