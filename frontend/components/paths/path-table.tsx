@@ -30,7 +30,7 @@ export function PathTable({
   onSelectItem,
 }: PathTableProps) {
   return (
-    <div className="table-responsive">
+    <div className="w-full overflow-x-auto">
       {isOwner && isEditMode && isAdding && (
         <div className="border-b border-border p-3">
           <AddItemInlineRow cancelHref={cancelAddItemHref} pathId={pathId} />
@@ -42,10 +42,9 @@ export function PathTable({
           {isOwner ? "No problems yet — add your first one." : "This path has no problems yet."}
         </p>
       ) : groupBy === "none" ? (
-        <ul>
-          {items.map((item, index) => (
+        <ul className="card-base divide-y divide-border overflow-hidden rounded-lg p-0">
+          {items.map((item) => (
             <PathTableRow
-              index={index}
               isActive={item.id === activeItemId}
               isEditMode={isEditMode}
               isOwner={isOwner}
@@ -60,6 +59,7 @@ export function PathTable({
         <PathItemGroups
           activeItemId={activeItemId}
           groups={groupItems(items, groupBy, groupMeta)}
+          hideCategory={groupBy === "topic"}
           isEditMode={isEditMode}
           isOwner={isOwner}
           pathId={pathId}

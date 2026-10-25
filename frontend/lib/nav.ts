@@ -581,6 +581,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     label: "Learn",
     items: [
       ALL_NAV_ITEMS.learn_hub,
+      ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.mentors,
     ],
   },

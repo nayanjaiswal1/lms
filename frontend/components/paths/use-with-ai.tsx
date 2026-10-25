@@ -1,9 +1,10 @@
 "use client";
 
 import { toast } from "sonner";
-import { Copy, Download } from "lucide-react";
+import { Copy, Download, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { buildSkillMarkdown } from "@/lib/paths/skill-template";
 
 interface UseWithAiProps {
@@ -14,7 +15,7 @@ interface UseWithAiProps {
   origin: string;
 }
 
-/** Collapsed block: the sign-in-free MCP URL to paste into an AI assistant, and a downloadable SKILL.md. */
+/** Popover button: the sign-in-free MCP URL to paste into an AI assistant, and a downloadable SKILL.md. */
 export function UseWithAi({ name, slug, kind, origin }: UseWithAiProps) {
   const publicMcpUrl = `${origin}/mcp/public`;
 
@@ -34,25 +35,29 @@ export function UseWithAi({ name, slug, kind, origin }: UseWithAiProps) {
   }
 
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer font-medium">Use with your AI</summary>
-      <div className="mt-2 flex flex-col gap-3">
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button size="sm" type="button" variant="outline">
+          <Sparkles aria-hidden className="h-4 w-4 text-ai" />
+          Use with your AI
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" onOpenAutoFocus={(e) => e.preventDefault()} className="flex w-80 flex-col gap-4 p-5 text-sm">
         <p className="text-muted-foreground">
           Add this as an MCP server in your AI assistant. No sign-in is needed; it can read this path and its stats.
         </p>
-        <div className="flex gap-2">
-          <Input readOnly aria-label="Public MCP URL" className="font-mono text-xs" value={publicMcpUrl} />
-          <Button aria-label="Copy MCP URL" size="icon" type="button" variant="outline" onClick={copyUrl}>
+        <Input readOnly aria-label="Public MCP URL" className="font-mono text-xs" value={publicMcpUrl} />
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" type="button" variant="outline" onClick={copyUrl}>
             <Copy aria-hidden className="h-4 w-4" />
+            Copy URL
           </Button>
-        </div>
-        <div>
           <Button size="sm" type="button" variant="outline" onClick={exportSkill}>
             <Download aria-hidden className="h-4 w-4" />
             Export skill
           </Button>
         </div>
-      </div>
-    </details>
+      </PopoverContent>
+    </Popover>
   );
 }

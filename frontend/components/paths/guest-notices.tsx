@@ -1,43 +1,22 @@
 "use client";
 
-import { toast } from "sonner";
-import { Copy, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGuest } from "@/components/paths/guest-context";
-import { describeProgress, positionsOf } from "@/lib/paths/progress-link";
 
-interface GuestNoticesProps {
-  name: string;
-  slug: string;
-  refs: string[];
-}
-
-/** What only browser-kept progress needs: copy it for an AI assistant, today's plan, storage and shared-link prompts. */
-export function GuestNotices({ name, slug, refs }: GuestNoticesProps) {
+/** What only browser-kept progress needs: today's plan, storage and shared-link prompts. */
+export function GuestNotices() {
   const { store, state } = useGuest();
   const today = state.today;
 
-  async function copyProgress() {
-    await navigator.clipboard.writeText(describeProgress(name, slug, positionsOf(state.done, refs), refs.length));
-    toast.success("Progress copied. Paste it to your AI assistant.");
-  }
-
   return (
-    <section aria-label="Your progress" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {today ? (
-          <p className="text-sm">
-            <span className="font-medium">Today:</span> items {today.from}
-            {today.to > today.from ? `–${today.to}` : ""}
-          </p>
-        ) : (
-          <span />
-        )}
-        <Button size="sm" type="button" variant="outline" onClick={copyProgress}>
-          <Copy aria-hidden className="h-4 w-4" />
-          Copy my progress
-        </Button>
-      </div>
+    <section aria-label="Your progress" className="flex flex-col gap-3 empty:hidden">
+      {today && (
+        <p className="text-sm">
+          <span className="font-medium">Today:</span> items {today.from}
+          {today.to > today.from ? `–${today.to}` : ""}
+        </p>
+      )}
       {!state.persisted && (
         <output className="text-sm text-muted-foreground">
           Your browser is blocking storage, so this progress won&apos;t be remembered after you leave.

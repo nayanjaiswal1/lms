@@ -22,6 +22,8 @@ interface FilterChipProps {
   options: FilterOption[];
   /** True when a non-default option is selected; highlights the chip. */
   filtered: boolean;
+  /** Spell out the chosen value in the chip; defaults to `filtered`. */
+  showValue?: boolean;
   /** Called with the label of the option the user picked, e.g. to remember the choice. */
   onSelect?: (label: string) => void;
 }
@@ -30,12 +32,12 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 
 // Dropdown-style chip: shows "Label: Value" and opens a menu of link options,
 // so filter state stays in the URL (server-rendered results, shareable links).
-export function FilterChip({ label, options, filtered, onSelect }: FilterChipProps) {
+export function FilterChip({ label, options, filtered, showValue = filtered, onSelect }: FilterChipProps) {
   const current = options.find((o) => o.active);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(filterChipClass(filtered), "group")}>
-        {filtered && current ? `${label}: ${capitalize(current.label)}` : label}
+        {showValue && current ? `${label}: ${capitalize(current.label)}` : label}
         <ChevronDown
           aria-hidden
           className="h-4 w-4 opacity-70 transition-transform duration-fast group-data-[state=open]:rotate-180"

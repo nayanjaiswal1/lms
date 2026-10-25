@@ -484,6 +484,7 @@ html.dark[data-accent="amber"] {
   /* ── notion-table web component (sheet Table view) ────────────── */
   notion-table {
     --nt-line:    hsl(var(--border));
+    --nt-box:     hsl(var(--muted-foreground));
     --nt-hover:   hsl(var(--muted));
     --nt-focus:   hsl(var(--primary));
     --nt-menu-bg: hsl(var(--popover));

@@ -10,6 +10,7 @@ interface PathItemGroupsProps {
   isOwner: boolean;
   isEditMode: boolean;
   activeItemId?: string | null;
+  hideCategory?: boolean;
   onSelectItem?: (itemId: string) => void;
 }
 
@@ -19,15 +20,16 @@ export function PathItemGroups({
   isOwner,
   isEditMode,
   activeItemId,
+  hideCategory,
   onSelectItem,
 }: PathItemGroupsProps) {
   return (
     <GroupAccordion groups={groups}>
       {(items) => (
-        <ul>
-          {items.map((item, index) => (
+        <ul className="divide-y divide-border">
+          {items.map((item) => (
             <PathTableRow
-              index={index}
+              hideCategory={hideCategory}
               isActive={item.id === activeItemId}
               isEditMode={isEditMode}
               isOwner={isOwner}

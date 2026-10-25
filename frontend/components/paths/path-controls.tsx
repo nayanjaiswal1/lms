@@ -2,9 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { FilterChip, type FilterOption } from "@/components/shared/filter-chip";
-import type { GroupBy } from "@/lib/paths/group-items";
+import type { GroupBy, GroupOption } from "@/lib/paths/group-items";
 
-export const GROUP_VALUES = ["none", "topic", "difficulty"] as const;
 export const STATUS_VALUES = ["all", "todo", "done", "revisit", "starred"] as const;
 export type StatusChoice = (typeof STATUS_VALUES)[number];
 
@@ -20,8 +19,8 @@ const UNTRACKED_STATUSES: readonly StatusChoice[] = ["all", "todo", "done"];
 
 interface PathControlsProps {
   groupBy: GroupBy;
-  /** What "topic" grouping is called on this path (a roadmap groups by phase). */
-  groupLabel: string;
+  /** The groupings this path's data supports. */
+  groupOptions: GroupOption[];
   status: StatusChoice;
   tracked: boolean;
   /** The user picked a grouping (to remember it on their account). */
@@ -29,7 +28,7 @@ interface PathControlsProps {
 }
 
 /** Status and Group by chips; the choice lives in the URL, so a refresh or a shared link keeps it. */
-export function PathControls({ groupBy, groupLabel, status, tracked, onGroupPick }: PathControlsProps) {
+export function PathControls({ groupBy, groupOptions, status, tracked, onGroupPick }: PathControlsProps) {
   const current = useSearchParams();
   // every choice is spelled out, so the chosen value always beats the saved one
   const hrefFor = (key: string, value: string) => {
@@ -37,11 +36,10 @@ export function PathControls({ groupBy, groupLabel, status, tracked, onGroupPick
     qs.set(key, value);
     return `?${qs.toString()}`;
   };
-  const groupLabelOf = (v: GroupBy) => (v === "topic" ? groupLabel : v === "none" ? "None" : "Difficulty");
-  const groupOptions: FilterOption[] = GROUP_VALUES.map((v) => ({
-    label: groupLabelOf(v),
-    href: hrefFor("group", v),
-    active: v === groupBy,
+  const groupChoices: FilterOption[] = groupOptions.map((o) => ({
+    label: o.label,
+    href: hrefFor("group", o.value),
+    active: o.value === groupBy,
   }));
   const statusOptions: FilterOption[] = STATUS_VALUES.filter((v) => tracked || UNTRACKED_STATUSES.includes(v)).map((v) => ({
     label: STATUS_LABEL[v],
@@ -52,12 +50,13 @@ export function PathControls({ groupBy, groupLabel, status, tracked, onGroupPick
     <>
       <FilterChip filtered={status !== "all"} label="Status" options={statusOptions} />
       <FilterChip
-        filtered={groupBy !== "none"}
+        filtered={groupBy !== "topic"}
         label="Group by"
-        options={groupOptions}
+        showValue
+        options={groupChoices}
         onSelect={(label) => {
-          const picked = GROUP_VALUES.find((v) => groupLabelOf(v) === label);
-          if (picked) onGroupPick(picked);
+          const picked = groupOptions.find((o) => o.label === label);
+          if (picked) onGroupPick(picked.value);
         }}
       />
     </>

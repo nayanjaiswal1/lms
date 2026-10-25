@@ -3,12 +3,9 @@ import type { PresenceStats } from "@/lib/server/presence";
 
 const BUCKET_LABELS = ["up to 24%", "25–49%", "50–74%", "75–99%", "done"];
 
-/** Four community numbers for a public path, or one line while too few people are learning it. */
+/** Four community numbers for a public path; nothing while too few people are learning it. */
 export function PresenceStrip({ stats, questions }: { stats: PresenceStats | null; questions: number }) {
-  if (!stats) return null;
-  if (!stats.visible) {
-    return <p className="text-sm text-muted-foreground">Be one of the first to learn this path · {formatCount(questions)} questions</p>;
-  }
+  if (!stats?.visible) return null;
   const tiles = [
     { value: formatCount(stats.learners), label: "learners" },
     { value: formatCount(stats.active_7d), label: "active (7d)" },

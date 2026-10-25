@@ -18,19 +18,6 @@ type ParsedLink = { ok: true; link: ProgressLink } | { ok: false; error: string 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_PER_DAY = 100;
 
-/** `[1,2,3,7]` -> `"1-3,7"`. */
-function encodePositions(positions: number[]): string {
-  const sorted = [...new Set(positions)].sort((a, b) => a - b);
-  const parts: string[] = [];
-  for (let i = 0; i < sorted.length; ) {
-    let j = i;
-    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
-    parts.push(j > i ? `${sorted[i]}-${sorted[j]}` : `${sorted[i]}`);
-    i = j + 1;
-  }
-  return parts.join(",");
-}
-
 function decodePositions(raw: string, total: number): number[] | null {
   const out: number[] = [];
   for (const token of raw.split(",")) {
@@ -87,12 +74,6 @@ export function positionsOf(done: ReadonlySet<string>, refs: string[]): number[]
     if (done.has(ref)) out.push(i + 1);
   });
   return out;
-}
-
-/** The sentence "Copy my progress" gives a guest to paste into their assistant. */
-export function describeProgress(name: string, slug: string, positions: number[], total: number): string {
-  const set = positions.length > 0 ? encodePositions(positions) : "none";
-  return `My progress on the MindForge path "${name}" (${slug}): finished item positions ${set} (${positions.length} of ${total}).`;
 }
 
 /** The items planned for today as a 1-based inclusive range, or null before the start or after the end. */

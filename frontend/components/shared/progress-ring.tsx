@@ -22,7 +22,7 @@ export function ProgressRing({ pct, size = 22, className }: ProgressRingProps) {
       viewBox={`0 0 ${size} ${size}`}
       width={size}
     >
-      <circle className="stroke-muted" cx={size / 2} cy={size / 2} fill="none" r={radius} strokeWidth={STROKE_WIDTH} />
+      <circle className="stroke-border" cx={size / 2} cy={size / 2} fill="none" r={radius} strokeWidth={STROKE_WIDTH} />
       <circle
         className={cn("stroke-primary transition-all duration-slow ease-smooth", className)}
         cx={size / 2}

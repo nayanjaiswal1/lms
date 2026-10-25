@@ -1,23 +1,20 @@
 "use client";
 
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGroupExpandSignal } from "@/components/paths/group-expand-context";
-
-const LINK_BUTTON_CLASS =
-  "h-auto p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground";
 
 export function GroupExpandToggle() {
   const { expandAll, collapseAll } = useGroupExpandSignal();
 
   return (
-    <div className="inline-flex items-center gap-2">
-      <Button className={LINK_BUTTON_CLASS} variant="ghost" onClick={expandAll}>
+    <div className="inline-flex items-center">
+      <Button className="text-muted-foreground" size="sm" type="button" variant="ghost" onClick={expandAll}>
+        <ChevronsUpDown aria-hidden className="h-4 w-4" />
         Expand all
       </Button>
-      <span aria-hidden className="text-xs text-border">
-        |
-      </span>
-      <Button className={LINK_BUTTON_CLASS} variant="ghost" onClick={collapseAll}>
+      <Button className="text-muted-foreground" size="sm" type="button" variant="ghost" onClick={collapseAll}>
+        <ChevronsDownUp aria-hidden className="h-4 w-4" />
         Collapse all
       </Button>
     </div>
