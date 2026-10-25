@@ -30,7 +30,7 @@ export function ModuleToc({ entries, title = "On this page", renderTrailing, cla
   return (
     <nav aria-label={title} className={cn("flex flex-col gap-2", className)}>
       <p className="section-label">{title}</p>
-      <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto border-l border-border">
+      <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto">
         {entries.map((entry) => (
           <li key={entry.id} ref={entry.id === activeId ? revealInList : undefined}>
             {/* Plain anchor, not next/link: this is a same-page fragment
@@ -38,9 +38,9 @@ export function ModuleToc({ entries, title = "On this page", renderTrailing, cla
                 hrefs (it can jump to the wrong heading). */}
             <a
               className={cn(
-                "-ml-px flex items-center justify-between gap-2 border-l-2 border-transparent py-1 text-sm text-muted-foreground transition-colors duration-fast hover:border-primary hover:text-foreground",
-                entry.level === 2 ? "pl-3 font-medium" : "pl-6",
-                entry.id === activeId && "border-primary text-foreground",
+                "flex items-center justify-between gap-2 py-1 text-sm text-muted-foreground transition-colors duration-fast hover:text-foreground",
+                entry.level === 2 ? "font-medium" : "pl-3",
+                entry.id === activeId && "font-medium text-foreground",
               )}
               href={`#${entry.id}`}
             >

@@ -1,21 +1,16 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { TopBreadcrumb } from "@/components/layout/top-breadcrumb";
 import { NAV_PILL, NAV_PILL_IDLE, NAV_PILL_SELECTED } from "@/components/layout/nav-pill";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { TopNavMenuContent } from "@/components/layout/top-nav-menu";
+import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -41,6 +36,9 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
   const teachSections = useVisibleNavGroups(TEACHING_HUB_GROUPS);
 
+  const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
+  const menuItems = (menu: Menu) => menu.sections.flatMap((s) => s.items);
+
   const menus: Menu[] = [];
   const links: Item[] = [];
   // Everyday pages (Calendar, Tickets, Mentors) go in the Learn menu's last section.
@@ -62,18 +60,25 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
     else links.push(...rest);
   }
   const learn = menus.find((m) => m.label === ALL_LEARN_LABEL);
-  if (learn) learn.sections.push({ label: "More", items: everyday });
-  else links.unshift(...everyday);
+  if (learn) {
+    // Paths and others can sit in both the hub and the main groups; list each page once.
+    const listed = new Set(menuItems(learn).map((i) => i.href));
+    const more = everyday.filter((i) => !listed.has(i.href));
+    if (more.length > 0) learn.sections.push({ label: "More", items: more });
+  } else links.unshift(...everyday);
 
-  const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
-  const menuItems = (menu: Menu) => menu.sections.flatMap((s) => s.items);
+  // The brand mark goes to the saved landing page, so Dashboard needs its own entry unless that is the landing page.
+  if (user && user.default_landing_page && user.default_landing_page !== ROUTES.DASHBOARD) {
+    const dashboard = ALL_NAV_ITEMS.dashboard;
+    if (learn) learn.sections.unshift({ label: "Overview", items: [dashboard] });
+    else links.unshift(dashboard);
+  }
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-4">
       <Link aria-label="Go to your home page" className="shrink-0" href={user?.default_landing_page || ROUTES.DASHBOARD}>
         <BrandMark showName />
       </Link>
-      <TopBreadcrumb />
       <nav aria-label="Main navigation" className="shrink-0">
         <ul className="flex items-center gap-1">
           {menus.map((menu) => {
@@ -87,35 +92,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
                       <ChevronDown aria-hidden className="h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-[70vh] w-72 overflow-y-auto p-1">
-                    {menu.sections.map((section, i) => (
-                      <div key={section.label ?? i}>
-                        {(menu.sections.length > 1 || section.label) && (
-                          <DropdownMenuLabel className="px-2 pb-1 pt-2 text-xs font-normal text-muted-foreground">
-                            {section.label ?? menu.label}
-                          </DropdownMenuLabel>
-                        )}
-                        {section.items.map((item) => (
-                          <DropdownMenuItem
-                            asChild
-                            className={cn("gap-3", onPath(item) && "bg-primary/10 text-primary focus:bg-primary/15 focus:text-primary")}
-                            key={item.href}
-                          >
-                            <Link aria-current={onPath(item) ? "page" : undefined} href={item.href}>
-                              <item.icon aria-hidden className={cn("h-4 w-4 shrink-0", onPath(item) ? "text-primary" : "text-muted-foreground")} />
-                              <span className="flex min-w-0 flex-col">
-                                <span className="truncate text-sm font-medium">{item.label}</span>
-                                {item.description && (
-                                  <span className="truncate text-xs text-muted-foreground">{item.description}</span>
-                                )}
-                              </span>
-                              {onPath(item) && <Check aria-hidden className="ml-auto h-4 w-4 shrink-0" />}
-                            </Link>
-                          </DropdownMenuItem>
-                        ))}
-                      </div>
-                    ))}
-                  </DropdownMenuContent>
+                  <TopNavMenuContent label={menu.label} onPath={onPath} sections={menu.sections} />
                 </DropdownMenu>
               </li>
             );
@@ -133,6 +110,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
           ))}
         </ul>
       </nav>
+      <TopBreadcrumb />
       {user && (
         <NotificationBell />
       )}
