@@ -24,9 +24,14 @@ const LINK_IDLE = "text-muted-foreground hover:text-foreground";
 export function TopNavStrip({ user }: { user: AuthUser | null }) {
   const pathname = usePathname();
   const groups = withPlatformGroups(useVisibleNavGroups(), user);
-  // Dropdown menus first, then the flat links beside them.
   const isFlat = (group: NavGroup) => !group.label || group.items.length === 1;
-  const ordered = [...groups.filter((g) => !isFlat(g)), ...groups.filter(isFlat)];
+  const menus = groups.filter((g) => !isFlat(g));
+  // The ungrouped items (Dashboard, Calendar…) go at the top of the first dropdown; with no dropdown they stay flat.
+  const ungrouped = groups.filter((g) => !g.label).flatMap((g) => g.items);
+  const ordered: NavGroup[] =
+    menus.length === 0
+      ? groups
+      : [{ ...menus[0], items: [...ungrouped, ...menus[0].items] }, ...menus.slice(1), ...groups.filter((g) => g.label && isFlat(g))];
   const isActive = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
 
   return (
