@@ -44,6 +44,7 @@ type saveRequest struct {
 	UITheme       *string          `json:"ui_theme"`
 	UIDensity     *string          `json:"ui_density"`
 	UIAccent      *string          `json:"ui_accent"`
+	UINav         *string          `json:"ui_nav"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -74,6 +75,7 @@ type profileResponse struct {
 	UITheme       *string          `json:"ui_theme"`
 	UIDensity     *string          `json:"ui_density"`
 	UIAccent      *string          `json:"ui_accent"`
+	UINav         *string          `json:"ui_nav"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -123,6 +125,13 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.UINav != nil && *req.UINav != "sidebar" && *req.UINav != "top" {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"ui_nav": "Must be one of: sidebar, top.",
+		})
+		return
+	}
+
 	if req.WeeklyGoalHrs != nil && (*req.WeeklyGoalHrs < 1 || *req.WeeklyGoalHrs > 168) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"weekly_goal_hrs": "Must be between 1 and 168.",
@@ -141,8 +150,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   (user_id, timeline, experience_level, role_intent, completed_at,
 		    learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		    industry, career_goal,
-		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent, ui_nav)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   timeline              = COALESCE($2,  user_profiles.timeline),
 		   experience_level      = COALESCE($3,  user_profiles.experience_level),
@@ -162,7 +171,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   notifications         = COALESCE($17, user_profiles.notifications),
 		   meta                  = COALESCE($18, user_profiles.meta),
 		   ui_density            = COALESCE($19, user_profiles.ui_density),
-		   ui_accent             = COALESCE($20, user_profiles.ui_accent)`,
+		   ui_accent             = COALESCE($20, user_profiles.ui_accent),
+		   ui_nav                = COALESCE($21, user_profiles.ui_nav)`,
 		claims.UserID,
 		req.Timeline,
 		req.ExperienceLevel,
@@ -183,6 +193,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		req.Meta,
 		req.UIDensity,
 		req.UIAccent,
+		req.UINav,
 	); err != nil {
 		slog.Error("onboarding: save upsert", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to save profile.")
@@ -209,7 +220,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		`SELECT timeline, experience_level, role_intent, completed_at,
 		        learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		        industry, career_goal,
-		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent
+		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent, ui_nav
 		 FROM user_profiles
 		 WHERE user_id = $1`,
 		claims.UserID,
@@ -218,7 +229,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		&p.LearningGoal, &p.JobTitle, &p.TopicsInterest, &p.WeeklyTimeCommitment, &p.SkillLevel,
 		&p.Industry, &p.CareerGoal,
 		&p.UITheme, &p.Language, &p.Timezone, &p.WeeklyGoalHrs,
-		&p.Notifications, &p.Meta, &p.UIDensity, &p.UIAccent,
+		&p.Notifications, &p.Meta, &p.UIDensity, &p.UIAccent, &p.UINav,
 	)
 	if err != nil {
 		// No profile row yet — return the zero-value profile (all nulls)

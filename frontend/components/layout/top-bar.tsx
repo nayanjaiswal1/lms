@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandItem, CommandList } from "@/components/ui/command";
 import { useAllVisibleNavItems } from "@/lib/nav";
 import { isCourseLearnRoute } from "@/lib/routes";
+import { NavLayoutToggle } from "@/components/layout/nav-layout-toggle";
+import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
+import { TopNavStrip } from "@/components/layout/top-nav-strip";
+import type { AuthUser } from "@/lib/server/auth";
 
 const ID_SEGMENT = /^(\d+|[0-9a-f]{8}-[0-9a-f-]{27}|[0-9a-f]{20,})$/i;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -157,7 +161,7 @@ function SearchBar({ pathname }: { pathname: string }) {
   );
 }
 
-export function TopBar() {
+export function TopBar({ user }: { user: AuthUser | null }) {
   const pathname = usePathname();
   const trail = useTrail(pathname);
 
@@ -165,7 +169,8 @@ export function TopBar() {
 
   return (
     <div className="hidden lg:flex items-center gap-4 border-b border-border bg-background px-6 lg:px-8 py-2.5">
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
+      <NavLayoutToggle />
+      <nav aria-label="Breadcrumb" className="nav-side-only min-w-0 flex-1">
         <ol className="flex items-center gap-1 text-sm text-muted-foreground">
           <li>
             <Link className="hover:text-foreground" href="/">
@@ -188,7 +193,13 @@ export function TopBar() {
           ))}
         </ol>
       </nav>
+      <TopNavStrip user={user} />
       <SearchBar key={pathname} pathname={pathname} />
+      {user && (
+        <div className="nav-top-only shrink-0">
+          <SidebarUserMenu collapsed user={user} />
+        </div>
+      )}
     </div>
   );
 }

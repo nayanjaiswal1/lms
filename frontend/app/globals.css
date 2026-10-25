@@ -340,6 +340,10 @@ html[data-accent="amber"] {
   --primary:            17 90% 38%;   /* #B83B0A */
   --primary-foreground: 0 0% 100%;
 }
+/* Navigation layout (Settings → Appearance / top bar toggle): each shell piece is rendered once and shown per mode */
+html[data-nav="top"] .nav-side-only { display: none; }
+html:not([data-nav="top"]) .nav-top-only { display: none; }
+
 html.dark[data-accent="amber"] {
   --primary:            38 92% 50%;   /* #F59E0B */
   --primary-foreground: 0 0% 0%;

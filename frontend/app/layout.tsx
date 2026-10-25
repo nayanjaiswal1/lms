@@ -181,9 +181,9 @@ async function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {/* Account density + accent (values come from a fixed allow-list, see getUiPreferences). Runs as soon as it
+      {/* Account density, accent + navigation layout (values come from a fixed allow-list, see getUiPreferences). Runs as soon as it
           streams in; Settings changes the same attributes live. */}
-      <script dangerouslySetInnerHTML={{ __html: `var e=document.documentElement;e.dataset.density=${JSON.stringify(uiPrefs.density)};e.dataset.accent=${JSON.stringify(uiPrefs.accent)}` }} />
+      <script dangerouslySetInnerHTML={{ __html: `var e=document.documentElement;e.dataset.density=${JSON.stringify(uiPrefs.density)};e.dataset.accent=${JSON.stringify(uiPrefs.accent)};e.dataset.nav=${JSON.stringify(uiPrefs.nav)}` }} />
     <FeatureFlagProvider
       entitlements={entitlements}
       lockedInfo={lockedInfo}

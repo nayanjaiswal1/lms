@@ -42,7 +42,7 @@ export function Sidebar({ user }: Props) {
   }
 
   return (
-    <div className="hidden lg:block group relative shrink-0">
+    <div className="nav-side-only hidden lg:block group relative shrink-0">
       <aside
         aria-label="Main navigation"
         className={cn("app-sidebar transition-[width] duration-normal ease-smooth", collapsed && "w-16")}

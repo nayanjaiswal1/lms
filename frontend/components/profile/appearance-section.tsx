@@ -4,10 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useState, useSyncExternalStore } from "react"
 import { Monitor, Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
-import { DebouncedSaver } from "@/lib/debounced-saver"
-import { saveUiPreferencesAction } from "@/lib/ui-prefs-actions"
-import { toast } from "sonner"
-import { UI_ACCENT_OPTIONS, UI_DENSITY_OPTIONS, type UiPreferences } from "@/lib/constants"
+import { applyUiPreferences } from "@/lib/ui-prefs-client"
+import { UI_ACCENT_OPTIONS, UI_DENSITY_OPTIONS, UI_NAV_OPTIONS, type UiPreferences } from "@/lib/constants"
 import { SettingsSection } from "@/components/profile/settings-section"
 import { cn } from "@/lib/utils"
 
@@ -31,20 +29,11 @@ interface AppearanceSectionProps {
 
 export function AppearanceSection({ saved }: AppearanceSectionProps) {
   const [prefs, setPrefs] = useState(saved)
-  const [saver] = useState(
-    () =>
-      new DebouncedSaver<UiPreferences>(saveUiPreferencesAction, {
-        onError: (message) => toast.error(message),
-      }),
-  )
 
-  // Applies at once (same attributes the root layout sets), saves debounced to the account.
+  // Applies at once, saves debounced to the account.
   function choose(changes: Partial<UiPreferences>) {
-    const next = { ...prefs, ...changes }
-    setPrefs(next)
-    document.documentElement.dataset.density = next.density
-    document.documentElement.dataset.accent = next.accent
-    saver.queue(changes, saved)
+    setPrefs((prev) => ({ ...prev, ...changes }))
+    applyUiPreferences(changes, saved)
   }
 
   const { theme, setTheme } = useTheme()
@@ -55,7 +44,7 @@ export function AppearanceSection({ saved }: AppearanceSectionProps) {
 
   return (
     <SettingsSection
-      description="Theme applies on this device; density and accent are saved to your account."
+      description="Theme applies on this device; density, accent and navigation layout are saved to your account."
       id="appearance"
       title="Appearance"
     >
@@ -111,6 +100,22 @@ export function AppearanceSection({ saved }: AppearanceSectionProps) {
             type="button"
             variant="unstyled"
             onClick={() => choose({ accent: value })}
+          >
+            {label}
+          </Button>
+        ))}
+      </fieldset>
+
+      <fieldset className="mt-4 grid grid-cols-2 gap-2">
+        <legend className="mb-2 text-sm font-medium">Navigation</legend>
+        {UI_NAV_OPTIONS.map(({ value, label }) => (
+          <Button
+            aria-pressed={prefs.nav === value}
+            className={cn(OPTION_CLASS, prefs.nav === value ? OPTION_ACTIVE : OPTION_IDLE)}
+            key={value}
+            type="button"
+            variant="unstyled"
+            onClick={() => choose({ nav: value })}
           >
             {label}
           </Button>
