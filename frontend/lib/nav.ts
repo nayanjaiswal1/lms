@@ -91,7 +91,7 @@ export const SETTINGS_NAV: NavGroup[] = [
   {
     label: "Account",
     items: [
-      { label: "Profile",      href: ROUTES.SETTINGS_PROFILE,      icon: User,   exact: true },
+      { label: "Profile",      href: ROUTES.SETTINGS_PROFILE,      icon: User },
       { label: "Security",     href: ROUTES.SETTINGS_SECURITY,     icon: Shield, exact: true },
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },

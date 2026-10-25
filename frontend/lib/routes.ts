@@ -50,9 +50,10 @@ const ROUTES = {
   MISTAKES:            "/mistakes",
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
-  // Roadmaps are paths with kind "roadmap" (plain problem lists are kind "list"): same URL space, filtered / pre-selected by ?kind=
-  ROADMAPS:            "/paths?kind=roadmap",
-  ROADMAP_NEW:         "/paths/new?kind=roadmap",
+  // Roadmaps are paths with kind "roadmap" (plain problem lists are kind "list"): same URL space, one path segment per kind (/paths/lists, /paths/roadmaps, /paths/new/roadmap)
+  PATHS_LISTS:         "/paths/lists",
+  ROADMAPS:            "/paths/roadmaps",
+  ROADMAP_NEW:         "/paths/new/roadmap",
   ROADMAP_DISCOVER:    "/paths/discover",
   JOURNAL:             "/journal",
   JOURNAL_NEW:         "/journal/new",
@@ -139,6 +140,7 @@ const ROUTES = {
 
   // Settings
   SETTINGS_PROFILE:               "/settings/profile",
+  settingsProfileTab:             (tab: string) => (tab === "overview" ? "/settings/profile" : `/settings/profile/${tab}`),
   SETTINGS_SECURITY:              "/settings/security",
   SETTINGS_PRIVACY:               "/settings/privacy",
   SETTINGS_INTEGRATIONS:          "/settings/integrations",

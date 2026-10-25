@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { NextPageLink } from "@/components/shared/next-page-link";
 import { ArrowLeft, History } from 'lucide-react'
@@ -21,7 +21,7 @@ import { getUiPreferences } from '@/lib/server/ui-prefs'
 import { AppearanceSection } from '@/components/profile/appearance-section'
 import { KnowledgeCheckToggle } from '@/components/courses/knowledge-check-toggle'
 import { ResumeUpload } from '@/components/profile/resume-upload'
-import { BasicInfoForm } from './_components/basic-info-form'
+import { BasicInfoForm } from '../_components/basic-info-form'
 import {
   updateBasicInfoAction,
   updateLearningAction,
@@ -32,7 +32,7 @@ import {
   uploadAvatarAction,
   parseResumeAction,
   applyResumeAction,
-} from './actions'
+} from '../actions'
 import { cn } from '@/lib/utils'
 
 const EDIT_TABS = [
@@ -53,17 +53,28 @@ const LEGACY_TABS: Record<string, TabKey> = {
 }
 
 export default async function SettingsProfilePage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ tab?: string[] }>
   searchParams: Promise<{ tab?: string; cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
   const uiPrefs = await getUiPreferences()
   if (!profile) redirect(ROUTES.LOGIN)
 
-  const { tab: rawTab, cursor } = await searchParams
-  const activeTab: TabKey =
-    TABS.find((t) => t.key === rawTab)?.key ?? LEGACY_TABS[rawTab ?? ''] ?? 'overview'
+  const { tab: segments = [] } = await params
+  const { tab: legacyTab, cursor } = await searchParams
+  // Old `?tab=` links: the tab is a path segment now.
+  if (legacyTab) {
+    const target = TABS.find((t) => t.key === legacyTab)?.key ?? LEGACY_TABS[legacyTab]
+    redirect(target ? ROUTES.settingsProfileTab(target) : ROUTES.SETTINGS_PROFILE)
+  }
+  if (segments.length > 1) notFound()
+  const rawTab = segments[0]
+  if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
+  const activeTab: TabKey | undefined = rawTab ? TABS.find((t) => t.key === rawTab)?.key : 'overview'
+  if (!activeTab) notFound()
 
   const rewardProfile = await getMyRewardProfile()
 
@@ -130,7 +141,7 @@ export default async function SettingsProfilePage({
                       ? 'border-primary text-foreground'
                       : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
                   )}
-                  href={`?tab=${tab.key}`}
+                  href={ROUTES.settingsProfileTab(tab.key)}
                 >
                   {tab.label}
                 </Link>
@@ -194,7 +205,7 @@ export default async function SettingsProfilePage({
               ) : (
                 <>
                   <ActivityTimeline entries={activityPage.entries} />
-                  <NextPageLink nextCursor={activityPage.next_cursor} searchParams={{ tab: "activity" }} />
+                  <NextPageLink nextCursor={activityPage.next_cursor} />
                 </>
               )
             )}

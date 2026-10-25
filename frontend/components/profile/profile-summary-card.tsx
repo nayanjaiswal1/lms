@@ -45,7 +45,7 @@ export function ProfileSummaryCard({ profile, overview, rewardProfile, rank }: P
         </div>
 
         <Button asChild className="gap-1.5 w-full" size="sm">
-          <Link href={`${ROUTES.SETTINGS_PROFILE}?tab=profile`}>
+          <Link href={ROUTES.settingsProfileTab("profile")}>
             <Pencil aria-hidden="true" size={14} />
             Edit Profile
           </Link>
