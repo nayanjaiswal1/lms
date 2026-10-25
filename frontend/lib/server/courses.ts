@@ -27,6 +27,8 @@ export interface Course {
   is_free: boolean;
   is_public: boolean;
   estimated_hours: number | null;
+  /** Days the course runs or takes; null = self-paced. */
+  duration_days: number | null;
   instructor_name: string;
   instructor?: InstructorPreview;
   avg_rating: number | null;

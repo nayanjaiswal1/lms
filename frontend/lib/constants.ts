@@ -24,6 +24,8 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
 // Cookie the proxy keeps current with the last app page viewed; read by the
 // ROUTES.LAST_VISITED route handler.
 export const LAST_PAGE_COOKIE = "last_page";
+/** Request header the proxy sets on signed-out /paths pages so the layout renders the public shell. */
+export const GUEST_SHELL_HEADER = "x-mf-guest-shell";
 // Epoch-ms of the last DB sync of that page; throttles the cross-device write.
 export const LAST_PAGE_SYNC_COOKIE = "last_page_sync";
 export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
@@ -66,6 +68,13 @@ const DIFFICULTY = {
   HARD:   "hard",
 } as const;
 export type Difficulty = (typeof DIFFICULTY)[keyof typeof DIFFICULTY];
+
+/** Units a path's duration can be entered in; days per unit is in lib/paths/duration.ts. */
+export const DURATION_UNIT_OPTIONS = [
+  { label: "Days",   value: "days" },
+  { label: "Weeks",  value: "weeks" },
+  { label: "Months", value: "months" },
+] as const;
 
 export const DIFFICULTY_OPTIONS = [
   { label: "Easy",   value: DIFFICULTY.EASY },

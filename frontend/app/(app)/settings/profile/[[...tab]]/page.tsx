@@ -54,6 +54,7 @@ export default async function SettingsProfilePage({
   searchParams: Promise<{ tab?: string; cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
+  const uiPrefs = await getUiPreferences()
   if (!profile) redirect(ROUTES.LOGIN)
 
   const { tab: segments = [] } = await params

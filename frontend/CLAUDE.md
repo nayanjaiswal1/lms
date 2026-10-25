@@ -48,6 +48,10 @@ Scoped rules (auto-load by path): `.claude/rules/frontend-responsive.md`, `front
 - A11y: semantic HTML, `aria-label` on icon-only buttons, never override shadcn focus ring/keyboard nav
 
 
+## Anonymous-viewable routes
+
+One address serves signed-in and signed-out visitors (e.g. `/paths`, `/paths/<slug>`); never a separate `/public/...` copy. To open a route: (1) add it to `PUBLIC_VIEW_ROUTES` in `lib/public-view.ts` (the proxy then lets cookie-less visitors in and `AdaptiveShell` in the layout gives them the slim public shell: no sidebar, breadcrumb or search); (2) make the page `<ViewerSwitch anonymous={...} member={...} />` (`components/shared/viewer-switch.tsx`, session via `getCurrentUser()`); (3) in the anonymous body do the real access check with `apiGetPublic` (Data Cache) and `redirect` to `/login?next=` or `notFound()` when the item is not public. Authorization stays server-side; the list only skips the login wall.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know

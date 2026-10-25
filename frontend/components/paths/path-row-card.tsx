@@ -1,16 +1,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ListChecks, Map as MapIcon } from "lucide-react";
+import { CalendarDays } from "lucide-react";
+import { formatDuration } from "@/lib/paths/duration";
+import { PathIcon } from "@/lib/paths/icons";
 import ROUTES from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import type { LearningPath } from "@/lib/server/paths";
 
 interface PathRowCardProps {
   path: LearningPath;
   /** Items done: shows `done/total` and `% complete`; omit for a viewer with no progress (public, undiscovered). */
   solvedCount?: number;
-  /** Call to action on the right (button); the card itself links to the path. */
+  /** Call to action, bottom right (button); the card itself links to the path. */
   children?: ReactNode;
-  /** Overflow menu, bottom right. */
+  /** Overflow menu, top right. */
   menu?: ReactNode;
 }
 
@@ -18,7 +21,6 @@ interface PathRowCardProps {
 // chips along the bottom. The title link is stretched over the whole card.
 export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardProps) {
   const isRoadmap = path.kind === "roadmap";
-  const KindIcon = isRoadmap ? MapIcon : ListChecks;
   const unit = isRoadmap ? "modules" : "questions";
   const tracked = solvedCount !== undefined;
   const pct = tracked && path.item_count > 0 ? Math.round((solvedCount / path.item_count) * 100) : 0;
@@ -26,25 +28,32 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
 
   return (
     <li className="card-interactive relative flex flex-col gap-4 p-4">
+      {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex aspect-[3/4] w-20 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary/20 to-muted">
-          <KindIcon aria-hidden className="h-8 w-8 text-primary/60" />
+          <PathIcon className="h-8 w-8 text-primary/60" kind={path.kind} name={path.icon} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 className="truncate text-base font-semibold">
+          <h3 className={cn("truncate text-base font-semibold", menu && "pr-8")}>
             <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
               {path.name}
             </Link>
           </h3>
           <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-            <KindIcon aria-hidden className="h-3.5 w-3.5" />
+            <PathIcon className="h-3.5 w-3.5" kind={path.kind} name={path.icon} />
             {tracked ? `${solvedCount}/${path.item_count}` : path.item_count} {unit}
+            {path.duration_days ? (
+              <>
+                <span aria-hidden>·</span>
+                <CalendarDays aria-hidden className="h-3.5 w-3.5" />
+                {formatDuration(path.duration_days)}
+              </>
+            ) : null}
           </p>
           {summary && <p className="line-clamp-1 text-sm text-muted-foreground">{summary}</p>}
         </div>
 
-        {children && <div className="relative z-10 flex shrink-0 gap-2">{children}</div>}
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -58,7 +67,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
           <span className="rounded-full border px-2 py-0.5">behind plan</span>
         )}
         {tracked && <span className="rounded-full bg-muted px-2 py-0.5">{pct}% complete</span>}
-        {menu && <div className="relative z-10 ml-auto">{menu}</div>}
+        {children && <div className="relative z-10 ml-auto flex items-center gap-2">{children}</div>}
       </div>
     </li>
   );

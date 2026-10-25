@@ -54,7 +54,6 @@ const ROUTES = {
   PATHS_LISTS:         "/paths/lists",
   ROADMAPS:            "/paths/roadmaps",
   ROADMAP_NEW:         "/paths/new/roadmap",
-  ROADMAP_DISCOVER:    "/paths/discover",
   JOURNAL:             "/journal",
   JOURNAL_NEW:         "/journal/new",
   CAPTURES:            "/captures",
@@ -260,10 +259,6 @@ const ROUTES = {
 
   // Hiring / public assessment (no login required)
   hireLanding:              (code: string)                      => `/hire/${code}`,
-
-  // Public roadmap Discover gallery (no login required)
-  PUBLIC_ROADMAPS:          "/paths/public",
-  publicRoadmap:            (slug: string)                      => `/paths/public/${slug}`,
 
   // Calendar invite acceptance (no login required)
   calendarInviteAccept:     (token: string)                     => `/calendar/invite/${token}`,

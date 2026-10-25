@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DurationChip } from "@/components/shared/duration-chip";
 import { BookOpen, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Course, EnrollmentProgress } from "@/lib/server/courses";
@@ -60,6 +61,7 @@ export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {
             {course.estimated_hours}h
           </span>
         )}
+        <DurationChip className="rounded-full bg-muted px-2 py-0.5" days={course.duration_days} />
         <span className="rounded-full bg-muted px-2 py-0.5">{progress.pct}% complete</span>
       </div>
     </article>

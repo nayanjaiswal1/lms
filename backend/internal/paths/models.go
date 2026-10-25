@@ -39,6 +39,9 @@ type Path struct {
 	GenerationError *string              `json:"generation_error,omitempty"`
 	GeneratedAt     *time.Time           `json:"generated_at,omitempty"`
 	GroupMeta       map[string]GroupMeta `json:"group_meta"`
+	Icon            *string              `json:"icon,omitempty"` // allow-listed icon name; nil = the kind's default
+	// DurationDays is how long the path takes; a roadmap without one reports timeframe_weeks * 7. Nil = open ended.
+	DurationDays *int `json:"duration_days,omitempty"`
 	// Schedule status, computed per response by applyPace (active roadmaps with a timeframe only).
 	ExpectedPct    float64 `json:"expected_pct"`
 	ProgressPct    float64 `json:"progress_pct"`
@@ -51,6 +54,7 @@ type GroupMeta struct {
 	Description    *string `json:"description,omitempty"`
 	EstimatedWeeks *int    `json:"estimated_weeks,omitempty"` // phases (level 1)
 	EstimatedHours *int    `json:"estimated_hours,omitempty"` // milestones (level 2)
+	Icon           *string `json:"icon,omitempty"`            // allow-listed icon name
 }
 
 const (
@@ -111,6 +115,12 @@ type UpdatePathRequest struct {
 	Description *string `json:"description,omitempty"`
 	Status      *string `json:"status,omitempty"`
 	IsPublic    *bool   `json:"is_public,omitempty"`
+	// Icon sets the path's icon ("" clears it). GroupIcons maps a group key (see GroupMeta) to an icon name
+	// ("" clears); groups not listed keep theirs.
+	Icon       *string           `json:"icon,omitempty"`
+	GroupIcons map[string]string `json:"group_icons,omitempty"`
+	// DurationDays sets the duration in days (0 clears it).
+	DurationDays *int `json:"duration_days,omitempty"`
 }
 
 // PathItem is one problem within a path, joined with the requesting user's
@@ -152,6 +162,9 @@ type CreatePathRequest struct {
 	Name        string  `json:"name"`
 	Description *string `json:"description,omitempty"`
 	Category    *string `json:"category,omitempty"`
+	Icon        *string `json:"icon,omitempty"`
+	// DurationDays is optional; 0 or absent means open ended.
+	DurationDays *int `json:"duration_days,omitempty"`
 }
 
 // CombinePathsRequest is the body for POST /api/paths/combine. The new
@@ -275,6 +288,7 @@ type PathItemsResponse struct {
 // Values of UserPathPreferences.View and .GroupBy; mirror the user_path_preferences CHECK constraints.
 var (
 	validPathViews    = map[string]bool{"list": true, "table": true}
+	validIndexViews   = map[string]bool{"cards": true, "sheet": true}
 	validPathGroupBys = map[string]bool{"none": true, "topic": true, "difficulty": true}
 )
 
@@ -283,10 +297,13 @@ var (
 type UserPathPreferences struct {
 	View    *string `json:"view"`     // "list" | "table"
 	GroupBy *string `json:"group_by"` // "none" | "topic" | "difficulty"
+	// IndexView is the layout of the /paths index.
+	IndexView *string `json:"index_view"` // "cards" | "sheet"
 }
 
 // UpdatePathPreferencesRequest is the body for PUT /api/paths/preferences; only the fields sent change.
 type UpdatePathPreferencesRequest struct {
-	View    *string `json:"view"`
-	GroupBy *string `json:"group_by"`
+	View      *string `json:"view"`
+	GroupBy   *string `json:"group_by"`
+	IndexView *string `json:"index_view"`
 }

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useGuest } from "@/components/paths/guest-context";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { bulkProgressAction } from "@/lib/paths/actions";
 import { applyOps } from "@/lib/paths/progress-ops";
@@ -9,6 +10,17 @@ import { SaveQueue } from "@/lib/paths/save-queue";
 import type { PathItem } from "@/lib/server/paths";
 
 const ProgressSyncContext = createContext<SaveQueue | null>(null);
+
+interface PathCaps {
+  /** The progress is on the user's account: stars, revision and notes work. Otherwise it is kept in this browser. */
+  tracked: boolean;
+}
+const PathCapsContext = createContext<PathCaps>({ tracked: true });
+
+/** What the visitor can do on this path page (see PathCaps). */
+export function usePathCaps(): PathCaps {
+  return useContext(PathCapsContext);
+}
 
 // One save queue per path page: every status, star and revision change made on it is collected here and saved
 // as a single debounced request, while the page already shows the result (see useOptimisticItem).
@@ -26,6 +38,38 @@ export function ProgressSyncProvider({ children }: { children: ReactNode }) {
     [pathId],
   );
   return <ProgressSyncContext.Provider value={queue}>{children}</ProgressSyncContext.Provider>;
+}
+
+/**
+ * The same queue for a path the visitor does not track (signed out, or just looking): changes land in this browser's
+ * GuestStore instead of the account, so every row, table and map works unchanged. `children` gets the items with the
+ * browser's ticks laid over them.
+ */
+export function GuestProgressProvider({ items, children }: { items: PathItem[]; children: (items: PathItem[]) => ReactNode }) {
+  const { store, state } = useGuest();
+  const queue = useMemo(
+    () =>
+      new SaveQueue(
+        async (updates) => {
+          for (const { topic_tag, ops } of updates) {
+            const last = ops.findLast((op) => op.type === "status");
+            if (last) store.setDone(topic_tag, last.status === "done");
+          }
+          return { ok: true };
+        },
+        { delayMs: 50, maxWaitMs: 200 },
+      ),
+    [store],
+  );
+  const ticked = useMemo(
+    () => items.map((item) => ({ ...item, status: state.done.has(item.topic_tag) ? ("done" as const) : ("todo" as const) })),
+    [items, state.done],
+  );
+  return (
+    <PathCapsContext.Provider value={{ tracked: false }}>
+      <ProgressSyncContext.Provider value={queue}>{children(ticked)}</ProgressSyncContext.Provider>
+    </PathCapsContext.Provider>
+  );
 }
 
 /** The path's save queue: `enqueue(topicTag, op)` queues a change and the page shows it at once. */

@@ -36,7 +36,8 @@ var (
 // pathColumnsTpl lists every paths column Path carries; {a} is the table alias prefix.
 const pathColumnsTpl = `{a}id, {a}name, {a}slug, {a}description, {a}category, {a}is_system, {a}created_by, {a}created_at, {a}updated_at,
 	COALESCE({a}source_path_ids, '{}'), {a}kind, {a}org_id, {a}is_public, {a}mode, {a}status, {a}goal_description,
-	{a}target_role, {a}skill_level, {a}timeframe_weeks, {a}focus_areas, {a}generation_error, {a}generated_at, {a}group_meta`
+	{a}target_role, {a}skill_level, {a}timeframe_weeks, {a}focus_areas, {a}generation_error, {a}generated_at, {a}group_meta, {a}icon,
+	COALESCE({a}duration_days, {a}timeframe_weeks * 7)`
 
 var (
 	pathColumns  = strings.ReplaceAll(pathColumnsTpl, "{a}", "")
@@ -47,7 +48,7 @@ var (
 func (s *Path) dest() []any {
 	return []any{&s.ID, &s.Name, &s.Slug, &s.Description, &s.Category, &s.IsSystem, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt,
 		&s.SourcePathIDs, &s.Kind, &s.OrgID, &s.IsPublic, &s.Mode, &s.Status, &s.GoalDescription,
-		&s.TargetRole, &s.SkillLevel, &s.TimeframeWeeks, &s.FocusAreas, &s.GenerationError, &s.GeneratedAt, &s.GroupMeta}
+		&s.TargetRole, &s.SkillLevel, &s.TimeframeWeeks, &s.FocusAreas, &s.GenerationError, &s.GeneratedAt, &s.GroupMeta, &s.Icon, &s.DurationDays}
 }
 
 // normalize makes the JSON collections non-null.
@@ -101,13 +102,24 @@ func scanItem(row pgx.Row) (PathItem, error) {
 // ListPublicPaths returns every system-seeded path, ordered by name — the
 // catalogue a user can "start with".
 func (r *Repo) ListPublicPaths(ctx context.Context) ([]Path, error) {
+	return r.listSystemPaths(ctx, "s.is_system = true")
+}
+
+// ListAnonymousPaths returns the system lists anyone may open without signing in (publicPathSQL), for the
+// signed-out /paths catalogue.
+func (r *Repo) ListAnonymousPaths(ctx context.Context) ([]Path, error) {
+	return r.listSystemPaths(ctx, "s.is_system = true AND "+publicPathSQL)
+}
+
+// listSystemPaths lists system lists matching where (a predicate on alias s, constant SQL), by name.
+func (r *Repo) listSystemPaths(ctx context.Context, where string) ([]Path, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+pathColumnsS+`,
 		        COUNT(si.id),
 		        COALESCE(array_agg(DISTINCT si.category) FILTER (WHERE si.category IS NOT NULL), '{}')
 		 FROM paths s
 		 LEFT JOIN path_items si ON si.path_id = s.id
-		 WHERE s.is_system = true
+		 WHERE `+where+`
 		 GROUP BY s.id
 		 ORDER BY s.name`)
 	if err != nil {
@@ -184,6 +196,11 @@ func nullable(s string) any {
 // roadmapPublicSQL is the predicate for a roadmap anyone may read: opted in and finished generating.
 const roadmapPublicSQL = `(s.kind = 'roadmap' AND s.is_public AND s.status IN ('active', 'completed') AND s.deleted_at IS NULL)`
 
+// publicPathSQL is the single "anyone may read this, signed in or not" rule for a path aliased s: a public
+// roadmap, or a system list opted in with is_public. Presence (stats, guest pings, public MCP), the anonymous
+// items read and canViewSQL all use it; user-made lists never match.
+const publicPathSQL = `(` + roadmapPublicSQL + ` OR (s.kind = 'list' AND s.is_system AND s.is_public AND s.deleted_at IS NULL))`
+
 // canViewSQL is the single visibility rule for a path aliased s, with the
 // viewer's user id at placeholder $%d: system paths are public; otherwise the
 // viewer must already own/subscribe, or (plain paths only) share an active org
@@ -191,7 +208,7 @@ const roadmapPublicSQL = `(s.kind = 'roadmap' AND s.is_public AND s.status IN ('
 // owner unless published to Discover. Everything else is treated as not found.
 const canViewSQL = `(s.deleted_at IS NULL AND (s.is_system = true
 		OR EXISTS(SELECT 1 FROM user_paths us WHERE us.user_id = $%[1]d AND us.path_id = s.id)
-		OR ` + roadmapPublicSQL + `
+		OR ` + publicPathSQL + `
 		OR (s.kind = 'list' AND EXISTS(SELECT 1 FROM org_members a JOIN org_members b ON b.org_id = a.org_id
 		          WHERE a.user_id = $%[1]d AND a.status = 'active'
 		            AND b.user_id = s.created_by AND b.status = 'active'))))`
@@ -235,9 +252,10 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 
 	var kind string
 	var status, ownerID *string
+	var groupMeta map[string]GroupMeta
 	err = tx.QueryRow(ctx,
-		`SELECT kind, status, created_by::text FROM paths WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, pathID,
-	).Scan(&kind, &status, &ownerID)
+		`SELECT kind, status, created_by::text, group_meta FROM paths WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, pathID,
+	).Scan(&kind, &status, &ownerID, &groupMeta)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Path{}, ErrNotFound
@@ -251,6 +269,12 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		return Path{}, ErrNotReady
 	}
 
+	// "" clears the icon: NULLIF turns it back into NULL, COALESCE keeps it when the field is not sent.
+	var newMeta map[string]GroupMeta
+	if len(req.GroupIcons) > 0 {
+		newMeta = mergeGroupIcons(groupMeta, req.GroupIcons)
+	}
+
 	// An un-archived roadmap is stored as active; syncRoadmapStatus then derives completed from its items.
 	row := tx.QueryRow(ctx,
 		`UPDATE paths
@@ -258,10 +282,13 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		     description = COALESCE($3, description),
 		     is_public   = COALESCE($4, is_public),
 		     status      = COALESCE($5, status),
+		     icon        = CASE WHEN $6::text IS NULL THEN icon ELSE NULLIF($6, '') END,
+		     duration_days = CASE WHEN $8::int IS NULL THEN duration_days ELSE NULLIF($8, 0) END,
+		     group_meta  = COALESCE($7, group_meta),
 		     updated_at  = now()
 		 WHERE id = $1
 		 RETURNING `+pathColumns,
-		pathID, req.Name, req.Description, req.IsPublic, req.Status,
+		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays,
 	)
 	s, err := scanPath(row)
 	if err != nil {
@@ -316,7 +343,7 @@ func (r *Repo) UserHasAccess(ctx context.Context, userID, pathID string) (bool, 
 		   WHERE s.id = $1 AND s.deleted_at IS NULL AND (
 		     s.is_system = true
 		     OR EXISTS(SELECT 1 FROM user_paths WHERE user_id = $2 AND path_id = $1)
-		     OR `+roadmapPublicSQL+`
+		     OR `+publicPathSQL+`
 		   )
 		 )`, pathID, nullable(userID),
 	).Scan(&hasAccess)
@@ -455,10 +482,10 @@ func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePa
 	defer tx.Rollback(ctx)
 
 	row := tx.QueryRow(ctx,
-		`INSERT INTO paths (name, slug, description, category, is_system, created_by)
-		 VALUES ($1, $2, $3, $4, false, $5)
+		`INSERT INTO paths (name, slug, description, category, is_system, created_by, icon, duration_days)
+		 VALUES ($1, $2, $3, $4, false, $5, NULLIF($6, ''), NULLIF($7::int, 0))
 		 RETURNING `+pathColumns,
-		req.Name, slug, req.Description, req.Category, userID,
+		req.Name, slug, req.Description, req.Category, userID, req.Icon, req.DurationDays,
 	)
 	s, err := scanPath(row)
 	if err != nil {
@@ -850,8 +877,8 @@ type rowQuerier interface {
 func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`SELECT view, group_by FROM user_path_preferences WHERE user_id = $1`, userID,
-	).Scan(&p.View, &p.GroupBy)
+		`SELECT view, group_by, index_view FROM user_path_preferences WHERE user_id = $1`, userID,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return UserPathPreferences{}, fmt.Errorf("paths: get preferences: %w", err)
 	}
@@ -859,19 +886,38 @@ func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathP
 }
 
 // UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were.
-func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy *string) (UserPathPreferences, error) {
+func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView *string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO user_path_preferences (user_id, view, group_by) VALUES ($1, $2, $3)
+		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view) VALUES ($1, $2, $3, $4)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   view = COALESCE(EXCLUDED.view, user_path_preferences.view),
 		   group_by = COALESCE(EXCLUDED.group_by, user_path_preferences.group_by),
+		   index_view = COALESCE(EXCLUDED.index_view, user_path_preferences.index_view),
 		   updated_at = now()
-		 RETURNING view, group_by`,
-		userID, view, groupBy,
-	).Scan(&p.View, &p.GroupBy)
+		 RETURNING view, group_by, index_view`,
+		userID, view, groupBy, indexView,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView)
 	if err != nil {
 		return UserPathPreferences{}, fmt.Errorf("paths: upsert preferences: %w", err)
 	}
 	return p, nil
+}
+
+// mergeGroupIcons returns meta with each group's icon set from icons ("" clears it); other fields and groups stay.
+func mergeGroupIcons(meta map[string]GroupMeta, icons map[string]string) map[string]GroupMeta {
+	out := make(map[string]GroupMeta, len(meta)+len(icons))
+	for k, v := range meta {
+		out[k] = v
+	}
+	for key, name := range icons {
+		m := out[key]
+		if name == "" {
+			m.Icon = nil
+		} else {
+			m.Icon = &name
+		}
+		out[key] = m
+	}
+	return out
 }

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import "@/vendor/notion-table/notion-table";
 import type { CellChangeDetail, CellClickDetail, NotionTable } from "@/vendor/notion-table/notion-table";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
-import { useOptimisticItems, useProgressQueue } from "@/components/paths/progress-sync-context";
+import { useOptimisticItems, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/paths/grid";
@@ -25,6 +25,7 @@ interface PanelTarget {
 export default function PathGridTable({ items, hiddenColumns }: PathGridTableProps) {
   const { intervals } = useRevisionSchedule();
   const queue = useProgressQueue();
+  const { tracked } = usePathCaps();
   const [target, setTarget] = useState<PanelTarget | null>(null);
   // The problems with their queued (not yet saved) changes applied, so a click shows its result at once.
   const live = useOptimisticItems(items);
@@ -35,7 +36,7 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   const shown = useMemo(() => JSON.stringify(next), [next]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what is shown (`shown`), not on `next`'s identity
   const rows = useMemo(() => next, [shown]);
-  const columns = useMemo(() => gridColumns(items, hiddenColumns), [items, hiddenColumns]);
+  const columns = useMemo(() => gridColumns(items, hiddenColumns, tracked), [items, hiddenColumns, tracked]);
 
   const bind = useCallback(
     (el: NotionTable | null) => {

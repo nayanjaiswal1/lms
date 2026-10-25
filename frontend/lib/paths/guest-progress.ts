@@ -211,6 +211,11 @@ export class GuestStore {
     if (ok !== s.persisted) this.state = { ...s, persisted: ok };
   }
 
+  /** Marks one item done or not done; a no-op when it already is. */
+  setDone(ref: string, done: boolean): void {
+    if (this.state.done.has(ref) !== done) this.toggle(ref);
+  }
+
   toggle(ref: string): void {
     const done = new Set(this.state.done);
     if (!done.delete(ref)) done.add(ref);

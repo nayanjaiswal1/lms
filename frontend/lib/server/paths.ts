@@ -14,6 +14,8 @@ export interface GroupMeta {
   estimated_weeks?: number | null;
   /** Milestones (level 2). */
   estimated_hours?: number | null;
+  /** Allow-listed icon name (see lib/paths/icons.ts). */
+  icon?: string | null;
 }
 
 export type ProgressStatus = "todo" | "done" | "revisit";
@@ -49,6 +51,10 @@ export interface LearningPath {
   is_behind?: boolean;
   weeks_remaining?: number;
   group_meta?: Record<string, GroupMeta>;
+  /** Allow-listed icon name; null/absent = the kind's default. */
+  icon?: string | null;
+  /** How long the path takes, in days; null/absent = open ended. */
+  duration_days?: number | null;
 }
 
 export interface UserPathSummary extends LearningPath {
@@ -66,6 +72,8 @@ export interface UpdatePathInput {
   /** Roadmap owners only: archive / reactivate (completed is derived). */
   status?: "active" | "archived";
   is_public?: boolean;
+  /** Days; 0 clears it. */
+  duration_days?: number;
 }
 
 export interface GenerateRoadmapInput {
@@ -133,6 +141,7 @@ export interface CreatePathInput {
   name: string;
   description?: string;
   category?: string;
+  duration_days?: number;
 }
 
 export interface CombinePathsInput {
@@ -183,6 +192,7 @@ export async function getPathItems(slug: string): Promise<PathItemsResponse> {
 export interface PathPreferences {
   view: "list" | "table" | null;
   group_by: "none" | "topic" | "difficulty" | null;
+  index_view: "cards" | "sheet" | null;
 }
 
 export async function getPathPreferences(): Promise<PathPreferences> {

@@ -1,36 +1,68 @@
 import Link from "next/link";
 import { ListChecks } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
-import ROUTES from "@/lib/routes";
-import { ACCESS } from "@/lib/auth/permission-codes";
-import { getMyPermissions } from "@/lib/server/permissions";
-import { getPublicPaths, getUserPaths } from "@/lib/server/paths";
-import { PathRowCard } from "@/components/paths/path-row-card";
-import { TrackPathButton } from "@/components/paths/track-path-button";
+import { Button } from "@/components/ui/button";
 import { PathCardMenu } from "@/components/paths/path-card-menu";
+import ROUTES from "@/lib/routes";
+import { getDiscoverRoadmaps, getPathPreferences, getPublicPaths, getUserPaths, type PathPreferences } from "@/lib/server/paths";
+import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
+import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
 import { PathsKindToggle, type KindFilter } from "@/components/paths/paths-kind-toggle";
+import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-toggle";
+import { PathRowCard } from "@/components/paths/path-row-card";
+import { PathsSheet } from "@/components/paths/paths-sheet";
 import { PageHeader } from "@/components/shared/page-header";
 
 const KIND_HREFS: Record<KindFilter, string> = { all: ROUTES.PATHS, list: ROUTES.PATHS_LISTS, roadmap: ROUTES.ROADMAPS };
+/** Discover cards shown before "See more": two rows of the two-column grid. */
+const DISCOVER_PREVIEW = 4;
 
-/** The signed-in /paths index for one kind tab; each tab is its own route. */
-export async function MyPaths({ kind }: { kind: KindFilter }) {
-  const [perms, userPaths, publicPaths] = await Promise.all([
-    getMyPermissions(),
+interface MyPathsProps {
+  kind: KindFilter;
+  /** `?layout=` override (URL → saved → default). */
+  layout?: string;
+  /** `?discover=1`: the whole Discover list instead of the preview. */
+  discover?: string;
+}
+
+/** The signed-in /paths index for one kind tab; each tab is its own route (/paths, /paths/lists, /paths/roadmaps). */
+export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
+  const [userPaths, publicLists, publicRoadmaps, preferences] = await Promise.all([
     getUserPaths(kind === "all" ? undefined : kind),
     kind === "roadmap" ? [] : getPublicPaths(),
+    kind === "list" ? [] : getDiscoverRoadmaps(),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null })),
   ]);
+  // URL → saved on the account → default
+  const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");
   const trackedIds = new Set(userPaths.map((s) => s.id));
-  const discoverPaths = publicPaths.filter((s) => !trackedIds.has(s.id));
+  // one "Discover" for everything not started yet: built-in lists and roadmaps other learners shared
+  const discoverPaths = [...publicLists, ...publicRoadmaps].filter((s) => !trackedIds.has(s.id));
+
+  const showDiscover = discover === "1";
+  const discoverHref = (on: boolean) => {
+    const qs = new URLSearchParams();
+    if (layout === "cards" || layout === "sheet") qs.set("layout", layout);
+    if (on) qs.set("discover", "1");
+    const query = qs.toString();
+    return query ? `${KIND_HREFS[kind]}?${query}` : KIND_HREFS[kind];
+  };
 
   return (
     <main className="page-container">
       <PageHeader title="Paths" description="Track problem lists and AI-built learning roadmaps, with notes and spaced revision on every item.">
-        <PathsToolbar canGenerate={ACCESS.PRACTICE.some((c) => perms.includes(c))} />
+        <PathsToolbar />
       </PageHeader>
-      <PathsKindToggle hrefs={KIND_HREFS} kind={kind} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <PathsKindToggle className="" hrefs={KIND_HREFS} kind={kind} />
+        {userPaths.length > 0 && (
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
+            <IndexViewToggle basePath={KIND_HREFS[kind]} saved={preferences.index_view} view={indexView} />
+          </div>
+        )}
+      </div>
 
       {userPaths.length === 0 ? (
         <div className="empty-state">
@@ -46,10 +78,9 @@ export async function MyPaths({ kind }: { kind: KindFilter }) {
         </div>
       ) : (
         <>
-          <div className="flex-between mb-3">
-            <h2 className="section-title text-lg">{kind === "roadmap" ? "My Roadmaps" : kind === "list" ? "My Paths" : "Mine"}</h2>
-            <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
-          </div>
+          {indexView === "sheet" ? (
+            <PathsSheet paths={userPaths} />
+          ) : (
           <ul className="card-grid-2">
             {userPaths.map((path) => (
               <PathRowCard
@@ -66,20 +97,34 @@ export async function MyPaths({ kind }: { kind: KindFilter }) {
               </PathRowCard>
             ))}
           </ul>
+          )}
         </>
       )}
 
-      {kind !== "roadmap" && discoverPaths.length > 0 && (
+      {discoverPaths.length > 0 && (
         <div className="mt-8">
           <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Built-in lists you haven&apos;t started tracking yet.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
           <ul className="card-grid-2">
-            {discoverPaths.map((path) => (
+            {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (
               <PathRowCard key={path.id} path={path}>
-                <TrackPathButton name={path.name} pathId={path.id} />
+                {path.kind === "roadmap" ? (
+                  <ForkRoadmapButton pathId={path.id} />
+                ) : (
+                  <TrackPathButton name={path.name} pathId={path.id} />
+                )}
               </PathRowCard>
             ))}
           </ul>
+          {discoverPaths.length > DISCOVER_PREVIEW && (
+            <div className="mt-4 flex justify-center">
+              <Button asChild size="sm" variant="outline">
+                <Link href={discoverHref(!showDiscover)} replace scroll={false}>
+                  {showDiscover ? "Show less" : `See more (${discoverPaths.length - DISCOVER_PREVIEW})`}
+                </Link>
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </main>

@@ -324,21 +324,21 @@ func TestPathPreferences(t *testing.T) {
 	if p, err := repo.GetPathPreferences(ctx, me); err != nil || p.View != nil || p.GroupBy != nil {
 		t.Fatalf("never saved = %+v, %v", p, err)
 	}
-	p, err := repo.UpsertPathPreferences(ctx, me, str("table"), nil)
+	p, err := repo.UpsertPathPreferences(ctx, me, str("table"), nil, nil)
 	if err != nil || p.View == nil || *p.View != "table" || p.GroupBy != nil {
 		t.Fatalf("save the view = %+v, %v", p, err)
 	}
-	p, err = repo.UpsertPathPreferences(ctx, me, nil, str("topic"))
+	p, err = repo.UpsertPathPreferences(ctx, me, nil, str("topic"), nil)
 	if err != nil || *p.View != "table" || *p.GroupBy != "topic" {
 		t.Fatalf("save the grouping keeps the view = %+v, %v", p, err)
 	}
-	if p, err = repo.UpsertPathPreferences(ctx, me, str("list"), nil); err != nil || *p.View != "list" || *p.GroupBy != "topic" {
+	if p, err = repo.UpsertPathPreferences(ctx, me, str("list"), nil, nil); err != nil || *p.View != "list" || *p.GroupBy != "topic" {
 		t.Fatalf("change the view keeps the grouping = %+v, %v", p, err)
 	}
 	if p, err = repo.GetPathPreferences(ctx, other); err != nil || p.View != nil {
 		t.Fatalf("another user's preferences leaked = %+v, %v", p, err)
 	}
-	if _, err := repo.UpsertPathPreferences(ctx, me, str("grid"), nil); err == nil {
+	if _, err := repo.UpsertPathPreferences(ctx, me, str("grid"), nil, nil); err == nil {
 		t.Error("a value outside the CHECK constraint must be rejected")
 	}
 }
