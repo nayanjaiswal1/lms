@@ -81,7 +81,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
           {indexView === "sheet" ? (
             <PathsSheet paths={userPaths} />
           ) : (
-          <ul className="card-grid-2">
+          <ul className="card-grid-2 gap-4">
             {userPaths.map((path) => (
               <PathRowCard
                 key={path.id}
@@ -105,7 +105,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
         <div className="mt-8">
           <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
           <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
-          <ul className="card-grid-2">
+          <ul className="card-grid-2 gap-4">
             {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (
               <PathRowCard key={path.id} path={path}>
                 {path.kind === "roadmap" ? (

@@ -22,7 +22,7 @@ async function CatalogList() {
   }
 
   return (
-    <ol aria-label="Public paths" className="card-grid-2">
+    <ol aria-label="Public paths" className="card-grid-2 gap-4">
       {paths.map((path) => (
         <PathRowCard key={path.id} path={path}>
           <Button asChild variant="outline">
@@ -50,7 +50,7 @@ export function PublicPathsCatalog() {
           </p>
         }
       />
-      <Suspense fallback={<div className="card-grid-2">
+      <Suspense fallback={<div className="card-grid-2 gap-4">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-40 rounded-lg" />
           ))}
