@@ -606,7 +606,7 @@ html.dark[data-accent="amber"] {
 
   /* ── Grids ──────────────────────────────────────────────────────── */
   .card-grid   { @apply grid gap-6 sm:grid-cols-2 lg:grid-cols-3; }
-  .card-grid-2 { @apply grid gap-6 sm:grid-cols-2; }
+  .card-grid-2 { @apply grid gap-5 sm:grid-cols-2; }
   .card-grid-4 { @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4; }
   /* Masonry-style: packs cards by available height, not just width — a short
      card doesn't leave a gap under it waiting for the tallest card in its row. */

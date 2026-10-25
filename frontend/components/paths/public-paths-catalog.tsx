@@ -50,7 +50,11 @@ export function PublicPathsCatalog() {
           </p>
         }
       />
-      <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
+      <Suspense fallback={<div className="card-grid-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-40 rounded-lg" />
+          ))}
+        </div>}>
         <CatalogList />
       </Suspense>
     </main>
