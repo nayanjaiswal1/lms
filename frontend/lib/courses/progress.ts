@@ -8,3 +8,5 @@ export function computeCompletion(moduleIds: string[], progress: ModuleProgress[
   const completed = moduleIds.filter((id) => moduleStatus(id, progress) === "completed").length;
   return { completed, total: moduleIds.length };
 }
+
+export const LOCKED_MODULE_HINT = "Complete the previous lesson to unlock this one.";

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { Clock, CheckCircle2, Brain, Terminal } from "lucide-react";
+import { Clock, CheckCircle2, Brain, Lock, Terminal } from "lucide-react";
 import { apiGet } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
 import { getCourseDetailBySlug, getMyCheckProgress,getMyLessonNote, getPublicCourseTree, getModuleTranslations, getPublicModuleTranslations } from "@/lib/server/courses";
@@ -97,6 +97,8 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const currentModule = allModules[currentIndex];
   if (!currentModule) notFound();
 
+  const isLocked = currentModule.locked === true;
+  const canComplete = !isLocked && (currentModule.type === "notes" || currentModule.type === "system_design");
   const sidebarTree = withoutBodies(tree);
   const slimModules = sidebarTree.sections.flatMap((s) => s.modules);
   const prevModule = currentIndex > 0 ? slimModules[currentIndex - 1] : null;
@@ -350,22 +352,23 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 title={currentModule.title}
               />
             )}
-            {!content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && (
+            {isLocked && (
+              <div className="empty-state py-16">
+                <Lock aria-hidden className="h-6 w-6 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  {prevModule
+                    ? <>Complete <Link className="font-medium text-foreground underline" href={ROUTES.courseLearnModule(slug, prevModule.id)}>{prevModule.title}</Link> to unlock this lesson.</>
+                    : "This lesson is locked."}
+                </p>
+              </div>
+            )}
+            {!isLocked && !content?.presigned_url && currentModule.type !== "notes" && currentModule.type !== "assessment" && currentModule.type !== "lab" && currentModule.type !== "system_design" && (
               <div className="empty-state py-16">
                 <p className="text-sm text-muted-foreground">Content is not available yet.</p>
               </div>
             )}
 
             <ModuleNavFooter
-              completeButton={
-                (currentModule.type === "notes" || currentModule.type === "system_design") ? (
-                  <ModuleCompleteButton
-                    courseId={tree.id}
-                    initialCompleted={moduleProgress?.status === "completed"}
-                    moduleId={moduleId}
-                  />
-                ) : null
-              }
               courseSlug={slug}
               nextModule={nextModule}
               prevModule={prevModule}
@@ -375,12 +378,22 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
           {!isWideLayout && (
             <ModuleProgressRail>
               <CourseProgressBar className="hidden xl:flex" completed={completedCount} total={totalCount} />
-              {/* Mark as Complete lives once, at the bottom of the article via
-                  <ModuleNavFooter>'s completeButton slot — do not duplicate it
-                  here in the rail. Delete lesson / Report moved to
+              {/* Mark as Complete sits beside My notes below; Delete lesson / Report live in
                   <LessonMoreMenu> next to the title above. */}
               {firstRunnableLanguage && <LessonCompilerToggle language={firstRunnableLanguage} />}
-              {notes && <LessonNotes initialContent={initialNote} moduleId={moduleId} />}
+              {(notes || canComplete) && (
+                <div className="flex items-center gap-2">
+                  {canComplete && (
+                    <ModuleCompleteButton
+                      className="h-11 w-auto flex-1 whitespace-normal py-2 leading-tight sm:w-auto"
+                      courseId={tree.id}
+                      initialCompleted={moduleProgress?.status === "completed"}
+                      moduleId={moduleId}
+                    />
+                  )}
+                  {notes && <LessonNotes initialContent={initialNote} moduleId={moduleId} />}
+                </div>
+              )}
               {/* Launch Lab card (and its provisioning/End Lab states) for a
                   lesson's attached lab — lives here instead of inline in the
                   lesson body (see ModuleNotes) so it doesn't interrupt the

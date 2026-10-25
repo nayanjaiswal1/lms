@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
@@ -30,15 +31,14 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
     checkPending && "answer the knowledge check",
     labPending && "complete the attached lab",
   ].filter((x): x is string => Boolean(x));
-  const lockedReason = missing.length > 0 ? `Please ${missing.join(", ")} first.` : undefined;
+  const lockedReason = missing.length > 0 ? `Please ${missing.join(" and ")} first.` : undefined;
 
-  return (
+  const button = (
     <Button
-      className={cn("w-full sm:w-fit", className)}
+      className={cn("w-full sm:w-fit", locked && "text-muted-foreground disabled:opacity-100", className)}
       disabled={locked}
       size="sm"
-      title={locked ? lockedReason : undefined}
-      variant={completed ? "outline" : "default"}
+      variant={completed ? "outline" : locked ? "secondary" : "default"}
       onClick={() => queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" })}
     >
       {completed ? (
@@ -47,10 +47,25 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
           Completed
         </>
       ) : locked ? (
-        checkPending ? "Answer the knowledge check first" : "Complete the lab first"
+        <>
+          <Lock aria-hidden className="mr-2 h-4 w-4" />
+          {checkPending && labPending ? "Finish quiz & lab" : checkPending ? "Answer the quiz" : "Finish the lab"}
+        </>
       ) : (
         "Mark as Complete"
       )}
     </Button>
+  );
+
+  if (!locked) return button;
+
+  // A disabled button swallows pointer events, so the tooltip hangs off a wrapper.
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="flex min-w-0 flex-1 cursor-not-allowed" tabIndex={0}>{button}</span>
+      </TooltipTrigger>
+      <TooltipContent>{lockedReason}</TooltipContent>
+    </Tooltip>
   );
 }
