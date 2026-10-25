@@ -110,3 +110,6 @@ func clientIP(r *http.Request) string {
 	}
 	return strings.Trim(r.RemoteAddr, "[]")
 }
+
+// ClientIP is the caller's address as the per-IP limiters see it (see clientIP).
+func ClientIP(r *http.Request) string { return clientIP(r) }

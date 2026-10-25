@@ -36,6 +36,12 @@ export default function CookiesPage() {
         The app may keep interface preferences and unsent drafts in your browser&apos;s local
         storage. These stay on your device.
       </p>
+      <p>
+        On public learning paths you can use without signing in, we also store your progress and a
+        random anonymous visitor ID in local storage. The ID is not linked to your name, email or IP
+        address. It lets us count visitors and learners per path without identifying anyone. Clear
+        your browser data to remove it; a progress link or an account keeps your progress safe.
+      </p>
 
       <h2>Controlling Cookies</h2>
       <p>

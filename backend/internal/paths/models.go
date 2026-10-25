@@ -242,6 +242,9 @@ type ProgressUpdate struct {
 type BulkProgressRequest struct {
 	PathID  string           `json:"path_id"`
 	Updates []ProgressUpdate `json:"updates"`
+	// GuestID is the caller's old anonymous community-stats id when this request imports their guest progress;
+	// the server drops that id's learner row so they are not counted twice.
+	GuestID string `json:"guest_id,omitempty"`
 }
 
 // BulkProgressResponse carries the resulting progress of every problem the request touched.

@@ -53,6 +53,7 @@ import (
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/practice"
+	"github.com/mindforge/backend/internal/presence"
 	"github.com/mindforge/backend/internal/pricing"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/profile"
@@ -108,6 +109,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Use(apimiddleware.RateLimitPaths(rdb, []apimiddleware.PathLimit{
 		{Prefix: "/oauth/register", Bucket: "oauth-register", Max: cfg.OAuthRegisterRateLimitMax, Window: cfg.OAuthRegisterRateLimitWindow},
 		{Prefix: "/oauth/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/mcp/public", Bucket: "mcp-public", Max: cfg.PublicMCPRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/mcp", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/p/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
@@ -217,6 +219,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
 	pathsRouter := paths.New(pool, jobsRegistry)
+	// Anonymous community stats and the sign-in-free MCP for public paths (internal/presence).
+	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
+	pathsRouter.SetGuestForgetter(presenceSvc)
 	journalRouter := journal.New(pool, aiProvider)
 	capturesRouter := captures.New(pool, store, jobsRegistry)
 	// Digital Diary — one free-form prose entry per day; AI analysis writes
@@ -384,6 +389,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// authorize/token endpoints, and /mcp itself. None of these are
 	// cookie-authenticated (see RegisterPublicRoutes' own comment).
 	mcpConnectRouter.RegisterPublicRoutes(r)
+	// Read-only MCP over public subjects: no OAuth, no identity.
+	mcpconnect.NewPublic(presenceSvc, rdb).RegisterPublicRoutes(r)
+	presence.NewHandler(presenceSvc).RegisterPublicRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
 
 	// GitLab OAuth callback — the gitlab_oauth_states row (matched by the
 	// state param) must belong to the signed-in session user; the Lax session

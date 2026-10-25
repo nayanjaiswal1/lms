@@ -1,9 +1,11 @@
 package paths
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -19,7 +21,17 @@ import (
 type Handler struct {
 	repo    *Repo
 	service *Service
+	guests  GuestForgetter
 }
+
+// GuestForgetter drops a guest's anonymous community-stats row once they import their progress into an
+// account (presence.Service).
+type GuestForgetter interface {
+	ForgetGuest(ctx context.Context, kind, subjectID, signedID string) error
+}
+
+// SetGuestForgetter wires the presence service; without it an import simply leaves the guest row to expire.
+func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
 func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 	repo := NewRepo(pool)
@@ -648,6 +660,9 @@ func validateBulk(req BulkProgressRequest) map[string]string {
 	if req.PathID == "" {
 		return fail("path_id", "path_id is required to resolve the revision schedule.")
 	}
+	if len(req.GuestID) > 128 {
+		return fail("guest_id", "guest_id is too long.")
+	}
 	if len(req.Updates) == 0 || len(req.Updates) > maxBulkUpdates {
 		return fail("updates", fmt.Sprintf("send between 1 and %d updates.", maxBulkUpdates))
 	}
@@ -736,6 +751,12 @@ func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
 		}
 		writeDomainError(w, err)
 		return
+	}
+	// Best effort: the import already succeeded, and the guest row expires on its own if this fails.
+	if req.GuestID != "" && h.guests != nil {
+		if err := h.guests.ForgetGuest(r.Context(), PresenceKind, req.PathID, req.GuestID); err != nil {
+			slog.WarnContext(r.Context(), "paths: forget guest after import failed", "error", err)
+		}
 	}
 	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
