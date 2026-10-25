@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Compass } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { listPublicListsAnon, listPublicRoadmapsAnon } from "@/lib/server/paths-public";
@@ -25,9 +25,7 @@ async function CatalogList() {
     <ol aria-label="Public paths" className="card-grid-2 gap-4">
       {paths.map((path) => (
         <PathRowCard key={path.id} path={path}>
-          <Button asChild variant="outline">
-            <Link href={ROUTES.learningPath(path.slug)}>{path.kind === "list" ? "View list" : "View roadmap"}</Link>
-          </Button>
+          <PathCtaLink href={ROUTES.learningPath(path.slug)}>{path.kind === "list" ? "View list" : "View roadmap"}</PathCtaLink>
         </PathRowCard>
       ))}
     </ol>

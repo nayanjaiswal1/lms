@@ -10,6 +10,7 @@ import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
 import { PathsKindToggle, type KindFilter } from "@/components/paths/paths-kind-toggle";
 import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-toggle";
+import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PathsSheet } from "@/components/paths/paths-sheet";
 import { PageHeader } from "@/components/shared/page-header";
@@ -89,11 +90,9 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
                 path={path}
                 solvedCount={path.solved_count}
               >
-                <Button asChild>
-                  <Link href={ROUTES.learningPath(path.slug)}>
-                    {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
-                  </Link>
-                </Button>
+                <PathCtaLink href={ROUTES.learningPath(path.slug)}>
+                  {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
+                </PathCtaLink>
               </PathRowCard>
             ))}
           </ul>
