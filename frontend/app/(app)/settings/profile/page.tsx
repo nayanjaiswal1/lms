@@ -17,6 +17,7 @@ import { LearningPreferences } from '@/components/profile/learning-preferences'
 import { AchievementsCard } from '@/components/profile/achievements-card'
 import { SocialLinksForm } from '@/components/profile/social-links-form'
 import { PreferencesForm } from '@/components/profile/preferences-form'
+import { getUiPreferences } from '@/lib/server/ui-prefs'
 import { AppearanceSection } from '@/components/profile/appearance-section'
 import { KnowledgeCheckToggle } from '@/components/courses/knowledge-check-toggle'
 import { ResumeUpload } from '@/components/profile/resume-upload'
@@ -57,6 +58,7 @@ export default async function SettingsProfilePage({
   searchParams: Promise<{ tab?: string; cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
+  const uiPrefs = await getUiPreferences()
   if (!profile) redirect(ROUTES.LOGIN)
 
   const { tab: rawTab, cursor } = await searchParams
@@ -171,7 +173,7 @@ export default async function SettingsProfilePage({
               profile={profile}
               updateAction={updatePreferencesAction}
             />
-            <AppearanceSection />
+            <AppearanceSection saved={uiPrefs} />
             <KnowledgeCheckToggle />
           </>
         )}

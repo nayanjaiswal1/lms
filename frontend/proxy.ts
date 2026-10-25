@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import type { NextFetchEvent, NextRequest } from "next/server"
 import { LAST_PAGE_COOKIE, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS } from "@/lib/constants"
 import ROUTES from "@/lib/routes"
+import { GUEST_SHELL_HEADER } from "@/lib/constants"
+import { isPublicViewRoute } from "@/lib/public-view"
 import { buildCsp, generateNonce } from "@/lib/csp"
 
 // Pages that are a step in a flow, not somewhere to resume.
@@ -20,7 +22,6 @@ const LAST_PAGE_MAX_AGE = 60 * 60 * 24 * 365
 const PUBLIC_EXACT_PATHS = new Set([
   "/",
   "/org", // org marketing landing — distinct from the authenticated /org/create, /org/settings, /org/setup routes below
-  ROUTES.PUBLIC_ROADMAPS, // (public) route group — anonymous roadmap Discover gallery
   "/login",
   "/login/mfa", // second sign-in step — the session does not exist yet
   "/register",
@@ -47,7 +48,6 @@ const PUBLIC_PREFIXES = [
   "/certificates/", // (public) route group — public certificate verification link
   "/hire/", // (public) route group — public hiring-code landing link
   "/join/", // (public) route group — public project-workspace share-link landing page
-  `${ROUTES.PUBLIC_ROADMAPS}/`, // (public) route group — anonymous roadmap detail view
   "/api/", // Route handlers do their own auth + return JSON 401s; a redirect here would break fetch() callers expecting JSON
 ]
 
@@ -57,13 +57,17 @@ const PUBLIC_PREFIXES = [
 // proxy() below lets a visitor with NO session cookies at all through
 // unauthenticated, and the page itself (getPublicCourseTree) does the real
 // is_public check, notFound()-ing for anything else — same trust model as
-// the /paths/public/ prefix, this proxy was never the source of truth for
+// the /paths/<slug> rule below, this proxy was never the source of truth for
 // access. Anyone who has ever logged in (an access or refresh token cookie
 // present, even expired) still goes through the normal silent-refresh /
 // login-redirect flow below, so an authenticated visitor's expired token on
 // this route still gets refreshed like on any other protected page instead
 // of silently being treated as anonymous.
 const COURSE_LEARN_PATH = /^\/courses\/[^/]+\/learn(\/.*)?$/
+
+// Routes in PUBLIC_VIEW_ROUTES (lib/public-view.ts) follow the same trust model as COURSE_LEARN_PATH: a visitor
+// with no session cookies at all passes, and the page decides what they see (the guest view of a public item,
+// or /login).
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_EXACT_PATHS.has(pathname)) return true
@@ -210,6 +214,12 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
   const csrfToken    = request.cookies.get("csrf_token")?.value
 
   if (COURSE_LEARN_PATH.test(pathname) && !accessToken && !refreshToken) return NextResponse.next({ request })
+  if (isPublicViewRoute(pathname) && !accessToken && !refreshToken) {
+    // Tells the layout (AdaptiveShell) to use the slim public shell. Only a hint: the shell also requires no
+    // signed-in user, and a forged header only changes the sender's own page.
+    request.headers.set(GUEST_SHELL_HEADER, "1")
+    return NextResponse.next({ request })
+  }
   if (isPublicPath(pathname)) return NextResponse.next({ request })
 
   // Token present and not expired — let through immediately.

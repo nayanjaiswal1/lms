@@ -1,6 +1,6 @@
 # Public path: guest progress, community stats, and AI access
 
-Status: built (steps 1-10) on `feat/roadmap-sheet-merge`. Deviations from the first draft are folded in below.
+Status: built (steps 1-10) on `feat/roadmap-sheet-merge`; extended to system lists and a single URL space. Deviations from the first draft are folded in below.
 
 ## Goal
 
@@ -14,7 +14,9 @@ We store no personal data for guests. Counts are anonymous and eventually consis
 
 ## What already exists
 
-- A "public path" is a roadmap with `is_public` (`roadmapPublicSQL`): the only paths an anonymous reader can already open (`/paths/public/[slug]`, `GET /api/paths/{slug}/items`). `GET /api/paths/public` is not a public route (it lists system lists behind `content.paths`) and system lists are not anonymous-readable, so they are out of scope.
+- A "public path" is whatever `publicPathSQL` admits: a roadmap with `is_public` (`roadmapPublicSQL`), or a system list (`kind='list' AND is_system`) with `is_public`. System lists are public: migration `025_public_system_lists.sql` (and the dev seed fixture) sets `is_public = true` on every one; user-made lists stay private. `GET /api/paths/{slug}/items` serves them anonymously (no per-user progress), `GET /api/paths/catalog` lists the public system lists, and presence, the public MCP and `canViewSQL` all use `publicPathSQL`.
+- One address: `/paths` is the public catalog for a signed-out visitor and the app page for a member; `/paths/<slug>` is the guest view (local progress, stats, signup nudge) or the app page, chosen on the server by session (`ViewerSwitch`; routes listed in `frontend/lib/public-view.ts`; slim shell via `AdaptiveShell`). A non-public slug sends a guest to `/login`. The old `/paths/public` and `/paths/public/<slug>` redirect permanently. Every generated link (progress link, exported skill, "Use with your AI") uses `/paths/<slug>`.
+- A list is tracked by subscribing, not forking: on `/paths/join/<slug>` a signed-in user subscribes and the guest's ticked refs (`topic_tag`s, which key progress directly) are imported with `POST /api/progress/bulk` against the list.
 - `router.go` has a `public` rate-limit bucket for `/api/public/`, `/mcp` and similar prefixes.
 - Redis, the `ratelimit` package and the jobs scheduler are in place.
 - `POST /api/progress/bulk` already batches progress writes (reused for import).

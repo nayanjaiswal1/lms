@@ -1,40 +1,74 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ListChecks, Map as MapIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ListChecks } from "lucide-react";
 
-import ROUTES from "@/lib/routes";
-import { ACCESS } from "@/lib/auth/permission-codes";
-import { getMyPermissions } from "@/lib/server/permissions";
-import { getPublicPaths, getUserPaths } from "@/lib/server/paths";
-import { DiscoverPathRow } from "@/components/paths/discover-path-row";
+import { Button } from "@/components/ui/button";
 import { PathCardMenu } from "@/components/paths/path-card-menu";
+import ROUTES from "@/lib/routes";
+import { ViewerSwitch } from "@/components/shared/viewer-switch";
+import { PublicPathsCatalog } from "@/components/paths/public-paths-catalog";
+import { getDiscoverRoadmaps, getPathPreferences, getPublicPaths, getUserPaths, type PathPreferences } from "@/lib/server/paths";
+import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
+import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
 import { PathsKindToggle, type KindFilter } from "@/components/paths/paths-kind-toggle";
-import { ProgressRing } from "@/components/shared/progress-ring";
+import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-toggle";
+import { PathRowCard } from "@/components/paths/path-row-card";
+import { PathsSheet } from "@/components/paths/paths-sheet";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Paths" };
 
 const KINDS: readonly KindFilter[] = ["all", "list", "roadmap"];
+/** Discover cards shown before "See more": two rows of the two-column grid. */
+const DISCOVER_PREVIEW = 4;
 
-export default async function PathsPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
-  const { kind: kindParam } = await searchParams;
+type SearchParams = Promise<{ kind?: string; layout?: string; discover?: string }>;
+
+// One address for everyone: signed out sees the public catalogue.
+export default function PathsPage({ searchParams }: { searchParams: SearchParams }) {
+  return <ViewerSwitch anonymous={<PublicPathsCatalog />} member={<MyPathsPage searchParams={searchParams} />} />;
+}
+
+async function MyPathsPage({ searchParams }: { searchParams: SearchParams }) {
+  const { kind: kindParam, layout, discover } = await searchParams;
   const kind: KindFilter = KINDS.find((k) => k === kindParam) ?? "all";
-  const [perms, userPaths, publicPaths] = await Promise.all([
-    getMyPermissions(),
+  const [userPaths, publicLists, publicRoadmaps, preferences] = await Promise.all([
     getUserPaths(kind === "all" ? undefined : kind),
     kind === "roadmap" ? [] : getPublicPaths(),
+    kind === "list" ? [] : getDiscoverRoadmaps(),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null })),
   ]);
+  // URL → saved on the account → default
+  const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");
   const trackedIds = new Set(userPaths.map((s) => s.id));
-  const discoverPaths = publicPaths.filter((s) => !trackedIds.has(s.id));
+  // one "Discover" for everything not started yet: built-in lists and roadmaps other learners shared
+  const discoverPaths = [...publicLists, ...publicRoadmaps].filter((s) => !trackedIds.has(s.id));
+
+  const showDiscover = discover === "1";
+  const discoverHref = (on: boolean) => {
+    const qs = new URLSearchParams();
+    if (kind !== "all") qs.set("kind", kind);
+    if (layout === "cards" || layout === "sheet") qs.set("layout", layout);
+    if (on) qs.set("discover", "1");
+    const query = qs.toString();
+    return query ? `${ROUTES.PATHS}?${query}` : ROUTES.PATHS;
+  };
 
   return (
     <main className="page-container">
       <PageHeader title="Paths" description="Track problem lists and AI-built learning roadmaps, with notes and spaced revision on every item.">
-        <PathsToolbar canGenerate={ACCESS.PRACTICE.some((c) => perms.includes(c))} />
+        <PathsToolbar />
       </PageHeader>
-      <PathsKindToggle basePath={ROUTES.PATHS} kind={kind} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <PathsKindToggle basePath={ROUTES.PATHS} className="" kind={kind} />
+        {userPaths.length > 0 && (
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
+            <IndexViewToggle extraParams={{ kind: kind === "all" ? undefined : kind }} saved={preferences.index_view} view={indexView} />
+          </div>
+        )}
+      </div>
 
       {userPaths.length === 0 ? (
         <div className="empty-state">
@@ -50,73 +84,53 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
         </div>
       ) : (
         <>
-          <div className="flex-between mb-3">
-            <h2 className="section-title text-lg">{kind === "roadmap" ? "My Roadmaps" : kind === "list" ? "My Paths" : "Mine"}</h2>
-            <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
-          </div>
-          <ul className="card-grid">
-            {userPaths.map((path) => {
-              const isRoadmap = path.kind === "roadmap";
-              const KindIcon = isRoadmap ? MapIcon : ListChecks;
-              const pct = path.item_count === 0 ? 0 : Math.round((path.solved_count / path.item_count) * 100);
-              return (
-                <li className="card-interactive relative flex flex-col gap-4" key={path.id}>
-                  <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
-                    <div className="flex flex-col gap-1 pr-8">
-                      <div className="flex items-center gap-3">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary`}>
-                          <KindIcon aria-hidden className="h-5 w-5" />
-                        </div>
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="truncate text-base font-semibold text-foreground">{path.name}</span>
-                          {isRoadmap && path.status && path.status !== "active" && (
-                            <Badge className="shrink-0" variant="outline">{path.status}</Badge>
-                          )}
-                          {isRoadmap && path.is_behind && path.status === "active" && (
-                            <Badge className="shrink-0" variant="outline">behind plan</Badge>
-                          )}
-                          {path.category && (
-                            <span className="badge-muted shrink-0 rounded-sm border px-2 py-0.5 text-xs font-medium">
-                              {path.category}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {path.description && (
-                        <p className="line-clamp-2 pl-12 text-sm leading-snug text-muted-foreground">{path.description}</p>
-                      )}
-                    </div>
+          {indexView === "sheet" ? (
+            <PathsSheet paths={userPaths} />
+          ) : (
+          <ul className="card-grid-2">
+            {userPaths.map((path) => (
+              <PathRowCard
+                key={path.id}
+                menu={path.kind === "roadmap" ? undefined : <PathCardMenu path={path} />}
+                path={path}
+                solvedCount={path.solved_count}
+              >
+                <Button asChild size="sm">
+                  <Link href={ROUTES.learningPath(path.slug)}>
+                    {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
                   </Link>
-
-                  <div className="mt-auto flex items-center justify-end gap-2">
-                    <ProgressRing className="stroke-primary" pct={pct} size={18} />
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {path.item_count} {isRoadmap ? "module" : "question"}{path.item_count === 1 ? "" : "s"}
-                    </span>
-                  </div>
-
-                  {/* a roadmap is managed from its own page (archive, share, regenerate, delete) */}
-                  {!isRoadmap && (
-                    <div className="absolute right-3 top-3 z-dropdown">
-                      <PathCardMenu path={path} />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+                </Button>
+              </PathRowCard>
+            ))}
           </ul>
+          )}
         </>
       )}
 
-      {kind !== "roadmap" && discoverPaths.length > 0 && (
+      {discoverPaths.length > 0 && (
         <div className="mt-8">
           <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Built-in lists you haven&apos;t started tracking yet.</p>
-          <ul className="card-grid">
-            {discoverPaths.map((path) => (
-              <DiscoverPathRow key={path.id} path={path} />
+          <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
+          <ul className="card-grid-2">
+            {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (
+              <PathRowCard key={path.id} path={path}>
+                {path.kind === "roadmap" ? (
+                  <ForkRoadmapButton pathId={path.id} />
+                ) : (
+                  <TrackPathButton name={path.name} pathId={path.id} />
+                )}
+              </PathRowCard>
             ))}
           </ul>
+          {discoverPaths.length > DISCOVER_PREVIEW && (
+            <div className="mt-4 flex justify-center">
+              <Button asChild size="sm" variant="outline">
+                <Link href={discoverHref(!showDiscover)} replace scroll={false}>
+                  {showDiscover ? "Show less" : `See more (${discoverPaths.length - DISCOVER_PREVIEW})`}
+                </Link>
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </main>

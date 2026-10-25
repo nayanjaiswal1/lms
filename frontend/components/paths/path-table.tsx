@@ -1,4 +1,4 @@
-import type { PathItem } from "@/lib/server/paths";
+import type { GroupMeta, PathItem } from "@/lib/server/paths";
 import { PathTableRow } from "@/components/paths/path-table-row";
 import { PathItemGroups } from "@/components/paths/path-item-groups";
 import { AddItemInlineRow } from "@/components/paths/add-item-inline-row";
@@ -10,6 +10,7 @@ interface PathTableProps {
   isOwner: boolean;
   isEditMode: boolean;
   groupBy: GroupBy;
+  groupMeta?: Record<string, GroupMeta>;
   isAdding: boolean;
   cancelAddItemHref: string;
   activeItemId?: string | null;
@@ -22,6 +23,7 @@ export function PathTable({
   isOwner,
   isEditMode,
   groupBy,
+  groupMeta,
   isAdding,
   cancelAddItemHref,
   activeItemId,
@@ -57,7 +59,7 @@ export function PathTable({
       ) : (
         <PathItemGroups
           activeItemId={activeItemId}
-          groups={groupItems(items, groupBy)}
+          groups={groupItems(items, groupBy, groupMeta)}
           isEditMode={isEditMode}
           isOwner={isOwner}
           pathId={pathId}

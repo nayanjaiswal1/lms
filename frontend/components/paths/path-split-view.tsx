@@ -8,7 +8,7 @@ import { pathRowId } from "@/components/paths/path-table-row";
 import { PathNotesPanel } from "@/components/paths/path-notes-panel";
 import { noteBlockId } from "@/components/paths/path-note-block";
 import { useNotesPanel } from "@/components/paths/notes-panel-context";
-import type { PathItem } from "@/lib/server/paths";
+import type { GroupMeta, PathItem } from "@/lib/server/paths";
 
 interface PathSplitViewProps {
   pathId: string;
@@ -16,6 +16,7 @@ interface PathSplitViewProps {
   isOwner: boolean;
   isEditMode: boolean;
   groupBy: GroupBy;
+  groupMeta?: Record<string, GroupMeta>;
   isAdding: boolean;
   cancelAddItemHref: string;
 }

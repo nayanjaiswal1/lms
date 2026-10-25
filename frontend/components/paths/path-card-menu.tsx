@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import ROUTES from "@/lib/routes";
+import { DurationField } from "@/components/paths/duration-field";
 import { deletePathAction, unsubscribePathAction, updatePathAction } from "@/lib/paths/actions";
 import type { UserPathSummary } from "@/lib/server/paths";
 
@@ -42,10 +43,10 @@ export function PathCardMenu({ path }: PathCardMenuProps) {
     dialog: null,
     pending: false,
   });
-  const [form, setForm] = useState({ name: path.name, description: path.description ?? "" });
+  const [form, setForm] = useState({ name: path.name, description: path.description ?? "", durationDays: path.duration_days ?? 0 });
 
   function openEdit() {
-    setForm({ name: path.name, description: path.description ?? "" });
+    setForm({ name: path.name, description: path.description ?? "", durationDays: path.duration_days ?? 0 });
     setUi({ dialog: "edit", pending: false });
   }
 
@@ -55,6 +56,7 @@ export function PathCardMenu({ path }: PathCardMenuProps) {
     const result = await updatePathAction(path.id, {
       name: form.name.trim(),
       description: form.description.trim(),
+      duration_days: form.durationDays,
     });
     if (!result.ok) {
       toast.error(result.error ?? "Couldn't update this path.");
@@ -147,6 +149,7 @@ export function PathCardMenu({ path }: PathCardMenuProps) {
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               />
             </div>
+            <DurationField disabled={ui.pending} id="path-edit-duration" initialDays={path.duration_days} onChange={(days) => setForm((f) => ({ ...f, durationDays: days }))} />
             <DialogFooter>
               <Button
                 disabled={ui.pending}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
-import { resourceHref } from "@/components/paths/roadmap-module-row";
+import { resourceHref } from "@/components/paths/module-meta";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";

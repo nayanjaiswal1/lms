@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { GroupAccordion } from "@/components/paths/group-accordion";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { PathItem } from "@/lib/server/paths";
+import type { GroupMeta, PathItem } from "@/lib/server/paths";
 import { redundantColumns } from "@/lib/paths/grid";
 import { groupItems, type GroupBy } from "@/lib/paths/group-items";
 
@@ -18,9 +18,11 @@ interface PathGridViewProps {
   groupBy: GroupBy;
   /** Active status filters (`done`, `revisit`, `starred`). */
   filters: string[];
+  /** The path's `group_meta`, for the group icons. */
+  groupMeta?: Record<string, GroupMeta>;
 }
 
-export function PathGridView({ items, groupBy, filters }: PathGridViewProps) {
+export function PathGridView({ items, groupBy, filters, groupMeta }: PathGridViewProps) {
   const hiddenColumns = useMemo(() => redundantColumns(groupBy, filters), [groupBy, filters]);
   if (items.length === 0) {
     return <p className="py-6 text-center text-sm text-muted-foreground">This path has no problems yet.</p>;
@@ -28,7 +30,7 @@ export function PathGridView({ items, groupBy, filters }: PathGridViewProps) {
   if (groupBy !== "none") {
     // One grid per group: the page scrolls, each group collapses like in the list view.
     return (
-      <GroupAccordion groups={groupItems(items, groupBy)}>
+      <GroupAccordion groups={groupItems(items, groupBy, groupMeta)}>
         {(groupRows) => <PathGridTable hiddenColumns={hiddenColumns} items={groupRows} />}
       </GroupAccordion>
     );

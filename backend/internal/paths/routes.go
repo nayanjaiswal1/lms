@@ -82,8 +82,9 @@ func permissionIfSignedIn(guard func(http.Handler) http.Handler) func(http.Handl
 	}
 }
 
-// RegisterPublicRoutes mounts the Discover gallery listing — no authentication, ever. An owner opts a
+// RegisterPublicRoutes mounts the Discover gallery listing and the public system lists — no authentication, ever. An owner opts a
 // roadmap in via is_public (PATCH /api/paths/:id, under RegisterRoutes).
 func (h *Handler) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/api/paths/discover", h.ListDiscover)
+	r.Get("/api/paths/catalog", h.ListAnonymousPaths)
 }

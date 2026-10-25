@@ -46,10 +46,18 @@ export function redundantColumns(groupBy: GroupBy, filters: readonly string[]): 
   return hidden;
 }
 
-/** The grid's columns for these rows: no `hidden` ones, and no Day column unless some problem is scheduled by day. */
-export function gridColumns(items: PathItem[], hidden: readonly string[] = []): Column[] {
-  const hasDay = items.some((item) => typeof item.metadata?.day === "number");
-  return GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && (hasDay || col.key !== "day"));
+/** The grid's columns for these rows: no `hidden` ones, and no Day / Topic / Difficulty column when no problem has a value for it. */
+export function gridColumns(items: PathItem[], hidden: readonly string[] = [], tracked = true): Column[] {
+  const hasData: Record<string, boolean> = {
+    day: items.some((item) => typeof item.metadata?.day === "number"),
+    topic: items.some((item) => item.category),
+    difficulty: items.some((item) => item.difficulty),
+  };
+  // progress kept in the browser has no stars, revision schedule or "revisit" status
+  const untracked = tracked ? [] : ["starred", "revision"];
+  return GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && !untracked.includes(col.key) && hasData[col.key] !== false).map((col) =>
+    !tracked && col.key === "status" ? { ...col, options: [STATUS_LABEL.todo, STATUS_LABEL.done] } : col,
+  );
 }
 
 /** `topicTag` is not a column — it keys the progress update fired by a cell edit. */

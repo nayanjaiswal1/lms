@@ -177,6 +177,7 @@ type courseCreateReq struct {
 	Difficulty            string     `json:"difficulty"`
 	Tags                  []string   `json:"tags"`
 	EstimatedHours        *float64   `json:"estimated_hours"`
+	DurationDays          *int       `json:"duration_days"`
 	IsFree                bool       `json:"is_free"`
 	Status                string     `json:"status"`
 	StartsAt              *time.Time `json:"starts_at"`
@@ -208,6 +209,9 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		fields["difficulty"] = "Invalid difficulty."
 	}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
+	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
+		fields["duration_days"] = "Duration must be between 0 and 1095 days."
+	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
@@ -232,6 +236,7 @@ func (h *Handler) CreateCourse(w http.ResponseWriter, r *http.Request) {
 		Status:                status,
 		IsFree:                req.IsFree,
 		EstimatedHours:        req.EstimatedHours,
+		DurationDays:          req.DurationDays,
 		StartsAt:              req.StartsAt,
 		EndsAt:                req.EndsAt,
 		DisableCodeRun:        req.DisableCodeRun,
@@ -339,6 +344,7 @@ type courseUpdateReq struct {
 	Difficulty            string     `json:"difficulty"`
 	Tags                  []string   `json:"tags"`
 	EstimatedHours        *float64   `json:"estimated_hours"`
+	DurationDays          *int       `json:"duration_days"`
 	PriceCents            int        `json:"price_cents"`
 	IsFree                bool       `json:"is_free"`
 	IsPublic              bool       `json:"is_public"`
@@ -361,6 +367,9 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 	}
 	fields := map[string]string{}
 	validate.CheckRange(req.StartsAt, req.EndsAt, fields)
+	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > 1095) {
+		fields["duration_days"] = "Duration must be between 0 and 1095 days."
+	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
@@ -373,6 +382,7 @@ func (h *Handler) UpdateCourse(w http.ResponseWriter, r *http.Request) {
 		Difficulty:            req.Difficulty,
 		Tags:                  req.Tags,
 		EstimatedHours:        req.EstimatedHours,
+		DurationDays:          req.DurationDays,
 		PriceCents:            req.PriceCents,
 		IsFree:                req.IsFree,
 		IsPublic:              req.IsPublic,
