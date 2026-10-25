@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTransition } from "react";
-import { ChevronsUpDown, LifeBuoy, LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, LifeBuoy, LogOut, PanelLeft, Settings } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ import { logoutAction } from "@/app/actions/logout-action";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import ROUTES from "@/lib/routes";
+import { applyUiPreferences } from "@/lib/ui-prefs-client";
 
 import { Button } from "@/components/ui/button";
 interface Props {
@@ -79,6 +80,12 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false, inline = 
               Support
             </Link>
           </DropdownMenuItem>
+          {inline && (
+            <DropdownMenuItem onSelect={() => applyUiPreferences({ nav: "sidebar" })}>
+              <PanelLeft aria-hidden className="h-4 w-4" />
+              Use sidebar navigation
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive focus:text-destructive"
