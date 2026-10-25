@@ -39,9 +39,17 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	limit := httputil.QueryLimit(r, pagination.DefaultLimit, pagination.MaxLimit)
 
-	tzOffsetMin, tzErr := strconv.Atoi(r.URL.Query().Get("tz"))
-	if tzErr != nil || tzOffsetMin < -tzOffsetBoundMin || tzOffsetMin > tzOffsetBoundMin {
-		tzOffsetMin = 0
+	// An explicit ?tz= offset wins; otherwise days follow the user's saved timezone.
+	var loc *time.Location
+	if tzOffsetMin, tzErr := strconv.Atoi(r.URL.Query().Get("tz")); tzErr == nil && tzOffsetMin >= -tzOffsetBoundMin && tzOffsetMin <= tzOffsetBoundMin {
+		loc = time.FixedZone("client", tzOffsetMin*60)
+	} else {
+		saved, err := h.repo.UserLocation(r.Context(), claims.UserID)
+		if err != nil {
+			httputil.WriteError(w, http.StatusInternalServerError, "Failed to fetch activity.")
+			return
+		}
+		loc = saved
 	}
 
 	var cursorAt *time.Time
@@ -52,7 +60,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		cursorAt = &at
 	}
 
-	entries, err := h.repo.List(r.Context(), claims.UserID, claims.OrgID, tzOffsetMin, cursorAt, cursorKey, limit+1)
+	entries, err := h.repo.List(r.Context(), claims.UserID, claims.OrgID, loc, cursorAt, cursorKey, limit+1)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to fetch activity.")
 		return

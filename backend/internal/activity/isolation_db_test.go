@@ -3,6 +3,7 @@ package activity
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
@@ -34,14 +35,14 @@ func TestActivityFeed_OrgScopedCourseCompletion(t *testing.T) {
 		t.Fatalf("seed enrollment: %v", err)
 	}
 
-	inA, err := repo.List(ctx, userID, orgA, 0, nil, "", 50)
+	inA, err := repo.List(ctx, userID, orgA, time.UTC, nil, "", 50)
 	if err != nil {
 		t.Fatalf("List org A: %v", err)
 	}
 	if len(inA) != 1 || inA[0].Kind != KindCourseCompleted || inA[0].Title != "Secret Course" {
 		t.Fatalf("org A feed = %+v, want the one course_completed entry", inA)
 	}
-	inB, err := repo.List(ctx, userID, orgB, 0, nil, "", 50)
+	inB, err := repo.List(ctx, userID, orgB, time.UTC, nil, "", 50)
 	if err != nil {
 		t.Fatalf("List org B: %v", err)
 	}
