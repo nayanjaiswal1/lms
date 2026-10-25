@@ -8,6 +8,10 @@ import { cn } from "@/lib/utils";
 
 interface SocialLoginButtonsProps {
   disabled?: boolean;
+  // Show the 18+ declaration. Returning users never need it; the backend refuses
+  // to create an account without it (`age_required`), and the login page then
+  // turns this on so a new user can declare and retry.
+  askAge?: boolean;
   // Fired the instant a provider link is followed, so the caller can lock
   // the rest of the form (email/password submit, the other provider button)
   // for the moment before the full-page OAuth redirect takes over — an <a>
@@ -61,7 +65,7 @@ function GoogleIcon() {
   );
 }
 
-export function SocialLoginButtons({ disabled, onProviderSelect }: SocialLoginButtonsProps) {
+export function SocialLoginButtons({ disabled, askAge, onProviderSelect }: SocialLoginButtonsProps) {
   // Same-origin /api/... hrefs ride next.config.ts's rewrites() proxy to the
   // backend — a cross-site NEXT_PUBLIC_API_URL link would drop the auth
   // cookie (SameSite=Lax). NEXT_PUBLIC_API_URL is intentionally empty in the
@@ -127,18 +131,20 @@ export function SocialLoginButtons({ disabled, onProviderSelect }: SocialLoginBu
           </a>
         </Button>
       </div>
-      <div className="flex items-start gap-2.5">
-        <Checkbox
-          checked={ageDeclared}
-          className="mt-0.5"
-          disabled={disabled}
-          id="social-age-declared"
-          onCheckedChange={(checked) => setAgeDeclared(checked === true)}
-        />
-        <Label className="text-sm font-normal leading-relaxed text-muted-foreground" htmlFor="social-age-declared">
-          New here? I confirm that I am 18 years of age or older.
-        </Label>
-      </div>
+      {askAge && (
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            checked={ageDeclared}
+            className="mt-0.5"
+            disabled={disabled}
+            id="social-age-declared"
+            onCheckedChange={(checked) => setAgeDeclared(checked === true)}
+          />
+          <Label className="text-sm font-normal leading-relaxed text-muted-foreground" htmlFor="social-age-declared">
+            I confirm that I am 18 years of age or older.
+          </Label>
+        </div>
+      )}
     </div>
   );
 }
