@@ -121,3 +121,24 @@ func TestOKFDeprecatedStatusStaysPublished(t *testing.T) {
 		t.Errorf("okf_metadata status = %v, want \"deprecated\" preserved for the next read", m["status"])
 	}
 }
+
+// TestLinkedPageID: an in-app link resolves by its slug path within the space,
+// absolute or relative, edit variant included; other spaces and ids-as-text don't.
+func TestLinkedPageID(t *testing.T) {
+	tree := []PageTreeNode{{ID: "p1", Slug: "intro", Children: []PageTreeNode{{ID: "p2", Slug: "setup"}}}}
+	idx := PagePathIndex(tree)
+	cases := map[string]string{
+		"/wiki/eng/intro":        "p1",
+		"/wiki/eng/intro/setup/": "p2",
+		"https://" + testdomain.Domain + "/wiki/eng/intro/setup?x=1#h": "p2",
+		"/wiki/eng/edit/intro/setup":                                   "p2",
+		"/wiki/other/intro":                                            "",
+		"/wiki/eng/setup":                                              "",
+		"https://example.com/p1":                                       "",
+	}
+	for href, want := range cases {
+		if got := LinkedPageID(href, "eng", idx); got != want {
+			t.Errorf("LinkedPageID(%q) = %q, want %q", href, got, want)
+		}
+	}
+}
