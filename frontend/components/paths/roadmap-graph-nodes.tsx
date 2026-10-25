@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, ExternalLink } from "lucide-react";
-import { moduleIcon, resourceHref } from "@/components/paths/roadmap-module-row";
+import { ModuleIcon, resourceHref } from "@/components/paths/module-meta";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -60,9 +60,18 @@ export function MilestoneBoxNode({ box }: { box: MilestoneBox }) {
 export function ModuleBoxNode({ box }: { box: ModuleBox }) {
   const queue = useProgressQueue();
   const mod = box.module;
-  const Icon = moduleIcon(mod);
+  return (
+    <ModuleBoxView
+      box={box}
+      completed={mod.status === "done"}
+      onToggle={(checked) => queue.enqueue(mod.topic_tag, { type: "status", status: checked ? "done" : "todo" })}
+    />
+  );
+}
+
+function ModuleBoxView({ box, completed, onToggle }: { box: ModuleBox; completed: boolean; onToggle: (checked: boolean) => void }) {
+  const mod = box.module;
   const href = resourceHref(mod);
-  const completed = mod.status === "done";
 
   return (
     <foreignObject height={box.height} width={box.width} x={box.x} y={box.y}>
@@ -81,11 +90,9 @@ export function ModuleBoxNode({ box }: { box: ModuleBox }) {
           aria-label={completed ? `Mark "${mod.title}" incomplete` : `Mark "${mod.title}" complete`}
           checked={completed}
           className="touch-target"
-          onCheckedChange={(checked) =>
-            queue.enqueue(mod.topic_tag, { type: "status", status: checked === true ? "done" : "todo" })
-          }
+          onCheckedChange={(checked) => onToggle(checked === true)}
         />
-        <Icon aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={mod} />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className={cn("truncate text-xs font-medium", completed && "text-muted-foreground line-through")}>
             {mod.title}

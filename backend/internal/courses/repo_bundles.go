@@ -116,7 +116,7 @@ func (r *Repo) GetBundleDetail(ctx context.Context, orgID, userID, bundleID, slu
 
 	rows, err := r.pool.Query(ctx,
 		`SELECT c.id, c.slug, c.title, c.description, c.cover_url, c.difficulty, c.status, c.is_free,
-		        c.price_cents, c.estimated_hours, bi.position, e.id IS NOT NULL,
+		        c.price_cents, c.estimated_hours, c.duration_days, bi.position, e.id IS NOT NULL,
 		        COALESCE(mp.completed, 0), COALESCE(mp.total, 0), COALESCE(mp.pct, 0)
 		 FROM course_bundle_items bi
 		 JOIN courses c ON c.id = bi.course_id
@@ -140,7 +140,7 @@ func (r *Repo) GetBundleDetail(ctx context.Context, orgID, userID, bundleID, slu
 	for rows.Next() {
 		var bc BundleCourse
 		if err := rows.Scan(&bc.ID, &bc.Slug, &bc.Title, &bc.Description, &bc.CoverURL, &bc.Difficulty,
-			&bc.Status, &bc.IsFree, &bc.PriceCents, &bc.EstimatedHours, &bc.Position, &bc.IsEnrolled,
+			&bc.Status, &bc.IsFree, &bc.PriceCents, &bc.EstimatedHours, &bc.DurationDays, &bc.Position, &bc.IsEnrolled,
 			&bc.Progress.Completed, &bc.Progress.Total, &bc.Progress.Pct); err != nil {
 			return BundleDetail{}, fmt.Errorf("courses: scan bundle course: %w", err)
 		}

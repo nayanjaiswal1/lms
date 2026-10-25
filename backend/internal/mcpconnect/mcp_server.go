@@ -70,7 +70,7 @@ func (rt *Router) HandleMCP(w http.ResponseWriter, r *http.Request) {
 
 	switch req.Method {
 	case "initialize":
-		rt.rpcInitialize(w, req)
+		rpcInitialize(w, req)
 	case "notifications/initialized":
 		w.WriteHeader(http.StatusAccepted)
 	case "tools/list":
@@ -86,7 +86,7 @@ func (rt *Router) HandleMCP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (rt *Router) rpcInitialize(w http.ResponseWriter, req rpcRequest) {
+func rpcInitialize(w http.ResponseWriter, req rpcRequest) {
 	writeRPCResult(w, req.ID, map[string]any{
 		"protocolVersion": "2025-03-26",
 		"capabilities":    map[string]any{"tools": map[string]any{}},

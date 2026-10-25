@@ -55,7 +55,7 @@ if [[ ! -f .env ]]; then
   info "No .env found — copying .env.example to .env..."
   cp .env.example .env
   warn ".env created from .env.example. Edit it and fill in required secrets before continuing."
-  warn "Required: POSTGRES_PASSWORD, JWT_SECRET, COOKIE_SECRET, ENCRYPTION_KEY"
+  warn "Required: POSTGRES_PASSWORD, JWT_SECRET, COOKIE_SECRET, ENCRYPTION_KEY, PRESENCE_ID_SECRET"
   warn "Press Enter to continue (or Ctrl+C to exit and edit .env first)."
   read -r
 else

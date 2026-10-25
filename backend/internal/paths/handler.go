@@ -1,9 +1,11 @@
 package paths
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -19,7 +21,17 @@ import (
 type Handler struct {
 	repo    *Repo
 	service *Service
+	guests  GuestForgetter
 }
+
+// GuestForgetter drops a guest's anonymous community-stats row once they import their progress into an
+// account (presence.Service).
+type GuestForgetter interface {
+	ForgetGuest(ctx context.Context, kind, subjectID, signedID string) error
+}
+
+// SetGuestForgetter wires the presence service; without it an import simply leaves the guest row to expire.
+func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
 func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 	repo := NewRepo(pool)
@@ -61,6 +73,16 @@ func (h *Handler) requireOwner(w http.ResponseWriter, r *http.Request, userID, p
 	return true
 }
 
+// ListAnonymousPaths handles GET /api/paths/catalog: the public system lists, no authentication.
+func (h *Handler) ListAnonymousPaths(w http.ResponseWriter, r *http.Request) {
+	paths, err := h.repo.ListAnonymousPaths(r.Context())
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, paths)
+}
+
 // ListPublicPaths handles GET /api/paths/public.
 func (h *Handler) ListPublicPaths(w http.ResponseWriter, r *http.Request) {
 	paths, err := h.repo.ListPublicPaths(r.Context())
@@ -72,7 +94,7 @@ func (h *Handler) ListPublicPaths(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetPathItems handles GET /api/paths/:slug/items. It is mounted with optional auth (see
-// RegisterOptionalAuthRoutes): an anonymous caller may only read a roadmap published to Discover;
+// RegisterOptionalAuthRoutes): an anonymous caller may only read a roadmap published to Discover or a public system list;
 // a signed-in caller reads what they track plus published roadmaps (read-only, nothing of the
 // owner's progress). A roadmap that isn't the caller's and isn't published is 404, never 403.
 func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +108,7 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hasAccess := false
-	if userID != "" || (path.Kind == KindRoadmap && path.IsPublic) {
+	if userID != "" || (path.IsPublic && (path.Kind == KindRoadmap || path.IsSystem)) {
 		if hasAccess, err = h.repo.UserHasAccess(r.Context(), userID, path.ID); err != nil {
 			writeDomainError(w, err)
 			return
@@ -166,6 +188,16 @@ func (h *Handler) CreatePath(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > maxDurationDays) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"duration_days": "duration must be between 0 and 1095 days.",
+		})
+		return
+	}
+	if fields := validateIcons(req.Icon, nil); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
 
 	path, err := h.repo.CreatePath(r.Context(), claims.UserID, Slugify(req.Name), req)
 	if err != nil {
@@ -219,6 +251,17 @@ func (h *Handler) UpdatePath(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"status": "status must be one of: active, archived.",
 		})
+		return
+	}
+
+	if req.DurationDays != nil && (*req.DurationDays < 0 || *req.DurationDays > maxDurationDays) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"duration_days": "duration must be between 0 and 1095 days.",
+		})
+		return
+	}
+	if fields := validateIcons(req.Icon, req.GroupIcons); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
 
@@ -648,6 +691,9 @@ func validateBulk(req BulkProgressRequest) map[string]string {
 	if req.PathID == "" {
 		return fail("path_id", "path_id is required to resolve the revision schedule.")
 	}
+	if len(req.GuestID) > 128 {
+		return fail("guest_id", "guest_id is too long.")
+	}
 	if len(req.Updates) == 0 || len(req.Updates) > maxBulkUpdates {
 		return fail("updates", fmt.Sprintf("send between 1 and %d updates.", maxBulkUpdates))
 	}
@@ -737,6 +783,12 @@ func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
+	// Best effort: the import already succeeded, and the guest row expires on its own if this fails.
+	if req.GuestID != "" && h.guests != nil {
+		if err := h.guests.ForgetGuest(r.Context(), PresenceKind, req.PathID, req.GuestID); err != nil {
+			slog.WarnContext(r.Context(), "paths: forget guest after import failed", "error", err)
+		}
+	}
 	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
 
@@ -765,8 +817,8 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	fields := map[string]string{}
-	if req.View == nil && req.GroupBy == nil {
-		fields["view"] = "send view and/or group_by."
+	if req.View == nil && req.GroupBy == nil && req.IndexView == nil {
+		fields["view"] = "send view, group_by and/or index_view."
 	}
 	if req.View != nil && !validPathViews[*req.View] {
 		fields["view"] = "view must be one of: list, table."
@@ -774,11 +826,14 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 	if req.GroupBy != nil && !validPathGroupBys[*req.GroupBy] {
 		fields["group_by"] = "group_by must be one of: none, topic, difficulty."
 	}
+	if req.IndexView != nil && !validIndexViews[*req.IndexView] {
+		fields["index_view"] = "index_view must be one of: cards, sheet."
+	}
 	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
-	prefs, err := h.repo.UpsertPathPreferences(r.Context(), claims.UserID, req.View, req.GroupBy)
+	prefs, err := h.repo.UpsertPathPreferences(r.Context(), claims.UserID, req.View, req.GroupBy, req.IndexView)
 	if err != nil {
 		writeDomainError(w, err)
 		return

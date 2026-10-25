@@ -55,11 +55,16 @@ self-hosted Judge0 CE.
 
 ## JWT / Session
 
-`JWT_SECRET`, `COOKIE_SECRET`, `ENCRYPTION_KEY` must each be at least 32 bytes
+`JWT_SECRET`, `COOKIE_SECRET`, `ENCRYPTION_KEY`, `PRESENCE_ID_SECRET` must each be at least 32 bytes
 of random data — generate with `openssl rand -hex 32`. In production all three
 must additionally differ from the dev values. `ENCRYPTION_KEY` must be exactly
 32 bytes (AES-256-GCM). Token lifetimes use Go duration format (`15m`, `1h`,
 `720h`).
+
+`PRESENCE_ID_SECRET` signs the anonymous ids handed to guests of public pages
+(community stats). It has no default and the server exits at boot without it.
+`PUBLIC_MCP_RATE_LIMIT_MAX` (default 600 per `PUBLIC_RATE_LIMIT_WINDOW`) is the
+per-IP budget of the no-sign-in `/mcp/public` endpoint.
 
 `REFRESH_REUSE_GRACE` (default `30s`): a refresh token rotated less than this
 long ago and presented again is treated as a multi-tab race, not theft — the

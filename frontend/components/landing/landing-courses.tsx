@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DurationChip } from "@/components/shared/duration-chip";
 import { ArrowUpRight, Clock } from "lucide-react";
 
 import { Reveal } from "@/components/landing/landing-motion";
@@ -72,6 +73,7 @@ export function LandingCourses({ courses, currency }: LandingCoursesProps) {
                         {course.estimated_hours}h
                       </span>
                     ) : null}
+                    <DurationChip className="text-muted-foreground" days={course.duration_days} />
                     <span className="ml-auto text-sm font-semibold">
                       {course.is_free ? "Free" : formatMoney(course.price_cents, currency)}
                     </span>

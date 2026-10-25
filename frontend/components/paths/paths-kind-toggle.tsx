@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 export type KindFilter = "all" | "list" | "roadmap";
 
@@ -17,13 +18,15 @@ interface PathsKindToggleProps {
   basePath: string;
   /** Kinds on offer; the create flow has no "All". */
   values?: readonly KindFilter[];
+  /** Spacing around the tabs; the default leaves room below. */
+  className?: string;
 }
 
-export function PathsKindToggle({ kind, basePath, values = ["all", "list", "roadmap"] }: PathsKindToggleProps) {
+export function PathsKindToggle({ kind, basePath, values = ["all", "list", "roadmap"], className = "mb-4" }: PathsKindToggleProps) {
   const options = OPTIONS.filter((o) => values.includes(o.value));
   const activeIndex = Math.max(options.findIndex((o) => o.value === kind), 0);
   return (
-    <nav aria-label="Kind" className="segmented mb-4">
+    <nav aria-label="Kind" className={cn("segmented", className)}>
       <span
         aria-hidden
         className="segmented-pill"

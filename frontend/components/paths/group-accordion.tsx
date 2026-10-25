@@ -5,12 +5,16 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { useGroupExpandSignal } from "@/components/paths/group-expand-context";
 import type { PathItem } from "@/lib/server/paths";
 import type { ItemGroup } from "@/lib/paths/group-items";
+import { GroupIcon } from "@/lib/paths/icons";
 
 interface GroupAccordionProps {
   groups: ItemGroup[];
   /** Renders one group's items (list rows in the list view, a grid in the table view). */
   children: (items: PathItem[]) => ReactNode;
 }
+
+/** The id of a group's card, so a sidebar can scroll to it. */
+export const groupAnchorId = (index: number) => `group-${index}`;
 
 export function GroupAccordion({ groups, children }: GroupAccordionProps) {
   const allLabels = groups.map((g) => g.label);
@@ -28,18 +32,24 @@ export function GroupAccordion({ groups, children }: GroupAccordionProps) {
   }
 
   return (
-    <Accordion type="multiple" value={openGroups} onValueChange={setOpenGroups}>
-      {groups.map((group) => (
-        <AccordionItem key={group.label} value={group.label}>
-          <AccordionTrigger className="px-3 py-2.5 text-xs bg-muted/40">
-            <span>
-              {group.label}{" "}
-              <span className="normal-case font-normal tabular-nums text-muted-foreground">
-                ({group.items.length})
+    <Accordion className="flex flex-col gap-4" type="multiple" value={openGroups} onValueChange={setOpenGroups}>
+      {groups.map((group, i) => (
+        <AccordionItem
+          className="card-base scroll-mt-24 overflow-hidden border-b-0 p-0"
+          id={groupAnchorId(i)}
+          key={group.label}
+          value={group.label}
+        >
+          <AccordionTrigger className="bg-primary/10 px-4 py-3 text-sm normal-case tracking-normal text-foreground">
+            <span className="flex items-center gap-2">
+              <GroupIcon className="h-4 w-4 shrink-0 text-primary" name={group.icon} />
+              <span className="font-semibold">{group.label}</span>
+              <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                {group.items.length}
               </span>
             </span>
           </AccordionTrigger>
-          <AccordionContent>{children(group.items)}</AccordionContent>
+          <AccordionContent className="p-0">{children(group.items)}</AccordionContent>
         </AccordionItem>
       ))}
     </Accordion>

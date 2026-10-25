@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useTransition } from "react";
 import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ModuleIcon, resourceHref } from "@/components/paths/module-meta";
 import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
-import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
+import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { deletePathItemAction } from "@/lib/paths/actions";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 
@@ -48,7 +50,7 @@ const STATUS_CLASS: Record<ProgressStatus, string> = {
   revisit: "text-warning border-warning bg-warning/10",
 };
 
-const DIFFICULTY_CLASS: Record<string, string> = {
+export const DIFFICULTY_CLASS: Record<string, string> = {
   easy: "bg-success/10 text-success border-success/20",
   medium: "bg-warning/10 text-warning border-warning/20",
   hard: "bg-destructive/10 text-destructive border-destructive/20",
@@ -66,11 +68,15 @@ export function PathTableRow({
   const [isPending, startTransition] = useTransition();
   const queue = useProgressQueue();
   const item = useOptimisticItem(serverItem);
+  const { tracked } = usePathCaps();
   const StatusIcon = STATUS_ICON[item.status];
+  const resource = tracked ? resourceHref(item) : null;
 
   function cycleStatus(e: React.MouseEvent) {
     e.stopPropagation();
-    queue.enqueue(item.topic_tag, { type: "status", status: NEXT_STATUS[item.status] });
+    // browser-kept progress has no revision step: just done / not done
+    const next = tracked ? NEXT_STATUS[item.status] : item.status === "done" ? "todo" : "done";
+    queue.enqueue(item.topic_tag, { type: "status", status: next });
   }
 
   function remove(e: React.MouseEvent) {
@@ -123,6 +129,7 @@ export function PathTableRow({
         <StatusIcon aria-hidden className="h-4 w-4" />
       </Button>
 
+      {tracked && (
       <Button
         aria-label={item.is_starred ? "Unstar" : "Star"}
         aria-pressed={item.is_starred}
@@ -136,6 +143,7 @@ export function PathTableRow({
       >
         <Star aria-hidden className={cn("h-4 w-4", item.is_starred && "fill-current")} />
       </Button>
+      )}
 
       <div className="min-w-0 flex-1">
         {item.external_url ? (
@@ -152,7 +160,19 @@ export function PathTableRow({
         ) : (
           <p className="text-sm font-medium text-foreground truncate">{item.title}</p>
         )}
+        {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
+        {item.resource_title &&
+          (resource ? (
+            <Link className="ai-badge inline-flex w-fit items-center gap-1 text-xs" href={resource} onClick={(e) => e.stopPropagation()}>
+              <ExternalLink aria-hidden className="h-3 w-3" />
+              {item.resource_title}
+            </Link>
+          ) : (
+            <Badge className="w-fit" variant="outline">{item.resource_title}</Badge>
+          ))}
         <div className="flex items-center gap-2">
+          {item.item_type && <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={item} />}
+          {item.estimated_minutes ? <span className="text-xs text-muted-foreground">{item.estimated_minutes} min</span> : null}
           {item.category && (
             <p className="truncate text-xs text-muted-foreground">{item.category}</p>
           )}
@@ -162,7 +182,7 @@ export function PathTableRow({
                 {item.difficulty}
               </Badge>
             )}
-            <RevisionChip item={item} />
+            {tracked && <RevisionChip item={item} />}
           </div>
         </div>
       </div>

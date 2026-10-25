@@ -81,12 +81,12 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 func (r *Repo) CreateCourse(ctx context.Context, c Course) (Course, error) {
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx,
-			`INSERT INTO courses (org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, price_cents, is_free, estimated_hours, starts_at, ends_at, disable_code_run, disable_reflection, disable_knowledge_check, enforce_sequential)
-			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+			`INSERT INTO courses (org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, price_cents, is_free, estimated_hours, starts_at, ends_at, disable_code_run, disable_reflection, disable_knowledge_check, enforce_sequential, duration_days)
+			 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NULLIF($19::int, 0))
 			 RETURNING id, created_at, updated_at`,
 			c.OrgID, c.CreatorID, c.Title, c.Slug, c.Description, c.CoverURL, c.Difficulty,
 			c.Tags, c.Status, c.PriceCents, c.IsFree, c.EstimatedHours, c.StartsAt, c.EndsAt,
-			c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential,
+			c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential, c.DurationDays,
 		).Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt)
 		if err != nil {
 			return fmt.Errorf("courses: create: %w", err)
@@ -110,7 +110,7 @@ func (r *Repo) GetCourse(ctx context.Context, orgID, id string) (Course, error) 
 	var c Course
 	err := r.pool.QueryRow(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
-		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
+		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours, c.duration_days,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
 		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.enforce_sequential, c.created_at, c.updated_at
 		 FROM courses c
@@ -118,7 +118,7 @@ func (r *Repo) GetCourse(ctx context.Context, orgID, id string) (Course, error) 
 		 WHERE c.id = $1 AND c.org_id = $2`, id, orgID,
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
-		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
+		&c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
 		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.EnforceSequential, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -198,7 +198,7 @@ func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilte
 	rows, err := r.pool.Query(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
-		        c.estimated_hours, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
+		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
 		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
@@ -214,7 +214,7 @@ func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilte
 		var c Course
 		if err := rows.Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description,
 			&c.CoverURL, &c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents,
-			&c.IsFree, &c.IsPublic, &c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount,
+			&c.IsFree, &c.IsPublic, &c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount,
 			&c.StartsAt, &c.EndsAt, &c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("courses: scan: %w", err)
 		}
@@ -301,7 +301,7 @@ func (r *Repo) ListPublicCourses(ctx context.Context, limit, offset int) ([]Cour
 	rows, err := r.pool.Query(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free,
-		        c.is_public, c.estimated_hours, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
+		        c.is_public, c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
 		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
@@ -317,7 +317,7 @@ func (r *Repo) ListPublicCourses(ctx context.Context, limit, offset int) ([]Cour
 		var c Course
 		if err := rows.Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description,
 			&c.CoverURL, &c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents,
-			&c.IsFree, &c.IsPublic, &c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount,
+			&c.IsFree, &c.IsPublic, &c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount,
 			&c.StartsAt, &c.EndsAt, &c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("courses: public scan: %w", err)
 		}
@@ -331,11 +331,12 @@ func (r *Repo) UpdateCourse(ctx context.Context, orgID string, c Course) (Course
 	err := r.pool.QueryRow(ctx,
 		`UPDATE courses SET title=$3, description=$4, cover_url=$5, difficulty=$6, tags=$7,
 		        estimated_hours=$8, price_cents=$9, is_free=$10, is_public=$11, starts_at=$12, ends_at=$13,
-		        disable_code_run=$14, disable_reflection=$15, disable_knowledge_check=$16, enforce_sequential=$17, updated_at=now()
+		        disable_code_run=$14, disable_reflection=$15, disable_knowledge_check=$16, enforce_sequential=$17,
+		        duration_days = CASE WHEN $18::int IS NULL THEN duration_days ELSE NULLIF($18, 0) END, updated_at=now()
 		 WHERE id=$1 AND org_id=$2
 		 RETURNING updated_at`,
 		c.ID, orgID, c.Title, c.Description, c.CoverURL, c.Difficulty, c.Tags,
-		c.EstimatedHours, c.PriceCents, c.IsFree, c.IsPublic, c.StartsAt, c.EndsAt, c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential,
+		c.EstimatedHours, c.PriceCents, c.IsFree, c.IsPublic, c.StartsAt, c.EndsAt, c.DisableCodeRun, c.DisableReflection, c.DisableKnowledgeCheck, c.EnforceSequential, c.DurationDays,
 	).Scan(&c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -381,7 +382,7 @@ func (r *Repo) GetCourseBySlug(ctx context.Context, orgID, slug string) (Course,
 	var c Course
 	err := r.pool.QueryRow(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
-		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
+		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours, c.duration_days,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
 		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.enforce_sequential, c.created_at, c.updated_at
 		 FROM courses c
@@ -389,7 +390,7 @@ func (r *Repo) GetCourseBySlug(ctx context.Context, orgID, slug string) (Course,
 		 WHERE c.slug = $1 AND c.org_id = $2`, slug, orgID,
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
-		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
+		&c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
 		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.EnforceSequential, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -410,7 +411,7 @@ func (r *Repo) GetPublicCourseBySlug(ctx context.Context, slug string) (Course, 
 	var c Course
 	err := r.pool.QueryRow(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
-		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
+		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours, c.duration_days,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
 		        c.certificate_threshold_percent, c.disable_code_run, c.disable_reflection, c.disable_knowledge_check, c.enforce_sequential, c.created_at, c.updated_at
 		 FROM courses c
@@ -419,7 +420,7 @@ func (r *Repo) GetPublicCourseBySlug(ctx context.Context, slug string) (Course, 
 		 ORDER BY c.created_at LIMIT 1`, slug,
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
-		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
+		&c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
 		&c.CertificateThresholdPercent, &c.DisableCodeRun, &c.DisableReflection, &c.DisableKnowledgeCheck, &c.EnforceSequential, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1129,7 +1130,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string) ([]En
 		`SELECT e.id, e.user_id, e.course_id, e.batch_id, e.enrolled_by, e.enrolled_at, e.completed_at,
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
-		        c.estimated_hours, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
+		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
 		        c.certificate_threshold_percent, c.created_at, c.updated_at,
 		        COALESCE(mp.completed, 0), COALESCE(mp.total, 0), COALESCE(mp.pct, 0), mp.last_activity_at
 		 FROM enrollments e
@@ -1159,7 +1160,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string) ([]En
 			&e.Course.ID, &e.Course.OrgID, &e.Course.CreatorID, &e.Course.Title, &e.Course.Slug,
 			&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
 			&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
-			&e.Course.EstimatedHours, &e.Course.InstructorName, &e.Course.AvgRating, &e.Course.ReviewCount,
+			&e.Course.EstimatedHours, &e.Course.DurationDays, &e.Course.InstructorName, &e.Course.AvgRating, &e.Course.ReviewCount,
 			&e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
 			&e.Progress.Completed, &e.Progress.Total, &e.Progress.Pct, &e.Progress.LastActivityAt,
 		); err != nil {
@@ -1558,7 +1559,7 @@ func (r *Repo) GetRandomPublishedCourse(ctx context.Context, orgID string, filte
 	var c Course
 	err := r.pool.QueryRow(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
-		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours,
+		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours, c.duration_days,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
 		        c.certificate_threshold_percent, c.created_at, c.updated_at
 		 FROM courses c
@@ -1568,7 +1569,7 @@ func (r *Repo) GetRandomPublishedCourse(ctx context.Context, orgID string, filte
 		args...,
 	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
 		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
-		&c.EstimatedHours, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
+		&c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
 		&c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -1942,12 +1942,12 @@ DO $$
 DECLARE
   v_path_id UUID;
 BEGIN
-  INSERT INTO paths (name, slug, description, category, is_system)
+  INSERT INTO paths (name, slug, description, category, is_system, is_public)
   VALUES ('LeetCode 150 Roadmap', 'leetcode-150-roadmap',
           '90-day plan covering 150 LeetCode problems by pattern, with review days and a final mock.',
-          'dsa', true)
+          'dsa', true, true)
   ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
-    category = EXCLUDED.category, updated_at = now()
+    category = EXCLUDED.category, is_public = true, updated_at = now()
   RETURNING id INTO v_path_id;
 
   INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index, metadata)

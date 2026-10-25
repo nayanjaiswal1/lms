@@ -4,24 +4,18 @@ import { redirect } from "next/navigation";
 import { ListChecks } from "lucide-react";
 
 import ROUTES from "@/lib/routes";
-import { getPathPreview } from "@/lib/server/paths";
-import { joinPathAction } from "@/lib/paths/actions";
-import { Button } from "@/components/ui/button";
+import { getPathItems, getPathPreview } from "@/lib/server/paths";
+import { JoinPathButton } from "@/components/paths/join-path-button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 
 export const metadata: Metadata = { title: "Join a path" };
 
-interface JoinPathPageProps {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ error?: string }>;
-}
-
-export default async function JoinPathPage({ params, searchParams }: JoinPathPageProps) {
+export default async function JoinPathPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { error } = await searchParams;
   const preview = await getPathPreview(slug);
 
   if (preview.is_subscribed) redirect(ROUTES.learningPath(slug));
+  const { items } = await getPathItems(slug);
 
   return (
     <main className="page-container-sm">
@@ -33,10 +27,7 @@ export default async function JoinPathPage({ params, searchParams }: JoinPathPag
         <p className="text-xs text-muted-foreground">
           {preview.item_count} question{preview.item_count === 1 ? "" : "s"}
         </p>
-        {error && <p className="text-sm text-destructive">Couldn&apos;t join this path. Please try again.</p>}
-        <form action={joinPathAction.bind(null, preview.id, slug)}>
-          <Button type="submit">Subscribe &amp; open</Button>
-        </form>
+        <JoinPathButton pathId={preview.id} refs={items.map((i) => i.topic_tag)} slug={slug} />
         <Link className="text-sm text-muted-foreground hover:text-foreground" href={ROUTES.PATHS}>
           Not now — back to my paths
         </Link>

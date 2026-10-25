@@ -37,6 +37,9 @@ type Config struct {
 	LabTokenSecret string
 	CookieSecret   string
 	EncryptionKey  string
+	// PresenceIDSecret signs the anonymous ids handed to guests of public pages (internal/presence). No default:
+	// a guessable key would let anyone mint ids and inflate community stats.
+	PresenceIDSecret string
 
 	// Password policy. The breach check is a k-anonymity lookup against the
 	// Pwned Passwords range API (see auth.checkBreachCorpus) — the password
@@ -141,8 +144,11 @@ type Config struct {
 
 	// Public (unauthenticated) per-IP budgets, authenticated per-user budget
 	// and per-user LLM call caps. See api.NewRouter and ai.QuotaProvider.
-	PublicRateLimitMax           int
-	PublicRateLimitWindow        time.Duration
+	PublicRateLimitMax    int
+	PublicRateLimitWindow time.Duration
+	// PublicMCPRateLimitMax is the per-IP budget of the no-sign-in MCP endpoint (/mcp/public). Higher than
+	// PublicRateLimitMax because AI vendors send many users' requests from shared addresses.
+	PublicMCPRateLimitMax        int
 	OAuthRegisterRateLimitMax    int
 	OAuthRegisterRateLimitWindow time.Duration
 	UserRateLimitMax             int
@@ -203,9 +209,9 @@ type Config struct {
 	// paise (LABS_HOST_MONTHLY_COST_PAISE); the lab-economics page divides it
 	// by usage to get cost per lab-hour and per learner. 0 = not declared.
 	LabsHostMonthlyCostPaise int64
-	Judge0URL     string
-	Judge0Token   string
-	Judge0Timeout time.Duration
+	Judge0URL                string
+	Judge0Token              string
+	Judge0Timeout            time.Duration
 
 	// Lab sandbox runtime: "docker" (shells out to the Docker CLI against a
 	// mounted host socket — VPS/Compose deploys) or "kubernetes" (creates one
@@ -450,6 +456,7 @@ func Load() *Config {
 		JWTSecret:          os.Getenv("JWT_SECRET"),
 		LabTokenSecret:     os.Getenv("LAB_TOKEN_SECRET"),
 		CookieSecret:       os.Getenv("COOKIE_SECRET"),
+		PresenceIDSecret:   os.Getenv("PRESENCE_ID_SECRET"),
 		EncryptionKey:      os.Getenv("ENCRYPTION_KEY"),
 		DefaultOrgID:       os.Getenv("DEFAULT_ORG_ID"),
 		FrontendURL:        getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
@@ -490,6 +497,7 @@ func Load() *Config {
 	}
 	requireSecret("COOKIE_SECRET", cfg.CookieSecret)
 	requireSecret("ENCRYPTION_KEY", cfg.EncryptionKey)
+	requireSecret("PRESENCE_ID_SECRET", cfg.PresenceIDSecret)
 
 	// WebAuthn RP identity derives from FrontendURL: RPID is the bare hostname
 	// (no scheme/port — the spec calls this the "effective domain"), RPOrigin
@@ -541,6 +549,7 @@ func Load() *Config {
 	cfg.AuthRateLimitWindow = parseDuration("AUTH_RATE_LIMIT_WINDOW", "1m")
 	cfg.PublicRateLimitMax = getEnvInt("PUBLIC_RATE_LIMIT_MAX", 120)
 	cfg.PublicRateLimitWindow = parseDuration("PUBLIC_RATE_LIMIT_WINDOW", "1m")
+	cfg.PublicMCPRateLimitMax = getEnvInt("PUBLIC_MCP_RATE_LIMIT_MAX", 600)
 	cfg.OAuthRegisterRateLimitMax = getEnvInt("OAUTH_REGISTER_RATE_LIMIT_MAX", 10)
 	cfg.OAuthRegisterRateLimitWindow = parseDuration("OAUTH_REGISTER_RATE_LIMIT_WINDOW", "1h")
 	cfg.UserRateLimitMax = getEnvInt("USER_RATE_LIMIT_MAX", 600)
@@ -963,7 +972,6 @@ func ParseImageProfiles(raw string) (map[string]string, error) {
 	}
 	return out, nil
 }
-
 
 // WorkspaceLimits are the Project Workspace rate limits, all overridable via
 // WORKSPACE_* env vars.
