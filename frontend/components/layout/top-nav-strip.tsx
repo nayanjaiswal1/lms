@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
@@ -29,6 +29,8 @@ interface Menu {
 const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
 
 const LINK = "flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors";
+// Selected = primary tint; hover/focus = neutral accent, so the two never look alike.
+const SELECTED = "bg-primary/10 font-medium text-primary";
 const LINK_IDLE = "text-muted-foreground hover:text-foreground";
 
 /**
@@ -82,7 +84,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
               <li key={menu.label}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className={cn(LINK, current ? "bg-accent font-medium text-foreground" : LINK_IDLE)} variant="unstyled">
+                    <Button className={cn(LINK, current ? SELECTED : cn(LINK_IDLE, "hover:bg-accent"))} variant="unstyled">
                       {menu.label}
                       <ChevronDown aria-hidden className="h-3.5 w-3.5" />
                     </Button>
@@ -96,19 +98,20 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
                           </DropdownMenuLabel>
                         )}
                         {section.items.map((item) => (
-                          <DropdownMenuItem asChild key={item.href}>
-                            <Link
-                              aria-current={onPath(item) ? "page" : undefined}
-                              className={cn("flex items-center gap-3 rounded-md px-2 py-1.5", onPath(item) && "bg-accent")}
-                              href={item.href}
-                            >
-                              <item.icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          <DropdownMenuItem
+                            asChild
+                            className={cn("gap-3", onPath(item) && "bg-primary/10 text-primary focus:bg-primary/15 focus:text-primary")}
+                            key={item.href}
+                          >
+                            <Link aria-current={onPath(item) ? "page" : undefined} href={item.href}>
+                              <item.icon aria-hidden className={cn("h-4 w-4 shrink-0", onPath(item) ? "text-primary" : "text-muted-foreground")} />
                               <span className="flex min-w-0 flex-col">
-                                <span className={cn("truncate text-sm", onPath(item) ? "font-semibold" : "font-medium")}>{item.label}</span>
+                                <span className="truncate text-sm font-medium">{item.label}</span>
                                 {item.description && (
                                   <span className="truncate text-xs text-muted-foreground">{item.description}</span>
                                 )}
                               </span>
+                              {onPath(item) && <Check aria-hidden className="ml-auto h-4 w-4 shrink-0" />}
                             </Link>
                           </DropdownMenuItem>
                         ))}
@@ -123,7 +126,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
             <li key={item.href}>
               <HoverPrefetchLink
                 aria-current={onPath(item) ? "page" : undefined}
-                className={cn(LINK, onPath(item) ? "bg-accent font-medium text-foreground" : LINK_IDLE)}
+                className={cn(LINK, onPath(item) ? SELECTED : cn(LINK_IDLE, "hover:bg-accent"))}
                 href={item.href}
               >
                 {item.label}
