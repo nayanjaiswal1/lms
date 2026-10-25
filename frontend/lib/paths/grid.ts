@@ -21,7 +21,7 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
   DIFFICULTY_OPTIONS.map((o) => [o.value, o.label]),
 );
 
-export const GRID_COLUMNS: Column[] = [
+const GRID_COLUMNS: Column[] = [
   // Checkbox order = cycle order: unchecked → checked → mixed, same as the list view (todo → done → revisit).
   { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 72, align: "center" },
   { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },

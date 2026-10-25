@@ -53,7 +53,7 @@ function addDays(d: Date, days: number): Date {
 }
 
 /** `due today`, `2d overdue` or `in 3d` for a number of calendar days until a revision. */
-export function relativeDue(daysUntil: number): string {
+function relativeDue(daysUntil: number): string {
   if (daysUntil === 0) return "due today";
   return daysUntil < 0 ? `${-daysUntil}d overdue` : `in ${daysUntil}d`;
 }

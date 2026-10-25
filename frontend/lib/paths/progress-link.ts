@@ -13,13 +13,13 @@ export interface ProgressLink {
   perDay: number | null;
 }
 
-export type ParsedLink = { ok: true; link: ProgressLink } | { ok: false; error: string };
+type ParsedLink = { ok: true; link: ProgressLink } | { ok: false; error: string };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_PER_DAY = 100;
 
 /** `[1,2,3,7]` -> `"1-3,7"`. */
-export function encodePositions(positions: number[]): string {
+function encodePositions(positions: number[]): string {
   const sorted = [...new Set(positions)].sort((a, b) => a - b);
   const parts: string[] = [];
   for (let i = 0; i < sorted.length; ) {
@@ -87,14 +87,6 @@ export function positionsOf(done: ReadonlySet<string>, refs: string[]): number[]
     if (done.has(ref)) out.push(i + 1);
   });
   return out;
-}
-
-export function buildProgressFragment(positions: number[], total: number, start?: string | null, perDay?: number | null): string {
-  const q = [`p=${encodePositions(positions)}`];
-  if (start) q.push(`s=${start}`);
-  if (start && perDay) q.push(`n=${perDay}`);
-  q.push(`c=${total}`);
-  return q.join("&");
 }
 
 /** The sentence "Copy my progress" gives a guest to paste into their assistant. */

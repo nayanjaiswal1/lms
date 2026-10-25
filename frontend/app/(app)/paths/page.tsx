@@ -18,15 +18,6 @@ export const metadata: Metadata = { title: "Paths" };
 
 const KINDS: readonly KindFilter[] = ["all", "list", "roadmap"];
 
-// Decorative rotation so cards read as distinct at a glance — cycles by
-// position, not tied to any business meaning (unlike primary/ai/success).
-const CARD_ACCENTS = [
-  { icon: "bg-path-accent-1/10 text-path-accent-1", ring: "stroke-path-accent-1" },
-  { icon: "bg-path-accent-2/10 text-path-accent-2", ring: "stroke-path-accent-2" },
-  { icon: "bg-path-accent-3/10 text-path-accent-3", ring: "stroke-path-accent-3" },
-  { icon: "bg-path-accent-4/10 text-path-accent-4", ring: "stroke-path-accent-4" },
-];
-
 export default async function PathsPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const { kind: kindParam } = await searchParams;
   const kind: KindFilter = KINDS.find((k) => k === kindParam) ?? "all";
@@ -64,8 +55,7 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
             <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
           </div>
           <ul className="card-grid">
-            {userPaths.map((path, i) => {
-              const accent = CARD_ACCENTS[i % CARD_ACCENTS.length];
+            {userPaths.map((path) => {
               const isRoadmap = path.kind === "roadmap";
               const KindIcon = isRoadmap ? MapIcon : ListChecks;
               const pct = path.item_count === 0 ? 0 : Math.round((path.solved_count / path.item_count) * 100);
@@ -74,7 +64,7 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
                   <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
                     <div className="flex flex-col gap-1 pr-8">
                       <div className="flex items-center gap-3">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${accent.icon}`}>
+                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary`}>
                           <KindIcon aria-hidden className="h-5 w-5" />
                         </div>
                         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -99,7 +89,7 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
                   </Link>
 
                   <div className="mt-auto flex items-center justify-end gap-2">
-                    <ProgressRing className={accent.ring} pct={pct} size={18} />
+                    <ProgressRing className="stroke-primary" pct={pct} size={18} />
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {path.item_count} {isRoadmap ? "module" : "question"}{path.item_count === 1 ? "" : "s"}
                     </span>

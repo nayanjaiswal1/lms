@@ -3,7 +3,7 @@
 // must exist in backend/internal/mcpconnect (`tools` for /mcp, `publicTools` for /mcp/public): the Go test
 // TestSkillTemplateToolsExist reads this file and checks it. Keep tool mentions in that form only.
 
-export interface SkillInput {
+interface SkillInput {
   name: string;
   slug: string;
   /** The public page of the path, e.g. https://host/paths/public/<slug>. */
