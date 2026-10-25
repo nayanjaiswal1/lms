@@ -89,3 +89,123 @@ func TestResetPathProgress(t *testing.T) {
 		t.Fatalf("problem outside the sheet = %q, %v", status, err)
 	}
 }
+
+// TestRestoreProgress: a GetProgress snapshot taken before a status change puts status,
+// solve date and every dated revision back; a nil snapshot clears to "todo" but keeps notes.
+func TestRestoreProgress(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('restore@`+testdomain.Domain+`', 'R') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+
+	path, err := repo.CreatePath(ctx, userID, "restore-progress", CreatePathRequest{Name: "Restore progress"})
+	if err != nil {
+		t.Fatalf("create path: %v", err)
+	}
+	done := "done"
+	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
+		t.Fatalf("solve: %v", err)
+	}
+	reviewed := time.Now().Truncate(time.Second)
+	if _, err := repo.RecordReview(ctx, userID, "two-sum", path.ID, &reviewed); err != nil {
+		t.Fatalf("review: %v", err)
+	}
+	before, err := repo.GetProgress(ctx, userID, "two-sum")
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+
+	if _, err := repo.UpsertProgress(ctx, userID, "two-sum", "todo", "", nil); err != nil {
+		t.Fatalf("reset to todo: %v", err)
+	}
+	got, err := repo.RestoreProgress(ctx, userID, "two-sum", &before)
+	if err != nil {
+		t.Fatalf("restore: %v", err)
+	}
+	if got.Status != "done" || got.ReviewCount != 1 || len(got.Reviews) != 1 || !got.Reviews[0].Equal(reviewed) ||
+		got.SolvedAt == nil || !got.SolvedAt.Equal(*before.SolvedAt) || !equalTimePtr(got.RevisionAt, before.RevisionAt) {
+		t.Fatalf("restored = %+v, want %+v", got, before)
+	}
+
+	notes := json.RawMessage(`{"type":"doc"}`)
+	if _, err := repo.UpsertNotes(ctx, userID, "two-sum", notes); err != nil {
+		t.Fatalf("notes: %v", err)
+	}
+	got, err = repo.RestoreProgress(ctx, userID, "two-sum", nil)
+	if err != nil {
+		t.Fatalf("restore to untouched: %v", err)
+	}
+	if got.Status != "todo" || got.SolvedAt != nil || got.RevisionAt != nil || len(got.Reviews) != 0 || len(got.Notes) == 0 {
+		t.Fatalf("restored to untouched = %+v", got)
+	}
+}
+
+func equalTimePtr(a, b *time.Time) bool {
+	return (a == nil && b == nil) || (a != nil && b != nil && a.Equal(*b))
+}
+
+// TestRestorePath: a deleted plain path comes back from its snapshot with the same
+// item ids and every subscriber's custom revision schedule.
+func TestRestorePath(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	user := func(email string) string {
+		var id string
+		if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id`, email).Scan(&id); err != nil {
+			t.Fatalf("seed user: %v", err)
+		}
+		return id
+	}
+	owner, sub := user("rp-own@"+testdomain.Domain), user("rp-sub@"+testdomain.Domain)
+	var orgID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ('restore-path-org', 'restore-path-org') RETURNING id`).Scan(&orgID); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+	for _, u := range []string{owner, sub} {
+		if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id) VALUES ($1, $2)`, orgID, u); err != nil {
+			t.Fatalf("seed member: %v", err)
+		}
+	}
+
+	path, err := repo.CreatePath(ctx, owner, "restore-me", CreatePathRequest{Name: "Restore me"})
+	if err != nil {
+		t.Fatalf("create path: %v", err)
+	}
+	item, err := repo.AddItem(ctx, path.ID, "two-sum", AddItemRequest{Title: "Two Sum"})
+	if err != nil {
+		t.Fatalf("add item: %v", err)
+	}
+	if err := repo.Subscribe(ctx, sub, path.ID); err != nil {
+		t.Fatalf("subscribe: %v", err)
+	}
+	if _, err := repo.UpsertPathSettings(ctx, sub, path.ID, []int{2, 4}); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	snap, err := repo.SnapshotPath(ctx, path.ID)
+	if err != nil {
+		t.Fatalf("snapshot: %v", err)
+	}
+	if err := repo.DeletePath(ctx, path.ID); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if err := repo.RestorePath(ctx, snap); err != nil {
+		t.Fatalf("restore: %v", err)
+	}
+
+	items, err := repo.ListItemsWithProgress(ctx, path.ID, owner)
+	if err != nil || len(items) != 1 || items[0].ID != item.ID {
+		t.Fatalf("restored items = %+v, %v", items, err)
+	}
+	settings, err := repo.GetPathSettings(ctx, sub, path.ID)
+	if err != nil || len(settings.RevisionIntervals) != 2 || settings.RevisionIntervals[0] != 2 {
+		t.Fatalf("restored subscriber settings = %+v, %v", settings, err)
+	}
+	if ok, err := repo.IsOwner(ctx, owner, path.ID); err != nil || !ok {
+		t.Fatalf("restored owner = %v, %v", ok, err)
+	}
+}

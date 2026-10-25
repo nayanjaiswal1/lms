@@ -327,6 +327,24 @@ func (s *Service) SetCompletionTx(ctx context.Context, db DBTX, userID, habitID,
 	return s.repo.SetCompletionTx(ctx, db, habitID, userID, periodStart)
 }
 
+// GetCompletion returns one period's completion; ErrNotFound when it is unmarked.
+func (s *Service) GetCompletion(ctx context.Context, userID, habitID, period string) (Completion, error) {
+	periodStart, err := time.Parse("2006-01-02", period)
+	if err != nil {
+		return Completion{}, ErrInvalidPeriod
+	}
+	return s.repo.GetCompletion(ctx, habitID, userID, periodStart)
+}
+
+// RestoreCompletion puts one period back to a GetCompletion snapshot (nil = unmarked).
+func (s *Service) RestoreCompletion(ctx context.Context, userID, habitID, period string, before *Completion) error {
+	periodStart, err := time.Parse("2006-01-02", period)
+	if err != nil {
+		return ErrInvalidPeriod
+	}
+	return s.repo.RestoreCompletion(ctx, habitID, userID, periodStart, before)
+}
+
 func (s *Service) ClearCompletion(ctx context.Context, userID, habitID, period string) error {
 	periodStart, err := time.Parse("2006-01-02", period)
 	if err != nil {
