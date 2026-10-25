@@ -84,10 +84,14 @@
   --radius-pill: 9999px;  /* progress bar, status chip */
 
   /* ── Shadows — CSS-var-driven, auto-adapt to theme ───────────────── */
-  --shadow-card:    0 0 0 1px hsl(var(--border)),
-                    0 2px 10px hsl(var(--foreground) / 0.05);
-  --shadow-raised:  0 0 0 1px hsl(var(--border)),
-                    0 6px 20px hsl(var(--foreground) / 0.09);
+  /* Layered soft shadows with a near-invisible ring, as in the reference (fanout) */
+  --shadow-card:    0 1px 2px hsl(var(--foreground) / 0.09),
+                    0 2px 4px hsl(var(--foreground) / 0.05),
+                    0 0 0 1px hsl(var(--foreground) / 0.02);
+  --shadow-raised:  0 2px 4px hsl(var(--foreground) / 0.05),
+                    0 4px 8px hsl(var(--foreground) / 0.09),
+                    0 8px 16px hsl(var(--foreground) / 0.10),
+                    0 0 0 1px hsl(var(--foreground) / 0.02);
   --shadow-modal:   0 0 0 1px hsl(var(--border)),
                     0 20px 48px hsl(var(--foreground) / 0.13);
   --shadow-float:   0 0 0 1px hsl(var(--border)),

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Layers, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
 import { PathIcon } from "@/lib/paths/icons";
 import ROUTES from "@/lib/routes";
@@ -41,6 +41,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
             </Link>
           </h3>
           <p className="flex items-center gap-1.5 text-sm leading-4 tabular-nums text-muted-foreground">
+            {isRoadmap ? <Layers aria-hidden className="h-3.5 w-3.5" /> : <ListChecks aria-hidden className="h-3.5 w-3.5" />}
             {tracked ? `${solvedCount}/${path.item_count}` : path.item_count} {unit}
             {path.duration_days ? (
               <>
