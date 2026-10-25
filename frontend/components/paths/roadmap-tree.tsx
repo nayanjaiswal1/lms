@@ -1,7 +1,7 @@
 import { RoadmapModuleRow } from "@/components/paths/roadmap-module-row";
 import type { RoadmapPhase } from "@/lib/paths/roadmap-tree";
 
-export function RoadmapTree({ phases, readOnly }: { phases: RoadmapPhase[]; readOnly?: boolean }) {
+export function RoadmapTree({ phases, readOnly, guest }: { phases: RoadmapPhase[]; readOnly?: boolean; guest?: boolean }) {
   return (
     <ol aria-label="Roadmap phases" className="flex flex-col gap-8">
       {phases.map((phase, phaseIdx) => (
@@ -27,7 +27,7 @@ export function RoadmapTree({ phases, readOnly }: { phases: RoadmapPhase[]; read
                 {milestone.description && <p className="mb-2 text-sm text-muted-foreground">{milestone.description}</p>}
                 <ul aria-label={`${milestone.title || phase.title} modules`} className="flex flex-col gap-2">
                   {milestone.items.map((mod) => (
-                    <RoadmapModuleRow key={mod.id} mod={mod} readOnly={readOnly} />
+                    <RoadmapModuleRow key={mod.id} mod={mod} readOnly={readOnly} guest={guest} />
                   ))}
                 </ul>
               </li>

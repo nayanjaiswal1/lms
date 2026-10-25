@@ -7,6 +7,9 @@ import { DeleteRoadmapButton } from "@/components/paths/delete-roadmap-button";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
 import { ProgressSyncProvider } from "@/components/paths/progress-sync-context";
 import { PublishRoadmapToggle } from "@/components/paths/publish-roadmap-toggle";
+import { GuestRoadmap } from "@/components/paths/guest-roadmap";
+import { PresenceStrip } from "@/components/paths/presence-strip";
+import { UseWithAi } from "@/components/paths/use-with-ai";
 import { RegenerateRoadmapButton } from "@/components/paths/regenerate-roadmap-button";
 import { RevisionScheduleProvider } from "@/components/paths/revision-schedule-context";
 import { RoadmapTree } from "@/components/paths/roadmap-tree";
@@ -16,6 +19,7 @@ import { IconMessage } from "@/components/shared/icon-message";
 import ROUTES from "@/lib/routes";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
 import type { LearningPath, PathItem } from "@/lib/server/paths";
+import type { PresenceStats } from "@/lib/server/presence";
 
 interface RoadmapDetailProps {
   path: LearningPath;
@@ -24,9 +28,13 @@ interface RoadmapDetailProps {
   intervals: number[];
   /** owner: editable; viewer: signed-in non-owner of a public roadmap; anon: signed out. */
   mode: "owner" | "viewer" | "anon";
+  /** Anonymous community stats (anon mode); null/absent renders the page without the strip. */
+  stats?: PresenceStats | null;
+  /** Site origin for the MCP URL and exported skill (anon mode). */
+  origin?: string;
 }
 
-export function RoadmapDetail({ path, items, intervals, mode }: RoadmapDetailProps) {
+export function RoadmapDetail({ path, items, intervals, mode, stats = null, origin = "" }: RoadmapDetailProps) {
   const owner = mode === "owner";
   const status = path.status ?? "active";
 
@@ -94,18 +102,26 @@ export function RoadmapDetail({ path, items, intervals, mode }: RoadmapDetailPro
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
             <span className="text-sm text-muted-foreground">
               {mode === "viewer"
-                ? "Viewing read-only. Start it to get your own copy with progress, notes and revision."
-                : "Viewing read-only. Sign up to track your own progress through this roadmap."}
+                ? "Viewing read-only. Start it to get your own copy with progress, notes and revision; progress you ticked as a guest is imported."
+                : "Tick items off as you go; it stays in this browser. Sign up to keep it on your account."}
             </span>
             {mode === "viewer" ? (
-              <ForkRoadmapButton pathId={path.id} />
+              <ForkRoadmapButton pathId={path.id} refs={items.map((i) => i.topic_tag)} slug={path.slug} />
             ) : (
               <Button asChild size="sm">
                 <Link href={ROUTES.REGISTER}>Sign up free</Link>
               </Button>
             )}
           </div>
-          <RoadmapTree phases={buildRoadmapTree(items, path.group_meta)} readOnly />
+          {mode === "anon" ? (
+            <div className="flex flex-col gap-6">
+              <PresenceStrip questions={items.length} stats={stats} />
+              <GuestRoadmap items={items} medianProgress={stats?.visible ? stats.median_progress : null} path={path} />
+              <UseWithAi name={path.name} origin={origin} slug={path.slug} />
+            </div>
+          ) : (
+            <RoadmapTree phases={buildRoadmapTree(items, path.group_meta)} readOnly />
+          )}
         </>
       )}
     </main>

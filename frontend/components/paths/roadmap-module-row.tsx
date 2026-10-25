@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { BookOpen, FlaskConical, Code2, Rocket, FileText, HelpCircle, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { GuestModuleItem } from "@/components/paths/guest-module-item";
 import { RoadmapModuleControls } from "@/components/paths/roadmap-module-controls";
 import ROUTES from "@/lib/routes";
 import type { ItemType, PathItem } from "@/lib/server/paths";
 
-export const MODULE_ICON: Record<ItemType, typeof BookOpen> = {
+const MODULE_ICON: Record<ItemType, typeof BookOpen> = {
   course: BookOpen,
   lab: FlaskConical,
   dsa_problem: Code2,
@@ -29,9 +30,11 @@ interface RoadmapModuleRowProps {
   mod: PathItem;
   // Anonymous / non-owner view: no progress to track, no account to save it to.
   readOnly?: boolean;
+  // Signed-out visitor of a public roadmap: a checkbox whose state lives in their browser (needs <GuestRoadmap>).
+  guest?: boolean;
 }
 
-export function RoadmapModuleRow({ mod, readOnly }: RoadmapModuleRowProps) {
+export function RoadmapModuleRow({ mod, readOnly, guest }: RoadmapModuleRowProps) {
   const Icon = moduleIcon(mod);
   const href = readOnly ? null : resourceHref(mod);
   const done = mod.status === "done";
@@ -55,6 +58,8 @@ export function RoadmapModuleRow({ mod, readOnly }: RoadmapModuleRowProps) {
         ))}
     </div>
   );
+
+  if (guest) return <GuestModuleItem item={mod}>{content}</GuestModuleItem>;
 
   return (
     <li className="flex items-start gap-3 rounded-md border border-border p-3">

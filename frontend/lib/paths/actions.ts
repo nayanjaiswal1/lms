@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { JSONContent } from "@tiptap/react";
 import { apiAction, apiUpload } from "@/lib/server/api";
+import { getPathItems } from "@/lib/server/paths";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
@@ -162,4 +163,36 @@ export async function forkRoadmapAction(pathId: string): Promise<ActionResult<Le
   const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/fork`);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
+}
+
+// Items per bulk request (the backend caps one request at 100 problems).
+const IMPORT_CHUNK = 100;
+
+/**
+ * Marks as done, on the caller's own copy of a roadmap, the items a guest ticked in the browser. `positions` are
+ * 1-based places in path order (a fork keeps the source's order); `guestId` lets the server drop the guest's
+ * anonymous community-stats row. Each chunk of 100 is one all-or-nothing request.
+ */
+export async function importGuestProgressAction(
+  forkSlug: string,
+  forkId: string,
+  positions: number[],
+  guestId: string | null,
+): Promise<ActionResult<{ imported: number }>> {
+  const items = await getPathItems(forkSlug).catch(() => null);
+  if (!items) return { error: "Couldn't read your copy of the roadmap to import progress." };
+  const tags = positions.filter((p) => p >= 1 && p <= items.items.length).map((p) => items.items[p - 1].topic_tag);
+  let imported = 0;
+  for (let i = 0; i < tags.length; i += IMPORT_CHUNK) {
+    const chunk = tags.slice(i, i + IMPORT_CHUNK);
+    const result = await apiAction<{ items: PathItem[] }>("POST", "/api/progress/bulk", {
+      path_id: forkId,
+      updates: chunk.map((topic_tag) => ({ topic_tag, ops: [{ type: "status", status: "done" }] })),
+      ...(guestId ? { guest_id: guestId } : {}),
+    });
+    if (!result.ok) return { error: result.error ?? "Couldn't import your progress.", data: { imported } };
+    imported += chunk.length;
+  }
+  revalidatePath(ROUTES.PATHS, "layout");
+  return { ok: true, data: { imported } };
 }

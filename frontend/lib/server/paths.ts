@@ -3,8 +3,8 @@ import "server-only";
 import type { JSONContent } from "@tiptap/react";
 import { apiGet } from "@/lib/server/api";
 
-export type PathKind = "list" | "roadmap";
-export type RoadmapStatus = "generating" | "active" | "completed" | "archived" | "failed";
+type PathKind = "list" | "roadmap";
+type RoadmapStatus = "generating" | "active" | "completed" | "archived" | "failed";
 export type ItemType = "course" | "lab" | "dsa_problem" | "project" | "reading" | "quiz";
 
 /** Metadata of one grouping level; `LearningPath.group_meta` keys it by group path joined with "/". */
@@ -152,13 +152,6 @@ export interface ImportedPathItem {
   title: string;
   category?: string;
   difficulty?: Difficulty;
-}
-
-export interface UpdateItemInput {
-  title?: string;
-  category?: string;
-  difficulty?: Difficulty;
-  external_url?: string;
 }
 
 export async function getPublicPaths(): Promise<LearningPath[]> {
