@@ -13,31 +13,31 @@ export function TopBreadcrumb() {
   if (trail.length === 0) return null;
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2 pl-6">
-      <TopBackButton />
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex items-center gap-1 text-sm text-muted-foreground">
-          <li>
-            <Link className="hover:text-foreground" href="/">
-              Home
-            </Link>
+    <nav aria-label="Breadcrumb" className="min-w-0 flex-1 pl-6">
+      <ol className="flex items-center gap-1 text-sm text-muted-foreground">
+        <li className="flex items-center gap-1 pr-1">
+          <TopBackButton />
+        </li>
+        <li>
+          <Link className="hover:text-foreground" href="/">
+            Home
+          </Link>
+        </li>
+        {trail.map((c) => (
+          <li className="flex min-w-0 items-center gap-1" key={c.href}>
+            <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
+            {c.current ? (
+              <span aria-current="page" className="truncate text-foreground">
+                {c.label}
+              </span>
+            ) : (
+              <Link className="truncate hover:text-foreground" href={c.href}>
+                {c.label}
+              </Link>
+            )}
           </li>
-          {trail.map((c) => (
-            <li className="flex min-w-0 items-center gap-1" key={c.href}>
-              <ChevronRight aria-hidden className="h-3.5 w-3.5 shrink-0" />
-              {c.current ? (
-                <span aria-current="page" className="truncate text-foreground">
-                  {c.label}
-                </span>
-              ) : (
-                <Link className="truncate hover:text-foreground" href={c.href}>
-                  {c.label}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
-    </div>
+        ))}
+      </ol>
+    </nav>
   );
 }

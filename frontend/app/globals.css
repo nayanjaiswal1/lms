@@ -340,6 +340,21 @@ html[data-accent="amber"] {
   --primary:            17 90% 38%;   /* #B83B0A */
   --primary-foreground: 0 0% 100%;
 }
+/* Custom accent: the two triples are set inline on <html> by lib/ui-accent.ts (already adjusted to read on each theme). */
+html[data-accent="custom"]      { --primary: var(--ui-accent-light); --primary-foreground: 0 0% 100%; }
+html.dark[data-accent="custom"] { --primary: var(--ui-accent-dark);  --primary-foreground: 0 0% 0%; }
+
+/* Interface font (Settings → Appearance): "Plus Jakarta" is the default above. */
+html[data-font="system"] { --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html[data-font="serif"]  { --font-sans: ui-serif, Georgia, "Times New Roman", serif; }
+html[data-font="mono"]   { --font-sans: var(--font-jetbrains-mono), ui-monospace, monospace; }
+/* Reading line spacing: body text and rich content (lessons, notes). Normal leaves the defaults. */
+html[data-leading="tight"]   { --ui-leading: 1.35; }
+html[data-leading="relaxed"] { --ui-leading: 1.8; }
+html:is([data-leading="tight"], [data-leading="relaxed"]) :is(body, .prose-content p, .prose-content li) { line-height: var(--ui-leading); }
+/* Corner radius: scales the whole radius token ladder. Default is set in @theme. */
+html[data-radius="sharp"] { --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px; --radius-xl: 6px; --radius-2xl: 8px; }
+html[data-radius="round"] { --radius-sm: 6px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px; --radius-2xl: 32px; }
 /* Navigation layout (Settings → Appearance / top bar toggle): each shell piece is rendered once and shown per mode */
 html[data-nav="top"] .nav-side-only { display: none; }
 html:not([data-nav="top"]) .nav-top-only { display: none; }
@@ -372,8 +387,7 @@ html.dark[data-accent="amber"] {
     /* Compact density: every rem (type + spacing) scales to a 14px base */
     font-size: 87.5%;
   }
-  /* Account preferences (Settings → Appearance), set on <html> by the root layout */
-  html[data-density="comfortable"] { font-size: 100%; }
+  /* Text size (Settings → Appearance) is set inline on <html> by the root layout, as a % of 16px. */
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
@@ -452,17 +466,6 @@ html.dark[data-accent="amber"] {
     transition: background-color var(--duration-fast);
   }
   ::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.4); }
-
-  /* ── Reduced motion ────────────────────────────────────────────── */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
 }
 
 /* ─────────────────────────────────────────────
@@ -1044,19 +1047,30 @@ html.dark[data-accent="amber"] {
    ───────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
     animation-duration:       0.01ms !important;
     animation-iteration-count: 1     !important;
     transition-duration:      0.01ms !important;
     scroll-behavior:          auto   !important;
   }
 
-  .card-interactive:hover {
+  html:not([data-motion="full"]) .card-interactive:hover {
     transform: none !important;
   }
 }
+
+/* Motion set to "Reduced" in Settings → Appearance, whatever the OS says */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration:       0.01ms !important;
+  animation-iteration-count: 1     !important;
+  transition-duration:      0.01ms !important;
+  scroll-behavior:          auto   !important;
+}
+html[data-motion="reduced"] .card-interactive:hover { transform: none !important; }
 
 /* QR codes need a light quiet zone in every theme to stay scannable. */
 .qr-surface {
