@@ -98,8 +98,6 @@ The first `p.hypot` access finds nothing under `"hypot"` in `p.__dict__`, so Pyt
 
 `Typed` defines `__set__`, making it a *data* descriptor — data descriptors always win over `instance.__dict__`, even after a value has been assigned. That's the difference that matters: use a data descriptor when every access must be validated (there's no safe point to "stop checking"), and a non-data descriptor when the first computation should permanently short-circuit future lookups.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

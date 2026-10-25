@@ -137,8 +137,6 @@ That "contract" is only checked when `area()` is actually *called* — a subclas
 
 `Shape.concrete()` above is not abstract — ABCs are not purely interfaces; they can mix abstract methods (the required contract) with fully implemented ones (shared behavior every subclass gets for free). This is exactly the pattern used throughout Django and FastAPI internals: an abstract base defines the required hooks, plus utility methods built on top of those hooks.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

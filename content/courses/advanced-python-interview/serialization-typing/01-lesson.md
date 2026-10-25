@@ -77,8 +77,6 @@ print(restored.name, restored.age)
 
 Picking between them is a trust-and-interoperability question, not a performance one: pickle for objects that stay inside your own Python process boundary, JSON for anything crossing a language or trust boundary.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

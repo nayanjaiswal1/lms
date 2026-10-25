@@ -107,8 +107,6 @@ public class Main {
 
 The enhanced for-loop works on any `List` (and any `Collection`) exactly like it does on arrays. Reach for the indexed form only when the position itself matters — printing a numbered list, or needing to compare adjacent elements.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

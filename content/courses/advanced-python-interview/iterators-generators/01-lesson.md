@@ -58,8 +58,6 @@ This is the gotcha that separates iterators from collections like `list`: a `lis
 
 Every iterator is iterable (its `__iter__` returns itself), but not every iterable is an iterator — a `list` is iterable but is not itself an iterator (calling `next()` directly on a list raises `TypeError`; you must first call `iter(my_list)`).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

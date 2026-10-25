@@ -54,8 +54,6 @@ That comprehension example is the case a plain `=` genuinely cannot express at a
 
 The operator is deliberately minor — it doesn't change what's *possible* in Python, only how tersely a specific pattern (compute-then-check) can be written — but reaching for it in the right spot (a `while` loop reading chunks, a comprehension filtering on a derived value) is a small, reliable signal of comfort with the language.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

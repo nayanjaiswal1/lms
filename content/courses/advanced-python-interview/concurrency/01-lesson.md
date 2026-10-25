@@ -45,8 +45,6 @@ Run that against a single-threaded loop of the same total work and the wall-cloc
 - **IO-bound work on threads: real speedup.** A thread blocked on a network call, disk read, or `time.sleep` **releases the GIL** while waiting, letting another thread run. This is why threads are still the right tool for concurrent downloads, database queries, or file I/O.
 - **Multiprocessing is unaffected.** Each process gets its own Python interpreter, its own memory space, and its own GIL — the next lesson covers this as the actual way to get CPU-bound parallelism in Python.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

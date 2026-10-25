@@ -128,8 +128,6 @@ public class Main {
 
 `executeUpdate()` returns the number of rows the statement affected (here, `1` for a successful single-row insert) rather than a `ResultSet` — a useful sanity check that the write actually happened as expected.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

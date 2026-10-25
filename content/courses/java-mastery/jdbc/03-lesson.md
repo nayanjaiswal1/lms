@@ -84,8 +84,6 @@ It's tempting to treat parameterized queries and connection pooling as things yo
 
 Both are the same shape of decision: cheap now, expensive later, and neither one is "premature optimization" — they're baseline correctness and baseline scalability for anything beyond a throwaway script.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -97,8 +97,6 @@ print(greet.count)    # 2
 
 `@CountCalls` here replaces `greet` with a `CountCalls` *instance* — `greet(...)` then works because that instance is callable.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

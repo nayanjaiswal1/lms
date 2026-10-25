@@ -111,8 +111,6 @@ Because the phases are ordered and cumulative, running `mvn package` first silen
 
 If a TaskFlow contributor changes a class and its tests suddenly fail, `mvn test` is the one command that reproduces exactly what continuous integration will see — that consistency, more than any individual feature, is the real reason teams standardize on a build tool instead of everyone compiling by hand with `javac`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

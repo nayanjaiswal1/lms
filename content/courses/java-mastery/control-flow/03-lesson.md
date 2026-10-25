@@ -93,8 +93,6 @@ The for-each loop (`for (Type element : collection)`) reads "for each `taskName`
 | `do-while` | The body must run at least once no matter what |
 | for-each | You just need every element, in order, and don't need the index |
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

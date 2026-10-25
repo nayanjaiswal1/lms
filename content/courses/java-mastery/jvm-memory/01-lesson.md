@@ -74,8 +74,6 @@ Each classloader (except Bootstrap) first delegates to its parent before trying 
 
 Once a class is loaded and initialized, running its code needs memory, organized into a few distinct regions the JVM manages: the **heap** (where objects live, shared across all threads), the **stack** (one per thread, holding local variables and method call frames), and the **method area / metaspace** (holding loaded class metadata itself — the structure of `TaskConfig`, not any particular `TaskConfig` instance). The next lesson digs into the stack/heap split in detail, since that distinction is what actually determines an object's lifetime and how far a reference to it can travel.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

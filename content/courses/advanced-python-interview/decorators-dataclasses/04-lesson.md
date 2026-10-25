@@ -176,8 +176,6 @@ print(task)  # TaskWithField(description='Do laundry', completed=False)
 
 `field()` also supports `default_factory` for mutable defaults (a bare `items: list = []` is a `ValueError` on a dataclass — shared mutable defaults are exactly the bug this guards against — use `field(default_factory=list)` instead), `repr=False` to hide a field from `__repr__`, and `compare=False` to exclude it from `__eq__`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

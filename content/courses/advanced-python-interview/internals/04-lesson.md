@@ -42,8 +42,6 @@ A `list` of a million ints stores a million separate `int` objects (each with it
 
 In practice, `array` shows up under the hood of other tools (it backs parts of `struct`, and libraries like NumPy generalize the same idea to N dimensions) more often than it's reached for directly — but recognizing when a list's flexibility is pure overhead is the actual interview signal.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

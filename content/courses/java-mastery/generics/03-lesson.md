@@ -155,8 +155,6 @@ public class Main {
 
 Type erasure is why `new T[10]` inside a generic class is a compile error (the JVM would need a concrete component type to build an array, but `T` no longer exists at runtime) and why `instanceof List<String>` is illegal (the JVM can check "is this a `List`" but has no way to check what it was parameterized with — that information was erased when the class was compiled). It's also why generics are backward-compatible with pre-Java-5 code: erased generic bytecode looks just like old raw-type bytecode to the JVM.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

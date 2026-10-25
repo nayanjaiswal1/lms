@@ -103,8 +103,6 @@ Run it — the fake proves `markComplete` reached out to notify, entirely in-mem
 
 In a real Maven/Gradle project, you'd typically reach for a library like **Mockito** instead of hand-writing a `Fake*` class for every dependency — it generates fakes on the fly and lets you assert things like "was `sendTaskCompleteNotification` called exactly once, with this argument?" without writing a recording list by hand. The library-generated version and the hand-rolled `FakeNotificationService` above solve the *exact same problem*; Mockito is just less boilerplate once you have many dependencies to fake across many tests. Understanding the hand-rolled version first is what makes the library version make sense — it's the same idea with the bookkeeping automated.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

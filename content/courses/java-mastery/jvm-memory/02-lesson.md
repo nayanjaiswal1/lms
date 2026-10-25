@@ -98,8 +98,6 @@ public class Main {
 
 The next lesson covers exactly how the JVM decides an object is no longer reachable and reclaims its heap memory — that's garbage collection.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

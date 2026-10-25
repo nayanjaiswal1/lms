@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:33:07Z
+-- Generated at: 2026-10-25T14:42:52Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -87,10 +87,6 @@ public class Main {
 ```
 
 There's a third form, `/** ... */` (Javadoc), used to generate API documentation from source comments — you'll see it once we start writing classes with public APIs in the OOP modules.
-
-## Knowledge check
-
-Answer all questions correctly to unlock **Mark as Complete** for this lesson. Every attempt is recorded.
 
 ```knowledge-check
 {
@@ -234,8 +230,6 @@ public class Main {
 
 Casting `double` to `int` **truncates** the decimal part rather than rounding — `(int) 6.75` gives `6`, not `7`. For proper rounding, use `Math.round(actualHoursSpent)` instead.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -376,8 +370,6 @@ public class Main {
 
 Once `+` sees a `String` on either side, everything to its right is concatenated as text, left to right — `1 + 2` inside `"Total: " + 1 + 2` never gets a chance to run as arithmetic, because `"Total: " + 1` already produced a `String`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -501,8 +493,6 @@ public class Main {
 ```
 
 This previews something important: `simulatedInput[0]` is **array indexing**, and `.charAt(0)` pulls a single character out of a `String`. Both get their own full treatment in the next module — this is just a taste of how raw input (whether from `Scanner` or elsewhere) becomes structured data your program can act on.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -730,8 +720,6 @@ public class Main {
 
 Nesting `if` inside `if` lets you combine independent conditions, but deeply nested branches get hard to read fast. Where possible, combine conditions with `&&` / `||` instead of nesting — `if (!status.equals("DONE") && priorityScore >= 8)` says the same thing as the nested version above in one line.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -886,8 +874,6 @@ public class Main {
 
 Prefer the **arrow form** for new code: it can't fall through by accident, it works naturally as an expression, and the compiler checks exhaustiveness more strictly. Reach for the **classic form** when you deliberately need fall-through behavior (rare but real, as in the notification example above), or when maintaining existing code that already uses it. Both forms support `String`, primitives like `int`, `char`, and `enum` values as the switched-on type.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1024,8 +1010,6 @@ The for-each loop (`for (Type element : collection)`) reads "for each `taskName`
 | `do-while` | The body must run at least once no matter what |
 | for-each | You just need every element, in order, and don't need the index |
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1151,8 +1135,6 @@ public class Main {
 `searchProjects:` labels the outer loop. `break searchProjects;` exits **that** loop directly, skipping the rest of both the inner loop and any remaining outer iterations — without a label, a plain `break` here would only stop the inner loop over `tasksByProject[p]`, and the outer loop would move on to check the next project unnecessarily. `continue searchProjects;` follows the same idea: it would skip to the outer loop's next iteration instead of the inner one's.
 
 Labeled breaks are a niche tool — reach for them only when a genuinely nested search needs to abort completely from deep inside, which is rarer than it sounds. For most nested-loop logic, restructuring into a separate method that simply `return`s once it finds what it's looking for reads more clearly than a label.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -1368,8 +1350,6 @@ class Task {
 
 `task1` and `task2` were built from identical arguments, but they are two separate objects with two separate copies of `name` and `estimatedHours` — changing `task1.estimatedHours` has no effect on `task2`. `task1 == task2` prints `false`: for objects, `==` compares **identity** (are these two variables pointing at the same object?), not the content of their fields. That's a preview of a distinction the encapsulation lesson builds on directly.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1543,8 +1523,6 @@ class Task {
 
 Encapsulation isn't only about validation — it's also about deciding what's mutable at all. `id` is `private final` and set once in the constructor, with only a getter and no setter: it's readable from outside the class but permanently fixed once the object exists, which is exactly right for something like a database-assigned identifier that should never change after creation.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1684,8 +1662,6 @@ class Task {
 
 `averageHours` doesn't read or write any particular `Task` object's fields — it's a pure calculation that only depends on its arguments, so it's declared `static` and called through the class name, `Task.averageHours(...)`, with no object required at all. This is the litmus test for `static`: if a method or field's value doesn't depend on which object you're looking at, it belongs on the class, not the instance. `this` is never available inside a `static` method, precisely because there's no guaranteed "current object" to refer to.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1823,8 +1799,6 @@ class TaskValidator {
 ```
 
 A handful of classes in one file is manageable without packages — this course's examples have gotten away with it so far. Real TaskFlow has dozens of classes: `Task`, `User`, `Project`, `Team` as core domain objects; `TaskValidator`, `NotificationService`, `AssignmentService` as business logic; `DateHelper`, `StringFormatter` as shared utilities. Splitting these into `core`, `service`, and `util` packages does three concrete things as the codebase grows: it prevents name collisions (two unrelated `Validator` classes in different packages don't conflict), it documents intent (a `core` class with no imports from `service` signals "this doesn't depend on business logic"), and it lets you restrict visibility — a class or method left without an access modifier is package-private, visible only inside its own package, which is a real tool for hiding internal helper classes from the rest of the app.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -2019,8 +1993,6 @@ class UrgentTask extends Task {
 
 `UrgentTask` **overrides** `describe()` here — redefining a method it inherited, rather than adding a new one. `super.describe()` inside the override calls `Task`'s original version explicitly, so `UrgentTask` can build on the parent's output instead of duplicating it. `@Override` is optional but strongly recommended: it tells the compiler "I intend to override an inherited method," and the compiler will flag an error if the signature doesn't actually match anything in the superclass — catching typos that would otherwise silently create an unrelated new method instead of overriding.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -2204,8 +2176,6 @@ class UrgentTask extends Task {
 
 `Task[] tasks` holds a mix of `Task` and `UrgentTask` objects — legal because `UrgentTask` **is a** `Task`. The loop calls `t.describe()` through the `Task` type of the array, but at each iteration, Java dispatches to whichever `describe()` actually belongs to that object's **real** runtime type: the plain `Task` entries print without `[URGENT]`, the `UrgentTask` entry prints with it, even though every element in the loop is typed as `Task`. This is polymorphism: the same line of code, `t.describe()`, produces different behavior depending on what `t` actually points to — decided at runtime, not compile time. It's what lets you write one loop that correctly handles every kind of task TaskFlow will ever add, without an `instanceof` check for each one.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -2387,8 +2357,6 @@ class UrgentTask implements Notifiable, Loggable {
 ```
 
 `UrgentTask implements Notifiable, Loggable` picks up both contracts at once — something no `extends` clause could do, since Java only allows extending one superclass. Interfaces let unrelated capabilities compose freely; abstract classes let closely related classes share real code.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -2600,8 +2568,6 @@ enum TaskStatus {
 ```
 
 `enum TaskStatus` declares exactly three possible values — no other `TaskStatus` can ever exist, which the compiler enforces. This beats using a raw `String` for status: `"DONE"` vs `"Done"` vs `"done"` are three different strings but should mean one thing, and a typo like `"DEON"` compiles fine as a `String` but would never compile as `TaskStatus.DEON`. Enum values compare safely with `==` (each value is a single shared constant, so identity comparison is correct and preferred over `.equals()`), and `values()` / `ordinal()` are built in for free — `values()` returns every constant in declaration order, `ordinal()` gives each one's position.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -2837,8 +2803,6 @@ public class Main {
 
 Assigning one array variable to another doesn't copy the elements — both variables reference the same block of memory, so a change through either name is visible through the other. To get an independent copy, use `java.util.Arrays.copyOf(priorities, priorities.length)` — covered when we reach the Collections module's deeper look at references and mutation.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -2994,8 +2958,6 @@ public class Main {
 
 `for (int[] row : hoursAssigned)` reads naturally: for each row (an `int[]`) in the grid. Nesting a second enhanced for-loop inside it visits every individual cell without manually tracking indices — cleaner when you don't need the row/column numbers themselves, as here where only the sum matters.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -3124,8 +3086,6 @@ public class Main {
 ```
 
 `split(",")` cuts a `String` into a `String[]` wherever the given regex-delimiter appears — here, a comma-separated tag list becomes an array of individual tags, ready to loop over. This is exactly how TaskFlow would parse a raw `"backend,urgent,api"` field pulled from a form or a file into structured data.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -3286,8 +3246,6 @@ public class Main {
 ```
 
 This combines both tools naturally: `StringBuilder` accumulates the growing report efficiently across the loop, and `String.format` produces each well-aligned line inside it. This is the realistic shape of report-generation code in any Java service — build once with a mutable buffer, format each piece precisely, emit the final `String` once.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -3463,8 +3421,6 @@ public class Main {
 
 `finally` runs **no matter what** — whether the `try` block completes normally, throws an exception that gets caught, or even throws one that *isn't* caught (in which case `finally` still runs before the exception propagates further up). It's the place for cleanup that must happen either way: closing a file, releasing a lock, logging that an operation finished. The next lesson covers `try-with-resources`, which automates the most common use of `finally` — closing a resource.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -3600,8 +3556,6 @@ public class Main {
 ```
 
 Implementing `AutoCloseable` requires exactly one method: `close()`. Once a class implements it, any `try (TaskLock lock = ...)` guarantees `close()` runs — here, `"Unlocked: ..."` prints even though the `try` block threw an exception, because `close()` runs as the block unwinds, *before* control reaches the matching `catch`. This is the pattern behind TaskFlow modeling anything that needs a guaranteed release step — a lock, a temporary hold on a shared resource, a session.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -3756,8 +3710,6 @@ public class Main {
 ```
 
 `new TaskNotFoundException("...", lowLevelFailure)` **wraps** the original low-level exception as the `cause`, rather than discarding it. `e.getCause()` recovers that original exception later — critical for debugging, since a stack trace with chained causes shows the *entire* failure path (the low-level database error *and* the higher-level "task not found" it triggered), instead of losing the real root cause the moment a higher layer translates it into its own exception type.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -3918,8 +3870,6 @@ Both blocks above produce the same visible output, but the first one is a misuse
 ## Checked exceptions: when they help vs. when they're overused
 
 Checked exceptions make sense when a caller genuinely has a reasonable, different way to recover — reading a file that might not exist, where the caller can sensibly prompt for a different path. They become a burden when they're used for conditions nearly every caller can't meaningfully act on except to log and rethrow, forcing `throws` declarations to ripple through layers of code that have no real recovery option. This is exactly why modern Java APIs, and this course's own `TaskNotFoundException` and `TaskValidationException` from the previous lesson, lean toward unchecked exceptions for application-level errors — reserving checked exceptions for the narrower case of genuinely recoverable, external failure conditions like I/O.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4153,8 +4103,6 @@ public class Main {
 
 The enhanced for-loop works on any `List` (and any `Collection`) exactly like it does on arrays. Reach for the indexed form only when the position itself matters — printing a numbered list, or needing to compare adjacent elements.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -4297,8 +4245,6 @@ public class Main {
 ```
 
 Rule of thumb: default to `HashSet` for raw performance when order is irrelevant; reach for `LinkedHashSet` when you need dedup plus a stable, predictable iteration order; reach for `TreeSet` when you need the contents sorted at all times, which also comes with useful range operations like `first()`, `last()`, and `headSet(...)` that plain `HashSet`/`LinkedHashSet` don't offer.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4491,8 +4437,6 @@ public class Main {
 ```
 
 For TaskFlow, `TreeMap<String, Task>` keyed by task ID is a natural fit whenever a report needs tasks listed in ID order without a separate sort step.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4702,8 +4646,6 @@ public class Main {
 ```
 
 `Comparator` defines an ordering **externally**, without the class needing to implement anything — essential when `Task` has no single "natural" order, or when you need several different orderings for different reports. `Comparator.comparing(keyExtractor)` builds a comparator from a lambda that pulls out the field to sort by; `.reversed()` flips it; `.thenComparing(...)` adds a tiebreaker for when the primary key is equal. `list.sort(comparator)` sorts in place using it — this is the idiomatic modern way to sort by priority, by hours, or by any other field, all without touching the `Task` class itself.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4949,8 +4891,6 @@ class User {
 
 A class can declare more than one type parameter when it needs to relate two independent types — a cache keyed by task ID that stores `Task` objects, for instance, looks like `Cache<K, V>` (mirroring `java.util.Map<K, V>`, which is itself a generic class built the same way `Repository<T>` is here).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5119,8 +5059,6 @@ public class Main {
 ```
 
 Because `Task implements Comparable<Task>`, it satisfies `<T extends Comparable<T>>`, so `max(tasks)` compiles and runs correctly — the same generic method works for `Integer`, `String`, and now `Task`, with zero duplicated logic.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -5320,8 +5258,6 @@ public class Main {
 
 Type erasure is why `new T[10]` inside a generic class is a compile error (the JVM would need a concrete component type to build an array, but `T` no longer exists at runtime) and why `instanceof List<String>` is illegal (the JVM can check "is this a `List`" but has no way to check what it was parameterized with — that information was erased when the class was compiled). It's also why generics are backward-compatible with pre-Java-5 code: erased generic bytecode looks just like old raw-type bytecode to the JVM.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5475,8 +5411,6 @@ public class Main {
 
 `FileReader.read()` returns one character at a time as an `int` (the `char` value, or `-1` once the stream is exhausted — `-1` can't be confused with a real character because `char` values are never negative). Reading one character at a time works, but it's slow for anything beyond tiny files — that's exactly the problem the next lesson's `BufferedReader` solves.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5615,8 +5549,6 @@ public class Main {
 ## Closing writers still matters — buffering doesn't remove that
 
 Buffering changes *when* data physically reaches the disk, not *whether* it needs to. A `BufferedWriter` accumulates written text in its internal buffer and only flushes it out to the underlying `FileWriter` once that buffer fills up — or when `close()` (or an explicit `flush()`) runs. Skip the `try-with-resources` block, or crash before it exits, and whatever's still sitting in the buffer never makes it to disk at all, even though your code technically "wrote" it. This is a sharper version of the same resource-leak problem the previous lesson covered with `FileWriter`: with buffering in the mix, an unclosed writer doesn't just leak a handle, it can silently drop data that was never flushed.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -5787,8 +5719,6 @@ Without `StandardOpenOption.APPEND`, each `Files.write` call overwrites the file
 ## Why NIO.2 is generally preferred now
 
 `java.io.File` is still around (plenty of older code and some libraries still use it), but for new code `java.nio.file` is the better default: better exceptions (`Files.readAllLines` throws a specific, descriptive `IOException` rather than `File`'s pattern of silently returning `false`/`null` on failure), a richer `Files` API (symbolic links, file attributes, directory walking, atomic moves), and `Path`'s cleaner separation between "a location" (`Path`) and "operations on that location" (`Files`).
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6020,8 +5950,6 @@ public class Main {
 }
 ```
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6205,8 +6133,6 @@ public class Main {
 ## When to use a method reference vs. a lambda
 
 Method references are a pure readability tool — they compile to functionally identical bytecode as the equivalent lambda. Use one when the lambda would do nothing but forward its argument(s) to an existing method or constructor unchanged; reach for a full lambda the moment there's any actual logic (a condition, a transformation, multiple statements) in the body, since forcing that into a method reference usually means writing an awkward extra helper method just to have something to reference.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6448,8 +6374,6 @@ public class Main {
 
 Each stage — `filter`, `sorted`, `map` — returns a new stream, so calls chain fluently into a single pipeline that reads top to bottom as a description of the transformation, with `collect` as the one terminal operation at the end that actually triggers all of it to run.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6650,8 +6574,6 @@ public class Main {
 `map()` on an `Optional` mirrors `map()` on a `Stream`: transform the contents if there's something to transform, otherwise stay empty and skip the lambda entirely — `missingSummary` above never actually runs the `t -> ...` lambda, because `missing` was empty. `orElse(fallback)` unwraps the `Optional`, substituting `fallback` if it was empty. `ifPresent(consumer)` is the imperative-style escape hatch: run this code only if a value exists, otherwise do nothing — replacing `if (found != null) { ... }` with something the compiler-checked type system actually models.
 
 `Optional` is meant for **return types**, signaling "this might not have a result" — it's generally discouraged as a field type or a method parameter type, since those already have simpler ways (like just checking for `null`, or not allowing it in the first place) to express the same thing.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6871,8 +6793,6 @@ Notice the pattern: each thread only writes to its own slot in `results` (`resul
 
 Creating a `Thread` per unit of work is fine for a handful of tasks, but it doesn't scale: each OS thread costs real memory (a stack, typically at least half a megabyte) and real scheduling overhead. Spinning up 10,000 raw `Thread` objects for that overdue-tasks batch job would likely exhaust memory or thrash the OS scheduler before it exhausted the actual work. That's the motivation for thread pools, covered in the `ExecutorService` lesson later in this module — they let you reuse a small, bounded number of threads across a much larger number of tasks.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -7084,8 +7004,6 @@ class TaskFlowStats {
 
 Using a dedicated private `lock` object (rather than `this`) is a common defensive pattern: it guarantees nothing outside the class can accidentally synchronize on the same lock and create unexpected contention or deadlocks. Both `completedCount` and `totalHours` are updated together inside the same `synchronized` block, so a reader thread never sees one field updated without the other — that's the real value of grouping related state under one lock.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -7248,8 +7166,6 @@ public class Main {
     }
 }
 ```
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -7421,8 +7337,6 @@ public class Main {
 ```
 
 `merge(key, 1, Integer::sum)` is itself an atomic operation on `ConcurrentHashMap` — it reads the current value (or uses `1` if absent) and combines it with the new value in one indivisible step, avoiding the exact same read-modify-write race from the previous lesson, but scoped per-key instead of needing a single lock around the whole map. Note the example prints each status by name explicitly, rather than iterating the map — `HashMap` and `ConcurrentHashMap` never guarantee iteration order, so printing via iteration would make the output's line order unpredictable even though the counts themselves are correct.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -7623,8 +7537,6 @@ Each classloader (except Bootstrap) first delegates to its parent before trying 
 
 Once a class is loaded and initialized, running its code needs memory, organized into a few distinct regions the JVM manages: the **heap** (where objects live, shared across all threads), the **stack** (one per thread, holding local variables and method call frames), and the **method area / metaspace** (holding loaded class metadata itself — the structure of `TaskConfig`, not any particular `TaskConfig` instance). The next lesson digs into the stack/heap split in detail, since that distinction is what actually determines an object's lifetime and how far a reference to it can travel.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -7766,8 +7678,6 @@ public class Main {
 
 The next lesson covers exactly how the JVM decides an object is no longer reachable and reclaims its heap memory — that's garbage collection.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -7901,8 +7811,6 @@ Each loop iteration's `shortLived` object becomes unreachable the instant the ne
 ## Why GC exists at all
 
 Manual memory management (C/C++'s `malloc`/`free`) trades control for risk: use-after-free bugs, double-frees, and memory leaks from a forgotten `free()` call are a huge, historically expensive source of security vulnerabilities and crashes. Garbage collection removes that entire failure mode by making memory safety an automatic, JVM-enforced guarantee — you can never accidentally free memory something is still using, and you can never (in the classic C sense) forget to free it, because the JVM tracks reachability for you. The tradeoff is that GC costs some CPU time and can introduce brief pauses while it runs — a cost most applications happily accept in exchange for never debugging a use-after-free crash.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -8066,8 +7974,6 @@ public class Main {
 
 `==` on objects compares **references** (are these the same object?), while `.equals()` compares **content** (do these represent the same value?) — this is the single most common `String` bug for anyone new to Java, and it's exactly why this course has consistently used `.equals()` for string comparisons throughout. String literals (`"..."`) are automatically pooled and compare `==`-equal when identical; `new String(...)` deliberately bypasses the pool to create a distinct object, even with identical content. `.intern()` looks up (or adds) the equivalent pooled string and returns that shared reference — it's rarely needed in everyday TaskFlow code, but it's useful when you're deduplicating a large number of repeated string values (e.g. thousands of `Task` objects that all share a small set of status strings) and want them to share memory instead of each holding its own copy.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -8183,8 +8089,6 @@ Notice `password` in the example comes from `System.getenv("DB_PASSWORD")`, not 
 ## Statement vs. PreparedStatement — a preview
 
 The example above used a plain `Statement` with a fixed query string containing no user input, which is fine for a static query like this. The moment a query needs to include a value that came from outside your program — a task ID from a request, a search term a user typed — string-concatenating that value into SQL is a serious security hole. The next lesson covers `PreparedStatement`, which is what you should reach for whenever a query needs a parameter, and exactly why it closes that hole.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -8357,8 +8261,6 @@ public class Main {
 
 `executeUpdate()` returns the number of rows the statement affected (here, `1` for a successful single-row insert) rather than a `ResultSet` — a useful sanity check that the write actually happened as expected.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -8485,8 +8387,6 @@ It's tempting to treat parameterized queries and connection pooling as things yo
 - **Connection pooling** is a few lines of setup at application startup. Retrofitting it into a codebase full of scattered `DriverManager.getConnection()` calls means finding and rewriting every one of them, plus debugging whatever connection-exhaustion incidents happened before someone noticed the pattern didn't scale.
 
 Both are the same shape of decision: cheap now, expensive later, and neither one is "premature optimization" — they're baseline correctness and baseline scalability for anything beyond a throwaway script.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -8721,8 +8621,6 @@ High-level modules shouldn't depend directly on low-level modules — both shoul
 
 SOLID is the theory; the rest of this module is concrete patterns that put it into practice. Singleton and Factory (next lesson) are about controlling *how* objects get created. Builder and Observer are about constructing complex objects cleanly and reacting to their changes without tight coupling. Strategy — the module's last lesson — is Open/Closed applied directly to swappable algorithms. Recognizing SOLID violations is what tells you *when* to reach for one of these patterns in the first place.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -8887,8 +8785,6 @@ DRY is easy to over-apply. A few cases where duplication is the right call:
 ## The mental trigger
 
 Before copy-pasting a block of logic, ask: *if this rule changes tomorrow, will I remember every place it lives?* If the honest answer is no, that's the signal to extract it — not on principle, but because a "no" there is how TaskFlow ends up with three different definitions of "overdue."
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -9117,8 +9013,6 @@ class TaskFactory {
 ```
 
 Callers never call `new BugTask(...)` directly — they ask the factory for a `Task` by type and get back the right concrete subtype, already correctly configured. This decouples "what kind of task am I creating" from "how does the rest of the app use a `Task`" — callers only ever depend on the `Task` abstraction, which is Dependency Inversion in action. Notice the `switch` inside the factory is the one place OCP is deliberately relaxed: the factory itself *does* need editing when a new task type is added, but that's a single, contained location instead of `instanceof` checks and `new` calls scattered across the codebase.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -9370,8 +9264,6 @@ class NotificationListener implements TaskListener {
 
 `Task` only knows about the `TaskListener` interface — never about `LoggingListener` or `NotificationListener` specifically. New listener types (a dashboard updater, a Slack integration) can be added later without touching `Task` at all. That's Open/Closed again, this time applied to a runtime-event scenario instead of a creation scenario.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -9601,8 +9493,6 @@ class Task {
 
 `Comparator.comparing(...)` and `.thenComparing(...)` compose two strategies (sort by due date, break ties by urgency) without writing a `PriorityStrategy` hierarchy at all. It's worth recognizing the pattern when the standard library already implements it for you — reaching for `Comparator` composition is usually simpler than hand-rolling your own strategy interface, and it's the same idea underneath.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -9822,8 +9712,6 @@ public class Main {
 }
 ```
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -9949,8 +9837,6 @@ Records are for **immutable data**, not every class:
 - If instances need to change state over time (a `Task` whose `status` actually transitions through TODO → IN_PROGRESS → DONE as the program runs, mutated in place) — a regular class with controlled setters is the right tool, not a record.
 - If the type needs to participate in a class hierarchy as a subclass — records are implicitly `final` and cannot extend another class (though they can implement interfaces).
 - If you need field-level encapsulation with custom, differently-named accessors matching an existing API contract (JavaBeans-style `getName()`) — records commit to their `name()`-style accessor naming.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -10083,8 +9969,6 @@ public class Main {
 ```
 
 Contrast this with a plain (unsealed) interface: a `switch` over an open interface either needs a `default` case (papering over "what if it's some type I haven't thought of") or risks a runtime surprise. Sealing turns "did I handle every case?" from a runtime risk into a compile-time guarantee — genuinely valuable for things like event types, API result types, or any "one of exactly these N things" domain concept.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -10237,8 +10121,6 @@ public class Main {
 ```
 
 Order matters here, same as any `if`/`else if` chain: the more specific guarded case (`when c.actualHours() > 10`) must come before the general one, or it would never be reached.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -10423,8 +10305,6 @@ public class Main {
 
 Run it — both hand-rolled checks pass. This is exactly the value JUnit automates for you at scale: instead of writing this bookkeeping (`passed++`, printing PASS/FAIL, tracking totals) by hand for every class in a real project, `@Test` + assertions + a test runner does it uniformly, with far better failure output (JUnit tells you the expected vs. actual value on failure, not just "FAIL").
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -10571,8 +10451,6 @@ Keeping these three phases visually separated (even just with the comments, or a
 
 The convention that scales: `TaskService` gets `TaskServiceTest`, `TaskRepository` gets `TaskRepositoryTest`, and so on — a 1:1 mapping that means anyone can find a class's tests immediately, and a test file never becomes an unfocused grab-bag testing five unrelated classes at once. Individual test method names should read like a sentence describing the specific behavior under test — `markCompleteSetsTaskAsComplete` and `markCompleteRejectsNullTask`, not `test1` and `test2` — since a failing test's *name* is often the first (and sometimes only) thing a teammate reads in a CI failure notification.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -10718,8 +10596,6 @@ Run it — the fake proves `markComplete` reached out to notify, entirely in-mem
 ## Mocking libraries (the concept, not the syntax)
 
 In a real Maven/Gradle project, you'd typically reach for a library like **Mockito** instead of hand-writing a `Fake*` class for every dependency — it generates fakes on the fly and lets you assert things like "was `sendTaskCompleteNotification` called exactly once, with this argument?" without writing a recording list by hand. The library-generated version and the hand-rolled `FakeNotificationService` above solve the *exact same problem*; Mockito is just less boilerplate once you have many dependencies to fake across many tests. Understanding the hand-rolled version first is what makes the library version make sense — it's the same idea with the bookkeeping automated.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -10880,8 +10756,6 @@ Because the phases are ordered and cumulative, running `mvn package` first silen
 
 If a TaskFlow contributor changes a class and its tests suddenly fail, `mvn test` is the one command that reproduces exactly what continuous integration will see — that consistency, more than any individual feature, is the real reason teams standardize on a build tool instead of everyone compiling by hand with `javac`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -10987,8 +10861,6 @@ Gradle projects ship with a **wrapper** — `gradlew` (Linux/macOS) and `gradlew
 - **`./gradlew build`** — compiles, runs tests, and packages the project, roughly the Gradle equivalent of Maven's `mvn package` (it also runs additional checks by default).
 - **`./gradlew test`** — compiles and runs tests only, without producing the final package.
 - **`./gradlew clean`** — deletes the build output directory (`build/`, Gradle's equivalent of Maven's `target/`), often chained as `./gradlew clean build`.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -11150,8 +11022,6 @@ public class Main {
 ```
 
 The value isn't visible in a five-class toy example — it's visible six months and forty classes later, when a new contributor needs to find "where does task-completion logic live" and the package name answers the question before they open a single file. Consistent layering also makes dependency direction enforceable: `core` should never import from `web`, and a codebase that violates that consistently is a strong early signal of design trouble, long before it becomes an unmaintainable mess.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -11390,8 +11260,6 @@ A `String`'s backing character data cannot be changed after construction — eve
 - **Thread-safety.** An immutable object can be freely shared across threads with zero synchronization, because there's no mutation to race on. `Task` names, `User` usernames — anything modeled as `String` — never needs a lock just to be read concurrently.
 - **Security and reliability.** `String` is used constantly for things like file paths, class names, and network hosts. If `String` were mutable, code that validated a value and then handed it to something else (e.g., a security check followed by a file open) could have the value changed out from under it between the check and the use — immutability closes that entire class of bug.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -11569,8 +11437,6 @@ public class Main {
 ```
 
 This has real, interview-tested consequences: you cannot do `new T()` inside a generic class (the JVM has no idea what `T` erased to), you cannot create an array of a generic type directly (`new T[10]` doesn't compile), and `instanceof` cannot check a parameterized type (`obj instanceof List<String>` is a compile error — you can only check the raw `obj instanceof List`). Erasure exists specifically for backward compatibility: it let generics get bolted onto Java 5 without breaking every `.class` file compiled before generics existed.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -11811,8 +11677,6 @@ public class Main {
 
 For `n` names, the `+=` version does roughly `1 + 2 + 3 + ... + n` characters worth of copying — O(n²) total — because each new string re-copies every character built so far. `StringBuilder` holds a single mutable, resizable `char`/`byte` buffer internally and only allocates a new backing array when it actually needs to grow, giving O(n) total work for the same loop. For a handful of iterations the difference is invisible; for a report built over thousands of `Task` names, it's the difference between a snappy response and a visible slowdown — and it's a direct, mechanical consequence of `String` immutability, not an unrelated JVM quirk.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -11950,8 +11814,6 @@ public class Main {
 }
 ```
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -12037,8 +11899,6 @@ Guessing confidently and being wrong reads worse than admitting a gap — but a 
 > "I haven't worked with virtual threads directly, but based on how the platform threads model works, I'd expect the core tradeoff to be around blocking I/O — I'd want to check the JEP and run a quick benchmark before I'd trust an answer here."
 
 That response demonstrates the same reasoning skills as a correct answer would have — reaching from what you *do* know toward a plausible hypothesis, and naming a concrete next step — without pretending to certainty you don't have. Most interviewers are evaluating how you think under uncertainty at least as much as what you've memorized; a well-reasoned "I don't know, but here's my approach" often lands better than a shaky guess dressed up as confidence.
-
-## Knowledge check
 
 ```knowledge-check
 {

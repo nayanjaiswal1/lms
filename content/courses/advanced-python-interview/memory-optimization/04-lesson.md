@@ -63,8 +63,6 @@ tracemalloc.stop()
 
 Neither tool is something you run in production continuously — both add real overhead. Reach for line-level memory profiling when a specific function is suspected of a leak or excessive allocation and you've already narrowed the problem down that far (via `sys.getsizeof`, general monitoring, or just watching RSS climb); it's a targeted debugging tool, not a monitoring strategy.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

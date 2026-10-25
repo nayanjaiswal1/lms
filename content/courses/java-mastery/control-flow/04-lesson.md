@@ -83,8 +83,6 @@ public class Main {
 
 Labeled breaks are a niche tool — reach for them only when a genuinely nested search needs to abort completely from deep inside, which is rarer than it sounds. For most nested-loop logic, restructuring into a separate method that simply `return`s once it finds what it's looking for reads more clearly than a label.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

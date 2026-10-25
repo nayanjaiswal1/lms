@@ -118,8 +118,6 @@ public class Main {
 
 The value isn't visible in a five-class toy example — it's visible six months and forty classes later, when a new contributor needs to find "where does task-completion logic live" and the package name answers the question before they open a single file. Consistent layering also makes dependency direction enforceable: `core` should never import from `web`, and a codebase that violates that consistently is a strong early signal of design trouble, long before it becomes an unmaintainable mess.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

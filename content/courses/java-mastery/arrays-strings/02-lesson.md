@@ -112,8 +112,6 @@ public class Main {
 
 `for (int[] row : hoursAssigned)` reads naturally: for each row (an `int[]`) in the grid. Nesting a second enhanced for-loop inside it visits every individual cell without manually tracking indices — cleaner when you don't need the row/column numbers themselves, as here where only the sum matters.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

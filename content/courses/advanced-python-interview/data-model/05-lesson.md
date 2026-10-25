@@ -50,8 +50,6 @@ sorted_people = sorted(people, key=attrgetter(sort_key))
 
 This is the actual reason to reach for `attrgetter` over a lambda: when the attribute to sort by isn't known until runtime (a user-selected column, a config-driven report), a lambda would need to build the path dynamically with `getattr` chains itself — `attrgetter` already does exactly that, and does it in C. `attrgetter` also accepts multiple attributes at once (`attrgetter("last_name", "first_name")` sorts by last name, then first name, as a tiebreak) and is a direct sibling of `operator.itemgetter` (the same idea for `obj[key]` access instead of `obj.attr`).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

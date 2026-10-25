@@ -120,8 +120,6 @@ Article.objects.filter(views__gt=100)  # SELECT * FROM table WHERE {'views__gt':
 
 This is the general pattern behind most "magic" class-based frameworks: a metaclass (or `__init_subclass__`) inspects the class body's declarative attributes — fields, routes, schema definitions — and generates the runtime machinery (database mappings, serializers, registries) automatically. Recognizing this pattern is what lets you read *any* unfamiliar framework's model/schema classes and know where to go looking for the code that's actually doing the work: the metaclass, not the subclass you're reading.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

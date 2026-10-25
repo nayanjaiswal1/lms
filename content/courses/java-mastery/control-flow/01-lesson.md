@@ -101,8 +101,6 @@ public class Main {
 
 Nesting `if` inside `if` lets you combine independent conditions, but deeply nested branches get hard to read fast. Where possible, combine conditions with `&&` / `||` instead of nesting — `if (!status.equals("DONE") && priorityScore >= 8)` says the same thing as the nested version above in one line.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

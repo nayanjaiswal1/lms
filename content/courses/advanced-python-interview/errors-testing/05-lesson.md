@@ -71,8 +71,6 @@ else:
 
 What `pytest.mark.parametrize` adds on top of this manual loop: each case is reported as an independent test result (so a failure in case 3 doesn't stop cases 4 and 5 from running and reporting), readable test names/IDs per case in the output, and integration with the rest of pytest's fixture and reporting machinery.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

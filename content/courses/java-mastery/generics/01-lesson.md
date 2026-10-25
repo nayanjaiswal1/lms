@@ -119,8 +119,6 @@ class User {
 
 A class can declare more than one type parameter when it needs to relate two independent types — a cache keyed by task ID that stores `Task` objects, for instance, looks like `Cache<K, V>` (mirroring `java.util.Map<K, V>`, which is itself a generic class built the same way `Repository<T>` is here).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

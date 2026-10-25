@@ -74,8 +74,6 @@ At one instance this looks like a rounding error; multiply it by a million rows 
 
 `__slots__` is best reserved for classes you instantiate a lot — data-holding value objects, nodes in a large tree or graph, rows loaded in bulk — not for every class by default. It removes dynamic attribute assignment, it doesn't mix cleanly with multiple inheritance unless every base class also defines (compatible) slots, and a subclass that doesn't itself declare `__slots__` gets a `__dict__` anyway, silently undoing the savings.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

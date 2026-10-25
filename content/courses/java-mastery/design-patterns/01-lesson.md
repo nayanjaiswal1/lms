@@ -185,8 +185,6 @@ High-level modules shouldn't depend directly on low-level modules — both shoul
 
 SOLID is the theory; the rest of this module is concrete patterns that put it into practice. Singleton and Factory (next lesson) are about controlling *how* objects get created. Builder and Observer are about constructing complex objects cleanly and reacting to their changes without tight coupling. Strategy — the module's last lesson — is Open/Closed applied directly to swappable algorithms. Recognizing SOLID violations is what tells you *when* to reach for one of these patterns in the first place.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

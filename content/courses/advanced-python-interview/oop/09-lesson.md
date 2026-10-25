@@ -60,8 +60,6 @@ print(f"Business: ${business.balance}, rate {business.interest_rate}") # $5000, 
 
 `create_savings_account` calls `cls(...)`, not `BankAccount(...)`, specifically so that if a subclass `PremiumAccount(BankAccount)` calls `PremiumAccount.create_savings_account(1000)`, `cls` is `PremiumAccount` — the factory correctly returns a `PremiumAccount` instance, not a plain `BankAccount`. Hardcoding the class name would silently break for every subclass.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

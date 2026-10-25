@@ -81,8 +81,6 @@ public class Main {
 
 This previews something important: `simulatedInput[0]` is **array indexing**, and `.charAt(0)` pulls a single character out of a `String`. Both get their own full treatment in the next module — this is just a taste of how raw input (whether from `Scanner` or elsewhere) becomes structured data your program can act on.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

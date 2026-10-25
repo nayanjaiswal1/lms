@@ -48,8 +48,6 @@ print(f"wrote and closed {len(filenames)} files")
 
 Database connection pools, batches of temp files, and groups of related locks are the classic uses: any time "how many resources" is a runtime value rather than something you can spell out as a fixed number of `with` clauses. `ExitStack` also has `callback()` for registering plain cleanup functions (not just context managers) onto the same unwind-on-exit stack, which is handy for mixing "close this file" with "delete this temp directory" in one guaranteed-to-run teardown sequence.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

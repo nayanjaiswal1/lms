@@ -68,8 +68,6 @@ Notice `password` in the example comes from `System.getenv("DB_PASSWORD")`, not 
 
 The example above used a plain `Statement` with a fixed query string containing no user input, which is fine for a static query like this. The moment a query needs to include a value that came from outside your program — a task ID from a request, a search term a user typed — string-concatenating that value into SQL is a serious security hole. The next lesson covers `PreparedStatement`, which is what you should reach for whenever a query needs a parameter, and exactly why it closes that hole.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

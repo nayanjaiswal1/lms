@@ -66,8 +66,6 @@ print(restored.filename)
 
 The pattern is always the same: **keep the data that describes the resource (a filename, a host/port pair, a connection string), drop the live handle, and recreate the handle on the other side.** This is the exact mechanism that lets frameworks pickle objects holding database connections or open sockets — strip the connection in `__getstate__`, reconnect in `__setstate__`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

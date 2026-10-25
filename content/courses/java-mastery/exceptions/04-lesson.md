@@ -117,8 +117,6 @@ Both blocks above produce the same visible output, but the first one is a misuse
 
 Checked exceptions make sense when a caller genuinely has a reasonable, different way to recover — reading a file that might not exist, where the caller can sensibly prompt for a different path. They become a burden when they're used for conditions nearly every caller can't meaningfully act on except to log and rethrow, forcing `throws` declarations to ripple through layers of code that have no real recovery option. This is exactly why modern Java APIs, and this course's own `TaskNotFoundException` and `TaskValidationException` from the previous lesson, lean toward unchecked exceptions for application-level errors — reserving checked exceptions for the narrower case of genuinely recoverable, external failure conditions like I/O.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

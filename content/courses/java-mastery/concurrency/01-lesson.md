@@ -93,8 +93,6 @@ Notice the pattern: each thread only writes to its own slot in `results` (`resul
 
 Creating a `Thread` per unit of work is fine for a handful of tasks, but it doesn't scale: each OS thread costs real memory (a stack, typically at least half a megabyte) and real scheduling overhead. Spinning up 10,000 raw `Thread` objects for that overdue-tasks batch job would likely exhaust memory or thrash the OS scheduler before it exhausted the actual work. That's the motivation for thread pools, covered in the `ExecutorService` lesson later in this module — they let you reuse a small, bounded number of threads across a much larger number of tasks.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -95,8 +95,6 @@ class TaskValidator {
 
 A handful of classes in one file is manageable without packages — this course's examples have gotten away with it so far. Real TaskFlow has dozens of classes: `Task`, `User`, `Project`, `Team` as core domain objects; `TaskValidator`, `NotificationService`, `AssignmentService` as business logic; `DateHelper`, `StringFormatter` as shared utilities. Splitting these into `core`, `service`, and `util` packages does three concrete things as the codebase grows: it prevents name collisions (two unrelated `Validator` classes in different packages don't conflict), it documents intent (a `core` class with no imports from `service` signals "this doesn't depend on business logic"), and it lets you restrict visibility — a class or method left without an access modifier is package-private, visible only inside its own package, which is a real tool for hiding internal helper classes from the rest of the app.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

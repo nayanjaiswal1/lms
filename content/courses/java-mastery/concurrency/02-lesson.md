@@ -168,8 +168,6 @@ class TaskFlowStats {
 
 Using a dedicated private `lock` object (rather than `this`) is a common defensive pattern: it guarantees nothing outside the class can accidentally synchronize on the same lock and create unexpected contention or deadlocks. Both `completedCount` and `totalHours` are updated together inside the same `synchronized` block, so a reader thread never sees one field updated without the other — that's the real value of grouping related state under one lock.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

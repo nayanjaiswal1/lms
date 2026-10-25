@@ -77,10 +77,6 @@ public class Main {
 
 There's a third form, `/** ... */` (Javadoc), used to generate API documentation from source comments — you'll see it once we start writing classes with public APIs in the OOP modules.
 
-## Knowledge check
-
-Answer all questions correctly to unlock **Mark as Complete** for this lesson. Every attempt is recorded.
-
 ```knowledge-check
 {
   "questions": [

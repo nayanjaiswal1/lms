@@ -66,8 +66,6 @@ This is how a config loader can populate arbitrary settings from a JSON file, or
 
 Every lever above makes code *dynamic* — which also makes it harder to trace with a plain text search, harder for static type checkers to verify, and harder to debug because the "definition" of behavior isn't sitting in one readable place. The senior-level judgment call isn't "can I do this with metaprogramming" (usually yes) but "does the flexibility this buys pay for the readability it costs" — reach for it when you're building a reusable framework surface, not for one-off application code.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

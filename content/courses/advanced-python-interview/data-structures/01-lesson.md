@@ -210,8 +210,6 @@ print(temperatures_f)  # [32.0, 68.0, 86.0, 104.0]
 
 A comprehension is the right call when it stays a single, readable transformation. Once it needs more than one `if`/`for` clause stacked together, or the body has real side effects, a plain loop is more debuggable — you can't put a breakpoint inside a comprehension expression as easily as inside a loop body, and a comprehension that needs a comment to explain what it's doing has already lost the readability it was supposed to buy.
 
-### Knowledge check
-
 ```knowledge-check
 {
   "questions": [
