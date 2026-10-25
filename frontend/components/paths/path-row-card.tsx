@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CalendarDays, Layers, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { PathTitleTooltip } from "@/components/paths/path-title-tooltip";
 import { PathIcon } from "@/lib/paths/icons";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -42,14 +42,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h3 className={cn("truncate", menu && "pr-8")}>
-            {summary ? (
-              <Tooltip>
-                <TooltipTrigger asChild>{titleLink}</TooltipTrigger>
-                <TooltipContent className="max-w-xs">{summary}</TooltipContent>
-              </Tooltip>
-            ) : (
-              titleLink
-            )}
+            {summary ? <PathTitleTooltip summary={summary}>{titleLink}</PathTitleTooltip> : titleLink}
           </h3>
           <p className="flex items-center gap-1.5 text-sm leading-4 tabular-nums text-muted-foreground">
             {isRoadmap ? <Layers aria-hidden className="h-3.5 w-3.5" /> : <ListChecks aria-hidden className="h-3.5 w-3.5" />}
@@ -62,7 +55,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
               </>
             ) : null}
           </p>
-          {summary && <p className="line-clamp-1 text-sm text-muted-foreground">{summary}</p>}
+          {summary && <p className="line-clamp-1 text-sm text-muted-foreground" data-summary>{summary}</p>}
         </div>
       </div>
 
