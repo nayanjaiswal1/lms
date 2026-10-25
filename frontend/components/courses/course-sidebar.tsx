@@ -48,7 +48,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         ) : (
           <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
         )}
-        <span className="min-w-0 flex-1 break-words leading-snug" title={mod.title}>
+        <span className="min-w-0 flex-1 break-words leading-snug">
           {sectionTitle && <span className="block text-xs font-normal text-muted-foreground">{sectionTitle}</span>}
           {mod.title}
         </span>
@@ -148,6 +148,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
           if (isSearching && sectionModules.length === 0) return null;
 
           const { completed: sectionCompleted } = computeCompletion(section.modules.map((m) => m.id), progress);
+          const chapterLocked = section.modules.every((m) => m.locked);
           const containsCurrent = section.modules.some((m) => m.id === currentModuleId);
 
           return (
@@ -164,13 +165,17 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
               <details className="group" open={isSearching || containsCurrent}>
                 <summary className="flex cursor-pointer list-none items-start gap-2 px-4 py-2 text-sm font-semibold text-foreground transition-colors duration-fast hover:bg-muted">
                   <ChevronDown aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-fast group-open:rotate-180" />
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="min-w-0 flex-1 break-words leading-snug">{section.title}</span>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">{section.title}</TooltipContent>
-                  </Tooltip>
-                  {section.modules.every((m) => m.locked) && (
+{chapterLocked ? (
+                    <span className="min-w-0 flex-1 break-words leading-snug">{section.title}</span>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="min-w-0 flex-1 break-words leading-snug">{section.title}</span>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">{section.title}</TooltipContent>
+                    </Tooltip>
+                  )}
+                  {chapterLocked && (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Lock aria-label={LOCKED_MODULE_HINT} className="h-3 w-3 shrink-0 text-muted-foreground" />
