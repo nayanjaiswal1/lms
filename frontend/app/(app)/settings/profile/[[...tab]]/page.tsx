@@ -13,20 +13,13 @@ import { ProfileOverview } from '@/components/profile/profile-overview'
 import { ProfileCompletion } from '@/components/profile/profile-completion'
 import { ProfileStats } from '@/components/profile/profile-stats'
 import { SkillsManager } from '@/components/profile/skills-manager'
-import { LearningPreferences } from '@/components/profile/learning-preferences'
 import { AchievementsCard } from '@/components/profile/achievements-card'
 import { SocialLinksForm } from '@/components/profile/social-links-form'
-import { PreferencesForm } from '@/components/profile/preferences-form'
-import { getUiPreferences } from '@/lib/server/ui-prefs'
-import { AppearanceSection } from '@/components/profile/appearance-section'
-import { KnowledgeCheckToggle } from '@/components/courses/knowledge-check-toggle'
 import { ResumeUpload } from '@/components/profile/resume-upload'
 import { BasicInfoForm } from '../_components/basic-info-form'
 import {
   updateBasicInfoAction,
-  updateLearningAction,
   updateSocialLinksAction,
-  updatePreferencesAction,
   addSkillAction,
   removeSkillAction,
   uploadAvatarAction,
@@ -37,7 +30,6 @@ import { cn } from '@/lib/utils'
 
 const EDIT_TABS = [
   { key: 'profile',     label: 'Profile' },
-  { key: 'preferences', label: 'Preferences' },
   { key: 'activity',    label: 'Activity' },
 ] as const
 
@@ -48,9 +40,11 @@ type TabKey = typeof TABS[number]['key']
 // Tabs that were folded into the three above — keeps old links working.
 const LEGACY_TABS: Record<string, TabKey> = {
   skills:       'profile',
-  learning:     'preferences',
   achievements: 'activity',
 }
+
+// Preferences moved out of the profile tabs into their own settings page.
+const MOVED_TABS = ['preferences', 'learning']
 
 export default async function SettingsProfilePage({
   params,
@@ -60,17 +54,18 @@ export default async function SettingsProfilePage({
   searchParams: Promise<{ tab?: string; cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
-  const uiPrefs = await getUiPreferences()
   if (!profile) redirect(ROUTES.LOGIN)
 
   const { tab: segments = [] } = await params
   const { tab: legacyTab, cursor } = await searchParams
   // Old `?tab=` links: the tab is a path segment now.
+  if (legacyTab && MOVED_TABS.includes(legacyTab)) redirect(ROUTES.SETTINGS_PREFERENCES)
   if (legacyTab) {
     const target = TABS.find((t) => t.key === legacyTab)?.key ?? LEGACY_TABS[legacyTab]
     redirect(target ? ROUTES.settingsProfileTab(target) : ROUTES.SETTINGS_PROFILE)
   }
   if (segments.length > 1) notFound()
+  if (segments[0] && MOVED_TABS.includes(segments[0])) redirect(ROUTES.SETTINGS_PREFERENCES)
   const rawTab = segments[0]
   if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
   const activeTab: TabKey | undefined = rawTab ? TABS.find((t) => t.key === rawTab)?.key : 'overview'
@@ -171,21 +166,6 @@ export default async function SettingsProfilePage({
               applyAction={applyResumeAction}
               parseAction={parseResumeAction}
             />
-          </>
-        )}
-
-        {activeTab === 'preferences' && (
-          <>
-            <LearningPreferences
-              profile={profile}
-              updateAction={updateLearningAction}
-            />
-            <PreferencesForm
-              profile={profile}
-              updateAction={updatePreferencesAction}
-            />
-            <AppearanceSection saved={uiPrefs} />
-            <KnowledgeCheckToggle />
           </>
         )}
 

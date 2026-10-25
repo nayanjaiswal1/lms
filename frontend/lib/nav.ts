@@ -35,6 +35,7 @@ import {
   Library,
   Presentation,
   CreditCard,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -92,6 +93,7 @@ export const SETTINGS_NAV: NavGroup[] = [
     label: "Account",
     items: [
       { label: "Profile",      href: ROUTES.SETTINGS_PROFILE,      icon: User },
+      { label: "Preferences",  href: ROUTES.SETTINGS_PREFERENCES,  icon: SlidersHorizontal, exact: true },
       { label: "Security",     href: ROUTES.SETTINGS_SECURITY,     icon: Shield, exact: true },
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },

@@ -141,6 +141,7 @@ const ROUTES = {
   // Settings
   SETTINGS_PROFILE:               "/settings/profile",
   settingsProfileTab:             (tab: string) => (tab === "overview" ? "/settings/profile" : `/settings/profile/${tab}`),
+  SETTINGS_PREFERENCES:           "/settings/preferences",
   SETTINGS_SECURITY:              "/settings/security",
   SETTINGS_PRIVACY:               "/settings/privacy",
   SETTINGS_INTEGRATIONS:          "/settings/integrations",
