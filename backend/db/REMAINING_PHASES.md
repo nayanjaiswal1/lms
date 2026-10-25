@@ -6,13 +6,13 @@ extracted from) has been deleted — its actionable items are folded in below
 with verified current status; anything below marked "fixed" or "open" was
 checked against the live baseline at that time, not assumed.
 
-**Rewritten 2026-10-25:** migrations `002`–`041` folded into a hand-structured `001_baseline.sql` (197 tables, grouped by domain, no `ALTER`s except 5 cyclic FKs; the one-off `rbac_*` backfill tables are gone). Next migration is still `002_*`.
+**Rewritten 2026-10-25:** migrations `002`–`041` folded into a hand-structured `001_baseline.sql` (197 tables, grouped by domain, no `ALTER`s except 5 cyclic FKs; the one-off `rbac_*` backfill tables are gone). Next migration is `003_*` (`002` drops the leftover `rbac_*` snapshot tables).
 
 **Re-squashed 2026-10-09:** migrations `002`–`070` folded into `001_baseline.sql` (191 tables); next migration is still `002_*`. Earlier note follows.
 
 **Re-squashed 2026-07-30:** migrations `002`–`027` (accumulated since the
 2026-07-21 audit) have been folded into `001_baseline.sql`, which now covers
-156 tables. **Next migration is still `002_*`.** None of migrations `002`–`027`
+156 tables. **Next migration is `003_*` (`002` drops the leftover `rbac_*` snapshot tables).** None of migrations `002`–`027`
 touched the specific columns/tables the line items below call out (they were
 additive: cohort groups, final-test certificates, practice/interview-prep
 merge, path revision settings, lesson notes + MCP connections, self-courses,
