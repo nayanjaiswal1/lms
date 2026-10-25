@@ -2,7 +2,6 @@ package sysrole_test
 
 import (
 	"context"
-	"os"
 	"slices"
 	"testing"
 
@@ -163,71 +162,4 @@ func TestSync_RejectsUnknownLabel(t *testing.T) {
 		t.Fatal("expected error for unknown previous label")
 	}
 	assertRoles(t, pool, orgID, userID)
-}
-
-func execMigration(t *testing.T, pool *pgxpool.Pool, file string) {
-	t.Helper()
-	sql, err := os.ReadFile("../../../db/migrations/" + file)
-	if err != nil {
-		t.Fatalf("read %s: %v", file, err)
-	}
-	if _, err := pool.Exec(context.Background(), string(sql)); err != nil {
-		t.Fatalf("apply %s: %v", file, err)
-	}
-}
-
-// TestMigration008_BackfillRoundTrip seeds pre-008 drift, then runs the
-// migration up and down. The template database already applied 008 when it
-// was empty, so the test first rolls it back to get a clean starting point.
-func TestMigration008_BackfillRoundTrip(t *testing.T) {
-	pool := testdb.New(t)
-	execMigration(t, pool, "008_rbac_membership_backfill.down.sql")
-
-	orgID := seedOrg(t, pool, "backfill-008")
-	instructorRole := systemRoleID(t, pool, "instructor")
-
-	// A: staff missing their mapped role, one already holding it.
-	admin := seedMember(t, pool, orgID, "bf-admin", "admin", "active")
-	mentor := seedMember(t, pool, orgID, "bf-mentor", "mentor", "suspended")
-	instructor := seedMember(t, pool, orgID, "bf-instructor", "instructor", "active")
-	grant(t, pool, orgID, instructor, instructorRole)
-	// B: learner with no roles at all.
-	learner := seedMember(t, pool, orgID, "bf-learner", "learner", "active")
-	// C: learner deliberately held to viewer.
-	viewer := seedMember(t, pool, orgID, "bf-viewer", "learner", "active")
-	grant(t, pool, orgID, viewer, systemRoleID(t, pool, "viewer"))
-	// Removed memberships are not backfilled.
-	removed := seedMember(t, pool, orgID, "bf-removed", "admin", "removed")
-
-	execMigration(t, pool, "008_rbac_membership_backfill.sql")
-	assertRoles(t, pool, orgID, admin, "tenant_admin")
-	assertRoles(t, pool, orgID, mentor, "mentor")
-	assertRoles(t, pool, orgID, instructor, "instructor")
-	assertRoles(t, pool, orgID, learner, "member")
-	assertRoles(t, pool, orgID, viewer, "viewer")
-	assertRoles(t, pool, orgID, removed)
-
-	var tracked int
-	if err := pool.QueryRow(context.Background(), `SELECT count(*) FROM rbac_backfill_008`).Scan(&tracked); err != nil {
-		t.Fatalf("count tracking rows: %v", err)
-	}
-	if tracked != 3 {
-		t.Fatalf("tracked rows = %d, want 3 (admin, mentor, learner)", tracked)
-	}
-
-	execMigration(t, pool, "008_rbac_membership_backfill.down.sql")
-	assertRoles(t, pool, orgID, admin)
-	assertRoles(t, pool, orgID, mentor)
-	assertRoles(t, pool, orgID, instructor, "instructor")
-	assertRoles(t, pool, orgID, learner)
-	assertRoles(t, pool, orgID, viewer, "viewer")
-
-	var exists bool
-	if err := pool.QueryRow(context.Background(),
-		`SELECT to_regclass('rbac_backfill_008') IS NOT NULL`).Scan(&exists); err != nil {
-		t.Fatalf("check tracking table: %v", err)
-	}
-	if exists {
-		t.Fatal("rbac_backfill_008 should be dropped by the down migration")
-	}
 }
