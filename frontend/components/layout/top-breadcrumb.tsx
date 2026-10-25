@@ -6,14 +6,14 @@ import { ChevronRight } from "lucide-react";
 import { TopBackButton } from "@/components/layout/top-back-button";
 import { useBreadcrumbTrail } from "@/lib/use-breadcrumb-trail";
 
-/** Second line of the top bar: back button and where you are (Home / Section / Page). Nothing on the dashboard. */
+/** Right after the brand in the top bar: back button and where you are (Home / Section / Page). */
 export function TopBreadcrumb() {
   const pathname = usePathname();
   const trail = useBreadcrumbTrail(pathname);
   if (trail.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-2 border-t border-border/60 px-6 py-1 lg:px-8">
+    <div className="flex min-w-0 flex-1 items-center gap-2 pl-6">
       <TopBackButton />
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
         <ol className="flex items-center gap-1 text-sm text-muted-foreground">
