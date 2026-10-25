@@ -10,8 +10,6 @@ import { getFeatureConfig } from "@/lib/server/features";
 import { FEATURES } from "@/lib/features";
 import { CalendarHeader } from "@/app/(app)/calendar/calendar-header";
 import type { CalendarView } from "@/lib/calendar/types";
-import { redirect } from "next/navigation";
-import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Calendar",
@@ -19,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 interface CalendarPageProps {
-  searchParams: Promise<{ view?: string; date?: string; tab?: string; when?: string }>;
+  searchParams: Promise<{ view?: string; date?: string }>;
 }
 
 const VALID_VIEWS = new Set<string>(Object.values(CALENDAR_VIEW));
@@ -44,9 +42,6 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
   const showSessions =
     features.orgFeatures.includes(FEATURES.SESSION_BOOKING) &&
     features.entitlements.includes(FEATURES.SESSION_BOOKING);
-
-  // Old `?tab=sessions` links: the tab is a path segment now.
-  if (showSessions && params.tab === "sessions") redirect(params.when === "past" ? `${ROUTES.CALENDAR_SESSIONS}?when=past` : ROUTES.CALENDAR_SESSIONS);
 
   return (
     <main className="page-container">

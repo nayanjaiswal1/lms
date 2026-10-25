@@ -13,18 +13,11 @@ export const metadata: Metadata = {
 
 interface Props {
   params: Promise<{ path?: string[] }>;
-  searchParams: Promise<{ tab?: string; course?: string; lab?: string }>;
 }
 
 // /demo/tour = dashboard; /demo/tour/<tab>; /demo/tour/courses/<course>; /demo/tour/labs/<kind>
-export default async function DemoTourPage({ params, searchParams }: Props) {
+export default async function DemoTourPage({ params }: Props) {
   const { path: segments = [] } = await params;
-  const legacy = await searchParams;
-  // Old `?tab=…&course=…&lab=…` links: the tab and selection are path segments now.
-  if (legacy.tab) {
-    const rest = legacy.tab === "courses" ? legacy.course : legacy.tab === "labs" ? legacy.lab : undefined;
-    redirect(ROUTES.demoTour(legacy.tab, rest));
-  }
   const [tab, selection, ...extra] = segments;
   const known = DEMO_TABS.find((t) => t.id === tab)?.id;
   if (extra.length > 0 || (tab && !known) || (selection && tab !== "courses" && tab !== "labs")) notFound();

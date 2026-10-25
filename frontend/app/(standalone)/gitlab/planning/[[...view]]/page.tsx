@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { LayoutGrid } from "lucide-react";
 import { AiAssistantCard } from "@/components/gitlab-planning/ai-assistant-card";
 import { ChangeLogCard } from "@/components/gitlab-planning/change-log-card";
@@ -18,17 +18,11 @@ export const metadata = { title: "Planning Board" };
 
 interface PlanningPageProps {
   params: Promise<{ view?: string[] }>;
-  searchParams: Promise<{ view?: string; tab?: string }>;
 }
 
-export default async function PlanningPage({ params, searchParams }: PlanningPageProps) {
+export default async function PlanningPage({ params }: PlanningPageProps) {
   await requireAccess(FEATURES.GITLAB_INTEGRATION);
-  const [board, { view: segments = [] }, legacy] = await Promise.all([getPlanningBoard(), params, searchParams]);
-  // Old `?view=task&tab=<n>` links: the pane and section are path segments now.
-  if (legacy.view === "task") {
-    const section = board.task.tabs[Number(legacy.tab) || 0];
-    redirect(ROUTES.gitlabPlanningTask(section && Number(legacy.tab) > 0 ? tabSlug(section.label) : undefined));
-  }
+  const [board, { view: segments = [] }] = await Promise.all([getPlanningBoard(), params]);
   // /gitlab/planning = matrix; /gitlab/planning/task[/<section>] = the task pane. Mobile shows one pane at a time; xl shows both.
   const [pane, section, ...extra] = segments;
   const tabIndex = section ? board.task.tabs.findIndex((t) => tabSlug(t.label) === section) : 0;

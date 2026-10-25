@@ -74,7 +74,6 @@ const ROUTES = {
   MENTORS:             "/mentors",
 
   // Mentor session booking
-  SESSIONS:                 "/sessions",
   SESSION_CREDITS:          "/sessions/credits",
   SESSION_AVAILABILITY:     "/mentoring/availability",
   SESSION_BOOKING_SETTINGS: "/settings/session-booking",

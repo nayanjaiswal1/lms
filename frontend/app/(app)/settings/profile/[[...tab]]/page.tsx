@@ -37,36 +37,19 @@ const TABS = [{ key: 'overview', label: 'Overview' }, ...EDIT_TABS] as const
 
 type TabKey = typeof TABS[number]['key']
 
-// Tabs that were folded into the three above — keeps old links working.
-const LEGACY_TABS: Record<string, TabKey> = {
-  skills:       'profile',
-  achievements: 'activity',
-}
-
-// Preferences moved out of the profile tabs into their own settings page.
-const MOVED_TABS = ['preferences', 'learning']
-
 export default async function SettingsProfilePage({
   params,
   searchParams,
 }: {
   params: Promise<{ tab?: string[] }>
-  searchParams: Promise<{ tab?: string; cursor?: string }>
+  searchParams: Promise<{ cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
-  const uiPrefs = await getUiPreferences()
   if (!profile) redirect(ROUTES.LOGIN)
 
   const { tab: segments = [] } = await params
-  const { tab: legacyTab, cursor } = await searchParams
-  // Old `?tab=` links: the tab is a path segment now.
-  if (legacyTab && MOVED_TABS.includes(legacyTab)) redirect(ROUTES.SETTINGS_PREFERENCES)
-  if (legacyTab) {
-    const target = TABS.find((t) => t.key === legacyTab)?.key ?? LEGACY_TABS[legacyTab]
-    redirect(target ? ROUTES.settingsProfileTab(target) : ROUTES.SETTINGS_PROFILE)
-  }
+  const { cursor } = await searchParams
   if (segments.length > 1) notFound()
-  if (segments[0] && MOVED_TABS.includes(segments[0])) redirect(ROUTES.SETTINGS_PREFERENCES)
   const rawTab = segments[0]
   if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
   const activeTab: TabKey | undefined = rawTab ? TABS.find((t) => t.key === rawTab)?.key : 'overview'

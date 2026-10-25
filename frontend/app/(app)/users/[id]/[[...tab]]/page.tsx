@@ -41,14 +41,10 @@ function orgRoleBadgeClass(role: string): string {
 
 interface PageProps {
   params: Promise<{ id: string; tab?: string[] }>
-  searchParams: Promise<{ tab?: string }>
 }
 
-export default async function UserDetailPage({ params, searchParams }: PageProps) {
+export default async function UserDetailPage({ params }: PageProps) {
   const { id, tab: segments = [] } = await params
-  // Old `?tab=` links: the tab is a path segment now.
-  const { tab: legacyTab } = await searchParams
-  if (legacyTab) redirect(ROUTES.userDetailTab(id, TAB_VALUES.includes(legacyTab as TabValue) ? legacyTab : "overview"))
   if (segments.length > 1 || (segments[0] && !TAB_VALUES.includes(segments[0] as TabValue))) notFound()
   if (segments[0] === "overview") redirect(ROUTES.userDetail(id))
   const activeTab: TabValue = (segments[0] as TabValue | undefined) ?? "overview"

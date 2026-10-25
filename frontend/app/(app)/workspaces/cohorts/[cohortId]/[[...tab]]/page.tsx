@@ -40,7 +40,6 @@ export const metadata: Metadata = { title: "Cohort" };
 
 interface PageProps {
   params: Promise<{ cohortId: string; tab?: string[] }>;
-  searchParams: Promise<{ tab?: string }>;
 }
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -49,14 +48,11 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "
   archived: "secondary",
 };
 
-export default async function CohortPage({ params, searchParams }: PageProps) {
+export default async function CohortPage({ params }: PageProps) {
   await requireAccess(FEATURES.GITLAB_INTEGRATION);
   const permissions = await getMyPermissions();
   if (!permissions.includes(PERMISSIONS.PROJECTS.MANAGE)) redirect(ROUTES.WORKSPACES);
   const { cohortId, tab: segments = [] } = await params;
-  // Old `?tab=` links: the tab is a path segment now.
-  const { tab: legacyTab } = await searchParams;
-  if (legacyTab) redirect(ROUTES.workspaceCohortTab(cohortId, isAssignmentTab(legacyTab) ? legacyTab : "teams"));
   if (segments.length > 1 || (segments[0] && !isAssignmentTab(segments[0]))) notFound();
   if (segments[0] === "teams") redirect(ROUTES.workspaceCohort(cohortId));
   const activeTab: AssignmentTab = isAssignmentTab(segments[0]) ? segments[0] : "teams";
