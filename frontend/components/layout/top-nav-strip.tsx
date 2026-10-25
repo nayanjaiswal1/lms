@@ -38,7 +38,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   const isActive = (item: Item) => onPath(item) || Boolean(item.hub?.().some((g) => g.items.some(onPath)));
 
   return (
-    <div className="nav-top-only flex min-w-0 flex-1 items-center gap-4">
+    <div className="flex min-w-0 flex-1 items-center gap-4">
       <Link aria-label="Go to your home page" className="shrink-0" href={user?.default_landing_page || ROUTES.DASHBOARD}>
         <BrandMark showName />
       </Link>

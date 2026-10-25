@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { TopBar } from "@/components/layout/top-bar";
+import { TopNavBar } from "@/components/layout/top-nav-bar";
 import ROUTES from "@/lib/routes";
 
 export default async function PlatformLayout({ children }: { children: React.ReactNode }) {
@@ -11,10 +12,17 @@ export default async function PlatformLayout({ children }: { children: React.Rea
 
   return (
     <div className="app-shell">
-      <Sidebar user={user} />
+      <div className="nav-side-only contents">
+        <Sidebar user={user} />
+      </div>
       <div className="app-main">
         <MobileNav user={user} />
-        <TopBar user={user} />
+        <div className="nav-side-only contents">
+          <TopBar />
+        </div>
+        <div className="nav-top-only contents">
+          <TopNavBar user={user} />
+        </div>
         <main className="app-content">{children}</main>
       </div>
     </div>
