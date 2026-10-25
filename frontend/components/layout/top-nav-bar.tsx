@@ -13,7 +13,7 @@ export function TopNavBar({ user }: { user: AuthUser | null }) {
   if (isCourseLearnRoute(pathname)) return null;
 
   return (
-    <div className="hidden items-center gap-4 border-b border-border bg-background px-6 py-2.5 lg:flex lg:px-8">
+    <div className="hidden items-center gap-3 border-b border-border bg-background px-6 py-2 lg:flex lg:px-8">
       <TopNavStrip user={user} />
       <TopSearch />
       {user && <TopUserMenu user={user} />}

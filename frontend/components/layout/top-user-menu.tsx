@@ -18,7 +18,7 @@ import { applyUiPreferences } from "@/lib/ui-prefs-client";
 import ROUTES from "@/lib/routes";
 import type { AuthUser } from "@/lib/server/auth";
 
-/** Account menu for the top-bar navigation layout: avatar and name inline, opens downward. */
+/** Account menu for the top-bar navigation layout: just the avatar; name and email show inside the menu. */
 export function TopUserMenu({ user }: { user: AuthUser }) {
   const [pending, startTransition] = useTransition();
 
@@ -27,14 +27,10 @@ export function TopUserMenu({ user }: { user: AuthUser }) {
       <DropdownMenuTrigger asChild>
         <Button
           aria-label="User menu"
-          className="flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors duration-fast hover:bg-accent/60"
+          className="shrink-0 rounded-full transition-opacity duration-fast hover:opacity-80"
           variant="unstyled"
         >
           <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="sm" />
-          <span className="flex max-w-40 flex-col items-start">
-            <span className="w-full truncate text-sm font-medium text-foreground">{user.name}</span>
-            <span className="w-full truncate text-xs text-muted-foreground">{user.email}</span>
-          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56" sideOffset={8}>

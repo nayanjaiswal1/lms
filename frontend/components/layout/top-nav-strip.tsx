@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { NotificationBell } from "@/components/shared/notification-bell";
-import { WhatsNewDialog } from "@/components/shared/whats-new-dialog";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,7 +46,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
     for (const item of group.items) {
       if (item.href === ROUTES.DASHBOARD) continue;
       if (item.href === ROUTES.LEARN && learnSections.length > 0) {
-        menus.push(...learnSections.map((s) => ({ label: s.label ?? item.label, sections: [s] })));
+        menus.push({ label: item.label, sections: learnSections });
       } else if (item.href === ROUTES.TEACH && teachSections.length > 0) {
         menus.push({ label: item.label, sections: teachSections });
       } else {
@@ -64,37 +63,37 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-4">
       <Link aria-label="Go to your home page" className="shrink-0" href={user?.default_landing_page || ROUTES.DASHBOARD}>
-        <BrandMark showName />
+        <BrandMark showName={false} />
       </Link>
       <nav aria-label="Main navigation" className="min-w-0 flex-1 overflow-x-auto">
         <ul className="flex items-center gap-1">
           {menus.map((menu) => {
-            const current = menuItems(menu).find(onPath);
+            const current = menuItems(menu).some(onPath);
             return (
               <li key={menu.label}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className={cn(LINK, "font-medium", current ? "bg-accent text-foreground" : LINK_IDLE)} variant="unstyled">
-                      {current?.label ?? menu.label}
-                      <ChevronsUpDown aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Button className={cn(LINK, current ? "bg-accent font-medium text-foreground" : LINK_IDLE)} variant="unstyled">
+                      {menu.label}
+                      <ChevronDown aria-hidden className="h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-[70vh] w-72 overflow-y-auto p-1.5">
+                  <DropdownMenuContent align="start" className="max-h-[70vh] w-72 overflow-y-auto p-1">
                     {menu.sections.map((section, i) => (
                       <div key={section.label ?? i}>
-                        <DropdownMenuLabel className="px-2 py-1.5 text-xs font-normal text-muted-foreground">
-                          {section.label ?? menu.label}
-                        </DropdownMenuLabel>
+                        {(menu.sections.length > 1 || section.label) && (
+                          <DropdownMenuLabel className="px-2 pb-1 pt-2 text-xs font-normal text-muted-foreground">
+                            {section.label ?? menu.label}
+                          </DropdownMenuLabel>
+                        )}
                         {section.items.map((item) => (
                           <DropdownMenuItem asChild key={item.href}>
                             <Link
                               aria-current={onPath(item) ? "page" : undefined}
-                              className={cn("flex items-center gap-3 rounded-md px-2 py-2", onPath(item) && "bg-accent")}
+                              className={cn("flex items-center gap-3 rounded-md px-2 py-1.5", onPath(item) && "bg-accent")}
                               href={item.href}
                             >
-                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
-                                <item.icon aria-hidden className="h-4 w-4 text-muted-foreground" />
-                              </span>
+                              <item.icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                               <span className="flex min-w-0 flex-col">
                                 <span className={cn("truncate text-sm", onPath(item) ? "font-semibold" : "font-medium")}>{item.label}</span>
                                 {item.description && (
@@ -125,10 +124,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
         </ul>
       </nav>
       {user && (
-        <div className="flex shrink-0 items-center">
-          <WhatsNewDialog />
-          <NotificationBell />
-        </div>
+        <NotificationBell />
       )}
     </div>
   );
