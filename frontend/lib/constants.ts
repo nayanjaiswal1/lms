@@ -903,6 +903,8 @@ export const ANALYTICS_PAGE_STEP = 10;
 export const ANALYTICS_QUESTIONS_DEFAULT_LIMIT = 10;
 export const ANALYTICS_STUDENTS_DEFAULT_LIMIT = 25;
 export const ANALYTICS_MAX_LIMIT = 200;
+export const ANALYTICS_LESSONS_DEFAULT_LIMIT = 100;
+export const ANALYTICS_LESSONS_PAGE_STEP = 50;
 export const ORG_COURSES_DEFAULT_LIMIT = 20;
 
 // Workspace a debug lab renders, picked per organization (Org settings > Labs).
