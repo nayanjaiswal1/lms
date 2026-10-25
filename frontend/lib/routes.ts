@@ -52,8 +52,6 @@ const ROUTES = {
   PATHS_NEW:           "/paths/new",
   // Roadmaps are paths with kind "roadmap" (plain problem lists are kind "list"): same URL space, filtered / pre-selected by ?kind=
   ROADMAPS:            "/paths?kind=roadmap",
-  ROADMAP_NEW:         "/paths/new?kind=roadmap",
-  ROADMAP_DISCOVER:    "/paths/discover",
   JOURNAL:             "/journal",
   JOURNAL_NEW:         "/journal/new",
   CAPTURES:            "/captures",
@@ -257,10 +255,6 @@ const ROUTES = {
 
   // Hiring / public assessment (no login required)
   hireLanding:              (code: string)                      => `/hire/${code}`,
-
-  // Public roadmap Discover gallery (no login required)
-  PUBLIC_ROADMAPS:          "/paths/public",
-  publicRoadmap:            (slug: string)                      => `/paths/public/${slug}`,
 
   // Calendar invite acceptance (no login required)
   calendarInviteAccept:     (token: string)                     => `/calendar/invite/${token}`,

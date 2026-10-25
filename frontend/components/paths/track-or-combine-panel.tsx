@@ -16,6 +16,7 @@ import {
 } from "@/lib/paths/actions";
 import type { LearningPath, PathItem, UserPathSummary } from "@/lib/server/paths";
 import { usePathBuilder } from "@/lib/paths/use-path-builder";
+import { DurationField } from "@/components/paths/duration-field";
 import { AddCustomQuestionRow } from "@/components/paths/add-custom-question-row";
 import { PathPreviewTable } from "@/components/paths/path-preview-table";
 
@@ -66,10 +67,12 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
       if (!name) return { error: "Path name is required." };
       const description = (fd.get("description") as string)?.trim();
       const category = (fd.get("category") as string)?.trim();
+      const durationDays = Number(fd.get("duration_days")) || undefined;
       const result = await createPathAction({
         name,
         description: description || undefined,
         category: category || undefined,
+        duration_days: durationDays,
       });
       if (!result.ok) return { error: result.error };
       if (result.data) {
@@ -167,6 +170,7 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
                 <Label htmlFor="path-category">Category</Label>
                 <Input disabled={pending} id="path-category" name="category" placeholder="DSA" />
               </div>
+              <DurationField disabled={pending} id="path-duration" name="duration_days" />
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="path-description">Description</Label>
                 <Textarea disabled={pending} id="path-description" name="description" rows={3} />

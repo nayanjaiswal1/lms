@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { notFound } from "next/navigation";
 import { BookOpen, CheckCircle2, Library, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +103,7 @@ export default async function BundlePage({ params }: Props) {
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span className="capitalize">{course.difficulty}</span>
                     {course.estimated_hours !== null && <span>· {course.estimated_hours}h</span>}
+                    {course.duration_days ? <span>· {formatDays(course.duration_days)}</span> : null}
                     {course.is_enrolled && course.progress.total > 0 && (
                       <span>· {Math.round(course.progress.pct)}% complete</span>
                     )}

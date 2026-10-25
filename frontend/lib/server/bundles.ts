@@ -36,6 +36,7 @@ interface BundleCourse {
   is_free: boolean;
   price_cents: number;
   estimated_hours: number | null;
+  duration_days: number | null;
   position: number;
   is_enrolled: boolean;
   progress: BundleProgress;

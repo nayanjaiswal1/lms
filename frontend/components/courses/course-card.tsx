@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { DurationChip } from "@/components/shared/duration-chip";
 import { BookOpen, Clock, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ProgressRing } from "@/components/courses/progress-ring";
@@ -86,7 +87,7 @@ export async function CourseCard({
           {course.title}
         </Link>
 
-        {(course.instructor_name || course.estimated_hours || showProgress || showPrice) && (
+        {(course.instructor_name || course.estimated_hours || course.duration_days || showProgress || showPrice) && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             {course.instructor_name && <InstructorHover instructor={course.instructor} name={course.instructor_name} />}
             {course.instructor_name && course.estimated_hours && <span aria-hidden>·</span>}
@@ -96,6 +97,7 @@ export async function CourseCard({
                 {course.estimated_hours}h
               </span>
             )}
+            <DurationChip days={course.duration_days} />
             {showPrice && (
               <span className="ml-auto shrink-0 text-sm font-bold text-foreground">
                 {course.is_free ? "Free" : formatMoney(course.price_cents, currency)}

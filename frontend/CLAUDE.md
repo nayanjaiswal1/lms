@@ -6,7 +6,7 @@ UX skills (`/frontend-design`, `/ui-ux-pro-max`): use only for UX patterns, a11y
 
 ## Design — Forge Palette
 
-`--primary` amber (light `#B45309`, dark `#F59E0B`): buttons, progress, CTAs, streaks, focus rings. `--ai` cyan (light `#0E7490`, dark `#22D3EE`): AI panels, hints, generated content. Amber = human, cyan = AI. Never mix. AI content: `.ai-surface` panel, `.ai-badge` chip.
+`--primary` ink (light `#231D1A`, dark `#F3F2F1`): buttons, CTAs, progress. Focus ring `--ring` stays amber. Base font 14px (`html` 87.5%). `--ai` cyan (light `#0E7490`, dark `#22D3EE`): AI panels, hints, generated content. Amber = human, cyan = AI. Never mix. AI content: `.ai-surface` panel, `.ai-badge` chip.
 
 Banned (ESLint `no-restricted-syntax`; disabling needs inline reason):
 - `text-/bg-amber-*` → `primary`; `text-/bg-cyan-*` → `ai`
@@ -16,7 +16,7 @@ Banned (ESLint `no-restricted-syntax`; disabling needs inline reason):
 - `dark:*` → never; `.dark` + CSS vars handle it
 - `style={{ color }}` → CSS var; inline style only for dynamic `--var`
 
-Spacing: card `p-6`; compact tiles `p-4`; input `px-3 py-2.5`; button `px-5 py-2.5`; page gutter `.page-container`. Radius: `--radius-sm` badge, `md` input, `lg` card, `xl` feature card. Contrast ≥4.5:1 pre-verified for `--primary`, `--ai`, `--muted-foreground`, `--success`; re-check before changing a token. Motion: `duration-fast/normal/slow` (120/200/350ms), `ease-smooth` hover, honor `prefers-reduced-motion`, no bounce/spring. Every switcher (segmented toggle, view/mode switch) animates its active indicator: a pill that slides to the active item (`.segmented` / `.segmented-pill` with `--i` / `.segmented-item`), never a static background swap. Z-index: named layers only (`z-raised`10 < `z-sticky`200 < `z-overlay`300 < `z-modal`400 < `z-dropdown`450 < `z-toast`500), never `z-[N]`; popper components must out-rank `z-modal`.
+Spacing: card `p-5`; compact tiles `p-4`; input `px-3 py-2.5`; button `px-5 py-2.5`; page gutter `.page-container`. Radius: `--radius-sm` badge, `md` input, `lg` card, `xl` feature card. Contrast ≥4.5:1 pre-verified for `--primary`, `--ai`, `--muted-foreground`, `--success`; re-check before changing a token. Motion: `duration-fast/normal/slow` (120/200/350ms), `ease-smooth` hover, honor `prefers-reduced-motion`, no bounce/spring. Every switcher (segmented toggle, view/mode switch) animates its active indicator: a pill that slides to the active item (`.segmented` / `.segmented-pill` with `--i` / `.segmented-item`), never a static background swap. Z-index: named layers only (`z-raised`10 < `z-sticky`200 < `z-overlay`300 < `z-modal`400 < `z-dropdown`450 < `z-toast`500), never `z-[N]`; popper components must out-rank `z-modal`.
 
 ## Theming
 
@@ -46,6 +46,10 @@ Scoped rules (auto-load by path): `.claude/rules/frontend-responsive.md`, `front
 - Options: no hardcoded option lists in components. Static → `lib/constants.ts`; per-org/user → fetch server-side, pass `options: {label, value}[]` as props
 - A11y: semantic HTML, `aria-label` on icon-only buttons, never override shadcn focus ring/keyboard nav
 
+
+## Anonymous-viewable routes
+
+One address serves signed-in and signed-out visitors (e.g. `/paths`, `/paths/<slug>`); never a separate `/public/...` copy. To open a route: (1) add it to `PUBLIC_VIEW_ROUTES` in `lib/public-view.ts` (the proxy then lets cookie-less visitors in and `AdaptiveShell` in the layout gives them the slim public shell: no sidebar, breadcrumb or search); (2) make the page `<ViewerSwitch anonymous={...} member={...} />` (`components/shared/viewer-switch.tsx`, session via `getCurrentUser()`); (3) in the anonymous body do the real access check with `apiGetPublic` (Data Cache) and `redirect` to `/login?next=` or `notFound()` when the item is not public. Authorization stays server-side; the list only skips the login wall.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

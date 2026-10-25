@@ -42,6 +42,8 @@ type saveRequest struct {
 
 	// Personalization
 	UITheme       *string          `json:"ui_theme"`
+	UIDensity     *string          `json:"ui_density"`
+	UIAccent      *string          `json:"ui_accent"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -70,6 +72,8 @@ type profileResponse struct {
 
 	// Personalization
 	UITheme       *string          `json:"ui_theme"`
+	UIDensity     *string          `json:"ui_density"`
+	UIAccent      *string          `json:"ui_accent"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -105,6 +109,20 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if req.UIDensity != nil && *req.UIDensity != "compact" && *req.UIDensity != "comfortable" {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"ui_density": "Must be one of: compact, comfortable.",
+		})
+		return
+	}
+
+	if req.UIAccent != nil && *req.UIAccent != "ink" && *req.UIAccent != "amber" {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"ui_accent": "Must be one of: ink, amber.",
+		})
+		return
+	}
+
 	if req.WeeklyGoalHrs != nil && (*req.WeeklyGoalHrs < 1 || *req.WeeklyGoalHrs > 168) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"weekly_goal_hrs": "Must be between 1 and 168.",
@@ -123,8 +141,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   (user_id, timeline, experience_level, role_intent, completed_at,
 		    learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		    industry, career_goal,
-		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   timeline              = COALESCE($2,  user_profiles.timeline),
 		   experience_level      = COALESCE($3,  user_profiles.experience_level),
@@ -142,7 +160,9 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   timezone              = COALESCE($15, user_profiles.timezone),
 		   weekly_goal_hrs       = COALESCE($16, user_profiles.weekly_goal_hrs),
 		   notifications         = COALESCE($17, user_profiles.notifications),
-		   meta                  = COALESCE($18, user_profiles.meta)`,
+		   meta                  = COALESCE($18, user_profiles.meta),
+		   ui_density            = COALESCE($19, user_profiles.ui_density),
+		   ui_accent             = COALESCE($20, user_profiles.ui_accent)`,
 		claims.UserID,
 		req.Timeline,
 		req.ExperienceLevel,
@@ -161,6 +181,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		req.WeeklyGoalHrs,
 		req.Notifications,
 		req.Meta,
+		req.UIDensity,
+		req.UIAccent,
 	); err != nil {
 		slog.Error("onboarding: save upsert", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to save profile.")
@@ -187,7 +209,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		`SELECT timeline, experience_level, role_intent, completed_at,
 		        learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		        industry, career_goal,
-		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta
+		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent
 		 FROM user_profiles
 		 WHERE user_id = $1`,
 		claims.UserID,
@@ -196,7 +218,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		&p.LearningGoal, &p.JobTitle, &p.TopicsInterest, &p.WeeklyTimeCommitment, &p.SkillLevel,
 		&p.Industry, &p.CareerGoal,
 		&p.UITheme, &p.Language, &p.Timezone, &p.WeeklyGoalHrs,
-		&p.Notifications, &p.Meta,
+		&p.Notifications, &p.Meta, &p.UIDensity, &p.UIAccent,
 	)
 	if err != nil {
 		// No profile row yet — return the zero-value profile (all nulls)

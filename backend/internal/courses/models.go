@@ -60,7 +60,9 @@ type Course struct {
 	IsFree         bool     `json:"is_free"`
 	IsPublic       bool     `json:"is_public"`
 	EstimatedHours *float64 `json:"estimated_hours"`
-	InstructorName string   `json:"instructor_name"`
+	// DurationDays is how many days the course runs or takes; nil = self-paced.
+	DurationDays   *int   `json:"duration_days"`
+	InstructorName string `json:"instructor_name"`
 	// Instructor is the hover-card preview; only set by the catalog and
 	// enrollment list queries, omitted elsewhere.
 	Instructor                  *InstructorPreview `json:"instructor,omitempty"`
@@ -387,6 +389,7 @@ type BundleCourse struct {
 	IsFree         bool           `json:"is_free"`
 	PriceCents     int            `json:"price_cents"`
 	EstimatedHours *float64       `json:"estimated_hours"`
+	DurationDays   *int           `json:"duration_days"`
 	Position       int            `json:"position"`
 	IsEnrolled     bool           `json:"is_enrolled"`
 	Progress       CourseProgress `json:"progress"`

@@ -24,6 +24,8 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
 // Cookie the proxy keeps current with the last app page viewed; read by the
 // ROUTES.LAST_VISITED route handler.
 export const LAST_PAGE_COOKIE = "last_page";
+/** Request header the proxy sets on signed-out /paths pages so the layout renders the public shell. */
+export const GUEST_SHELL_HEADER = "x-mf-guest-shell";
 // Epoch-ms of the last DB sync of that page; throttles the cross-device write.
 export const LAST_PAGE_SYNC_COOKIE = "last_page_sync";
 export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
@@ -66,6 +68,13 @@ const DIFFICULTY = {
   HARD:   "hard",
 } as const;
 export type Difficulty = (typeof DIFFICULTY)[keyof typeof DIFFICULTY];
+
+/** Units a path's duration can be entered in; days per unit is in lib/paths/duration.ts. */
+export const DURATION_UNIT_OPTIONS = [
+  { label: "Days",   value: "days" },
+  { label: "Weeks",  value: "weeks" },
+  { label: "Months", value: "months" },
+] as const;
 
 export const DIFFICULTY_OPTIONS = [
   { label: "Easy",   value: DIFFICULTY.EASY },
@@ -915,3 +924,27 @@ export const DEBUG_UI_OPTIONS = [
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",
 } as const;
+
+// ─────────────────────────────────────────────
+// Interface preferences (Settings → Appearance); mirror user_profiles.ui_density / ui_accent
+// ─────────────────────────────────────────────
+
+export const UI_DENSITY_OPTIONS = [
+  { label: "Compact",     value: "compact" },
+  { label: "Comfortable", value: "comfortable" },
+] as const;
+
+export const UI_ACCENT_OPTIONS = [
+  { label: "Ink",   value: "ink" },
+  { label: "Amber", value: "amber" },
+] as const;
+
+export type UiDensity = (typeof UI_DENSITY_OPTIONS)[number]["value"];
+export type UiAccent = (typeof UI_ACCENT_OPTIONS)[number]["value"];
+
+export interface UiPreferences {
+  density: UiDensity;
+  accent: UiAccent;
+}
+
+export const DEFAULT_UI_PREFERENCES: UiPreferences = { density: "compact", accent: "ink" };

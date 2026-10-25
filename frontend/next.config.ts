@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/projects", destination: "/workspaces", permanent: false },
       { source: "/projects/:path*", destination: "/workspaces", permanent: false },
+      // The guest view of a public path used to live under /paths/public; shared links keep working.
+      { source: "/paths/public", destination: "/paths", permanent: true },
+      { source: "/paths/public/:slug", destination: "/paths/:slug", permanent: true },
       { source: "/labs", destination: "/labs/catalog", permanent: false },
       { source: "/lab", destination: "/labs/catalog", permanent: false },
     ];

@@ -1,9 +1,11 @@
+import { formatDuration as formatDays } from "@/lib/paths/duration";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
   Award,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -105,6 +107,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
     { icon: Layers, label: "Sections", value: String(sections.length), colorClass: "text-primary" },
     { icon: BookOpen, label: "Modules", value: String(allModules.length), colorClass: "text-primary" },
     { icon: Clock, label: "Content", value: contentLabel, colorClass: "text-primary" },
+    ...(course.duration_days ? [{ icon: CalendarDays, label: "Timeline", value: formatDays(course.duration_days), colorClass: "text-primary" }] : []),
     { icon: GraduationCap, label: "Level", value: course.difficulty, colorClass: levelColorClass },
   ];
 

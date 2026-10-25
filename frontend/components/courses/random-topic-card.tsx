@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Clock, Loader2, Shuffle, Star } from "lucide-react";
 import { toast } from "sonner";
+import { DurationChip } from "@/components/shared/duration-chip";
 import { Button } from "@/components/ui/button";
 import { getRandomTopicAction } from "@/lib/courses/actions";
 import type { RandomTopic } from "@/lib/server/courses";
@@ -66,6 +67,7 @@ export function RandomTopicCard({ initialTopic }: RandomTopicCardProps) {
               {course.estimated_hours}h
             </span>
           )}
+          <DurationChip days={course.duration_days} />
           {course.avg_rating !== null && (
             <span className="flex items-center gap-1">
               <Star aria-hidden className="h-3.5 w-3.5 fill-primary text-primary" />
