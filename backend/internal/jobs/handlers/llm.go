@@ -13,8 +13,8 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/revisionplan"
-	"github.com/mindforge/backend/internal/roadmap"
 )
 
 // LLMPayload is the JSON payload for llm.task jobs.
@@ -355,22 +355,27 @@ func (h *LLMHandler) handleInterviewReview(ctx context.Context, job jobs.Job, p 
 }
 
 // handleRoadmapGenerate generates and stores an AI personalized learning
-// roadmap (phases -> milestones -> modules) for the roadmap row at EntityID.
-// ReplaceGeneratedTree deletes-then-reinserts the tree, so re-running this
-// (job retry, or a user-triggered regenerate that reset status to
-// 'generating' before re-enqueueing) is naturally idempotent — there is no
-// separate "already generated" guard to get out of sync with retries.
+// roadmap (phases -> milestones -> modules, stored as grouped path items) for
+// the roadmap path at EntityID. The AI is called once: a roadmap that is no
+// longer 'generating' (finished by an earlier attempt, archived, deleted) is
+// skipped, and ReplaceTree only applies while the status is still 'generating',
+// so a job retry can never overwrite a finished roadmap.
 func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p LLMPayload) error {
-	repo := roadmap.NewRepo(h.pool)
+	repo := paths.NewRepo(h.pool)
 
-	rm, err := repo.GetByID(ctx, p.EntityID)
+	rm, err := repo.GetPath(ctx, p.EntityID, "")
 	if err != nil {
-		if errors.Is(err, roadmap.ErrNotFound) {
+		if errors.Is(err, paths.ErrNotFound) {
 			slog.InfoContext(ctx, "handlers.llm: roadmap_generate: roadmap not found or deleted, skipping",
 				"roadmap_id", p.EntityID)
 			return nil
 		}
 		return fmt.Errorf("handlers.llm: roadmap_generate: fetch roadmap %s: %w", p.EntityID, err)
+	}
+	if rm.Kind != paths.KindRoadmap || rm.Status == nil || *rm.Status != paths.StatusGenerating {
+		slog.InfoContext(ctx, "handlers.llm: roadmap_generate: not awaiting generation, skipping",
+			"roadmap_id", p.EntityID)
+		return nil
 	}
 
 	// Tenant isolation: if the job is scoped to an org, verify the roadmap belongs to it.
@@ -408,7 +413,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		return fmt.Errorf("handlers.llm: roadmap_generate: AI call (roadmap %s): %w", p.EntityID, err)
 	}
 
-	phases, err := roadmap.ParseAndMatchGenerated(ctx, h.pool, rm.OrgID, []byte(resp.Content))
+	tree, err := paths.ParseAndMatchGenerated(ctx, h.pool, rm.OrgID, []byte(resp.Content))
 	if err != nil {
 		if markErr := repo.MarkFailed(ctx, rm.ID, "Could not parse the generated roadmap. Please try regenerating."); markErr != nil {
 			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
@@ -416,12 +421,18 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		return fmt.Errorf("handlers.llm: roadmap_generate: %w", err)
 	}
 
-	if err := repo.ReplaceGeneratedTree(ctx, rm.ID, phases); err != nil {
+	applied, err := repo.ReplaceTree(ctx, rm.ID, tree)
+	if err != nil {
 		return fmt.Errorf("handlers.llm: roadmap_generate: persist tree (roadmap %s): %w", p.EntityID, err)
+	}
+	if !applied {
+		slog.InfoContext(ctx, "handlers.llm: roadmap_generate: roadmap no longer generating, result discarded",
+			"roadmap_id", rm.ID)
+		return nil
 	}
 
 	slog.InfoContext(ctx, "handlers.llm: roadmap generated and stored",
-		"roadmap_id", rm.ID, "phases", len(phases), "model", resp.Model)
+		"roadmap_id", rm.ID, "model", resp.Model)
 	return nil
 }
 
@@ -429,7 +440,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 // weak topics) for the revision_plans row at EntityID, reading the target
 // user's actual per-course performance signals (lesson reflections +
 // knowledge-check accuracy) as the only input the model is given to reason
-// from. Idempotent the same way handleRoadmapGenerate is: ReplaceTopics
+// from. Idempotent like handleRoadmapGenerate: ReplaceTopics
 // deletes-then-reinserts, so a job retry or a user-triggered regenerate is
 // safe to re-run.
 func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Job, p LLMPayload) error {
@@ -598,9 +609,11 @@ func (h *LLMHandler) handleMistakeCardGenerate(ctx context.Context, job jobs.Job
 // buildRoadmapPrompt turns a roadmap's stored inputs into the user prompt for
 // ai.RoadmapSystemPrompt. All free-text fields are sanitized the same way as
 // every other user-supplied AI input in this file (ai.SanitizeTopic).
-func buildRoadmapPrompt(rm roadmap.Roadmap) string {
+func buildRoadmapPrompt(rm paths.Path) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Goal: %s\n", ai.SanitizeTopic(rm.GoalDescription, 2000))
+	if rm.GoalDescription != nil {
+		fmt.Fprintf(&b, "Goal: %s\n", ai.SanitizeTopic(*rm.GoalDescription, 2000))
+	}
 	if rm.TargetRole != nil && *rm.TargetRole != "" {
 		fmt.Fprintf(&b, "Target role: %s\n", ai.SanitizeTopic(*rm.TargetRole, 200))
 	}

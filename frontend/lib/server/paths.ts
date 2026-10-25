@@ -1,0 +1,197 @@
+import "server-only";
+
+import type { JSONContent } from "@tiptap/react";
+import { apiGet } from "@/lib/server/api";
+
+export type PathKind = "list" | "roadmap";
+export type RoadmapStatus = "generating" | "active" | "completed" | "archived" | "failed";
+export type ItemType = "course" | "lab" | "dsa_problem" | "project" | "reading" | "quiz";
+
+/** Metadata of one grouping level; `LearningPath.group_meta` keys it by group path joined with "/". */
+export interface GroupMeta {
+  description?: string | null;
+  /** Phases (level 1). */
+  estimated_weeks?: number | null;
+  /** Milestones (level 2). */
+  estimated_hours?: number | null;
+}
+
+export type ProgressStatus = "todo" | "done" | "revisit";
+export type Difficulty = "easy" | "medium" | "hard";
+
+export interface LearningPath {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  category: string | null;
+  is_system: boolean;
+  created_by: string | null;
+  source_path_ids?: string[];
+  created_at: string;
+  updated_at: string;
+  item_count: number;
+  topics?: string[];
+  kind: PathKind;
+  is_public?: boolean;
+  /** Roadmap-only fields: null/absent on a plain path. */
+  status?: RoadmapStatus | null;
+  mode?: "generated" | "defined" | null;
+  goal_description?: string | null;
+  target_role?: string | null;
+  skill_level?: string | null;
+  timeframe_weeks?: number | null;
+  focus_areas?: string[];
+  generation_error?: string | null;
+  generated_at?: string | null;
+  expected_pct?: number;
+  progress_pct?: number;
+  is_behind?: boolean;
+  weeks_remaining?: number;
+  group_meta?: Record<string, GroupMeta>;
+}
+
+export interface UserPathSummary extends LearningPath {
+  role: "owner" | "subscriber";
+  solved_count: number;
+}
+
+interface PathPreview extends LearningPath {
+  is_subscribed: boolean;
+}
+
+export interface UpdatePathInput {
+  name?: string;
+  description?: string;
+  /** Roadmap owners only: archive / reactivate (completed is derived). */
+  status?: "active" | "archived";
+  is_public?: boolean;
+}
+
+export interface GenerateRoadmapInput {
+  title?: string;
+  goal_description: string;
+  target_role?: string;
+  skill_level?: string;
+  timeframe_weeks?: number;
+  focus_areas?: string[];
+}
+
+// Subset of the onboarding profile used to pre-fill the new-roadmap form.
+export interface RoadmapProfileDefaults {
+  career_goal: string | null;
+  learning_goal: string | null;
+  skill_level: string | null;
+}
+
+export interface PathItem {
+  id: string;
+  path_id: string;
+  title: string;
+  topic_tag: string;
+  category: string | null;
+  difficulty: Difficulty | null;
+  external_url: string | null;
+  order_index: number;
+  /** Roadmap items: [] / [phase] / [phase, milestone]. */
+  group_path?: string[];
+  description?: string | null;
+  item_type?: ItemType | null;
+  resource_type?: "course" | "lab" | "question" | null;
+  resource_id?: string | null;
+  /** Resolved from the catalog at read time. */
+  resource_title?: string | null;
+  resource_slug?: string | null;
+  estimated_minutes?: number | null;
+  /** Free-form per-item data; `day` is the planned day in a roadmap-style path. */
+  metadata?: { day?: number } | null;
+  status: ProgressStatus;
+  solved_at: string | null;
+  revision_at: string | null;
+  review_count: number;
+  /** Date of each revision done, oldest first. */
+  reviews: string[];
+  notes: JSONContent;
+  is_starred: boolean;
+  /** The user marked this solved problem "no revision needed": it never comes due. */
+  no_revision: boolean;
+  created_at: string;
+}
+
+interface PathItemsResponse {
+  path: LearningPath;
+  items: PathItem[];
+  /** The caller's revision schedule for this path: days per step, e.g. [1, 3, 5, 7]. */
+  revision_intervals: number[];
+}
+
+export interface UserPathSettings {
+  revision_intervals: number[];
+}
+
+export interface CreatePathInput {
+  name: string;
+  description?: string;
+  category?: string;
+}
+
+export interface CombinePathsInput {
+  name: string;
+  path_ids: string[];
+  exclude_topic_tags?: string[];
+}
+
+export interface AddItemInput {
+  title: string;
+  category?: string;
+  difficulty?: Difficulty;
+  external_url?: string;
+}
+
+export interface ImportedPathItem {
+  title: string;
+  category?: string;
+  difficulty?: Difficulty;
+}
+
+export interface UpdateItemInput {
+  title?: string;
+  category?: string;
+  difficulty?: Difficulty;
+  external_url?: string;
+}
+
+export async function getPublicPaths(): Promise<LearningPath[]> {
+  return apiGet<LearningPath[]>("/api/paths/public");
+}
+
+export async function getUserPaths(kind?: PathKind): Promise<UserPathSummary[]> {
+  return apiGet<UserPathSummary[]>(kind ? `/api/user/paths?kind=${kind}` : "/api/user/paths");
+}
+
+/** The Discover gallery of public roadmaps. */
+export async function getDiscoverRoadmaps(): Promise<LearningPath[]> {
+  return apiGet<LearningPath[]>("/api/paths/discover");
+}
+
+export async function getRoadmapProfileDefaults(): Promise<RoadmapProfileDefaults> {
+  return apiGet<RoadmapProfileDefaults>("/api/user/onboarding");
+}
+
+export async function getPathPreview(slug: string): Promise<PathPreview> {
+  return apiGet<PathPreview>(`/api/paths/${encodeURIComponent(slug)}`);
+}
+
+export async function getPathItems(slug: string): Promise<PathItemsResponse> {
+  return apiGet<PathItemsResponse>(`/api/paths/${encodeURIComponent(slug)}/items`);
+}
+
+/** How the user likes to see paths, saved on their account; null = never chosen. */
+export interface PathPreferences {
+  view: "list" | "table" | null;
+  group_by: "none" | "topic" | "difficulty" | null;
+}
+
+export async function getPathPreferences(): Promise<PathPreferences> {
+  return apiGet<PathPreferences>("/api/paths/preferences");
+}

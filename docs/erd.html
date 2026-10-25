@@ -47,7 +47,7 @@
 <body>
 <header>
   <h1>MindForge · Database ER Diagram</h1>
-  <span class="meta">181 tables · 389 relationships · generated 2026-08-04 12:20 UTC</span>
+  <span class="meta">201 tables · 440 relationships · generated 2026-10-25 05:04 UTC</span>
 </header>
 <div class="toolbar">
   <div class="group">
@@ -63,15 +63,6 @@
 </div>
 <div id="diagram-wrap"><div id="diagram"><pre class="mermaid">
 erDiagram
-    assessment_assignments {
-        uuid id PK
-        uuid assessment_id 
-        text assignee_type 
-        uuid assignee_id 
-        timestamp_with_time_zone due_at 
-        uuid assigned_by 
-        timestamp_with_time_zone assigned_at 
-    }
     assessment_attempts {
         uuid id PK
         uuid assessment_id 
@@ -95,6 +86,10 @@ erDiagram
         timestamp_with_time_zone updated_at 
         jsonb reward_result 
         text active_session_token 
+        jsonb anonymous_identity 
+        uuid overridden_by 
+        text override_note 
+        timestamp_with_time_zone overridden_at 
     }
     assessment_questions {
         uuid id PK
@@ -104,6 +99,7 @@ erDiagram
         integer position 
         numeric points 
         timestamp_with_time_zone created_at 
+        uuid content_version_id 
     }
     assessments {
         uuid id PK
@@ -132,6 +128,7 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
         text short_code 
+        uuid test_template_id 
     }
     attempt_answers {
         uuid id PK
@@ -172,12 +169,46 @@ erDiagram
         jsonb after_state 
         inet ip_address 
         timestamp_with_time_zone created_at 
+        text source 
+        uuid connection_id 
+        boolean revertible 
+        timestamp_with_time_zone reverted_at 
+        uuid reverted_by 
     }
-    batch_courses {
-        uuid batch_id PK
-        uuid course_id PK
-        uuid assigned_by 
-        timestamp_with_time_zone assigned_at 
+    auth_events {
+        bigint id PK
+        uuid user_id 
+        text event 
+        text ip 
+        text ua_hash 
+        timestamp_with_time_zone ts 
+    }
+    auth_tokens {
+        uuid id PK
+        text purpose 
+        text token_hash 
+        uuid user_id 
+        uuid org_id 
+        jsonb payload 
+        timestamp_with_time_zone expires_at 
+        timestamp_with_time_zone consumed_at 
+        timestamp_with_time_zone created_at 
+    }
+    batches {
+        uuid id PK
+        uuid org_id 
+        text name 
+        text slug 
+        text description 
+        text status 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone starts_at 
+        timestamp_with_time_zone ends_at 
+        text image_url 
+        uuid cohort_group_id 
+        uuid mentor_id 
     }
     batch_invitations {
         uuid id PK
@@ -212,19 +243,8 @@ erDiagram
         uuid batch_id PK
         uuid user_id PK
         timestamp_with_time_zone added_at 
-    }
-    batch_mentors {
-        uuid batch_id PK
-        uuid user_id PK
+        text role 
         uuid added_by 
-        timestamp_with_time_zone added_at 
-    }
-    batch_message_reactions {
-        uuid id PK
-        uuid message_id 
-        uuid user_id 
-        text reaction 
-        timestamp_with_time_zone created_at 
     }
     batch_messages {
         uuid id PK
@@ -239,36 +259,21 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone deleted_at 
     }
-    batches {
-        uuid id PK
-        uuid org_id 
-        text name 
-        text slug 
-        text description 
-        uuid mentor_id 
-        text status 
-        uuid created_by 
+    brief_approvals {
+        uuid project_id PK
+        integer requirement_version PK
+        uuid approver_id PK
+        text approver_role 
+        integer wiki_version 
         timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone starts_at 
-        timestamp_with_time_zone ends_at 
-        text image_url 
-        uuid cohort_group_id 
     }
     calendar_event_attendees {
-        uuid event_id PK
-        uuid user_id PK
+        uuid event_id 
+        uuid user_id 
         text role 
         text rsvp_status 
-    }
-    calendar_event_invites {
-        uuid id PK
-        uuid event_id 
-        USER-DEFINED email 
-        text role 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone accepted_at 
+        text email 
+        uuid id 
         timestamp_with_time_zone created_at 
     }
     calendar_events {
@@ -296,18 +301,24 @@ erDiagram
         timestamp_with_time_zone completed_at 
         text priority 
     }
-    calendar_feed_tokens {
-        uuid user_id PK
-        uuid org_id PK
-        text token_hash 
-        timestamp_with_time_zone created_at 
-    }
-    certificate_rules {
+    captures {
         uuid id PK
-        uuid course_id 
-        integer threshold_percent 
+        uuid user_id 
+        text type 
+        text storage_key 
+        text source_url 
+        text status 
+        text extracted_text 
+        text kind 
+        text category 
+        text subcategory 
+        text title 
+        text content 
+        uuid journal_entry_id 
+        uuid srs_card_id 
+        text error_message 
         timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone processed_at 
     }
     certificates {
         uuid id PK
@@ -318,6 +329,24 @@ erDiagram
         uuid cert_uuid 
         text issue_type 
         uuid issued_by 
+        uuid assessment_attempt_id 
+        uuid project_id 
+        text note 
+    }
+    change_requests {
+        uuid id PK
+        uuid org_id 
+        text kind 
+        uuid requester_id 
+        text subject_type 
+        uuid subject_id 
+        jsonb requested_change 
+        text status 
+        text review_note 
+        uuid reviewed_by 
+        timestamp_with_time_zone reviewed_at 
+        uuid result_id 
+        timestamp_with_time_zone created_at 
     }
     coding_submissions {
         uuid id PK
@@ -346,6 +375,36 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
+    comments {
+        uuid id PK
+        text subject_type 
+        uuid subject_id 
+        uuid parent_id 
+        uuid author_id 
+        text content 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone deleted_at 
+    }
+    content_assignments {
+        uuid id PK
+        text content_type 
+        uuid content_id 
+        text assignee_type 
+        uuid assignee_id 
+        timestamp_with_time_zone due_at 
+        timestamp_with_time_zone available_from 
+        uuid assigned_by 
+        timestamp_with_time_zone assigned_at 
+    }
+    content_reactions {
+        uuid id PK
+        uuid user_id 
+        text target_type 
+        uuid target_id 
+        text reaction 
+        timestamp_with_time_zone created_at 
+    }
     content_reports {
         uuid id PK
         uuid org_id 
@@ -359,6 +418,35 @@ erDiagram
         text resolution_note 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone resolved_at 
+    }
+    content_versions {
+        uuid id PK
+        text content_type 
+        uuid content_id 
+        integer version 
+        text title 
+        jsonb content 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    conversations {
+        uuid id PK
+        uuid org_id 
+        text kind 
+        uuid requester_id 
+        uuid counterpart_id 
+        uuid course_id 
+        uuid purchase_id 
+        text subject 
+        text category 
+        text priority 
+        text status 
+        uuid assigned_to 
+        integer escalation_level 
+        timestamp_with_time_zone resolved_at 
+        timestamp_with_time_zone closed_at 
+        timestamp_with_time_zone created_at 
     }
     coupon_courses {
         uuid coupon_id PK
@@ -389,22 +477,20 @@ erDiagram
         timestamp_with_time_zone updated_at 
         integer max_discount_cents 
     }
-    course_content_proposals {
+    course_bundle_items {
+        uuid bundle_id PK
+        uuid course_id PK
+        integer position 
+    }
+    course_bundles {
         uuid id PK
         uuid org_id 
-        uuid proposer_id 
-        uuid source_course_id 
-        uuid source_module_id 
-        uuid target_course_id 
-        uuid target_section_id 
+        uuid creator_id 
         text title 
-        text type 
-        text content_body 
+        text slug 
+        text description 
+        text cover_url 
         text status 
-        text review_note 
-        uuid reviewed_by 
-        timestamp_with_time_zone reviewed_at 
-        uuid created_module_id 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
@@ -440,38 +526,9 @@ erDiagram
         timestamp_with_time_zone starts_at 
         timestamp_with_time_zone ends_at 
         jsonb knowledge_check 
-    }
-    course_purchases {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid course_id 
-        integer amount_cents 
-        text currency 
-        text provider 
-        text provider_ref 
-        text status 
-        timestamp_with_time_zone purchased_at 
-        uuid coupon_id 
-        integer discount_cents 
-        text payment_ref 
-        timestamp_with_time_zone updated_at 
-        text receipt_number 
-    }
-    course_reviews {
-        uuid id PK
-        uuid course_id 
-        uuid user_id 
-        integer rating 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    course_sections {
-        uuid id PK
-        uuid course_id 
-        text title 
-        integer position 
-        timestamp_with_time_zone created_at 
+        uuid lab_id 
+        boolean lab_is_required 
+        uuid copied_from_module_id 
     }
     courses {
         uuid id PK
@@ -493,15 +550,47 @@ erDiagram
         timestamp_with_time_zone starts_at 
         timestamp_with_time_zone ends_at 
         boolean is_public 
-        text kind 
-        uuid owner_id 
+        numeric certificate_threshold_percent 
+        boolean disable_code_run 
+        boolean disable_reflection 
+        boolean disable_knowledge_check 
+        boolean enforce_sequential 
     }
-    email_verifications {
+    course_sections {
+        uuid id PK
+        uuid course_id 
+        text title 
+        integer position 
+        timestamp_with_time_zone created_at 
+        text group_title 
+    }
+    diary_entries {
         uuid id PK
         uuid user_id 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone verified_at 
+        date entry_date 
+        text content 
+        jsonb ai_analysis 
+        text analyzed_hash 
+        timestamp_with_time_zone analyzed_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    diary_tasks {
+        uuid id PK
+        uuid user_id 
+        text title 
+        text kind 
+        ARRAY tags 
+        boolean done 
+        uuid source_entry_id 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        text description 
+    }
+    effective_permissions {
+        uuid user_id 
+        uuid org_id 
+        text code 
     }
     enrollments {
         uuid id PK
@@ -511,25 +600,6 @@ erDiagram
         uuid enrolled_by 
         timestamp_with_time_zone enrolled_at 
         timestamp_with_time_zone completed_at 
-    }
-    experience_reports {
-        uuid id PK
-        uuid org_id 
-        text subject_type 
-        uuid subject_id 
-        uuid user_id 
-        text experience 
-        text description 
-        timestamp_with_time_zone skipped_at 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    feature_grants {
-        uuid id PK
-        uuid user_id 
-        text feature_key 
-        uuid granted_by 
-        timestamp_with_time_zone created_at 
     }
     feedback {
         uuid id PK
@@ -542,27 +612,8 @@ erDiagram
         timestamp_with_time_zone skipped_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-    }
-    final_test_attempts {
-        uuid id PK
-        uuid user_id 
-        uuid final_test_id 
-        jsonb answers 
-        integer score 
-        integer total 
-        boolean passed 
-        timestamp_with_time_zone completed_at 
-    }
-    final_tests {
-        uuid id PK
-        uuid course_id 
-        uuid org_id 
-        jsonb questions 
-        integer time_limit_minutes 
-        integer passing_score_percent 
-        integer max_attempts 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
+        text kind 
+        text experience 
     }
     focus_wall_categories {
         uuid id PK
@@ -581,6 +632,16 @@ erDiagram
         double_precision rotation 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+    }
+    gitlab_commit_files {
+        uuid org_id 
+        uuid team_id PK
+        text sha PK
+        text file_path PK
+        text change_type 
+        bigint author_gitlab_user_id 
+        uuid author_user_id 
+        timestamp_with_time_zone committed_at 
     }
     gitlab_commits {
         uuid id PK
@@ -644,24 +705,6 @@ erDiagram
         text name 
         boolean is_default 
     }
-    gitlab_issues {
-        uuid id PK
-        uuid org_id 
-        uuid team_id 
-        bigint issue_iid 
-        bigint issue_id 
-        text title 
-        text state 
-        bigint milestone_id 
-        uuid checkpoint_id 
-        bigint assignee_gitlab_user_id 
-        uuid assignee_user_id 
-        integer weight 
-        ARRAY labels 
-        timestamp_with_time_zone gl_created_at 
-        timestamp_with_time_zone gl_closed_at 
-        timestamp_with_time_zone updated_at 
-    }
     gitlab_merge_requests {
         uuid id PK
         uuid org_id 
@@ -682,50 +725,19 @@ erDiagram
         timestamp_with_time_zone merged_at 
         timestamp_with_time_zone closed_at 
         timestamp_with_time_zone updated_at 
+        jsonb reviews 
+        timestamp_with_time_zone ai_reviewed_at 
+        text head_pipeline_status 
+        integer additions 
+        integer deletions 
     }
-    gitlab_mr_reviews {
-        uuid id PK
-        uuid merge_request_id 
-        bigint reviewer_gitlab_user_id 
-        uuid reviewer_user_id 
-        text kind 
-        bigint note_id 
-        text body 
-        text file_path 
-        timestamp_with_time_zone created_at 
-    }
-    gitlab_oauth_states {
-        text state PK
-        uuid org_id 
-        uuid user_id 
-        text purpose 
-        text code_verifier 
-        text base_url 
-        text oauth_client_id 
-        bytea oauth_client_secret_enc 
-        text redirect_to 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone created_at 
-        text name 
-        uuid installation_id 
-    }
-    gitlab_org_config {
-        uuid org_id PK
-        boolean allow_project_override 
-        timestamp_with_time_zone updated_at 
-    }
-    gitlab_pipelines {
+    gitlab_objects {
         uuid id PK
         uuid org_id 
         uuid team_id 
-        bigint pipeline_id 
-        text sha 
-        text ref 
-        text status 
-        text web_url 
-        integer duration_seconds 
-        timestamp_with_time_zone started_at 
-        timestamp_with_time_zone finished_at 
+        text object_type 
+        bigint gitlab_id 
+        jsonb payload 
         timestamp_with_time_zone updated_at 
     }
     gitlab_webhook_events {
@@ -745,6 +757,7 @@ erDiagram
         date period_start PK
         timestamp_with_time_zone created_at 
         integer count 
+        jsonb metadata 
     }
     habits {
         uuid id PK
@@ -756,6 +769,10 @@ erDiagram
         text color 
         integer target_count 
         ARRAY weekdays 
+        text type 
+        jsonb custom_fields 
+        ARRAY tags 
+        text icon 
     }
     highlight_explanations {
         uuid id PK
@@ -768,23 +785,6 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
         text diagram 
-    }
-    highlights {
-        uuid id PK
-        uuid user_id 
-        text source_type 
-        uuid source_id 
-        text selected_text 
-        text text_hash 
-        integer position_start 
-        integer position_end 
-        boolean saved_for_revision 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        text context_snippet 
-        text source_url 
-        boolean source_orphaned 
-        text note 
     }
     idempotency_keys {
         uuid id PK
@@ -822,16 +822,6 @@ erDiagram
         boolean review_required 
         text ai_model 
         timestamp_with_time_zone created_at 
-    }
-    interview_exp_comments {
-        uuid id PK
-        uuid qna_id 
-        uuid parent_id 
-        uuid author_id 
-        text content 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone deleted_at 
     }
     interview_exp_entries {
         uuid id PK
@@ -873,14 +863,6 @@ erDiagram
         boolean is_starred 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-    }
-    interview_exp_votes {
-        uuid id PK
-        uuid user_id 
-        text target_type 
-        uuid target_id 
-        smallint value 
-        timestamp_with_time_zone created_at 
     }
     interview_prep_plans {
         uuid id PK
@@ -967,6 +949,32 @@ erDiagram
         timestamp_with_time_zone expires_at 
         text reason 
     }
+    lab_abuse_flags {
+        uuid id PK
+        uuid session_id 
+        uuid user_id 
+        uuid org_id 
+        text reason 
+        numeric cpu_pct 
+        timestamp_with_time_zone detected_at 
+    }
+    lab_activity_events {
+        bigint id PK
+        uuid session_id 
+        text event_type 
+        text detail 
+        integer value 
+        timestamp_with_time_zone occurred_at 
+    }
+    lab_ai_drafts {
+        text cache_key PK
+        uuid org_id 
+        text kind 
+        text prompt 
+        text response 
+        integer tokens_used 
+        timestamp_with_time_zone created_at 
+    }
     lab_ai_interactions {
         uuid id PK
         uuid session_id 
@@ -979,16 +987,71 @@ erDiagram
         integer tokens_used 
         timestamp_with_time_zone created_at 
     }
-    lab_analytics {
+    lab_blocks {
+        uuid id PK
+        uuid org_id 
+        text block_key 
+        text kind 
+        text stack 
+        timestamp_with_time_zone created_at 
+    }
+    lab_block_usages {
+        uuid build_id PK
+        uuid block_version_id PK
+    }
+    lab_block_versions {
+        uuid id PK
+        uuid block_id 
+        text version 
+        text content_hash 
+        jsonb manifest 
+        text payload_key 
+        text payload_sha256 
+        text changelog 
+        timestamp_with_time_zone yanked_at 
+        text yanked_reason 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    lab_builds {
+        uuid id PK
+        uuid recipe_id 
+        text recipe_hash 
+        jsonb spec_snapshot 
+        text status 
+        uuid job_id 
+        jsonb report 
+        text derived_difficulty 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone finished_at 
+        text runtime_id 
+    }
+    lab_build_variants {
+        uuid build_id PK
+        text variant_key PK
+        text workspace_bundle_key 
+        text workspace_bundle_sha256 
+        text grader_bundle_key 
+        text grader_bundle_sha256 
+        text brief_md 
+        jsonb protected_manifest 
+        ARRAY app_ports 
+        integer ide_port 
+        jsonb payload 
+    }
+    lab_capacity_rejections {
+        bigint id PK
+        uuid user_id 
+        uuid org_id 
+        timestamp_with_time_zone rejected_at 
+    }
+    lab_catalog_meta {
         uuid lab_id PK
-        date day PK
-        integer sessions_started 
-        integer sessions_completed 
-        integer avg_duration_sec 
-        numeric avg_score 
-        integer total_hints_used 
-        jsonb per_task_pass_rate 
-        timestamp_with_time_zone computed_at 
+        text stack 
+        text category 
+        text difficulty 
+        ARRAY skills 
     }
     lab_definitions {
         uuid id PK
@@ -1014,15 +1077,8 @@ erDiagram
         text workspace_layout 
         integer preview_port 
         text run_script 
-    }
-    lab_egress_rules {
-        uuid id PK
-        uuid lab_id 
-        text host 
-        integer port 
-        text protocol 
-        text reason 
-        timestamp_with_time_zone created_at 
+        text library_visibility 
+        uuid build_id 
     }
     lab_image_warmup_stats {
         text image PK
@@ -1030,13 +1086,19 @@ erDiagram
         bigint samples 
         timestamp_with_time_zone updated_at 
     }
-    lab_org_config {
-        uuid org_id PK
-        integer max_concurrent_sessions 
-        integer max_session_duration 
-        ARRAY allowed_images 
-        boolean egress_proxy_enabled 
+    lab_recipes {
+        uuid id PK
+        uuid org_id 
+        uuid owner_id 
+        text lab_kind 
+        text title 
+        jsonb spec 
+        integer revision 
+        uuid lab_id 
+        jsonb target_placement 
+        timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        boolean is_platform 
     }
     lab_sessions {
         uuid id PK
@@ -1061,6 +1123,14 @@ erDiagram
         text repo_clone_error 
         text provision_error 
         timestamp_with_time_zone paused_at 
+        uuid module_id 
+        text variant_key 
+        timestamp_with_time_zone required_passed_at 
+        jsonb writeup_review 
+        text student_diff 
+        timestamp_with_time_zone mission_started_at 
+        smallint cpu_strikes 
+        timestamp_with_time_zone running_at 
     }
     lab_task_completions {
         uuid id PK
@@ -1070,28 +1140,6 @@ erDiagram
         integer hints_used 
         timestamp_with_time_zone completed_at 
         uuid task_version_item_id 
-    }
-    lab_task_version_items {
-        uuid id PK
-        uuid task_version_id 
-        uuid source_task_id 
-        integer position 
-        text title 
-        text description 
-        text verification_script 
-        text hint_context 
-        text explanation_context 
-        integer points 
-        boolean is_optional 
-        boolean is_stateful 
-    }
-    lab_task_versions {
-        uuid id PK
-        uuid lab_id 
-        integer version 
-        jsonb tasks 
-        uuid published_by 
-        timestamp_with_time_zone published_at 
     }
     lab_tasks {
         uuid id PK
@@ -1106,6 +1154,33 @@ erDiagram
         boolean is_optional 
         boolean is_stateful 
         timestamp_with_time_zone created_at 
+        text grader 
+        integer verify_timeout_seconds 
+    }
+    lab_task_version_items {
+        uuid id PK
+        uuid task_version_id 
+        uuid source_task_id 
+        integer position 
+        text title 
+        text description 
+        text verification_script 
+        text hint_context 
+        text explanation_context 
+        integer points 
+        boolean is_optional 
+        boolean is_stateful 
+        text grader 
+        integer verify_timeout_seconds 
+    }
+    lab_task_versions {
+        uuid id PK
+        uuid lab_id 
+        integer version 
+        uuid published_by 
+        timestamp_with_time_zone published_at 
+        jsonb tasks 
+        uuid build_id 
     }
     lab_usage_events {
         bigint id PK
@@ -1137,6 +1212,31 @@ erDiagram
         text reason 
         text image 
     }
+    learning_annotations {
+        uuid id PK
+        uuid org_id 
+        uuid user_id 
+        text source_type 
+        uuid source_id 
+        text annotation_type 
+        text text 
+        jsonb meta 
+        boolean saved_for_revision 
+        timestamp_with_time_zone resolved_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    learning_journal_entries {
+        uuid id PK
+        uuid user_id 
+        date entry_date 
+        text category 
+        text title 
+        text content 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        text subcategory 
+    }
     legal_acceptances {
         uuid id PK
         uuid user_id 
@@ -1144,71 +1244,6 @@ erDiagram
         text version 
         text ip 
         timestamp_with_time_zone accepted_at 
-    }
-    lesson_check_attempts {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid module_id 
-        text question_id 
-        text question_type 
-        jsonb answer 
-        boolean is_correct 
-        timestamp_with_time_zone created_at 
-    }
-    lesson_notes {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid module_id 
-        text content 
-        text source 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    lesson_reflections {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid module_id 
-        text response 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        text source 
-    }
-    mcp_access_tokens {
-        uuid id PK
-        uuid connection_id 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone created_at 
-    }
-    mcp_action_log {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid connection_id 
-        text tool_name 
-        jsonb args 
-        text target_type 
-        uuid target_id 
-        jsonb before_state 
-        jsonb after_state 
-        boolean revertible 
-        timestamp_with_time_zone reverted_at 
-        uuid reverted_by 
-        timestamp_with_time_zone created_at 
-    }
-    mcp_auth_codes {
-        text code PK
-        text client_id 
-        uuid org_id 
-        uuid user_id 
-        ARRAY scopes 
-        text code_challenge 
-        text redirect_uri 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone created_at 
     }
     mcp_clients {
         text client_id PK
@@ -1228,6 +1263,15 @@ erDiagram
         timestamp_with_time_zone last_used_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone revoked_at 
+        text previous_refresh_token_hash 
+    }
+    meeting_attendance {
+        uuid calendar_event_id PK
+        timestamp_with_time_zone occurrence_at PK
+        uuid user_id PK
+        text status 
+        uuid recorded_by 
+        timestamp_with_time_zone recorded_at 
     }
     mentor_availability_exceptions {
         uuid id PK
@@ -1255,74 +1299,6 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    mentor_change_requests {
-        uuid id PK
-        uuid org_id 
-        uuid ticket_id 
-        uuid student_id 
-        text reason 
-        text status 
-        uuid reviewed_by 
-        text review_note 
-        timestamp_with_time_zone reviewed_at 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_chat_messages {
-        uuid id PK
-        uuid org_id 
-        uuid ticket_id 
-        uuid sender_id 
-        text body 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_conversations {
-        uuid id PK
-        uuid org_id 
-        uuid student_id 
-        uuid mentor_id 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    mentor_direct_messages {
-        uuid id PK
-        uuid org_id 
-        uuid conversation_id 
-        uuid sender_id 
-        text body 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_reports {
-        uuid id PK
-        uuid org_id 
-        uuid mentor_id 
-        uuid reporter_id 
-        uuid ticket_id 
-        text reason 
-        text description 
-        text status 
-        uuid resolved_by 
-        text resolution_note 
-        timestamp_with_time_zone resolved_at 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_session_feedback {
-        uuid id PK
-        uuid session_id 
-        uuid author_id 
-        text author_role 
-        smallint rating 
-        text comment 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    mentor_session_notes {
-        uuid session_id PK
-        uuid mentor_id 
-        text body 
-        boolean visible_to_student 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
     mentor_sessions {
         uuid id PK
         uuid org_id 
@@ -1343,40 +1319,17 @@ erDiagram
         timestamp_with_time_zone completed_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        text notes 
+        boolean notes_visible_to_student 
     }
-    mentor_ticket_assignments {
+    messages {
         uuid id PK
         uuid org_id 
-        uuid ticket_id 
-        uuid mentor_id 
-        uuid student_id 
-        timestamp_with_time_zone assigned_at 
-    }
-    mentor_tickets {
-        uuid id PK
-        uuid org_id 
-        uuid student_id 
-        uuid course_id 
-        uuid purchase_id 
-        text status 
-        uuid assigned_mentor_id 
-        uuid assigned_by 
-        timestamp_with_time_zone assigned_at 
-        timestamp_with_time_zone closed_at 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        smallint escalation_level 
-    }
-    mistake_entries {
-        uuid id PK
-        uuid user_id 
-        text category 
-        text sub_topic 
-        text original_text 
-        text corrected_text 
-        text context_tag 
-        uuid source_module_id 
-        timestamp_with_time_zone resolved_at 
+        text thread_type 
+        uuid thread_id 
+        uuid sender_id 
+        text body 
+        timestamp_with_time_zone read_at 
         timestamp_with_time_zone created_at 
     }
     module_progress {
@@ -1389,15 +1342,12 @@ erDiagram
         timestamp_with_time_zone completed_at 
         timestamp_with_time_zone updated_at 
     }
-    nav_permissions {
-        uuid id PK
-        text role 
-        text section_label 
-        integer section_order 
-        text item_key 
-        integer item_order 
-        boolean in_bottom_nav 
+    module_translations {
+        uuid module_id PK
+        text locale PK
+        text content_body 
         timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
     }
     notifications {
         uuid id PK
@@ -1415,32 +1365,45 @@ erDiagram
         timestamp_with_time_zone read_at 
         timestamp_with_time_zone created_at 
     }
-    oauth_exchanges {
-        uuid id PK
-        uuid user_id 
-        boolean onboarding_completed 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone used_at 
-        text token_hash 
+    onboarding_progress {
+        uuid step_id PK
+        uuid user_id PK
+        timestamp_with_time_zone done_at 
     }
-    offline_test_scores {
+    onboarding_steps {
         uuid id PK
-        uuid org_id 
-        uuid batch_id 
-        uuid user_id 
-        uuid test_id 
-        text test_name 
-        date test_date 
-        numeric max_score 
-        numeric score 
-        uuid entered_by 
+        uuid project_id 
+        text title 
+        uuid wiki_page_id 
+        boolean required 
+        integer position 
         timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
     }
-    org_ai_connector_config {
-        uuid org_id PK
+    ops_alert_rules {
+        text handler PK
+        text severity 
+        integer dedupe_window_minutes 
+        integer storm_threshold 
+        integer storm_window_minutes 
         boolean enabled 
         timestamp_with_time_zone updated_at 
+    }
+    organizations {
+        uuid id PK
+        text slug 
+        text name 
+        text status 
+        text logo_url 
+        text description 
+        integer seat_limit 
+        integer active_member_count 
+        integer onboarding_step 
+        timestamp_with_time_zone onboarding_completed_at 
+        timestamp_with_time_zone activated_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        text org_type 
+        text tier_id 
     }
     org_auth_config {
         uuid org_id PK
@@ -1459,6 +1422,7 @@ erDiagram
         jsonb password_policy 
         ARRAY allowed_domains 
         timestamp_with_time_zone updated_at 
+        bytea oidc_client_secret_enc 
     }
     org_domains {
         uuid id PK
@@ -1470,6 +1434,13 @@ erDiagram
         timestamp_with_time_zone verified_at 
         boolean auto_join_enabled 
         timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    org_feature_flags {
+        uuid org_id PK
+        text feature_key PK
+        boolean enabled 
+        uuid updated_by 
         timestamp_with_time_zone updated_at 
     }
     org_invites {
@@ -1486,13 +1457,8 @@ erDiagram
         text revoke_reason 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-    }
-    org_job_quotas {
-        uuid org_id PK
-        integer max_concurrent 
-        integer max_queued 
-        smallint priority_floor 
-        timestamp_with_time_zone updated_at 
+        text email_status 
+        text email_error 
     }
     org_members {
         uuid id PK
@@ -1504,39 +1470,59 @@ erDiagram
         timestamp_with_time_zone updated_at 
         timestamp_with_time_zone created_at 
     }
-    org_session_booking_config {
+    org_settings {
         uuid org_id PK
-        boolean enabled 
-        boolean require_credits 
-        integer cancel_cutoff_hours 
-        integer min_notice_hours 
-        integer booking_horizon_days 
-        integer max_upcoming_per_student 
-        integer default_duration_minutes 
+        jsonb auth 
+        jsonb ai_connector 
+        jsonb jobs 
+        jsonb gitlab 
+        jsonb labs 
+        jsonb session_booking 
         timestamp_with_time_zone updated_at 
     }
-    organizations {
+    path_items {
         uuid id PK
-        text slug 
-        text name 
-        text status 
-        text logo_url 
+        uuid path_id 
+        text title 
+        text topic_tag 
+        text category 
+        text difficulty 
+        text external_url 
+        integer order_index 
+        timestamp_with_time_zone created_at 
+        jsonb metadata 
+        ARRAY group_path 
         text description 
-        integer seat_limit 
-        integer active_member_count 
-        integer onboarding_step 
-        timestamp_with_time_zone onboarding_completed_at 
-        timestamp_with_time_zone activated_at 
+        text item_type 
+        text resource_type 
+        uuid resource_id 
+        integer estimated_minutes 
+    }
+    paths {
+        uuid id PK
+        text name 
+        text slug 
+        text description 
+        text category 
+        boolean is_system 
+        uuid created_by 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-        text org_type 
-    }
-    password_reset_tokens {
-        uuid id PK
-        uuid user_id 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone used_at 
+        ARRAY source_path_ids 
+        text kind 
+        uuid org_id 
+        boolean is_public 
+        text mode 
+        text status 
+        text goal_description 
+        text target_role 
+        text skill_level 
+        integer timeframe_weeks 
+        jsonb focus_areas 
+        text generation_error 
+        timestamp_with_time_zone generated_at 
+        timestamp_with_time_zone deleted_at 
+        jsonb group_meta 
     }
     payment_events {
         uuid id PK
@@ -1550,6 +1536,16 @@ erDiagram
         timestamp_with_time_zone processed_at 
         text error 
     }
+    peer_feedback {
+        uuid id PK
+        uuid project_id 
+        uuid from_user 
+        uuid to_user 
+        smallint rating 
+        text comment 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
     permissions {
         uuid id PK
         text code 
@@ -1560,16 +1556,16 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    practice_items {
+    plan_limits {
         uuid id PK
-        uuid session_id 
-        integer position 
-        text question_text 
-        text user_answer 
-        jsonb ai_feedback 
-        timestamp_with_time_zone answered_at 
-        timestamp_with_time_zone feedback_at 
-        timestamp_with_time_zone created_at 
+        text tier_id 
+        text feature_key 
+        text kind 
+        boolean bool_value 
+        integer numeric_value 
+        text period 
+        uuid updated_by 
+        timestamp_with_time_zone updated_at 
     }
     practice_question_bank {
         uuid id PK
@@ -1581,18 +1577,36 @@ erDiagram
         integer use_count 
         timestamp_with_time_zone created_at 
     }
-    practice_sessions {
+    pricing_tiers {
+        text id PK
+        text audience 
+        smallint position 
+        text name 
+        text price 
+        text billing_note 
+        text tagline 
+        jsonb features 
+        text cta_label 
+        boolean cta_disabled 
+        text cta_href 
+        boolean highlighted 
+        uuid updated_by 
+        timestamp_with_time_zone updated_at 
+    }
+    project_applications {
         uuid id PK
-        uuid user_id 
         uuid org_id 
-        text technology 
-        text difficulty 
-        integer question_count 
+        uuid requirement_id 
+        uuid user_id 
+        text motivation 
         text status 
-        text ai_model 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone completed_at 
-        text category 
+        uuid reviewed_by 
+        timestamp_with_time_zone reviewed_at 
+        timestamp_with_time_zone applied_at 
+        text resume_text 
+        double_precision ai_score 
+        text ai_rationale 
+        timestamp_with_time_zone ai_scored_at 
     }
     project_assignments {
         uuid id PK
@@ -1633,21 +1647,63 @@ erDiagram
         bigint gitlab_milestone_id 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        text kind 
     }
-    project_handoffs {
+    project_design_proposals {
         uuid id PK
         uuid org_id 
+        uuid checkpoint_id 
         uuid team_id 
-        uuid user_id 
-        text mode 
-        bigint target_namespace_id 
-        text target_namespace_path 
-        bigint new_project_id 
-        text new_web_url 
+        uuid submitted_by 
+        text title 
+        text description 
+        text link 
+        boolean is_accepted 
+        timestamp_with_time_zone created_at 
+    }
+    project_design_votes {
+        uuid proposal_id PK
+        uuid user_id PK
+        timestamp_with_time_zone created_at 
+    }
+    project_interests {
+        uuid id PK
+        uuid project_id 
+        text name 
+        USER-DEFINED email 
+        ARRAY skills 
+        text portfolio_url 
+        text message 
         text status 
-        text error 
-        timestamp_with_time_zone requested_at 
-        timestamp_with_time_zone completed_at 
+        uuid invite_id 
+        uuid user_id 
+        double_precision ai_score 
+        text ai_rationale 
+        timestamp_with_time_zone ai_scored_at 
+        uuid reviewed_by 
+        timestamp_with_time_zone reviewed_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    project_meetings {
+        uuid calendar_event_id PK
+        uuid project_id 
+        text kind 
+        uuid item_id 
+        uuid notes_wiki_page_id 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    project_members {
+        uuid project_id PK
+        uuid user_id PK
+        text role 
+        text status 
+        uuid added_by 
+        timestamp_with_time_zone joined_at 
+        timestamp_with_time_zone left_at 
+        timestamp_with_time_zone updated_at 
+        boolean showcase_opt_in 
     }
     project_originality_matches {
         uuid id PK
@@ -1671,6 +1727,41 @@ erDiagram
         uuid requested_by 
         timestamp_with_time_zone requested_at 
         timestamp_with_time_zone completed_at 
+    }
+    project_requirements {
+        uuid id PK
+        uuid org_id 
+        text title 
+        text brief 
+        ARRAY required_skills 
+        integer team_size_min 
+        integer team_size_max 
+        timestamp_with_time_zone application_deadline 
+        text status 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    projects {
+        uuid id PK
+        uuid user_id 
+        text name 
+        text description 
+        timestamp_with_time_zone created_at 
+    }
+    project_tasks {
+        uuid id PK
+        uuid org_id 
+        uuid team_id 
+        uuid checkpoint_id 
+        text title 
+        text description 
+        uuid assignee_user_id 
+        text status 
+        timestamp_with_time_zone due_at 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
     }
     project_team_checkpoints {
         uuid id PK
@@ -1726,26 +1817,44 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    public_attempts {
-        uuid id PK
-        uuid assessment_id 
-        text name 
-        USER-DEFINED email 
-        text phone 
-        text session_token 
-        jsonb answers 
-        numeric score 
-        numeric max_score 
-        numeric percentage 
-        boolean passed 
-        integer flags 
+    project_track_members {
+        uuid track_id PK
+        uuid project_id 
+        uuid user_id PK
         text status 
-        timestamp_with_time_zone started_at 
-        timestamp_with_time_zone submitted_at 
-        integer duration_sec 
-        text override_note 
-        uuid overridden_by 
-        timestamp_with_time_zone overridden_at 
+        uuid approved_by 
+        timestamp_with_time_zone created_at 
+    }
+    project_tracks {
+        uuid id PK
+        uuid project_id 
+        text name 
+        uuid lead_user_id 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    purchases {
+        uuid id PK
+        uuid org_id 
+        uuid user_id 
+        uuid course_id 
+        integer amount_cents 
+        text currency 
+        text provider 
+        text provider_ref 
+        text status 
+        timestamp_with_time_zone purchased_at 
+        uuid coupon_id 
+        integer discount_cents 
+        text payment_ref 
+        timestamp_with_time_zone updated_at 
+        text receipt_number 
+        text product_type 
+        uuid pack_id 
+        jsonb granted 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone completed_at 
     }
     question_categories {
         uuid id PK
@@ -1753,14 +1862,6 @@ erDiagram
         uuid parent_id 
         text name 
         text slug 
-        timestamp_with_time_zone created_at 
-    }
-    question_versions {
-        uuid id PK
-        uuid question_id 
-        integer version 
-        jsonb content 
-        uuid created_by 
         timestamp_with_time_zone created_at 
     }
     questions {
@@ -1778,6 +1879,45 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
+    question_versions {
+        uuid id PK
+        uuid question_id 
+        integer version 
+        jsonb content 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    rbac_010_removed_grants {
+        uuid role_id 
+        uuid permission_id 
+    }
+    rbac_010_removed_overrides {
+        uuid user_id 
+        uuid org_id 
+        uuid permission_id 
+        uuid granted_by 
+        timestamp_with_time_zone granted_at 
+    }
+    rbac_010_removed_permissions {
+        uuid id 
+        text code 
+        text name 
+        text description 
+        text module 
+        boolean is_active 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    rbac_backfill_008 {
+        uuid user_id PK
+        uuid role_id PK
+        uuid org_id PK
+    }
+    rbac_backfill_010 {
+        uuid user_id PK
+        uuid role_id PK
+        uuid org_id PK
+    }
     refresh_tokens {
         uuid id PK
         uuid user_id 
@@ -1790,15 +1930,61 @@ erDiagram
         uuid family_id 
         timestamp_with_time_zone created_at 
     }
-    revision_plan_topics {
+    releases {
         uuid id PK
-        uuid revision_plan_id 
-        uuid module_id 
-        text title 
-        text reason 
-        text recommendation 
-        integer priority 
-        integer position 
+        uuid project_id 
+        text version 
+        text status 
+        timestamp_with_time_zone target_at 
+        timestamp_with_time_zone frozen_at 
+        timestamp_with_time_zone released_at 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    release_snapshots {
+        uuid release_id PK
+        uuid item_id PK
+        integer doc_version 
+        text status 
+    }
+    requirement_questions {
+        uuid id PK
+        uuid project_id 
+        integer requirement_version 
+        uuid asked_by 
+        text question 
+        text answer 
+        uuid answered_by 
+        timestamp_with_time_zone answered_at 
+        boolean is_assumption 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    requirement_versions {
+        uuid project_id PK
+        integer version PK
+        text raw_requirement 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    revision_digests {
+        uuid id PK
+        uuid user_id 
+        uuid org_id 
+        date digest_date 
+        ARRAY cadences 
+        timestamp_with_time_zone window_start 
+        timestamp_with_time_zone window_end 
+        text ai_status 
+        text model 
+        integer input_tokens 
+        integer output_tokens 
+        numeric cost_usd 
+        text subject 
+        text body 
+        uuid email_job_id 
+        timestamp_with_time_zone created_at 
     }
     revision_plans {
         uuid id PK
@@ -1810,6 +1996,16 @@ erDiagram
         timestamp_with_time_zone generated_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+    }
+    revision_plan_topics {
+        uuid id PK
+        uuid revision_plan_id 
+        uuid module_id 
+        text title 
+        text reason 
+        text recommendation 
+        integer priority 
+        integer position 
     }
     reward_definitions {
         uuid id PK
@@ -1823,63 +2019,13 @@ erDiagram
         integer trigger_threshold 
         timestamp_with_time_zone created_at 
     }
-    roadmap_milestones {
-        uuid id PK
-        uuid phase_id 
-        text title 
-        text description 
-        integer position 
-        integer estimated_hours 
-        timestamp_with_time_zone created_at 
-    }
-    roadmap_modules {
-        uuid id PK
-        uuid milestone_id 
-        text title 
-        text description 
-        integer position 
-        text module_type 
-        text resource_type 
-        uuid resource_id 
-        integer estimated_minutes 
-        timestamp_with_time_zone completed_at 
-        timestamp_with_time_zone created_at 
-    }
-    roadmap_phases {
-        uuid id PK
-        uuid roadmap_id 
-        text title 
-        text description 
-        integer position 
-        integer estimated_weeks 
-        timestamp_with_time_zone created_at 
-    }
-    roadmaps {
-        uuid id PK
-        uuid user_id 
-        uuid org_id 
-        text title 
-        text mode 
-        text status 
-        boolean is_public 
-        text goal_description 
-        text target_role 
-        text skill_level 
-        integer timeframe_weeks 
-        jsonb focus_areas 
-        text generation_error 
-        timestamp_with_time_zone generated_at 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone deleted_at 
-    }
     role_permissions {
         uuid role_id PK
         uuid permission_id PK
     }
     roles {
         uuid id PK
-        uuid tenant_id 
+        uuid org_id 
         text name 
         text description 
         boolean is_system 
@@ -1917,44 +2063,6 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    session_pack_purchases {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid pack_id 
-        integer sessions 
-        integer amount_cents 
-        text currency 
-        text provider 
-        text provider_ref 
-        text payment_ref 
-        text status 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone completed_at 
-    }
-    sheet_items {
-        uuid id PK
-        uuid sheet_id 
-        text title 
-        text topic_tag 
-        text category 
-        text difficulty 
-        text external_url 
-        integer order_index 
-        timestamp_with_time_zone created_at 
-    }
-    sheets {
-        uuid id PK
-        text name 
-        text slug 
-        text description 
-        text category 
-        boolean is_system 
-        uuid created_by 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        ARRAY source_sheet_ids 
-    }
     social_accounts {
         uuid id PK
         uuid user_id 
@@ -1962,6 +2070,22 @@ erDiagram
         text provider_uid 
         text email 
         timestamp_with_time_zone created_at 
+    }
+    sprint_commitments {
+        uuid sprint_id PK
+        uuid item_id PK
+        timestamp_with_time_zone committed_at 
+    }
+    sprints {
+        uuid id PK
+        uuid project_id 
+        text name 
+        date starts_on 
+        date ends_on 
+        text status 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
     }
     srs_cards {
         uuid id PK
@@ -1977,6 +2101,7 @@ erDiagram
         timestamp_with_time_zone last_reviewed_at 
         timestamp_with_time_zone created_at 
         uuid mistake_entry_id 
+        uuid annotation_id 
     }
     srs_reviews {
         uuid id PK
@@ -1987,24 +2112,13 @@ erDiagram
         double_precision ease_factor 
         timestamp_with_time_zone reviewed_at 
     }
-    support_ticket_messages {
-        uuid id PK
-        uuid org_id 
-        uuid ticket_id 
-        uuid sender_id 
-        text body 
-        timestamp_with_time_zone created_at 
-    }
-    support_tickets {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        text subject 
-        text category 
-        text priority 
-        text status 
-        uuid assigned_to 
-        timestamp_with_time_zone resolved_at 
+    standup_updates {
+        uuid project_id PK
+        uuid user_id PK
+        date standup_on PK
+        text yesterday 
+        text today 
+        text blockers 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
@@ -2028,6 +2142,38 @@ erDiagram
         text content 
         timestamp_with_time_zone created_at 
     }
+    task_links {
+        uuid id PK
+        uuid user_id 
+        uuid source_task_id 
+        text target_type 
+        uuid target_id 
+        text target_label 
+        timestamp_with_time_zone created_at 
+    }
+    task_templates {
+        uuid id PK
+        uuid user_id 
+        text name 
+        jsonb fields 
+        timestamp_with_time_zone created_at 
+    }
+    test_templates {
+        uuid id PK
+        uuid org_id 
+        text name 
+        numeric max_score 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    usage_counters {
+        uuid account_id PK
+        text feature_key PK
+        date period_start PK
+        date period_end 
+        bigint used_count 
+        timestamp_with_time_zone updated_at 
+    }
     user_achievements {
         uuid id PK
         uuid user_id 
@@ -2035,12 +2181,54 @@ erDiagram
         uuid org_id 
         timestamp_with_time_zone earned_at 
     }
+    user_feature_flags {
+        uuid org_id PK
+        uuid user_id PK
+        text feature_key PK
+        boolean enabled 
+        uuid updated_by 
+        timestamp_with_time_zone updated_at 
+    }
+    user_mfa {
+        uuid user_id PK
+        bytea secret_enc 
+        timestamp_with_time_zone enabled_at 
+        bigint last_step 
+        timestamp_with_time_zone created_at 
+    }
+    user_mfa_recovery_codes {
+        uuid id PK
+        uuid user_id 
+        text code_hash 
+        timestamp_with_time_zone used_at 
+    }
+    user_path_preferences {
+        uuid user_id PK
+        text view 
+        text group_by 
+        timestamp_with_time_zone updated_at 
+    }
+    user_paths {
+        uuid user_id PK
+        uuid path_id PK
+        text role 
+        timestamp_with_time_zone added_at 
+        ARRAY revision_intervals 
+    }
     user_permission_overrides {
         uuid user_id PK
-        uuid tenant_id PK
+        uuid org_id PK
         uuid permission_id PK
         uuid granted_by 
         timestamp_with_time_zone granted_at 
+    }
+    user_privacy_settings {
+        uuid user_id PK
+        timestamp_with_time_zone ai_consent_at 
+        text nominee_name 
+        text nominee_relationship 
+        text nominee_contact 
+        timestamp_with_time_zone updated_at 
     }
     user_problem_progress {
         uuid user_id PK
@@ -2051,6 +2239,13 @@ erDiagram
         jsonb notes 
         integer review_count 
         boolean is_starred 
+        boolean no_revision 
+    }
+    user_problem_reviews {
+        uuid user_id PK
+        text topic_tag PK
+        integer review_no PK
+        timestamp_with_time_zone reviewed_at 
     }
     user_profiles {
         uuid user_id PK
@@ -2087,54 +2282,18 @@ erDiagram
         boolean mentor_verified 
         timestamp_with_time_zone mentor_verified_at 
         uuid mentor_verified_by 
+        text linkedin_url 
+        text github_url 
+        text portfolio_url 
+        text whatnow_energy 
+        jsonb skills 
+        text default_landing_page 
+        text last_page 
     }
     user_roles {
         uuid user_id PK
         uuid role_id PK
-        uuid tenant_id PK
-    }
-    user_sheet_settings {
-        uuid user_id PK
-        uuid sheet_id PK
-        integer base_revision_days 
-        text growth_scheme 
-        timestamp_with_time_zone updated_at 
-    }
-    user_sheets {
-        uuid user_id PK
-        uuid sheet_id PK
-        text role 
-        timestamp_with_time_zone added_at 
-    }
-    user_skills {
-        uuid id PK
-        uuid user_id 
-        text skill_name 
-        text skill_level 
-        timestamp_with_time_zone created_at 
-    }
-    user_social_links {
-        uuid user_id PK
-        text linkedin 
-        text github 
-        text portfolio 
-        timestamp_with_time_zone updated_at 
-    }
-    user_stats {
-        uuid user_id PK
-        integer courses_enrolled 
-        integer courses_completed 
-        integer tests_attempted 
-        integer problems_solved 
-        integer certificates_earned 
-        integer current_streak_days 
-        numeric learning_hours 
-        integer roadmaps_completed 
-        timestamp_with_time_zone updated_at 
-        integer total_xp 
-        integer xp_level 
-        text xp_level_name 
-        integer tests_passed 
+        uuid org_id PK
     }
     users {
         uuid id PK
@@ -2152,6 +2311,24 @@ erDiagram
         text status_reason 
         timestamp_with_time_zone status_changed_at 
         timestamp_with_time_zone last_active_at 
+        text tier_id 
+        timestamp_with_time_zone age_declared_at 
+    }
+    user_stats {
+        uuid user_id PK
+        integer courses_enrolled 
+        integer courses_completed 
+        integer tests_attempted 
+        integer problems_solved 
+        integer certificates_earned 
+        integer current_streak_days 
+        numeric learning_hours 
+        integer roadmaps_completed 
+        timestamp_with_time_zone updated_at 
+        integer total_xp 
+        integer xp_level 
+        text xp_level_name 
+        integer tests_passed 
     }
     webauthn_credentials {
         uuid id PK
@@ -2190,30 +2367,22 @@ erDiagram
         timestamp_with_time_zone revived_at 
         timestamp_with_time_zone decayed_at 
         timestamp_with_time_zone scheduled_start 
+        ARRAY tags 
+        text body 
+        text urgency 
+        text importance 
     }
-    whatnow_user_state {
-        uuid user_id PK
-        text energy 
-        timestamp_with_time_zone updated_at 
-    }
-    wiki_comments {
+    whats_new_entries {
         uuid id PK
-        uuid page_id 
-        uuid parent_id 
-        uuid author_id 
-        text content 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone deleted_at 
-    }
-    wiki_page_versions {
-        uuid id PK
-        uuid page_id 
-        integer version 
         text title 
-        jsonb content 
-        uuid saved_by 
-        timestamp_with_time_zone saved_at 
+        text description 
+        text icon 
+        text cta_label 
+        text cta_href 
+        boolean published 
+        timestamp_with_time_zone published_at 
+        uuid created_by 
+        timestamp_with_time_zone updated_at 
     }
     wiki_pages {
         uuid id PK
@@ -2233,6 +2402,9 @@ erDiagram
         timestamp_with_time_zone updated_at 
         timestamp_with_time_zone deleted_at 
         tsvector search_vector 
+        boolean is_template 
+        jsonb okf_metadata 
+        uuid org_id 
     }
     wiki_spaces {
         uuid id PK
@@ -2246,15 +2418,145 @@ erDiagram
         uuid created_by 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        uuid project_id 
     }
-    wiki_templates {
+    work_item_assignees {
+        uuid item_id PK
+        uuid user_id PK
+        text role PK
+        uuid assigned_by 
+        timestamp_with_time_zone assigned_at 
+    }
+    work_item_events {
+        bigint id PK
+        uuid project_id 
+        uuid item_id 
+        uuid actor_id 
+        text source 
+        text kind 
+        text field 
+        text from_value 
+        text to_value 
+        text reason 
+        timestamp_with_time_zone created_at 
+    }
+    work_item_gitlab {
         uuid id PK
-        uuid org_id 
-        text name 
-        text description 
-        jsonb content 
+        uuid project_id 
+        uuid item_id 
+        text kind 
+        text gitlab_ref 
+        uuid merge_request_id 
+        text sync_status 
+        timestamp_with_time_zone first_seen_at 
+        timestamp_with_time_zone updated_at 
+    }
+    work_item_links {
+        uuid project_id 
+        uuid from_id PK
+        uuid to_id PK
+        text kind PK
         uuid created_by 
         timestamp_with_time_zone created_at 
+    }
+    work_item_reviews {
+        uuid id PK
+        uuid project_id 
+        uuid item_id 
+        uuid reviewer_id 
+        text target 
+        text verdict 
+        text comment 
+        integer wiki_version 
+        uuid merge_request_id 
+        timestamp_with_time_zone created_at 
+    }
+    work_items {
+        uuid id PK
+        uuid project_id 
+        integer key_num 
+        text type 
+        uuid parent_id 
+        uuid epic_id 
+        uuid feature_id 
+        uuid track_id 
+        text title 
+        text description 
+        text status 
+        text priority 
+        text severity 
+        boolean is_regression 
+        integer estimate_minutes 
+        uuid doc_wiki_page_id 
+        text doc_status 
+        integer approved_doc_version 
+        timestamp_with_time_zone spec_changed_at 
+        text blocked_reason 
+        integer reopen_count 
+        integer version 
+        timestamp_with_time_zone due_at 
+        uuid created_by 
+        timestamp_with_time_zone archived_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        uuid release_id 
+        uuid sprint_id 
+    }
+    work_item_time_logs {
+        uuid id PK
+        uuid project_id 
+        uuid item_id 
+        uuid user_id 
+        integer minutes 
+        text note 
+        date logged_on 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    workspace_ai_cache {
+        uuid project_id PK
+        text kind PK
+        text cache_key PK
+        jsonb output 
+        timestamp_with_time_zone created_at 
+    }
+    workspace_digests {
+        uuid project_id PK
+        date digest_date PK
+        text health_color 
+        timestamp_with_time_zone sent_at 
+    }
+    workspace_projects {
+        uuid id PK
+        uuid org_id 
+        text title 
+        text requirement 
+        integer requirement_version 
+        ARRAY skills 
+        integer team_size_min 
+        integer team_size_max 
+        timestamp_with_time_zone interest_deadline 
+        text key_prefix 
+        text project_status 
+        text brief_status 
+        text share_token 
+        timestamp_with_time_zone share_token_rotated_at 
+        boolean accepting_interests 
+        uuid brief_wiki_page_id 
+        uuid team_id 
+        boolean gitlab_enabled 
+        boolean sprints_enabled 
+        integer wip_limit 
+        integer item_seq 
+        jsonb health_thresholds 
+        timestamp_with_time_zone activated_at 
+        timestamp_with_time_zone brief_agreed_at 
+        timestamp_with_time_zone completed_at 
+        timestamp_with_time_zone feedback_closes_at 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        uuid cohort_id 
     }
     xp_events {
         bigint id PK
@@ -2268,15 +2570,15 @@ erDiagram
         text reference_type 
         timestamp_with_time_zone created_at 
     }
-    assessments ||--o{ assessment_assignments : "assessment_id"
-    users ||--o{ assessment_assignments : "assigned_by"
     assessments ||--o{ assessment_attempts : "assessment_id"
     organizations ||--o{ assessment_attempts : "org_id"
     users ||--o{ assessment_attempts : "user_id"
     assessments ||--o{ assessment_questions : "assessment_id"
-    question_versions ||--o{ assessment_questions : "version_id"
+    content_versions ||--o{ assessment_questions : "content_version_id"
     questions ||--o{ assessment_questions : "question_id"
+    question_versions ||--o{ assessment_questions : "version_id"
     organizations ||--o{ assessments : "org_id"
+    test_templates ||--o{ assessments : "test_template_id"
     users ||--o{ assessments : "created_by"
     assessment_attempts ||--o{ attempt_answers : "attempt_id"
     assessment_questions ||--o{ attempt_answers : "assessment_question_id"
@@ -2286,9 +2588,12 @@ erDiagram
     users ||--o{ attempt_events : "user_id"
     organizations ||--o{ audit_logs : "org_id"
     users ||--o{ audit_logs : "actor_user_id"
-    batches ||--o{ batch_courses : "batch_id"
-    courses ||--o{ batch_courses : "course_id"
-    users ||--o{ batch_courses : "assigned_by"
+    organizations ||--o{ auth_tokens : "org_id"
+    users ||--o{ auth_tokens : "user_id"
+    cohort_groups ||--o{ batches : "cohort_group_id"
+    organizations ||--o{ batches : "org_id"
+    users ||--o{ batches : "created_by"
+    users ||--o{ batches : "mentor_id"
     batches ||--o{ batch_invitations : "batch_id"
     jobs ||--o{ batch_invitations : "import_job_id"
     organizations ||--o{ batch_invitations : "org_id"
@@ -2297,130 +2602,111 @@ erDiagram
     users ||--o{ batch_member_details : "user_id"
     batches ||--o{ batch_members : "batch_id"
     users ||--o{ batch_members : "user_id"
-    batches ||--o{ batch_mentors : "batch_id"
-    users ||--o{ batch_mentors : "added_by"
-    users ||--o{ batch_mentors : "user_id"
-    batch_messages ||--o{ batch_message_reactions : "message_id"
-    users ||--o{ batch_message_reactions : "user_id"
-    batch_messages ||--o{ batch_messages : "parent_id"
     batches ||--o{ batch_messages : "batch_id"
+    batch_messages ||--o{ batch_messages : "parent_id"
     users ||--o{ batch_messages : "sender_id"
-    cohort_groups ||--o{ batches : "cohort_group_id"
-    organizations ||--o{ batches : "org_id"
-    users ||--o{ batches : "created_by"
-    users ||--o{ batches : "mentor_id"
+    requirement_versions ||--o{ brief_approvals : "project_id"
+    requirement_versions ||--o{ brief_approvals : "requirement_version"
+    users ||--o{ brief_approvals : "approver_id"
     calendar_events ||--o{ calendar_event_attendees : "event_id"
     users ||--o{ calendar_event_attendees : "user_id"
-    calendar_events ||--o{ calendar_event_invites : "event_id"
     batches ||--o{ calendar_events : "batch_id"
     calendar_events ||--o{ calendar_events : "recurrence_parent_id"
     courses ||--o{ calendar_events : "course_id"
     organizations ||--o{ calendar_events : "org_id"
     users ||--o{ calendar_events : "created_by"
-    organizations ||--o{ calendar_feed_tokens : "org_id"
-    users ||--o{ calendar_feed_tokens : "user_id"
-    courses ||--o{ certificate_rules : "course_id"
+    learning_journal_entries ||--o{ captures : "journal_entry_id"
+    srs_cards ||--o{ captures : "srs_card_id"
+    users ||--o{ captures : "user_id"
+    assessment_attempts ||--o{ certificates : "assessment_attempt_id"
     courses ||--o{ certificates : "course_id"
-    final_test_attempts ||--o{ certificates : "final_test_attempt_id"
     users ||--o{ certificates : "issued_by"
     users ||--o{ certificates : "user_id"
+    workspace_projects ||--o{ certificates : "project_id"
+    organizations ||--o{ change_requests : "org_id"
+    users ||--o{ change_requests : "requester_id"
+    users ||--o{ change_requests : "reviewed_by"
     attempt_answers ||--o{ coding_submissions : "attempt_answer_id"
     cohort_groups ||--o{ cohort_groups : "parent_id"
     organizations ||--o{ cohort_groups : "org_id"
+    comments ||--o{ comments : "parent_id"
+    users ||--o{ comments : "author_id"
+    users ||--o{ content_assignments : "assigned_by"
+    users ||--o{ content_reactions : "user_id"
     organizations ||--o{ content_reports : "org_id"
     users ||--o{ content_reports : "reporter_id"
     users ||--o{ content_reports : "resolved_by"
+    users ||--o{ content_versions : "created_by"
+    courses ||--o{ conversations : "course_id"
+    organizations ||--o{ conversations : "org_id"
+    users ||--o{ conversations : "assigned_to"
+    users ||--o{ conversations : "counterpart_id"
+    users ||--o{ conversations : "requester_id"
     coupons ||--o{ coupon_courses : "coupon_id"
     courses ||--o{ coupon_courses : "course_id"
     coupons ||--o{ coupon_redemptions : "coupon_id"
-    course_purchases ||--o{ coupon_redemptions : "purchase_id"
+    purchases ||--o{ coupon_redemptions : "purchase_id"
     users ||--o{ coupon_redemptions : "user_id"
     organizations ||--o{ coupons : "org_id"
     users ||--o{ coupons : "created_by"
-    course_modules ||--o{ course_content_proposals : "created_module_id"
-    course_modules ||--o{ course_content_proposals : "source_module_id"
-    course_sections ||--o{ course_content_proposals : "target_section_id"
-    courses ||--o{ course_content_proposals : "source_course_id"
-    courses ||--o{ course_content_proposals : "target_course_id"
-    organizations ||--o{ course_content_proposals : "org_id"
-    users ||--o{ course_content_proposals : "proposer_id"
-    users ||--o{ course_content_proposals : "reviewed_by"
+    course_bundles ||--o{ course_bundle_items : "bundle_id"
+    courses ||--o{ course_bundle_items : "course_id"
+    organizations ||--o{ course_bundles : "org_id"
+    users ||--o{ course_bundles : "creator_id"
     batch_messages ||--o{ course_faqs : "source_message_id"
     courses ||--o{ course_faqs : "course_id"
     organizations ||--o{ course_faqs : "org_id"
     users ||--o{ course_faqs : "created_by"
     assessments ||--o{ course_modules : "assessment_id"
-    course_sections ||--o{ course_modules : "section_id"
+    course_modules ||--o{ course_modules : "copied_from_module_id"
     courses ||--o{ course_modules : "course_id"
-    coupons ||--o{ course_purchases : "coupon_id"
-    courses ||--o{ course_purchases : "course_id"
-    organizations ||--o{ course_purchases : "org_id"
-    users ||--o{ course_purchases : "user_id"
-    courses ||--o{ course_reviews : "course_id"
-    users ||--o{ course_reviews : "user_id"
-    courses ||--o{ course_sections : "course_id"
+    course_sections ||--o{ course_modules : "section_id"
+    lab_definitions ||--o{ course_modules : "lab_id"
     courses ||--o{ courses : "forked_from_id"
+    courses ||--o{ course_sections : "course_id"
     organizations ||--o{ courses : "org_id"
     users ||--o{ courses : "creator_id"
-    users ||--o{ courses : "owner_id"
-    users ||--o{ email_verifications : "user_id"
+    users ||--o{ diary_entries : "user_id"
+    diary_entries ||--o{ diary_tasks : "source_entry_id"
+    users ||--o{ diary_tasks : "user_id"
     batches ||--o{ enrollments : "batch_id"
     courses ||--o{ enrollments : "course_id"
     users ||--o{ enrollments : "enrolled_by"
     users ||--o{ enrollments : "user_id"
-    organizations ||--o{ experience_reports : "org_id"
-    users ||--o{ experience_reports : "user_id"
-    users ||--o{ feature_grants : "granted_by"
-    users ||--o{ feature_grants : "user_id"
     organizations ||--o{ feedback : "org_id"
     users ||--o{ feedback : "user_id"
-    final_tests ||--o{ final_test_attempts : "final_test_id"
-    users ||--o{ final_test_attempts : "user_id"
-    courses ||--o{ final_tests : "course_id"
-    organizations ||--o{ final_tests : "org_id"
     users ||--o{ focus_wall_categories : "user_id"
     users ||--o{ focus_wall_notes : "user_id"
+    organizations ||--o{ gitlab_commit_files : "org_id"
+    project_teams ||--o{ gitlab_commit_files : "team_id"
+    users ||--o{ gitlab_commit_files : "author_user_id"
     project_teams ||--o{ gitlab_commits : "team_id"
     users ||--o{ gitlab_commits : "user_id"
     organizations ||--o{ gitlab_connections : "org_id"
     users ||--o{ gitlab_connections : "user_id"
     organizations ||--o{ gitlab_installations : "org_id"
     users ||--o{ gitlab_installations : "created_by"
-    project_checkpoints ||--o{ gitlab_issues : "checkpoint_id"
-    project_teams ||--o{ gitlab_issues : "team_id"
-    users ||--o{ gitlab_issues : "assignee_user_id"
     project_teams ||--o{ gitlab_merge_requests : "team_id"
     users ||--o{ gitlab_merge_requests : "author_user_id"
-    gitlab_merge_requests ||--o{ gitlab_mr_reviews : "merge_request_id"
-    users ||--o{ gitlab_mr_reviews : "reviewer_user_id"
-    gitlab_installations ||--o{ gitlab_oauth_states : "installation_id"
-    organizations ||--o{ gitlab_oauth_states : "org_id"
-    users ||--o{ gitlab_oauth_states : "user_id"
-    organizations ||--o{ gitlab_org_config : "org_id"
-    project_teams ||--o{ gitlab_pipelines : "team_id"
+    organizations ||--o{ gitlab_objects : "org_id"
+    project_teams ||--o{ gitlab_objects : "team_id"
     organizations ||--o{ gitlab_webhook_events : "org_id"
     habits ||--o{ habit_completions : "habit_id"
     users ||--o{ habits : "user_id"
-    users ||--o{ highlights : "user_id"
     users ||--o{ idempotency_keys : "user_id"
     assessment_attempts ||--o{ interview_evaluations : "attempt_id"
     question_versions ||--o{ interview_evaluations : "question_id"
-    interview_exp_comments ||--o{ interview_exp_comments : "parent_id"
-    interview_exp_qna ||--o{ interview_exp_comments : "qna_id"
-    users ||--o{ interview_exp_comments : "author_id"
     interview_exp_posts ||--o{ interview_exp_entries : "post_id"
     users ||--o{ interview_exp_entries : "author_id"
     users ||--o{ interview_exp_posts : "author_id"
-    interview_exp_qna ||--o{ interview_exp_qna_progress : "qna_id"
-    users ||--o{ interview_exp_qna_progress : "user_id"
     interview_exp_entries ||--o{ interview_exp_qna : "entry_id"
     interview_exp_posts ||--o{ interview_exp_qna : "post_id"
+    interview_exp_qna ||--o{ interview_exp_qna_progress : "qna_id"
+    users ||--o{ interview_exp_qna_progress : "user_id"
     users ||--o{ interview_exp_qna : "author_id"
-    users ||--o{ interview_exp_votes : "user_id"
     organizations ||--o{ interview_prep_plans : "org_id"
     users ||--o{ interview_prep_plans : "user_id"
     interview_prep_plans ||--o{ interview_prep_rounds : "plan_id"
-    practice_sessions ||--o{ interview_prep_rounds : "practice_session_id"
     assessment_attempts ||--o{ interview_skill_scores : "attempt_id"
     organizations ||--o{ interview_skill_scores : "org_id"
     users ||--o{ interview_skill_scores : "user_id"
@@ -2428,15 +2714,31 @@ erDiagram
     organizations ||--o{ jobs : "org_id"
     users ||--o{ jobs : "created_by"
     users ||--o{ jti_blocklist : "user_id"
+    lab_sessions ||--o{ lab_abuse_flags : "session_id"
+    users ||--o{ lab_abuse_flags : "user_id"
+    lab_sessions ||--o{ lab_activity_events : "session_id"
+    organizations ||--o{ lab_ai_drafts : "org_id"
     lab_sessions ||--o{ lab_ai_interactions : "session_id"
-    lab_definitions ||--o{ lab_analytics : "lab_id"
+    organizations ||--o{ lab_blocks : "org_id"
+    lab_block_versions ||--o{ lab_block_usages : "block_version_id"
+    lab_builds ||--o{ lab_block_usages : "build_id"
+    lab_blocks ||--o{ lab_block_versions : "block_id"
+    users ||--o{ lab_block_versions : "created_by"
+    lab_recipes ||--o{ lab_builds : "recipe_id"
+    users ||--o{ lab_builds : "created_by"
+    lab_builds ||--o{ lab_build_variants : "build_id"
+    users ||--o{ lab_capacity_rejections : "user_id"
+    lab_definitions ||--o{ lab_catalog_meta : "lab_id"
     course_modules ||--o{ lab_definitions : "module_id"
     courses ||--o{ lab_definitions : "course_id"
+    lab_builds ||--o{ lab_definitions : "build_id"
     lab_task_versions ||--o{ lab_definitions : "published_version_id"
     organizations ||--o{ lab_definitions : "org_id"
     users ||--o{ lab_definitions : "created_by"
-    lab_definitions ||--o{ lab_egress_rules : "lab_id"
-    organizations ||--o{ lab_org_config : "org_id"
+    lab_definitions ||--o{ lab_recipes : "lab_id"
+    organizations ||--o{ lab_recipes : "org_id"
+    users ||--o{ lab_recipes : "owner_id"
+    course_modules ||--o{ lab_sessions : "module_id"
     lab_definitions ||--o{ lab_sessions : "lab_id"
     lab_task_versions ||--o{ lab_sessions : "task_version_id"
     organizations ||--o{ lab_sessions : "org_id"
@@ -2444,58 +2746,28 @@ erDiagram
     users ||--o{ lab_sessions : "user_id"
     lab_sessions ||--o{ lab_task_completions : "session_id"
     lab_task_version_items ||--o{ lab_task_completions : "task_version_item_id"
+    lab_definitions ||--o{ lab_tasks : "lab_id"
     lab_task_versions ||--o{ lab_task_version_items : "task_version_id"
+    lab_builds ||--o{ lab_task_versions : "build_id"
     lab_definitions ||--o{ lab_task_versions : "lab_id"
     users ||--o{ lab_task_versions : "published_by"
-    lab_definitions ||--o{ lab_tasks : "lab_id"
     lab_sessions ||--o{ lab_usage_events : "session_id"
     organizations ||--o{ lab_usage_events : "org_id"
     lab_sessions ||--o{ lab_warm_containers : "session_id"
+    organizations ||--o{ learning_annotations : "org_id"
+    users ||--o{ learning_annotations : "user_id"
+    users ||--o{ learning_journal_entries : "user_id"
     users ||--o{ legal_acceptances : "user_id"
-    course_modules ||--o{ lesson_check_attempts : "module_id"
-    users ||--o{ lesson_check_attempts : "user_id"
-    course_modules ||--o{ lesson_notes : "module_id"
-    organizations ||--o{ lesson_notes : "org_id"
-    users ||--o{ lesson_notes : "user_id"
-    course_modules ||--o{ lesson_reflections : "module_id"
-    users ||--o{ lesson_reflections : "user_id"
-    mcp_connections ||--o{ mcp_access_tokens : "connection_id"
-    mcp_connections ||--o{ mcp_action_log : "connection_id"
-    organizations ||--o{ mcp_action_log : "org_id"
-    users ||--o{ mcp_action_log : "reverted_by"
-    users ||--o{ mcp_action_log : "user_id"
-    mcp_clients ||--o{ mcp_auth_codes : "client_id"
-    organizations ||--o{ mcp_auth_codes : "org_id"
-    users ||--o{ mcp_auth_codes : "user_id"
     mcp_clients ||--o{ mcp_connections : "client_id"
     organizations ||--o{ mcp_connections : "org_id"
     users ||--o{ mcp_connections : "user_id"
+    project_meetings ||--o{ meeting_attendance : "calendar_event_id"
+    users ||--o{ meeting_attendance : "recorded_by"
+    users ||--o{ meeting_attendance : "user_id"
     organizations ||--o{ mentor_availability_exceptions : "org_id"
     users ||--o{ mentor_availability_exceptions : "mentor_id"
     organizations ||--o{ mentor_availability_rules : "org_id"
     users ||--o{ mentor_availability_rules : "mentor_id"
-    mentor_tickets ||--o{ mentor_change_requests : "ticket_id"
-    organizations ||--o{ mentor_change_requests : "org_id"
-    users ||--o{ mentor_change_requests : "reviewed_by"
-    users ||--o{ mentor_change_requests : "student_id"
-    mentor_tickets ||--o{ mentor_chat_messages : "ticket_id"
-    organizations ||--o{ mentor_chat_messages : "org_id"
-    users ||--o{ mentor_chat_messages : "sender_id"
-    organizations ||--o{ mentor_conversations : "org_id"
-    users ||--o{ mentor_conversations : "mentor_id"
-    users ||--o{ mentor_conversations : "student_id"
-    mentor_conversations ||--o{ mentor_direct_messages : "conversation_id"
-    organizations ||--o{ mentor_direct_messages : "org_id"
-    users ||--o{ mentor_direct_messages : "sender_id"
-    mentor_tickets ||--o{ mentor_reports : "ticket_id"
-    organizations ||--o{ mentor_reports : "org_id"
-    users ||--o{ mentor_reports : "mentor_id"
-    users ||--o{ mentor_reports : "reporter_id"
-    users ||--o{ mentor_reports : "resolved_by"
-    mentor_sessions ||--o{ mentor_session_feedback : "session_id"
-    users ||--o{ mentor_session_feedback : "author_id"
-    mentor_sessions ||--o{ mentor_session_notes : "session_id"
-    users ||--o{ mentor_session_notes : "mentor_id"
     batches ||--o{ mentor_sessions : "batch_id"
     calendar_events ||--o{ mentor_sessions : "calendar_event_id"
     organizations ||--o{ mentor_sessions : "org_id"
@@ -2503,44 +2775,44 @@ erDiagram
     users ||--o{ mentor_sessions : "cancelled_by"
     users ||--o{ mentor_sessions : "mentor_id"
     users ||--o{ mentor_sessions : "student_id"
-    mentor_tickets ||--o{ mentor_ticket_assignments : "ticket_id"
-    organizations ||--o{ mentor_ticket_assignments : "org_id"
-    users ||--o{ mentor_ticket_assignments : "mentor_id"
-    users ||--o{ mentor_ticket_assignments : "student_id"
-    course_purchases ||--o{ mentor_tickets : "purchase_id"
-    courses ||--o{ mentor_tickets : "course_id"
-    organizations ||--o{ mentor_tickets : "org_id"
-    users ||--o{ mentor_tickets : "assigned_by"
-    users ||--o{ mentor_tickets : "assigned_mentor_id"
-    users ||--o{ mentor_tickets : "student_id"
-    course_modules ||--o{ mistake_entries : "source_module_id"
-    users ||--o{ mistake_entries : "user_id"
+    organizations ||--o{ messages : "org_id"
+    users ||--o{ messages : "sender_id"
     course_modules ||--o{ module_progress : "module_id"
     courses ||--o{ module_progress : "course_id"
     users ||--o{ module_progress : "user_id"
+    course_modules ||--o{ module_translations : "module_id"
     organizations ||--o{ notifications : "org_id"
     users ||--o{ notifications : "actor_user_id"
     users ||--o{ notifications : "user_id"
-    users ||--o{ oauth_exchanges : "user_id"
-    batches ||--o{ offline_test_scores : "batch_id"
-    organizations ||--o{ offline_test_scores : "org_id"
-    users ||--o{ offline_test_scores : "entered_by"
-    users ||--o{ offline_test_scores : "user_id"
-    organizations ||--o{ org_ai_connector_config : "org_id"
+    onboarding_steps ||--o{ onboarding_progress : "step_id"
+    users ||--o{ onboarding_progress : "user_id"
+    wiki_pages ||--o{ onboarding_steps : "wiki_page_id"
+    workspace_projects ||--o{ onboarding_steps : "project_id"
+    pricing_tiers ||--o{ organizations : "tier_id"
     organizations ||--o{ org_auth_config : "org_id"
     organizations ||--o{ org_domains : "org_id"
+    organizations ||--o{ org_feature_flags : "org_id"
+    users ||--o{ org_feature_flags : "updated_by"
     organizations ||--o{ org_invites : "org_id"
     users ||--o{ org_invites : "accepted_by_user_id"
     users ||--o{ org_invites : "invited_by_user_id"
-    organizations ||--o{ org_job_quotas : "org_id"
     organizations ||--o{ org_members : "org_id"
     users ||--o{ org_members : "user_id"
-    organizations ||--o{ org_session_booking_config : "org_id"
-    users ||--o{ password_reset_tokens : "user_id"
-    course_purchases ||--o{ payment_events : "purchase_id"
-    practice_sessions ||--o{ practice_items : "session_id"
-    organizations ||--o{ practice_sessions : "org_id"
-    users ||--o{ practice_sessions : "user_id"
+    organizations ||--o{ org_settings : "org_id"
+    paths ||--o{ path_items : "path_id"
+    organizations ||--o{ paths : "org_id"
+    users ||--o{ paths : "created_by"
+    purchases ||--o{ payment_events : "purchase_id"
+    users ||--o{ peer_feedback : "from_user"
+    users ||--o{ peer_feedback : "to_user"
+    workspace_projects ||--o{ peer_feedback : "project_id"
+    pricing_tiers ||--o{ plan_limits : "tier_id"
+    users ||--o{ plan_limits : "updated_by"
+    users ||--o{ pricing_tiers : "updated_by"
+    organizations ||--o{ project_applications : "org_id"
+    project_requirements ||--o{ project_applications : "requirement_id"
+    users ||--o{ project_applications : "reviewed_by"
+    users ||--o{ project_applications : "user_id"
     batches ||--o{ project_assignments : "batch_id"
     courses ||--o{ project_assignments : "course_id"
     gitlab_installations ||--o{ project_assignments : "installation_id"
@@ -2548,13 +2820,37 @@ erDiagram
     organizations ||--o{ project_assignments : "org_id"
     users ||--o{ project_assignments : "created_by"
     project_assignments ||--o{ project_checkpoints : "assignment_id"
-    project_teams ||--o{ project_handoffs : "team_id"
-    users ||--o{ project_handoffs : "user_id"
+    organizations ||--o{ project_design_proposals : "org_id"
+    project_checkpoints ||--o{ project_design_proposals : "checkpoint_id"
+    project_teams ||--o{ project_design_proposals : "team_id"
+    users ||--o{ project_design_proposals : "submitted_by"
+    project_design_proposals ||--o{ project_design_votes : "proposal_id"
+    users ||--o{ project_design_votes : "user_id"
+    org_invites ||--o{ project_interests : "invite_id"
+    users ||--o{ project_interests : "reviewed_by"
+    users ||--o{ project_interests : "user_id"
+    workspace_projects ||--o{ project_interests : "project_id"
+    calendar_events ||--o{ project_meetings : "calendar_event_id"
+    users ||--o{ project_meetings : "created_by"
+    wiki_pages ||--o{ project_meetings : "notes_wiki_page_id"
+    work_items ||--o{ project_meetings : "item_id"
+    workspace_projects ||--o{ project_meetings : "project_id"
+    users ||--o{ project_members : "added_by"
+    users ||--o{ project_members : "user_id"
+    workspace_projects ||--o{ project_members : "project_id"
     project_originality_reports ||--o{ project_originality_matches : "report_id"
     project_teams ||--o{ project_originality_matches : "team_a_id"
     project_teams ||--o{ project_originality_matches : "team_b_id"
     project_assignments ||--o{ project_originality_reports : "assignment_id"
     users ||--o{ project_originality_reports : "requested_by"
+    organizations ||--o{ project_requirements : "org_id"
+    users ||--o{ project_requirements : "created_by"
+    users ||--o{ projects : "user_id"
+    organizations ||--o{ project_tasks : "org_id"
+    project_checkpoints ||--o{ project_tasks : "checkpoint_id"
+    project_teams ||--o{ project_tasks : "team_id"
+    users ||--o{ project_tasks : "assignee_user_id"
+    users ||--o{ project_tasks : "created_by"
     project_checkpoints ||--o{ project_team_checkpoints : "checkpoint_id"
     project_teams ||--o{ project_team_checkpoints : "team_id"
     users ||--o{ project_team_checkpoints : "graded_by"
@@ -2565,85 +2861,103 @@ erDiagram
     organizations ||--o{ project_teams : "org_id"
     project_assignments ||--o{ project_teams : "assignment_id"
     users ||--o{ project_teams : "created_by"
-    assessments ||--o{ public_attempts : "assessment_id"
-    users ||--o{ public_attempts : "overridden_by"
+    project_members ||--o{ project_track_members : "project_id"
+    project_members ||--o{ project_track_members : "user_id"
+    project_tracks ||--o{ project_track_members : "project_id"
+    project_tracks ||--o{ project_track_members : "track_id"
+    users ||--o{ project_track_members : "approved_by"
+    users ||--o{ project_tracks : "created_by"
+    users ||--o{ project_tracks : "lead_user_id"
+    workspace_projects ||--o{ project_tracks : "project_id"
+    coupons ||--o{ purchases : "coupon_id"
+    courses ||--o{ purchases : "course_id"
+    organizations ||--o{ purchases : "org_id"
+    users ||--o{ purchases : "user_id"
     organizations ||--o{ question_categories : "org_id"
     question_categories ||--o{ question_categories : "parent_id"
-    questions ||--o{ question_versions : "question_id"
-    users ||--o{ question_versions : "created_by"
     organizations ||--o{ questions : "org_id"
     question_categories ||--o{ questions : "category_id"
     users ||--o{ questions : "created_by"
+    questions ||--o{ question_versions : "question_id"
+    users ||--o{ question_versions : "created_by"
     users ||--o{ refresh_tokens : "user_id"
-    course_modules ||--o{ revision_plan_topics : "module_id"
-    revision_plans ||--o{ revision_plan_topics : "revision_plan_id"
+    releases ||--o{ release_snapshots : "release_id"
+    work_items ||--o{ release_snapshots : "item_id"
+    users ||--o{ releases : "created_by"
+    workspace_projects ||--o{ releases : "project_id"
+    requirement_versions ||--o{ requirement_questions : "project_id"
+    requirement_versions ||--o{ requirement_questions : "requirement_version"
+    users ||--o{ requirement_questions : "answered_by"
+    users ||--o{ requirement_questions : "asked_by"
+    users ||--o{ requirement_versions : "created_by"
+    workspace_projects ||--o{ requirement_versions : "project_id"
+    organizations ||--o{ revision_digests : "org_id"
+    users ||--o{ revision_digests : "user_id"
     courses ||--o{ revision_plans : "course_id"
     organizations ||--o{ revision_plans : "org_id"
     users ||--o{ revision_plans : "user_id"
-    roadmap_phases ||--o{ roadmap_milestones : "phase_id"
-    roadmap_milestones ||--o{ roadmap_modules : "milestone_id"
-    roadmaps ||--o{ roadmap_phases : "roadmap_id"
-    organizations ||--o{ roadmaps : "org_id"
-    users ||--o{ roadmaps : "user_id"
+    course_modules ||--o{ revision_plan_topics : "module_id"
+    revision_plans ||--o{ revision_plan_topics : "revision_plan_id"
     permissions ||--o{ role_permissions : "permission_id"
     roles ||--o{ role_permissions : "role_id"
-    organizations ||--o{ roles : "tenant_id"
+    organizations ||--o{ roles : "org_id"
     mentor_sessions ||--o{ session_credit_ledger : "session_id"
     organizations ||--o{ session_credit_ledger : "org_id"
-    session_pack_purchases ||--o{ session_credit_ledger : "purchase_id"
     users ||--o{ session_credit_ledger : "created_by"
     users ||--o{ session_credit_ledger : "user_id"
     organizations ||--o{ session_credit_packs : "org_id"
     users ||--o{ session_credit_packs : "created_by"
-    organizations ||--o{ session_pack_purchases : "org_id"
-    session_credit_packs ||--o{ session_pack_purchases : "pack_id"
-    users ||--o{ session_pack_purchases : "user_id"
-    sheets ||--o{ sheet_items : "sheet_id"
-    users ||--o{ sheets : "created_by"
     users ||--o{ social_accounts : "user_id"
-    mistake_entries ||--o{ srs_cards : "mistake_entry_id"
+    sprints ||--o{ sprint_commitments : "sprint_id"
+    work_items ||--o{ sprint_commitments : "item_id"
+    users ||--o{ sprints : "created_by"
+    workspace_projects ||--o{ sprints : "project_id"
+    learning_annotations ||--o{ srs_cards : "annotation_id"
     questions ||--o{ srs_cards : "question_id"
     users ||--o{ srs_cards : "user_id"
     srs_cards ||--o{ srs_reviews : "card_id"
     users ||--o{ srs_reviews : "user_id"
-    organizations ||--o{ support_ticket_messages : "org_id"
-    support_tickets ||--o{ support_ticket_messages : "ticket_id"
-    users ||--o{ support_ticket_messages : "sender_id"
-    organizations ||--o{ support_tickets : "org_id"
-    users ||--o{ support_tickets : "assigned_to"
-    users ||--o{ support_tickets : "user_id"
+    users ||--o{ standup_updates : "user_id"
+    workspace_projects ||--o{ standup_updates : "project_id"
     course_modules ||--o{ system_design_attempts : "module_id"
     users ||--o{ system_design_attempts : "user_id"
     course_modules ||--o{ system_design_chat_messages : "module_id"
     users ||--o{ system_design_chat_messages : "user_id"
+    users ||--o{ task_links : "user_id"
+    whatnow_tasks ||--o{ task_links : "source_task_id"
+    users ||--o{ task_templates : "user_id"
+    organizations ||--o{ test_templates : "org_id"
+    users ||--o{ test_templates : "created_by"
     organizations ||--o{ user_achievements : "org_id"
     reward_definitions ||--o{ user_achievements : "reward_definition_id"
     users ||--o{ user_achievements : "user_id"
-    organizations ||--o{ user_permission_overrides : "tenant_id"
+    organizations ||--o{ user_feature_flags : "org_id"
+    users ||--o{ user_feature_flags : "updated_by"
+    users ||--o{ user_feature_flags : "user_id"
+    user_mfa ||--o{ user_mfa_recovery_codes : "user_id"
+    users ||--o{ user_mfa : "user_id"
+    users ||--o{ user_path_preferences : "user_id"
+    paths ||--o{ user_paths : "path_id"
+    users ||--o{ user_paths : "user_id"
+    organizations ||--o{ user_permission_overrides : "org_id"
     permissions ||--o{ user_permission_overrides : "permission_id"
     users ||--o{ user_permission_overrides : "granted_by"
     users ||--o{ user_permission_overrides : "user_id"
+    users ||--o{ user_privacy_settings : "user_id"
     users ||--o{ user_problem_progress : "user_id"
+    user_problem_progress ||--o{ user_problem_reviews : "topic_tag"
+    user_problem_progress ||--o{ user_problem_reviews : "user_id"
     users ||--o{ user_profiles : "mentor_verified_by"
     users ||--o{ user_profiles : "user_id"
-    organizations ||--o{ user_roles : "tenant_id"
+    organizations ||--o{ user_roles : "org_id"
     roles ||--o{ user_roles : "role_id"
     users ||--o{ user_roles : "user_id"
-    sheets ||--o{ user_sheet_settings : "sheet_id"
-    users ||--o{ user_sheet_settings : "user_id"
-    sheets ||--o{ user_sheets : "sheet_id"
-    users ||--o{ user_sheets : "user_id"
-    users ||--o{ user_skills : "user_id"
-    users ||--o{ user_social_links : "user_id"
+    pricing_tiers ||--o{ users : "tier_id"
     users ||--o{ user_stats : "user_id"
     users ||--o{ webauthn_credentials : "user_id"
     users ||--o{ whatnow_tasks : "user_id"
-    users ||--o{ whatnow_user_state : "user_id"
-    users ||--o{ wiki_comments : "author_id"
-    wiki_comments ||--o{ wiki_comments : "parent_id"
-    wiki_pages ||--o{ wiki_comments : "page_id"
-    users ||--o{ wiki_page_versions : "saved_by"
-    wiki_pages ||--o{ wiki_page_versions : "page_id"
+    users ||--o{ whats_new_entries : "created_by"
+    organizations ||--o{ wiki_pages : "org_id"
     users ||--o{ wiki_pages : "created_by"
     users ||--o{ wiki_pages : "updated_by"
     wiki_pages ||--o{ wiki_pages : "parent_id"
@@ -2651,8 +2965,47 @@ erDiagram
     courses ||--o{ wiki_spaces : "course_id"
     organizations ||--o{ wiki_spaces : "org_id"
     users ||--o{ wiki_spaces : "created_by"
-    organizations ||--o{ wiki_templates : "org_id"
-    users ||--o{ wiki_templates : "created_by"
+    workspace_projects ||--o{ wiki_spaces : "project_id"
+    users ||--o{ work_item_assignees : "assigned_by"
+    users ||--o{ work_item_assignees : "user_id"
+    work_items ||--o{ work_item_assignees : "item_id"
+    users ||--o{ work_item_events : "actor_id"
+    work_items ||--o{ work_item_events : "item_id"
+    work_items ||--o{ work_item_events : "project_id"
+    gitlab_merge_requests ||--o{ work_item_gitlab : "merge_request_id"
+    work_items ||--o{ work_item_gitlab : "item_id"
+    work_items ||--o{ work_item_gitlab : "project_id"
+    users ||--o{ work_item_links : "created_by"
+    work_items ||--o{ work_item_links : "from_id"
+    work_items ||--o{ work_item_links : "project_id"
+    work_items ||--o{ work_item_links : "to_id"
+    gitlab_merge_requests ||--o{ work_item_reviews : "merge_request_id"
+    users ||--o{ work_item_reviews : "reviewer_id"
+    work_items ||--o{ work_item_reviews : "item_id"
+    work_items ||--o{ work_item_reviews : "project_id"
+    project_tracks ||--o{ work_items : "project_id"
+    project_tracks ||--o{ work_items : "track_id"
+    releases ||--o{ work_items : "project_id"
+    releases ||--o{ work_items : "release_id"
+    sprints ||--o{ work_items : "project_id"
+    sprints ||--o{ work_items : "sprint_id"
+    users ||--o{ work_items : "created_by"
+    wiki_pages ||--o{ work_items : "doc_wiki_page_id"
+    work_items ||--o{ work_items : "epic_id"
+    work_items ||--o{ work_items : "feature_id"
+    work_items ||--o{ work_items : "parent_id"
+    work_items ||--o{ work_items : "project_id"
+    workspace_projects ||--o{ work_items : "project_id"
+    users ||--o{ work_item_time_logs : "user_id"
+    work_items ||--o{ work_item_time_logs : "item_id"
+    work_items ||--o{ work_item_time_logs : "project_id"
+    workspace_projects ||--o{ workspace_ai_cache : "project_id"
+    workspace_projects ||--o{ workspace_digests : "project_id"
+    organizations ||--o{ workspace_projects : "org_id"
+    project_assignments ||--o{ workspace_projects : "cohort_id"
+    project_teams ||--o{ workspace_projects : "team_id"
+    users ||--o{ workspace_projects : "created_by"
+    wiki_pages ||--o{ workspace_projects : "brief_wiki_page_id"
     batches ||--o{ xp_events : "batch_id"
     courses ||--o{ xp_events : "course_id"
     organizations ||--o{ xp_events : "org_id"
@@ -2660,15 +3013,6 @@ erDiagram
 </pre></div></div>
 <script type="text/plain" id="erd-source">
 erDiagram
-    assessment_assignments {
-        uuid id PK
-        uuid assessment_id 
-        text assignee_type 
-        uuid assignee_id 
-        timestamp_with_time_zone due_at 
-        uuid assigned_by 
-        timestamp_with_time_zone assigned_at 
-    }
     assessment_attempts {
         uuid id PK
         uuid assessment_id 
@@ -2692,6 +3036,10 @@ erDiagram
         timestamp_with_time_zone updated_at 
         jsonb reward_result 
         text active_session_token 
+        jsonb anonymous_identity 
+        uuid overridden_by 
+        text override_note 
+        timestamp_with_time_zone overridden_at 
     }
     assessment_questions {
         uuid id PK
@@ -2701,6 +3049,7 @@ erDiagram
         integer position 
         numeric points 
         timestamp_with_time_zone created_at 
+        uuid content_version_id 
     }
     assessments {
         uuid id PK
@@ -2729,6 +3078,7 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
         text short_code 
+        uuid test_template_id 
     }
     attempt_answers {
         uuid id PK
@@ -2769,12 +3119,46 @@ erDiagram
         jsonb after_state 
         inet ip_address 
         timestamp_with_time_zone created_at 
+        text source 
+        uuid connection_id 
+        boolean revertible 
+        timestamp_with_time_zone reverted_at 
+        uuid reverted_by 
     }
-    batch_courses {
-        uuid batch_id PK
-        uuid course_id PK
-        uuid assigned_by 
-        timestamp_with_time_zone assigned_at 
+    auth_events {
+        bigint id PK
+        uuid user_id 
+        text event 
+        text ip 
+        text ua_hash 
+        timestamp_with_time_zone ts 
+    }
+    auth_tokens {
+        uuid id PK
+        text purpose 
+        text token_hash 
+        uuid user_id 
+        uuid org_id 
+        jsonb payload 
+        timestamp_with_time_zone expires_at 
+        timestamp_with_time_zone consumed_at 
+        timestamp_with_time_zone created_at 
+    }
+    batches {
+        uuid id PK
+        uuid org_id 
+        text name 
+        text slug 
+        text description 
+        text status 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone starts_at 
+        timestamp_with_time_zone ends_at 
+        text image_url 
+        uuid cohort_group_id 
+        uuid mentor_id 
     }
     batch_invitations {
         uuid id PK
@@ -2809,19 +3193,8 @@ erDiagram
         uuid batch_id PK
         uuid user_id PK
         timestamp_with_time_zone added_at 
-    }
-    batch_mentors {
-        uuid batch_id PK
-        uuid user_id PK
+        text role 
         uuid added_by 
-        timestamp_with_time_zone added_at 
-    }
-    batch_message_reactions {
-        uuid id PK
-        uuid message_id 
-        uuid user_id 
-        text reaction 
-        timestamp_with_time_zone created_at 
     }
     batch_messages {
         uuid id PK
@@ -2836,36 +3209,21 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone deleted_at 
     }
-    batches {
-        uuid id PK
-        uuid org_id 
-        text name 
-        text slug 
-        text description 
-        uuid mentor_id 
-        text status 
-        uuid created_by 
+    brief_approvals {
+        uuid project_id PK
+        integer requirement_version PK
+        uuid approver_id PK
+        text approver_role 
+        integer wiki_version 
         timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone starts_at 
-        timestamp_with_time_zone ends_at 
-        text image_url 
-        uuid cohort_group_id 
     }
     calendar_event_attendees {
-        uuid event_id PK
-        uuid user_id PK
+        uuid event_id 
+        uuid user_id 
         text role 
         text rsvp_status 
-    }
-    calendar_event_invites {
-        uuid id PK
-        uuid event_id 
-        USER-DEFINED email 
-        text role 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone accepted_at 
+        text email 
+        uuid id 
         timestamp_with_time_zone created_at 
     }
     calendar_events {
@@ -2893,18 +3251,24 @@ erDiagram
         timestamp_with_time_zone completed_at 
         text priority 
     }
-    calendar_feed_tokens {
-        uuid user_id PK
-        uuid org_id PK
-        text token_hash 
-        timestamp_with_time_zone created_at 
-    }
-    certificate_rules {
+    captures {
         uuid id PK
-        uuid course_id 
-        integer threshold_percent 
+        uuid user_id 
+        text type 
+        text storage_key 
+        text source_url 
+        text status 
+        text extracted_text 
+        text kind 
+        text category 
+        text subcategory 
+        text title 
+        text content 
+        uuid journal_entry_id 
+        uuid srs_card_id 
+        text error_message 
         timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone processed_at 
     }
     certificates {
         uuid id PK
@@ -2915,6 +3279,24 @@ erDiagram
         uuid cert_uuid 
         text issue_type 
         uuid issued_by 
+        uuid assessment_attempt_id 
+        uuid project_id 
+        text note 
+    }
+    change_requests {
+        uuid id PK
+        uuid org_id 
+        text kind 
+        uuid requester_id 
+        text subject_type 
+        uuid subject_id 
+        jsonb requested_change 
+        text status 
+        text review_note 
+        uuid reviewed_by 
+        timestamp_with_time_zone reviewed_at 
+        uuid result_id 
+        timestamp_with_time_zone created_at 
     }
     coding_submissions {
         uuid id PK
@@ -2943,6 +3325,36 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
+    comments {
+        uuid id PK
+        text subject_type 
+        uuid subject_id 
+        uuid parent_id 
+        uuid author_id 
+        text content 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone deleted_at 
+    }
+    content_assignments {
+        uuid id PK
+        text content_type 
+        uuid content_id 
+        text assignee_type 
+        uuid assignee_id 
+        timestamp_with_time_zone due_at 
+        timestamp_with_time_zone available_from 
+        uuid assigned_by 
+        timestamp_with_time_zone assigned_at 
+    }
+    content_reactions {
+        uuid id PK
+        uuid user_id 
+        text target_type 
+        uuid target_id 
+        text reaction 
+        timestamp_with_time_zone created_at 
+    }
     content_reports {
         uuid id PK
         uuid org_id 
@@ -2956,6 +3368,35 @@ erDiagram
         text resolution_note 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        timestamp_with_time_zone resolved_at 
+    }
+    content_versions {
+        uuid id PK
+        text content_type 
+        uuid content_id 
+        integer version 
+        text title 
+        jsonb content 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    conversations {
+        uuid id PK
+        uuid org_id 
+        text kind 
+        uuid requester_id 
+        uuid counterpart_id 
+        uuid course_id 
+        uuid purchase_id 
+        text subject 
+        text category 
+        text priority 
+        text status 
+        uuid assigned_to 
+        integer escalation_level 
+        timestamp_with_time_zone resolved_at 
+        timestamp_with_time_zone closed_at 
+        timestamp_with_time_zone created_at 
     }
     coupon_courses {
         uuid coupon_id PK
@@ -2986,22 +3427,20 @@ erDiagram
         timestamp_with_time_zone updated_at 
         integer max_discount_cents 
     }
-    course_content_proposals {
+    course_bundle_items {
+        uuid bundle_id PK
+        uuid course_id PK
+        integer position 
+    }
+    course_bundles {
         uuid id PK
         uuid org_id 
-        uuid proposer_id 
-        uuid source_course_id 
-        uuid source_module_id 
-        uuid target_course_id 
-        uuid target_section_id 
+        uuid creator_id 
         text title 
-        text type 
-        text content_body 
+        text slug 
+        text description 
+        text cover_url 
         text status 
-        text review_note 
-        uuid reviewed_by 
-        timestamp_with_time_zone reviewed_at 
-        uuid created_module_id 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
@@ -3037,38 +3476,9 @@ erDiagram
         timestamp_with_time_zone starts_at 
         timestamp_with_time_zone ends_at 
         jsonb knowledge_check 
-    }
-    course_purchases {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid course_id 
-        integer amount_cents 
-        text currency 
-        text provider 
-        text provider_ref 
-        text status 
-        timestamp_with_time_zone purchased_at 
-        uuid coupon_id 
-        integer discount_cents 
-        text payment_ref 
-        timestamp_with_time_zone updated_at 
-        text receipt_number 
-    }
-    course_reviews {
-        uuid id PK
-        uuid course_id 
-        uuid user_id 
-        integer rating 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    course_sections {
-        uuid id PK
-        uuid course_id 
-        text title 
-        integer position 
-        timestamp_with_time_zone created_at 
+        uuid lab_id 
+        boolean lab_is_required 
+        uuid copied_from_module_id 
     }
     courses {
         uuid id PK
@@ -3090,15 +3500,47 @@ erDiagram
         timestamp_with_time_zone starts_at 
         timestamp_with_time_zone ends_at 
         boolean is_public 
-        text kind 
-        uuid owner_id 
+        numeric certificate_threshold_percent 
+        boolean disable_code_run 
+        boolean disable_reflection 
+        boolean disable_knowledge_check 
+        boolean enforce_sequential 
     }
-    email_verifications {
+    course_sections {
+        uuid id PK
+        uuid course_id 
+        text title 
+        integer position 
+        timestamp_with_time_zone created_at 
+        text group_title 
+    }
+    diary_entries {
         uuid id PK
         uuid user_id 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone verified_at 
+        date entry_date 
+        text content 
+        jsonb ai_analysis 
+        text analyzed_hash 
+        timestamp_with_time_zone analyzed_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    diary_tasks {
+        uuid id PK
+        uuid user_id 
+        text title 
+        text kind 
+        ARRAY tags 
+        boolean done 
+        uuid source_entry_id 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        text description 
+    }
+    effective_permissions {
+        uuid user_id 
+        uuid org_id 
+        text code 
     }
     enrollments {
         uuid id PK
@@ -3108,25 +3550,6 @@ erDiagram
         uuid enrolled_by 
         timestamp_with_time_zone enrolled_at 
         timestamp_with_time_zone completed_at 
-    }
-    experience_reports {
-        uuid id PK
-        uuid org_id 
-        text subject_type 
-        uuid subject_id 
-        uuid user_id 
-        text experience 
-        text description 
-        timestamp_with_time_zone skipped_at 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    feature_grants {
-        uuid id PK
-        uuid user_id 
-        text feature_key 
-        uuid granted_by 
-        timestamp_with_time_zone created_at 
     }
     feedback {
         uuid id PK
@@ -3139,27 +3562,8 @@ erDiagram
         timestamp_with_time_zone skipped_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-    }
-    final_test_attempts {
-        uuid id PK
-        uuid user_id 
-        uuid final_test_id 
-        jsonb answers 
-        integer score 
-        integer total 
-        boolean passed 
-        timestamp_with_time_zone completed_at 
-    }
-    final_tests {
-        uuid id PK
-        uuid course_id 
-        uuid org_id 
-        jsonb questions 
-        integer time_limit_minutes 
-        integer passing_score_percent 
-        integer max_attempts 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
+        text kind 
+        text experience 
     }
     focus_wall_categories {
         uuid id PK
@@ -3178,6 +3582,16 @@ erDiagram
         double_precision rotation 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+    }
+    gitlab_commit_files {
+        uuid org_id 
+        uuid team_id PK
+        text sha PK
+        text file_path PK
+        text change_type 
+        bigint author_gitlab_user_id 
+        uuid author_user_id 
+        timestamp_with_time_zone committed_at 
     }
     gitlab_commits {
         uuid id PK
@@ -3241,24 +3655,6 @@ erDiagram
         text name 
         boolean is_default 
     }
-    gitlab_issues {
-        uuid id PK
-        uuid org_id 
-        uuid team_id 
-        bigint issue_iid 
-        bigint issue_id 
-        text title 
-        text state 
-        bigint milestone_id 
-        uuid checkpoint_id 
-        bigint assignee_gitlab_user_id 
-        uuid assignee_user_id 
-        integer weight 
-        ARRAY labels 
-        timestamp_with_time_zone gl_created_at 
-        timestamp_with_time_zone gl_closed_at 
-        timestamp_with_time_zone updated_at 
-    }
     gitlab_merge_requests {
         uuid id PK
         uuid org_id 
@@ -3279,50 +3675,19 @@ erDiagram
         timestamp_with_time_zone merged_at 
         timestamp_with_time_zone closed_at 
         timestamp_with_time_zone updated_at 
+        jsonb reviews 
+        timestamp_with_time_zone ai_reviewed_at 
+        text head_pipeline_status 
+        integer additions 
+        integer deletions 
     }
-    gitlab_mr_reviews {
-        uuid id PK
-        uuid merge_request_id 
-        bigint reviewer_gitlab_user_id 
-        uuid reviewer_user_id 
-        text kind 
-        bigint note_id 
-        text body 
-        text file_path 
-        timestamp_with_time_zone created_at 
-    }
-    gitlab_oauth_states {
-        text state PK
-        uuid org_id 
-        uuid user_id 
-        text purpose 
-        text code_verifier 
-        text base_url 
-        text oauth_client_id 
-        bytea oauth_client_secret_enc 
-        text redirect_to 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone created_at 
-        text name 
-        uuid installation_id 
-    }
-    gitlab_org_config {
-        uuid org_id PK
-        boolean allow_project_override 
-        timestamp_with_time_zone updated_at 
-    }
-    gitlab_pipelines {
+    gitlab_objects {
         uuid id PK
         uuid org_id 
         uuid team_id 
-        bigint pipeline_id 
-        text sha 
-        text ref 
-        text status 
-        text web_url 
-        integer duration_seconds 
-        timestamp_with_time_zone started_at 
-        timestamp_with_time_zone finished_at 
+        text object_type 
+        bigint gitlab_id 
+        jsonb payload 
         timestamp_with_time_zone updated_at 
     }
     gitlab_webhook_events {
@@ -3342,6 +3707,7 @@ erDiagram
         date period_start PK
         timestamp_with_time_zone created_at 
         integer count 
+        jsonb metadata 
     }
     habits {
         uuid id PK
@@ -3353,6 +3719,10 @@ erDiagram
         text color 
         integer target_count 
         ARRAY weekdays 
+        text type 
+        jsonb custom_fields 
+        ARRAY tags 
+        text icon 
     }
     highlight_explanations {
         uuid id PK
@@ -3365,23 +3735,6 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
         text diagram 
-    }
-    highlights {
-        uuid id PK
-        uuid user_id 
-        text source_type 
-        uuid source_id 
-        text selected_text 
-        text text_hash 
-        integer position_start 
-        integer position_end 
-        boolean saved_for_revision 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        text context_snippet 
-        text source_url 
-        boolean source_orphaned 
-        text note 
     }
     idempotency_keys {
         uuid id PK
@@ -3419,16 +3772,6 @@ erDiagram
         boolean review_required 
         text ai_model 
         timestamp_with_time_zone created_at 
-    }
-    interview_exp_comments {
-        uuid id PK
-        uuid qna_id 
-        uuid parent_id 
-        uuid author_id 
-        text content 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone deleted_at 
     }
     interview_exp_entries {
         uuid id PK
@@ -3470,14 +3813,6 @@ erDiagram
         boolean is_starred 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-    }
-    interview_exp_votes {
-        uuid id PK
-        uuid user_id 
-        text target_type 
-        uuid target_id 
-        smallint value 
-        timestamp_with_time_zone created_at 
     }
     interview_prep_plans {
         uuid id PK
@@ -3564,6 +3899,32 @@ erDiagram
         timestamp_with_time_zone expires_at 
         text reason 
     }
+    lab_abuse_flags {
+        uuid id PK
+        uuid session_id 
+        uuid user_id 
+        uuid org_id 
+        text reason 
+        numeric cpu_pct 
+        timestamp_with_time_zone detected_at 
+    }
+    lab_activity_events {
+        bigint id PK
+        uuid session_id 
+        text event_type 
+        text detail 
+        integer value 
+        timestamp_with_time_zone occurred_at 
+    }
+    lab_ai_drafts {
+        text cache_key PK
+        uuid org_id 
+        text kind 
+        text prompt 
+        text response 
+        integer tokens_used 
+        timestamp_with_time_zone created_at 
+    }
     lab_ai_interactions {
         uuid id PK
         uuid session_id 
@@ -3576,16 +3937,71 @@ erDiagram
         integer tokens_used 
         timestamp_with_time_zone created_at 
     }
-    lab_analytics {
+    lab_blocks {
+        uuid id PK
+        uuid org_id 
+        text block_key 
+        text kind 
+        text stack 
+        timestamp_with_time_zone created_at 
+    }
+    lab_block_usages {
+        uuid build_id PK
+        uuid block_version_id PK
+    }
+    lab_block_versions {
+        uuid id PK
+        uuid block_id 
+        text version 
+        text content_hash 
+        jsonb manifest 
+        text payload_key 
+        text payload_sha256 
+        text changelog 
+        timestamp_with_time_zone yanked_at 
+        text yanked_reason 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    lab_builds {
+        uuid id PK
+        uuid recipe_id 
+        text recipe_hash 
+        jsonb spec_snapshot 
+        text status 
+        uuid job_id 
+        jsonb report 
+        text derived_difficulty 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone finished_at 
+        text runtime_id 
+    }
+    lab_build_variants {
+        uuid build_id PK
+        text variant_key PK
+        text workspace_bundle_key 
+        text workspace_bundle_sha256 
+        text grader_bundle_key 
+        text grader_bundle_sha256 
+        text brief_md 
+        jsonb protected_manifest 
+        ARRAY app_ports 
+        integer ide_port 
+        jsonb payload 
+    }
+    lab_capacity_rejections {
+        bigint id PK
+        uuid user_id 
+        uuid org_id 
+        timestamp_with_time_zone rejected_at 
+    }
+    lab_catalog_meta {
         uuid lab_id PK
-        date day PK
-        integer sessions_started 
-        integer sessions_completed 
-        integer avg_duration_sec 
-        numeric avg_score 
-        integer total_hints_used 
-        jsonb per_task_pass_rate 
-        timestamp_with_time_zone computed_at 
+        text stack 
+        text category 
+        text difficulty 
+        ARRAY skills 
     }
     lab_definitions {
         uuid id PK
@@ -3611,15 +4027,8 @@ erDiagram
         text workspace_layout 
         integer preview_port 
         text run_script 
-    }
-    lab_egress_rules {
-        uuid id PK
-        uuid lab_id 
-        text host 
-        integer port 
-        text protocol 
-        text reason 
-        timestamp_with_time_zone created_at 
+        text library_visibility 
+        uuid build_id 
     }
     lab_image_warmup_stats {
         text image PK
@@ -3627,13 +4036,19 @@ erDiagram
         bigint samples 
         timestamp_with_time_zone updated_at 
     }
-    lab_org_config {
-        uuid org_id PK
-        integer max_concurrent_sessions 
-        integer max_session_duration 
-        ARRAY allowed_images 
-        boolean egress_proxy_enabled 
+    lab_recipes {
+        uuid id PK
+        uuid org_id 
+        uuid owner_id 
+        text lab_kind 
+        text title 
+        jsonb spec 
+        integer revision 
+        uuid lab_id 
+        jsonb target_placement 
+        timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        boolean is_platform 
     }
     lab_sessions {
         uuid id PK
@@ -3658,6 +4073,14 @@ erDiagram
         text repo_clone_error 
         text provision_error 
         timestamp_with_time_zone paused_at 
+        uuid module_id 
+        text variant_key 
+        timestamp_with_time_zone required_passed_at 
+        jsonb writeup_review 
+        text student_diff 
+        timestamp_with_time_zone mission_started_at 
+        smallint cpu_strikes 
+        timestamp_with_time_zone running_at 
     }
     lab_task_completions {
         uuid id PK
@@ -3667,28 +4090,6 @@ erDiagram
         integer hints_used 
         timestamp_with_time_zone completed_at 
         uuid task_version_item_id 
-    }
-    lab_task_version_items {
-        uuid id PK
-        uuid task_version_id 
-        uuid source_task_id 
-        integer position 
-        text title 
-        text description 
-        text verification_script 
-        text hint_context 
-        text explanation_context 
-        integer points 
-        boolean is_optional 
-        boolean is_stateful 
-    }
-    lab_task_versions {
-        uuid id PK
-        uuid lab_id 
-        integer version 
-        jsonb tasks 
-        uuid published_by 
-        timestamp_with_time_zone published_at 
     }
     lab_tasks {
         uuid id PK
@@ -3703,6 +4104,33 @@ erDiagram
         boolean is_optional 
         boolean is_stateful 
         timestamp_with_time_zone created_at 
+        text grader 
+        integer verify_timeout_seconds 
+    }
+    lab_task_version_items {
+        uuid id PK
+        uuid task_version_id 
+        uuid source_task_id 
+        integer position 
+        text title 
+        text description 
+        text verification_script 
+        text hint_context 
+        text explanation_context 
+        integer points 
+        boolean is_optional 
+        boolean is_stateful 
+        text grader 
+        integer verify_timeout_seconds 
+    }
+    lab_task_versions {
+        uuid id PK
+        uuid lab_id 
+        integer version 
+        uuid published_by 
+        timestamp_with_time_zone published_at 
+        jsonb tasks 
+        uuid build_id 
     }
     lab_usage_events {
         bigint id PK
@@ -3734,6 +4162,31 @@ erDiagram
         text reason 
         text image 
     }
+    learning_annotations {
+        uuid id PK
+        uuid org_id 
+        uuid user_id 
+        text source_type 
+        uuid source_id 
+        text annotation_type 
+        text text 
+        jsonb meta 
+        boolean saved_for_revision 
+        timestamp_with_time_zone resolved_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    learning_journal_entries {
+        uuid id PK
+        uuid user_id 
+        date entry_date 
+        text category 
+        text title 
+        text content 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        text subcategory 
+    }
     legal_acceptances {
         uuid id PK
         uuid user_id 
@@ -3741,71 +4194,6 @@ erDiagram
         text version 
         text ip 
         timestamp_with_time_zone accepted_at 
-    }
-    lesson_check_attempts {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid module_id 
-        text question_id 
-        text question_type 
-        jsonb answer 
-        boolean is_correct 
-        timestamp_with_time_zone created_at 
-    }
-    lesson_notes {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid module_id 
-        text content 
-        text source 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    lesson_reflections {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid module_id 
-        text response 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        text source 
-    }
-    mcp_access_tokens {
-        uuid id PK
-        uuid connection_id 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone created_at 
-    }
-    mcp_action_log {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid connection_id 
-        text tool_name 
-        jsonb args 
-        text target_type 
-        uuid target_id 
-        jsonb before_state 
-        jsonb after_state 
-        boolean revertible 
-        timestamp_with_time_zone reverted_at 
-        uuid reverted_by 
-        timestamp_with_time_zone created_at 
-    }
-    mcp_auth_codes {
-        text code PK
-        text client_id 
-        uuid org_id 
-        uuid user_id 
-        ARRAY scopes 
-        text code_challenge 
-        text redirect_uri 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone created_at 
     }
     mcp_clients {
         text client_id PK
@@ -3825,6 +4213,15 @@ erDiagram
         timestamp_with_time_zone last_used_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone revoked_at 
+        text previous_refresh_token_hash 
+    }
+    meeting_attendance {
+        uuid calendar_event_id PK
+        timestamp_with_time_zone occurrence_at PK
+        uuid user_id PK
+        text status 
+        uuid recorded_by 
+        timestamp_with_time_zone recorded_at 
     }
     mentor_availability_exceptions {
         uuid id PK
@@ -3852,74 +4249,6 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    mentor_change_requests {
-        uuid id PK
-        uuid org_id 
-        uuid ticket_id 
-        uuid student_id 
-        text reason 
-        text status 
-        uuid reviewed_by 
-        text review_note 
-        timestamp_with_time_zone reviewed_at 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_chat_messages {
-        uuid id PK
-        uuid org_id 
-        uuid ticket_id 
-        uuid sender_id 
-        text body 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_conversations {
-        uuid id PK
-        uuid org_id 
-        uuid student_id 
-        uuid mentor_id 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    mentor_direct_messages {
-        uuid id PK
-        uuid org_id 
-        uuid conversation_id 
-        uuid sender_id 
-        text body 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_reports {
-        uuid id PK
-        uuid org_id 
-        uuid mentor_id 
-        uuid reporter_id 
-        uuid ticket_id 
-        text reason 
-        text description 
-        text status 
-        uuid resolved_by 
-        text resolution_note 
-        timestamp_with_time_zone resolved_at 
-        timestamp_with_time_zone created_at 
-    }
-    mentor_session_feedback {
-        uuid id PK
-        uuid session_id 
-        uuid author_id 
-        text author_role 
-        smallint rating 
-        text comment 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
-    mentor_session_notes {
-        uuid session_id PK
-        uuid mentor_id 
-        text body 
-        boolean visible_to_student 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-    }
     mentor_sessions {
         uuid id PK
         uuid org_id 
@@ -3940,40 +4269,17 @@ erDiagram
         timestamp_with_time_zone completed_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        text notes 
+        boolean notes_visible_to_student 
     }
-    mentor_ticket_assignments {
+    messages {
         uuid id PK
         uuid org_id 
-        uuid ticket_id 
-        uuid mentor_id 
-        uuid student_id 
-        timestamp_with_time_zone assigned_at 
-    }
-    mentor_tickets {
-        uuid id PK
-        uuid org_id 
-        uuid student_id 
-        uuid course_id 
-        uuid purchase_id 
-        text status 
-        uuid assigned_mentor_id 
-        uuid assigned_by 
-        timestamp_with_time_zone assigned_at 
-        timestamp_with_time_zone closed_at 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        smallint escalation_level 
-    }
-    mistake_entries {
-        uuid id PK
-        uuid user_id 
-        text category 
-        text sub_topic 
-        text original_text 
-        text corrected_text 
-        text context_tag 
-        uuid source_module_id 
-        timestamp_with_time_zone resolved_at 
+        text thread_type 
+        uuid thread_id 
+        uuid sender_id 
+        text body 
+        timestamp_with_time_zone read_at 
         timestamp_with_time_zone created_at 
     }
     module_progress {
@@ -3986,15 +4292,12 @@ erDiagram
         timestamp_with_time_zone completed_at 
         timestamp_with_time_zone updated_at 
     }
-    nav_permissions {
-        uuid id PK
-        text role 
-        text section_label 
-        integer section_order 
-        text item_key 
-        integer item_order 
-        boolean in_bottom_nav 
+    module_translations {
+        uuid module_id PK
+        text locale PK
+        text content_body 
         timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
     }
     notifications {
         uuid id PK
@@ -4012,32 +4315,45 @@ erDiagram
         timestamp_with_time_zone read_at 
         timestamp_with_time_zone created_at 
     }
-    oauth_exchanges {
-        uuid id PK
-        uuid user_id 
-        boolean onboarding_completed 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone used_at 
-        text token_hash 
+    onboarding_progress {
+        uuid step_id PK
+        uuid user_id PK
+        timestamp_with_time_zone done_at 
     }
-    offline_test_scores {
+    onboarding_steps {
         uuid id PK
-        uuid org_id 
-        uuid batch_id 
-        uuid user_id 
-        uuid test_id 
-        text test_name 
-        date test_date 
-        numeric max_score 
-        numeric score 
-        uuid entered_by 
+        uuid project_id 
+        text title 
+        uuid wiki_page_id 
+        boolean required 
+        integer position 
         timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
     }
-    org_ai_connector_config {
-        uuid org_id PK
+    ops_alert_rules {
+        text handler PK
+        text severity 
+        integer dedupe_window_minutes 
+        integer storm_threshold 
+        integer storm_window_minutes 
         boolean enabled 
         timestamp_with_time_zone updated_at 
+    }
+    organizations {
+        uuid id PK
+        text slug 
+        text name 
+        text status 
+        text logo_url 
+        text description 
+        integer seat_limit 
+        integer active_member_count 
+        integer onboarding_step 
+        timestamp_with_time_zone onboarding_completed_at 
+        timestamp_with_time_zone activated_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        text org_type 
+        text tier_id 
     }
     org_auth_config {
         uuid org_id PK
@@ -4056,6 +4372,7 @@ erDiagram
         jsonb password_policy 
         ARRAY allowed_domains 
         timestamp_with_time_zone updated_at 
+        bytea oidc_client_secret_enc 
     }
     org_domains {
         uuid id PK
@@ -4067,6 +4384,13 @@ erDiagram
         timestamp_with_time_zone verified_at 
         boolean auto_join_enabled 
         timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    org_feature_flags {
+        uuid org_id PK
+        text feature_key PK
+        boolean enabled 
+        uuid updated_by 
         timestamp_with_time_zone updated_at 
     }
     org_invites {
@@ -4083,13 +4407,8 @@ erDiagram
         text revoke_reason 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-    }
-    org_job_quotas {
-        uuid org_id PK
-        integer max_concurrent 
-        integer max_queued 
-        smallint priority_floor 
-        timestamp_with_time_zone updated_at 
+        text email_status 
+        text email_error 
     }
     org_members {
         uuid id PK
@@ -4101,39 +4420,59 @@ erDiagram
         timestamp_with_time_zone updated_at 
         timestamp_with_time_zone created_at 
     }
-    org_session_booking_config {
+    org_settings {
         uuid org_id PK
-        boolean enabled 
-        boolean require_credits 
-        integer cancel_cutoff_hours 
-        integer min_notice_hours 
-        integer booking_horizon_days 
-        integer max_upcoming_per_student 
-        integer default_duration_minutes 
+        jsonb auth 
+        jsonb ai_connector 
+        jsonb jobs 
+        jsonb gitlab 
+        jsonb labs 
+        jsonb session_booking 
         timestamp_with_time_zone updated_at 
     }
-    organizations {
+    path_items {
         uuid id PK
-        text slug 
-        text name 
-        text status 
-        text logo_url 
+        uuid path_id 
+        text title 
+        text topic_tag 
+        text category 
+        text difficulty 
+        text external_url 
+        integer order_index 
+        timestamp_with_time_zone created_at 
+        jsonb metadata 
+        ARRAY group_path 
         text description 
-        integer seat_limit 
-        integer active_member_count 
-        integer onboarding_step 
-        timestamp_with_time_zone onboarding_completed_at 
-        timestamp_with_time_zone activated_at 
+        text item_type 
+        text resource_type 
+        uuid resource_id 
+        integer estimated_minutes 
+    }
+    paths {
+        uuid id PK
+        text name 
+        text slug 
+        text description 
+        text category 
+        boolean is_system 
+        uuid created_by 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
-        text org_type 
-    }
-    password_reset_tokens {
-        uuid id PK
-        uuid user_id 
-        text token_hash 
-        timestamp_with_time_zone expires_at 
-        timestamp_with_time_zone used_at 
+        ARRAY source_path_ids 
+        text kind 
+        uuid org_id 
+        boolean is_public 
+        text mode 
+        text status 
+        text goal_description 
+        text target_role 
+        text skill_level 
+        integer timeframe_weeks 
+        jsonb focus_areas 
+        text generation_error 
+        timestamp_with_time_zone generated_at 
+        timestamp_with_time_zone deleted_at 
+        jsonb group_meta 
     }
     payment_events {
         uuid id PK
@@ -4147,6 +4486,16 @@ erDiagram
         timestamp_with_time_zone processed_at 
         text error 
     }
+    peer_feedback {
+        uuid id PK
+        uuid project_id 
+        uuid from_user 
+        uuid to_user 
+        smallint rating 
+        text comment 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
     permissions {
         uuid id PK
         text code 
@@ -4157,16 +4506,16 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    practice_items {
+    plan_limits {
         uuid id PK
-        uuid session_id 
-        integer position 
-        text question_text 
-        text user_answer 
-        jsonb ai_feedback 
-        timestamp_with_time_zone answered_at 
-        timestamp_with_time_zone feedback_at 
-        timestamp_with_time_zone created_at 
+        text tier_id 
+        text feature_key 
+        text kind 
+        boolean bool_value 
+        integer numeric_value 
+        text period 
+        uuid updated_by 
+        timestamp_with_time_zone updated_at 
     }
     practice_question_bank {
         uuid id PK
@@ -4178,18 +4527,36 @@ erDiagram
         integer use_count 
         timestamp_with_time_zone created_at 
     }
-    practice_sessions {
+    pricing_tiers {
+        text id PK
+        text audience 
+        smallint position 
+        text name 
+        text price 
+        text billing_note 
+        text tagline 
+        jsonb features 
+        text cta_label 
+        boolean cta_disabled 
+        text cta_href 
+        boolean highlighted 
+        uuid updated_by 
+        timestamp_with_time_zone updated_at 
+    }
+    project_applications {
         uuid id PK
-        uuid user_id 
         uuid org_id 
-        text technology 
-        text difficulty 
-        integer question_count 
+        uuid requirement_id 
+        uuid user_id 
+        text motivation 
         text status 
-        text ai_model 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone completed_at 
-        text category 
+        uuid reviewed_by 
+        timestamp_with_time_zone reviewed_at 
+        timestamp_with_time_zone applied_at 
+        text resume_text 
+        double_precision ai_score 
+        text ai_rationale 
+        timestamp_with_time_zone ai_scored_at 
     }
     project_assignments {
         uuid id PK
@@ -4230,21 +4597,63 @@ erDiagram
         bigint gitlab_milestone_id 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        text kind 
     }
-    project_handoffs {
+    project_design_proposals {
         uuid id PK
         uuid org_id 
+        uuid checkpoint_id 
         uuid team_id 
-        uuid user_id 
-        text mode 
-        bigint target_namespace_id 
-        text target_namespace_path 
-        bigint new_project_id 
-        text new_web_url 
+        uuid submitted_by 
+        text title 
+        text description 
+        text link 
+        boolean is_accepted 
+        timestamp_with_time_zone created_at 
+    }
+    project_design_votes {
+        uuid proposal_id PK
+        uuid user_id PK
+        timestamp_with_time_zone created_at 
+    }
+    project_interests {
+        uuid id PK
+        uuid project_id 
+        text name 
+        USER-DEFINED email 
+        ARRAY skills 
+        text portfolio_url 
+        text message 
         text status 
-        text error 
-        timestamp_with_time_zone requested_at 
-        timestamp_with_time_zone completed_at 
+        uuid invite_id 
+        uuid user_id 
+        double_precision ai_score 
+        text ai_rationale 
+        timestamp_with_time_zone ai_scored_at 
+        uuid reviewed_by 
+        timestamp_with_time_zone reviewed_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    project_meetings {
+        uuid calendar_event_id PK
+        uuid project_id 
+        text kind 
+        uuid item_id 
+        uuid notes_wiki_page_id 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    project_members {
+        uuid project_id PK
+        uuid user_id PK
+        text role 
+        text status 
+        uuid added_by 
+        timestamp_with_time_zone joined_at 
+        timestamp_with_time_zone left_at 
+        timestamp_with_time_zone updated_at 
+        boolean showcase_opt_in 
     }
     project_originality_matches {
         uuid id PK
@@ -4268,6 +4677,41 @@ erDiagram
         uuid requested_by 
         timestamp_with_time_zone requested_at 
         timestamp_with_time_zone completed_at 
+    }
+    project_requirements {
+        uuid id PK
+        uuid org_id 
+        text title 
+        text brief 
+        ARRAY required_skills 
+        integer team_size_min 
+        integer team_size_max 
+        timestamp_with_time_zone application_deadline 
+        text status 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    projects {
+        uuid id PK
+        uuid user_id 
+        text name 
+        text description 
+        timestamp_with_time_zone created_at 
+    }
+    project_tasks {
+        uuid id PK
+        uuid org_id 
+        uuid team_id 
+        uuid checkpoint_id 
+        text title 
+        text description 
+        uuid assignee_user_id 
+        text status 
+        timestamp_with_time_zone due_at 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
     }
     project_team_checkpoints {
         uuid id PK
@@ -4323,26 +4767,44 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    public_attempts {
-        uuid id PK
-        uuid assessment_id 
-        text name 
-        USER-DEFINED email 
-        text phone 
-        text session_token 
-        jsonb answers 
-        numeric score 
-        numeric max_score 
-        numeric percentage 
-        boolean passed 
-        integer flags 
+    project_track_members {
+        uuid track_id PK
+        uuid project_id 
+        uuid user_id PK
         text status 
-        timestamp_with_time_zone started_at 
-        timestamp_with_time_zone submitted_at 
-        integer duration_sec 
-        text override_note 
-        uuid overridden_by 
-        timestamp_with_time_zone overridden_at 
+        uuid approved_by 
+        timestamp_with_time_zone created_at 
+    }
+    project_tracks {
+        uuid id PK
+        uuid project_id 
+        text name 
+        uuid lead_user_id 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    purchases {
+        uuid id PK
+        uuid org_id 
+        uuid user_id 
+        uuid course_id 
+        integer amount_cents 
+        text currency 
+        text provider 
+        text provider_ref 
+        text status 
+        timestamp_with_time_zone purchased_at 
+        uuid coupon_id 
+        integer discount_cents 
+        text payment_ref 
+        timestamp_with_time_zone updated_at 
+        text receipt_number 
+        text product_type 
+        uuid pack_id 
+        jsonb granted 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone completed_at 
     }
     question_categories {
         uuid id PK
@@ -4350,14 +4812,6 @@ erDiagram
         uuid parent_id 
         text name 
         text slug 
-        timestamp_with_time_zone created_at 
-    }
-    question_versions {
-        uuid id PK
-        uuid question_id 
-        integer version 
-        jsonb content 
-        uuid created_by 
         timestamp_with_time_zone created_at 
     }
     questions {
@@ -4375,6 +4829,45 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
+    question_versions {
+        uuid id PK
+        uuid question_id 
+        integer version 
+        jsonb content 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    rbac_010_removed_grants {
+        uuid role_id 
+        uuid permission_id 
+    }
+    rbac_010_removed_overrides {
+        uuid user_id 
+        uuid org_id 
+        uuid permission_id 
+        uuid granted_by 
+        timestamp_with_time_zone granted_at 
+    }
+    rbac_010_removed_permissions {
+        uuid id 
+        text code 
+        text name 
+        text description 
+        text module 
+        boolean is_active 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    rbac_backfill_008 {
+        uuid user_id PK
+        uuid role_id PK
+        uuid org_id PK
+    }
+    rbac_backfill_010 {
+        uuid user_id PK
+        uuid role_id PK
+        uuid org_id PK
+    }
     refresh_tokens {
         uuid id PK
         uuid user_id 
@@ -4387,15 +4880,61 @@ erDiagram
         uuid family_id 
         timestamp_with_time_zone created_at 
     }
-    revision_plan_topics {
+    releases {
         uuid id PK
-        uuid revision_plan_id 
-        uuid module_id 
-        text title 
-        text reason 
-        text recommendation 
-        integer priority 
-        integer position 
+        uuid project_id 
+        text version 
+        text status 
+        timestamp_with_time_zone target_at 
+        timestamp_with_time_zone frozen_at 
+        timestamp_with_time_zone released_at 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    release_snapshots {
+        uuid release_id PK
+        uuid item_id PK
+        integer doc_version 
+        text status 
+    }
+    requirement_questions {
+        uuid id PK
+        uuid project_id 
+        integer requirement_version 
+        uuid asked_by 
+        text question 
+        text answer 
+        uuid answered_by 
+        timestamp_with_time_zone answered_at 
+        boolean is_assumption 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    requirement_versions {
+        uuid project_id PK
+        integer version PK
+        text raw_requirement 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    revision_digests {
+        uuid id PK
+        uuid user_id 
+        uuid org_id 
+        date digest_date 
+        ARRAY cadences 
+        timestamp_with_time_zone window_start 
+        timestamp_with_time_zone window_end 
+        text ai_status 
+        text model 
+        integer input_tokens 
+        integer output_tokens 
+        numeric cost_usd 
+        text subject 
+        text body 
+        uuid email_job_id 
+        timestamp_with_time_zone created_at 
     }
     revision_plans {
         uuid id PK
@@ -4407,6 +4946,16 @@ erDiagram
         timestamp_with_time_zone generated_at 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+    }
+    revision_plan_topics {
+        uuid id PK
+        uuid revision_plan_id 
+        uuid module_id 
+        text title 
+        text reason 
+        text recommendation 
+        integer priority 
+        integer position 
     }
     reward_definitions {
         uuid id PK
@@ -4420,63 +4969,13 @@ erDiagram
         integer trigger_threshold 
         timestamp_with_time_zone created_at 
     }
-    roadmap_milestones {
-        uuid id PK
-        uuid phase_id 
-        text title 
-        text description 
-        integer position 
-        integer estimated_hours 
-        timestamp_with_time_zone created_at 
-    }
-    roadmap_modules {
-        uuid id PK
-        uuid milestone_id 
-        text title 
-        text description 
-        integer position 
-        text module_type 
-        text resource_type 
-        uuid resource_id 
-        integer estimated_minutes 
-        timestamp_with_time_zone completed_at 
-        timestamp_with_time_zone created_at 
-    }
-    roadmap_phases {
-        uuid id PK
-        uuid roadmap_id 
-        text title 
-        text description 
-        integer position 
-        integer estimated_weeks 
-        timestamp_with_time_zone created_at 
-    }
-    roadmaps {
-        uuid id PK
-        uuid user_id 
-        uuid org_id 
-        text title 
-        text mode 
-        text status 
-        boolean is_public 
-        text goal_description 
-        text target_role 
-        text skill_level 
-        integer timeframe_weeks 
-        jsonb focus_areas 
-        text generation_error 
-        timestamp_with_time_zone generated_at 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone deleted_at 
-    }
     role_permissions {
         uuid role_id PK
         uuid permission_id PK
     }
     roles {
         uuid id PK
-        uuid tenant_id 
+        uuid org_id 
         text name 
         text description 
         boolean is_system 
@@ -4514,44 +5013,6 @@ erDiagram
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
-    session_pack_purchases {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        uuid pack_id 
-        integer sessions 
-        integer amount_cents 
-        text currency 
-        text provider 
-        text provider_ref 
-        text payment_ref 
-        text status 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone completed_at 
-    }
-    sheet_items {
-        uuid id PK
-        uuid sheet_id 
-        text title 
-        text topic_tag 
-        text category 
-        text difficulty 
-        text external_url 
-        integer order_index 
-        timestamp_with_time_zone created_at 
-    }
-    sheets {
-        uuid id PK
-        text name 
-        text slug 
-        text description 
-        text category 
-        boolean is_system 
-        uuid created_by 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        ARRAY source_sheet_ids 
-    }
     social_accounts {
         uuid id PK
         uuid user_id 
@@ -4559,6 +5020,22 @@ erDiagram
         text provider_uid 
         text email 
         timestamp_with_time_zone created_at 
+    }
+    sprint_commitments {
+        uuid sprint_id PK
+        uuid item_id PK
+        timestamp_with_time_zone committed_at 
+    }
+    sprints {
+        uuid id PK
+        uuid project_id 
+        text name 
+        date starts_on 
+        date ends_on 
+        text status 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
     }
     srs_cards {
         uuid id PK
@@ -4574,6 +5051,7 @@ erDiagram
         timestamp_with_time_zone last_reviewed_at 
         timestamp_with_time_zone created_at 
         uuid mistake_entry_id 
+        uuid annotation_id 
     }
     srs_reviews {
         uuid id PK
@@ -4584,24 +5062,13 @@ erDiagram
         double_precision ease_factor 
         timestamp_with_time_zone reviewed_at 
     }
-    support_ticket_messages {
-        uuid id PK
-        uuid org_id 
-        uuid ticket_id 
-        uuid sender_id 
-        text body 
-        timestamp_with_time_zone created_at 
-    }
-    support_tickets {
-        uuid id PK
-        uuid org_id 
-        uuid user_id 
-        text subject 
-        text category 
-        text priority 
-        text status 
-        uuid assigned_to 
-        timestamp_with_time_zone resolved_at 
+    standup_updates {
+        uuid project_id PK
+        uuid user_id PK
+        date standup_on PK
+        text yesterday 
+        text today 
+        text blockers 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
     }
@@ -4625,6 +5092,38 @@ erDiagram
         text content 
         timestamp_with_time_zone created_at 
     }
+    task_links {
+        uuid id PK
+        uuid user_id 
+        uuid source_task_id 
+        text target_type 
+        uuid target_id 
+        text target_label 
+        timestamp_with_time_zone created_at 
+    }
+    task_templates {
+        uuid id PK
+        uuid user_id 
+        text name 
+        jsonb fields 
+        timestamp_with_time_zone created_at 
+    }
+    test_templates {
+        uuid id PK
+        uuid org_id 
+        text name 
+        numeric max_score 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+    }
+    usage_counters {
+        uuid account_id PK
+        text feature_key PK
+        date period_start PK
+        date period_end 
+        bigint used_count 
+        timestamp_with_time_zone updated_at 
+    }
     user_achievements {
         uuid id PK
         uuid user_id 
@@ -4632,12 +5131,54 @@ erDiagram
         uuid org_id 
         timestamp_with_time_zone earned_at 
     }
+    user_feature_flags {
+        uuid org_id PK
+        uuid user_id PK
+        text feature_key PK
+        boolean enabled 
+        uuid updated_by 
+        timestamp_with_time_zone updated_at 
+    }
+    user_mfa {
+        uuid user_id PK
+        bytea secret_enc 
+        timestamp_with_time_zone enabled_at 
+        bigint last_step 
+        timestamp_with_time_zone created_at 
+    }
+    user_mfa_recovery_codes {
+        uuid id PK
+        uuid user_id 
+        text code_hash 
+        timestamp_with_time_zone used_at 
+    }
+    user_path_preferences {
+        uuid user_id PK
+        text view 
+        text group_by 
+        timestamp_with_time_zone updated_at 
+    }
+    user_paths {
+        uuid user_id PK
+        uuid path_id PK
+        text role 
+        timestamp_with_time_zone added_at 
+        ARRAY revision_intervals 
+    }
     user_permission_overrides {
         uuid user_id PK
-        uuid tenant_id PK
+        uuid org_id PK
         uuid permission_id PK
         uuid granted_by 
         timestamp_with_time_zone granted_at 
+    }
+    user_privacy_settings {
+        uuid user_id PK
+        timestamp_with_time_zone ai_consent_at 
+        text nominee_name 
+        text nominee_relationship 
+        text nominee_contact 
+        timestamp_with_time_zone updated_at 
     }
     user_problem_progress {
         uuid user_id PK
@@ -4648,6 +5189,13 @@ erDiagram
         jsonb notes 
         integer review_count 
         boolean is_starred 
+        boolean no_revision 
+    }
+    user_problem_reviews {
+        uuid user_id PK
+        text topic_tag PK
+        integer review_no PK
+        timestamp_with_time_zone reviewed_at 
     }
     user_profiles {
         uuid user_id PK
@@ -4684,54 +5232,18 @@ erDiagram
         boolean mentor_verified 
         timestamp_with_time_zone mentor_verified_at 
         uuid mentor_verified_by 
+        text linkedin_url 
+        text github_url 
+        text portfolio_url 
+        text whatnow_energy 
+        jsonb skills 
+        text default_landing_page 
+        text last_page 
     }
     user_roles {
         uuid user_id PK
         uuid role_id PK
-        uuid tenant_id PK
-    }
-    user_sheet_settings {
-        uuid user_id PK
-        uuid sheet_id PK
-        integer base_revision_days 
-        text growth_scheme 
-        timestamp_with_time_zone updated_at 
-    }
-    user_sheets {
-        uuid user_id PK
-        uuid sheet_id PK
-        text role 
-        timestamp_with_time_zone added_at 
-    }
-    user_skills {
-        uuid id PK
-        uuid user_id 
-        text skill_name 
-        text skill_level 
-        timestamp_with_time_zone created_at 
-    }
-    user_social_links {
-        uuid user_id PK
-        text linkedin 
-        text github 
-        text portfolio 
-        timestamp_with_time_zone updated_at 
-    }
-    user_stats {
-        uuid user_id PK
-        integer courses_enrolled 
-        integer courses_completed 
-        integer tests_attempted 
-        integer problems_solved 
-        integer certificates_earned 
-        integer current_streak_days 
-        numeric learning_hours 
-        integer roadmaps_completed 
-        timestamp_with_time_zone updated_at 
-        integer total_xp 
-        integer xp_level 
-        text xp_level_name 
-        integer tests_passed 
+        uuid org_id PK
     }
     users {
         uuid id PK
@@ -4749,6 +5261,24 @@ erDiagram
         text status_reason 
         timestamp_with_time_zone status_changed_at 
         timestamp_with_time_zone last_active_at 
+        text tier_id 
+        timestamp_with_time_zone age_declared_at 
+    }
+    user_stats {
+        uuid user_id PK
+        integer courses_enrolled 
+        integer courses_completed 
+        integer tests_attempted 
+        integer problems_solved 
+        integer certificates_earned 
+        integer current_streak_days 
+        numeric learning_hours 
+        integer roadmaps_completed 
+        timestamp_with_time_zone updated_at 
+        integer total_xp 
+        integer xp_level 
+        text xp_level_name 
+        integer tests_passed 
     }
     webauthn_credentials {
         uuid id PK
@@ -4787,30 +5317,22 @@ erDiagram
         timestamp_with_time_zone revived_at 
         timestamp_with_time_zone decayed_at 
         timestamp_with_time_zone scheduled_start 
+        ARRAY tags 
+        text body 
+        text urgency 
+        text importance 
     }
-    whatnow_user_state {
-        uuid user_id PK
-        text energy 
-        timestamp_with_time_zone updated_at 
-    }
-    wiki_comments {
+    whats_new_entries {
         uuid id PK
-        uuid page_id 
-        uuid parent_id 
-        uuid author_id 
-        text content 
-        timestamp_with_time_zone created_at 
-        timestamp_with_time_zone updated_at 
-        timestamp_with_time_zone deleted_at 
-    }
-    wiki_page_versions {
-        uuid id PK
-        uuid page_id 
-        integer version 
         text title 
-        jsonb content 
-        uuid saved_by 
-        timestamp_with_time_zone saved_at 
+        text description 
+        text icon 
+        text cta_label 
+        text cta_href 
+        boolean published 
+        timestamp_with_time_zone published_at 
+        uuid created_by 
+        timestamp_with_time_zone updated_at 
     }
     wiki_pages {
         uuid id PK
@@ -4830,6 +5352,9 @@ erDiagram
         timestamp_with_time_zone updated_at 
         timestamp_with_time_zone deleted_at 
         tsvector search_vector 
+        boolean is_template 
+        jsonb okf_metadata 
+        uuid org_id 
     }
     wiki_spaces {
         uuid id PK
@@ -4843,15 +5368,145 @@ erDiagram
         uuid created_by 
         timestamp_with_time_zone created_at 
         timestamp_with_time_zone updated_at 
+        uuid project_id 
     }
-    wiki_templates {
+    work_item_assignees {
+        uuid item_id PK
+        uuid user_id PK
+        text role PK
+        uuid assigned_by 
+        timestamp_with_time_zone assigned_at 
+    }
+    work_item_events {
+        bigint id PK
+        uuid project_id 
+        uuid item_id 
+        uuid actor_id 
+        text source 
+        text kind 
+        text field 
+        text from_value 
+        text to_value 
+        text reason 
+        timestamp_with_time_zone created_at 
+    }
+    work_item_gitlab {
         uuid id PK
-        uuid org_id 
-        text name 
-        text description 
-        jsonb content 
+        uuid project_id 
+        uuid item_id 
+        text kind 
+        text gitlab_ref 
+        uuid merge_request_id 
+        text sync_status 
+        timestamp_with_time_zone first_seen_at 
+        timestamp_with_time_zone updated_at 
+    }
+    work_item_links {
+        uuid project_id 
+        uuid from_id PK
+        uuid to_id PK
+        text kind PK
         uuid created_by 
         timestamp_with_time_zone created_at 
+    }
+    work_item_reviews {
+        uuid id PK
+        uuid project_id 
+        uuid item_id 
+        uuid reviewer_id 
+        text target 
+        text verdict 
+        text comment 
+        integer wiki_version 
+        uuid merge_request_id 
+        timestamp_with_time_zone created_at 
+    }
+    work_items {
+        uuid id PK
+        uuid project_id 
+        integer key_num 
+        text type 
+        uuid parent_id 
+        uuid epic_id 
+        uuid feature_id 
+        uuid track_id 
+        text title 
+        text description 
+        text status 
+        text priority 
+        text severity 
+        boolean is_regression 
+        integer estimate_minutes 
+        uuid doc_wiki_page_id 
+        text doc_status 
+        integer approved_doc_version 
+        timestamp_with_time_zone spec_changed_at 
+        text blocked_reason 
+        integer reopen_count 
+        integer version 
+        timestamp_with_time_zone due_at 
+        uuid created_by 
+        timestamp_with_time_zone archived_at 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        uuid release_id 
+        uuid sprint_id 
+    }
+    work_item_time_logs {
+        uuid id PK
+        uuid project_id 
+        uuid item_id 
+        uuid user_id 
+        integer minutes 
+        text note 
+        date logged_on 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+    }
+    workspace_ai_cache {
+        uuid project_id PK
+        text kind PK
+        text cache_key PK
+        jsonb output 
+        timestamp_with_time_zone created_at 
+    }
+    workspace_digests {
+        uuid project_id PK
+        date digest_date PK
+        text health_color 
+        timestamp_with_time_zone sent_at 
+    }
+    workspace_projects {
+        uuid id PK
+        uuid org_id 
+        text title 
+        text requirement 
+        integer requirement_version 
+        ARRAY skills 
+        integer team_size_min 
+        integer team_size_max 
+        timestamp_with_time_zone interest_deadline 
+        text key_prefix 
+        text project_status 
+        text brief_status 
+        text share_token 
+        timestamp_with_time_zone share_token_rotated_at 
+        boolean accepting_interests 
+        uuid brief_wiki_page_id 
+        uuid team_id 
+        boolean gitlab_enabled 
+        boolean sprints_enabled 
+        integer wip_limit 
+        integer item_seq 
+        jsonb health_thresholds 
+        timestamp_with_time_zone activated_at 
+        timestamp_with_time_zone brief_agreed_at 
+        timestamp_with_time_zone completed_at 
+        timestamp_with_time_zone feedback_closes_at 
+        uuid created_by 
+        timestamp_with_time_zone created_at 
+        timestamp_with_time_zone updated_at 
+        uuid cohort_id 
     }
     xp_events {
         bigint id PK
@@ -4865,15 +5520,15 @@ erDiagram
         text reference_type 
         timestamp_with_time_zone created_at 
     }
-    assessments ||--o{ assessment_assignments : "assessment_id"
-    users ||--o{ assessment_assignments : "assigned_by"
     assessments ||--o{ assessment_attempts : "assessment_id"
     organizations ||--o{ assessment_attempts : "org_id"
     users ||--o{ assessment_attempts : "user_id"
     assessments ||--o{ assessment_questions : "assessment_id"
-    question_versions ||--o{ assessment_questions : "version_id"
+    content_versions ||--o{ assessment_questions : "content_version_id"
     questions ||--o{ assessment_questions : "question_id"
+    question_versions ||--o{ assessment_questions : "version_id"
     organizations ||--o{ assessments : "org_id"
+    test_templates ||--o{ assessments : "test_template_id"
     users ||--o{ assessments : "created_by"
     assessment_attempts ||--o{ attempt_answers : "attempt_id"
     assessment_questions ||--o{ attempt_answers : "assessment_question_id"
@@ -4883,9 +5538,12 @@ erDiagram
     users ||--o{ attempt_events : "user_id"
     organizations ||--o{ audit_logs : "org_id"
     users ||--o{ audit_logs : "actor_user_id"
-    batches ||--o{ batch_courses : "batch_id"
-    courses ||--o{ batch_courses : "course_id"
-    users ||--o{ batch_courses : "assigned_by"
+    organizations ||--o{ auth_tokens : "org_id"
+    users ||--o{ auth_tokens : "user_id"
+    cohort_groups ||--o{ batches : "cohort_group_id"
+    organizations ||--o{ batches : "org_id"
+    users ||--o{ batches : "created_by"
+    users ||--o{ batches : "mentor_id"
     batches ||--o{ batch_invitations : "batch_id"
     jobs ||--o{ batch_invitations : "import_job_id"
     organizations ||--o{ batch_invitations : "org_id"
@@ -4894,130 +5552,111 @@ erDiagram
     users ||--o{ batch_member_details : "user_id"
     batches ||--o{ batch_members : "batch_id"
     users ||--o{ batch_members : "user_id"
-    batches ||--o{ batch_mentors : "batch_id"
-    users ||--o{ batch_mentors : "added_by"
-    users ||--o{ batch_mentors : "user_id"
-    batch_messages ||--o{ batch_message_reactions : "message_id"
-    users ||--o{ batch_message_reactions : "user_id"
-    batch_messages ||--o{ batch_messages : "parent_id"
     batches ||--o{ batch_messages : "batch_id"
+    batch_messages ||--o{ batch_messages : "parent_id"
     users ||--o{ batch_messages : "sender_id"
-    cohort_groups ||--o{ batches : "cohort_group_id"
-    organizations ||--o{ batches : "org_id"
-    users ||--o{ batches : "created_by"
-    users ||--o{ batches : "mentor_id"
+    requirement_versions ||--o{ brief_approvals : "project_id"
+    requirement_versions ||--o{ brief_approvals : "requirement_version"
+    users ||--o{ brief_approvals : "approver_id"
     calendar_events ||--o{ calendar_event_attendees : "event_id"
     users ||--o{ calendar_event_attendees : "user_id"
-    calendar_events ||--o{ calendar_event_invites : "event_id"
     batches ||--o{ calendar_events : "batch_id"
     calendar_events ||--o{ calendar_events : "recurrence_parent_id"
     courses ||--o{ calendar_events : "course_id"
     organizations ||--o{ calendar_events : "org_id"
     users ||--o{ calendar_events : "created_by"
-    organizations ||--o{ calendar_feed_tokens : "org_id"
-    users ||--o{ calendar_feed_tokens : "user_id"
-    courses ||--o{ certificate_rules : "course_id"
+    learning_journal_entries ||--o{ captures : "journal_entry_id"
+    srs_cards ||--o{ captures : "srs_card_id"
+    users ||--o{ captures : "user_id"
+    assessment_attempts ||--o{ certificates : "assessment_attempt_id"
     courses ||--o{ certificates : "course_id"
-    final_test_attempts ||--o{ certificates : "final_test_attempt_id"
     users ||--o{ certificates : "issued_by"
     users ||--o{ certificates : "user_id"
+    workspace_projects ||--o{ certificates : "project_id"
+    organizations ||--o{ change_requests : "org_id"
+    users ||--o{ change_requests : "requester_id"
+    users ||--o{ change_requests : "reviewed_by"
     attempt_answers ||--o{ coding_submissions : "attempt_answer_id"
     cohort_groups ||--o{ cohort_groups : "parent_id"
     organizations ||--o{ cohort_groups : "org_id"
+    comments ||--o{ comments : "parent_id"
+    users ||--o{ comments : "author_id"
+    users ||--o{ content_assignments : "assigned_by"
+    users ||--o{ content_reactions : "user_id"
     organizations ||--o{ content_reports : "org_id"
     users ||--o{ content_reports : "reporter_id"
     users ||--o{ content_reports : "resolved_by"
+    users ||--o{ content_versions : "created_by"
+    courses ||--o{ conversations : "course_id"
+    organizations ||--o{ conversations : "org_id"
+    users ||--o{ conversations : "assigned_to"
+    users ||--o{ conversations : "counterpart_id"
+    users ||--o{ conversations : "requester_id"
     coupons ||--o{ coupon_courses : "coupon_id"
     courses ||--o{ coupon_courses : "course_id"
     coupons ||--o{ coupon_redemptions : "coupon_id"
-    course_purchases ||--o{ coupon_redemptions : "purchase_id"
+    purchases ||--o{ coupon_redemptions : "purchase_id"
     users ||--o{ coupon_redemptions : "user_id"
     organizations ||--o{ coupons : "org_id"
     users ||--o{ coupons : "created_by"
-    course_modules ||--o{ course_content_proposals : "created_module_id"
-    course_modules ||--o{ course_content_proposals : "source_module_id"
-    course_sections ||--o{ course_content_proposals : "target_section_id"
-    courses ||--o{ course_content_proposals : "source_course_id"
-    courses ||--o{ course_content_proposals : "target_course_id"
-    organizations ||--o{ course_content_proposals : "org_id"
-    users ||--o{ course_content_proposals : "proposer_id"
-    users ||--o{ course_content_proposals : "reviewed_by"
+    course_bundles ||--o{ course_bundle_items : "bundle_id"
+    courses ||--o{ course_bundle_items : "course_id"
+    organizations ||--o{ course_bundles : "org_id"
+    users ||--o{ course_bundles : "creator_id"
     batch_messages ||--o{ course_faqs : "source_message_id"
     courses ||--o{ course_faqs : "course_id"
     organizations ||--o{ course_faqs : "org_id"
     users ||--o{ course_faqs : "created_by"
     assessments ||--o{ course_modules : "assessment_id"
-    course_sections ||--o{ course_modules : "section_id"
+    course_modules ||--o{ course_modules : "copied_from_module_id"
     courses ||--o{ course_modules : "course_id"
-    coupons ||--o{ course_purchases : "coupon_id"
-    courses ||--o{ course_purchases : "course_id"
-    organizations ||--o{ course_purchases : "org_id"
-    users ||--o{ course_purchases : "user_id"
-    courses ||--o{ course_reviews : "course_id"
-    users ||--o{ course_reviews : "user_id"
-    courses ||--o{ course_sections : "course_id"
+    course_sections ||--o{ course_modules : "section_id"
+    lab_definitions ||--o{ course_modules : "lab_id"
     courses ||--o{ courses : "forked_from_id"
+    courses ||--o{ course_sections : "course_id"
     organizations ||--o{ courses : "org_id"
     users ||--o{ courses : "creator_id"
-    users ||--o{ courses : "owner_id"
-    users ||--o{ email_verifications : "user_id"
+    users ||--o{ diary_entries : "user_id"
+    diary_entries ||--o{ diary_tasks : "source_entry_id"
+    users ||--o{ diary_tasks : "user_id"
     batches ||--o{ enrollments : "batch_id"
     courses ||--o{ enrollments : "course_id"
     users ||--o{ enrollments : "enrolled_by"
     users ||--o{ enrollments : "user_id"
-    organizations ||--o{ experience_reports : "org_id"
-    users ||--o{ experience_reports : "user_id"
-    users ||--o{ feature_grants : "granted_by"
-    users ||--o{ feature_grants : "user_id"
     organizations ||--o{ feedback : "org_id"
     users ||--o{ feedback : "user_id"
-    final_tests ||--o{ final_test_attempts : "final_test_id"
-    users ||--o{ final_test_attempts : "user_id"
-    courses ||--o{ final_tests : "course_id"
-    organizations ||--o{ final_tests : "org_id"
     users ||--o{ focus_wall_categories : "user_id"
     users ||--o{ focus_wall_notes : "user_id"
+    organizations ||--o{ gitlab_commit_files : "org_id"
+    project_teams ||--o{ gitlab_commit_files : "team_id"
+    users ||--o{ gitlab_commit_files : "author_user_id"
     project_teams ||--o{ gitlab_commits : "team_id"
     users ||--o{ gitlab_commits : "user_id"
     organizations ||--o{ gitlab_connections : "org_id"
     users ||--o{ gitlab_connections : "user_id"
     organizations ||--o{ gitlab_installations : "org_id"
     users ||--o{ gitlab_installations : "created_by"
-    project_checkpoints ||--o{ gitlab_issues : "checkpoint_id"
-    project_teams ||--o{ gitlab_issues : "team_id"
-    users ||--o{ gitlab_issues : "assignee_user_id"
     project_teams ||--o{ gitlab_merge_requests : "team_id"
     users ||--o{ gitlab_merge_requests : "author_user_id"
-    gitlab_merge_requests ||--o{ gitlab_mr_reviews : "merge_request_id"
-    users ||--o{ gitlab_mr_reviews : "reviewer_user_id"
-    gitlab_installations ||--o{ gitlab_oauth_states : "installation_id"
-    organizations ||--o{ gitlab_oauth_states : "org_id"
-    users ||--o{ gitlab_oauth_states : "user_id"
-    organizations ||--o{ gitlab_org_config : "org_id"
-    project_teams ||--o{ gitlab_pipelines : "team_id"
+    organizations ||--o{ gitlab_objects : "org_id"
+    project_teams ||--o{ gitlab_objects : "team_id"
     organizations ||--o{ gitlab_webhook_events : "org_id"
     habits ||--o{ habit_completions : "habit_id"
     users ||--o{ habits : "user_id"
-    users ||--o{ highlights : "user_id"
     users ||--o{ idempotency_keys : "user_id"
     assessment_attempts ||--o{ interview_evaluations : "attempt_id"
     question_versions ||--o{ interview_evaluations : "question_id"
-    interview_exp_comments ||--o{ interview_exp_comments : "parent_id"
-    interview_exp_qna ||--o{ interview_exp_comments : "qna_id"
-    users ||--o{ interview_exp_comments : "author_id"
     interview_exp_posts ||--o{ interview_exp_entries : "post_id"
     users ||--o{ interview_exp_entries : "author_id"
     users ||--o{ interview_exp_posts : "author_id"
-    interview_exp_qna ||--o{ interview_exp_qna_progress : "qna_id"
-    users ||--o{ interview_exp_qna_progress : "user_id"
     interview_exp_entries ||--o{ interview_exp_qna : "entry_id"
     interview_exp_posts ||--o{ interview_exp_qna : "post_id"
+    interview_exp_qna ||--o{ interview_exp_qna_progress : "qna_id"
+    users ||--o{ interview_exp_qna_progress : "user_id"
     users ||--o{ interview_exp_qna : "author_id"
-    users ||--o{ interview_exp_votes : "user_id"
     organizations ||--o{ interview_prep_plans : "org_id"
     users ||--o{ interview_prep_plans : "user_id"
     interview_prep_plans ||--o{ interview_prep_rounds : "plan_id"
-    practice_sessions ||--o{ interview_prep_rounds : "practice_session_id"
     assessment_attempts ||--o{ interview_skill_scores : "attempt_id"
     organizations ||--o{ interview_skill_scores : "org_id"
     users ||--o{ interview_skill_scores : "user_id"
@@ -5025,15 +5664,31 @@ erDiagram
     organizations ||--o{ jobs : "org_id"
     users ||--o{ jobs : "created_by"
     users ||--o{ jti_blocklist : "user_id"
+    lab_sessions ||--o{ lab_abuse_flags : "session_id"
+    users ||--o{ lab_abuse_flags : "user_id"
+    lab_sessions ||--o{ lab_activity_events : "session_id"
+    organizations ||--o{ lab_ai_drafts : "org_id"
     lab_sessions ||--o{ lab_ai_interactions : "session_id"
-    lab_definitions ||--o{ lab_analytics : "lab_id"
+    organizations ||--o{ lab_blocks : "org_id"
+    lab_block_versions ||--o{ lab_block_usages : "block_version_id"
+    lab_builds ||--o{ lab_block_usages : "build_id"
+    lab_blocks ||--o{ lab_block_versions : "block_id"
+    users ||--o{ lab_block_versions : "created_by"
+    lab_recipes ||--o{ lab_builds : "recipe_id"
+    users ||--o{ lab_builds : "created_by"
+    lab_builds ||--o{ lab_build_variants : "build_id"
+    users ||--o{ lab_capacity_rejections : "user_id"
+    lab_definitions ||--o{ lab_catalog_meta : "lab_id"
     course_modules ||--o{ lab_definitions : "module_id"
     courses ||--o{ lab_definitions : "course_id"
+    lab_builds ||--o{ lab_definitions : "build_id"
     lab_task_versions ||--o{ lab_definitions : "published_version_id"
     organizations ||--o{ lab_definitions : "org_id"
     users ||--o{ lab_definitions : "created_by"
-    lab_definitions ||--o{ lab_egress_rules : "lab_id"
-    organizations ||--o{ lab_org_config : "org_id"
+    lab_definitions ||--o{ lab_recipes : "lab_id"
+    organizations ||--o{ lab_recipes : "org_id"
+    users ||--o{ lab_recipes : "owner_id"
+    course_modules ||--o{ lab_sessions : "module_id"
     lab_definitions ||--o{ lab_sessions : "lab_id"
     lab_task_versions ||--o{ lab_sessions : "task_version_id"
     organizations ||--o{ lab_sessions : "org_id"
@@ -5041,58 +5696,28 @@ erDiagram
     users ||--o{ lab_sessions : "user_id"
     lab_sessions ||--o{ lab_task_completions : "session_id"
     lab_task_version_items ||--o{ lab_task_completions : "task_version_item_id"
+    lab_definitions ||--o{ lab_tasks : "lab_id"
     lab_task_versions ||--o{ lab_task_version_items : "task_version_id"
+    lab_builds ||--o{ lab_task_versions : "build_id"
     lab_definitions ||--o{ lab_task_versions : "lab_id"
     users ||--o{ lab_task_versions : "published_by"
-    lab_definitions ||--o{ lab_tasks : "lab_id"
     lab_sessions ||--o{ lab_usage_events : "session_id"
     organizations ||--o{ lab_usage_events : "org_id"
     lab_sessions ||--o{ lab_warm_containers : "session_id"
+    organizations ||--o{ learning_annotations : "org_id"
+    users ||--o{ learning_annotations : "user_id"
+    users ||--o{ learning_journal_entries : "user_id"
     users ||--o{ legal_acceptances : "user_id"
-    course_modules ||--o{ lesson_check_attempts : "module_id"
-    users ||--o{ lesson_check_attempts : "user_id"
-    course_modules ||--o{ lesson_notes : "module_id"
-    organizations ||--o{ lesson_notes : "org_id"
-    users ||--o{ lesson_notes : "user_id"
-    course_modules ||--o{ lesson_reflections : "module_id"
-    users ||--o{ lesson_reflections : "user_id"
-    mcp_connections ||--o{ mcp_access_tokens : "connection_id"
-    mcp_connections ||--o{ mcp_action_log : "connection_id"
-    organizations ||--o{ mcp_action_log : "org_id"
-    users ||--o{ mcp_action_log : "reverted_by"
-    users ||--o{ mcp_action_log : "user_id"
-    mcp_clients ||--o{ mcp_auth_codes : "client_id"
-    organizations ||--o{ mcp_auth_codes : "org_id"
-    users ||--o{ mcp_auth_codes : "user_id"
     mcp_clients ||--o{ mcp_connections : "client_id"
     organizations ||--o{ mcp_connections : "org_id"
     users ||--o{ mcp_connections : "user_id"
+    project_meetings ||--o{ meeting_attendance : "calendar_event_id"
+    users ||--o{ meeting_attendance : "recorded_by"
+    users ||--o{ meeting_attendance : "user_id"
     organizations ||--o{ mentor_availability_exceptions : "org_id"
     users ||--o{ mentor_availability_exceptions : "mentor_id"
     organizations ||--o{ mentor_availability_rules : "org_id"
     users ||--o{ mentor_availability_rules : "mentor_id"
-    mentor_tickets ||--o{ mentor_change_requests : "ticket_id"
-    organizations ||--o{ mentor_change_requests : "org_id"
-    users ||--o{ mentor_change_requests : "reviewed_by"
-    users ||--o{ mentor_change_requests : "student_id"
-    mentor_tickets ||--o{ mentor_chat_messages : "ticket_id"
-    organizations ||--o{ mentor_chat_messages : "org_id"
-    users ||--o{ mentor_chat_messages : "sender_id"
-    organizations ||--o{ mentor_conversations : "org_id"
-    users ||--o{ mentor_conversations : "mentor_id"
-    users ||--o{ mentor_conversations : "student_id"
-    mentor_conversations ||--o{ mentor_direct_messages : "conversation_id"
-    organizations ||--o{ mentor_direct_messages : "org_id"
-    users ||--o{ mentor_direct_messages : "sender_id"
-    mentor_tickets ||--o{ mentor_reports : "ticket_id"
-    organizations ||--o{ mentor_reports : "org_id"
-    users ||--o{ mentor_reports : "mentor_id"
-    users ||--o{ mentor_reports : "reporter_id"
-    users ||--o{ mentor_reports : "resolved_by"
-    mentor_sessions ||--o{ mentor_session_feedback : "session_id"
-    users ||--o{ mentor_session_feedback : "author_id"
-    mentor_sessions ||--o{ mentor_session_notes : "session_id"
-    users ||--o{ mentor_session_notes : "mentor_id"
     batches ||--o{ mentor_sessions : "batch_id"
     calendar_events ||--o{ mentor_sessions : "calendar_event_id"
     organizations ||--o{ mentor_sessions : "org_id"
@@ -5100,44 +5725,44 @@ erDiagram
     users ||--o{ mentor_sessions : "cancelled_by"
     users ||--o{ mentor_sessions : "mentor_id"
     users ||--o{ mentor_sessions : "student_id"
-    mentor_tickets ||--o{ mentor_ticket_assignments : "ticket_id"
-    organizations ||--o{ mentor_ticket_assignments : "org_id"
-    users ||--o{ mentor_ticket_assignments : "mentor_id"
-    users ||--o{ mentor_ticket_assignments : "student_id"
-    course_purchases ||--o{ mentor_tickets : "purchase_id"
-    courses ||--o{ mentor_tickets : "course_id"
-    organizations ||--o{ mentor_tickets : "org_id"
-    users ||--o{ mentor_tickets : "assigned_by"
-    users ||--o{ mentor_tickets : "assigned_mentor_id"
-    users ||--o{ mentor_tickets : "student_id"
-    course_modules ||--o{ mistake_entries : "source_module_id"
-    users ||--o{ mistake_entries : "user_id"
+    organizations ||--o{ messages : "org_id"
+    users ||--o{ messages : "sender_id"
     course_modules ||--o{ module_progress : "module_id"
     courses ||--o{ module_progress : "course_id"
     users ||--o{ module_progress : "user_id"
+    course_modules ||--o{ module_translations : "module_id"
     organizations ||--o{ notifications : "org_id"
     users ||--o{ notifications : "actor_user_id"
     users ||--o{ notifications : "user_id"
-    users ||--o{ oauth_exchanges : "user_id"
-    batches ||--o{ offline_test_scores : "batch_id"
-    organizations ||--o{ offline_test_scores : "org_id"
-    users ||--o{ offline_test_scores : "entered_by"
-    users ||--o{ offline_test_scores : "user_id"
-    organizations ||--o{ org_ai_connector_config : "org_id"
+    onboarding_steps ||--o{ onboarding_progress : "step_id"
+    users ||--o{ onboarding_progress : "user_id"
+    wiki_pages ||--o{ onboarding_steps : "wiki_page_id"
+    workspace_projects ||--o{ onboarding_steps : "project_id"
+    pricing_tiers ||--o{ organizations : "tier_id"
     organizations ||--o{ org_auth_config : "org_id"
     organizations ||--o{ org_domains : "org_id"
+    organizations ||--o{ org_feature_flags : "org_id"
+    users ||--o{ org_feature_flags : "updated_by"
     organizations ||--o{ org_invites : "org_id"
     users ||--o{ org_invites : "accepted_by_user_id"
     users ||--o{ org_invites : "invited_by_user_id"
-    organizations ||--o{ org_job_quotas : "org_id"
     organizations ||--o{ org_members : "org_id"
     users ||--o{ org_members : "user_id"
-    organizations ||--o{ org_session_booking_config : "org_id"
-    users ||--o{ password_reset_tokens : "user_id"
-    course_purchases ||--o{ payment_events : "purchase_id"
-    practice_sessions ||--o{ practice_items : "session_id"
-    organizations ||--o{ practice_sessions : "org_id"
-    users ||--o{ practice_sessions : "user_id"
+    organizations ||--o{ org_settings : "org_id"
+    paths ||--o{ path_items : "path_id"
+    organizations ||--o{ paths : "org_id"
+    users ||--o{ paths : "created_by"
+    purchases ||--o{ payment_events : "purchase_id"
+    users ||--o{ peer_feedback : "from_user"
+    users ||--o{ peer_feedback : "to_user"
+    workspace_projects ||--o{ peer_feedback : "project_id"
+    pricing_tiers ||--o{ plan_limits : "tier_id"
+    users ||--o{ plan_limits : "updated_by"
+    users ||--o{ pricing_tiers : "updated_by"
+    organizations ||--o{ project_applications : "org_id"
+    project_requirements ||--o{ project_applications : "requirement_id"
+    users ||--o{ project_applications : "reviewed_by"
+    users ||--o{ project_applications : "user_id"
     batches ||--o{ project_assignments : "batch_id"
     courses ||--o{ project_assignments : "course_id"
     gitlab_installations ||--o{ project_assignments : "installation_id"
@@ -5145,13 +5770,37 @@ erDiagram
     organizations ||--o{ project_assignments : "org_id"
     users ||--o{ project_assignments : "created_by"
     project_assignments ||--o{ project_checkpoints : "assignment_id"
-    project_teams ||--o{ project_handoffs : "team_id"
-    users ||--o{ project_handoffs : "user_id"
+    organizations ||--o{ project_design_proposals : "org_id"
+    project_checkpoints ||--o{ project_design_proposals : "checkpoint_id"
+    project_teams ||--o{ project_design_proposals : "team_id"
+    users ||--o{ project_design_proposals : "submitted_by"
+    project_design_proposals ||--o{ project_design_votes : "proposal_id"
+    users ||--o{ project_design_votes : "user_id"
+    org_invites ||--o{ project_interests : "invite_id"
+    users ||--o{ project_interests : "reviewed_by"
+    users ||--o{ project_interests : "user_id"
+    workspace_projects ||--o{ project_interests : "project_id"
+    calendar_events ||--o{ project_meetings : "calendar_event_id"
+    users ||--o{ project_meetings : "created_by"
+    wiki_pages ||--o{ project_meetings : "notes_wiki_page_id"
+    work_items ||--o{ project_meetings : "item_id"
+    workspace_projects ||--o{ project_meetings : "project_id"
+    users ||--o{ project_members : "added_by"
+    users ||--o{ project_members : "user_id"
+    workspace_projects ||--o{ project_members : "project_id"
     project_originality_reports ||--o{ project_originality_matches : "report_id"
     project_teams ||--o{ project_originality_matches : "team_a_id"
     project_teams ||--o{ project_originality_matches : "team_b_id"
     project_assignments ||--o{ project_originality_reports : "assignment_id"
     users ||--o{ project_originality_reports : "requested_by"
+    organizations ||--o{ project_requirements : "org_id"
+    users ||--o{ project_requirements : "created_by"
+    users ||--o{ projects : "user_id"
+    organizations ||--o{ project_tasks : "org_id"
+    project_checkpoints ||--o{ project_tasks : "checkpoint_id"
+    project_teams ||--o{ project_tasks : "team_id"
+    users ||--o{ project_tasks : "assignee_user_id"
+    users ||--o{ project_tasks : "created_by"
     project_checkpoints ||--o{ project_team_checkpoints : "checkpoint_id"
     project_teams ||--o{ project_team_checkpoints : "team_id"
     users ||--o{ project_team_checkpoints : "graded_by"
@@ -5162,85 +5811,103 @@ erDiagram
     organizations ||--o{ project_teams : "org_id"
     project_assignments ||--o{ project_teams : "assignment_id"
     users ||--o{ project_teams : "created_by"
-    assessments ||--o{ public_attempts : "assessment_id"
-    users ||--o{ public_attempts : "overridden_by"
+    project_members ||--o{ project_track_members : "project_id"
+    project_members ||--o{ project_track_members : "user_id"
+    project_tracks ||--o{ project_track_members : "project_id"
+    project_tracks ||--o{ project_track_members : "track_id"
+    users ||--o{ project_track_members : "approved_by"
+    users ||--o{ project_tracks : "created_by"
+    users ||--o{ project_tracks : "lead_user_id"
+    workspace_projects ||--o{ project_tracks : "project_id"
+    coupons ||--o{ purchases : "coupon_id"
+    courses ||--o{ purchases : "course_id"
+    organizations ||--o{ purchases : "org_id"
+    users ||--o{ purchases : "user_id"
     organizations ||--o{ question_categories : "org_id"
     question_categories ||--o{ question_categories : "parent_id"
-    questions ||--o{ question_versions : "question_id"
-    users ||--o{ question_versions : "created_by"
     organizations ||--o{ questions : "org_id"
     question_categories ||--o{ questions : "category_id"
     users ||--o{ questions : "created_by"
+    questions ||--o{ question_versions : "question_id"
+    users ||--o{ question_versions : "created_by"
     users ||--o{ refresh_tokens : "user_id"
-    course_modules ||--o{ revision_plan_topics : "module_id"
-    revision_plans ||--o{ revision_plan_topics : "revision_plan_id"
+    releases ||--o{ release_snapshots : "release_id"
+    work_items ||--o{ release_snapshots : "item_id"
+    users ||--o{ releases : "created_by"
+    workspace_projects ||--o{ releases : "project_id"
+    requirement_versions ||--o{ requirement_questions : "project_id"
+    requirement_versions ||--o{ requirement_questions : "requirement_version"
+    users ||--o{ requirement_questions : "answered_by"
+    users ||--o{ requirement_questions : "asked_by"
+    users ||--o{ requirement_versions : "created_by"
+    workspace_projects ||--o{ requirement_versions : "project_id"
+    organizations ||--o{ revision_digests : "org_id"
+    users ||--o{ revision_digests : "user_id"
     courses ||--o{ revision_plans : "course_id"
     organizations ||--o{ revision_plans : "org_id"
     users ||--o{ revision_plans : "user_id"
-    roadmap_phases ||--o{ roadmap_milestones : "phase_id"
-    roadmap_milestones ||--o{ roadmap_modules : "milestone_id"
-    roadmaps ||--o{ roadmap_phases : "roadmap_id"
-    organizations ||--o{ roadmaps : "org_id"
-    users ||--o{ roadmaps : "user_id"
+    course_modules ||--o{ revision_plan_topics : "module_id"
+    revision_plans ||--o{ revision_plan_topics : "revision_plan_id"
     permissions ||--o{ role_permissions : "permission_id"
     roles ||--o{ role_permissions : "role_id"
-    organizations ||--o{ roles : "tenant_id"
+    organizations ||--o{ roles : "org_id"
     mentor_sessions ||--o{ session_credit_ledger : "session_id"
     organizations ||--o{ session_credit_ledger : "org_id"
-    session_pack_purchases ||--o{ session_credit_ledger : "purchase_id"
     users ||--o{ session_credit_ledger : "created_by"
     users ||--o{ session_credit_ledger : "user_id"
     organizations ||--o{ session_credit_packs : "org_id"
     users ||--o{ session_credit_packs : "created_by"
-    organizations ||--o{ session_pack_purchases : "org_id"
-    session_credit_packs ||--o{ session_pack_purchases : "pack_id"
-    users ||--o{ session_pack_purchases : "user_id"
-    sheets ||--o{ sheet_items : "sheet_id"
-    users ||--o{ sheets : "created_by"
     users ||--o{ social_accounts : "user_id"
-    mistake_entries ||--o{ srs_cards : "mistake_entry_id"
+    sprints ||--o{ sprint_commitments : "sprint_id"
+    work_items ||--o{ sprint_commitments : "item_id"
+    users ||--o{ sprints : "created_by"
+    workspace_projects ||--o{ sprints : "project_id"
+    learning_annotations ||--o{ srs_cards : "annotation_id"
     questions ||--o{ srs_cards : "question_id"
     users ||--o{ srs_cards : "user_id"
     srs_cards ||--o{ srs_reviews : "card_id"
     users ||--o{ srs_reviews : "user_id"
-    organizations ||--o{ support_ticket_messages : "org_id"
-    support_tickets ||--o{ support_ticket_messages : "ticket_id"
-    users ||--o{ support_ticket_messages : "sender_id"
-    organizations ||--o{ support_tickets : "org_id"
-    users ||--o{ support_tickets : "assigned_to"
-    users ||--o{ support_tickets : "user_id"
+    users ||--o{ standup_updates : "user_id"
+    workspace_projects ||--o{ standup_updates : "project_id"
     course_modules ||--o{ system_design_attempts : "module_id"
     users ||--o{ system_design_attempts : "user_id"
     course_modules ||--o{ system_design_chat_messages : "module_id"
     users ||--o{ system_design_chat_messages : "user_id"
+    users ||--o{ task_links : "user_id"
+    whatnow_tasks ||--o{ task_links : "source_task_id"
+    users ||--o{ task_templates : "user_id"
+    organizations ||--o{ test_templates : "org_id"
+    users ||--o{ test_templates : "created_by"
     organizations ||--o{ user_achievements : "org_id"
     reward_definitions ||--o{ user_achievements : "reward_definition_id"
     users ||--o{ user_achievements : "user_id"
-    organizations ||--o{ user_permission_overrides : "tenant_id"
+    organizations ||--o{ user_feature_flags : "org_id"
+    users ||--o{ user_feature_flags : "updated_by"
+    users ||--o{ user_feature_flags : "user_id"
+    user_mfa ||--o{ user_mfa_recovery_codes : "user_id"
+    users ||--o{ user_mfa : "user_id"
+    users ||--o{ user_path_preferences : "user_id"
+    paths ||--o{ user_paths : "path_id"
+    users ||--o{ user_paths : "user_id"
+    organizations ||--o{ user_permission_overrides : "org_id"
     permissions ||--o{ user_permission_overrides : "permission_id"
     users ||--o{ user_permission_overrides : "granted_by"
     users ||--o{ user_permission_overrides : "user_id"
+    users ||--o{ user_privacy_settings : "user_id"
     users ||--o{ user_problem_progress : "user_id"
+    user_problem_progress ||--o{ user_problem_reviews : "topic_tag"
+    user_problem_progress ||--o{ user_problem_reviews : "user_id"
     users ||--o{ user_profiles : "mentor_verified_by"
     users ||--o{ user_profiles : "user_id"
-    organizations ||--o{ user_roles : "tenant_id"
+    organizations ||--o{ user_roles : "org_id"
     roles ||--o{ user_roles : "role_id"
     users ||--o{ user_roles : "user_id"
-    sheets ||--o{ user_sheet_settings : "sheet_id"
-    users ||--o{ user_sheet_settings : "user_id"
-    sheets ||--o{ user_sheets : "sheet_id"
-    users ||--o{ user_sheets : "user_id"
-    users ||--o{ user_skills : "user_id"
-    users ||--o{ user_social_links : "user_id"
+    pricing_tiers ||--o{ users : "tier_id"
     users ||--o{ user_stats : "user_id"
     users ||--o{ webauthn_credentials : "user_id"
     users ||--o{ whatnow_tasks : "user_id"
-    users ||--o{ whatnow_user_state : "user_id"
-    users ||--o{ wiki_comments : "author_id"
-    wiki_comments ||--o{ wiki_comments : "parent_id"
-    wiki_pages ||--o{ wiki_comments : "page_id"
-    users ||--o{ wiki_page_versions : "saved_by"
-    wiki_pages ||--o{ wiki_page_versions : "page_id"
+    users ||--o{ whats_new_entries : "created_by"
+    organizations ||--o{ wiki_pages : "org_id"
     users ||--o{ wiki_pages : "created_by"
     users ||--o{ wiki_pages : "updated_by"
     wiki_pages ||--o{ wiki_pages : "parent_id"
@@ -5248,8 +5915,47 @@ erDiagram
     courses ||--o{ wiki_spaces : "course_id"
     organizations ||--o{ wiki_spaces : "org_id"
     users ||--o{ wiki_spaces : "created_by"
-    organizations ||--o{ wiki_templates : "org_id"
-    users ||--o{ wiki_templates : "created_by"
+    workspace_projects ||--o{ wiki_spaces : "project_id"
+    users ||--o{ work_item_assignees : "assigned_by"
+    users ||--o{ work_item_assignees : "user_id"
+    work_items ||--o{ work_item_assignees : "item_id"
+    users ||--o{ work_item_events : "actor_id"
+    work_items ||--o{ work_item_events : "item_id"
+    work_items ||--o{ work_item_events : "project_id"
+    gitlab_merge_requests ||--o{ work_item_gitlab : "merge_request_id"
+    work_items ||--o{ work_item_gitlab : "item_id"
+    work_items ||--o{ work_item_gitlab : "project_id"
+    users ||--o{ work_item_links : "created_by"
+    work_items ||--o{ work_item_links : "from_id"
+    work_items ||--o{ work_item_links : "project_id"
+    work_items ||--o{ work_item_links : "to_id"
+    gitlab_merge_requests ||--o{ work_item_reviews : "merge_request_id"
+    users ||--o{ work_item_reviews : "reviewer_id"
+    work_items ||--o{ work_item_reviews : "item_id"
+    work_items ||--o{ work_item_reviews : "project_id"
+    project_tracks ||--o{ work_items : "project_id"
+    project_tracks ||--o{ work_items : "track_id"
+    releases ||--o{ work_items : "project_id"
+    releases ||--o{ work_items : "release_id"
+    sprints ||--o{ work_items : "project_id"
+    sprints ||--o{ work_items : "sprint_id"
+    users ||--o{ work_items : "created_by"
+    wiki_pages ||--o{ work_items : "doc_wiki_page_id"
+    work_items ||--o{ work_items : "epic_id"
+    work_items ||--o{ work_items : "feature_id"
+    work_items ||--o{ work_items : "parent_id"
+    work_items ||--o{ work_items : "project_id"
+    workspace_projects ||--o{ work_items : "project_id"
+    users ||--o{ work_item_time_logs : "user_id"
+    work_items ||--o{ work_item_time_logs : "item_id"
+    work_items ||--o{ work_item_time_logs : "project_id"
+    workspace_projects ||--o{ workspace_ai_cache : "project_id"
+    workspace_projects ||--o{ workspace_digests : "project_id"
+    organizations ||--o{ workspace_projects : "org_id"
+    project_assignments ||--o{ workspace_projects : "cohort_id"
+    project_teams ||--o{ workspace_projects : "team_id"
+    users ||--o{ workspace_projects : "created_by"
+    wiki_pages ||--o{ workspace_projects : "brief_wiki_page_id"
     batches ||--o{ xp_events : "batch_id"
     courses ||--o{ xp_events : "course_id"
     organizations ||--o{ xp_events : "org_id"

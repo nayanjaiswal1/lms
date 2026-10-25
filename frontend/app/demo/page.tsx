@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 const HIGHLIGHTS = [
   { icon: GraduationCap, label: "Courses & quizzes" },
   { icon: FlaskConical,  label: "Hands-on debug labs" },
-  { icon: ListChecks,    label: "Problem sheets" },
+  { icon: ListChecks,    label: "Problem lists" },
 ] as const;
 
 export default function DemoPage() {
@@ -35,7 +35,7 @@ export default function DemoPage() {
           <div className="flex flex-col gap-3">
             <h1>See MindForge in action</h1>
             <p className="mx-auto max-w-md text-muted-foreground">
-              Click through the real dashboard layout and work through a course, fix a broken app in a debug lab, take a quiz and track a problem sheet. Nothing is saved.
+              Click through the real dashboard layout and work through a course, fix a broken app in a debug lab, take a quiz and track a problem list. Nothing is saved.
             </p>
           </div>
 

@@ -18,7 +18,6 @@ import {
   LifeBuoy,
   BookmarkCheck,
   Calendar,
-  Map,
   FolderTree,
   FolderGit2,
   Briefcase,
@@ -141,12 +140,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               Bug,
     requiredPermission: [...ACCESS.LABS],
   },
-  roadmap: {
-    label:              "Roadmap",
-    href:               ROUTES.ROADMAP,
-    icon:               Map,
-    requiredPermission: [...ACCESS.PRACTICE],
-  },
   assessments: {
     label:               "Assessments",
     href:                ROUTES.ASSESSMENTS,
@@ -218,12 +211,12 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               Binary,
     requiredPermission: [...ACCESS.PRACTICE],
   },
-  sheet_tracker: {
-    label:               "Sheet Tracker",
-    href:                ROUTES.SHEETS,
+  paths: {
+    label:               "Paths",
+    href:                ROUTES.PATHS,
     icon:                ListChecks,
-    feature:             FEATURES.SHEET_TRACKER,
-    requiredPermission:  PERMISSIONS.CONTENT.SHEETS,
+    feature:             FEATURES.PATH_TRACKER,
+    requiredPermission:  PERMISSIONS.CONTENT.PATHS,
     mode:                "badge",
   },
   learning_journal: {
@@ -474,7 +467,6 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
     label: "Learning",
     items: [
       ALL_NAV_ITEMS.courses,
-      ALL_NAV_ITEMS.roadmap,
       ALL_NAV_ITEMS.interview_prep,
       ALL_NAV_ITEMS.labs,
       ALL_NAV_ITEMS.assessments,
@@ -486,7 +478,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.review,
       ALL_NAV_ITEMS.mistakes,
       ALL_NAV_ITEMS.highlights,
-      ALL_NAV_ITEMS.sheet_tracker,
+      ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.learning_journal,
       ALL_NAV_ITEMS.diary,
       ALL_NAV_ITEMS.captures,

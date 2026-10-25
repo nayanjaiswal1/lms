@@ -194,7 +194,8 @@ func (r *Repo) GetSocialLinks(ctx context.Context, userID string) (*SocialLinks,
 
 // GetStats returns aggregated stats for userID. When no user_stats row exists a
 // zeroed Stats is returned. The tests_attempted and tests_passed counts are also
-// computed from assessment_attempts (the authoritative source) and merged via
+// computed from assessment_attempts (the authoritative source), and roadmaps_completed from
+// completed roadmap paths, and merged via
 // MAX so stored counters are never understated.
 func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 	var s Stats
@@ -229,6 +230,17 @@ func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 	var realAttempted, realPassed int
 	if err := r.pool.QueryRow(ctx, attemptsQ, userID).Scan(&realAttempted, &realPassed); err != nil {
 		return nil, fmt.Errorf("profile: get attempt stats: %w", err)
+	}
+
+	// Completed roadmaps are the user's roadmap paths whose status was derived as completed.
+	var realRoadmaps int
+	if err := r.pool.QueryRow(ctx,
+		`SELECT COUNT(*) FROM paths WHERE created_by = $1 AND kind = 'roadmap' AND status = 'completed' AND deleted_at IS NULL`,
+		userID).Scan(&realRoadmaps); err != nil {
+		return nil, fmt.Errorf("profile: get roadmap stats: %w", err)
+	}
+	if realRoadmaps > s.RoadmapsCompleted {
+		s.RoadmapsCompleted = realRoadmaps
 	}
 
 	if realAttempted > s.TestsAttempted {

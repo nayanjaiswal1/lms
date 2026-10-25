@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/activity"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/sheets"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
 )
 
@@ -24,16 +24,16 @@ import (
 const emailSendHandler = "email.send"
 
 // Repo is the data-access layer for the revision digest domain, composing
-// activity.Repo and sheets.Repo rather than duplicating their queries.
+// activity.Repo and paths.Repo rather than duplicating their queries.
 type Repo struct {
 	pool     *pgxpool.Pool
 	activity *activity.Repo
-	sheets   *sheets.Repo
+	paths    *paths.Repo
 	srs      *srs.Repo
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
-	return &Repo{pool: pool, activity: activity.NewRepo(pool), sheets: sheets.NewRepo(pool), srs: srs.NewRepo(pool)}
+	return &Repo{pool: pool, activity: activity.NewRepo(pool), paths: paths.NewRepo(pool), srs: srs.NewRepo(pool)}
 }
 
 // AnchorDate returns userID's first-ever digest_date, or the zero Time if
@@ -106,7 +106,7 @@ func (r *Repo) HasActivity(ctx context.Context, userID, orgID string, from, to t
 
 // GatherSources pulls everything one digest needs: activity in the window
 // covering every cadence being merged tonight, the student's next
-// sheet-tracker tasks, and their due SRS flashcards (neither is window-bound
+// path-tracker tasks, and their due SRS flashcards (neither is window-bound
 // — "what's next"/"what's due" are always current, not historical).
 func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences []Cadence, now time.Time) (Sources, error) {
 	start, end := WindowFor(cadences, now)
@@ -114,9 +114,9 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 	if err != nil {
 		return Sources{}, fmt.Errorf("digest: gather activity: %w", err)
 	}
-	tasks, err := r.sheets.NextTasks(ctx, userID, 5)
+	tasks, err := r.paths.NextTasks(ctx, userID, 5)
 	if err != nil {
-		return Sources{}, fmt.Errorf("digest: gather sheet tasks: %w", err)
+		return Sources{}, fmt.Errorf("digest: gather path tasks: %w", err)
 	}
 	dueCards, err := r.srs.GetDueCards(ctx, userID)
 	if err != nil {

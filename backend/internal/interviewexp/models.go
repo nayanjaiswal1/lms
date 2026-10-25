@@ -137,7 +137,7 @@ const MaxListLimit = 100
 // FaqItem is one row of the cross-post /api/interview-exp/faq aggregate —
 // a qna joined with its parent post's company/position/tags, its vote score
 // (the "frequency" signal), and the calling user's own progress. Mirrors
-// sheets' ProgressStatus (todo/done/revisit) + is_starred, not its SRS
+// paths' ProgressStatus (todo/done/revisit) + is_starred, not its SRS
 // revision-date fields — see docs/interview-experiences.md.
 type FaqItem struct {
 	QnaID     string    `json:"qna_id"`

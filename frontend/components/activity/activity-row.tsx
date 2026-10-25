@@ -18,7 +18,7 @@ const KIND_META: Record<ActivityKind, { icon: LucideIcon; label: string; ai?: bo
   course_completed: { icon: GraduationCap, label: "Completed a course" },
   quiz_attempt: { icon: ClipboardCheck, label: "Quiz attempt" },
   reflection: { icon: Sparkles, label: "AI reflection", ai: true },
-  sheet_problem_solved: { icon: CheckCircle2, label: "Solved a problem" },
+  path_problem_solved: { icon: CheckCircle2, label: "Solved a problem" },
   lab_completed: { icon: FlaskConical, label: "Completed a lab" },
   card_reviewed: { icon: RotateCw, label: "Reviewed a flashcard" },
 };

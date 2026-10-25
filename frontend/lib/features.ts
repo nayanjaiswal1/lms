@@ -25,7 +25,7 @@ export const FEATURES = {
   SYSTEM_DESIGN:     'system_design',
   INTERVIEW_BOARD:   'interview_board',
   LOAD_TEST:         'load_test',
-  SHEET_TRACKER:     'sheet_tracker',
+  PATH_TRACKER:      'path_tracker',
   INTERVIEW_EXP:     'interview_exp',
 
   // Platform
@@ -123,7 +123,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   system_design:    { label: 'System Design',       description: 'Drag-and-drop architecture canvas' },
   interview_board:  { label: 'Interview Board',     description: 'Live coding interviews with real-time shared editor' },
   load_test:        { label: 'Load Test Simulator', description: 'Real HTTP load testing and canvas traffic simulation' },
-  sheet_tracker:    { label: 'Sheet Tracker',       description: 'Multi-sheet problem tracker with overlap view' },
+  path_tracker:     { label: 'Paths',               description: 'Problem lists and AI roadmaps with notes, spaced revision and overlap view' },
   interview_exp:    { label: 'Interview Experiences', description: 'Crowd-sourced company/position interview Q&A with voting and nested discussion' },
   payments:         { label: 'Payments',            description: 'Paid course enrollment via Stripe / Razorpay' },
   anonymous_tests:  { label: 'Anonymous Tests',     description: 'Public tests with no login required' },
@@ -133,7 +133,7 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   practice_ai:      { label: 'AI Interview Prep',  description: 'AI-generated interview questions with personalised feedback' },
   batch_chat:       { label: 'Batch Chat',          description: 'Mentor–student messaging within cohort batches' },
   what_now:         { label: 'What Now?',           description: 'A single-question room for deciding what to work on next' },
-  revision_digest:  { label: 'Revision Digest',     description: 'Nightly AI-written recap of your notes, mistakes, sheet progress, and due flashcards, emailed once a day' },
+  revision_digest:  { label: 'Revision Digest',     description: 'Nightly AI-written recap of your notes, mistakes, path progress, and due flashcards, emailed once a day' },
   gitlab_integration: { label: 'GitLab Integration', description: 'Connect your GitLab account and your organization\'s GitLab instance' },
   ai_connector:     { label: 'AI Connector',        description: 'Connect your own Claude or ChatGPT to read lessons, save notes, and manage your calendar via MCP' },
   session_booking:  { label: 'Session Booking',     description: 'Book 1:1 and cohort mentor sessions against published availability, with session credits and cancellation rules' },

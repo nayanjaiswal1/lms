@@ -12,8 +12,8 @@ type Stats struct {
 	PendingAssessmentCount int  `json:"pending_assessment_count"`
 	SavedHighlightCount    int  `json:"saved_highlight_count"`
 	DueCardCount           int  `json:"due_card_count"`
-	SheetTotalCount        int  `json:"sheet_total_count"`
-	SheetSolvedCount       int  `json:"sheet_solved_count"`
+	PathTotalCount        int  `json:"path_total_count"`
+	PathSolvedCount       int  `json:"path_solved_count"`
 	WikiSpaceCount         int  `json:"wiki_space_count"`
 	InterviewExpPostCount  int  `json:"interview_exp_post_count"`
 }

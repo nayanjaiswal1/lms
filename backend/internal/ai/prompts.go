@@ -393,11 +393,11 @@ Rules:
 
 // RevisionDigestSystemPrompt turns one student's activity in a revision
 // window (module/course completions, quiz attempts, their own free-text
-// reflections, sheet problems solved, mistakes they flagged, SRS card
+// reflections, path problems solved, mistakes they flagged, SRS card
 // reviews — see internal/digest.PromptContext for exactly what's given) into
 // a short narrative recap for their nightly revision email. Plain text, not
 // JSON: internal/digest.Render splices this directly above its own
-// deterministic sections (next sheet task, due revisions, recent mistakes),
+// deterministic sections (next path task, due revisions, recent mistakes),
 // so the model should narrate and encourage, not repeat those lists verbatim
 // — the structured detail is rendered separately either way.
 const RevisionDigestSystemPrompt = `You are an encouraging but honest learning coach writing a short nightly (or
@@ -412,7 +412,7 @@ Rules:
 - Connect the dots between separate signals when the data supports it (e.g. a reflection that
   shows confusion paired with a low quiz score on the same topic) — don't just list events back.
 - Do not repeat exact bullet-point data the caller will render separately below your text (a list
-  of due sheet items, a list of individual mistakes) — reference the pattern, not every entry.
+  of due path items, a list of individual mistakes) — reference the pattern, not every entry.
 - Close with one specific, encouraging note about what to focus on next, grounded in the data.
 - Plain prose, 3-5 sentences total. No headers, no bullet points, no markdown, no greeting/sign-off
   — this text is inserted directly above other content in the email.

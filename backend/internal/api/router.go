@@ -50,6 +50,7 @@ import (
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/pricing"
@@ -59,11 +60,9 @@ import (
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/revisionplan"
 	"github.com/mindforge/backend/internal/rewards"
-	"github.com/mindforge/backend/internal/roadmap"
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/session"
 	"github.com/mindforge/backend/internal/sessions"
-	"github.com/mindforge/backend/internal/sheets"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/systemdesign"
@@ -116,7 +115,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		{Prefix: "/api/certificates/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/invitations/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/profile/public/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
-		{Prefix: "/api/roadmaps/discover", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
+		{Prefix: "/api/paths/discover", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/api/gitlab/callback", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 		{Prefix: "/.well-known/", Bucket: "public", Max: cfg.PublicRateLimitMax, Window: cfg.PublicRateLimitWindow},
 	}))
@@ -217,7 +216,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	mistakesRepo := mistakes.NewRepo(pool)
 	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
-	sheetsRouter := sheets.New(pool)
+	pathsRouter := paths.New(pool, jobsRegistry)
 	journalRouter := journal.New(pool, aiProvider)
 	capturesRouter := captures.New(pool, store, jobsRegistry)
 	// Digital Diary — one free-form prose entry per day; AI analysis writes
@@ -246,7 +245,6 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	featuresRouter := features.New(pool, entitlementsRouter.Service)
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
-	roadmapRouter := roadmap.New(pool, jobsRegistry)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
 
 	// Legal — Terms/Privacy consent tracking, no permission gating (every
@@ -409,14 +407,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// CSRF; rate-limited per IP/email/project inside the handler.
 	workspaceRouter.RegisterPublicRoutes(r)
 
-	// Public roadmap Discover gallery — anonymous browse of roadmaps their
-	// owners marked is_public, same pattern as the public course catalog.
-	roadmapRouter.RegisterPublicRoutes(r)
+	// Public roadmap Discover gallery — anonymous browse of roadmaps (paths of kind
+	// 'roadmap') their owners marked is_public, same pattern as the public course catalog.
+	pathsRouter.RegisterPublicRoutes(r)
 
-	// GET /api/roadmaps/:id works both signed in and anonymous — an owner's
-	// full editable roadmap, or anyone's is_public roadmap read-only, from
-	// the same URL (no separate "public" path). See RegisterOptionalAuthRoutes.
-	roadmapRouter.RegisterOptionalAuthRoutes(r, apimiddleware.OptionalAuth(cfg, cache))
+	// GET /api/paths/:slug/items works both signed in and anonymous — a tracked path or
+	// an owner's roadmap, or anyone's is_public roadmap read-only, from the same URL (no
+	// separate "public" path). See RegisterOptionalAuthRoutes.
+	pathsRouter.RegisterOptionalAuthRoutes(r, apimiddleware.OptionalAuth(cfg, cache), authzHandler.Service())
 
 	// Protected routes — RequireAuth + RequireCSRF on all mutations
 	requireAuth := apimiddleware.RequireAuth(cfg, cache, pool)
@@ -505,9 +503,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// the SRS engine above (source_type="mistake"), not a separate queue.
 		mistakesRouter.RegisterRoutes(r, authzHandler.Service())
 
-		// Sheets — curated problem-list tracker: create/start a sheet, track
+		// Paths — curated problem-list tracker: create/start a path, track
 		// per-problem progress (todo/done/revisit).
-		sheetsRouter.RegisterRoutes(r, authzHandler.Service())
+		pathsRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Learning Journal — personal day-by-day log of what the user
 		// learned, under a free-typed category.
@@ -543,14 +541,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		projectRouter.RegisterRoutes(r)
 
 		// Activity — read-only cross-domain timeline (module/course
-		// completions, quiz attempts, MCP reflections, sheet problems solved,
+		// completions, quiz attempts, MCP reflections, path problems solved,
 		// lab completions, SM-2 card reviews) for the dashboard widget and
 		// the /activity page.
 		activityRouter.RegisterRoutes(r)
 
 		// Learn hub — one cheap count per hub card (enrollments, roadmap
 		// progress, prep plans, pending assessments, saved highlights, due
-		// SRS cards, sheet progress, wiki spaces, interview-exp posts),
+		// SRS cards, path progress, wiki spaces, interview-exp posts),
 		// replacing 9 separate full-list fetches the /learn page used to make.
 		learnHubHandler.RegisterRoutes(r)
 
@@ -582,7 +580,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// RBAC — permission catalogue, role CRUD, user-role assignment, audit log.
 		authzHandler.RegisterRoutes(r)
 
-		// User overview — cross-domain progress data (courses/activity/sheets/
+		// User overview — cross-domain progress data (courses/activity/paths/
 		// mistakes/habits/journal) for the admin user detail page. Reuses the
 		// coursesRepo/mistakesRepo already built above and authzHandler's
 		// *authz.Service for its permission gate; see internal/useroverview's
@@ -666,11 +664,6 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// admin surface is permission-gated; booking your own session is
 		// authorized per-row inside the service.
 		sessionsRouter.RegisterRoutes(r, authzHandler.Service())
-
-		// Roadmap — AI personalized learning paths: state a goal, get an AI
-		// generated phase -> milestone -> module roadmap linked into the real
-		// course/lab/question catalog where possible.
-		roadmapRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Revision plan — AI-ranked weak topics built from a learner's actual
 		// knowledge-check accuracy and lesson reflections in a completed course.

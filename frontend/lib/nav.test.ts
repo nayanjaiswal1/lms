@@ -17,7 +17,7 @@ const ROLES = {
     "content.diary",
     "content.interview_exp",
     "content.learning_journal",
-    "content.sheets",
+    "content.paths",
     "content.srs",
     "content.system_design",
     "content.wiki",
@@ -43,7 +43,7 @@ const ROLES = {
     "content.diary",
     "content.interview_exp",
     "content.learning_journal",
-    "content.sheets",
+    "content.paths",
     "content.srs",
     "content.system_design",
     "content.wiki",
@@ -79,7 +79,7 @@ const ROLES = {
     "content.diary",
     "content.interview_exp",
     "content.learning_journal",
-    "content.sheets",
+    "content.paths",
     "content.srs",
     "content.system_design",
     "content.wiki",
@@ -167,7 +167,7 @@ describe("sidebar per role", () => {
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
     expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
-    expect(l).toEqual(expect.arrayContaining(["Labs", "Roadmap", "Revision", "Saved Highlights", "Workspaces"]));
+    expect(l).toEqual(expect.arrayContaining(["Labs", "Paths", "Revision", "Saved Highlights", "Workspaces"]));
   });
 
   it("instructor: Instructor hub + Batches, no Mentors directory, ticket inbox in sidebar", () => {
@@ -201,7 +201,7 @@ describe("sidebar per role", () => {
     expect(l).not.toContain("Mentors");
     const learn = hub("tenant_admin", LEARN_HUB_GROUPS);
     // Labs is intentionally visible: courses.edit also opens the labs catalog.
-    for (const tool of ["Roadmap", "Revision", "Learning Journal", "Diary", "Captures", "Saved Highlights", "Algorithm Visualizer", "Sheet Tracker", "Interview Experiences"]) {
+    for (const tool of ["Revision", "Learning Journal", "Diary", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
       expect(learn).not.toContain(tool);
     }
   });
@@ -212,7 +212,7 @@ describe("sidebar per role", () => {
 
   it("viewer (courses.view only) sees none of the newly gated items", () => {
     const l = labels(sidebar("viewer"));
-    for (const hidden of ["Labs", "Roadmap", "Workspaces", "Mentors", "Calendar"]) expect(l).not.toContain(hidden);
+    for (const hidden of ["Labs", "Workspaces", "Mentors", "Calendar"]) expect(l).not.toContain(hidden);
   });
 });
 

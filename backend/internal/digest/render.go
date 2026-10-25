@@ -38,7 +38,7 @@ func PromptContext(sources Sources) string {
 	fmt.Fprintf(&b, "Window: %s to %s\n\n", sources.WindowStart.Format("2006-01-02"), sources.WindowEnd.Format("2006-01-02"))
 
 	if len(sources.NextTasks) > 0 {
-		b.WriteString("Sheet tasks due or next up:\n")
+		b.WriteString("Path tasks due or next up:\n")
 		for _, t := range sources.NextTasks {
 			fmt.Fprintf(&b, "- %s [%s]\n", t.Title, t.Status)
 		}
@@ -81,7 +81,7 @@ func Render(cadences []Cadence, sources Sources, aiNarrative string) (subject, b
 	}
 
 	if len(sources.NextTasks) > 0 {
-		b.WriteString("Next up on your sheets:\n")
+		b.WriteString("Next up on your paths:\n")
 		for _, t := range sources.NextTasks {
 			b.WriteString(fmt.Sprintf("- [%s] %s\n", t.Status, t.Title))
 		}

@@ -43,7 +43,7 @@ Category chips are two rows: the top row picks a category, and once one is picke
 | PATCH | `/api/journal/{id}` | Partial update, nil fields unchanged |
 | DELETE | `/api/journal/{id}` | Delete an entry |
 
-Gated on permission `content.learning_journal`. No `org_id` scoping — entries are user-owned only, same as `sheets`/`habits`.
+Gated on permission `content.learning_journal`. No `org_id` scoping — entries are user-owned only, same as `paths`/`habits`.
 
 ---
 
@@ -72,7 +72,7 @@ learning_journal_entries (
 
 ## MCP Tools
 
-Five tools under the `journal:manage` scope — `list_journal_entries`, `find_similar_journal_entries`, `create_journal_entry`, `update_journal_entry`, `delete_journal_entry`. Full tool definitions and the scope's security notes live in [docs/ai-connector.md](ai-connector.md#journalmanage--the-personal-learning-journal-one-scope-like-sheetsmanage).
+Five tools under the `journal:manage` scope — `list_journal_entries`, `find_similar_journal_entries`, `create_journal_entry`, `update_journal_entry`, `delete_journal_entry`. Full tool definitions and the scope's security notes live in [docs/ai-connector.md](ai-connector.md#journalmanage--the-personal-learning-journal-one-scope-like-pathsmanage).
 
 ---
 

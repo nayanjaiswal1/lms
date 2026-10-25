@@ -23,8 +23,8 @@ async function getHubStats(): Promise<Record<string, string>> {
       pending_assessment_count: 0,
       saved_highlight_count: 0,
       due_card_count: 0,
-      sheet_total_count: 0,
-      sheet_solved_count: 0,
+      path_total_count: 0,
+      path_solved_count: 0,
       wiki_space_count: 0,
       interview_exp_post_count: 0,
     }),
@@ -32,18 +32,18 @@ async function getHubStats(): Promise<Record<string, string>> {
 
   return {
     [ROUTES.COURSES]: stats.enrollment_count ? `${stats.enrollment_count} enrolled` : "Browse courses",
-    [ROUTES.ROADMAP]: stats.has_roadmap
-      ? `${stats.roadmap_completed_count}/${stats.roadmap_module_count} steps done`
-      : "Start a roadmap",
     [ROUTES.INTERVIEW_PREP]: stats.prep_plan_count
       ? `${stats.prep_plan_count} plan${stats.prep_plan_count === 1 ? "" : "s"}`
       : "No plans yet",
     [ROUTES.ASSESSMENTS]: stats.pending_assessment_count ? `${stats.pending_assessment_count} pending` : "All caught up",
     [ROUTES.HIGHLIGHTS]: stats.saved_highlight_count ? `${stats.saved_highlight_count} saved` : "Nothing saved yet",
     [ROUTES.REVIEW]: stats.due_card_count ? `${stats.due_card_count} due` : "Nothing due",
-    [ROUTES.SHEETS]: stats.sheet_total_count
-      ? `${stats.sheet_solved_count}/${stats.sheet_total_count} solved`
-      : "No sheets yet",
+    [ROUTES.PATHS]: [
+      stats.path_total_count ? `${stats.path_solved_count}/${stats.path_total_count} solved` : "No paths yet",
+      stats.has_roadmap ? `roadmap ${stats.roadmap_completed_count}/${stats.roadmap_module_count} steps` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
     [ROUTES.WIKI]: stats.wiki_space_count ? `${stats.wiki_space_count} space${stats.wiki_space_count === 1 ? "" : "s"}` : "No spaces yet",
     [ROUTES.INTERVIEW_EXP]: stats.interview_exp_post_count ? `${stats.interview_exp_post_count} posts` : "No posts yet",
   };

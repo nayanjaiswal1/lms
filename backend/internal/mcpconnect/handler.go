@@ -10,7 +10,7 @@ import (
 	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/mistakes"
-	"github.com/mindforge/backend/internal/sheets"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/wiki"
@@ -33,7 +33,7 @@ type Router struct {
 	srsRepo          *srs.Repo
 	interviewPrepSvc *interviewprep.Service
 	systemDesignSvc  *systemdesign.Service
-	sheetsRepo       *sheets.Repo
+	pathsRepo        *paths.Repo
 	journalRepo      *journal.Repo
 	habitSvc         *habit.Service
 	wikiSvc          *wiki.Service
@@ -45,8 +45,8 @@ type Router struct {
 // interviewPrepSvc/systemDesignSvc are the exact same instances the rest of
 // the API router shares, so MCP tool calls are authorized by the identical
 // rules — and enforce the identical daily rate limit, in interviewPrepSvc's
-// case — as the student-facing API. sheetsRepo is a fresh *sheets.Repo over
-// the same pool rather than the shared sheets.Handler's instance — sheets.Repo
+// case — as the student-facing API. pathsRepo is a fresh *paths.Repo over
+// the same pool rather than the shared paths.Handler's instance — paths.Repo
 // is a stateless pool wrapper (no service-layer state to diverge from), the
 // same choice cmd/server/main.go already makes for its own standalone
 // assessment.Handler and secrets vault instances. perms resolves the wiki
@@ -57,7 +57,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, cour
 		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc,
 		mistakesRepo: mistakesRepo, mistakesSvc: mistakesSvc, srsRepo: srsRepo,
 		interviewPrepSvc: interviewPrepSvc, systemDesignSvc: systemDesignSvc,
-		sheetsRepo:  sheets.NewRepo(pool),
+		pathsRepo:   paths.NewRepo(pool),
 		journalRepo: journal.NewRepo(pool),
 		habitSvc:    habit.NewService(habit.NewRepo(pool)),
 		wikiSvc:     wiki.NewService(wiki.NewRepo(pool), coursesRepo),

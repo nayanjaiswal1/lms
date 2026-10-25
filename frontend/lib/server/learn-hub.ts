@@ -12,8 +12,8 @@ export interface HubStats {
   pending_assessment_count: number;
   saved_highlight_count: number;
   due_card_count: number;
-  sheet_total_count: number;
-  sheet_solved_count: number;
+  path_total_count: number;
+  path_solved_count: number;
   wiki_space_count: number;
   interview_exp_post_count: number;
 }

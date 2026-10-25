@@ -16,8 +16,8 @@ import (
 	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/practice"
-	"github.com/mindforge/backend/internal/sheets"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/wiki"
@@ -129,7 +129,7 @@ func argScene(args map[string]any, key string) (systemdesign.Scene, error) {
 
 // argStringSlice reads args[key] as a []string, skipping non-string/empty
 // entries — JSON-RPC array arguments decode as []any, so this is the array
-// counterpart to argString (e.g. combine_sheets' sheet_ids/exclude_topic_tags).
+// counterpart to argString (e.g. combine_paths' path_ids/exclude_topic_tags).
 func argStringSlice(args map[string]any, key string) []string {
 	raw, ok := args[key].([]any)
 	if !ok {
@@ -160,7 +160,7 @@ func argInt32Slice(args map[string]any, key string) []int32 {
 	return out
 }
 
-// argIntSlice reads args[key] as a []int (e.g. update_sheet_settings' revision_intervals),
+// argIntSlice reads args[key] as a []int (e.g. update_path_settings' revision_intervals),
 // erroring if absent or if any element is not a number.
 func argIntSlice(args map[string]any, key string) ([]int, error) {
 	raw, ok := args[key].([]any)
@@ -204,47 +204,47 @@ func argRawJSON(args map[string]any, key string) (json.RawMessage, error) {
 	return b, nil
 }
 
-// requireSheetOwner errors unless userID owns sheetID — the same ownership
-// check every mutating sheets HTTP handler (UpdateSheet, DeleteSheet, AddItem,
+// requirePathOwner errors unless userID owns pathID — the same ownership
+// check every mutating paths HTTP handler (UpdatePath, DeletePath, AddItem,
 // UpdateItem, DeleteItem) makes before writing.
-func requireSheetOwner(ctx context.Context, rt *Router, userID, sheetID string) error {
-	isOwner, err := rt.sheetsRepo.IsOwner(ctx, userID, sheetID)
+func requirePathOwner(ctx context.Context, rt *Router, userID, pathID string) error {
+	isOwner, err := rt.pathsRepo.IsOwner(ctx, userID, pathID)
 	if err != nil {
-		return fmt.Errorf("mcpconnect.requireSheetOwner: %w", err)
+		return fmt.Errorf("mcpconnect.requirePathOwner: %w", err)
 	}
 	if !isOwner {
-		return fmt.Errorf("mcpconnect: you don't own this sheet")
+		return fmt.Errorf("mcpconnect: you don't own this path")
 	}
 	return nil
 }
 
-// requireSheetAccess errors unless userID may read sheetID's items — either
-// it's system-seeded or userID owns/subscribes to it. Mirrors GetSheetItems.
-func requireSheetAccess(ctx context.Context, rt *Router, userID, sheetID string) error {
-	hasAccess, err := rt.sheetsRepo.UserHasAccess(ctx, userID, sheetID)
+// requirePathAccess errors unless userID may read pathID's items — either
+// it's system-seeded or userID owns/subscribes to it. Mirrors GetPathItems.
+func requirePathAccess(ctx context.Context, rt *Router, userID, pathID string) error {
+	hasAccess, err := rt.pathsRepo.UserHasAccess(ctx, userID, pathID)
 	if err != nil {
-		return fmt.Errorf("mcpconnect.requireSheetAccess: %w", err)
+		return fmt.Errorf("mcpconnect.requirePathAccess: %w", err)
 	}
 	if !hasAccess {
-		return fmt.Errorf("mcpconnect: you don't have access to this sheet")
+		return fmt.Errorf("mcpconnect: you don't have access to this path")
 	}
 	return nil
 }
 
-// findSheetItem locates one item within sheetID's items-with-progress list —
-// sheets.Repo has no get-item-by-id lookup, so update_sheet_item's BeforeState
+// findPathItem locates one item within pathID's items-with-progress list —
+// paths.Repo has no get-item-by-id lookup, so update_path_item's BeforeState
 // snapshot reuses the same listing ListItemsWithProgress already provides.
-func findSheetItem(ctx context.Context, rt *Router, sheetID, itemID, userID string) (sheets.SheetItem, error) {
-	items, err := rt.sheetsRepo.ListItemsWithProgress(ctx, sheetID, userID)
+func findPathItem(ctx context.Context, rt *Router, pathID, itemID, userID string) (paths.PathItem, error) {
+	items, err := rt.pathsRepo.ListItemsWithProgress(ctx, pathID, userID)
 	if err != nil {
-		return sheets.SheetItem{}, fmt.Errorf("mcpconnect.findSheetItem: %w", err)
+		return paths.PathItem{}, fmt.Errorf("mcpconnect.findPathItem: %w", err)
 	}
 	for _, it := range items {
 		if it.ID == itemID {
 			return it, nil
 		}
 	}
-	return sheets.SheetItem{}, fmt.Errorf("mcpconnect: item %q not found in sheet %q", itemID, sheetID)
+	return paths.PathItem{}, fmt.Errorf("mcpconnect: item %q not found in path %q", itemID, pathID)
 }
 
 // entryArgString reads a string field back out of a logged ActionLogEntry's
@@ -1122,30 +1122,30 @@ var tools = []mcpTool{
 	},
 
 	{
-		Name:        "list_public_sheets",
-		Description: "List MindForge's system-seeded problem sheets (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) — the starting catalog a student can subscribe to or fork.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "list_public_paths",
+		Description: "List MindForge's system-seeded problem paths (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) — the starting catalog a student can subscribe to or fork.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.sheetsRepo.ListPublicSheets(ctx)
+			return rt.pathsRepo.ListPublicPaths(ctx)
 		},
 	},
 	{
-		Name:        "list_my_sheets",
-		Description: "List every sheet the student owns or subscribes to — their tab bar — with item counts and how many they've solved in each. Call this before create_sheet/subscribe_to_sheet if unsure whether the student is already tracking a given sheet.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "list_my_paths",
+		Description: "List every path the student owns or subscribes to — their tab bar — with item counts and how many they've solved in each. Call this before create_path/subscribe_to_path if unsure whether the student is already tracking a given path.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.sheetsRepo.ListUserSheets(ctx, id.UserID)
+			return rt.pathsRepo.ListUserPaths(ctx, id.UserID, "")
 		},
 	},
 	{
-		Name:        "get_sheet_preview",
-		Description: "Look up a sheet's metadata by slug (name, description, item count, whether the student already tracks it) — use this before subscribing, or to resolve a slug to a sheet_id for the other sheet tools.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "get_path_preview",
+		Description: "Look up a path's metadata by slug (name, description, item count, whether the student already tracks it) — use this before subscribing, or to resolve a slug to a path_id for the other path tools.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
 			"properties": map[string]any{"slug": map[string]any{"type": "string"}},
@@ -1156,44 +1156,44 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.GetSheetPreview(ctx, id.UserID, slug)
+			return rt.pathsRepo.GetPathPreview(ctx, id.UserID, slug)
 		},
 	},
 	{
-		Name:        "get_sheet_items",
-		Description: "Read every item in a sheet the student has access to (system-seeded, owned, or subscribed), joined with their own solve status/revision schedule/star for each, plus has_notes (whether a note exists — the note text itself isn't included here since a sheet can run to hundreds of items; call update_problem_notes to write one, or read it in the app). Fails if the student hasn't subscribed to or forked a non-system sheet yet.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "get_path_items",
+		Description: "Read every item in a path the student has access to (system-seeded, owned, or subscribed), joined with their own solve status/revision schedule/star for each, plus has_notes (whether a note exists — the note text itself isn't included here since a path can run to hundreds of items; call update_problem_notes to write one, or read it in the app). Fails if the student hasn't subscribed to or forked a non-system path yet.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
 			"properties": map[string]any{"slug": map[string]any{"type": "string"}},
 			"required":   []string{"slug"},
 		},
-		TargetType: "sheet",
+		TargetType: "path",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			slug, err := argString(args, "slug")
 			if err != nil {
 				return nil, err
 			}
-			sheet, err := rt.sheetsRepo.GetSheetBySlug(ctx, slug)
+			path, err := rt.pathsRepo.GetPathBySlug(ctx, slug)
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetAccess(ctx, rt, id.UserID, sheet.ID); err != nil {
+			if err := requirePathAccess(ctx, rt, id.UserID, path.ID); err != nil {
 				return nil, err
 			}
-			items, err := rt.sheetsRepo.ListItemsWithProgress(ctx, sheet.ID, id.UserID)
+			items, err := rt.pathsRepo.ListItemsWithProgress(ctx, path.ID, id.UserID)
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"sheet": sheet, "items": mcpSheetItems(items)}, nil
+			return map[string]any{"path": path, "items": mcpPathItems(items)}, nil
 		},
 	},
 	{
-		Name:        "create_sheet",
-		Description: "Create a new, empty problem sheet owned by the student — a private tracker for a custom problem list. Use add_sheet_item afterward to populate it, or combine_sheets to build one from existing sheets instead.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "create_path",
+		Description: "Create a new, empty problem path owned by the student — a private tracker for a custom problem list. Use add_path_item afterward to populate it, or combine_paths to build one from existing paths instead.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -1203,139 +1203,139 @@ var tools = []mcpTool{
 			},
 			"required": []string{"name"},
 		},
-		TargetType: "sheet",
+		TargetType: "path",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			name, err := argString(args, "name")
 			if err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.CreateSheet(ctx, id.UserID, sheets.Slugify(name), sheets.CreateSheetRequest{
+			return rt.pathsRepo.CreatePath(ctx, id.UserID, paths.Slugify(name), paths.CreatePathRequest{
 				Name: name, Description: optString(args, "description"), Category: optString(args, "category"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			if err := requireSheetOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
 				return err
 			}
-			return rt.sheetsRepo.DeleteSheet(ctx, entry.TargetID)
+			return rt.pathsRepo.DeletePath(ctx, entry.TargetID)
 		},
 	},
 	{
-		Name:        "update_sheet",
-		Description: "Rename or redescribe a sheet the student owns. Only the given fields change.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "update_path",
+		Description: "Rename or redescribe a path the student owns. Only the given fields change.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"sheet_id":    map[string]any{"type": "string"},
+				"path_id":     map[string]any{"type": "string"},
 				"name":        map[string]any{"type": "string"},
 				"description": map[string]any{"type": "string"},
 			},
-			"required": []string{"sheet_id"},
+			"required": []string{"path_id"},
 		},
-		TargetType: "sheet",
-		// ponytail: no Revert — sheets.Repo has no get-sheet-by-id lookup to
+		TargetType: "path",
+		// ponytail: no Revert — paths.Repo has no get-path-by-id lookup to
 		// snapshot the prior name/description from before overwriting them.
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetOwner(ctx, rt, id.UserID, sheetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.UpdateSheet(ctx, sheetID, sheets.UpdateSheetRequest{
+			return rt.pathsRepo.UpdatePath(ctx, pathID, paths.UpdatePathRequest{
 				Name: optString(args, "name"), Description: optString(args, "description"),
 			})
 		},
 	},
 	{
-		Name:        "delete_sheet",
-		Description: "Permanently delete a sheet the student owns, along with its items and everyone's subscriptions to it. Cannot delete a system-seeded sheet.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "delete_path",
+		Description: "Permanently delete a path the student owns, along with its items and everyone's subscriptions to it. Cannot delete a system-seeded path.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
-			"properties": map[string]any{"sheet_id": map[string]any{"type": "string"}},
-			"required":   []string{"sheet_id"},
+			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
+			"required":   []string{"path_id"},
 		},
-		TargetType: "sheet",
-		// ponytail: no Revert — DeleteSheet cascades to sheet_items and every
-		// user_sheets row; nothing left to reconstruct it from.
+		TargetType: "path",
+		// ponytail: no Revert — DeletePath cascades to path_items and every
+		// user_paths row; nothing left to reconstruct it from.
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetOwner(ctx, rt, id.UserID, sheetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			if err := rt.sheetsRepo.DeleteSheet(ctx, sheetID); err != nil {
+			if err := rt.pathsRepo.DeletePath(ctx, pathID); err != nil {
 				return nil, err
 			}
-			return map[string]any{"deleted": true, "id": sheetID}, nil
+			return map[string]any{"deleted": true, "id": pathID}, nil
 		},
 	},
 	{
-		Name:        "combine_sheets",
-		Description: "Create a new owned sheet whose items are the union of two or more sheets the student has access to, deduped by topic_tag (first occurrence wins). A snapshot at combine time — later changes to the source sheets don't flow in. exclude_topic_tags optionally drops specific problems from the result.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "combine_paths",
+		Description: "Create a new owned path whose items are the union of two or more paths the student has access to, deduped by topic_tag (first occurrence wins). A snapshot at combine time — later changes to the source paths don't flow in. exclude_topic_tags optionally drops specific problems from the result.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"name":               map[string]any{"type": "string"},
-				"sheet_ids":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+				"path_ids":           map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 				"exclude_topic_tags": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 			},
-			"required": []string{"name", "sheet_ids"},
+			"required": []string{"name", "path_ids"},
 		},
-		TargetType: "sheet",
+		TargetType: "path",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			name, err := argString(args, "name")
 			if err != nil {
 				return nil, err
 			}
-			sheetIDs := argStringSlice(args, "sheet_ids")
-			if len(sheetIDs) == 0 {
-				return nil, fmt.Errorf("missing required argument %q", "sheet_ids")
+			pathIDs := argStringSlice(args, "path_ids")
+			if len(pathIDs) == 0 {
+				return nil, fmt.Errorf("missing required argument %q", "path_ids")
 			}
-			for _, sheetID := range sheetIDs {
-				if err := requireSheetAccess(ctx, rt, id.UserID, sheetID); err != nil {
+			for _, pathID := range pathIDs {
+				if err := requirePathAccess(ctx, rt, id.UserID, pathID); err != nil {
 					return nil, err
 				}
 			}
-			return rt.sheetsRepo.CombineSheets(ctx, id.UserID, sheets.Slugify(name), sheets.CombineSheetsRequest{
-				Name: name, SheetIDs: sheetIDs, ExcludeTopicTags: argStringSlice(args, "exclude_topic_tags"),
+			return rt.pathsRepo.CombinePaths(ctx, id.UserID, paths.Slugify(name), paths.CombinePathsRequest{
+				Name: name, PathIDs: pathIDs, ExcludeTopicTags: argStringSlice(args, "exclude_topic_tags"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			if err := requireSheetOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
 				return err
 			}
-			return rt.sheetsRepo.DeleteSheet(ctx, entry.TargetID)
+			return rt.pathsRepo.DeletePath(ctx, entry.TargetID)
 		},
 	},
 	{
-		Name:        "add_sheet_item",
-		Description: "Add a new problem/topic to a sheet the student owns.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "add_path_item",
+		Description: "Add a new problem/topic to a path the student owns.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"sheet_id":     map[string]any{"type": "string"},
+				"path_id":      map[string]any{"type": "string"},
 				"title":        map[string]any{"type": "string"},
 				"category":     map[string]any{"type": "string"},
 				"difficulty":   map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
 				"external_url": map[string]any{"type": "string"},
 			},
-			"required": []string{"sheet_id", "title"},
+			"required": []string{"path_id", "title"},
 		},
-		TargetType: "sheet_item",
+		TargetType: "path_item",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
@@ -1343,41 +1343,41 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetOwner(ctx, rt, id.UserID, sheetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.AddItem(ctx, sheetID, sheets.Slugify(title), sheets.AddItemRequest{
+			return rt.pathsRepo.AddItem(ctx, pathID, paths.Slugify(title), paths.AddItemRequest{
 				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			sheetID, ok := entryArgString(entry, "sheet_id")
+			pathID, ok := entryArgString(entry, "path_id")
 			if !ok {
-				return fmt.Errorf("mcpconnect: revert add_sheet_item: missing sheet_id in logged args")
+				return fmt.Errorf("mcpconnect: revert add_path_item: missing path_id in logged args")
 			}
-			return rt.sheetsRepo.DeleteItem(ctx, sheetID, entry.TargetID)
+			return rt.pathsRepo.DeleteItem(ctx, pathID, entry.TargetID)
 		},
 	},
 	{
-		Name:        "update_sheet_item",
-		Description: "Edit the title/category/difficulty/external_url of an item in a sheet the student owns.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "update_path_item",
+		Description: "Edit the title/category/difficulty/external_url of an item in a path the student owns.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"sheet_id":     map[string]any{"type": "string"},
+				"path_id":      map[string]any{"type": "string"},
 				"item_id":      map[string]any{"type": "string"},
 				"title":        map[string]any{"type": "string"},
 				"category":     map[string]any{"type": "string"},
 				"difficulty":   map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
 				"external_url": map[string]any{"type": "string"},
 			},
-			"required": []string{"sheet_id", "item_id"},
+			"required": []string{"path_id", "item_id"},
 		},
-		TargetType: "sheet_item",
+		TargetType: "path_item",
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
@@ -1385,13 +1385,13 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetOwner(ctx, rt, id.UserID, sheetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return findSheetItem(ctx, rt, sheetID, itemID, id.UserID)
+			return findPathItem(ctx, rt, pathID, itemID, id.UserID)
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
@@ -1399,48 +1399,48 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetOwner(ctx, rt, id.UserID, sheetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.UpdateItem(ctx, sheetID, itemID, sheets.UpdateItemRequest{
+			return rt.pathsRepo.UpdateItem(ctx, pathID, itemID, paths.UpdateItemRequest{
 				Title: optString(args, "title"), Category: optString(args, "category"),
 				Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			sheetID, ok := entryArgString(entry, "sheet_id")
+			pathID, ok := entryArgString(entry, "path_id")
 			if !ok {
-				return fmt.Errorf("mcpconnect: revert update_sheet_item: missing sheet_id in logged args")
+				return fmt.Errorf("mcpconnect: revert update_path_item: missing path_id in logged args")
 			}
-			var before sheets.SheetItem
+			var before paths.PathItem
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			_, err := rt.sheetsRepo.UpdateItem(ctx, sheetID, entry.TargetID, sheets.UpdateItemRequest{
+			_, err := rt.pathsRepo.UpdateItem(ctx, pathID, entry.TargetID, paths.UpdateItemRequest{
 				Title: &before.Title, Category: before.Category, Difficulty: before.Difficulty, ExternalURL: before.ExternalURL,
 			})
 			return err
 		},
 	},
 	{
-		Name:        "delete_sheet_item",
-		Description: "Remove an item from a sheet the student owns.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "delete_path_item",
+		Description: "Remove an item from a path the student owns.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"sheet_id": map[string]any{"type": "string"},
-				"item_id":  map[string]any{"type": "string"},
+				"path_id": map[string]any{"type": "string"},
+				"item_id": map[string]any{"type": "string"},
 			},
-			"required": []string{"sheet_id", "item_id"},
+			"required": []string{"path_id", "item_id"},
 		},
-		TargetType: "sheet_item",
+		TargetType: "path_item",
 		// ponytail: no Revert — re-adding the item would mint a fresh topic_tag
 		// (Slugify appends a random suffix), orphaning any solve progress/notes
 		// still tied to the deleted item's original topic_tag.
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
@@ -1448,104 +1448,104 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if err := requireSheetOwner(ctx, rt, id.UserID, sheetID); err != nil {
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			if err := rt.sheetsRepo.DeleteItem(ctx, sheetID, itemID); err != nil {
+			if err := rt.pathsRepo.DeleteItem(ctx, pathID, itemID); err != nil {
 				return nil, err
 			}
 			return map[string]any{"deleted": true, "id": itemID}, nil
 		},
 	},
 	{
-		Name:        "subscribe_to_sheet",
-		Description: "Pin a sheet (typically a system sheet) as one the student tracks, adding it to their tab bar.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "subscribe_to_path",
+		Description: "Pin a path (typically a system path) as one the student tracks, adding it to their tab bar.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
-			"properties": map[string]any{"sheet_id": map[string]any{"type": "string"}},
-			"required":   []string{"sheet_id"},
+			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
+			"required":   []string{"path_id"},
 		},
-		TargetType: "sheet",
+		TargetType: "path",
 		// ponytail: no Revert — Subscribe is idempotent (ON CONFLICT DO NOTHING),
 		// so there's no cheap way to tell whether this call created the
 		// subscription or no-opped on one that already existed; the student's
-		// AI can call unsubscribe_from_sheet directly if it needs to undo this.
+		// AI can call unsubscribe_from_path directly if it needs to undo this.
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
-			if err := rt.sheetsRepo.Subscribe(ctx, id.UserID, sheetID); err != nil {
+			if err := rt.pathsRepo.Subscribe(ctx, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return map[string]any{"subscribed": true, "id": sheetID}, nil
+			return map[string]any{"subscribed": true, "id": pathID}, nil
 		},
 	},
 	{
-		Name:        "unsubscribe_from_sheet",
-		Description: "Stop tracking a sheet the student subscribes to. Does not affect sheets the student owns.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "unsubscribe_from_path",
+		Description: "Stop tracking a path the student subscribes to. Does not affect paths the student owns.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
-			"properties": map[string]any{"sheet_id": map[string]any{"type": "string"}},
-			"required":   []string{"sheet_id"},
+			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
+			"required":   []string{"path_id"},
 		},
-		TargetType: "sheet",
+		TargetType: "path",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
-			if err := rt.sheetsRepo.Unsubscribe(ctx, id.UserID, sheetID); err != nil {
+			if err := rt.pathsRepo.Unsubscribe(ctx, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return map[string]any{"unsubscribed": true, "id": sheetID}, nil
+			return map[string]any{"unsubscribed": true, "id": pathID}, nil
 		},
 	},
 	{
-		Name:        "get_sheet_settings",
-		Description: "Get the student's revision schedule for one sheet: revision_intervals, the days to wait after solving (then after each revision) before the next revision, e.g. [1,3,5,7]. Defaults to [1,3,5,7] if never customized.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "get_path_settings",
+		Description: "Get the student's revision schedule for one path: revision_intervals, the days to wait after solving (then after each revision) before the next revision, e.g. [1,3,5,7]. Defaults to [1,3,5,7] if never customized.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
-			"properties": map[string]any{"sheet_id": map[string]any{"type": "string"}},
-			"required":   []string{"sheet_id"},
+			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
+			"required":   []string{"path_id"},
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.GetSheetSettings(ctx, id.UserID, sheetID)
+			return rt.pathsRepo.GetPathSettings(ctx, id.UserID, pathID)
 		},
 	},
 	{
-		Name:        "update_sheet_settings",
-		Description: "Set the student's revision schedule for one sheet: revision_intervals is 1-10 steps, each 1-365 days — the wait after solving for the 1st revision, then after each revision for the next (e.g. [1,3,5,7]). The next revision date of every solved problem in the sheet is re-dated to the new schedule.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Name:        "update_path_settings",
+		Description: "Set the student's revision schedule for one path: revision_intervals is 1-10 steps, each 1-365 days — the wait after solving for the 1st revision, then after each revision for the next (e.g. [1,3,5,7]). The next revision date of every solved problem in the path is re-dated to the new schedule.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"sheet_id":           map[string]any{"type": "string"},
+				"path_id":            map[string]any{"type": "string"},
 				"revision_intervals": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "Days per revision step, e.g. [1,3,5,7]."},
 			},
-			"required": []string{"sheet_id", "revision_intervals"},
+			"required": []string{"path_id", "revision_intervals"},
 		},
-		TargetType: "sheet",
+		TargetType: "path",
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.GetSheetSettings(ctx, id.UserID, sheetID)
+			return rt.pathsRepo.GetPathSettings(ctx, id.UserID, pathID)
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
@@ -1553,44 +1553,44 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if err := sheets.ValidateIntervals(intervals); err != nil {
+			if err := paths.ValidateIntervals(intervals); err != nil {
 				return nil, fmt.Errorf("mcpconnect: %w", err)
 			}
-			settings, err := rt.sheetsRepo.UpsertSheetSettings(ctx, id.UserID, sheetID, intervals)
+			settings, err := rt.pathsRepo.UpsertPathSettings(ctx, id.UserID, pathID, intervals)
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"id": sheetID, "revision_intervals": settings.RevisionIntervals}, nil
+			return map[string]any{"id": pathID, "revision_intervals": settings.RevisionIntervals}, nil
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			sheetID, ok := entryArgString(entry, "sheet_id")
+			pathID, ok := entryArgString(entry, "path_id")
 			if !ok {
-				return fmt.Errorf("mcpconnect: revert update_sheet_settings: missing sheet_id in logged args")
+				return fmt.Errorf("mcpconnect: revert update_path_settings: missing path_id in logged args")
 			}
-			var before sheets.UserSheetSettings
+			var before paths.UserPathSettings
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			_, err := rt.sheetsRepo.UpsertSheetSettings(ctx, id.UserID, sheetID, before.RevisionIntervals)
+			_, err := rt.pathsRepo.UpsertPathSettings(ctx, id.UserID, pathID, before.RevisionIntervals)
 			return err
 		},
 	},
 	{
 		Name:        "update_problem_progress",
-		Description: "Set a problem's solve status by topic_tag — shared across every sheet containing it, so marking \"two-sum\" done updates it everywhere it appears. status is one of: todo, done, revisit. sheet_id is required when status is \"done\", to resolve which sheet's revision schedule dates the first revision.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Description: "Set a problem's solve status by topic_tag — shared across every path containing it, so marking \"two-sum\" done updates it everywhere it appears. status is one of: todo, done, revisit. path_id is required when status is \"done\", to resolve which path's revision schedule dates the first revision.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"topic_tag": map[string]any{"type": "string"},
 				"status":    map[string]any{"type": "string", "description": "One of: todo, done, revisit."},
-				"sheet_id":  map[string]any{"type": "string", "description": "Required when status is \"done\"."},
+				"path_id":   map[string]any{"type": "string", "description": "Required when status is \"done\"."},
 			},
 			"required": []string{"topic_tag", "status"},
 		},
 		TargetType: "problem_progress",
-		// ponytail: no Revert — sheets.Repo has no get-progress-by-topic_tag
+		// ponytail: no Revert — paths.Repo has no get-progress-by-topic_tag
 		// read, so there's no prior status/solved_at/revision_at/review_count
 		// snapshot to restore.
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
@@ -1605,28 +1605,28 @@ var tools = []mcpTool{
 			if status != "todo" && status != "done" && status != "revisit" {
 				return nil, fmt.Errorf("mcpconnect: status must be one of: todo, done, revisit")
 			}
-			sheetID := ""
+			pathID := ""
 			if status == "done" {
-				if sheetID, err = argString(args, "sheet_id"); err != nil {
-					return nil, fmt.Errorf("sheet_id is required when status is \"done\"")
+				if pathID, err = argString(args, "path_id"); err != nil {
+					return nil, fmt.Errorf("path_id is required when status is \"done\"")
 				}
 			}
-			return rt.sheetsRepo.UpsertProgress(ctx, id.UserID, topicTag, status, sheetID, nil)
+			return rt.pathsRepo.UpsertProgress(ctx, id.UserID, topicTag, status, pathID, nil)
 		},
 	},
 	{
 		Name:        "mark_problem_reviewed",
-		Description: "Record that the student revised an already-solved problem: stores the revision (dated reviewed_at, default now — it may be a past date, not a future one) and dates the next step per the given sheet's revision schedule. Fails if the problem isn't solved or every step is already done.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Description: "Record that the student revised an already-solved problem: stores the revision (dated reviewed_at, default now — it may be a past date, not a future one) and dates the next step per the given path's revision schedule. Fails if the problem isn't solved or every step is already done.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"topic_tag":   map[string]any{"type": "string"},
-				"sheet_id":    map[string]any{"type": "string"},
+				"path_id":     map[string]any{"type": "string"},
 				"reviewed_at": map[string]any{"type": "string", "description": "Optional RFC3339 date of the revision; defaults to now."},
 			},
-			"required": []string{"topic_tag", "sheet_id"},
+			"required": []string{"topic_tag", "path_id"},
 		},
 		TargetType: "problem_progress",
 		// ponytail: no Revert — the revision is already stored and the next date set by the
@@ -1636,7 +1636,7 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			sheetID, err := argString(args, "sheet_id")
+			pathID, err := argString(args, "path_id")
 			if err != nil {
 				return nil, err
 			}
@@ -1648,14 +1648,14 @@ var tools = []mcpTool{
 				}
 				reviewedAt = &at
 			}
-			return rt.sheetsRepo.RecordReview(ctx, id.UserID, topicTag, sheetID, reviewedAt)
+			return rt.pathsRepo.RecordReview(ctx, id.UserID, topicTag, pathID, reviewedAt)
 		},
 	},
 	{
 		Name:        "update_problem_revision",
 		Description: "Directly reschedule an already-solved or revisit problem's next revision date, bypassing the growth scheme. No-ops on a \"todo\" problem.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -1676,14 +1676,14 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.sheetsRepo.UpdateRevision(ctx, id.UserID, topicTag, revisionAt)
+			return rt.pathsRepo.UpdateRevision(ctx, id.UserID, topicTag, revisionAt)
 		},
 	},
 	{
 		Name:        "update_problem_notes",
 		Description: "Write the student's free-form note for a problem by topic_tag, independent of solve status. notes_markdown is plain markdown — it's converted to the in-app note editor's TipTap format server-side, so write prose, not JSON.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -1708,21 +1708,21 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, fmt.Errorf("notes_markdown: %w", err)
 			}
-			saved, err := rt.sheetsRepo.UpsertNotes(ctx, id.UserID, topicTag, notes)
+			saved, err := rt.pathsRepo.UpsertNotes(ctx, id.UserID, topicTag, notes)
 			if err != nil {
 				return nil, err
 			}
 			// Echoing saved.Notes back would just re-send the TipTap JSON the
 			// caller supplied as markdown a moment ago — the same wasted
 			// round trip create_wiki_page/update_wiki_page avoid.
-			return map[string]any{"topic_tag": topicTag, "sheet_id": saved.SheetID, "status": saved.Status}, nil
+			return map[string]any{"topic_tag": topicTag, "path_id": saved.PathID, "status": saved.Status}, nil
 		},
 	},
 	{
 		Name:        "toggle_problem_starred",
 		Description: "Set or clear the student's personal bookmark on a problem by topic_tag, independent of solve status.",
-		Scope:       ScopeSheets,
-		Permission:  sheets.PermUse,
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -1740,7 +1740,7 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			starred, _ := args["starred"].(bool)
-			return rt.sheetsRepo.SetStarred(ctx, id.UserID, topicTag, starred)
+			return rt.pathsRepo.SetStarred(ctx, id.UserID, topicTag, starred)
 		},
 	},
 	{
@@ -1914,7 +1914,7 @@ var tools = []mcpTool{
 		},
 		// Revert recreates the entry via CreateEntry, which mints a fresh id —
 		// safe here since nothing else in the schema references a journal
-		// entry by id (unlike sheets' topic_tag orphan risk on delete_sheet_item).
+		// entry by id (unlike paths' topic_tag orphan risk on delete_path_item).
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before journal.Entry
 			if err := decodeBeforeState(entry, &before); err != nil {
@@ -2600,25 +2600,25 @@ func resolveWikiAccess(ctx context.Context, rt *Router, id mcpIdentity) (wiki.Ac
 	return acc, nil
 }
 
-// mcpSheetItem is sheets.SheetItem with the full Notes TipTap JSON blob
-// dropped in favor of a has_notes flag — over MCP, a sheet's item list can
+// mcpPathItem is paths.PathItem with the full Notes TipTap JSON blob
+// dropped in favor of a has_notes flag — over MCP, a path's item list can
 // run to hundreds of rows, and most carry no note at all; echoing every
 // row's opaque editor JSON (populated or not) the way GET
-// /api/sheets/:slug/items does for the app's own UI would multiply token
+// /api/paths/:slug/items does for the app's own UI would multiply token
 // cost for no benefit to an AI that can't act on raw TipTap JSON anyway.
 // Notes shadows the embedded field's promoted name so it's dropped from
 // JSON (json:"-") instead of appearing twice.
-type mcpSheetItem struct {
-	sheets.SheetItem
+type mcpPathItem struct {
+	paths.PathItem
 	Notes    json.RawMessage `json:"-"`
 	HasNotes bool            `json:"has_notes"`
 }
 
-func mcpSheetItems(items []sheets.SheetItem) []mcpSheetItem {
-	out := make([]mcpSheetItem, len(items))
+func mcpPathItems(items []paths.PathItem) []mcpPathItem {
+	out := make([]mcpPathItem, len(items))
 	for i, it := range items {
 		md, _ := wiki.TipTapToMarkdown(it.Notes)
-		out[i] = mcpSheetItem{SheetItem: it, HasNotes: strings.TrimSpace(md) != ""}
+		out[i] = mcpPathItem{PathItem: it, HasNotes: strings.TrimSpace(md) != ""}
 	}
 	return out
 }
