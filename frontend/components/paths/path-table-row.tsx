@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useTransition } from "react";
 import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { DifficultyBadge } from "@/components/paths/difficulty-badge";
 import { ModuleIcon, resourceHref } from "@/components/paths/module-meta";
 import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
@@ -51,12 +52,6 @@ const STATUS_CLASS: Record<ProgressStatus, string> = {
   revisit: "text-warning border-warning bg-warning/10",
 };
 
-export const DIFFICULTY_CLASS: Record<string, string> = {
-  easy: "bg-success/10 text-success border-success/20",
-  medium: "bg-warning/10 text-warning border-warning/20",
-  hard: "bg-destructive/10 text-destructive border-destructive/20",
-};
-
 export function PathTableRow({
   pathId,
   item: serverItem,
@@ -97,7 +92,7 @@ export function PathTableRow({
     <li
       aria-current={onSelect && isActive ? "true" : undefined}
       className={cn(
-        "flex items-center gap-3 px-3 py-3",
+        "flex items-center gap-2.5 px-3 py-2",
         onSelect && "cursor-pointer",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
       )}
@@ -119,14 +114,14 @@ export function PathTableRow({
       <Button
         aria-label={STATUS_LABEL[item.status]}
         className={cn(
-          "touch-target flex items-center justify-center rounded-full border shrink-0",
+          "touch-target-dense lg:h-8 lg:w-8 rounded-full border shrink-0",
           STATUS_CLASS[item.status],
         )}
         type="button"
         variant="unstyled"
         onClick={cycleStatus}
       >
-        <StatusIcon aria-hidden className="h-4 w-4" />
+        <StatusIcon aria-hidden className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
       </Button>
 
       {tracked && (
@@ -145,9 +140,9 @@ export function PathTableRow({
       </Button>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="min-w-0 flex-1 basis-40">
             {item.external_url ? (
               <a
                 className="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary"
@@ -166,11 +161,7 @@ export function PathTableRow({
           <div className="flex shrink-0 items-center gap-2">
             {item.item_type && <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={item} />}
             {item.estimated_minutes ? <span className="text-xs text-muted-foreground">{item.estimated_minutes} min</span> : null}
-            {item.difficulty && (
-              <Badge className={DIFFICULTY_CLASS[item.difficulty]} variant="outline">
-                {item.difficulty}
-              </Badge>
-            )}
+            {item.difficulty && <DifficultyBadge difficulty={item.difficulty} />}
             {tracked && <RevisionChip item={item} />}
           </div>
         </div>
