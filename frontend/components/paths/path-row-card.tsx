@@ -53,10 +53,10 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
           </p>
           {summary && <p className="line-clamp-2 text-sm text-muted-foreground" title={summary}>{summary}</p>}
         </div>
-        {children && <div className="relative z-10 flex shrink-0 items-center gap-2 self-center sm:[&_a]:h-9 sm:[&_a]:px-3">{children}</div>}
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
         {path.category && <span className="rounded-full border bg-muted px-2.5 py-1">{path.category}</span>}
         {path.target_role && <span className="rounded-full border bg-muted px-2.5 py-1">{path.target_role}</span>}
         {path.skill_level && <span className="rounded-full border bg-muted px-2.5 py-1 capitalize">{path.skill_level}</span>}
@@ -67,6 +67,8 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
           <span className="rounded-full border px-2.5 py-1">behind plan</span>
         )}
         {tracked && <span className="rounded-full border bg-muted px-2.5 py-1">{pct}% complete</span>}
+        </div>
+        {children && <div className="relative z-10 flex shrink-0 items-center gap-2 sm:[&_a]:h-9 sm:[&_a]:px-3">{children}</div>}
       </div>
     </li>
   );
