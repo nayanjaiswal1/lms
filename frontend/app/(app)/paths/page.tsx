@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ListChecks, Map as MapIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ListChecks } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import ROUTES from "@/lib/routes";
 import { ACCESS } from "@/lib/auth/permission-codes";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { getPublicPaths, getUserPaths } from "@/lib/server/paths";
-import { DiscoverPathRow } from "@/components/paths/discover-path-row";
+import { PathRowCard } from "@/components/paths/path-row-card";
+import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathCardMenu } from "@/components/paths/path-card-menu";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
 import { PathsKindToggle, type KindFilter } from "@/components/paths/paths-kind-toggle";
-import { ProgressRing } from "@/components/shared/progress-ring";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Paths" };
@@ -54,56 +54,21 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
             <h2 className="section-title text-lg">{kind === "roadmap" ? "My Roadmaps" : kind === "list" ? "My Paths" : "Mine"}</h2>
             <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
           </div>
-          <ul className="card-grid">
-            {userPaths.map((path) => {
-              const isRoadmap = path.kind === "roadmap";
-              const KindIcon = isRoadmap ? MapIcon : ListChecks;
-              const pct = path.item_count === 0 ? 0 : Math.round((path.solved_count / path.item_count) * 100);
-              return (
-                <li className="card-interactive relative flex flex-col gap-4" key={path.id}>
-                  <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
-                    <div className="flex flex-col gap-1 pr-8">
-                      <div className="flex items-center gap-3">
-                        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary`}>
-                          <KindIcon aria-hidden className="h-5 w-5" />
-                        </div>
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <span className="truncate text-base font-semibold text-foreground">{path.name}</span>
-                          {isRoadmap && path.status && path.status !== "active" && (
-                            <Badge className="shrink-0" variant="outline">{path.status}</Badge>
-                          )}
-                          {isRoadmap && path.is_behind && path.status === "active" && (
-                            <Badge className="shrink-0" variant="outline">behind plan</Badge>
-                          )}
-                          {path.category && (
-                            <span className="badge-muted shrink-0 rounded-sm border px-2 py-0.5 text-xs font-medium">
-                              {path.category}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {path.description && (
-                        <p className="line-clamp-2 pl-12 text-sm leading-snug text-muted-foreground">{path.description}</p>
-                      )}
-                    </div>
+          <ul className="card-grid-2">
+            {userPaths.map((path) => (
+              <PathRowCard
+                key={path.id}
+                menu={path.kind === "roadmap" ? undefined : <PathCardMenu path={path} />}
+                path={path}
+                solvedCount={path.solved_count}
+              >
+                <Button asChild size="sm">
+                  <Link href={ROUTES.learningPath(path.slug)}>
+                    {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
                   </Link>
-
-                  <div className="mt-auto flex items-center justify-end gap-2">
-                    <ProgressRing className="stroke-primary" pct={pct} size={18} />
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {path.item_count} {isRoadmap ? "module" : "question"}{path.item_count === 1 ? "" : "s"}
-                    </span>
-                  </div>
-
-                  {/* a roadmap is managed from its own page (archive, share, regenerate, delete) */}
-                  {!isRoadmap && (
-                    <div className="absolute right-3 top-3 z-dropdown">
-                      <PathCardMenu path={path} />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+                </Button>
+              </PathRowCard>
+            ))}
           </ul>
         </>
       )}
@@ -112,9 +77,11 @@ export default async function PathsPage({ searchParams }: { searchParams: Promis
         <div className="mt-8">
           <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
           <p className="mb-3 text-sm text-muted-foreground">Built-in lists you haven&apos;t started tracking yet.</p>
-          <ul className="card-grid">
+          <ul className="card-grid-2">
             {discoverPaths.map((path) => (
-              <DiscoverPathRow key={path.id} path={path} />
+              <PathRowCard key={path.id} path={path}>
+                <TrackPathButton name={path.name} pathId={path.id} />
+              </PathRowCard>
             ))}
           </ul>
         </div>

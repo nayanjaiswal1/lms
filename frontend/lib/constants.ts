@@ -915,3 +915,27 @@ export const DEBUG_UI_OPTIONS = [
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",
 } as const;
+
+// ─────────────────────────────────────────────
+// Interface preferences (Settings → Appearance); mirror user_profiles.ui_density / ui_accent
+// ─────────────────────────────────────────────
+
+export const UI_DENSITY_OPTIONS = [
+  { label: "Compact",     value: "compact" },
+  { label: "Comfortable", value: "comfortable" },
+] as const;
+
+export const UI_ACCENT_OPTIONS = [
+  { label: "Ink",   value: "ink" },
+  { label: "Amber", value: "amber" },
+] as const;
+
+export type UiDensity = (typeof UI_DENSITY_OPTIONS)[number]["value"];
+export type UiAccent = (typeof UI_ACCENT_OPTIONS)[number]["value"];
+
+export interface UiPreferences {
+  density: UiDensity;
+  accent: UiAccent;
+}
+
+export const DEFAULT_UI_PREFERENCES: UiPreferences = { density: "compact", accent: "ink" };

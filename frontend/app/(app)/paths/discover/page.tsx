@@ -5,7 +5,7 @@ import { Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
-import { RoadmapGalleryCard } from "@/components/paths/roadmap-gallery-card";
+import { PathRowCard } from "@/components/paths/path-row-card";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { PageHeader } from "@/components/shared/page-header";
 import ROUTES from "@/lib/routes";
@@ -28,14 +28,14 @@ async function PublicRoadmapList() {
   }
 
   return (
-    <ol aria-label="Public roadmaps" className="card-grid">
+    <ol aria-label="Public roadmaps" className="card-grid-2">
       {roadmaps.map((rm) => (
-        <RoadmapGalleryCard key={rm.id} roadmap={rm}>
+        <PathRowCard key={rm.id} path={rm}>
           <Button asChild size="sm" variant="secondary">
             <Link href={ROUTES.learningPath(rm.slug)}>View</Link>
           </Button>
           <ForkRoadmapButton pathId={rm.id} />
-        </RoadmapGalleryCard>
+        </PathRowCard>
       ))}
     </ol>
   );
