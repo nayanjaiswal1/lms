@@ -35,6 +35,7 @@ import {
   Library,
   Presentation,
   CreditCard,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -67,6 +68,8 @@ import { type Terminology } from "@/lib/terminology";
 
 interface NavItem {
   label:               string;
+  /** One line shown under the title in the top-bar menus. */
+  description?:        string;
   href:                string;
   icon:                LucideIcon;
   feature?:            Feature;
@@ -91,7 +94,8 @@ export const SETTINGS_NAV: NavGroup[] = [
   {
     label: "Account",
     items: [
-      { label: "Profile",      href: ROUTES.SETTINGS_PROFILE,      icon: User,   exact: true },
+      { label: "Profile",      href: ROUTES.SETTINGS_PROFILE,      icon: User },
+      { label: "Preferences",  href: ROUTES.SETTINGS_PREFERENCES,  icon: SlidersHorizontal, exact: true },
       { label: "Security",     href: ROUTES.SETTINGS_SECURITY,     icon: Shield, exact: true },
       { label: "Privacy",      href: ROUTES.SETTINGS_PRIVACY,      icon: Lock,   exact: true },
       { label: "Integrations", href: ROUTES.SETTINGS_INTEGRATIONS, icon: Bot,    exact: true },
@@ -120,6 +124,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   courses: {
     label:               "My Courses",
+    description:         "Pick up your enrolled courses",
     href:                ROUTES.COURSES,
     icon:                GraduationCap,
     feature:             FEATURES.COURSES,
@@ -128,6 +133,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   interview_prep: {
     label:               "Interview Prep",
+    description:         "AI mock interviews and answer review",
     href:                ROUTES.INTERVIEW_PREP,
     icon:                ClipboardCheck,
     feature:             FEATURES.PRACTICE_AI,
@@ -136,12 +142,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   labs: {
     label:              "Labs",
+    description:         "Hands-on practice in real environments",
     href:               ROUTES.LABS_CATALOG,
     icon:               Bug,
     requiredPermission: [...ACCESS.LABS],
   },
   assessments: {
     label:               "Assessments",
+    description:         "Quizzes and tests to check your level",
     href:                ROUTES.ASSESSMENTS,
     icon:                ClipboardCheck,
     feature:             FEATURES.ASSESSMENTS,
@@ -150,6 +158,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   mentors: {
     label:              "Mentors",
+    description:         "Find a mentor and book time",
     href:               ROUTES.MENTORS,
     icon:               UserCheck,
     requiredPermission: PERMISSIONS.MENTORING.CHAT,
@@ -183,36 +192,42 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   calendar: {
     label:              "Calendar",
+    description:         "Sessions, deadlines and events",
     href:               ROUTES.CALENDAR,
     icon:               Calendar,
     requiredPermission: [...ACCESS.CALENDAR],
   },
   highlights: {
     label:              "Saved Highlights",
+    description:         "Passages you saved from lessons",
     href:               ROUTES.HIGHLIGHTS,
     icon:               BookmarkCheck,
     requiredPermission: [...ACCESS.PRACTICE],
   },
   review: {
     label:              "Revision",
+    description:         "Spaced revision of what you learned",
     href:               ROUTES.REVIEW,
     icon:               RefreshCw,
     requiredPermission: PERMISSIONS.CONTENT.SRS,
   },
   mistakes: {
     label:              "My Mistakes",
+    description:         "Track and fix recurring mistakes",
     href:               ROUTES.MISTAKES,
     icon:               Brain,
     requiredPermission: PERMISSIONS.PRACTICE.USE,
   },
   algo_visualizer: {
     label:              "Algorithm Visualizer",
+    description:         "Step through algorithms visually",
     href:               ROUTES.ALGO_VISUALIZER,
     icon:               Binary,
     requiredPermission: [...ACCESS.PRACTICE],
   },
   paths: {
     label:               "Paths",
+    description:         "Problem lists and learning roadmaps",
     href:                ROUTES.PATHS,
     icon:                ListChecks,
     feature:             FEATURES.PATH_TRACKER,
@@ -221,6 +236,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   learning_journal: {
     label:               "Learning Journal",
+    description:         "Log what you learned each day",
     href:                ROUTES.JOURNAL,
     icon:                NotebookPen,
     requiredPermission:  PERMISSIONS.CONTENT.LEARNING_JOURNAL,
@@ -228,6 +244,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   captures: {
     label:               "Captures",
+    description:         "Screenshots, PDFs and links inbox",
     href:                ROUTES.CAPTURES,
     icon:                Inbox,
     requiredPermission:  PERMISSIONS.CONTENT.CAPTURES,
@@ -235,6 +252,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   diary: {
     label:               "Diary",
+    description:         "Private daily notes",
     href:                ROUTES.DIARY,
     icon:                PenLine,
     requiredPermission:  PERMISSIONS.CONTENT.DIARY,
@@ -242,6 +260,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   wiki: {
     label:               "Wiki",
+    description:         "Notes and docs you can search",
     href:                ROUTES.WIKI,
     icon:                FileText,
     feature:             FEATURES.WIKI,
@@ -250,6 +269,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   interview_exp: {
     label:               "Interview Experiences",
+    description:         "Real interview stories from learners",
     href:                ROUTES.INTERVIEW_EXP,
     icon:                MessageSquare,
     feature:             FEATURES.INTERVIEW_EXP,
@@ -262,6 +282,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   // by the in-course design canvas (components/courses/design-canvas.tsx).
   instructor_assessments: {
     label:               "Assessments",
+    description:         "Author and grade assessments",
     href:                ROUTES.ASSESSMENTS,
     icon:                ClipboardCheck,
     feature:             FEATURES.ASSESSMENTS,
@@ -270,6 +291,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   question_bank: {
     label:               "Question Bank",
+    description:         "Reusable questions for tests",
     href:                ROUTES.QUESTION_BANK,
     icon:                FileQuestion,
     feature:             FEATURES.ASSESSMENTS,
@@ -278,6 +300,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   cohort_groups: {
     label:               "Batches",
+    description:         "Rosters and batch management",
     href:                ROUTES.COHORT_GROUPS,
     icon:                FolderTree,
     feature:             FEATURES.ASSESSMENTS,
@@ -286,6 +309,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   cohorts: {
     label:               "Cohorts",
+    description:         "Cohort schedules and delivery",
     href:                ROUTES.WORKSPACES_COHORTS,
     icon:                FolderGit2,
     feature:             FEATURES.GITLAB_INTEGRATION,
@@ -297,6 +321,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   // workspace — the create button on /workspaces is what's gated on create.
   workspaces: {
     label:              "Workspaces",
+    description:         "Boards and lists for your projects",
     href:               ROUTES.WORKSPACES,
     icon:               Briefcase,
     requiredPermission: PERMISSIONS.PROJECTS.VIEW,
@@ -305,6 +330,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   // instructors, scoped to their assigned batches.
   mentor_batches: {
     label:               "Batches",
+    description:         "Mentoring groups you run",
     href:                ROUTES.COHORT_GROUPS,
     icon:                FolderTree,
     requiredPermission:  PERMISSIONS.MENTORING.MANAGE_BATCHES,
@@ -314,6 +340,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   // the kinds the viewer's permissions allow.
   tickets: {
     label:               "Tickets",
+    description:         "Support and mentorship requests",
     href:                ROUTES.TICKETS,
     icon:                Ticket,
     requiredPermission:  [
@@ -325,30 +352,35 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
 
   admin_rbac: {
     label:               "Roles & Permissions",
+    description:         "Who can do what",
     href:                ROUTES.ADMIN_RBAC_ROLES,
     icon:                Shield,
     requiredPermission:  PERMISSIONS.ADMIN.MANAGE_ROLES,
   },
   admin_users: {
     label:               "Users",
+    description:         "People in your organisation",
     href:                ROUTES.USERS,
     icon:                Users,
     requiredPermission:  PERMISSIONS.ADMIN.VIEW_MEMBERS,
   },
   admin_coupons: {
     label:               "Coupons",
+    description:         "Discount codes",
     href:                ROUTES.ADMIN_COUPONS,
     icon:                TicketPercent,
     requiredPermission:  PERMISSIONS.PAYMENTS.MANAGE_COUPONS,
   },
   admin_content_reports: {
     label:               "Content Reports",
+    description:         "Review reported content",
     href:                ROUTES.ADMIN_CONTENT_REPORTS,
     icon:                Flag,
     requiredPermission:  PERMISSIONS.MODERATION.MANAGE,
   },
   org_settings: {
     label:               "Organization Settings",
+    description:         "Domains, sign-in and integrations",
     href:                ROUTES.ORG_SETTINGS,
     icon:                Building2,
     requiredPermission:  PERMISSIONS.ADMIN.MANAGE_ORG,
@@ -356,6 +388,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
 
   manage_courses: {
     label:               "Courses",
+    description:         "Create and edit your courses",
     href:                ROUTES.COURSE_NEW,
     icon:                GraduationCap,
     feature:             FEATURES.COURSES,
@@ -364,6 +397,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   course_analytics: {
     label:               "Course Analytics",
+    description:         "Progress and engagement per course",
     href:                ROUTES.TEACH_ANALYTICS,
     icon:                BarChart3,
     feature:             FEATURES.COURSES,
@@ -373,18 +407,21 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
 
   lab_builder: {
     label:               "Create Debug Lab",
+    description:         "Build a debug lab from a recipe",
     href:                ROUTES.LAB_BUILDER,
     icon:                Wrench,
     requiredPermission:  PERMISSIONS.LABAUTHOR.COMPOSE,
   },
   lab_library: {
     label:               "Lab library",
+    description:         "Browse and reuse labs",
     href:                ROUTES.LABS_CATALOG,
     icon:                Bug,
     requiredPermission:  PERMISSIONS.LABAUTHOR.COMPOSE,
   },
   library: {
     label:               "Library",
+    description:         "Shared labs, quizzes and notes",
     href:                ROUTES.LIBRARY,
     icon:                Library,
     requiredPermission:  PERMISSIONS.COURSES.EDIT,

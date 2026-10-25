@@ -7,10 +7,15 @@ import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+/** URL segment for a task section: /gitlab/planning/task/<slug>. */
+export function tabSlug(label: string): string {
+  return label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 interface TaskDetailPanelProps {
   task: AeTaskDetail;
   changeLog: AeChangeLogEntry[];
-  /** Index into task.tabs (URL `?tab=`), 0 = Steps. */
+  /** Index into task.tabs (URL path segment, see tabSlug), 0 = Steps. */
   activeTab: number;
   className?: string;
 }
@@ -54,7 +59,7 @@ export function TaskDetailPanel({ task, changeLog, activeTab, className }: TaskD
               "whitespace-nowrap pb-2",
               i === activeTab ? "border-b-2 border-(--ae-brand) text-primary" : "text-muted-foreground hover:text-foreground",
             )}
-            href={`${ROUTES.GITLAB_PLANNING}?view=task&tab=${i}`}
+            href={ROUTES.gitlabPlanningTask(i === 0 ? undefined : tabSlug(t.label))}
             key={t.label}
             scroll={false}
           >

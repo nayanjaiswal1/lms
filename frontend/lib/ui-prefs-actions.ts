@@ -7,6 +7,7 @@ export async function saveUiPreferencesAction(changes: Partial<UiPreferences>): 
   const result = await apiAction("POST", "/api/user/onboarding", {
     ui_density: changes.density,
     ui_accent: changes.accent,
+    ui_nav: changes.nav,
   });
   return { ok: Boolean(result.ok), error: result.error };
 }

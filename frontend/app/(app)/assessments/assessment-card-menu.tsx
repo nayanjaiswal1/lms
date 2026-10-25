@@ -100,7 +100,7 @@ export function AssessmentCardMenu({ assessment, batches }: AssessmentCardMenuPr
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem asChild>
-            <Link href={`${ROUTES.assessmentEdit(assessment.id)}?tab=settings`}>
+            <Link href={ROUTES.assessmentEditSettings(assessment.id)}>
               <Settings aria-hidden className="h-4 w-4" /> Edit settings
             </Link>
           </DropdownMenuItem>

@@ -88,7 +88,7 @@ export function LearningPreferences({ profile, updateAction }: Props) {
             {LEARNING_DOMAIN_OPTIONS.map((domain) => (
               <Label className={TILE} htmlFor={`domain-${domain.value}`} key={domain.value}>
                 <Checkbox
-                  defaultChecked={profile.topics_interest.includes(domain.value)}
+                  defaultChecked={(profile.topics_interest ?? []).includes(domain.value)}
                   id={`domain-${domain.value}`}
                   name="topics_interest[]"
                   value={domain.value}

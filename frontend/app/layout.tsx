@@ -15,6 +15,7 @@ import { getActiveLabSession } from '@/lib/server/labs'
 import { getCurrentOrgType, getCurrentOrgBranding } from '@/lib/orgs/server'
 import { getPaymentsCurrency } from '@/lib/server/payments'
 import { getUiPreferences } from '@/lib/server/ui-prefs'
+import { getCspNonce } from '@/lib/server/csp-nonce'
 import { Toaster } from '@/components/ui/sonner'
 import { AppMotionConfig } from '@/components/shared/app-motion-config'
 import { LabProvisioningWatcher } from '@/components/labs/lab-provisioning-watcher'
@@ -169,7 +170,7 @@ export default function RootLayout({
 // Resolves org features + user entitlements ONCE and feeds them to the context
 // providers, so the whole tree gates without any per-component fetch.
 async function AppProviders({ children }: { children: React.ReactNode }) {
-  const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs] = await Promise.all([
+  const [{ orgFeatures, entitlements, lockedInfo }, permissions, activeLabSession, orgType, currency, branding, uiPrefs, nonce] = await Promise.all([
     getFeatureConfig(),
     getMyPermissions(),
     getActiveLabSession(),
@@ -177,13 +178,14 @@ async function AppProviders({ children }: { children: React.ReactNode }) {
     getPaymentsCurrency(),
     getCurrentOrgBranding(),
     getUiPreferences(),
+    getCspNonce(),
   ])
 
   return (
     <>
-      {/* Account density + accent (values come from a fixed allow-list, see getUiPreferences). Runs as soon as it
+      {/* Account density, accent + navigation layout (values come from a fixed allow-list, see getUiPreferences). Runs as soon as it
           streams in; Settings changes the same attributes live. */}
-      <script dangerouslySetInnerHTML={{ __html: `var e=document.documentElement;e.dataset.density=${JSON.stringify(uiPrefs.density)};e.dataset.accent=${JSON.stringify(uiPrefs.accent)}` }} />
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `var e=document.documentElement;e.dataset.density=${JSON.stringify(uiPrefs.density)};e.dataset.accent=${JSON.stringify(uiPrefs.accent)};e.dataset.nav=${JSON.stringify(uiPrefs.nav)}` }} />
     <FeatureFlagProvider
       entitlements={entitlements}
       lockedInfo={lockedInfo}

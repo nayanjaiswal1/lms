@@ -20,7 +20,7 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
 };
 
 function tabHref(slug: string): string {
-  return `${ROUTES.DEMO_TOUR}?tab=courses&course=${slug}`;
+  return ROUTES.demoTour("courses", slug);
 }
 
 // Real catalog + real course outline, fetched from the backend's anonymous

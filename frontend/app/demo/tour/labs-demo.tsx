@@ -23,7 +23,7 @@ export function LabsDemo({ kind, nonce }: LabsDemoProps) {
               "rounded-full px-4 py-1.5 text-sm font-medium no-underline hover:no-underline",
               id === kind ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
-            href={`${ROUTES.DEMO_TOUR}?tab=labs&lab=${id}`}
+            href={ROUTES.demoTour("labs", id)}
             key={id}
           >
             {label}
