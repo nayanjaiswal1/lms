@@ -346,7 +346,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  [
       PERMISSIONS.SUPPORT.MANAGE,
       PERMISSIONS.MENTORING.VIEW_TICKETS,
-      PERMISSIONS.MENTORING.MANAGE_BATCHES,
     ],
   },
 

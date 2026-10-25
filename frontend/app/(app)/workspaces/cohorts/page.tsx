@@ -24,7 +24,9 @@ export default async function CohortsPage() {
   const permissions = await getMyPermissions();
   if (!permissions.includes(PERMISSIONS.PROJECTS.MANAGE)) redirect(ROUTES.WORKSPACES);
 
-  const [cohorts, batches] = await Promise.all([getCohorts(), getBatches()]);
+  // Batch names are labels only; the batch list needs view_results or manage_batches
+  const canListBatches = [PERMISSIONS.ASSESSMENTS.VIEW_RESULTS, PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES].some((c) => permissions.includes(c));
+  const [cohorts, batches] = await Promise.all([getCohorts(), canListBatches ? getBatches() : []]);
   const batchNameById = Object.fromEntries(batches.map((b) => [b.id, b.name]));
 
   return (
