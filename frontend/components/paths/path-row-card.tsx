@@ -54,7 +54,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      <div className="mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {path.category && <span className="rounded-full border bg-muted px-2.5 py-1">{path.category}</span>}
         {path.target_role && <span className="rounded-full border bg-muted px-2.5 py-1">{path.target_role}</span>}
         {path.skill_level && <span className="rounded-full border bg-muted px-2.5 py-1 capitalize">{path.skill_level}</span>}
