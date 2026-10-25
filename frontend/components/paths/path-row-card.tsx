@@ -35,12 +35,12 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h3 className={cn("truncate text-base font-semibold", menu && "pr-8")}>
+          <h3 className={cn("truncate text-lg font-semibold", menu && "pr-8")}>
             <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
               {path.name}
             </Link>
           </h3>
-          <p className="flex items-center gap-1.5 text-xs leading-4 tabular-nums text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-sm leading-4 tabular-nums text-muted-foreground">
             {tracked ? `${solvedCount}/${path.item_count}` : path.item_count} {unit}
             {path.duration_days ? (
               <>
@@ -50,7 +50,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
               </>
             ) : null}
           </p>
-          {summary && <p className="line-clamp-3 text-sm leading-5 text-muted-foreground" title={summary}>{summary}</p>}
+          {summary && <p className="line-clamp-3 text-base leading-normal text-muted-foreground" title={summary}>{summary}</p>}
         </div>
       </div>
 
