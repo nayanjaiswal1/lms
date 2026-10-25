@@ -36,7 +36,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   network: "Network error during social login. Please try again.",
   server_error: "A server error occurred. Please try again.",
   missing_token: "Session token missing. Please try again.",
-  age_required: "No MindForge account is linked to that login yet. To create one, confirm you are 18 or older below, then choose Google or GitHub again.",
+  age_required: "No MindForge account is linked to that login yet. Use \"Create an account\" below to sign up first.",
   mfa_expired: "Your sign-in expired. Please sign in again.",
   config: "Authentication is not configured. Contact support.",
 };
@@ -71,7 +71,7 @@ export function LoginForm({ oauthError, next }: LoginFormProps) {
   return (
     <div className="form-stack">
       <PasskeyAutofill next={next} />
-      <SocialLoginButtons askAge={oauthError === "age_required"} disabled={locked} onProviderSelect={() => setSocialPending(true)} />
+      <SocialLoginButtons disabled={locked} onProviderSelect={() => setSocialPending(true)} />
 
       <div className="divider-label">or continue with email</div>
 
