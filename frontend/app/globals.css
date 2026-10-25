@@ -169,11 +169,11 @@
   color-scheme: light;
 
   /* Surface stack — warm parchment, not clinical white */
-  --background:            36 28% 96%;   /* warm cream — like paper under a lamp */
+  --background:            240 7% 97%;   /* cool light grey, #f7f7f8 */
   --foreground:            25 15% 10%;   /* warm near-black */
-  --card:                  36 15% 99%;   /* near-white with warm undertone */
+  --card:                  0 0% 100%;    /* pure white cards on the grey page */
   --card-foreground:       25 15% 10%;
-  --popover:               36 15% 99%;
+  --popover:               0 0% 100%;
   --popover-foreground:    25 15% 10%;
 
   /* Amber-700 — darker shade satisfies WCAG AA for body text */
@@ -192,15 +192,15 @@
   --fanout-ink:            0 0% 11%;     /* #1d1d1d */
 
   /* Secondary = warm stone surface */
-  --secondary:             30 10% 93%;
+  --secondary:             240 5% 96%;
   --secondary-foreground:  25 15% 10%;
 
   /* Muted */
-  --muted:                 34 12% 93%;
-  --muted-foreground:      25 8% 38%;    /* warm mid-gray */
+  --muted:                 240 5% 96%;
+  --muted-foreground:      240 3% 41%;   /* 5.3:1 on page */
 
   /* Hover surface */
-  --accent:                34 10% 90%;
+  --accent:                240 7% 95%;
   --accent-foreground:     25 15% 10%;
 
   /* State */
@@ -216,14 +216,14 @@
   --ai-foreground:         0 0% 100%;
 
   /* Structural */
-  --border:                30 10% 91%;   /* soft warm hairline; cards are separated by shadow, controls use --input */
-  --input:                 30 8% 55%;    /* form-control edge: 3.2:1 on card, 3.0:1 on page (WCAG 1.4.11) */
+  --border:                240 5% 91%;   /* soft hairline; cards are separated by shadow, controls use --input */
+  --input:                 240 4% 56%;   /* form-control edge: 3.4:1 on white, 3.2:1 on page (WCAG 1.4.11) */
   --ring:                  17 90% 38%;   /* amber focus ring = brand colour */
 
   /* Sidebar (slightly deeper than page bg) */
-  --sidebar:               36 22% 91%;
+  --sidebar:               240 7% 94%;
   --sidebar-foreground:    25 15% 10%;
-  --sidebar-border:        30 10% 91%;
+  --sidebar-border:        240 5% 91%;
 
   /* Terminal — deliberately theme-independent, like a code editor's terminal panel */
   --terminal-bg:                 0 0% 4%;
