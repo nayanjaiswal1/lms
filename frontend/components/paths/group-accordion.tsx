@@ -17,14 +17,12 @@ interface GroupAccordionProps {
   defaultOpen?: string[];
   /** Put the done / total count at the right end of the header, before the chevron, instead of beside the title. */
   countAtEnd?: boolean;
-  /** Extra classes for each group's card, e.g. to change its corners. */
-  itemClassName?: string;
 }
 
 /** The id of a group's card, so a sidebar can scroll to it. */
 export const groupAnchorId = (index: number) => `group-${index}`;
 
-export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = false, itemClassName }: GroupAccordionProps) {
+export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = false }: GroupAccordionProps) {
   const allLabels = groups.map((g) => g.label);
   const [openGroups, setOpenGroups] = useState<string[]>(defaultOpen ?? allLabels);
 
@@ -47,7 +45,7 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
             <p className="divider-label -mb-1 mt-2 text-sm font-semibold text-muted-foreground">{group.eyebrow}</p>
           )}
           <AccordionItem
-            className={cn("card-base scroll-mt-24 overflow-hidden rounded-lg border-b-0 p-0", itemClassName)}
+            className="card-base scroll-mt-24 overflow-hidden rounded-lg border-b-0 p-0"
             id={groupAnchorId(i)}
             value={group.label}
           >
