@@ -85,7 +85,7 @@ function SearchBar({ pathname }: { pathname: string }) {
         </label>
         <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
-          className="w-full rounded-md border border-border bg-background py-2 pl-9 pr-16 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-16 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           id="top-search"
           placeholder={placeholder}
           ref={inputRef}

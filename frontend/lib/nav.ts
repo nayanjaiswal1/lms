@@ -346,7 +346,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  [
       PERMISSIONS.SUPPORT.MANAGE,
       PERMISSIONS.MENTORING.VIEW_TICKETS,
-      PERMISSIONS.MENTORING.MANAGE_BATCHES,
     ],
   },
 
@@ -582,6 +581,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     label: "Learn",
     items: [
       ALL_NAV_ITEMS.learn_hub,
+      ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.mentors,
     ],
   },

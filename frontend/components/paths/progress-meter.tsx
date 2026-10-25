@@ -7,24 +7,18 @@ interface ProgressMeterProps {
   medianProgress?: number | null;
 }
 
-/** The path's progress as a small card: a ring with the percentage in it, and what that is made of. */
+/** The path's progress inline with the title: a small ring (the percentage is its aria-label) and the solved count. */
 export function ProgressMeter({ done, total, medianProgress = null }: ProgressMeterProps) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
-    <section aria-label="Your progress" className="flex shrink-0 items-center gap-4 rounded-xl bg-muted/50 px-5 py-4">
-      <div className="relative flex h-16 w-16 items-center justify-center">
-        <ProgressRing className="stroke-success" pct={pct} size={64} />
-        <span className="absolute text-sm font-semibold tabular-nums">{pct}%</span>
-      </div>
+    <section aria-label="Your progress" className="flex shrink-0 items-center gap-3">
+      <ProgressRing className="stroke-success" pct={pct} size={32} />
       <div className="flex flex-col">
-        <span className="text-lg font-semibold leading-tight tabular-nums">
+        <span className="text-sm font-semibold leading-tight tabular-nums">
           {done}
-          <span className="text-sm font-normal text-muted-foreground"> / {total}</span>
+          <span className="font-normal text-muted-foreground"> / {total} solved</span>
         </span>
-        <span className="text-xs text-muted-foreground">solved</span>
-        {medianProgress !== null && (
-          <span className="mt-1 text-xs text-muted-foreground">Median learner {medianProgress}%</span>
-        )}
+        {medianProgress !== null && <span className="text-xs text-muted-foreground">Median learner {medianProgress}%</span>}
       </div>
     </section>
   );

@@ -95,7 +95,7 @@ export const PERMISSIONS = {
 // it links to, so the two cannot disagree. Mirror the backend route gates.
 export const ACCESS = {
   // Labs catalog/session routes accept practice.use OR courses.edit.
-  LABS:     [PERMISSIONS.PRACTICE.USE, PERMISSIONS.COURSES.EDIT],
+  LABS:     [PERMISSIONS.PRACTICE.USE, PERMISSIONS.COURSES.EDIT, PERMISSIONS.LABAUTHOR.COMPOSE],
   CALENDAR: [
     PERMISSIONS.PRACTICE.USE,
     PERMISSIONS.COURSES.CREATE,

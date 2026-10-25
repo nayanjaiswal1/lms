@@ -18,6 +18,7 @@ import {
   Users,
   Workflow } from "lucide-react";
 
+import ROUTES from "@/lib/routes";
 import type { FaqItem } from "@/components/landing/landing-faq";
 import type { SceneTone } from "@/components/landing/landing-scene";
 import type { FeatureShowcaseItem } from "@/components/landing/landing-features";
@@ -27,6 +28,7 @@ export const NAV_LINKS = [
   { label: "Courses", href: "#courses" },
   { label: "Labs", href: "#labs" },
   { label: "Practice", href: "#practice" },
+  { label: "Paths", href: ROUTES.PATHS },
   { label: "Notebook", href: "#notebook" },
   { label: "Pricing", href: "#pricing" },
 ] as const;
@@ -56,6 +58,7 @@ export const SCENES: readonly {
   headline: string;
   body: string;
   bullets: readonly string[];
+  link?: { label: string; href: string };
 }[] = [
   {
     id: "roadmaps",
@@ -64,6 +67,7 @@ export const SCENES: readonly {
     headline: "Know what to learn next.",
     body: "Tell it your goal and your weeks. It drafts phases and modules linked to real courses and labs, and you can edit every step.",
     bullets: ["Built around your goal and your weeks", "Modules linked to real courses and labs", "Edit every step"],
+    link: { label: "Browse paths and roadmaps", href: ROUTES.PATHS },
   },
   {
     id: "labs",
@@ -112,7 +116,7 @@ export const SCENES: readonly {
 export const PRACTICE_TILES: FeatureShowcaseItem[] = [
   { icon: TerminalSquare, label: "Coding problems", description: "Write code in the browser and run it against hidden test cases." },
   { icon: ClipboardCheck, label: "AI quizzes", description: "Each module gets a quiz generated from its own content." },
-  { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap." },
+  { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap.", href: ROUTES.PATHS },
   { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it." },
   { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time." },
   // The visualizer only ships code samples (sorting, searching, recursion, stack, queue), so the description stays generic.

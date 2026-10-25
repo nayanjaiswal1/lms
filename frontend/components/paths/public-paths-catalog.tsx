@@ -1,8 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Compass } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { listPublicListsAnon, listPublicRoadmapsAnon } from "@/lib/server/paths-public";
@@ -22,12 +22,10 @@ async function CatalogList() {
   }
 
   return (
-    <ol aria-label="Public paths" className="card-grid-2">
+    <ol aria-label="Public paths" className="card-grid-2 gap-4">
       {paths.map((path) => (
         <PathRowCard key={path.id} path={path}>
-          <Button asChild size="sm" variant="secondary">
-            <Link href={ROUTES.learningPath(path.slug)}>{path.kind === "list" ? "View list" : "View roadmap"}</Link>
-          </Button>
+          <PathCtaLink href={ROUTES.learningPath(path.slug)}>{path.kind === "list" ? "View list" : "View roadmap"}</PathCtaLink>
         </PathRowCard>
       ))}
     </ol>
@@ -38,15 +36,23 @@ async function CatalogList() {
 export function PublicPathsCatalog() {
   return (
     <main className="page-container">
-      <PageHeader title="Paths" />
-      <p className="mb-6 text-muted-foreground">
-        Problem lists and learning roadmaps, free to view. Tick items off right here, or{" "}
-        <Link className="underline" href={ROUTES.REGISTER}>
-          sign up
-        </Link>{" "}
-        to keep your progress on your account.
-      </p>
-      <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
+      <PageHeader
+        title="Paths"
+        description={
+          <p className="page-description">
+            Problem lists and learning roadmaps, free to view. Tick items off right here, or{" "}
+            <Link className="underline" href={ROUTES.REGISTER}>
+              sign up
+            </Link>{" "}
+            to keep your progress on your account.
+          </p>
+        }
+      />
+      <Suspense fallback={<div className="card-grid-2 gap-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-40 rounded-lg" />
+          ))}
+        </div>}>
         <CatalogList />
       </Suspense>
     </main>

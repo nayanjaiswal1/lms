@@ -1945,7 +1945,7 @@ BEGIN
   INSERT INTO paths (name, slug, description, category, is_system, is_public)
   VALUES ('LeetCode 150 Roadmap', 'leetcode-150-roadmap',
           '90-day plan covering 150 LeetCode problems by pattern, with review days and a final mock.',
-          'dsa', true, true)
+          'DSA', true, true)
   ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description,
     category = EXCLUDED.category, is_public = true, updated_at = now()
   RETURNING id INTO v_path_id;

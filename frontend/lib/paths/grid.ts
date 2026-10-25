@@ -1,7 +1,7 @@
 import { DIFFICULTY_OPTIONS } from "@/lib/constants";
 import type { Column, Row } from "@/vendor/notion-table/notion-table";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
-import type { GroupBy } from "@/lib/paths/group-items";
+import { META_PREFIX, type GroupBy } from "@/lib/paths/group-items";
 import { revisionState, type RevisionPhase } from "@/lib/paths/revision";
 
 export const STATUS_LABEL: Record<ProgressStatus, string> = {
@@ -35,13 +35,14 @@ const GRID_COLUMNS: Column[] = [
 
 /**
  * Columns that a grouping or a single status filter already states for every visible row:
- * grouping by topic/difficulty makes that column constant per group, and one `done` / `revisit`
+ * grouping by topic/difficulty/metadata key (e.g. day) makes that column constant per group, and one `done` / `revisit`
  * / `starred` filter makes Status / Star constant. Showing them again is noise.
  */
 export function redundantColumns(groupBy: GroupBy, filters: readonly string[]): string[] {
   const hidden: string[] = [];
   if (groupBy === "topic") hidden.push("topic");
   if (groupBy === "difficulty") hidden.push("difficulty");
+  if (groupBy.startsWith(META_PREFIX)) hidden.push(groupBy.slice(META_PREFIX.length));
   if (filters.length === 1) hidden.push(filters[0] === "starred" ? "starred" : "status");
   return hidden;
 }
@@ -80,7 +81,7 @@ export function toGridRows(items: PathItem[], intervals: number[]): GridRow[] {
     return {
       status: STATUS_LABEL[item.status],
       starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
-      day: item.metadata?.day ?? "",
+      day: typeof item.metadata?.day === "number" ? item.metadata.day : "",
       topic: item.category ?? "",
       title: item.title,
       difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",

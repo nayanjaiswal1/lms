@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DeleteRoadmapButton } from "@/components/paths/delete-roadmap-button";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
+import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { PathDetailBody } from "@/components/paths/path-detail-body";
 import { PresenceStrip } from "@/components/paths/presence-strip";
 import { RoadmapActionsMenu } from "@/components/paths/roadmap-actions-menu";
@@ -15,8 +16,14 @@ import { ExpandableText } from "@/components/shared/expandable-text";
 import { IconMessage } from "@/components/shared/icon-message";
 import { formatDuration } from "@/lib/paths/duration";
 import ROUTES from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 import type { PresenceStats } from "@/lib/server/presence";
+
+const PATH_NOTICE_KEY = "mf:path-notice-dismissed";
+// the duration / role / level chips under the title: readable size, even padding, quiet colour
+const META_CHIP = "gap-1.5 px-2.5 py-1 text-sm font-normal text-muted-foreground";
+const META_ICON = "h-3.5 w-3.5 shrink-0";
 
 interface PathDetailProps {
   path: LearningPath;
@@ -40,39 +47,44 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
   const status = path.status ?? "active";
   const ready = status !== "generating" && !(status === "failed" && owner);
 
+  // the "Use with your AI" button sits at the end of the title, for a path you do not track
+  const ai = !tracked ? <UseWithAi key="ai" kind={path.kind} name={path.name} origin={origin} slug={path.slug} /> : null;
+
+  const description = path.goal_description ?? path.description;
   const header = (
     <div className="flex flex-col gap-2">
-          <h1 className="page-title">{path.name}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {isRoadmap && owner && (
-              <Badge className="gap-1 capitalize" variant="outline">
-                <Activity aria-hidden className="h-3 w-3" />
-                {status}
-              </Badge>
-            )}
-            {path.duration_days ? (
-              <Badge className="gap-1" variant="outline">
-                <CalendarDays aria-hidden className="h-3 w-3" />
-                {formatDuration(path.duration_days)}
-              </Badge>
-            ) : null}
-            {path.target_role && (
-              <Badge className="gap-1" variant="outline">
-                <Briefcase aria-hidden className="h-3 w-3" />
-                {path.target_role}
-              </Badge>
-            )}
-            {path.skill_level && (
-              <Badge className="gap-1 capitalize" variant="outline">
-                <Gauge aria-hidden className="h-3 w-3" />
-                {path.skill_level}
-              </Badge>
-            )}
-          </div>
-          {(path.goal_description ?? path.description) && (
-            <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={(path.goal_description ?? path.description) as string} />
-          )}
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="page-title">{path.name}</h1>
+        {ai}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        {isRoadmap && owner && (
+          <Badge className={cn(META_CHIP, "capitalize")} variant="outline">
+            <Activity aria-hidden className={META_ICON} />
+            {status}
+          </Badge>
+        )}
+        {path.duration_days ? (
+          <Badge className={META_CHIP} variant="outline">
+            <CalendarDays aria-hidden className={META_ICON} />
+            {formatDuration(path.duration_days)}
+          </Badge>
+        ) : null}
+        {path.target_role && (
+          <Badge className={META_CHIP} variant="outline">
+            <Briefcase aria-hidden className={META_ICON} />
+            {path.target_role}
+          </Badge>
+        )}
+        {path.skill_level && (
+          <Badge className={cn(META_CHIP, "capitalize")} variant="outline">
+            <Gauge aria-hidden className={META_ICON} />
+            {path.skill_level}
+          </Badge>
+        )}
+      </div>
+      {description && <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={description} />}
+    </div>
   );
 
   // the owner's roadmap actions, top right of the page
@@ -81,10 +93,10 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
       <RoadmapActionsMenu archived={status === "archived"} isPublic={Boolean(path.is_public)} pathId={path.id} />
     ) : null;
 
-  // above the page body for someone who does not track the path: what to do about it, and who else is on it
-  const notice = !tracked ? (
-    <>
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
+  // top of the page for someone who does not track the path: what to do about it, and who else is on it
+  const banner = !tracked ? (
+        <DismissibleNotice className="mb-6" storageKey={`${PATH_NOTICE_KEY}:${access}`}>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
             <span className="text-sm text-muted-foreground">
               {access === "guest"
                 ? "Tick items off as you go; it stays in this browser. Sign up to track it on your account and keep your progress."
@@ -100,15 +112,17 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
               <TrackPathButton name={path.name} pathId={path.id} />
             )}
           </div>
-      <PresenceStrip questions={items.length} stats={stats} />
-    </>
+        </DismissibleNotice>
   ) : null;
+  const notice = !tracked ? <PresenceStrip questions={items.length} stats={stats} /> : null;
 
   return (
     <main className="page-container">
       {/* ponytail: meta-refresh polls the server component while generating, so no client
           interval/useEffect is needed; the tag disappears once status leaves 'generating'. */}
       {status === "generating" && <meta content="3" httpEquiv="refresh" />}
+
+      {banner}
 
       {access !== "guest" && <Breadcrumb items={[{ href: ROUTES.PATHS, label: "Paths" }, { label: path.name }]} />}
 
@@ -151,7 +165,6 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
             saved={saved}
             tracked={tracked}
           />
-          {!tracked && <UseWithAi kind={path.kind} name={path.name} origin={origin} slug={path.slug} />}
         </div>
       )}
     </main>

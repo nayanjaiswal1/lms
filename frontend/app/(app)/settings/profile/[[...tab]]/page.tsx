@@ -29,7 +29,7 @@ import {
 import { cn } from '@/lib/utils'
 
 const EDIT_TABS = [
-  { key: 'profile',     label: 'Profile' },
+  { key: 'edit',        label: 'Edit' },
   { key: 'activity',    label: 'Activity' },
 ] as const
 
@@ -52,6 +52,7 @@ export default async function SettingsProfilePage({
   if (segments.length > 1) notFound()
   const rawTab = segments[0]
   if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
+  if (rawTab === 'profile') redirect(ROUTES.settingsProfileTab('edit'))
   const activeTab: TabKey | undefined = rawTab ? TABS.find((t) => t.key === rawTab)?.key : 'overview'
   if (!activeTab) notFound()
 
@@ -131,7 +132,7 @@ export default async function SettingsProfilePage({
       </nav>
 
       <div className="space-y-6">
-        {activeTab === 'profile' && (
+        {activeTab === 'edit' && (
           <>
             <BasicInfoForm
               profile={profile}

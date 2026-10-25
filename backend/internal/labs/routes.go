@@ -51,7 +51,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client, jwtSecret, jwtIssuer, pistonURL 
 // holds no learner codes) can QA the labs they place in courses; lab content
 // reached through a course module is not.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
-	usePractice := authz.RequireAnyPermission(authzSvc, practice.PermUse, "courses.edit")
+	usePractice := authz.RequireAnyPermission(authzSvc, practice.PermUse, "courses.edit", "labauthor.compose")
 	r.Get("/api/labs/{labID}", h.HandleGetLab)
 	r.Get("/api/modules/{moduleID}/lab", h.HandleGetLabByModule)
 	r.With(usePractice).Post("/api/labs/{labID}/sessions", h.HandleStartSession)

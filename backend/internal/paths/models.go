@@ -2,6 +2,7 @@ package paths
 
 import (
 	"encoding/json"
+	"regexp"
 	"time"
 )
 
@@ -287,16 +288,17 @@ type PathItemsResponse struct {
 
 // Values of UserPathPreferences.View and .GroupBy; mirror the user_path_preferences CHECK constraints.
 var (
-	validPathViews    = map[string]bool{"list": true, "table": true}
-	validIndexViews   = map[string]bool{"cards": true, "sheet": true}
-	validPathGroupBys = map[string]bool{"none": true, "topic": true, "difficulty": true}
+	validPathViews  = map[string]bool{"list": true, "table": true}
+	validIndexViews = map[string]bool{"cards": true, "sheet": true}
+	// "none", "topic", "difficulty", or "meta:<key>" to group by a path-item metadata key.
+	validPathGroupBy = regexp.MustCompile(`^(none|topic|difficulty|meta:[a-z][a-z0-9_]{0,31})$`)
 )
 
 // UserPathPreferences is how the user likes to see paths, kept on the account so it follows them across
 // browsers. A nil field means they never chose; the app's default applies.
 type UserPathPreferences struct {
 	View    *string `json:"view"`     // "list" | "table"
-	GroupBy *string `json:"group_by"` // "none" | "topic" | "difficulty"
+	GroupBy *string `json:"group_by"` // "none" | "topic" | "difficulty" | "meta:<key>"
 	// IndexView is the layout of the /paths index.
 	IndexView *string `json:"index_view"` // "cards" | "sheet"
 }

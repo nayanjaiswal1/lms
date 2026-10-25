@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check } from "lucide-react";
 
 import { Reveal } from "@/components/landing/landing-motion";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ interface LandingSceneProps {
   headline: string;
   body: string;
   bullets: readonly string[];
+  link?: { label: string; href: string };
   tone: SceneTone;
   // AI content uses the cyan accent instead of amber.
   ai?: boolean;
@@ -41,7 +43,7 @@ interface LandingSceneProps {
   children: ReactNode;
 }
 
-export function LandingScene({ id, eyebrow, headline, body, bullets, tone, ai, reverse, children }: LandingSceneProps) {
+export function LandingScene({ id, eyebrow, headline, body, bullets, link, tone, ai, reverse, children }: LandingSceneProps) {
   const t = TONE[tone];
   return (
     <section aria-labelledby={`${id}-heading`} className="scroll-mt-16 px-4 py-2 sm:px-6" id={id}>
@@ -62,6 +64,11 @@ export function LandingScene({ id, eyebrow, headline, body, bullets, tone, ai, r
               </li>
             ))}
           </ul>
+          {link && (
+            <Link className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" href={link.href}>
+              {link.label} <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </Reveal>
         <Reveal className={cn("min-w-0", reverse && "lg:order-first")} delay={0.1}>
           {children}

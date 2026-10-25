@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 interface SocialLoginButtonsProps {
   disabled?: boolean;
+  // Register page only: the 18+ declaration, owned by the form. `false` locks the
+  // providers until it is ticked, `true` sends it along so the backend may create
+  // the account. Omitted on login, where a provider can only sign into an existing one.
+  ageDeclared?: boolean;
   // Fired the instant a provider link is followed, so the caller can lock
   // the rest of the form (email/password submit, the other provider button)
   // for the moment before the full-page OAuth redirect takes over — an <a>
@@ -61,7 +63,7 @@ function GoogleIcon() {
   );
 }
 
-export function SocialLoginButtons({ disabled, onProviderSelect }: SocialLoginButtonsProps) {
+export function SocialLoginButtons({ disabled, ageDeclared, onProviderSelect }: SocialLoginButtonsProps) {
   // Same-origin /api/... hrefs ride next.config.ts's rewrites() proxy to the
   // backend — a cross-site NEXT_PUBLIC_API_URL link would drop the auth
   // cookie (SameSite=Lax). NEXT_PUBLIC_API_URL is intentionally empty in the
@@ -72,12 +74,10 @@ export function SocialLoginButtons({ disabled, onProviderSelect }: SocialLoginBu
   // secret — it rides in the redirect URL — but a plain enabled/disabled flag
   // avoids keeping a duplicate copy of the ID in sync between backend/.env
   // and here).
-  // Declared before the provider round trip so it is on record before an
-  // account is created; existing accounts can leave it unticked.
-  const [ageDeclared, setAgeDeclared] = useState(false);
   const ageQuery = ageDeclared ? "?age_declared=1" : "";
-  const googleDisabled = disabled || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
-  const githubDisabled = disabled || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";
+  const locked = disabled || ageDeclared === false;
+  const googleDisabled = locked || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
+  const githubDisabled = locked || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";
 
   // <a> ignores the "disabled" attribute and the disabled: Tailwind variant
   // (it only matches real form controls), so locking a provider link takes
@@ -126,18 +126,6 @@ export function SocialLoginButtons({ disabled, onProviderSelect }: SocialLoginBu
             GitHub
           </a>
         </Button>
-      </div>
-      <div className="flex items-start gap-2.5">
-        <Checkbox
-          checked={ageDeclared}
-          className="mt-0.5"
-          disabled={disabled}
-          id="social-age-declared"
-          onCheckedChange={(checked) => setAgeDeclared(checked === true)}
-        />
-        <Label className="text-sm font-normal leading-relaxed text-muted-foreground" htmlFor="social-age-declared">
-          New here? I confirm that I am 18 years of age or older.
-        </Label>
       </div>
     </div>
   );

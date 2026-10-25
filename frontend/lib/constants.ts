@@ -921,22 +921,32 @@ export const DEBUG_UI_OPTIONS = [
 ] as const;
 
 // Notification preference labels (Settings > Profile > Preferences).
+export const LANGUAGE_OPTIONS = [
+  { label: "English",    value: "en" },
+  { label: "हिन्दी (Hindi)", value: "hi" },
+  { label: "Español",    value: "es" },
+  { label: "Français",   value: "fr" },
+  { label: "Deutsch",    value: "de" },
+  { label: "Português",  value: "pt" },
+] as const;
+
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",
 } as const;
 
 // ─────────────────────────────────────────────
-// Interface preferences (Settings → Appearance); mirror user_profiles.ui_density / ui_accent
+// Interface preferences (Settings → Appearance); mirror user_profiles.ui_* columns
 // ─────────────────────────────────────────────
 
-export const UI_DENSITY_OPTIONS = [
-  { label: "Compact",     value: "compact" },
-  { label: "Comfortable", value: "comfortable" },
-] as const;
-
+/** Named accents and ready-made colours; a custom #rrggbb is also allowed (see lib/ui-accent.ts). */
 export const UI_ACCENT_OPTIONS = [
-  { label: "Ink",   value: "ink" },
-  { label: "Amber", value: "amber" },
+  { label: "Ink",    value: "ink" },
+  { label: "Amber",  value: "amber" },
+  { label: "Blue",   value: "#2563eb" },
+  { label: "Teal",   value: "#0d9488" },
+  { label: "Green",  value: "#16a34a" },
+  { label: "Violet", value: "#7c3aed" },
+  { label: "Rose",   value: "#e11d48" },
 ] as const;
 
 export const UI_NAV_OPTIONS = [
@@ -944,14 +954,70 @@ export const UI_NAV_OPTIONS = [
   { label: "Top bar",   value: "top" },
 ] as const;
 
-export type UiDensity = (typeof UI_DENSITY_OPTIONS)[number]["value"];
-export type UiAccent = (typeof UI_ACCENT_OPTIONS)[number]["value"];
+export const UI_THEME_OPTIONS = [
+  { label: "Light",  value: "light" },
+  { label: "Dark",   value: "dark" },
+  { label: "System", value: "system" },
+] as const;
+
+export const UI_FONT_OPTIONS = [
+  { label: "Plus Jakarta", value: "default", sample: "var(--font-plus-jakarta)" },
+  { label: "System",       value: "system",  sample: "ui-sans-serif, system-ui, sans-serif" },
+  { label: "Serif",        value: "serif",   sample: "ui-serif, Georgia, serif" },
+  { label: "Mono",         value: "mono",    sample: "var(--font-jetbrains-mono), ui-monospace, monospace" },
+] as const;
+
+export const UI_LEADING_OPTIONS = [
+  { label: "Tight",   value: "tight" },
+  { label: "Normal",  value: "normal" },
+  { label: "Relaxed", value: "relaxed" },
+] as const;
+
+export const UI_RADIUS_OPTIONS = [
+  { label: "Sharp",   value: "sharp" },
+  { label: "Default", value: "default" },
+  { label: "Round",   value: "round" },
+] as const;
+
+export const UI_MOTION_OPTIONS = [
+  { label: "Follow system", value: "system" },
+  { label: "Reduced",       value: "reduced" },
+  { label: "Full",          value: "full" },
+] as const;
+
+/** Interface text size in px (the root font size; every rem scales with it). */
+export const UI_FONT_SIZE_MIN = 12;
+export const UI_FONT_SIZE_MAX = 20;
+/** Text size presets: the old "compact" and "comfortable" densities. */
+export const UI_FONT_SIZE_PRESETS = [
+  { label: "Compact",     value: 14 },
+  { label: "Comfortable", value: 16 },
+] as const;
+
+/** "ink", "amber" or a custom lowercase #rrggbb. */
+export type UiAccent = string;
 export type UiNav = (typeof UI_NAV_OPTIONS)[number]["value"];
+export type UiFont = (typeof UI_FONT_OPTIONS)[number]["value"];
+export type UiLeading = (typeof UI_LEADING_OPTIONS)[number]["value"];
+export type UiRadius = (typeof UI_RADIUS_OPTIONS)[number]["value"];
+export type UiMotion = (typeof UI_MOTION_OPTIONS)[number]["value"];
 
 export interface UiPreferences {
-  density: UiDensity;
+  fontSize: number;
+  font: UiFont;
+  leading: UiLeading;
+  radius: UiRadius;
+  motion: UiMotion;
   accent: UiAccent;
   nav: UiNav;
 }
 
-export const DEFAULT_UI_PREFERENCES: UiPreferences = { density: "compact", accent: "ink", nav: "sidebar" };
+export const DEFAULT_UI_PREFERENCES: UiPreferences = {
+  fontSize: 14,
+  font: "default",
+  leading: "normal",
+  radius: "default",
+  motion: "system",
+  accent: "ink",
+  nav: "top",
+};

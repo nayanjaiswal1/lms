@@ -10,6 +10,7 @@ import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
 import { PathsKindToggle, type KindFilter } from "@/components/paths/paths-kind-toggle";
 import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-toggle";
+import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PathsSheet } from "@/components/paths/paths-sheet";
 import { PageHeader } from "@/components/shared/page-header";
@@ -81,7 +82,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
           {indexView === "sheet" ? (
             <PathsSheet paths={userPaths} />
           ) : (
-          <ul className="card-grid-2">
+          <ul className="card-grid-2 gap-4">
             {userPaths.map((path) => (
               <PathRowCard
                 key={path.id}
@@ -89,11 +90,9 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
                 path={path}
                 solvedCount={path.solved_count}
               >
-                <Button asChild size="sm">
-                  <Link href={ROUTES.learningPath(path.slug)}>
-                    {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
-                  </Link>
-                </Button>
+                <PathCtaLink href={ROUTES.learningPath(path.slug)}>
+                  {path.item_count > 0 && path.solved_count >= path.item_count ? "Review" : path.solved_count > 0 ? "Continue" : "Start"}
+                </PathCtaLink>
               </PathRowCard>
             ))}
           </ul>
@@ -105,7 +104,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
         <div className="mt-8">
           <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
           <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
-          <ul className="card-grid-2">
+          <ul className="card-grid-2 gap-4">
             {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (
               <PathRowCard key={path.id} path={path}>
                 {path.kind === "roadmap" ? (
@@ -118,7 +117,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
           </ul>
           {discoverPaths.length > DISCOVER_PREVIEW && (
             <div className="mt-4 flex justify-center">
-              <Button asChild size="sm" variant="outline">
+              <Button asChild variant="outline">
                 <Link href={discoverHref(!showDiscover)} replace scroll={false}>
                   {showDiscover ? "Show less" : `See more (${discoverPaths.length - DISCOVER_PREVIEW})`}
                 </Link>

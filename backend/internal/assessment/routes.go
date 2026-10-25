@@ -120,16 +120,20 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Get("/api/test-templates", h.ListTestTemplates)
 	})
 
+	// Listing batches feeds assignment pickers and the Batches page, so authors (manage_batches) read it too.
+	r.With(authz.RequireAnyPermission(authzSvc, "assessments.view_results", PermManageBatches)).Get("/api/batches", h.ListBatches)
+
 	// ─── Assessment lifecycle (assessments.create / edit / publish) ───────────
 	r.With(need("assessments.create")).Post("/api/assessments", h.CreateAssessment)
 	r.With(need("assessments.publish")).Post("/api/assessments/{assessmentID}/status", h.SetAssessmentStatus)
+	// Authors who can create assessments must be able to list and open them, even without edit.
+	r.With(authz.RequireAnyPermission(authzSvc, "assessments.create", "assessments.edit")).Get("/api/assessments", h.ListAssessments)
+	r.With(authz.RequireAnyPermission(authzSvc, "assessments.create", "assessments.edit")).Get("/api/assessments/{assessmentID}", h.GetAssessment)
 	r.Group(func(r chi.Router) {
 		r.Use(need("assessments.edit"))
 
 		// GET routes here return assessment definitions (incl. question/answer
 		// content), which view_results (results, not definitions) doesn't cover.
-		r.Get("/api/assessments", h.ListAssessments)
-		r.Get("/api/assessments/{assessmentID}", h.GetAssessment)
 		r.Patch("/api/assessments/{assessmentID}", h.UpdateAssessment)
 		r.Post("/api/assessments/{assessmentID}/questions", h.AddAssessmentQuestion)
 		r.Post("/api/assessments/{assessmentID}/questions/auto-select", h.AutoSelectAssessmentQuestions)
@@ -152,7 +156,6 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 		// Batches — viewing, and roster membership (mentor's "manage batches"
 		// permission is about the student roster of batches they mentor).
-		r.Get("/api/batches", h.ListBatches)
 		r.With(mentorScope).Get("/api/batches/{batchID}", h.GetBatch)
 		r.With(mentorScope).Post("/api/batches/{batchID}/members", h.AddBatchMembers)
 		r.With(mentorScope).Delete("/api/batches/{batchID}/members/{userID}", h.RemoveBatchMember)

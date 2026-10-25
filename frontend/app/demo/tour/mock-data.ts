@@ -1,3 +1,5 @@
+import type { LearningPath } from "@/lib/server/paths";
+
 export const DEMO_TABS = [
   { id: "dashboard", label: "Dashboard" },
   { id: "courses", label: "Courses" },
@@ -46,17 +48,33 @@ export const DEMO_QUIZ = {
   ],
 };
 
-export const DEMO_PATH = {
-  title: "Blind 75 — Core Patterns",
-  problems: [
-    { id: "two-sum", title: "Two Sum", topic: "Arrays", difficulty: "easy", done: true },
-    { id: "valid-parens", title: "Valid Parentheses", topic: "Stack", difficulty: "easy", done: true },
-    { id: "merge-intervals", title: "Merge Intervals", topic: "Intervals", difficulty: "medium", done: false },
-    { id: "lru-cache", title: "LRU Cache", topic: "Design", difficulty: "medium", done: false },
-    { id: "word-ladder", title: "Word Ladder", topic: "Graphs", difficulty: "hard", done: false },
-    { id: "median-stream", title: "Find Median from Data Stream", topic: "Heap", difficulty: "hard", done: false },
-  ],
-};
+const DEMO_PATH_BASE = { description: null, is_system: true, created_by: null, created_at: "", updated_at: "" } as const;
+
+/** Mock rows for the tour's Paths tab; `solved` becomes the card's solvedCount. */
+export const DEMO_PATHS: (LearningPath & { solved: number })[] = [
+  { ...DEMO_PATH_BASE, id: "demo-blind-75", name: "Blind 75", slug: "blind-75", category: "DSA", kind: "list", item_count: 75, solved: 31 },
+  { ...DEMO_PATH_BASE, id: "demo-neetcode-150", name: "NeetCode 150", slug: "neetcode-150", category: "DSA", kind: "list", item_count: 150, solved: 12 },
+  {
+    ...DEMO_PATH_BASE,
+    id: "demo-backend-roadmap",
+    name: "Backend Engineer Roadmap",
+    slug: "backend-engineer-roadmap",
+    category: null,
+    kind: "roadmap",
+    status: "active",
+    goal_description: "Go from CRUD apps to designing scalable services.",
+    target_role: "Backend Engineer",
+    skill_level: "intermediate",
+    item_count: 24,
+    duration_days: 84,
+    solved: 6,
+  },
+];
+
+export const DEMO_DISCOVER_PATHS: LearningPath[] = [
+  { ...DEMO_PATH_BASE, id: "demo-striver-a2z", name: "Striver's A2Z", slug: "striver-a2z", category: "DSA", kind: "list", item_count: 455 },
+  { ...DEMO_PATH_BASE, id: "demo-system-design", name: "System Design Essentials", slug: "system-design-essentials", category: "System Design", kind: "list", item_count: 40 },
+];
 
 export const DEMO_LAB_KINDS = [
   { id: "debug", label: "Debug lab" },

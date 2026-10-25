@@ -15,6 +15,7 @@ import { getActiveLabSession } from '@/lib/server/labs'
 import { getCurrentOrgType, getCurrentOrgBranding } from '@/lib/orgs/server'
 import { getPaymentsCurrency } from '@/lib/server/payments'
 import { getUiPreferences } from '@/lib/server/ui-prefs'
+import { accentTriples, isCustomAccent } from '@/lib/ui-accent'
 import { getCspNonce } from '@/lib/server/csp-nonce'
 import { Toaster } from '@/components/ui/sonner'
 import { AppMotionConfig } from '@/components/shared/app-motion-config'
@@ -167,6 +168,13 @@ export default function RootLayout({
   )
 }
 
+// Inline-script fragment that sets the accent: the named ones by attribute, a custom colour with its two triples.
+function accentScript(accent: string): string {
+  if (!isCustomAccent(accent)) return `d.accent=${JSON.stringify(accent)};`
+  const { light, dark } = accentTriples(accent)
+  return `d.accent="custom";e.style.setProperty("--ui-accent-light",${JSON.stringify(light)});e.style.setProperty("--ui-accent-dark",${JSON.stringify(dark)});`
+}
+
 // Resolves org features + user entitlements ONCE and feeds them to the context
 // providers, so the whole tree gates without any per-component fetch.
 async function AppProviders({ children }: { children: React.ReactNode }) {
@@ -183,9 +191,9 @@ async function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {/* Account density, accent + navigation layout (values come from a fixed allow-list, see getUiPreferences). Runs as soon as it
-          streams in; Settings changes the same attributes live. */}
-      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `var e=document.documentElement;e.dataset.density=${JSON.stringify(uiPrefs.density)};e.dataset.accent=${JSON.stringify(uiPrefs.accent)};e.dataset.nav=${JSON.stringify(uiPrefs.nav)}` }} />
+      {/* Account appearance (every value is checked against a fixed allow-list in getUiPreferences, so it is safe to write here). Runs as soon as it
+          streams in; the customise dialog in Settings changes the same attributes live. */}
+      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: `var e=document.documentElement,d=e.dataset;e.style.fontSize=${JSON.stringify(`${(uiPrefs.fontSize / 16) * 100}%`)};d.font=${JSON.stringify(uiPrefs.font)};d.leading=${JSON.stringify(uiPrefs.leading)};d.radius=${JSON.stringify(uiPrefs.radius)};d.motion=${JSON.stringify(uiPrefs.motion)};${accentScript(uiPrefs.accent)}d.nav=${JSON.stringify(uiPrefs.nav)}` }} />
     <FeatureFlagProvider
       entitlements={entitlements}
       lockedInfo={lockedInfo}

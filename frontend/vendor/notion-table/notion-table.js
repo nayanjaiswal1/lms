@@ -42,6 +42,7 @@ const dots = (cols, rows) => `<svg width="${cols * 4 + 2}" height="${rows * 4 + 
 const CSS = `
 :host { display: block; font: inherit; color: inherit;
   --_line: var(--nt-line, rgba(127,127,127,.25));
+  --_box: var(--nt-box, rgba(127,127,127,.9));
   --_hover: var(--nt-hover, rgba(127,127,127,.08));
   --_pad: var(--nt-pad, 6px 8px);
   --_focus: var(--nt-focus, #2383e2);
@@ -78,7 +79,7 @@ const CSS = `
 .tri { all: unset; box-sizing: border-box; display: flex; align-items: center; width: 100%; min-height: 1.4em; padding: var(--_pad); cursor: pointer; }
 .tri:focus-visible { box-shadow: inset 0 0 0 2px var(--_focus); }
 .tri > :last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.box { flex: none; display: grid; place-items: center; width: 1.1em; height: 1.1em; border: 1.5px solid currentColor; border-radius: 4px; opacity: .6; color: #fff; }
+.box { flex: none; display: grid; place-items: center; width: 1.1em; height: 1.1em; border: 1.5px solid var(--_box); border-radius: 4px; opacity: .6; color: #fff; }
 .tri[aria-checked=true] .box { opacity: 1; background: var(--_on); border-color: var(--_on); }
 .tri[aria-checked=mixed] .box { opacity: 1; background: var(--_mixed); border-color: var(--_mixed); }
 .tri[aria-checked=true] .box::after { content: ''; width: .3em; height: .55em; margin-top: -.1em; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }

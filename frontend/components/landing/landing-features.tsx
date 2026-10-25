@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 
 import { Reveal } from "@/components/landing/landing-motion";
@@ -7,6 +8,8 @@ export interface FeatureShowcaseItem {
   icon: LucideIcon;
   label: string;
   description: string;
+  /** Makes the whole card a link. */
+  href?: string;
 }
 
 interface LandingFeaturesProps {
@@ -32,14 +35,22 @@ export function LandingFeatures({ title, subtitle, items, id = "features", visua
         {visual && <div className="mt-8">{visual}</div>}
 
         <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map(({ icon: Icon, label, description }, index) => (
+          {items.map(({ icon: Icon, label, description, href }, index) => (
             <li key={label}>
               <Reveal className="h-full" delay={(index % 3) * 0.06}>
-                <div className="flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 transition-colors duration-normal ease-smooth hover:bg-accent">
+                <div className="relative flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 transition-colors duration-normal ease-smooth hover:bg-accent">
                   <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <Icon aria-hidden className="h-5 w-5" />
                   </span>
-                  <h3 className="text-lg font-bold tracking-tight">{label}</h3>
+                  <h3 className="text-lg font-bold tracking-tight">
+                    {href ? (
+                      <Link className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring" href={href}>
+                        {label}
+                      </Link>
+                    ) : (
+                      label
+                    )}
+                  </h3>
                   <p className="text-pretty text-muted-foreground">{description}</p>
                 </div>
               </Reveal>

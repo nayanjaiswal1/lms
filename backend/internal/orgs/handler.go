@@ -67,6 +67,9 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		manageOrg := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_org")
 		manageMembers := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_members")
 
+		// Listing members is read-only: view_members (mentors, instructors) is enough; edits stay manage_members.
+		r.With(authz.RequireAnyPermission(authzSvc, "admin.manage_members", "admin.view_members")).Get("/members", h.handleListMembers)
+
 		r.Get("/", h.handleGet)
 		r.With(manageOrg).Patch("/", h.handleUpdate)
 		r.Post("/activate", h.handleActivate)
@@ -96,7 +99,6 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 			r.Post("/invites/{inviteID}/resend", h.handleResendInvite)
 			r.Delete("/invites/{inviteID}", h.handleRevokeInvite)
 
-			r.Get("/members", h.handleListMembers)
 			r.Patch("/members/{memberID}", h.handleUpdateMember)
 			r.Delete("/members/{memberID}", h.handleRemoveMember)
 		})
