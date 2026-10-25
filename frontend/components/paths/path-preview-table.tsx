@@ -1,17 +1,11 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { DifficultyBadge } from "@/components/paths/difficulty-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import type { PreviewRow } from "@/lib/paths/use-path-builder";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
-
-const DIFFICULTY_CLASS: Record<string, string> = {
-  easy: "bg-success/10 text-success border-success/20",
-  medium: "bg-warning/10 text-warning border-warning/20",
-  hard: "bg-destructive/10 text-destructive border-destructive/20",
-};
 
 interface PathPreviewTableProps {
   rows: PreviewRow[];
@@ -66,9 +60,7 @@ export function PathPreviewTable({ rows, excludedTopics, onToggleExclude, onRemo
                   <td className="px-3 py-2 text-muted-foreground">{row.category ?? "—"}</td>
                   <td className="px-3 py-2">
                     {row.difficulty ? (
-                      <Badge className={DIFFICULTY_CLASS[row.difficulty]} variant="outline">
-                        {row.difficulty}
-                      </Badge>
+                      <DifficultyBadge difficulty={row.difficulty} />
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}

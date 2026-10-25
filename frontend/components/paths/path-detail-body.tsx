@@ -3,14 +3,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, PanelRightClose, Plus } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { GroupExpandProvider } from "@/components/paths/group-expand-context";
 import { GroupExpandToggle } from "@/components/paths/group-expand-toggle";
 import { GuestContext } from "@/components/paths/guest-context";
 import { GuestNotices } from "@/components/paths/guest-notices";
-import { NotesPanelProvider } from "@/components/paths/notes-panel-context";
+import { NotesPanelProvider, useNotesPanel } from "@/components/paths/notes-panel-context";
 import { PathControls, STATUS_VALUES, type StatusChoice } from "@/components/paths/path-controls";
 import { PathSidebar } from "@/components/paths/path-sidebar";
 import { PathGridView } from "@/components/paths/path-grid-view";
@@ -94,6 +94,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
   const [panelOpen, setPanelOpen] = useState(true);
+  const notes = useNotesPanel();
   const shownView = views.includes(view) ? view : views[0];
   const canEdit = tracked && isOwner && !isRoadmap;
   const editing = canEdit && edit === "1";
@@ -206,6 +207,12 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{controls}</div>
         <div className="ml-auto flex items-center gap-4">
+          {notes.open && shownView === "list" && (
+            <Button size="sm" type="button" variant="ghost" onClick={notes.closePanel}>
+              <PanelRightClose aria-hidden className="h-4 w-4" />
+              Hide notes
+            </Button>
+          )}
           {shownView !== "map" && groupBy !== "none" && (
             <Button
               aria-expanded={panelOpen}

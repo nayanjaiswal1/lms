@@ -290,5 +290,5 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|apple-icon|monaco-vs|manifest.webmanifest|landing/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|icon.png|apple-icon|monaco-vs|manifest.webmanifest|landing/).*)"],
 }

@@ -102,6 +102,7 @@ type CourseReview struct {
 	CourseID  string    `json:"course_id"`
 	UserID    string    `json:"user_id"`
 	Rating    int       `json:"rating"`
+	Comment   string    `json:"comment"` // optional written review; "" when none
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -234,6 +235,7 @@ type CourseDetailForViewer struct {
 	IsEnrolled bool                   `json:"is_enrolled"`
 	Progress   *CourseProgressSummary `json:"progress"`
 	MyRating   *int                   `json:"my_rating"`
+	MyComment  string                 `json:"my_comment"`
 	Bundles    []BundleRef            `json:"bundles"` // published bundles this course is part of
 }
 

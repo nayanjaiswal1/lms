@@ -39,7 +39,7 @@ export interface Course {
   updated_at: string;
 }
 
-interface CourseModule {
+export interface CourseModule {
   id: string;
   course_id: string;
   section_id: string;
@@ -55,6 +55,8 @@ interface CourseModule {
   // Course library (migration 044) — see docs/courses.md "Course library".
   lab_id?: string | null;
   lab_is_required?: boolean;
+  /** Embedded lesson questions; a module that has any completes only once they are answered. */
+  knowledge_check?: unknown[];
   copied_from_module_id?: string | null;
   // Set by the API on enforce_sequential courses until earlier modules are complete.
   locked?: boolean;
@@ -178,10 +180,12 @@ export async function getCourseTree(courseID: string): Promise<CourseTree> {
   return apiGet<CourseTree>(`/api/courses/${courseID}`);
 }
 
-interface CourseDetailForViewer extends CourseTree {
+export interface CourseDetailForViewer extends CourseTree {
+  enforce_sequential?: boolean;
   is_enrolled: boolean;
   progress: CourseProgressSummary | null;
   my_rating: number | null;
+  my_comment: string;
   bundles: BundleRef[]; // published bundles this course is part of
 }
 

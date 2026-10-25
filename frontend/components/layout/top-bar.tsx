@@ -31,7 +31,7 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/platform\/features$/, { placeholder: "Search organisations…", param: "search" }],
   [/^\/library$/, { placeholder: "Search labs, quizzes, notes…", param: "q" }],
 ];
-const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
+export const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
 
 function SearchBar({ pathname }: { pathname: string }) {
   const router = useRouter();
@@ -110,7 +110,7 @@ function SearchBar({ pathname }: { pathname: string }) {
               <X aria-hidden className="h-3.5 w-3.5" />
             </Button>
           ) : (
-            <kbd className="rounded-sm border border-border px-1.5 text-xs text-muted-foreground">Ctrl K</kbd>
+            <kbd className="kbd">Ctrl K</kbd>
           )}
         </div>
         {showResults && (

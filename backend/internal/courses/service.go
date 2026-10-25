@@ -170,6 +170,7 @@ func (s *Service) GetCourseDetailForViewer(ctx context.Context, orgID, userID, s
 			return fmt.Errorf("courses.GetCourseDetailForViewer: %w", err)
 		}
 		detail.MyRating = &rev.Rating
+		detail.MyComment = rev.Comment
 		return nil
 	})
 	if err := g.Wait(); err != nil {

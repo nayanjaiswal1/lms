@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Activity, Briefcase, CalendarDays, Gauge, Sparkles, TriangleAlert } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DeleteRoadmapButton } from "@/components/paths/delete-roadmap-button";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
@@ -14,16 +13,13 @@ import { UseWithAi } from "@/components/paths/use-with-ai";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { ExpandableText } from "@/components/shared/expandable-text";
 import { IconMessage } from "@/components/shared/icon-message";
+import { MetaChip } from "@/components/shared/meta-chip";
 import { formatDuration } from "@/lib/paths/duration";
 import ROUTES from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 import type { PresenceStats } from "@/lib/server/presence";
 
 const PATH_NOTICE_KEY = "mf:path-notice-dismissed";
-// the duration / role / level chips under the title: readable size, even padding, quiet colour
-const META_CHIP = "gap-1.5 px-2.5 py-1 text-sm font-normal text-muted-foreground";
-const META_ICON = "h-3.5 w-3.5 shrink-0";
 
 interface PathDetailProps {
   path: LearningPath;
@@ -59,28 +55,16 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
       </div>
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {isRoadmap && owner && (
-          <Badge className={cn(META_CHIP, "capitalize")} variant="outline">
-            <Activity aria-hidden className={META_ICON} />
+          <MetaChip className="capitalize" icon={Activity}>
             {status}
-          </Badge>
+          </MetaChip>
         )}
-        {path.duration_days ? (
-          <Badge className={META_CHIP} variant="outline">
-            <CalendarDays aria-hidden className={META_ICON} />
-            {formatDuration(path.duration_days)}
-          </Badge>
-        ) : null}
-        {path.target_role && (
-          <Badge className={META_CHIP} variant="outline">
-            <Briefcase aria-hidden className={META_ICON} />
-            {path.target_role}
-          </Badge>
-        )}
+        {path.duration_days ? <MetaChip icon={CalendarDays}>{formatDuration(path.duration_days)}</MetaChip> : null}
+        {path.target_role && <MetaChip icon={Briefcase}>{path.target_role}</MetaChip>}
         {path.skill_level && (
-          <Badge className={cn(META_CHIP, "capitalize")} variant="outline">
-            <Gauge aria-hidden className={META_ICON} />
+          <MetaChip className="capitalize" icon={Gauge}>
             {path.skill_level}
-          </Badge>
+          </MetaChip>
         )}
       </div>
       {description && <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={description} />}

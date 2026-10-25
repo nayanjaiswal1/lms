@@ -953,7 +953,7 @@ func (r *Repo) IsOrgStaff(ctx context.Context, orgID, userID string) (bool, erro
 	return ok, nil
 }
 
-// UpsertReview creates or updates the student's star rating for a course.
+// UpsertReview creates or updates the student's star rating (and optional written review) for a course.
 func (r *Repo) UpsertReview(ctx context.Context, rev CourseReview) (CourseReview, error) {
 	// ponytail: org_id not available in CourseReview; fetch from courses to populate feedback.org_id
 	var orgID string
@@ -961,12 +961,12 @@ func (r *Repo) UpsertReview(ctx context.Context, rev CourseReview) (CourseReview
 		return CourseReview{}, fmt.Errorf("courses: upsert review: get org: %w", err)
 	}
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, rating, kind)
-		 VALUES ($1,'course',$2,$3,$4,'rating')
+		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, rating, comment, kind)
+		 VALUES ($1,'course',$2,$3,$4,NULLIF($5,''),'rating')
 		 ON CONFLICT (kind, subject_type, subject_id, user_id) DO UPDATE
-		   SET rating = EXCLUDED.rating, updated_at = now()
+		   SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = now()
 		 RETURNING id, created_at, updated_at`,
-		orgID, rev.CourseID, rev.UserID, rev.Rating,
+		orgID, rev.CourseID, rev.UserID, rev.Rating, rev.Comment,
 	).Scan(&rev.ID, &rev.CreatedAt, &rev.UpdatedAt)
 	if err != nil {
 		return CourseReview{}, fmt.Errorf("courses: upsert review: %w", err)
@@ -978,9 +978,9 @@ func (r *Repo) UpsertReview(ctx context.Context, rev CourseReview) (CourseReview
 func (r *Repo) GetMyReview(ctx context.Context, userID, courseID string) (CourseReview, error) {
 	var rev CourseReview
 	err := r.pool.QueryRow(ctx,
-		`SELECT id, subject_id, user_id, rating, created_at, updated_at
+		`SELECT id, subject_id, user_id, rating, COALESCE(comment, ''), created_at, updated_at
 		 FROM feedback WHERE user_id = $1 AND subject_id = $2 AND subject_type='course' AND kind='rating'`, userID, courseID,
-	).Scan(&rev.ID, &rev.CourseID, &rev.UserID, &rev.Rating, &rev.CreatedAt, &rev.UpdatedAt)
+	).Scan(&rev.ID, &rev.CourseID, &rev.UserID, &rev.Rating, &rev.Comment, &rev.CreatedAt, &rev.UpdatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return CourseReview{}, ErrNotFound

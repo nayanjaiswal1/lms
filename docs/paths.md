@@ -66,6 +66,7 @@ Platform ships with four system-seeded paths (`is_system = true`): Striver's A2Z
 
 ## Progress Rules
 
+- A `topic_tag` is minted by `paths.TopicTag(title, url)`: the LeetCode slug from the URL, else the title slug, never random, so a custom list's problem shares progress with the system lists. Signed-out visitors get the same sharing across sheets in their browser (`GuestStore`)
 - Progress stored by `topic_tag`, not by `path_item_id` — marking "Two Sum" done on Striver's also marks it done on NeetCode 150 and Blind 75 (all share the same `topic_tag`)
 - Status cycle: `todo` → `done` → `revisit`
 - `solved_at` set when first marked `done`; cleared on reset to `todo`
