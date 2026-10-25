@@ -178,7 +178,7 @@
 
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
      never shifts with light/dark since it's the literal logo, not a UI accent */
-  --brand:                 24 97% 31%;   /* #9D3F02 */
+  --brand:                 var(--primary);   /* follows the accent (Settings → Appearance); `hsl(var(--brand))` still works */
 
   /* Landing course accents — fixed across themes, used only by the public landing blocks */
   --fanout-clay:           12 49% 71%;   /* #dba292 */
@@ -275,7 +275,7 @@
 
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
      never shifts with light/dark since it's the literal logo, not a UI accent */
-  --brand:                 24 97% 31%;   /* #9D3F02 */
+  --brand:                 var(--primary);   /* follows the accent (Settings → Appearance); `hsl(var(--brand))` still works */
 
   /* Secondary */
   --secondary:             20 7% 15%;
