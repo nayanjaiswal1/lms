@@ -92,6 +92,13 @@ export async function bulkProgressAction(
   return result;
 }
 
+// Puts every problem of a sheet back to untouched (status, revisions, stars) in one request.
+export async function resetPathProgressAction(pathId: string): Promise<ActionResult> {
+  const result = await apiAction("POST", `/api/paths/${pathId}/progress/reset`);
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
 export async function updatePathSettingsAction(
   pathId: string,
   revisionIntervals: number[],

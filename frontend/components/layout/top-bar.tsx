@@ -110,7 +110,7 @@ function SearchBar({ pathname }: { pathname: string }) {
               <X aria-hidden className="h-3.5 w-3.5" />
             </Button>
           ) : (
-            <kbd className="rounded-sm border border-border px-1.5 text-xs text-muted-foreground">Ctrl K</kbd>
+            <kbd className="kbd">Ctrl K</kbd>
           )}
         </div>
         {showResults && (

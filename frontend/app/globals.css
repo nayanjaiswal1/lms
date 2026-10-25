@@ -105,6 +105,9 @@
   --ease-smooth:  cubic-bezier(0.22, 1, 0.36, 1);   /* snappy deceleration */
   --ease-in-out:  cubic-bezier(0.65, 0, 0.35, 1);   /* balanced, no bounce */
 
+  /* ── Path page panes: the problem list, the notes and the contents box share one height ── */
+  --path-pane-h: max(420px, calc(100dvh - 12rem));
+
   /* ── Z-index layers — use z-modal, z-toast, etc. in components ───── */
   /* z-dropdown sits above z-modal: Select/DropdownMenu/ContextMenu/Tooltip
      are Radix popper content portaled to document.body as a sibling of
@@ -496,7 +499,8 @@ html.dark[data-accent="amber"] {
     --nt-hover:   hsl(var(--muted));
     --nt-focus:   hsl(var(--primary));
     --nt-menu-bg: hsl(var(--popover));
-    --nt-on:      hsl(var(--success));
+    --nt-on:      hsl(var(--primary));
+    --nt-on-fg:   hsl(var(--primary-foreground));
     --nt-mixed:   hsl(var(--warning));
     --nt-star:    hsl(var(--primary));
   }
@@ -714,9 +718,9 @@ html.dark[data-accent="amber"] {
   /* ── Keyboard shortcut key ──────────────────────────────────────── */
   .kbd {
     @apply inline-flex items-center justify-center font-mono text-xs
-           bg-muted border border-border rounded-md px-1.5 py-0.5
-           text-muted-foreground shadow-card leading-none;
-    box-shadow: 0 1px 0 1px hsl(var(--border));
+           bg-muted border border-border rounded-sm px-1.5 py-1
+           text-muted-foreground leading-none;
+    box-shadow: 0 1px 0 hsl(var(--border));
   }
 
   /* ── Skeleton placeholder ───────────────────────────────────────── */

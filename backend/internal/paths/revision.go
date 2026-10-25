@@ -645,3 +645,47 @@ func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag string, op Progres
 	}
 	return fmt.Errorf("paths: unknown progress op %q", op.Type)
 }
+
+// ResetPathProgress puts every problem of the path back to untouched for userID in one transaction: status todo,
+// no solve date, revisions or due date, star off. Notes stay. Progress is per problem, not per sheet, so a problem
+// shared with another sheet is reset there too.
+func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("paths: reset progress: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	var tracked bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $2)`, userID, pathID).Scan(&tracked); err != nil {
+		return fmt.Errorf("paths: reset progress: check tracked: %w", err)
+	}
+	if !tracked {
+		return ErrNotFound
+	}
+
+	const tags = `SELECT topic_tag FROM path_items WHERE path_id = $2`
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM user_problem_reviews WHERE user_id = $1 AND topic_tag IN (`+tags+`)`, userID, pathID); err != nil {
+		return fmt.Errorf("paths: reset progress: clear reviews: %w", err)
+	}
+	rows, err := tx.Query(ctx,
+		`UPDATE user_problem_progress
+		    SET status = 'todo', solved_at = NULL, revision_at = NULL, review_count = 0, no_revision = false, is_starred = false
+		  WHERE user_id = $1 AND topic_tag IN (`+tags+`)
+		  RETURNING topic_tag`, userID, pathID)
+	if err != nil {
+		return fmt.Errorf("paths: reset progress: update: %w", err)
+	}
+	reset, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return fmt.Errorf("paths: reset progress: collect: %w", err)
+	}
+	if err := syncRoadmapTags(ctx, tx, userID, reset); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("paths: reset progress: commit: %w", err)
+	}
+	return nil
+}

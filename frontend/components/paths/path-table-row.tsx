@@ -45,7 +45,7 @@ const STATUS_LABEL: Record<ProgressStatus, string> = {
 
 export const STATUS_CLASS: Record<ProgressStatus, string> = {
   todo: "text-muted-foreground border-border",
-  done: "text-success border-success bg-success/10",
+  done: "text-primary border-primary bg-primary/10",
   revisit: "text-warning border-warning bg-warning/10",
 };
 
@@ -84,6 +84,9 @@ export function PathTableRow({
     queue.enqueue(item.topic_tag, { type: "starred", starred: !item.is_starred });
   }
 
+  const showCategory = Boolean(item.category) && !hideCategory;
+  const showRevision = tracked && item.status !== "todo" && Boolean(item.solved_at);
+
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- role/tabIndex/onKeyDown below already make this a real keyboard-operable button; jsx-a11y can't resolve the conditional `role` expression statically.
     <li
@@ -121,25 +124,9 @@ export function PathTableRow({
         <StatusIcon aria-hidden className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
       </Button>
 
-      {tracked && (
-      <Button
-        aria-label={item.is_starred ? "Unstar" : "Star"}
-        aria-pressed={item.is_starred}
-        className={cn(
-          "touch-target shrink-0 text-muted-foreground hover:text-primary",
-          item.is_starred && "text-primary",
-        )}
-        type="button"
-        variant="unstyled"
-        onClick={toggleStarred}
-      >
-        <Star aria-hidden className={cn("h-4 w-4", item.is_starred && "fill-current")} />
-      </Button>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col leading-tight">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <div className="min-w-0 flex-1 basis-40">
+      <div className="flex min-w-0 flex-1 flex-col pl-1 leading-tight">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
             {item.external_url ? (
               <a
                 className="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary"
@@ -152,14 +139,28 @@ export function PathTableRow({
                 <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
               </a>
             ) : (
-              <p className="text-sm font-medium text-foreground truncate">{item.title}</p>
+              <p className="text-sm font-medium text-foreground truncate" title={item.title}>{item.title}</p>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {item.item_type && <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={item} />}
             {item.estimated_minutes ? <span className="text-xs text-muted-foreground">{item.estimated_minutes} min</span> : null}
             {item.difficulty && <DifficultyBadge difficulty={item.difficulty} />}
-            {tracked && <RevisionChip item={item} />}
+            {tracked && (
+              <Button
+                aria-label={item.is_starred ? "Unstar" : "Star"}
+                aria-pressed={item.is_starred}
+                className={cn(
+                  "relative ml-1 h-4 w-4 shrink-0 text-muted-foreground after:absolute after:-inset-2.5 hover:text-primary",
+                  item.is_starred && "text-primary",
+                )}
+                type="button"
+                variant="unstyled"
+                onClick={toggleStarred}
+              >
+                <Star aria-hidden className={cn("h-4 w-4", item.is_starred && "fill-current")} />
+              </Button>
+            )}
           </div>
         </div>
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
@@ -172,7 +173,14 @@ export function PathTableRow({
           ) : (
             <Badge className="w-fit" variant="outline">{item.resource_title}</Badge>
           ))}
-        {item.category && !hideCategory && <p className="truncate text-xs text-muted-foreground">{item.category}</p>}
+        {(showCategory || tracked) && (
+          // the revision text ends the category line, under the difficulty badge. min-h-3 keeps the line when the text
+          // appears or goes (ticking a problem), so the row never changes height; leading-none keeps the gaps even.
+          <div className="mt-1.5 flex min-h-3 items-center justify-between gap-2 leading-none">
+            {showCategory ? <p className="min-w-0 truncate text-xs text-muted-foreground">{item.category}</p> : <span />}
+            {showRevision && <RevisionChip item={item} />}
+          </div>
+        )}
       </div>
 
       {isOwner && isEditMode && (

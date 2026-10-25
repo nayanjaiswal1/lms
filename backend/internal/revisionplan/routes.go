@@ -20,4 +20,5 @@ func New(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Post("/api/courses/{courseID}/revision-plan", h.Generate)
 	r.Get("/api/courses/{courseID}/revision-plan/me", h.GetMine)
+	r.Get("/api/courses/{courseID}/revision-skill", h.GetSkill)
 }

@@ -29,8 +29,8 @@ export function ModuleToc({ entries, title = "On this page", renderTrailing, cla
 
   return (
     <nav aria-label={title} className={cn("flex flex-col gap-2", className)}>
-      <p className="section-label">{title}</p>
-      <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto">
+      <p className="section-label border-b border-border pb-2">{title}</p>
+      <ul className="relative flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto pr-2">
         {entries.map((entry) => (
           <li key={entry.id} ref={entry.id === activeId ? revealInList : undefined}>
             {/* Plain anchor, not next/link: this is a same-page fragment

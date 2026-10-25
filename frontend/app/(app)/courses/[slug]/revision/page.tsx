@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ListChecks } from "lucide-react";
+import { Download, ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
 import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card";
@@ -32,6 +32,20 @@ export default async function CourseRevisionPage({ params }: Props) {
 
   return (
     <CourseTabPage active="revision" course={course} currency={currency}>
+      <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
+        <div className="space-y-1">
+          <h2 className="section-title">Study with your AI</h2>
+          <p className="text-sm text-muted-foreground">
+            Download a tutor skill (.zip) with this course, your completion dates, quiz results, notes, mistakes and weak topics. Upload it in Claude under Settings, Capabilities, Skills, then ask it to teach, revise or test you.
+          </p>
+        </div>
+        <Button asChild size="sm" variant="outline">
+          <a download href={`/api/courses/${course.id}/revision-skill`}>
+            <Download aria-hidden className="h-4 w-4" />
+            Download skill
+          </a>
+        </Button>
+      </div>
       {complete ? (
         <RevisionPlanCard courseId={course.id} plan={plan} />
       ) : (

@@ -107,7 +107,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
             )}
           </div>
         ) : (
-          <GroupAccordion defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
+          <GroupAccordion countAtEnd defaultOpen={openLabel ? [openLabel] : []} groups={groups} itemClassName="rounded-none" key={`${status}-${type}`}>
             {(rows) => (
               <ul className="divide-y divide-border">
                 {rows.map((item) => {

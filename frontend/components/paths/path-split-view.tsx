@@ -97,7 +97,7 @@ export function PathSplitView(props: PathSplitViewProps) {
     // panel — that only creates an actual (independently-scrolling) box when
     // an ancestor gives the group a real height, so this wrapper is required,
     // not decorative.
-    <div className="h-[calc(100dvh-12rem)] min-h-[420px] overflow-y-auto">
+    <div className="h-(--path-pane-h) overflow-y-auto">
       {notesOpen ? (
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel defaultSize="32%" id="path-list" maxSize="55%" minSize="22%">

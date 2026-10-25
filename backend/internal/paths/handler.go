@@ -792,6 +792,21 @@ func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
 
+// ResetPathProgress handles POST /api/paths/:id/progress/reset — wipes the caller's progress on every problem of a
+// sheet they track (see Repo.ResetPathProgress).
+func (h *Handler) ResetPathProgress(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	pathID := chi.URLParam(r, "id")
+	if err := h.repo.ResetPathProgress(r.Context(), claims.UserID, pathID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // GetPathPreferences handles GET /api/paths/preferences — the caller's saved view and grouping (null = never chosen).
 func (h *Handler) GetPathPreferences(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)

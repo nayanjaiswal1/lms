@@ -15,7 +15,7 @@ export function CourseExtras({ slug, certificateUuid, hasFinalTest, docsSlug }: 
   return (
     <section aria-label="Course extras" className="grid-responsive-2 mt-8">
       {(certificateUuid || hasFinalTest) && (
-        <div className="card-base flex flex-col items-start gap-3 p-5">
+        <div className="card-base rounded-none flex flex-col items-start gap-3 p-5">
           <h2 className="section-title">{certificateUuid ? "Your certificate" : "Final test"}</h2>
           <Button asChild variant={certificateUuid ? "outline" : "default"}>
             <Link href={certificateUuid ? ROUTES.certificate(certificateUuid) : ROUTES.courseFinalTest(slug)}>
@@ -26,7 +26,7 @@ export function CourseExtras({ slug, certificateUuid, hasFinalTest, docsSlug }: 
         </div>
       )}
       {docsSlug && (
-        <div className="card-base flex flex-col items-start gap-3 p-5">
+        <div className="card-base rounded-none flex flex-col items-start gap-3 p-5">
           <h2 className="section-title">Course docs</h2>
           <Button asChild variant="outline">
             <Link href={ROUTES.wikiSpace(docsSlug)}>
