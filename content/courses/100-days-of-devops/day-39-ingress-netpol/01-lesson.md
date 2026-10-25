@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-39/lesson
 course: 100-days-of-devops
 section: day-39-ingress-netpol
-section_title: "Day 39: Ingress and NetworkPolicy"
+section_title: "Ingress and NetworkPolicy"
 section_position: 46
 title: "Day 39: Routing traffic in with Ingress and locking it down with NetworkPolicy"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-02/lesson
 course: 100-days-of-devops
 section: day-02-text-tools
-section_title: "Day 2: Text tools: grep, sed, awk, sort, cut"
+section_title: "Text tools: grep, sed, awk, sort, cut"
 section_position: 2
 title: "Day 2: Slice and dice text from the command line"
 position: 0

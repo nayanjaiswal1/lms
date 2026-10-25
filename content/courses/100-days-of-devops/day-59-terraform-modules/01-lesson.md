@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-59/lesson
 course: 100-days-of-devops
 section: day-59-terraform-modules
-section_title: "Day 59: Terraform modules"
+section_title: "Terraform modules"
 section_position: 70
 title: "Day 59: Package it once, reuse it everywhere"
 position: 0

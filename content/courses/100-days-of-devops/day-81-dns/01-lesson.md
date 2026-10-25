@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-81/lesson
 course: 100-days-of-devops
 section: day-81-dns
-section_title: "Day 81: DNS"
+section_title: "DNS"
 section_position: 97
 title: "Day 81: Hosted zones, record types, alias records and routing policies"
 position: 0

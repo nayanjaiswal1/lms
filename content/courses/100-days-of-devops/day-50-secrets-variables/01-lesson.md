@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-50/lesson
 course: 100-days-of-devops
 section: day-50-secrets-variables
-section_title: "Day 50: Secrets and variables in CI"
+section_title: "Secrets and variables in CI"
 section_position: 59
 title: "Day 50: Keep credentials out of the repository and out of the logs"
 position: 0

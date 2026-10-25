@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:32:36Z
+-- Generated at: 2026-10-25T16:40:35Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -15,9 +15,9 @@ ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.descri
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'eaf63ddb-db63-5c75-9be8-8e0b31229642';
 UPDATE course_modules SET position = position + 100000 WHERE course_id = 'eaf63ddb-db63-5c75-9be8-8e0b31229642';
 
--- Section: Day 1: Filesystem hierarchy and navigation
+-- Section: Filesystem hierarchy and navigation
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f3eacb9b-aa38-5039-9289-e23828645c3d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 1: Filesystem hierarchy and navigation', 1, NULL)
+VALUES ('f3eacb9b-aa38-5039-9289-e23828645c3d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Filesystem hierarchy and navigation', 1, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -389,9 +389,9 @@ WHERE id = 'bd3e19fc-e655-5d66-8d9b-3cb3a56ea422' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='bd3e19fc-e655-5d66-8d9b-3cb3a56ea422', lab_is_required=true WHERE id='d638bca9-d72c-53c8-8bc6-4eb16695a7e9';
 
--- Section: Day 2: Text tools: grep, sed, awk, sort, cut
+-- Section: Text tools: grep, sed, awk, sort, cut
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e975c7f7-21be-5081-93f0-48d134f3c508', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 2: Text tools: grep, sed, awk, sort, cut', 2, NULL)
+VALUES ('e975c7f7-21be-5081-93f0-48d134f3c508', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Text tools: grep, sed, awk, sort, cut', 2, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -693,9 +693,9 @@ WHERE id = 'a79dde9f-a780-5190-b470-5748aa650740' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='a79dde9f-a780-5190-b470-5748aa650740', lab_is_required=true WHERE id='433caae1-f1fd-5e18-bae5-0ab3a65efa46';
 
--- Section: Day 3: Users, groups, sudo
+-- Section: Users, groups, sudo
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('9c4ee08a-e9fb-50d3-996a-c23f528d70ca', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 3: Users, groups, sudo', 3, NULL)
+VALUES ('9c4ee08a-e9fb-50d3-996a-c23f528d70ca', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Users, groups, sudo', 3, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -1024,9 +1024,9 @@ WHERE id = '2ae9da73-afaf-5107-b5dc-57f3bc62773b' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2ae9da73-afaf-5107-b5dc-57f3bc62773b', lab_is_required=true WHERE id='9f8a4e55-7efd-57ad-bd98-82c5e5d0fde4';
 
--- Section: Day 4: Permissions, umask, special bits, ACLs
+-- Section: Permissions, umask, special bits, ACLs
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('a3722750-e81f-5efc-a017-a09b605391e5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 4: Permissions, umask, special bits, ACLs', 4, NULL)
+VALUES ('a3722750-e81f-5efc-a017-a09b605391e5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Permissions, umask, special bits, ACLs', 4, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -1334,9 +1334,9 @@ WHERE id = '24f961a7-0b9e-56e0-8187-953f15117671' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='24f961a7-0b9e-56e0-8187-953f15117671', lab_is_required=true WHERE id='f1a24bcb-7364-5572-beeb-0c9bff0b8e40';
 
--- Section: Day 5: Processes, signals, job control
+-- Section: Processes, signals, job control
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('be2859c4-306a-5ea4-b0bd-f8523cb8a890', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 5: Processes, signals, job control', 5, NULL)
+VALUES ('be2859c4-306a-5ea4-b0bd-f8523cb8a890', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Processes, signals, job control', 5, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -1739,9 +1739,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('94a19809-4803-54d4-bce4-f5d25403ce07', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'a74693a2-0c88-5ae3-a8d8-634a8da9fedf', 'Test 1: Linux foundations', 'assessment', 1, 15, 'ad67d603-a739-53a2-9688-4042ea75ae71')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 6: Services and unit files
+-- Section: Services and unit files
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('56309db5-43fc-5fc1-9e0b-b275f4015c9c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 6: Services and unit files', 7, NULL)
+VALUES ('56309db5-43fc-5fc1-9e0b-b275f4015c9c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Services and unit files', 7, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -2002,9 +2002,9 @@ WHERE id = 'fcee6049-e6a9-5b26-93c3-217963a88230' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='fcee6049-e6a9-5b26-93c3-217963a88230', lab_is_required=true WHERE id='c5fa3b99-2fca-5b41-804e-13e0d5b994bf';
 
--- Section: Day 7: Scheduling with cron
+-- Section: Scheduling with cron
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('28eff6a0-3558-5dbf-935e-834f5e4b97b5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 7: Scheduling with cron', 8, NULL)
+VALUES ('28eff6a0-3558-5dbf-935e-834f5e4b97b5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Scheduling with cron', 8, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -2234,9 +2234,9 @@ WHERE id = '2ae17e66-5209-55dd-a605-420cd64261c5' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2ae17e66-5209-55dd-a605-420cd64261c5', lab_is_required=true WHERE id='942837f4-aa9c-5cca-90c5-e85f890fc49d';
 
--- Section: Day 8: Networking tools
+-- Section: Networking tools
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('67b3d55c-8bd4-5e21-99ff-efd43f8bf788', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 8: Networking tools', 9, NULL)
+VALUES ('67b3d55c-8bd4-5e21-99ff-efd43f8bf788', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Networking tools', 9, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -2517,9 +2517,9 @@ WHERE id = 'b18ee9ca-9165-5b82-b966-a110f14315cf' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='b18ee9ca-9165-5b82-b966-a110f14315cf', lab_is_required=true WHERE id='5f0b5c7f-0dcb-5aa9-ad14-908717ff6373';
 
--- Section: Day 9: SSH keys, config and agent
+-- Section: SSH keys, config and agent
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f1848154-d9f6-5f28-931a-78db67835a4b', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 9: SSH keys, config and agent', 10, NULL)
+VALUES ('f1848154-d9f6-5f28-931a-78db67835a4b', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'SSH keys, config and agent', 10, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -2822,9 +2822,9 @@ WHERE id = '79e7cc77-4d03-5e4d-8172-7fb000d5d52c' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='79e7cc77-4d03-5e4d-8172-7fb000d5d52c', lab_is_required=true WHERE id='197bed73-c66e-5f28-a9ee-8c72b2d3b224';
 
--- Section: Day 10: Bash scripting
+-- Section: Bash scripting
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('d4be8ebe-3519-53be-826d-db6ae19921d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 10: Bash scripting', 11, NULL)
+VALUES ('d4be8ebe-3519-53be-826d-db6ae19921d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Bash scripting', 11, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -3227,9 +3227,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('748f3682-4e8e-518a-9f7e-2c6205e8e1c4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '6991a013-3df4-5b13-bffc-a4eafccba1e0', 'Test 2: Services, scheduling, network, SSH, scripting', 'assessment', 1, 15, '20fd2895-db1c-52c0-8123-1320060a8600')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 11: Init, stage, commit, log
+-- Section: Init, stage, commit, log
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b100cdf9-d0fb-5cda-b503-1d3be64b3753', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 11: Init, stage, commit, log', 13, NULL)
+VALUES ('b100cdf9-d0fb-5cda-b503-1d3be64b3753', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Init, stage, commit, log', 13, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -3542,9 +3542,9 @@ WHERE id = 'c26d24f9-1a0f-541f-afe1-45690d2196eb' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='c26d24f9-1a0f-541f-afe1-45690d2196eb', lab_is_required=true WHERE id='813db074-5399-572c-84a6-ce26a428be65';
 
--- Section: Day 12: Branches
+-- Section: Branches
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('c5c47a34-53c1-55b7-ab91-87c509ee0da3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 12: Branches', 14, NULL)
+VALUES ('c5c47a34-53c1-55b7-ab91-87c509ee0da3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Branches', 14, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -3806,9 +3806,9 @@ WHERE id = '81ab8cdd-1b22-52be-b089-718fb5c84e91' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='81ab8cdd-1b22-52be-b089-718fb5c84e91', lab_is_required=true WHERE id='07a34eef-d0d9-5c54-89d6-df694e4aadd7';
 
--- Section: Day 13: Merge vs rebase
+-- Section: Merge vs rebase
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('9a7c581e-ff08-5b3a-a58a-01db84d491b0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 13: Merge vs rebase', 15, NULL)
+VALUES ('9a7c581e-ff08-5b3a-a58a-01db84d491b0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Merge vs rebase', 15, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -4074,9 +4074,9 @@ WHERE id = '4118627f-c4c4-5aa3-9de8-c8449f06891b' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='4118627f-c4c4-5aa3-9de8-c8449f06891b', lab_is_required=true WHERE id='58e256ee-398f-51cc-b975-93a211728e30';
 
--- Section: Day 14: Conflict resolution
+-- Section: Conflict resolution
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('8a6aee27-e669-5c16-9545-42f281a431a4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 14: Conflict resolution', 16, NULL)
+VALUES ('8a6aee27-e669-5c16-9545-42f281a431a4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Conflict resolution', 16, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -4374,9 +4374,9 @@ WHERE id = '65b663c5-3859-5fd6-910e-c2f9be125e32' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='65b663c5-3859-5fd6-910e-c2f9be125e32', lab_is_required=true WHERE id='01521137-9d8b-58c4-8ab3-304c823e69a9';
 
--- Section: Day 15: Stash, reset, reflog recovery
+-- Section: Stash, reset, reflog recovery
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('c739d42b-38d3-5a2f-a118-2207f9472c3f', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 15: Stash, reset, reflog recovery', 17, NULL)
+VALUES ('c739d42b-38d3-5a2f-a118-2207f9472c3f', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Stash, reset, reflog recovery', 17, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -4757,9 +4757,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('d9e4900f-2214-53f6-8a47-7bc83303914b', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '5023632f-b05f-5c09-904c-a1dac635d43f', 'Test 3: Git basics, branches, merging, conflicts, recovery', 'assessment', 1, 15, '52dbe82f-ca82-5f84-9d03-a7db9de0a53d')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 16: Tags, releases, semantic versioning
+-- Section: Tags, releases, semantic versioning
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('7825f2d6-6ac3-53ac-ab24-845f965eee32', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 16: Tags, releases, semantic versioning', 19, NULL)
+VALUES ('7825f2d6-6ac3-53ac-ab24-845f965eee32', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Tags, releases, semantic versioning', 19, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -5021,9 +5021,9 @@ WHERE id = '2975f2ca-50b0-5db9-99a3-9d176d8a0a7c' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2975f2ca-50b0-5db9-99a3-9d176d8a0a7c', lab_is_required=true WHERE id='eff01429-4bcb-510a-8442-68ff9e1baab0';
 
--- Section: Day 17: Git hooks (pre-commit, commit-msg)
+-- Section: Git hooks (pre-commit, commit-msg)
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f5fd877d-fe9e-53a6-8c79-0d25db2a35d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 17: Git hooks (pre-commit, commit-msg)', 20, NULL)
+VALUES ('f5fd877d-fe9e-53a6-8c79-0d25db2a35d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Git hooks (pre-commit, commit-msg)', 20, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -5298,9 +5298,9 @@ WHERE id = 'e2430c5a-1dfc-57e1-9473-abcf9d120fe3' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='e2430c5a-1dfc-57e1-9473-abcf9d120fe3', lab_is_required=true WHERE id='d54bb44f-4157-5ceb-b790-b73512afd2df';
 
--- Section: Day 18: Branching strategies on a remote
+-- Section: Branching strategies on a remote
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('ce9b891e-dd4a-52cc-b8d7-6f72f514db15', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 18: Branching strategies on a remote', 21, NULL)
+VALUES ('ce9b891e-dd4a-52cc-b8d7-6f72f514db15', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Branching strategies on a remote', 21, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -5592,9 +5592,9 @@ WHERE id = '5863f06c-e34c-5adf-a67b-603fd13f04a8' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='5863f06c-e34c-5adf-a67b-603fd13f04a8', lab_is_required=true WHERE id='bfc74c0d-b745-5c99-a9dc-ec90a41b728e';
 
--- Section: Day 19: Pull-request flow with patches
+-- Section: Pull-request flow with patches
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('4fee7cb5-aea8-55d3-adab-d066a8200672', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 19: Pull-request flow with patches', 22, NULL)
+VALUES ('4fee7cb5-aea8-55d3-adab-d066a8200672', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Pull-request flow with patches', 22, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -5910,9 +5910,9 @@ WHERE id = 'b31def19-da03-59fa-a1d7-bf746dff8a10' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='b31def19-da03-59fa-a1d7-bf746dff8a10', lab_is_required=true WHERE id='cbaa368a-f3db-5f49-97ff-e6a638b85ab4';
 
--- Section: Day 20: Bisect and history surgery
+-- Section: Bisect and history surgery
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('3def7803-81d4-551d-b58f-cb1e702951b3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 20: Bisect and history surgery', 23, NULL)
+VALUES ('3def7803-81d4-551d-b58f-cb1e702951b3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Bisect and history surgery', 23, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -6374,9 +6374,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('e4f7ec5a-7855-5335-ab2c-4a890218aefe', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '069bdd34-2ceb-52f9-b21c-2cee6a759c7a', 'Test 4: Tags, hooks, branching, patches, bisect and history surgery', 'assessment', 1, 15, 'bc330445-fbfb-5dc6-b6c3-291d2e4b840b')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 21: Images and layers
+-- Section: Images and layers
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e41907a5-796d-5956-8e89-1f6a192be4be', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 21: Images and layers', 25, NULL)
+VALUES ('e41907a5-796d-5956-8e89-1f6a192be4be', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Images and layers', 25, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -6643,9 +6643,9 @@ WHERE id = 'f22b6516-75c5-51bf-8cbf-5ba3eaac91c6' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='f22b6516-75c5-51bf-8cbf-5ba3eaac91c6', lab_is_required=true WHERE id='4fac1dda-5b9b-50a6-b753-1cc6e12cbc3d';
 
--- Section: Day 22: Dockerfile basics
+-- Section: Dockerfile basics
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e3931ef5-b2d2-55c8-8120-b0e8257483d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 22: Dockerfile basics', 26, NULL)
+VALUES ('e3931ef5-b2d2-55c8-8120-b0e8257483d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Dockerfile basics', 26, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -7033,9 +7033,9 @@ WHERE id = '9606ff07-2a75-54d9-81f9-78700e66480f' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='9606ff07-2a75-54d9-81f9-78700e66480f', lab_is_required=true WHERE id='9fc87465-0219-5c20-9e24-93e19da9f468';
 
--- Section: Day 23: Multi-stage builds and caching
+-- Section: Multi-stage builds and caching
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('5f072835-8ab2-5af0-95a2-b2a08ebb331d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 23: Multi-stage builds and caching', 27, NULL)
+VALUES ('5f072835-8ab2-5af0-95a2-b2a08ebb331d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Multi-stage builds and caching', 27, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -7434,9 +7434,9 @@ WHERE id = '0d925e56-8390-59fd-a9aa-7724c501cc46' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='0d925e56-8390-59fd-a9aa-7724c501cc46', lab_is_required=true WHERE id='eb5870ff-4f8b-518e-96db-7e8321fc57f8';
 
--- Section: Day 24: .dockerignore and image size
+-- Section: .dockerignore and image size
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('458acc38-c8d8-517b-9443-762aa3b0cd47', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 24: .dockerignore and image size', 28, NULL)
+VALUES ('458acc38-c8d8-517b-9443-762aa3b0cd47', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '.dockerignore and image size', 28, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -7744,9 +7744,9 @@ WHERE id = '2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2ae86fbf-c245-5bf4-86e6-0a254c5e5f1a', lab_is_required=true WHERE id='43def253-048c-5dec-9602-9be04bd03a35';
 
--- Section: Day 25: Registries, tags and digests
+-- Section: Registries, tags and digests
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e9761917-3475-5a29-adee-64b9d57ab116', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 25: Registries, tags and digests', 29, NULL)
+VALUES ('e9761917-3475-5a29-adee-64b9d57ab116', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Registries, tags and digests', 29, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -8152,9 +8152,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('d33c4703-abb0-50ef-ae12-b95a08cc80a5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '58de2ddf-f200-5ad4-82a6-e32f77efee9a', 'Test 5: Images, Dockerfiles, multi-stage builds and registries', 'assessment', 1, 15, '57db010b-2901-55b1-825e-ba98d977dfef')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 26: Compose services
+-- Section: Compose services
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('635d5a65-93a0-575f-9902-a0f2a1b87726', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 26: Compose services', 31, NULL)
+VALUES ('635d5a65-93a0-575f-9902-a0f2a1b87726', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Compose services', 31, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -8610,9 +8610,9 @@ WHERE id = '446189a0-28b7-5f09-89c3-4f4f4b021afd' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='446189a0-28b7-5f09-89c3-4f4f4b021afd', lab_is_required=true WHERE id='790e86c2-c554-5d25-93bf-b70e6de99d45';
 
--- Section: Day 27: Compose volumes and networks
+-- Section: Compose volumes and networks
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 27: Compose volumes and networks', 32, NULL)
+VALUES ('b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Compose volumes and networks', 32, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -9020,9 +9020,9 @@ WHERE id = '235167b4-a2a1-5a4c-9567-880d59a36716' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='235167b4-a2a1-5a4c-9567-880d59a36716', lab_is_required=true WHERE id='201e489c-e3ce-5528-a30f-864192910b99';
 
--- Section: Day 28: Config, secrets and healthchecks
+-- Section: Config, secrets and healthchecks
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('5a64abcb-f985-5ccc-bc5b-369b70b30779', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 28: Config, secrets and healthchecks', 33, NULL)
+VALUES ('5a64abcb-f985-5ccc-bc5b-369b70b30779', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Config, secrets and healthchecks', 33, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -9463,9 +9463,9 @@ WHERE id = '6b4e969d-dc63-5c16-86fb-247502beca6c' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='6b4e969d-dc63-5c16-86fb-247502beca6c', lab_is_required=true WHERE id='5173b9e5-9cea-5a8e-82ba-2b64621954cb';
 
--- Section: Day 29: Image security and hardening
+-- Section: Image security and hardening
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('498c7534-814c-5ad0-8f14-46735861c847', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 29: Image security and hardening', 34, NULL)
+VALUES ('498c7534-814c-5ad0-8f14-46735861c847', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Image security and hardening', 34, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -9996,9 +9996,9 @@ WHERE id = 'd6b3c008-d474-5a9e-872c-97d8e0884b37' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='d6b3c008-d474-5a9e-872c-97d8e0884b37', lab_is_required=true WHERE id='9b8c8ff4-1464-5878-9cea-ff708c229acf';
 
--- Section: Day 30: Docker troubleshooting checklist
+-- Section: Docker troubleshooting checklist
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('28d2dcbe-e005-52a5-ac60-906a886c075d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 30: Docker troubleshooting checklist', 35, NULL)
+VALUES ('28d2dcbe-e005-52a5-ac60-906a886c075d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Docker troubleshooting checklist', 35, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -10540,9 +10540,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('3bf6267b-9bc4-52a6-9251-3bb30aa1c7c2', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'd82bf0e5-938b-501e-be59-c2e2bc7e716b', 'Test 6: Compose, config, hardening and troubleshooting', 'assessment', 1, 15, 'a4d2984d-ba83-5b51-8187-bd6467dbe11d')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 31: Pods and containers
+-- Section: Pods and containers
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('5f653c0f-386d-55ed-86f6-830563d48d96', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 31: Pods and containers', 37, NULL)
+VALUES ('5f653c0f-386d-55ed-86f6-830563d48d96', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Pods and containers', 37, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -10762,9 +10762,9 @@ WHERE id = '518ab605-49a0-5d12-879c-0148680308ae' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='518ab605-49a0-5d12-879c-0148680308ae', lab_is_required=true WHERE id='d53a7c14-e535-57fc-bc6c-3bf311628f64';
 
--- Section: Day 32: Deployments and rollouts
+-- Section: Deployments and rollouts
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('afab18b5-cb77-57b9-8347-3ea10876cee0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 32: Deployments and rollouts', 38, NULL)
+VALUES ('afab18b5-cb77-57b9-8347-3ea10876cee0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Deployments and rollouts', 38, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -10967,9 +10967,9 @@ WHERE id = 'c29a6505-b22c-5d93-9835-a5f492d90aca' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='c29a6505-b22c-5d93-9835-a5f492d90aca', lab_is_required=true WHERE id='30cdc9a5-8f76-5359-bd81-c968b58a0ccc';
 
--- Section: Day 33: Services and endpoints
+-- Section: Services and endpoints
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f6372785-a088-5e72-8b90-b1a144025073', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 33: Services and endpoints', 39, NULL)
+VALUES ('f6372785-a088-5e72-8b90-b1a144025073', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Services and endpoints', 39, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -11166,9 +11166,9 @@ WHERE id = 'd0a993f9-f42d-5b73-a331-1be00efb16bd' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='d0a993f9-f42d-5b73-a331-1be00efb16bd', lab_is_required=true WHERE id='fc36bff9-c1f9-5336-9e96-cd91f87c531e';
 
--- Section: Day 34: ConfigMaps and Secrets
+-- Section: ConfigMaps and Secrets
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('fecbc552-2c90-59f4-b244-9e8dd73d8692', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 34: ConfigMaps and Secrets', 40, NULL)
+VALUES ('fecbc552-2c90-59f4-b244-9e8dd73d8692', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'ConfigMaps and Secrets', 40, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -11393,9 +11393,9 @@ WHERE id = '2180b4e9-9529-5240-8d75-306373e9c50a' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2180b4e9-9529-5240-8d75-306373e9c50a', lab_is_required=true WHERE id='690771bd-8d10-581b-acc9-783d8132ac52';
 
--- Section: Day 35: Labels, selectors and namespaces
+-- Section: Labels, selectors and namespaces
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e4dc3974-1783-55e5-b828-02750b4c5894', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 35: Labels, selectors and namespaces', 41, NULL)
+VALUES ('e4dc3974-1783-55e5-b828-02750b4c5894', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Labels, selectors and namespaces', 41, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -11749,9 +11749,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('367de801-43fd-5f33-9725-7594a3b06f95', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'b0223e89-9462-5924-a960-5a57f8e263b1', 'Test 7: Pods, Deployments, Services, configuration and labels', 'assessment', 1, 15, '48ffaae8-92ab-5bbd-b944-a0112db1cba6')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 36: Probes and resources
+-- Section: Probes and resources
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b72344be-3e7a-590b-973f-5cc6e9cb4089', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 36: Probes and resources', 43, NULL)
+VALUES ('b72344be-3e7a-590b-973f-5cc6e9cb4089', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Probes and resources', 43, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -12017,9 +12017,9 @@ WHERE id = '4ddbda1e-074a-59c0-84b0-e29949c4815c' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='4ddbda1e-074a-59c0-84b0-e29949c4815c', lab_is_required=true WHERE id='2fc97622-36c4-5d3d-a13f-2a65d7676c36';
 
--- Section: Day 37: Storage
+-- Section: Storage
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('e3fbdb8a-0f49-5545-b827-3349a930df16', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 37: Storage', 44, NULL)
+VALUES ('e3fbdb8a-0f49-5545-b827-3349a930df16', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Storage', 44, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -12298,9 +12298,9 @@ WHERE id = 'eeb2b8c6-be40-5e74-8b7e-c225c1ea0cad' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='eeb2b8c6-be40-5e74-8b7e-c225c1ea0cad', lab_is_required=true WHERE id='75123863-d06f-50ce-aeab-aba48aff4b67';
 
--- Section: Day 38: StatefulSets, DaemonSets and Jobs
+-- Section: StatefulSets, DaemonSets and Jobs
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('29f5e274-ac09-5742-9e1d-997e31979def', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 38: StatefulSets, DaemonSets and Jobs', 45, NULL)
+VALUES ('29f5e274-ac09-5742-9e1d-997e31979def', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'StatefulSets, DaemonSets and Jobs', 45, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -12557,9 +12557,9 @@ WHERE id = '32cc0727-63c7-5df4-8b5e-73c076e702e4' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='32cc0727-63c7-5df4-8b5e-73c076e702e4', lab_is_required=true WHERE id='ef0b3d92-caf6-5406-b116-dcc2e0b7e6b7';
 
--- Section: Day 39: Ingress and NetworkPolicy
+-- Section: Ingress and NetworkPolicy
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('7fb3d099-a311-544a-a4c4-abaa19a10c9e', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 39: Ingress and NetworkPolicy', 46, NULL)
+VALUES ('7fb3d099-a311-544a-a4c4-abaa19a10c9e', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Ingress and NetworkPolicy', 46, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -12823,9 +12823,9 @@ WHERE id = '0cef055b-5712-546c-bf06-a99899159ef0' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='0cef055b-5712-546c-bf06-a99899159ef0', lab_is_required=true WHERE id='f79510f1-1248-5d28-a441-298beb3b695e';
 
--- Section: Day 40: RBAC
+-- Section: RBAC
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('6d823cd7-1fba-5c73-a201-bc8de985650d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 40: RBAC', 47, NULL)
+VALUES ('6d823cd7-1fba-5c73-a201-bc8de985650d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'RBAC', 47, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -13478,9 +13478,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('8cc04796-243b-50b9-977b-87ed07ea6dee', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'c3bc9f2c-2c6a-5267-ac6a-26befce1cb22', 'Test 8: Resources, storage, workloads, traffic rules and RBAC', 'assessment', 1, 15, '4a035029-5baa-5846-859a-ae65c0241953')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 41: Scheduling
+-- Section: Scheduling
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f53928f8-1878-5152-80ef-8aa748f24596', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 41: Scheduling', 49, NULL)
+VALUES ('f53928f8-1878-5152-80ef-8aa748f24596', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Scheduling', 49, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -13814,9 +13814,9 @@ WHERE id = '0c6ff124-f95d-528c-835b-e83dc4ad0067' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='0c6ff124-f95d-528c-835b-e83dc4ad0067', lab_is_required=true WHERE id='603fa1c4-51c9-54ae-94cb-6627d6cec108';
 
--- Section: Day 42: Autoscaling and disruption budgets
+-- Section: Autoscaling and disruption budgets
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('29d675c6-d049-595b-a1e6-d19be07184ca', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 42: Autoscaling and disruption budgets', 50, NULL)
+VALUES ('29d675c6-d049-595b-a1e6-d19be07184ca', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Autoscaling and disruption budgets', 50, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -14123,9 +14123,9 @@ WHERE id = '5d99eb31-ca9a-5eaa-ba97-a43999a19d8a' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='5d99eb31-ca9a-5eaa-ba97-a43999a19d8a', lab_is_required=true WHERE id='92a14c9d-5f11-5e52-a3ec-9e399aeff048';
 
--- Section: Day 43: Helm charts
+-- Section: Helm charts
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('2c0ec64e-0bc9-55f4-a5f9-63c4418b3c00', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 43: Helm charts', 51, NULL)
+VALUES ('2c0ec64e-0bc9-55f4-a5f9-63c4418b3c00', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Helm charts', 51, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -14426,9 +14426,9 @@ WHERE id = '13716d4c-8aa7-51cc-befe-a326d0a06f2a' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='13716d4c-8aa7-51cc-befe-a326d0a06f2a', lab_is_required=true WHERE id='27a43efc-d3e1-5ab2-88aa-a48c10c29dea';
 
--- Section: Day 44: Kustomize
+-- Section: Kustomize
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('eab9cb5d-895c-5195-b7e7-2624a45c5b3e', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 44: Kustomize', 52, NULL)
+VALUES ('eab9cb5d-895c-5195-b7e7-2624a45c5b3e', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Kustomize', 52, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -14709,9 +14709,9 @@ WHERE id = '5bb9aadc-5fe8-5ebc-b05b-7e7dd49a00c6' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='5bb9aadc-5fe8-5ebc-b05b-7e7dd49a00c6', lab_is_required=true WHERE id='08eac778-a629-5e09-ae07-51639847a65b';
 
--- Section: Day 45: Troubleshooting
+-- Section: Troubleshooting
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b5b5c1bf-a230-5daa-92b2-752eb9b3fef2', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 45: Troubleshooting', 53, NULL)
+VALUES ('b5b5c1bf-a230-5daa-92b2-752eb9b3fef2', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Troubleshooting', 53, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -15166,9 +15166,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('c1022b15-339a-56c4-85b3-ba5116444e93', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'd7cbd457-c9db-5934-98a3-44a6ec441389', 'Test 9: Scheduling, autoscaling, Helm, Kustomize and troubleshooting', 'assessment', 1, 15, '27514b91-3c4a-54bc-99bb-54da5e4f4707')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 46: CI concepts and pipeline stages
+-- Section: CI concepts and pipeline stages
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b93ffee2-6a25-5865-aed7-fc5c3e82e035', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 46: CI concepts and pipeline stages', 55, NULL)
+VALUES ('b93ffee2-6a25-5865-aed7-fc5c3e82e035', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'CI concepts and pipeline stages', 55, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -15455,9 +15455,9 @@ WHERE id = 'a17f7534-b4cc-5098-aabf-64074a469af4' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='a17f7534-b4cc-5098-aabf-64074a469af4', lab_is_required=true WHERE id='66ff1f10-b5d6-5840-85f6-e1e26a2241a8';
 
--- Section: Day 47: Workflow syntax
+-- Section: Workflow syntax
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f20700bc-2d3c-54fe-979f-2652041ce9f9', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 47: Workflow syntax', 56, NULL)
+VALUES ('f20700bc-2d3c-54fe-979f-2652041ce9f9', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Workflow syntax', 56, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -15797,9 +15797,9 @@ WHERE id = 'c3cacfdc-ca58-5713-a96a-35ebea2479b5' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='c3cacfdc-ca58-5713-a96a-35ebea2479b5', lab_is_required=true WHERE id='dfa3d910-4787-5ada-9dc9-b67dff6fd95d';
 
--- Section: Day 48: Matrix builds and caching
+-- Section: Matrix builds and caching
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('020260d4-87a9-513f-8d47-a1bc1ebb5a44', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 48: Matrix builds and caching', 57, NULL)
+VALUES ('020260d4-87a9-513f-8d47-a1bc1ebb5a44', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Matrix builds and caching', 57, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -16124,9 +16124,9 @@ WHERE id = '34b76240-6b20-5e6a-848b-dc8e0621e816' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='34b76240-6b20-5e6a-848b-dc8e0621e816', lab_is_required=true WHERE id='9d5423f5-0b22-5fcc-92bc-cbcfb399e201';
 
--- Section: Day 49: Artifacts and test reports
+-- Section: Artifacts and test reports
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('5414f884-8f8d-536f-81fb-f433fb4c7ec3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 49: Artifacts and test reports', 58, NULL)
+VALUES ('5414f884-8f8d-536f-81fb-f433fb4c7ec3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Artifacts and test reports', 58, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -16444,9 +16444,9 @@ WHERE id = 'a269ca2d-51bc-5203-8bac-f7be9ab94961' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='a269ca2d-51bc-5203-8bac-f7be9ab94961', lab_is_required=true WHERE id='cda3ade4-bb15-590a-9d09-50408ae852f3';
 
--- Section: Day 50: Secrets and variables in CI
+-- Section: Secrets and variables in CI
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b25380e9-3671-51cf-a616-604a5fd89d2a', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 50: Secrets and variables in CI', 59, NULL)
+VALUES ('b25380e9-3671-51cf-a616-604a5fd89d2a', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Secrets and variables in CI', 59, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -16891,9 +16891,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('8299cbd9-706e-5dfb-b969-9082a350e84e', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '7d82fcf2-7180-5323-bab8-6db3de89fb9f', 'Test 10: CI foundations, workflow syntax, matrices, artifacts and secrets', 'assessment', 1, 15, '2d9c9f85-16d1-5b9f-a230-7badf0a07263')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 51: Build and publish pipeline
+-- Section: Build and publish pipeline
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('add00c7b-21a1-5820-bdee-a03675896f46', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 51: Build and publish pipeline', 61, NULL)
+VALUES ('add00c7b-21a1-5820-bdee-a03675896f46', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Build and publish pipeline', 61, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -17289,9 +17289,9 @@ WHERE id = '06d7d83c-6bd4-5088-bdb3-fc987e43035d' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='06d7d83c-6bd4-5088-bdb3-fc987e43035d', lab_is_required=true WHERE id='afe60185-6a5a-5f2f-8c48-a52ee5b25720';
 
--- Section: Day 52: Pipeline security and pinned actions
+-- Section: Pipeline security and pinned actions
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('baa7bd9a-734a-55e8-869e-7b1f0a5f5224', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 52: Pipeline security and pinned actions', 62, NULL)
+VALUES ('baa7bd9a-734a-55e8-869e-7b1f0a5f5224', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Pipeline security and pinned actions', 62, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -17641,9 +17641,9 @@ WHERE id = '2ffb3ddb-3102-5ca3-ba1a-34a201f65da5' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2ffb3ddb-3102-5ca3-ba1a-34a201f65da5', lab_is_required=true WHERE id='a045d0e3-9b00-5199-8ff3-c96db454dc11';
 
--- Section: Day 53: Deployment strategies
+-- Section: Deployment strategies
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('30766108-1e8a-551c-8cbf-f1ad91349209', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 53: Deployment strategies', 63, NULL)
+VALUES ('30766108-1e8a-551c-8cbf-f1ad91349209', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Deployment strategies', 63, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -18006,9 +18006,9 @@ WHERE id = 'ad3c471c-915c-5ce3-b335-12fe0e08f03b' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='ad3c471c-915c-5ce3-b335-12fe0e08f03b', lab_is_required=true WHERE id='1280bb8e-60d5-59c7-b009-679383befb01';
 
--- Section: Day 54: Release automation
+-- Section: Release automation
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('fe3052b1-60f3-5c72-8772-4743d8a38206', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 54: Release automation', 64, NULL)
+VALUES ('fe3052b1-60f3-5c72-8772-4743d8a38206', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Release automation', 64, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -18633,9 +18633,9 @@ WHERE id = 'd5d71c56-d55e-5cb3-adc2-7443a8b61856' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='d5d71c56-d55e-5cb3-adc2-7443a8b61856', lab_is_required=true WHERE id='fd80b8c6-7e1a-593a-bf7f-17cfdb64bad6';
 
--- Section: Day 55: Pipeline as code review and debugging failed runs
+-- Section: Pipeline as code review and debugging failed runs
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('0dcf434b-05d8-5c19-ac1a-252ab032a7f8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 55: Pipeline as code review and debugging failed runs', 65, NULL)
+VALUES ('0dcf434b-05d8-5c19-ac1a-252ab032a7f8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Pipeline as code review and debugging failed runs', 65, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -19150,9 +19150,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('b0e0ad62-949e-5c19-9fbe-d08d5438a16d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'f403896b-3cb9-5f90-ba40-fc144a50b57e', 'Test 11: Publishing, pipeline security, deployment strategies, releases and debugging', 'assessment', 1, 15, '948c81ca-a0e8-5a55-ae58-60c4937ff9f0')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 56: Terraform basics
+-- Section: Terraform basics
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('8710c459-aa4c-5b32-bd8c-e36c0aab26de', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 56: Terraform basics', 67, NULL)
+VALUES ('8710c459-aa4c-5b32-bd8c-e36c0aab26de', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Terraform basics', 67, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -19366,9 +19366,9 @@ WHERE id = '3760e541-6e0c-53fc-ba02-5b6d45977281' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='3760e541-6e0c-53fc-ba02-5b6d45977281', lab_is_required=true WHERE id='af39cee6-51de-5e92-aa2d-9b428449bee8';
 
--- Section: Day 57: Variables, outputs, locals
+-- Section: Variables, outputs, locals
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b80bb267-9605-5e2f-aec0-98b9526450b1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 57: Variables, outputs, locals', 68, NULL)
+VALUES ('b80bb267-9605-5e2f-aec0-98b9526450b1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Variables, outputs, locals', 68, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -19611,9 +19611,9 @@ WHERE id = 'fe127dfb-299a-5e7a-af89-464306b2fc00' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='fe127dfb-299a-5e7a-af89-464306b2fc00', lab_is_required=true WHERE id='6d3ada42-8d79-5dd9-9836-218e726ca30f';
 
--- Section: Day 58: Terraform state
+-- Section: Terraform state
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('753b1f53-c135-5f53-b01f-c5ba791772d4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 58: Terraform state', 69, NULL)
+VALUES ('753b1f53-c135-5f53-b01f-c5ba791772d4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Terraform state', 69, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -19858,9 +19858,9 @@ WHERE id = 'dd598676-5892-57c3-8b8d-30839ce3033b' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='dd598676-5892-57c3-8b8d-30839ce3033b', lab_is_required=true WHERE id='fdb8b152-5782-511a-997f-75aab648b606';
 
--- Section: Day 59: Terraform modules
+-- Section: Terraform modules
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('c411d6ad-6864-529a-8337-4c909207b4ae', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 59: Terraform modules', 70, NULL)
+VALUES ('c411d6ad-6864-529a-8337-4c909207b4ae', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Terraform modules', 70, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -20062,9 +20062,9 @@ WHERE id = '92cd54e5-32d9-570a-a7ec-4d0e36871067' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='92cd54e5-32d9-570a-a7ec-4d0e36871067', lab_is_required=true WHERE id='e81ca362-4318-5cce-bfc6-576ffc5bda0b';
 
--- Section: Day 60: Workspaces and environments
+-- Section: Workspaces and environments
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('dd6557d8-0fec-5b88-9cd3-f77f6838e6b1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 60: Workspaces and environments', 71, NULL)
+VALUES ('dd6557d8-0fec-5b88-9cd3-f77f6838e6b1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Workspaces and environments', 71, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -20436,9 +20436,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('3e207fa6-3418-5028-8e60-02e24f95b197', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e43b92b2-eb2b-5ed8-a7e5-9991e4c170dd', 'Test 12: Terraform basics, variables, state, modules, workspaces', 'assessment', 1, 15, '2bc1c9e9-96b1-51a8-90fe-41e80bf4144b')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 61: Backends and locking
+-- Section: Backends and locking
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('7f0ad648-a683-5fe6-be6b-d08833145b1c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 61: Backends and locking', 73, NULL)
+VALUES ('7f0ad648-a683-5fe6-be6b-d08833145b1c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Backends and locking', 73, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -20739,9 +20739,9 @@ WHERE id = 'cf0ea713-d689-58aa-aa31-d3e03f031cc8' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='cf0ea713-d689-58aa-aa31-d3e03f031cc8', lab_is_required=true WHERE id='fac8168a-4e45-5441-80c3-d4070e4e4049';
 
--- Section: Day 62: Import and drift
+-- Section: Import and drift
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('4485d11a-4066-5795-a8be-e09cbd83eac8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 62: Import and drift', 74, NULL)
+VALUES ('4485d11a-4066-5795-a8be-e09cbd83eac8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Import and drift', 74, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -20952,9 +20952,9 @@ WHERE id = '1fdb1304-292f-5bc1-8c52-eeb34d78f577' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='1fdb1304-292f-5bc1-8c52-eeb34d78f577', lab_is_required=true WHERE id='b8dc928b-1d3d-598e-b5f4-cce4ba6a0391';
 
--- Section: Day 63: Ansible inventory and ad hoc commands
+-- Section: Ansible inventory and ad hoc commands
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('a53470b5-d82c-5561-b14b-ce9846276b89', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 63: Ansible inventory and ad hoc commands', 75, NULL)
+VALUES ('a53470b5-d82c-5561-b14b-ce9846276b89', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Ansible inventory and ad hoc commands', 75, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -21175,9 +21175,9 @@ WHERE id = '855a8420-f4ed-5d8b-934e-8904b911ba5b' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='855a8420-f4ed-5d8b-934e-8904b911ba5b', lab_is_required=true WHERE id='41f0ffad-fcc4-50a4-9d24-35925d4114a6';
 
--- Section: Day 64: Playbooks and handlers
+-- Section: Playbooks and handlers
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('48edd0c7-ab00-5872-b39f-04b5959b3b77', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 64: Playbooks and handlers', 76, NULL)
+VALUES ('48edd0c7-ab00-5872-b39f-04b5959b3b77', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Playbooks and handlers', 76, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -21606,9 +21606,9 @@ WHERE id = 'eb5c1469-3883-542a-9818-2e42a9c3bcb8' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='eb5c1469-3883-542a-9818-2e42a9c3bcb8', lab_is_required=true WHERE id='fc631008-b625-5fc3-9ba6-0e8aeea24252';
 
--- Section: Day 65: Roles and Vault
+-- Section: Roles and Vault
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('d64a24f6-f310-5306-9ccc-2064d5568bd8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 65: Roles and Vault', 77, NULL)
+VALUES ('d64a24f6-f310-5306-9ccc-2064d5568bd8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Roles and Vault', 77, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -22003,9 +22003,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('bcff3a6a-8df0-517f-a15f-b102d7372c28', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e7168fd4-df40-50a9-b349-9a3bb61c06eb', 'Test 13: Backends, drift, Ansible, roles and Vault', 'assessment', 1, 15, 'f98370b1-adc5-5673-b53b-5b4c304ff48f')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 66: Metrics concepts
+-- Section: Metrics concepts
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('a4a62fa1-3b41-55bb-ae61-6f6302c589bb', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 66: Metrics concepts', 79, NULL)
+VALUES ('a4a62fa1-3b41-55bb-ae61-6f6302c589bb', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Metrics concepts', 79, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -22266,9 +22266,9 @@ WHERE id = 'dadd6692-fe83-5c91-9c47-28cab3b3d91e' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='dadd6692-fe83-5c91-9c47-28cab3b3d91e', lab_is_required=true WHERE id='a6912671-b6ff-5444-a880-5fa0d1368c7f';
 
--- Section: Day 67: Prometheus scraping
+-- Section: Prometheus scraping
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('dbadb95d-7048-58ae-82a9-2b701040db0d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 67: Prometheus scraping', 80, NULL)
+VALUES ('dbadb95d-7048-58ae-82a9-2b701040db0d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Prometheus scraping', 80, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -22607,9 +22607,9 @@ WHERE id = '186080ac-737b-5b68-965e-d61787e9dfe2' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='186080ac-737b-5b68-965e-d61787e9dfe2', lab_is_required=true WHERE id='7e540d6c-5aa0-5ae3-91b7-5adcb69b1c14';
 
--- Section: Day 68: PromQL
+-- Section: PromQL
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('ca1875de-5884-5619-be29-26bafec2b5d0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 68: PromQL', 81, NULL)
+VALUES ('ca1875de-5884-5619-be29-26bafec2b5d0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'PromQL', 81, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -23029,9 +23029,9 @@ WHERE id = '58a6fb01-4daf-5439-88d9-0ac5ef1d5554' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='58a6fb01-4daf-5439-88d9-0ac5ef1d5554', lab_is_required=true WHERE id='64fb0bae-69a8-578e-aaee-2d7e14393eb5';
 
--- Section: Day 69: Alert rules
+-- Section: Alert rules
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('235f0c92-4dc5-50b9-8066-b3e12b00a98c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 69: Alert rules', 82, NULL)
+VALUES ('235f0c92-4dc5-50b9-8066-b3e12b00a98c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Alert rules', 82, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -23402,9 +23402,9 @@ WHERE id = '6dc70de5-f0d9-5963-9a95-d1e5ec8a38ec' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='6dc70de5-f0d9-5963-9a95-d1e5ec8a38ec', lab_is_required=true WHERE id='ebcc8a0e-3427-5fdd-911a-4c266bbbc29f';
 
--- Section: Day 70: Alertmanager routing
+-- Section: Alertmanager routing
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('fe7aa1a2-ce6b-5bbe-8050-9fcef9b640f3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 70: Alertmanager routing', 83, NULL)
+VALUES ('fe7aa1a2-ce6b-5bbe-8050-9fcef9b640f3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Alertmanager routing', 83, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -23945,9 +23945,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('d23d4bba-ea6b-5145-beac-7103cabd9a36', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '8b623cd7-d9c4-5edf-a66d-41e4c281c817', 'Test 14: Metrics, Prometheus, PromQL, alerts and Alertmanager', 'assessment', 1, 15, '1c959c26-9210-5065-8325-3a1843b510ee')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 71: Grafana dashboards as code
+-- Section: Grafana dashboards as code
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('0450e6c8-3c47-5071-b452-483b3d668bd4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 71: Grafana dashboards as code', 85, NULL)
+VALUES ('0450e6c8-3c47-5071-b452-483b3d668bd4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Grafana dashboards as code', 85, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -24480,9 +24480,9 @@ WHERE id = 'e39e9740-3162-54de-94d0-c2e4b53dc642' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='e39e9740-3162-54de-94d0-c2e4b53dc642', lab_is_required=true WHERE id='10c33df9-e7d3-50f9-b14f-53136ade16fa';
 
--- Section: Day 72: Logs with grep, awk and jq
+-- Section: Logs with grep, awk and jq
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('5c10144e-6d49-58fd-a84d-d082d32ed0d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 72: Logs with grep, awk and jq', 86, NULL)
+VALUES ('5c10144e-6d49-58fd-a84d-d082d32ed0d5', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Logs with grep, awk and jq', 86, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -25211,9 +25211,9 @@ WHERE id = '1403cc8f-28cd-5282-b1ec-9f3907de0ec9' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='1403cc8f-28cd-5282-b1ec-9f3907de0ec9', lab_is_required=true WHERE id='d0d5b2e2-6328-541e-bd89-d6e96f1a1208';
 
--- Section: Day 73: Structured logging
+-- Section: Structured logging
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('75d44a05-a588-5d7a-a7de-a8e75476d7e6', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 73: Structured logging', 87, NULL)
+VALUES ('75d44a05-a588-5d7a-a7de-a8e75476d7e6', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Structured logging', 87, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -25658,9 +25658,9 @@ WHERE id = '17445ebf-f718-5e5e-8322-d6c3ef514d1a' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='17445ebf-f718-5e5e-8322-d6c3ef514d1a', lab_is_required=true WHERE id='ab038adc-0216-5b92-af62-48f2427c6ca6';
 
--- Section: Day 74: Tracing basics
+-- Section: Tracing basics
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('042b1427-f373-5235-ba7d-27ca3a27e40b', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 74: Tracing basics', 88, NULL)
+VALUES ('042b1427-f373-5235-ba7d-27ca3a27e40b', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Tracing basics', 88, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -26327,9 +26327,9 @@ WHERE id = '90630186-1070-52dd-9002-6e4e55e9e2f3' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='90630186-1070-52dd-9002-6e4e55e9e2f3', lab_is_required=true WHERE id='ed9d2a6c-197d-55b9-9a67-91ff21ea1992';
 
--- Section: Day 75: SLI, SLO and error budgets
+-- Section: SLI, SLO and error budgets
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('1f2fb30e-f6a6-5ef8-809a-eee51fb2ace9', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 75: SLI, SLO and error budgets', 89, NULL)
+VALUES ('1f2fb30e-f6a6-5ef8-809a-eee51fb2ace9', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'SLI, SLO and error budgets', 89, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -26913,9 +26913,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('2ede9848-3836-5ed7-ab66-cbabc4bfcf80', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '378ef2d2-ea2e-5e53-8114-f2bb70c58646', 'Test 15: Dashboards, logs, tracing and SLOs', 'assessment', 1, 15, '78f1ad42-de73-5147-9e3e-7f0ee1573c73')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 76: IAM policies
+-- Section: IAM policies
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('fb3aaeb3-3fef-51fc-8dc4-1d6fb96cc9ac', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 76: IAM policies', 91, NULL)
+VALUES ('fb3aaeb3-3fef-51fc-8dc4-1d6fb96cc9ac', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'IAM policies', 91, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -27376,9 +27376,9 @@ WHERE id = '97791eef-cb0a-586c-949a-68d896be6d00' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='97791eef-cb0a-586c-949a-68d896be6d00', lab_is_required=true WHERE id='d4175268-1d1f-523f-8173-338372c55641';
 
--- Section: Day 77: Object storage
+-- Section: Object storage
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('1b2990ae-3e41-56da-8d32-9013fddd642f', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 77: Object storage', 92, NULL)
+VALUES ('1b2990ae-3e41-56da-8d32-9013fddd642f', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Object storage', 92, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -27765,9 +27765,9 @@ WHERE id = '8788d281-60e1-5ca2-b7fd-39375ec76a66' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='8788d281-60e1-5ca2-b7fd-39375ec76a66', lab_is_required=true WHERE id='8c092a87-612d-5f1c-bbb3-4b03348fccda';
 
--- Section: Day 78: VPC, subnets and security groups
+-- Section: VPC, subnets and security groups
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('d22bccf8-6d65-5b11-bed2-9ed96adda7d3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 78: VPC, subnets and security groups', 93, NULL)
+VALUES ('d22bccf8-6d65-5b11-bed2-9ed96adda7d3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'VPC, subnets and security groups', 93, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -28130,9 +28130,9 @@ WHERE id = '2573807d-6456-50c4-a880-bb6e6343a339' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='2573807d-6456-50c4-a880-bb6e6343a339', lab_is_required=true WHERE id='e16e38cd-6871-50db-95d3-4da29cdac8f6';
 
--- Section: Day 79: Compute
+-- Section: Compute
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('55731436-68ac-5a11-b60c-5f9fc96b2dc0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 79: Compute', 94, NULL)
+VALUES ('55731436-68ac-5a11-b60c-5f9fc96b2dc0', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Compute', 94, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -28464,9 +28464,9 @@ WHERE id = '4503f40a-3a5a-5e0a-a552-74fe6d18497f' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='4503f40a-3a5a-5e0a-a552-74fe6d18497f', lab_is_required=true WHERE id='3f45551d-3e19-5a67-95a6-3cd6b2760d06';
 
--- Section: Day 80: Load balancers
+-- Section: Load balancers
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('db3a969e-ddea-511f-a0ee-31a42fb3e1af', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 80: Load balancers', 95, NULL)
+VALUES ('db3a969e-ddea-511f-a0ee-31a42fb3e1af', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Load balancers', 95, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -28975,9 +28975,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('4a9ad3a9-39a0-5b94-9af0-df7e80461932', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '38092043-57fa-5974-b05e-1fa135433210', 'Test 16: IAM, storage, networking, compute and load balancing', 'assessment', 1, 15, 'f4792660-0843-57bb-9cd2-43fefd368cb9')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 81: DNS
+-- Section: DNS
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('ff2b4f7c-7923-5209-90ed-6a78f15f9cbb', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 81: DNS', 97, NULL)
+VALUES ('ff2b4f7c-7923-5209-90ed-6a78f15f9cbb', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'DNS', 97, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -29542,9 +29542,9 @@ WHERE id = 'a39e357e-392a-5d3e-8710-855bfd2661f3' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='a39e357e-392a-5d3e-8710-855bfd2661f3', lab_is_required=true WHERE id='7420a4db-d245-5b48-a1db-d7749dbe3e82';
 
--- Section: Day 82: Queues and topics
+-- Section: Queues and topics
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('282dad3b-35e8-5f65-9595-ec7372552c6d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 82: Queues and topics', 98, NULL)
+VALUES ('282dad3b-35e8-5f65-9595-ec7372552c6d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Queues and topics', 98, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -29942,9 +29942,9 @@ WHERE id = '8ca7d0f9-9793-5d2c-85b3-158619320b8c' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='8ca7d0f9-9793-5d2c-85b3-158619320b8c', lab_is_required=true WHERE id='cf19aae4-df60-5933-b4b7-df8f231cbebc';
 
--- Section: Day 83: Serverless functions
+-- Section: Serverless functions
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('433a939b-c996-51a7-9d6b-673f49077dc1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 83: Serverless functions', 99, NULL)
+VALUES ('433a939b-c996-51a7-9d6b-673f49077dc1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Serverless functions', 99, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -30417,9 +30417,9 @@ WHERE id = '05419072-7eae-5739-857b-61f019e5b7a6' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='05419072-7eae-5739-857b-61f019e5b7a6', lab_is_required=true WHERE id='b9b8bda1-23b0-5d2c-b022-b3ede5492ee0';
 
--- Section: Day 84: Cost and tagging
+-- Section: Cost and tagging
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('af57b3af-7d9a-561d-9f9b-271f17d186ae', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 84: Cost and tagging', 100, NULL)
+VALUES ('af57b3af-7d9a-561d-9f9b-271f17d186ae', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Cost and tagging', 100, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -30830,9 +30830,9 @@ WHERE id = '39e6772c-998a-5a46-91f5-5b13871c0fa9' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='39e6772c-998a-5a46-91f5-5b13871c0fa9', lab_is_required=true WHERE id='44147f30-51a4-59a3-8bb1-a8f426f65b6d';
 
--- Section: Day 85: Terraform against the mock cloud
+-- Section: Terraform against the mock cloud
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('5d025379-84d1-5776-9581-faa552ebfc92', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 85: Terraform against the mock cloud', 101, NULL)
+VALUES ('5d025379-84d1-5776-9581-faa552ebfc92', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Terraform against the mock cloud', 101, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -31471,9 +31471,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('3423ee1a-3b54-5bd7-b1bf-32ae4cbb1f88', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '66cfceb5-8afb-53c7-b872-0cb1d9d64b96', 'Test 17: DNS, messaging, serverless, cost and Terraform', 'assessment', 1, 15, '54582a7f-a58a-5f2a-8014-ae1c2e5baf94')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 86: Scanning for vulnerabilities
+-- Section: Scanning for vulnerabilities
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('46c78006-2764-5ea5-8ed0-07b910fcf5b3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 86: Scanning for vulnerabilities', 103, NULL)
+VALUES ('46c78006-2764-5ea5-8ed0-07b910fcf5b3', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Scanning for vulnerabilities', 103, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -31819,9 +31819,9 @@ WHERE id = 'c227200c-c275-5255-a277-4d4a71904b63' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='c227200c-c275-5255-a277-4d4a71904b63', lab_is_required=true WHERE id='88313e08-c085-5e1c-a01c-bf84902f730e';
 
--- Section: Day 87: Secrets management
+-- Section: Secrets management
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('b4061c8f-92fa-5985-ac0c-707b7013b59d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 87: Secrets management', 104, NULL)
+VALUES ('b4061c8f-92fa-5985-ac0c-707b7013b59d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Secrets management', 104, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -32095,9 +32095,9 @@ WHERE id = 'fe2f7ffb-e214-503d-8a92-2e4dfe063464' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='fe2f7ffb-e214-503d-8a92-2e4dfe063464', lab_is_required=true WHERE id='01de36fd-487a-5afc-9cf4-fa4a53c6f87b';
 
--- Section: Day 88: Dependency and code scanning
+-- Section: Dependency and code scanning
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('840386fa-59a6-57b0-88e1-458962e9a98c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 88: Dependency and code scanning', 105, NULL)
+VALUES ('840386fa-59a6-57b0-88e1-458962e9a98c', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Dependency and code scanning', 105, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -32594,9 +32594,9 @@ WHERE id = 'f36c638a-9c2a-5be3-845a-34f88e26d226' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='f36c638a-9c2a-5be3-845a-34f88e26d226', lab_is_required=true WHERE id='e25dbadc-a443-51b6-9328-a1b443db02ca';
 
--- Section: Day 89: Policy as code
+-- Section: Policy as code
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('f8a53242-2100-5d2b-9374-ae05f839a1a1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 89: Policy as code', 106, NULL)
+VALUES ('f8a53242-2100-5d2b-9374-ae05f839a1a1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Policy as code', 106, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -33452,9 +33452,9 @@ WHERE id = 'c3c86925-b76c-5c27-a7e8-49e5ad5dd8b0' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='c3c86925-b76c-5c27-a7e8-49e5ad5dd8b0', lab_is_required=true WHERE id='384d984f-a43c-5029-8942-4ab75c957409';
 
--- Section: Day 90: Pod security
+-- Section: Pod security
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('a89701c3-3cdf-5fb8-be93-a4948e8121b8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 90: Pod security', 107, NULL)
+VALUES ('a89701c3-3cdf-5fb8-be93-a4948e8121b8', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Pod security', 107, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -34189,9 +34189,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('45f6fc7d-a93f-5a25-be56-d14d998a7328', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '2d38491e-b59e-5355-b8eb-46ec641d35fb', 'Test 18: Scanning, secrets, policy and pod security', 'assessment', 1, 15, '4519e08d-a513-56bf-9848-6d2f7a96657b')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 91: Supply chain security
+-- Section: Supply chain security
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('c8c43de7-68e3-5fd1-bbf3-d6df68615c74', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 91: Supply chain security', 109, NULL)
+VALUES ('c8c43de7-68e3-5fd1-bbf3-d6df68615c74', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Supply chain security', 109, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -34530,9 +34530,9 @@ WHERE id = 'ee81cdc2-3cf0-5146-b218-f10a719ea797' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='ee81cdc2-3cf0-5146-b218-f10a719ea797', lab_is_required=true WHERE id='d5850987-da01-58cf-8f9e-7e1dc85352a4';
 
--- Section: Day 92: Linux hardening and audit
+-- Section: Linux hardening and audit
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('a401b7ab-fb25-5f94-ba5b-a6dd2aabff53', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 92: Linux hardening and audit', 110, NULL)
+VALUES ('a401b7ab-fb25-5f94-ba5b-a6dd2aabff53', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Linux hardening and audit', 110, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -35100,9 +35100,9 @@ WHERE id = '5c93b5a9-8f6e-5f00-8575-d5dc07683aaa' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='5c93b5a9-8f6e-5f00-8575-d5dc07683aaa', lab_is_required=true WHERE id='e615655a-4bc3-5847-8f5b-3301ab6c8688';
 
--- Section: Day 93: Incident triage
+-- Section: Incident triage
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('6797823d-fce9-500f-9b22-fcac03ae5f39', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 93: Incident triage', 111, NULL)
+VALUES ('6797823d-fce9-500f-9b22-fcac03ae5f39', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Incident triage', 111, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -35408,9 +35408,9 @@ WHERE id = '00fb190a-74c0-5d1f-b219-17e9c1efba44' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='00fb190a-74c0-5d1f-b219-17e9c1efba44', lab_is_required=true WHERE id='fe478479-3abd-5b56-9fa0-52a8ff82da23';
 
--- Section: Day 94: Chaos and recovery
+-- Section: Chaos and recovery
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('1e578dc8-22d6-5fa0-a311-d0ba2d74a727', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 94: Chaos and recovery', 112, NULL)
+VALUES ('1e578dc8-22d6-5fa0-a311-d0ba2d74a727', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Chaos and recovery', 112, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -35750,9 +35750,9 @@ WHERE id = 'd23cd739-0d75-5ba2-9759-0221798c59eb' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='d23cd739-0d75-5ba2-9759-0221798c59eb', lab_is_required=true WHERE id='d22f515d-5d04-50a9-b908-285ab5326bea';
 
--- Section: Day 95: Backup and restore
+-- Section: Backup and restore
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('893ebe30-b76f-541e-bdc8-2f0e2782a633', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 95: Backup and restore', 113, NULL)
+VALUES ('893ebe30-b76f-541e-bdc8-2f0e2782a633', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Backup and restore', 113, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -36212,9 +36212,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('4cdd73cc-8ce6-5598-b1ab-f9ca05dd2ea1', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e945b840-1661-5e04-9e1f-64a3bd3794b5', 'Test 19: Supply chain, hardening, triage, chaos and backups', 'assessment', 1, 15, 'cc9790d2-3246-57ce-962b-e9607a0f1d9c')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: Day 96: Rollback and DR runbooks
+-- Section: Rollback and DR runbooks
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('d6414ade-f669-5691-aab9-b02e9aad6ad4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 96: Rollback and DR runbooks', 115, NULL)
+VALUES ('d6414ade-f669-5691-aab9-b02e9aad6ad4', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Rollback and DR runbooks', 115, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -36505,9 +36505,9 @@ WHERE id = 'bdfc2816-4d73-5846-9031-ed77a7969daa' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='bdfc2816-4d73-5846-9031-ed77a7969daa', lab_is_required=true WHERE id='5e1304e1-919a-544e-99c5-bd9b68fcc88b';
 
--- Section: Day 97: Capacity and load testing
+-- Section: Capacity and load testing
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('87e3ac3b-0036-53a7-a229-0d73654c58db', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 97: Capacity and load testing', 116, NULL)
+VALUES ('87e3ac3b-0036-53a7-a229-0d73654c58db', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Capacity and load testing', 116, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -36817,9 +36817,9 @@ WHERE id = 'f6d35b57-4aed-5c3a-9706-78a581be4067' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='f6d35b57-4aed-5c3a-9706-78a581be4067', lab_is_required=true WHERE id='2ac2013c-4a38-58bd-a80e-11fecadc5569';
 
--- Section: Day 98: Capstone, build the pipeline
+-- Section: Capstone, build the pipeline
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('d53539f8-4211-5cc3-a7c5-52a89897cf6d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 98: Capstone, build the pipeline', 117, NULL)
+VALUES ('d53539f8-4211-5cc3-a7c5-52a89897cf6d', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Capstone, build the pipeline', 117, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -37216,9 +37216,9 @@ WHERE id = '1767ecda-b8e1-5103-9133-6510af21a010' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='1767ecda-b8e1-5103-9133-6510af21a010', lab_is_required=true WHERE id='04774248-a9c8-52c9-aaa9-df4e27741cd8';
 
--- Section: Day 99: Capstone, deploy and observe
+-- Section: Capstone, deploy and observe
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('2292d1dc-073a-5ba0-9229-89f9b03babcf', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 99: Capstone, deploy and observe', 118, NULL)
+VALUES ('2292d1dc-073a-5ba0-9229-89f9b03babcf', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Capstone, deploy and observe', 118, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -37692,9 +37692,9 @@ WHERE id = '24137bb0-9b79-5da7-bdd6-f3bb13739a72' AND published_version_id IS NU
 
 UPDATE course_modules SET lab_id='24137bb0-9b79-5da7-bdd6-f3bb13739a72', lab_is_required=true WHERE id='c9ad7418-f6f2-5cf4-bb0a-ebe01d7b562c';
 
--- Section: Day 100: Capstone, incident and postmortem
+-- Section: Capstone, incident and postmortem
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('0bdde16d-0d1a-531d-aaec-3342a35bdfed', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Day 100: Capstone, incident and postmortem', 119, NULL)
+VALUES ('0bdde16d-0d1a-531d-aaec-3342a35bdfed', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'Capstone, incident and postmortem', 119, NULL)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)

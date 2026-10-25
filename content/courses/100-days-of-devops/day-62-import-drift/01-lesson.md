@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-62/lesson
 course: 100-days-of-devops
 section: day-62-import-drift
-section_title: "Day 62: Import and drift"
+section_title: "Import and drift"
 section_position: 74
 title: "Day 62: Adopting existing things and catching drift"
 position: 0

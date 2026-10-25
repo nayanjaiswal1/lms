@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-31/lesson
 course: 100-days-of-devops
 section: day-31-pods-spec
-section_title: "Day 31: Pods and containers"
+section_title: "Pods and containers"
 section_position: 37
 title: "Day 31: The pod spec, resource requests and multi-container pods"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-63/lesson
 course: 100-days-of-devops
 section: day-63-ansible-inventory
-section_title: "Day 63: Ansible inventory and ad hoc commands"
+section_title: "Ansible inventory and ad hoc commands"
 section_position: 75
 title: "Day 63: Telling Ansible what it manages"
 position: 0

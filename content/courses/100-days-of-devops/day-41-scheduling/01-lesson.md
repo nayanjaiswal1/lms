@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-41/lesson
 course: 100-days-of-devops
 section: day-41-scheduling
-section_title: "Day 41: Scheduling"
+section_title: "Scheduling"
 section_position: 49
 title: "Day 41: Taints, tolerations, node affinity and topology spread"
 position: 0

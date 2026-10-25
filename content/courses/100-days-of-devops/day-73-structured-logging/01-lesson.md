@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-73/lesson
 course: 100-days-of-devops
 section: day-73-structured-logging
-section_title: "Day 73: Structured logging"
+section_title: "Structured logging"
 section_position: 87
 title: "Day 73: JSON logs, schemas and request ids"
 position: 0

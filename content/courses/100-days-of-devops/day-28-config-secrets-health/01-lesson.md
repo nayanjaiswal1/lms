@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-28/lesson
 course: 100-days-of-devops
 section: day-28-config-secrets-health
-section_title: "Day 28: Config, secrets and healthchecks"
+section_title: "Config, secrets and healthchecks"
 section_position: 33
 title: "Day 28: Configuration from the environment, secrets in files, health before traffic"
 position: 0

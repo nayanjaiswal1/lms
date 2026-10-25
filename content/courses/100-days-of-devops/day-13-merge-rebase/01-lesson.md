@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-13/lesson
 course: 100-days-of-devops
 section: day-13-merge-rebase
-section_title: "Day 13: Merge vs rebase"
+section_title: "Merge vs rebase"
 section_position: 15
 title: "Day 13: Bring branches back together"
 position: 0

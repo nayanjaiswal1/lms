@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-38/lesson
 course: 100-days-of-devops
 section: day-38-workloads
-section_title: "Day 38: StatefulSets, DaemonSets and Jobs"
+section_title: "StatefulSets, DaemonSets and Jobs"
 section_position: 45
 title: "Day 38: StatefulSets, Jobs, CronJobs and DaemonSets"
 position: 0

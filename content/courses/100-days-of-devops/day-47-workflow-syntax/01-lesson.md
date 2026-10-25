@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-47/lesson
 course: 100-days-of-devops
 section: day-47-workflow-syntax
-section_title: "Day 47: Workflow syntax"
+section_title: "Workflow syntax"
 section_position: 56
 title: "Day 47: Triggers, contexts, conditions and manual runs"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-04/lesson
 course: 100-days-of-devops
 section: day-04-permissions
-section_title: "Day 4: Permissions, umask, special bits, ACLs"
+section_title: "Permissions, umask, special bits, ACLs"
 section_position: 4
 title: "Day 4: Control who can read, write and run"
 position: 0

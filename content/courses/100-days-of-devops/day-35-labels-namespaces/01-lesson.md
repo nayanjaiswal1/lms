@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-35/lesson
 course: 100-days-of-devops
 section: day-35-labels-namespaces
-section_title: "Day 35: Labels, selectors and namespaces"
+section_title: "Labels, selectors and namespaces"
 section_position: 41
 title: "Day 35: Labels, selectors, namespaces and quotas"
 position: 0

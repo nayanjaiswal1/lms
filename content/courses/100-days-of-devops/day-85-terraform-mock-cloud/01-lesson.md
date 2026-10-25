@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-85/lesson
 course: 100-days-of-devops
 section: day-85-terraform-mock-cloud
-section_title: "Day 85: Terraform against the mock cloud"
+section_title: "Terraform against the mock cloud"
 section_position: 101
 title: "Day 85: Provision, repair and refactor cloud resources with Terraform"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-25/lesson
 course: 100-days-of-devops
 section: day-25-registries-tags-digests
-section_title: "Day 25: Registries, tags and digests"
+section_title: "Registries, tags and digests"
 section_position: 29
 title: "Day 25: Push, pin and promote images in a registry"
 position: 0

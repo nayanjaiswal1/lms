@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-95/lesson
 course: 100-days-of-devops
 section: day-95-backup-restore
-section_title: "Day 95: Backup and restore"
+section_title: "Backup and restore"
 section_position: 113
 title: "Day 95: Back up PostgreSQL and prove you can restore it"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-72/lesson
 course: 100-days-of-devops
 section: day-72-logs-grep-jq
-section_title: "Day 72: Logs with grep, awk and jq"
+section_title: "Logs with grep, awk and jq"
 section_position: 86
 title: "Day 72: Reading logs to find an incident"
 position: 0

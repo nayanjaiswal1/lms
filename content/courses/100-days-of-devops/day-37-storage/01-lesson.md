@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-37/lesson
 course: 100-days-of-devops
 section: day-37-storage
-section_title: "Day 37: Storage"
+section_title: "Storage"
 section_position: 44
 title: "Day 37: PersistentVolumes, claims and StorageClasses"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-03/lesson
 course: 100-days-of-devops
 section: day-03-users-sudo
-section_title: "Day 3: Users, groups, sudo"
+section_title: "Users, groups, sudo"
 section_position: 3
 title: "Day 3: Who can do what on a Linux box"
 position: 0

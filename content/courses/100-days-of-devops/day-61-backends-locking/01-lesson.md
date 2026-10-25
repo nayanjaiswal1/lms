@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-61/lesson
 course: 100-days-of-devops
 section: day-61-backends-locking
-section_title: "Day 61: Backends and locking"
+section_title: "Backends and locking"
 section_position: 73
 title: "Day 61: Where state lives, and who may touch it"
 position: 0

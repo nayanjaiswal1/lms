@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-19/lesson
 course: 100-days-of-devops
 section: day-19-pull-request-flow
-section_title: "Day 19: Pull-request flow with patches"
+section_title: "Pull-request flow with patches"
 section_position: 22
 title: "Day 19: What a pull request really is"
 position: 0

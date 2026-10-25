@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-67/lesson
 course: 100-days-of-devops
 section: day-67-prometheus-scraping
-section_title: "Day 67: Prometheus scraping"
+section_title: "Prometheus scraping"
 section_position: 80
 title: "Day 67: Scrape configuration, promtool and the targets API"
 position: 0
