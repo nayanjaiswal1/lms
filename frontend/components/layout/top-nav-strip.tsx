@@ -8,34 +8,58 @@ import { NotificationBell } from "@/components/shared/notification-bell";
 import { WhatsNewDialog } from "@/components/shared/whats-new-dialog";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
 type Item = NavGroup["items"][number];
+interface Menu {
+  label: string;
+  sections: NavGroup[];
+}
 
 const LINK = "flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors";
-const LINK_ACTIVE = "font-medium text-foreground";
 const LINK_IDLE = "text-muted-foreground hover:text-foreground";
 
-/** Brand, then flat links and dropdown menus for the nav groups, for the "navigation in the top bar" layout; the sidebar is hidden then. */
+/**
+ * Brand, dropdown menus and flat links for the "navigation in the top bar" layout. Everything the sidebar lists is
+ * reachable here: the Learn and Instructor hubs open into their sections, other labelled groups become menus,
+ * single items stay links. Dashboard is the brand mark.
+ */
 export function TopNavStrip({ user }: { user: AuthUser | null }) {
   const pathname = usePathname();
-  const groups = withPlatformGroups(useVisibleNavGroups(), user);
-  const isFlat = (group: NavGroup) => !group.label || group.items.length === 1;
-  const menus = groups.filter((g) => !isFlat(g));
-  // The ungrouped items (Dashboard, Calendar…) go at the top of the first dropdown; with no dropdown they stay flat.
-  // Dashboard is left out: the brand mark already links home.
-  const ungrouped = groups.filter((g) => !g.label).flatMap((g) => g.items).filter((item) => item.href !== ROUTES.DASHBOARD);
-  const ordered: NavGroup[] =
-    menus.length === 0
-      ? groups
-      : [{ ...menus[0], items: [...ungrouped, ...menus[0].items] }, ...menus.slice(1), ...groups.filter((g) => g.label && isFlat(g))];
+  const mainGroups = withPlatformGroups(useVisibleNavGroups(), user);
+  const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
+  const teachSections = useVisibleNavGroups(TEACHING_HUB_GROUPS);
+
+  const menus: Menu[] = [];
+  const links: Item[] = [];
+  for (const group of mainGroups) {
+    const rest: Item[] = [];
+    for (const item of group.items) {
+      if (item.href === ROUTES.DASHBOARD) continue;
+      if (item.href === ROUTES.LEARN && learnSections.length > 0) {
+        menus.push(...learnSections.map((s) => ({ label: s.label ?? item.label, sections: [s] })));
+      } else if (item.href === ROUTES.TEACH && teachSections.length > 0) {
+        menus.push({ label: item.label, sections: teachSections });
+      } else {
+        rest.push(item);
+      }
+    }
+    if (rest.length > 1 && group.label) menus.push({ label: group.label, sections: [{ ...group, items: rest }] });
+    else links.push(...rest);
+  }
+
   const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
-  // A hub entry (Learn, Teach) is also active on any page it links to.
-  const isActive = (item: Item) => onPath(item) || Boolean(item.hub?.().some((g) => g.items.some(onPath)));
+  const menuItems = (menu: Menu) => menu.sections.flatMap((s) => s.items);
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-4">
@@ -44,54 +68,60 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
       </Link>
       <nav aria-label="Main navigation" className="min-w-0 flex-1 overflow-x-auto">
         <ul className="flex items-center gap-1">
-          {ordered.map((group, i) =>
-            isFlat(group) ? (
-              group.items.map((item) => (
-                <li key={item.href}>
-                  <HoverPrefetchLink
-                    aria-current={isActive(item) ? "page" : undefined}
-                    className={cn(LINK, isActive(item) ? LINK_ACTIVE : LINK_IDLE)}
-                    href={item.href}
-                  >
-                    {item.label}
-                  </HoverPrefetchLink>
-                </li>
-              ))
-            ) : (
-              <li key={group.label ?? `group-${i}`}>
+          {menus.map((menu) => {
+            const current = menuItems(menu).find(onPath);
+            return (
+              <li key={menu.label}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button
-                      className={cn(LINK, "font-medium", group.items.some(isActive) ? "bg-accent text-foreground" : LINK_IDLE)}
-                      variant="unstyled"
-                    >
-                      {group.items.find(isActive)?.label ?? group.label}
+                    <Button className={cn(LINK, "font-medium", current ? "bg-accent text-foreground" : LINK_IDLE)} variant="unstyled">
+                      {current?.label ?? menu.label}
                       <ChevronsUpDown aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-64 p-1.5">
-                    <DropdownMenuLabel className="px-2 py-1.5 text-xs font-normal text-muted-foreground">
-                      {group.label}
-                    </DropdownMenuLabel>
-                    {group.items.map((item) => (
-                      <DropdownMenuItem asChild key={item.href}>
-                        <Link
-                          aria-current={isActive(item) ? "page" : undefined}
-                          className={cn("flex items-center gap-3 rounded-md px-2 py-2", isActive(item) && "bg-accent")}
-                          href={item.href}
-                        >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
-                            <item.icon aria-hidden className="h-4 w-4 text-muted-foreground" />
-                          </span>
-                          <span className={cn("text-sm", isActive(item) ? "font-semibold" : "font-medium")}>{item.label}</span>
-                        </Link>
-                      </DropdownMenuItem>
+                  <DropdownMenuContent align="start" className="max-h-[70vh] w-72 overflow-y-auto p-1.5">
+                    {menu.sections.map((section, i) => (
+                      <div key={section.label ?? i}>
+                        <DropdownMenuLabel className="px-2 py-1.5 text-xs font-normal text-muted-foreground">
+                          {section.label ?? menu.label}
+                        </DropdownMenuLabel>
+                        {section.items.map((item) => (
+                          <DropdownMenuItem asChild key={item.href}>
+                            <Link
+                              aria-current={onPath(item) ? "page" : undefined}
+                              className={cn("flex items-center gap-3 rounded-md px-2 py-2", onPath(item) && "bg-accent")}
+                              href={item.href}
+                            >
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
+                                <item.icon aria-hidden className="h-4 w-4 text-muted-foreground" />
+                              </span>
+                              <span className="flex min-w-0 flex-col">
+                                <span className={cn("truncate text-sm", onPath(item) ? "font-semibold" : "font-medium")}>{item.label}</span>
+                                {item.description && (
+                                  <span className="truncate text-xs text-muted-foreground">{item.description}</span>
+                                )}
+                              </span>
+                            </Link>
+                          </DropdownMenuItem>
+                        ))}
+                      </div>
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </li>
-            ),
-          )}
+            );
+          })}
+          {links.map((item) => (
+            <li key={item.href}>
+              <HoverPrefetchLink
+                aria-current={onPath(item) ? "page" : undefined}
+                className={cn(LINK, onPath(item) ? "bg-accent font-medium text-foreground" : LINK_IDLE)}
+                href={item.href}
+              >
+                {item.label}
+              </HoverPrefetchLink>
+            </li>
+          ))}
         </ul>
       </nav>
       {user && (
