@@ -63,8 +63,6 @@ Gradle projects ship with a **wrapper** — `gradlew` (Linux/macOS) and `gradlew
 - **`./gradlew test`** — compiles and runs tests only, without producing the final package.
 - **`./gradlew clean`** — deletes the build output directory (`build/`, Gradle's equivalent of Maven's `target/`), often chained as `./gradlew clean build`.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

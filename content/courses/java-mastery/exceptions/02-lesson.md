@@ -93,8 +93,6 @@ public class Main {
 
 Implementing `AutoCloseable` requires exactly one method: `close()`. Once a class implements it, any `try (TaskLock lock = ...)` guarantees `close()` runs — here, `"Unlocked: ..."` prints even though the `try` block threw an exception, because `close()` runs as the block unwinds, *before* control reaches the matching `catch`. This is the pattern behind TaskFlow modeling anything that needs a guaranteed release step — a lock, a temporary hold on a shared resource, a session.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -98,8 +98,6 @@ class Task {
 
 `task1` and `task2` were built from identical arguments, but they are two separate objects with two separate copies of `name` and `estimatedHours` — changing `task1.estimatedHours` has no effect on `task2`. `task1 == task2` prints `false`: for objects, `==` compares **identity** (are these two variables pointing at the same object?), not the content of their fields. That's a preview of a distinction the encapsulation lesson builds on directly.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

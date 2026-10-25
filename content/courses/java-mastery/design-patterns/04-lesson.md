@@ -186,8 +186,6 @@ class Task {
 
 `Comparator.comparing(...)` and `.thenComparing(...)` compose two strategies (sort by due date, break ties by urgency) without writing a `PriorityStrategy` hierarchy at all. It's worth recognizing the pattern when the standard library already implements it for you — reaching for `Comparator` composition is usually simpler than hand-rolling your own strategy interface, and it's the same idea underneath.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

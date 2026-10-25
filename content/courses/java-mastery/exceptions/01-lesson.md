@@ -126,8 +126,6 @@ public class Main {
 
 `finally` runs **no matter what** — whether the `try` block completes normally, throws an exception that gets caught, or even throws one that *isn't* caught (in which case `finally` still runs before the exception propagates further up). It's the place for cleanup that must happen either way: closing a file, releasing a lock, logging that an operation finished. The next lesson covers `try-with-resources`, which automates the most common use of `finally` — closing a resource.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

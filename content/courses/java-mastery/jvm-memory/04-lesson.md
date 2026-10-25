@@ -119,8 +119,6 @@ public class Main {
 
 `==` on objects compares **references** (are these the same object?), while `.equals()` compares **content** (do these represent the same value?) — this is the single most common `String` bug for anyone new to Java, and it's exactly why this course has consistently used `.equals()` for string comparisons throughout. String literals (`"..."`) are automatically pooled and compare `==`-equal when identical; `new String(...)` deliberately bypasses the pool to create a distinct object, even with identical content. `.intern()` looks up (or adds) the equivalent pooled string and returns that shared reference — it's rarely needed in everyday TaskFlow code, but it's useful when you're deduplicating a large number of repeated string values (e.g. thousands of `Task` objects that all share a small set of status strings) and want them to share memory instead of each holding its own copy.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

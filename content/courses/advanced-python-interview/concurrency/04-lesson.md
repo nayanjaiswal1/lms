@@ -49,8 +49,6 @@ Multiprocessing isn't free:
 
 For CPU-bound work — numeric computation, image processing, parsing large amounts of data, anything where the bottleneck is the CPU actually crunching, not waiting — `multiprocessing` is the only standard-library tool that scales with core count. The trade-off is real, though: for lightweight, short-lived, or IO-bound tasks, the process-startup overhead alone can make `multiprocessing` slower than `threading` or plain sequential code. Choosing between them is a bottleneck question — profile first, don't guess.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

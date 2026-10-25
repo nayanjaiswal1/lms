@@ -168,8 +168,6 @@ enum TaskStatus {
 
 `enum TaskStatus` declares exactly three possible values — no other `TaskStatus` can ever exist, which the compiler enforces. This beats using a raw `String` for status: `"DONE"` vs `"Done"` vs `"done"` are three different strings but should mean one thing, and a typo like `"DEON"` compiles fine as a `String` but would never compile as `TaskStatus.DEON`. Enum values compare safely with `==` (each value is a single shared constant, so identity comparison is correct and preferred over `.equals()`), and `values()` / `ordinal()` are built in for free — `values()` returns every constant in declaration order, `ordinal()` gives each one's position.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

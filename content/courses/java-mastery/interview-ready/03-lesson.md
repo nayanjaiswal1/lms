@@ -183,8 +183,6 @@ public class Main {
 
 For `n` names, the `+=` version does roughly `1 + 2 + 3 + ... + n` characters worth of copying — O(n²) total — because each new string re-copies every character built so far. `StringBuilder` holds a single mutable, resizable `char`/`byte` buffer internally and only allocates a new backing array when it actually needs to grow, giving O(n) total work for the same loop. For a handful of iterations the difference is invisible; for a report built over thousands of `Task` names, it's the difference between a snappy response and a visible slowdown — and it's a direct, mechanical consequence of `String` immutability, not an unrelated JVM quirk.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -64,8 +64,6 @@ Naive left-to-right depth-first search would check `D` → `B` → `A` (finds `g
 
 MRO is the mechanism `super()` actually uses — `super().__init__()` doesn't call "the parent class," it calls "the next class in the current instance's MRO," which is exactly why cooperative multiple inheritance (every class in a chain calling `super()`) works correctly even in diamond shapes. Getting a class hierarchy wrong here doesn't raise an error — it silently calls the wrong method, which is what makes MRO bugs painful to track down in large codebases with deep or wide inheritance.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

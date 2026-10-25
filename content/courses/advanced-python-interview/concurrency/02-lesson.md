@@ -61,8 +61,6 @@ if __name__ == "__main__":
 
 The recurring interview trap is reaching for `threading` on CPU-bound work expecting parallelism, or reaching for `multiprocessing` on IO-bound work and paying process-startup overhead for no benefit. Matching the tool to whether the bottleneck is *waiting* (threads/asyncio) or *computing* (processes) is the actual skill being tested.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

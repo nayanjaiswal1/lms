@@ -252,8 +252,6 @@ print(result)     # [30, 20 ,10]... [10, 20, 30] — the new list, via the retur
 
 Being explicit about which one you're doing — and returning a new object rather than silently mutating an argument the caller didn't expect to change — is usually the more maintainable choice, even though Python allows either.
 
-### Knowledge check
-
 ```knowledge-check
 {
   "questions": [

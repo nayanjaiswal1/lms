@@ -43,8 +43,6 @@ Guessing confidently and being wrong reads worse than admitting a gap — but a 
 
 That response demonstrates the same reasoning skills as a correct answer would have — reaching from what you *do* know toward a plausible hypothesis, and naming a concrete next step — without pretending to certainty you don't have. Most interviewers are evaluating how you think under uncertainty at least as much as what you've memorized; a well-reasoned "I don't know, but here's my approach" often lands better than a shaky guess dressed up as confidence.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

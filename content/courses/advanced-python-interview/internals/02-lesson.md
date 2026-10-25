@@ -43,8 +43,6 @@ A few places this pays off:
 
 `dis` is a diagnostic tool, not something used in day-to-day application code, and bytecode is a CPython implementation detail — it isn't part of the language specification, changes between Python versions, and other implementations (PyPy, for instance) don't use the same instruction set at all. Knowing it exists, and being able to reach for it when a performance question needs a concrete answer, is the actual skill being tested.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

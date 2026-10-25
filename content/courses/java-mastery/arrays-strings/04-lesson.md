@@ -117,8 +117,6 @@ public class Main {
 
 This combines both tools naturally: `StringBuilder` accumulates the growing report efficiently across the loop, and `String.format` produces each well-aligned line inside it. This is the realistic shape of report-generation code in any Java service — build once with a mutable buffer, format each piece precisely, emit the final `String` once.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

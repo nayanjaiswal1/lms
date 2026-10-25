@@ -89,8 +89,6 @@ public class Main {
 
 Contrast this with a plain (unsealed) interface: a `switch` over an open interface either needs a `default` case (papering over "what if it's some type I haven't thought of") or risks a runtime surprise. Sealing turns "did I handle every case?" from a runtime risk into a compile-time guarantee — genuinely valuable for things like event types, API result types, or any "one of exactly these N things" domain concept.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

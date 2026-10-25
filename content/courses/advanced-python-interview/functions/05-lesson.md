@@ -92,8 +92,6 @@ Both work; the choice is style. `[x for x in items if predicate(x)]` reads natur
 
 Higher-order functions are how you avoid rewriting the same control flow (loop-and-check, loop-and-transform) for every new rule. Instead, the control flow is written once and parameterized by behavior — the same principle behind `sorted(items, key=...)`, `map`/`filter`, and every decorator you've ever used.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

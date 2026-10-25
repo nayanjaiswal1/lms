@@ -130,8 +130,6 @@ class Task {
 
 Encapsulation isn't only about validation — it's also about deciding what's mutable at all. `id` is `private final` and set once in the constructor, with only a getter and no setter: it's readable from outside the class but permanently fixed once the object exists, which is exactly right for something like a database-assigned identifier that should never change after creation.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

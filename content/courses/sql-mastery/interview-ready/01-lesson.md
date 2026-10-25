@@ -4,7 +4,7 @@ id_key: sql-mastery/interview-ready/lesson
 course: sql-mastery
 section: interview-ready
 section_title: "SQL for Interviews"
-section_position: 13
+section_position: 5
 title: "Classic SQL Interview Patterns"
 position: 0
 estimated_minutes: 40
@@ -151,10 +151,6 @@ One more term that comes up as a follow-up once you've shown you can write the q
 **Sharding** splits data across *separate database instances/servers* entirely — each shard is its own database holding a subset of rows (say, members 1–5,000 on one server, 5,001–10,000 on another). It solves a different bottleneck than partitioning does: when one machine's disk, memory, or CPU can't keep up, not just when a single table scan is slow.
 
 The distinction interviewers listen for: partitioning organizes data *within* one database for faster scans; sharding spreads data *across* multiple databases for horizontal scale. They're not mutually exclusive — a system at real scale often does both (shard `members` by region across servers, then partition each shard's `loans` table by date).
-
-## Knowledge check
-
-Answer all three questions correctly to unlock **Mark as Complete** for this lesson. Every attempt is recorded.
 
 ```knowledge-check
 {

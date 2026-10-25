@@ -70,8 +70,6 @@ The code before `yield conn` runs on `__enter__`; whatever's passed to `yield` b
 
 Reach for `@contextmanager` by default — it's shorter and the setup/teardown logic stays visually adjacent. Drop to a full class when the context manager needs to hold reusable state across multiple `__enter__`/`__exit__` cycles (the same instance used in several separate `with` blocks), or needs to inspect the exception details in `__exit__` beyond "did one happen" (deciding whether to log, retry, or suppress based on `exc_type`).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

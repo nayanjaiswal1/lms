@@ -63,8 +63,6 @@ scheduler.execute_task()     # empty queue
 
 Beyond task schedulers: Dijkstra's shortest-path algorithm pops the "closest known node" every iteration, event simulators pop the "next event in time," and `heapq.nlargest`/`heapq.nsmallest` give you the top-k of a collection without fully sorting it — all the same underlying idea of "give me the extreme element next, cheaply, repeatedly."
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

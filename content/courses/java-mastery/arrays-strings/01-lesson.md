@@ -96,8 +96,6 @@ public class Main {
 
 Assigning one array variable to another doesn't copy the elements — both variables reference the same block of memory, so a change through either name is visible through the other. To get an independent copy, use `java.util.Arrays.copyOf(priorities, priorities.length)` — covered when we reach the Collections module's deeper look at references and mutation.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

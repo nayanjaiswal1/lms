@@ -86,8 +86,6 @@ public class Main {
 
 `split(",")` cuts a `String` into a `String[]` wherever the given regex-delimiter appears — here, a comma-separated tag list becomes an array of individual tags, ready to loop over. This is exactly how TaskFlow would parse a raw `"backend,urgent,api"` field pulled from a form or a file into structured data.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

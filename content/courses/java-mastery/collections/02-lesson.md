@@ -100,8 +100,6 @@ public class Main {
 
 Rule of thumb: default to `HashSet` for raw performance when order is irrelevant; reach for `LinkedHashSet` when you need dedup plus a stable, predictable iteration order; reach for `TreeSet` when you need the contents sorted at all times, which also comes with useful range operations like `first()`, `last()`, and `headSet(...)` that plain `HashSet`/`LinkedHashSet` don't offer.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

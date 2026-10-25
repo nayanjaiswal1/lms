@@ -96,8 +96,6 @@ Records are for **immutable data**, not every class:
 - If the type needs to participate in a class hierarchy as a subclass — records are implicitly `final` and cannot extend another class (though they can implement interfaces).
 - If you need field-level encapsulation with custom, differently-named accessors matching an existing API contract (JavaBeans-style `getName()`) — records commit to their `name()`-style accessor naming.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

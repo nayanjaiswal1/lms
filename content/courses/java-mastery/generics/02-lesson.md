@@ -126,8 +126,6 @@ public class Main {
 
 Because `Task implements Comparable<Task>`, it satisfies `<T extends Comparable<T>>`, so `max(tasks)` compiles and runs correctly — the same generic method works for `Integer`, `String`, and now `Task`, with zero duplicated logic.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

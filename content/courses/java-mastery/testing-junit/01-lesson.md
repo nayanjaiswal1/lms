@@ -135,8 +135,6 @@ public class Main {
 
 Run it — both hand-rolled checks pass. This is exactly the value JUnit automates for you at scale: instead of writing this bookkeeping (`passed++`, printing PASS/FAIL, tracking totals) by hand for every class in a real project, `@Test` + assertions + a test runner does it uniformly, with far better failure output (JUnit tells you the expected vs. actual value on failure, not just "FAIL").
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

@@ -96,8 +96,6 @@ class Task {
 
 `averageHours` doesn't read or write any particular `Task` object's fields — it's a pure calculation that only depends on its arguments, so it's declared `static` and called through the class name, `Task.averageHours(...)`, with no object required at all. This is the litmus test for `static`: if a method or field's value doesn't depend on which object you're looking at, it belongs on the class, not the instance. `this` is never available inside a `static` method, precisely because there's no guaranteed "current object" to refer to.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

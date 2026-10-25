@@ -75,8 +75,6 @@ This is why `deque` is the standard choice for BFS queues and sliding-window pro
 
 Before Python 3.7, plain `dict` did not guarantee insertion order — `OrderedDict` existed specifically to provide that guarantee. Since 3.7, regular `dict` preserves insertion order as a language guarantee, so `OrderedDict` is mainly useful today for its extra methods (`move_to_end`), not for ordering itself. Knowing this history is itself a common interview trivia question.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

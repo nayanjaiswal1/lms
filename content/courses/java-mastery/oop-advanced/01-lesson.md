@@ -145,8 +145,6 @@ class UrgentTask extends Task {
 
 `UrgentTask` **overrides** `describe()` here — redefining a method it inherited, rather than adding a new one. `super.describe()` inside the override calls `Task`'s original version explicitly, so `UrgentTask` can build on the parent's output instead of duplicating it. `@Override` is optional but strongly recommended: it tells the compiler "I intend to override an inherited method," and the compiler will flag an error if the signature doesn't actually match anything in the superclass — catching typos that would otherwise silently create an unrelated new method instead of overriding.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

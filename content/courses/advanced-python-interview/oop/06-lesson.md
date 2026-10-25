@@ -68,8 +68,6 @@ print_area(Square(4))  # The area is 16 — works, no shared base class
 
 Without polymorphism, adding a new shape means finding every function that branches on shape type and adding a new branch to each one — a maintenance burden that grows with every new type. With it, new types are additive: write the class, implement the shared method, done.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

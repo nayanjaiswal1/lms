@@ -52,8 +52,6 @@ Reaching for `NotImplementedError` in a concrete base class, as the example abov
 
 Deep inheritance chains (`D(C)`, `C(B)`, `B(A)`) couple every subclass to decisions made several classes up, so a change to `A` can silently break `D` in ways that are hard to trace. The common senior-level guidance — "favor composition over inheritance" — isn't a rule against inheritance itself; it's a reminder to reach for it only when there's a genuine **is-a** relationship (`Dog` *is an* `Animal`), and to model **has-a** relationships (`Car` *has an* `Engine`) by holding a reference to an object instead of inheriting from it.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

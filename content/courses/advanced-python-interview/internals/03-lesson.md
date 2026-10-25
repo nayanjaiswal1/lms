@@ -55,8 +55,6 @@ This is what `gc` (Python's *second*, supplementary collector) exists for: it pe
 
 This matters most in long-running services: a web server that builds cyclic structures (parent objects holding children that hold a back-reference to the parent is the classic shape) and never restarts will accumulate garbage between GC passes. `weakref` (a later lesson) offers a way to break cycles deliberately, by holding a reference that doesn't count toward the refcount at all.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

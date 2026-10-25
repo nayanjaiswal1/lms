@@ -92,8 +92,6 @@ asyncio.run(main())
 
 Without that `await queue.put(None)` sentinel, `consumer`'s `while True: await queue.get()` would wait forever for an item that never arrives, and `gather` — which waits for *every* coroutine it was given — would hang indefinitely. This is the single most common bug in hand-written async producer/consumer code: always give the consumer an explicit stop signal.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

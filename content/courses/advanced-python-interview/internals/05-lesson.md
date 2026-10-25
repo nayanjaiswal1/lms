@@ -101,8 +101,6 @@ This cuts both ways — it's the whole point when you want in-place mutation of 
 
 Anywhere large binary payloads move through a program without needing full copies at every step: reading network buffers, processing large files in chunks, or feeding data into C extensions (NumPy, `struct`, `array`) that understand the buffer protocol directly. A web server parsing a large multipart upload, or a protocol parser slicing a byte stream into fields, is exactly the kind of hot path where "avoid the copy" turns into a measurable memory and latency win.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

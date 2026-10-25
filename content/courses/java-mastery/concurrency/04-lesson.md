@@ -128,8 +128,6 @@ public class Main {
 
 `merge(key, 1, Integer::sum)` is itself an atomic operation on `ConcurrentHashMap` — it reads the current value (or uses `1` if absent) and combines it with the new value in one indivisible step, avoiding the exact same read-modify-write race from the previous lesson, but scoped per-key instead of needing a single lock around the whole map. Note the example prints each status by name explicitly, rather than iterating the map — `HashMap` and `ConcurrentHashMap` never guarantee iteration order, so printing via iteration would make the output's line order unpredictable even though the counts themselves are correct.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

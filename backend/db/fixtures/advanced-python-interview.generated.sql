@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:32:43Z
+-- Generated at: 2026-10-25T14:42:48Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -1368,8 +1368,6 @@ print(result)     # [30, 20 ,10]... [10, 20, 30] — the new list, via the retur
 
 Being explicit about which one you're doing — and returning a new object rather than silently mutating an argument the caller didn't expect to change — is usually the more maintainable choice, even though Python allows either.
 
-### Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1486,8 +1484,6 @@ Both work; the choice is style. `[x for x in items if predicate(x)]` reads natur
 ## Why this matters at the senior level
 
 Higher-order functions are how you avoid rewriting the same control flow (loop-and-check, loop-and-transform) for every new rule. Instead, the control flow is written once and parameterized by behavior — the same principle behind `sorted(items, key=...)`, `map`/`filter`, and every decorator you've ever used.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -1641,8 +1637,6 @@ print(results)  # [16, 25, 36] — y is both the filter and the yielded value
 That comprehension example is the case a plain `=` genuinely cannot express at all: without `:=`, computing `x * x` once and both filtering *and* returning it would require a helper function or a `map`/`filter` chain — the walrus lets a comprehension reuse an intermediate value without recomputing it.
 
 The operator is deliberately minor — it doesn't change what's *possible* in Python, only how tersely a specific pattern (compute-then-check) can be written — but reaching for it in the right spot (a `while` loop reading chunks, a comprehension filtering on a derived value) is a small, reliable signal of comfort with the language.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -1884,8 +1878,6 @@ print(temperatures_f)  # [32.0, 68.0, 86.0, 104.0]
 
 A comprehension is the right call when it stays a single, readable transformation. Once it needs more than one `if`/`for` clause stacked together, or the body has real side effects, a plain loop is more debuggable — you can't put a breakpoint inside a comprehension expression as easily as inside a loop body, and a comprehension that needs a comment to explain what it's doing has already lost the readability it was supposed to buy.
 
-### Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -1986,8 +1978,6 @@ This is why `deque` is the standard choice for BFS queues and sliding-window pro
 
 Before Python 3.7, plain `dict` did not guarantee insertion order — `OrderedDict` existed specifically to provide that guarantee. Since 3.7, regular `dict` preserves insertion order as a language guarantee, so `OrderedDict` is mainly useful today for its extra methods (`move_to_end`), not for ordering itself. Knowing this history is itself a common interview trivia question.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -2076,8 +2066,6 @@ scheduler.execute_task()     # empty queue
 
 Beyond task schedulers: Dijkstra's shortest-path algorithm pops the "closest known node" every iteration, event simulators pop the "next event in time," and `heapq.nlargest`/`heapq.nsmallest` give you the top-k of a collection without fully sorting it — all the same underlying idea of "give me the extreme element next, cheaply, repeatedly."
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -2162,8 +2150,6 @@ print(account._BankAccount__balance)  # 1300 — name mangling, not real privacy
 ## Why bother, if it's not enforced?
 
 The `deposit`/`withdraw` methods are the *only* way to change `__balance`, and both validate their input (`amount > 0`, `amount <= self.__balance`) before mutating state. If external code could write `account.balance = -500` directly, that invariant — balance never goes negative — would be trivial to break by accident. Encapsulation isn't about stopping malicious code; it's about making the one correct way to change state the only *easy* way to change state.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -2327,8 +2313,6 @@ That "contract" is only checked when `area()` is actually *called* — a subclas
 
 `Shape.concrete()` above is not abstract — ABCs are not purely interfaces; they can mix abstract methods (the required contract) with fully implemented ones (shared behavior every subclass gets for free). This is exactly the pattern used throughout Django and FastAPI internals: an abstract base defines the required hooks, plus utility methods built on top of those hooks.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -2479,8 +2463,6 @@ Reaching for `NotImplementedError` in a concrete base class, as the example abov
 ## Where inheritance goes wrong
 
 Deep inheritance chains (`D(C)`, `C(B)`, `B(A)`) couple every subclass to decisions made several classes up, so a change to `A` can silently break `D` in ways that are hard to trace. The common senior-level guidance — "favor composition over inheritance" — isn't a rule against inheritance itself; it's a reminder to reach for it only when there's a genuine **is-a** relationship (`Dog` *is an* `Animal`), and to model **has-a** relationships (`Car` *has an* `Engine`) by holding a reference to an object instead of inheriting from it.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -2763,8 +2745,6 @@ print_area(Square(4))  # The area is 16 — works, no shared base class
 ## Why it matters
 
 Without polymorphism, adding a new shape means finding every function that branches on shape type and adding a new branch to each one — a maintenance burden that grows with every new type. With it, new types are additive: write the class, implement the shared method, done.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -3101,8 +3081,6 @@ print(f"Business: ${business.balance}, rate {business.interest_rate}") # $5000, 
 ## Why `cls` (not the class name) inside a classmethod
 
 `create_savings_account` calls `cls(...)`, not `BankAccount(...)`, specifically so that if a subclass `PremiumAccount(BankAccount)` calls `PremiumAccount.create_savings_account(1000)`, `cls` is `PremiumAccount` — the factory correctly returns a `PremiumAccount` instance, not a plain `BankAccount`. Hardcoding the class name would silently break for every subclass.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -3805,8 +3783,6 @@ assert fake.calls == [100]  # verify behavior without touching PayPal's real API
 
 This is exactly how unit tests avoid hitting real external services: inject a fake/mock object that implements the same interface, and assert on what was called. Without constructor injection, there'd be no way to substitute `PayPalService` for `FakePaymentService` — the real dependency is baked in.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -3903,8 +3879,6 @@ else:
 
 What `pytest.mark.parametrize` adds on top of this manual loop: each case is reported as an independent test result (so a failure in case 3 doesn't stop cases 4 and 5 from running and reporting), readable test names/IDs per case in the output, and integration with the rest of pytest's fixture and reporting machinery.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -4000,8 +3974,6 @@ with temp_db() as conn:
 
 Repeating `sqlite3.connect(":memory:")` + table creation + seed data in every test function that needs a database means a schema change requires editing every test. A shared fixture means the schema and seed data live in exactly one place, and every test that needs a database just declares a `temp_db` parameter.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -4074,8 +4046,6 @@ This is also why a `.pyc` file exists in `__pycache__` — it's the cached compi
 
 Interviewers ask about CPython specifically to check whether you can reason about *why* Python behaves the way it does — why threads don't parallelize CPU work, why `id()` returns a memory address, why small integers are cached — rather than treating the language as a black box.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -4143,8 +4113,6 @@ A few places this pays off:
 ## What it isn't
 
 `dis` is a diagnostic tool, not something used in day-to-day application code, and bytecode is a CPython implementation detail — it isn't part of the language specification, changes between Python versions, and other implementations (PyPy, for instance) don't use the same instruction set at all. Knowing it exists, and being able to reach for it when a performance question needs a concrete answer, is the actual skill being tested.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4226,8 +4194,6 @@ This is what `gc` (Python's *second*, supplementary collector) exists for: it pe
 
 This matters most in long-running services: a web server that builds cyclic structures (parent objects holding children that hold a back-reference to the parent is the classic shape) and never restarts will accumulate garbage between GC passes. `weakref` (a later lesson) offers a way to break cycles deliberately, by holding a reference that doesn't count toward the refcount at all.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -4294,8 +4260,6 @@ except TypeError as e:
 A `list` of a million ints stores a million separate `int` objects (each with its own refcount and type pointer) plus a million 8-byte pointers in the list's backing array. An `array('i', ...)` of a million ints stores exactly one contiguous block of 4-million bytes — no per-element object overhead at all. That's the trade you're making: `array` is dramatically more memory-efficient and cache-friendly for large runs of one numeric type, at the cost of losing per-element flexibility and Python-level dynamic typing.
 
 In practice, `array` shows up under the hood of other tools (it backs parts of `struct`, and libraries like NumPy generalize the same idea to N dimensions) more often than it's reached for directly — but recognizing when a list's flexibility is pure overhead is the actual interview signal.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4422,8 +4386,6 @@ This cuts both ways — it's the whole point when you want in-place mutation of 
 ### Where this matters in practice
 
 Anywhere large binary payloads move through a program without needing full copies at every step: reading network buffers, processing large files in chunks, or feeding data into C extensions (NumPy, `struct`, `array`) that understand the buffer protocol directly. A web server parsing a large multipart upload, or a protocol parser slicing a byte stream into fields, is exactly the kind of hot path where "avoid the copy" turns into a measurable memory and latency win.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -4883,8 +4845,6 @@ print("conn-42" in active_connections)  # False -- entry gone once the Connectio
 
 Both variants only weaken *one* side of the mapping — the other side (the dict's values in `WeakKeyDictionary`, the dict's keys in `WeakValueDictionary`) is held strongly, as normal. This is a deliberate, useful asymmetry: in the widget example, the metadata dict `{"color": "blue", ...}` is a plain value held strongly — it just gets discarded, not weakened, once its weak key disappears. Reach for `WeakKeyDictionary` when you're attaching side-data to objects you don't control the lifetime of (framework objects, third-party instances), and `WeakValueDictionary` when you're building a lookup registry/cache and don't want membership in the cache to be a reason something stays alive.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5083,8 +5043,6 @@ At one instance this looks like a rounding error; multiply it by a million rows 
 
 `__slots__` is best reserved for classes you instantiate a lot — data-holding value objects, nodes in a large tree or graph, rows loaded in bulk — not for every class by default. It removes dynamic attribute assignment, it doesn't mix cleanly with multiple inheritance unless every base class also defines (compatible) slots, and a subclass that doesn't itself declare `__slots__` gets a `__dict__` anyway, silently undoing the savings.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5186,8 +5144,6 @@ tracemalloc.stop()
 
 Neither tool is something you run in production continuously — both add real overhead. Reach for line-level memory profiling when a specific function is suspected of a leak or excessive allocation and you've already narrowed the problem down that far (via `sys.getsizeof`, general monitoring, or just watching RSS climb); it's a targeted debugging tool, not a monitoring strategy.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5287,8 +5243,6 @@ nested = {"a": [1, 2, 3], "b": {"c": [4, 5]}}
 print(sys.getsizeof(nested))   # shallow -- just the dict's own overhead
 print(deep_size(nested))       # much larger -- recurses into every value
 ```
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -5602,8 +5556,6 @@ Run that against a single-threaded loop of the same total work and the wall-cloc
 - **IO-bound work on threads: real speedup.** A thread blocked on a network call, disk read, or `time.sleep` **releases the GIL** while waiting, letting another thread run. This is why threads are still the right tool for concurrent downloads, database queries, or file I/O.
 - **Multiprocessing is unaffected.** Each process gets its own Python interpreter, its own memory space, and its own GIL — the next lesson covers this as the actual way to get CPU-bound parallelism in Python.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5689,8 +5641,6 @@ if __name__ == "__main__":
 | `multiprocessing` | Yes | Yes (separate GILs) | CPU-bound: computation, image/data processing |
 
 The recurring interview trap is reaching for `threading` on CPU-bound work expecting parallelism, or reaching for `multiprocessing` on IO-bound work and paying process-startup overhead for no benefit. Matching the tool to whether the bottleneck is *waiting* (threads/asyncio) or *computing* (processes) is the actual skill being tested.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -5784,8 +5734,6 @@ with ThreadPoolExecutor() as executor:
 
 Threading shines specifically when a task spends most of its time **waiting**, not computing — an HTTP request, a database round-trip, reading a large file from a slow disk. During that wait, the GIL is released and other threads run. The moment the work becomes CPU-bound (parsing, hashing, numeric computation), threading stops helping — see the GIL lesson — and `multiprocessing` becomes the right tool instead.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -5859,8 +5807,6 @@ Multiprocessing isn't free:
 ## Where it wins
 
 For CPU-bound work — numeric computation, image processing, parsing large amounts of data, anything where the bottleneck is the CPU actually crunching, not waiting — `multiprocessing` is the only standard-library tool that scales with core count. The trade-off is real, though: for lightweight, short-lived, or IO-bound tasks, the process-startup overhead alone can make `multiprocessing` slower than `threading` or plain sequential code. Choosing between them is a bottleneck question — profile first, don't guess.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -5955,8 +5901,6 @@ if __name__ == "__main__":
 
 Locks are the most common tool, but the same idea shows up as semaphores (allow N concurrent holders instead of 1), `RLock` (a lock a single thread can acquire multiple times, for recursive code), and higher-level structures like queues that make sharing state explicit instead of implicit. The underlying principle is always the same: identify the smallest region of code that touches shared, mutable state, and make sure only one execution context is inside it at any instant.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6025,8 +5969,6 @@ if __name__ == "__main__":
 ## Why this is always explicit in Python
 
 Unlike languages where threads (or even processes, via certain OS mechanisms) share memory by default and you have to opt *out* with isolation, Python's `multiprocessing` defaults to isolation and makes sharing something you opt *into*, deliberately, through `Value`/`Array` (for simple types) or `Manager` objects (for shared dicts, lists, and more complex structures, at higher overhead since they proxy access through a server process). This is a design choice, not an accident: shared mutable state is exactly where race conditions live, so Python makes you name the shared thing explicitly and think about locking it, rather than making sharing the invisible default.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6122,8 +6064,6 @@ Just like the `asyncio.Queue` producer/consumer pattern from the previous lesson
 ## `Queue` vs. shared memory
 
 `Queue` is the right tool when processes are exchanging discrete *messages* — this is the message-passing model, and it avoids the GIL by using real OS-level processes instead of threads. When processes instead need to operate on the *same* large block of memory (a big NumPy array, for instance) without copying it through pickle on every exchange, `multiprocessing.shared_memory` (covered in an earlier lesson) is the better fit — `Queue` copies data on every `put`/`get`, which is fine for small messages but wasteful for large buffers.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6255,8 +6195,6 @@ asyncio.run(main())
 
 Without that `await queue.put(None)` sentinel, `consumer`'s `while True: await queue.get()` would wait forever for an item that never arrives, and `gather` — which waits for *every* coroutine it was given — would hang indefinitely. This is the single most common bug in hand-written async producer/consumer code: always give the consumer an explicit stop signal.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6358,8 +6296,6 @@ This is the gotcha that separates iterators from collections like `list`: a `lis
 
 Every iterator is iterable (its `__iter__` returns itself), but not every iterable is an iterator — a `list` is iterable but is not itself an iterator (calling `next()` directly on a list raises `TypeError`; you must first call `iter(my_list)`).
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6447,8 +6383,6 @@ total = sum(squares_gen(10_000_000))
 ```
 
 `squares_gen` never holds more than one value in memory at a time — this is why generators are the standard tool for streaming large datasets, reading huge files line by line, or building infinite sequences that would be impossible to materialize as a list.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6551,8 +6485,6 @@ print(v1)                # Vector(1, 2) — __repr__ backs print()/the REPL
 - `__enter__` / `__exit__` — backs the `with` statement (context managers, covered later in this course)
 - `__iter__` / `__next__` — backs `for x in obj` (iterators, covered later in this course)
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6641,8 +6573,6 @@ Naive left-to-right depth-first search would check `D` → `B` → `A` (finds `g
 ## Why this matters
 
 MRO is the mechanism `super()` actually uses — `super().__init__()` doesn't call "the parent class," it calls "the next class in the current instance's MRO," which is exactly why cooperative multiple inheritance (every class in a chain calling `super()`) works correctly even in diamond shapes. Getting a class hierarchy wrong here doesn't raise an error — it silently calls the wrong method, which is what makes MRO bugs painful to track down in large codebases with deep or wide inheritance.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6765,8 +6695,6 @@ print(greet.count)    # 2
 ```
 
 `@CountCalls` here replaces `greet` with a `CountCalls` *instance* — `greet(...)` then works because that instance is callable.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -6904,8 +6832,6 @@ The first `p.hypot` access finds nothing under `"hypot"` in `p.__dict__`, so Pyt
 
 `Typed` defines `__set__`, making it a *data* descriptor — data descriptors always win over `instance.__dict__`, even after a value has been assigned. That's the difference that matters: use a data descriptor when every access must be validated (there's no safe point to "stop checking"), and a non-data descriptor when the first computation should permanently short-circuit future lookups.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -6993,8 +6919,6 @@ sorted_people = sorted(people, key=attrgetter(sort_key))
 ```
 
 This is the actual reason to reach for `attrgetter` over a lambda: when the attribute to sort by isn't known until runtime (a user-selected column, a config-driven report), a lambda would need to build the path dynamically with `getattr` chains itself — `attrgetter` already does exactly that, and does it in C. `attrgetter` also accepts multiple attributes at once (`attrgetter("last_name", "first_name")` sorts by last name, then first name, as a tiebreak) and is a direct sibling of `operator.itemgetter` (the same idea for `obj[key]` access instead of `obj.attr`).
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -7167,8 +7091,6 @@ print(obj.new_method())  # I am a new method!
 
 Frameworks use this pattern to inject methods, register classes in a lookup table, or wrap every method with instrumentation — without the class author having to write that plumbing themselves.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -7297,8 +7219,6 @@ print(total)  # 10
 
 `sum()` already covers the addition case — `reduce` earns its place for anything without a dedicated built-in: running max with custom comparison, merging dicts, composing a chain of functions.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -7402,8 +7322,6 @@ This is how a config loader can populate arbitrary settings from a JSON file, or
 ## The cost
 
 Every lever above makes code *dynamic* — which also makes it harder to trace with a plain text search, harder for static type checkers to verify, and harder to debug because the "definition" of behavior isn't sitting in one readable place. The senior-level judgment call isn't "can I do this with metaprogramming" (usually yes) but "does the flexibility this buys pay for the readability it costs" — reach for it when you're building a reusable framework surface, not for one-off application code.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -7618,8 +7536,6 @@ print(task)  # TaskWithField(description='Do laundry', completed=False)
 ```
 
 `field()` also supports `default_factory` for mutable defaults (a bare `items: list = []` is a `ValueError` on a dataclass — shared mutable defaults are exactly the bug this guards against — use `field(default_factory=list)` instead), `repr=False` to hide a field from `__repr__`, and `compare=False` to exclude it from `__eq__`.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -7890,8 +7806,6 @@ Article.objects.filter(views__gt=100)  # SELECT * FROM table WHERE {'views__gt':
 
 This is the general pattern behind most "magic" class-based frameworks: a metaclass (or `__init_subclass__`) inspects the class body's declarative attributes — fields, routes, schema definitions — and generates the runtime machinery (database mappings, serializers, registries) automatically. Recognizing this pattern is what lets you read *any* unfamiliar framework's model/schema classes and know where to go looking for the code that's actually doing the work: the metaclass, not the subclass you're reading.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -8069,8 +7983,6 @@ print(f"wrote and closed {len(filenames)} files")
 
 Database connection pools, batches of temp files, and groups of related locks are the classic uses: any time "how many resources" is a runtime value rather than something you can spell out as a fixed number of `with` clauses. `ExitStack` also has `callback()` for registering plain cleanup functions (not just context managers) onto the same unwind-on-exit stack, which is handy for mixing "close this file" with "delete this temp directory" in one guaranteed-to-run teardown sequence.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -8165,8 +8077,6 @@ The code before `yield conn` runs on `__enter__`; whatever's passed to `yield` b
 ## Class-based vs. generator-based: when to pick which
 
 Reach for `@contextmanager` by default — it's shorter and the setup/teardown logic stays visually adjacent. Drop to a full class when the context manager needs to hold reusable state across multiple `__enter__`/`__exit__` cycles (the same instance used in several separate `with` blocks), or needs to inspect the exception details in `__exit__` beyond "did one happen" (deciding whether to log, retry, or suppress based on `exc_type`).
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -8275,8 +8185,6 @@ print(restored.name, restored.age)
 
 Picking between them is a trust-and-interoperability question, not a performance one: pickle for objects that stay inside your own Python process boundary, JSON for anything crossing a language or trust boundary.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
@@ -8367,8 +8275,6 @@ print(restored.filename)
 `__setstate__` is the mirror image, called during `pickle.loads()` with whatever `__getstate__` returned. It restores `self.__dict__` from the plain data, then reconstructs anything that was deliberately excluded — here, reopening the file using the `filename` that *was* preserved.
 
 The pattern is always the same: **keep the data that describes the resource (a filename, a host/port pair, a connection string), drop the live handle, and recreate the handle on the other side.** This is the exact mechanism that lets frameworks pickle objects holding database connections or open sockets — strip the connection in `__getstate__`, reconnect in `__setstate__`.
-
-## Knowledge check
 
 ```knowledge-check
 {
@@ -8487,8 +8393,6 @@ print(greet("Lin", excited=True))
 ```
 
 A type checker sees `greet` as still having the signature `(name: str, excited: bool = False) -> str` after decoration — `greet(excited="yes")` would be flagged as wrong, even though `wrapper` itself is written generically with `*args`/`**kwargs`.
-
-## Knowledge check
 
 ```knowledge-check
 {

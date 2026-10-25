@@ -73,8 +73,6 @@ assert fake.calls == [100]  # verify behavior without touching PayPal's real API
 
 This is exactly how unit tests avoid hitting real external services: inject a fake/mock object that implements the same interface, and assert on what was called. Without constructor injection, there'd be no way to substitute `PayPalService` for `FakePaymentService` — the real dependency is baked in.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [

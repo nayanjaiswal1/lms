@@ -42,8 +42,6 @@ This is also why a `.pyc` file exists in `__pycache__` — it's the cached compi
 
 Interviewers ask about CPython specifically to check whether you can reason about *why* Python behaves the way it does — why threads don't parallelize CPU work, why `id()` returns a memory address, why small integers are cached — rather than treating the language as a black box.
 
-## Knowledge check
-
 ```knowledge-check
 {
   "questions": [
