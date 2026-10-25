@@ -212,14 +212,14 @@
   --ai-foreground:         0 0% 100%;
 
   /* Structural */
-  --border:                30 10% 87%;   /* warm stone divider; 1.3:1 is fine for decoration, controls use --input */
+  --border:                30 10% 91%;   /* soft warm hairline; cards are separated by shadow, controls use --input */
   --input:                 30 8% 55%;    /* form-control edge: 3.2:1 on card, 3.0:1 on page (WCAG 1.4.11) */
   --ring:                  17 90% 38%;   /* amber focus ring = brand colour */
 
   /* Sidebar (slightly deeper than page bg) */
   --sidebar:               36 22% 91%;
   --sidebar-foreground:    25 15% 10%;
-  --sidebar-border:        30 10% 87%;
+  --sidebar-border:        30 10% 91%;
 
   /* Terminal — deliberately theme-independent, like a code editor's terminal panel */
   --terminal-bg:                 0 0% 4%;
