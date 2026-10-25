@@ -78,7 +78,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
         {details}
         {next && (
           <div className="p-5">
-            <Button asChild className="w-full" size="lg">
+            <Button asChild className="w-full rounded-none" size="lg">
               <Link href={ROUTES.courseLearnModule(slug, next.id)} prefetch={false}>
                 {ctaLabel} learning
               </Link>
@@ -107,7 +107,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
             )}
           </div>
         ) : (
-          <GroupAccordion countAtEnd defaultOpen={openLabel ? [openLabel] : []} groups={groups} itemClassName="rounded-none" key={`${status}-${type}`}>
+          <GroupAccordion countAtEnd defaultOpen={openLabel ? [openLabel] : []} groups={groups} key={`${status}-${type}`}>
             {(rows) => (
               <ul className="divide-y divide-border">
                 {rows.map((item) => {

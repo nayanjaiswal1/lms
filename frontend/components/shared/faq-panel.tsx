@@ -19,7 +19,7 @@ export function FAQPanel({ faqs }: FAQPanelProps) {
   return (
     <section aria-label="Frequently asked questions" className="mt-8">
       <h2 className="section-title mb-4">Frequently asked questions</h2>
-      <Accordion className="card-base divide-y divide-border overflow-hidden rounded-none p-0" collapsible type="single">
+      <Accordion className="card-base divide-y divide-border overflow-hidden p-0" collapsible type="single">
         {faqs.map((faq) => (
           <AccordionItem className="border-b-0" key={faq.id} value={faq.id}>
             <AccordionTrigger className="gap-4 px-5 py-4 text-sm font-medium normal-case tracking-normal text-foreground">
