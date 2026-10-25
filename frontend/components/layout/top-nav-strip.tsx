@@ -33,7 +33,9 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
     menus.length === 0
       ? groups
       : [{ ...menus[0], items: [...ungrouped, ...menus[0].items] }, ...menus.slice(1), ...groups.filter((g) => g.label && isFlat(g))];
-  const isActive = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
+  const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
+  // A hub entry (Learn, Teach) is also active on any page it links to.
+  const isActive = (item: Item) => onPath(item) || Boolean(item.hub?.().some((g) => g.items.some(onPath)));
 
   return (
     <div className="nav-top-only flex min-w-0 flex-1 items-center gap-4">
@@ -59,8 +61,11 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
               <li key={group.label ?? `group-${i}`}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className={cn(LINK, "font-medium", group.items.some(isActive) ? "text-foreground" : LINK_IDLE)} variant="unstyled">
-                      {group.label}
+                    <Button
+                      className={cn(LINK, "font-medium", group.items.some(isActive) ? "bg-accent text-foreground" : LINK_IDLE)}
+                      variant="unstyled"
+                    >
+                      {group.items.find(isActive)?.label ?? group.label}
                       <ChevronsUpDown aria-hidden className="h-3.5 w-3.5 text-muted-foreground" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -70,7 +75,11 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
                     </DropdownMenuLabel>
                     {group.items.map((item) => (
                       <DropdownMenuItem asChild key={item.href}>
-                        <Link className="flex items-center gap-3 rounded-md px-2 py-2" href={item.href}>
+                        <Link
+                          aria-current={isActive(item) ? "page" : undefined}
+                          className={cn("flex items-center gap-3 rounded-md px-2 py-2", isActive(item) && "bg-accent")}
+                          href={item.href}
+                        >
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted">
                             <item.icon aria-hidden className="h-4 w-4 text-muted-foreground" />
                           </span>
