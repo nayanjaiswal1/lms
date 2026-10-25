@@ -31,7 +31,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
       </header>
-      <div className="flex-1 pb-16 pt-6" id="main-content">
+      <div className="flex-1 pb-28 pt-6" id="main-content">
         {children}
       </div>
       <LandingFooter />
