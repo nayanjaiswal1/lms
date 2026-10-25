@@ -343,6 +343,8 @@ html[data-accent="amber"] {
 /* Navigation layout (Settings → Appearance / top bar toggle): each shell piece is rendered once and shown per mode */
 html[data-nav="top"] .nav-side-only { display: none; }
 html:not([data-nav="top"]) .nav-top-only { display: none; }
+/* Without the sidebar, pages (left-aligned by design) would hug the screen edge: centre the content column instead */
+html[data-nav="top"] .app-content { width: 100%; max-width: 80rem; margin-inline: auto; }
 
 html.dark[data-accent="amber"] {
   --primary:            38 92% 50%;   /* #F59E0B */
