@@ -27,7 +27,8 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   const isFlat = (group: NavGroup) => !group.label || group.items.length === 1;
   const menus = groups.filter((g) => !isFlat(g));
   // The ungrouped items (Dashboard, Calendar…) go at the top of the first dropdown; with no dropdown they stay flat.
-  const ungrouped = groups.filter((g) => !g.label).flatMap((g) => g.items);
+  // Dashboard is left out: the brand mark already links home.
+  const ungrouped = groups.filter((g) => !g.label).flatMap((g) => g.items).filter((item) => item.href !== ROUTES.DASHBOARD);
   const ordered: NavGroup[] =
     menus.length === 0
       ? groups
