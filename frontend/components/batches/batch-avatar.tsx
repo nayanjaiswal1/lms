@@ -93,7 +93,7 @@ export function BatchAvatar({
           onError={() => setLoadFailed(true)}
         />
       ) : (
-        // ponytail: deterministic hash-based color, guarantees every batch without a
+        // Deterministic hash-based color, guarantees every batch without a
         // custom image still gets a stable, visually distinct fallback.
         <div
           aria-label={`${name} avatar`}

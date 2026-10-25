@@ -104,7 +104,7 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
     [mentorId],
   );
 
-  // ponytail: fetch kicked off from the first render rather than useEffect,
+  // Fetch kicked off from the first render rather than useEffect,
   // which the frontend rules ban. The picker only ever mounts inside an open
   // dialog, so "on mount" is the correct trigger, and the ref guard keeps it
   // to once per mentor.
