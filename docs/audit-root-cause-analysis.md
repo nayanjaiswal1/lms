@@ -58,12 +58,12 @@ Output: one report at `docs/audit-report.md` (no secrets/PII in it), then **stop
 | **Google Calendar sync** | OAuth token storage/encryption, scope minimization, disconnect/revoke | `calendar-sync.md` |
 | **Captures** (screenshot/PDF/link upload, vision AI, pdftotext) | Upload safety, SSRF on links, PII sent to AI | `captures.md` |
 | **Diary / journal / learning journal** | Most sensitive personal content; AI processing; export/delete | `diary.md`, `learning-journal.md` |
-| Roadmap / AI generation | Prompts, retention, provider disclosure | `roadmap.md` |
+| Roadmap / AI generation | Prompts, retention, provider disclosure | `paths.md` |
 | Payments (INR; `*_cents` = paise) | Webhook verification, idempotency, GST invoices | `infrastructure.md` |
 | Anonymous/public tests | Unauthenticated writes, abuse, IP storage | `anonymous.md` |
 | Session booking, certificates, batches | PII to mentors, certificate verification exposure | `session-booking.md`, `courses.md` |
 | Wiki / design canvas / interview (Yjs websockets) | WS authz, cross-tenant realtime rooms, embeds/XSS | `wiki.md`, `design.md`, `interview.md` |
-| Project workspace, sheets, activity | Share links, IDOR, aggregation leaks | `project-workspace.md`, `sheets.md`, `activity.md` |
+| Project workspace, paths, activity | Share links, IDOR, aggregation leaks | `project-workspace.md`, `paths.md`, `activity.md` |
 | Hosting: Vercel + Render + Neon (all Singapore) | Cross-border transfer, subprocessors, DR | `project_hosting_latency` memory |
 | **Single shared dev/prod DB** (Neon, `backend/.env`) | Dev tooling/seeds touching prod PII; test data in prod; no env separation — treat as a standing finding to validate | memory |
 

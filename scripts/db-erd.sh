@@ -33,13 +33,17 @@ fi
 POSTGRES_USER="${POSTGRES_USER:-mindforge}"
 POSTGRES_DB="${POSTGRES_DB:-mindforge_dev}"
 
-if ! docker inspect "$CONTAINER" &>/dev/null; then
-  error "Container '$CONTAINER' is not running. Start it with: make dev-up"
+# ERD_DATABASE_URL (a freshly migrated scratch DB) skips the dev container.
+if [[ -n "${ERD_DATABASE_URL:-}" ]]; then
+  psql_exec() { psql "$ERD_DATABASE_URL" -v ON_ERROR_STOP=1 -t -A -F'|' -c "$1"; }
+else
+  if ! docker inspect "$CONTAINER" &>/dev/null; then
+    error "Container '$CONTAINER' is not running. Start it with: make dev-up"
+  fi
+  psql_exec() {
+    docker exec "$CONTAINER" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -t -A -F'|' -c "$1"
+  }
 fi
-
-psql_exec() {
-  docker exec "$CONTAINER" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -t -A -F'|' -c "$1"
-}
 
 info "Reading columns..."
 columns="$(psql_exec "

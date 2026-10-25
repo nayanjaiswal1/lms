@@ -20,7 +20,7 @@ twice before. The old numbered files are gone from the working tree; every versi
 | New/surviving shape | Absorbed | Discriminator |
 |---|---|---|
 | `user_profiles` | `user_social_links`, `user_skills`, `whatnow_user_state` | columns: `linkedin_url`/`github_url`/`portfolio_url`/`skills` (jsonb), `whatnow_energy` |
-| `user_sheets` | `user_sheet_settings` | columns: `revision_intervals` |
+| `user_paths` | `user_path_settings` | columns: `revision_intervals` |
 | `courses` | `certificate_rules` | column: `certificate_threshold_percent` |
 | `mentor_sessions` | `mentor_session_notes` | columns: `notes`, `notes_visible_to_student` |
 | `org_settings` | `org_auth_config`, `org_ai_connector_config`, `org_job_quotas`, `gitlab_org_config`, `lab_org_config`, `org_session_booking_config` | namespaced JSONB, one namespace per former table |
@@ -97,7 +97,7 @@ duplicate of `lab_task_version_items`).
 
 ## Docs
 
-`docs/erd.md`, `docs/learning.md`, `docs/anonymous.md`, `docs/orgs.md`, `docs/sheets.md`,
+`docs/erd.md`, `docs/learning.md`, `docs/anonymous.md`, `docs/orgs.md`, `docs/paths.md`,
 `docs/design.md`, `docs/rbac.md`, `docs/session-booking.md`, `docs/activity.md` were all rewritten
 to describe the post-consolidation shape — no more references to the merged-away tables.
 

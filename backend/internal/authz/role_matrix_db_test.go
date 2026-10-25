@@ -83,6 +83,9 @@ func TestSystemRoleMatrix_Golden(t *testing.T) {
 func TestMigration010_RoundTrip(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
+	// 010 predates migration 023's rename of content.sheets -> content.paths; run the whole round trip under
+	// the code it knows (the database is this test's own clone).
+	exec(t, pool, `UPDATE permissions SET code = 'content.sheets' WHERE code = 'content.paths'`)
 	golden := systemRoleMatrix(t, pool)
 	dead := []string{"content.interview_board", "content.load_test"}
 
@@ -109,7 +112,12 @@ func TestMigration010_RoundTrip(t *testing.T) {
 	seedMember(t, pool, orgB, multi, "admin", "suspended", "tenant_admin")
 	exec(t, pool, `INSERT INTO learning_journal_entries (user_id, category, subcategory, title, content)
 	               VALUES ($1, 'go', 'basics', 't', 'c')`, multi)
-	exec(t, pool, `INSERT INTO roadmaps (user_id, org_id, title, goal_description) VALUES ($1, $2, 'r', 'g')`, multi, orgA)
+	// roadmaps now live in paths (migration 023 dropped the roadmaps table 010 reads), so
+	// re-create the minimal table for this historical migration.
+	// Likewise 010 reads user_sheets, now user_paths.
+	exec(t, pool, `CREATE TABLE roadmaps (user_id uuid NOT NULL, org_id uuid)`)
+	exec(t, pool, `CREATE VIEW user_sheets AS SELECT user_id FROM user_paths`)
+	exec(t, pool, `INSERT INTO roadmaps (user_id, org_id) VALUES ($1, $2)`, multi, orgA)
 	// idle: admin with no activity -> nothing. prior: admin already holding
 	// member -> not tracked, survives down.
 	_, idle := seedOrgAndUser(t, pool, "rb010-idle")

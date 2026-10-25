@@ -7,7 +7,7 @@ export type ActivityKind =
   | "course_completed"
   | "quiz_attempt"
   | "reflection"
-  | "sheet_problem_solved"
+  | "path_problem_solved"
   | "lab_completed"
   | "card_reviewed";
 

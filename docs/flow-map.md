@@ -204,21 +204,13 @@ The largest backend package in the repo — question bank, test authoring, batch
 
 ## Planning
 
-### Roadmap (AI personalized paths)
-**Frontend:** `app/(app)/roadmap`, `.../new`, `.../[id]`, `.../discover`
-**API:** `POST /api/roadmaps` (async generation) · `GET /api/roadmaps`, `/public`, `/{id}` · `POST /{id}/regenerate`, `/{id}/start` (fork) · `PATCH/DELETE /{id}` · `PATCH/DELETE /{id}/modules/{moduleID}` · `POST /{id}/modules/{moduleID}/progress`
-**Handlers:** `backend/internal/roadmap/handler.go`
-**Service:** `roadmap/{service.go, repo.go, matcher.go}` — AI generation via job queue; catalog matching via `pg_trgm` trigram similarity against `courses`/`lab_definitions`/`questions` titles
-**DB:** `roadmaps`, `roadmap_phases`, `roadmap_milestones`, `roadmap_modules`
-**Notable hops:** Async job generates the tree; unmatched links stay NULL rather than hallucinated · forking re-runs matching scoped to the new owner's org · 3 creations/day rate limit · GENERATED vs DEFINED mode flips on first manual edit
-
-### Sheet Tracker
-**Frontend:** `app/(app)/sheets`, `.../new`
-**API:** `GET /api/sheets/public` · `POST/PATCH/DELETE /api/sheets*` · `/items*` · `POST /api/sheets/combine`, `/{id}/subscribe`, `/{id}/fork` · `GET /api/user/sheets`, `/api/sheets/view?ids=...` · `PATCH /api/progress/{topic_tag}`
-**Handlers:** `backend/internal/sheets/handler.go`
-**Service:** `sheets/{service.go, repo.go, import_excel.go}` — overlap detection by `topic_tag`
-**DB:** `sheets`, `sheet_items`, `user_sheets`, `user_problem_progress`
-**Notable hops:** Progress is cross-sheet (solving "Two Sum" on one sheet marks it solved everywhere) · subscribe stays synced to owner, fork snapshots · revision auto-scheduled `solved_at + 7d`
+### Learning Paths (problem lists + roadmaps)
+**Frontend:** `app/(app)/paths`, `.../new`, `.../discover`, `.../[slug]`
+**API:** `GET /api/paths/public`, `/discover` · `POST/PATCH/DELETE /api/paths*` · `/items*` · `POST /api/paths/combine`, `/generate`, `/{id}/subscribe`, `/{id}/regenerate`, `/{id}/replan`, `/{id}/fork` · `GET /api/user/paths[?kind=]` · `PATCH /api/progress/{topic_tag}`, `POST /api/progress/bulk`
+**Handlers:** `backend/internal/paths/handler.go`
+**Service:** `paths/{service.go, repo.go, generate.go, matcher.go, pace.go, replan.go, import_excel.go}` — overlap detection by `topic_tag`; roadmap generation via job queue, catalog matching via `pg_trgm` against `courses`/`lab_definitions`/`questions` titles
+**DB:** `paths` (kind list|roadmap), `path_items`, `user_paths`, `user_path_preferences`, `user_problem_progress`
+**Notable hops:** Progress is cross-path (solving "Two Sum" on one path marks it solved everywhere) · subscribe stays synced to owner, fork snapshots · revision auto-scheduled `solved_at + 7d` · roadmap: async job generates the tree, unmatched links stay NULL, fork re-runs matching for the new org, 3 generations/day
 
 ### What Now (task triage)
 **Frontend:** `app/(app)/now`

@@ -27,7 +27,7 @@ type DigestUserPayload struct {
 }
 
 // DigestUserHandler implements jobs.Handler for HandlerDigestUser: gathers
-// one student's activity/sheet-tracker sources for the merged cadence
+// one student's activity/path-tracker sources for the merged cadence
 // window, spends at most one AI call (subject to the budget caps —
 // generateNarrative), and persists+emails the result via
 // digest.Repo.InsertDigest.

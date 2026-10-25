@@ -5,7 +5,7 @@
 // one email per user per calendar day (see revision_digests' UNIQUE(user_id,
 // digest_date) in migration 002_revision_digest.sql). It reads from — and
 // never duplicates — internal/activity (notes, reflections, mistakes,
-// completions), internal/sheets (spaced-repetition problem tracker), and
+// completions), internal/paths (spaced-repetition problem tracker), and
 // internal/srs (spaced-repetition flashcards; folded in here so a student gets one nightly
 // email, not two) rather than owning its own copy of that data.
 package digest
@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/activity"
-	"github.com/mindforge/backend/internal/sheets"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
 )
 
@@ -80,7 +80,7 @@ type Digest struct {
 // the generator never reasons beyond what was actually gathered.
 type Sources struct {
 	Activity    []activity.Entry
-	NextTasks   []sheets.SheetItem
+	NextTasks   []paths.PathItem
 	DueCards    []srs.Card
 	Cadences    []Cadence
 	WindowStart time.Time

@@ -20,11 +20,11 @@ const (
 	ScopeCalendarManage = "calendar:manage"
 	ScopeInterviewPrep  = "interview_prep:manage"
 	ScopeSystemDesign   = "system_design:manage"
-	ScopeSheets         = "sheets:manage"
+	ScopePaths          = "paths:manage"
 	ScopeJournal        = "journal:manage"
 	ScopeHabits         = "habits:manage"
 	// ScopeWikiRead/ScopeWikiWrite are split rather than one combined scope
-	// (unlike ScopeSheets/ScopeCalendarManage) because a wiki page is
+	// (unlike ScopePaths/ScopeCalendarManage) because a wiki page is
 	// org-shared content, not private to the connected user — granting
 	// write access lets an agent change what the rest of the org sees, a
 	// materially bigger blast radius than the private-data scopes above.
@@ -37,11 +37,11 @@ const (
 // since every scope maps to the student's own data only. ScopeInterviewPrep
 // covers both reading and creating prep plans/rounds — like ScopeCalendarManage,
 // one combined scope rather than a read/write split, since every interview-prep
-// tool call is scoped to the connection's own plans only. ScopeSheets is the
-// same one-combined-scope shape again: every sheets tool only ever reads/writes
-// sheets the connection's own user owns or subscribes to, or that user's own
-// cross-sheet problem progress.
-var AllScopes = []string{ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopeSystemDesign, ScopeSheets, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeWikiWrite}
+// tool call is scoped to the connection's own plans only. ScopePaths is the
+// same one-combined-scope shape again: every paths tool only ever reads/writes
+// paths the connection's own user owns or subscribes to, or that user's own
+// cross-path problem progress.
+var AllScopes = []string{ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopeSystemDesign, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeWikiWrite}
 
 // DefaultScopes is what a client gets when it omits the scope parameter: the
 // least-privilege, read-only scope. Anything wider must be requested explicitly.
@@ -55,7 +55,7 @@ var ScopeDescriptions = map[string]string{
 	ScopeCalendarManage: "View, create, update, and delete events on your calendar",
 	ScopeInterviewPrep:  "Create and run interview-prep practice plans, submit coding answers, and view your readiness report",
 	ScopeSystemDesign:   "Create and edit your system design whiteboard attempts, and get AI feedback",
-	ScopeSheets:         "View and manage your problem-sheet trackers, items, and cross-sheet solve progress",
+	ScopePaths:          "View and manage your problem-path trackers, items, and cross-path solve progress",
 	ScopeJournal:        "View, add, edit, and delete entries in your personal learning journal",
 	ScopeHabits:         "View, create, edit, and delete your habits, and check off completions",
 	ScopeWikiRead:       "Read your org's wiki spaces and pages, and the links between them",
@@ -64,7 +64,7 @@ var ScopeDescriptions = map[string]string{
 
 func validScope(s string) bool {
 	switch s {
-	case ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopeSystemDesign, ScopeSheets, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeWikiWrite:
+	case ScopeCoursesRead, ScopeNotesWrite, ScopeSignals, ScopeCalendarManage, ScopeInterviewPrep, ScopeSystemDesign, ScopePaths, ScopeJournal, ScopeHabits, ScopeWikiRead, ScopeWikiWrite:
 		return true
 	default:
 		return false

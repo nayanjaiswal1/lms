@@ -1,0 +1,85 @@
+import { DIFFICULTY_OPTIONS } from "@/lib/constants";
+import type { Column, Row } from "@/vendor/notion-table/notion-table";
+import type { ProgressStatus, PathItem } from "@/lib/server/paths";
+import type { GroupBy } from "@/lib/paths/group-items";
+import { revisionState, type RevisionPhase } from "@/lib/paths/revision";
+
+export const STATUS_LABEL: Record<ProgressStatus, string> = {
+  todo: "To do",
+  done: "Done",
+  revisit: "Revisit",
+};
+
+export const STATUS_BY_LABEL: Record<string, ProgressStatus> = Object.fromEntries(
+  Object.entries(STATUS_LABEL).map(([status, label]) => [label, status as ProgressStatus]),
+);
+
+export const STARRED_LABEL = "★ Starred";
+const UNSTARRED_LABEL = "Not starred";
+
+const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
+  DIFFICULTY_OPTIONS.map((o) => [o.value, o.label]),
+);
+
+const GRID_COLUMNS: Column[] = [
+  // Checkbox order = cycle order: unchecked → checked → mixed, same as the list view (todo → done → revisit).
+  { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 72, align: "center" },
+  { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },
+  { key: "day", label: "Day", type: "number", width: 70, readonly: true },
+  { key: "topic", label: "Topic", width: 180, readonly: true },
+  { key: "title", label: "Problem", readonly: true, href: "url" },
+  { key: "difficulty", label: "Difficulty", width: 110, readonly: true },
+  // Clicking a revision cell opens the revision panel (see PathGridTable).
+  { key: "revision", label: "Revision", readonly: true, clickable: true, toneKey: "revisionTone", width: 170 },
+];
+
+/**
+ * Columns that a grouping or a single status filter already states for every visible row:
+ * grouping by topic/difficulty makes that column constant per group, and one `done` / `revisit`
+ * / `starred` filter makes Status / Star constant. Showing them again is noise.
+ */
+export function redundantColumns(groupBy: GroupBy, filters: readonly string[]): string[] {
+  const hidden: string[] = [];
+  if (groupBy === "topic") hidden.push("topic");
+  if (groupBy === "difficulty") hidden.push("difficulty");
+  if (filters.length === 1) hidden.push(filters[0] === "starred" ? "starred" : "status");
+  return hidden;
+}
+
+/** The grid's columns for these rows: no `hidden` ones, and no Day column unless some problem is scheduled by day. */
+export function gridColumns(items: PathItem[], hidden: readonly string[] = []): Column[] {
+  const hasDay = items.some((item) => typeof item.metadata?.day === "number");
+  return GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && (hasDay || col.key !== "day"));
+}
+
+/** `topicTag` is not a column — it keys the progress update fired by a cell edit. */
+export interface GridRow extends Row {
+  topicTag: string;
+}
+
+const REVISION_TONE: Record<RevisionPhase, string> = {
+  unsolved: "muted",
+  skipped: "muted",
+  upcoming: "",
+  due: "due",
+  overdue: "overdue",
+  complete: "ok",
+};
+
+export function toGridRows(items: PathItem[], intervals: number[]): GridRow[] {
+  return items.map((item) => {
+    const revision = revisionState(item, intervals);
+    return {
+      status: STATUS_LABEL[item.status],
+      starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
+      day: item.metadata?.day ?? "",
+      topic: item.category ?? "",
+      title: item.title,
+      difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",
+      revision: revision.label,
+      revisionTone: REVISION_TONE[revision.phase],
+      url: item.external_url ?? "",
+      topicTag: item.topic_tag,
+    };
+  });
+}

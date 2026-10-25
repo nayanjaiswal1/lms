@@ -59,7 +59,7 @@ export default async function FaqPage({ searchParams }: FaqPageProps) {
   return (
     <main className="page-container-sm">
       <Breadcrumb items={[{ href: ROUTES.INTERVIEW_EXP, label: "Interview Experiences" }, { label: "FAQ" }]} />
-      <PageHeader title="Frequently Asked Questions" description="Every question asked across every interview experience, ranked by upvotes. Track your own progress like a sheet — mark solved, flag for revision, star the important ones." />
+      <PageHeader title="Frequently Asked Questions" description="Every question asked across every interview experience, ranked by upvotes. Track your own progress like a path — mark solved, flag for revision, star the important ones." />
 
       {items.length > 0 && <ProgressBar done={totalDone} total={items.length} />}
 

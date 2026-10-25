@@ -18,7 +18,7 @@ import { CoursesDemo } from "@/app/demo/tour/courses-demo";
 import { DashboardDemo } from "@/app/demo/tour/dashboard-demo";
 import { LabsDemo } from "@/app/demo/tour/labs-demo";
 import { QuizDemo } from "@/app/demo/tour/quiz-demo";
-import { SheetsDemo } from "@/app/demo/tour/sheets-demo";
+import { PathsDemo } from "@/app/demo/tour/paths-demo";
 import { DEMO_TABS, type DemoLabKind, type DemoTabId } from "@/app/demo/tour/mock-data";
 
 interface DemoShellProps {
@@ -33,7 +33,7 @@ const TAB_ICONS: Record<DemoTabId, LucideIcon> = {
   courses: GraduationCap,
   labs: FlaskConical,
   quiz: HelpCircle,
-  sheets: ListChecks,
+  paths: ListChecks,
 };
 
 function tabHref(id: DemoTabId): string {
@@ -48,8 +48,8 @@ function TabView({ tab, courseSlug, labKind, nonce }: { tab: DemoTabId; courseSl
       return <LabsDemo kind={labKind} nonce={nonce} />;
     case "quiz":
       return <QuizDemo />;
-    case "sheets":
-      return <SheetsDemo />;
+    case "paths":
+      return <PathsDemo />;
     default:
       return <DashboardDemo />;
   }

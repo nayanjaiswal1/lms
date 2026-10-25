@@ -6,7 +6,7 @@ import { DEMO_LAB_KINDS, DEMO_TABS, type DemoLabKind, type DemoTabId } from "@/a
 
 export const metadata: Metadata = {
   title: "Demo",
-  description: "Try MindForge's courses, debug labs, quizzes and sheets — no account needed.",
+  description: "Try MindForge's courses, debug labs, quizzes and problem lists — no account needed.",
 };
 
 interface Props {

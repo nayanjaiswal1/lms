@@ -62,7 +62,7 @@ The `HIGHLIGHT_KIND_LABEL` map (`frontend/lib/diary/highlight-labels.ts`) is the
 
 ## API Endpoints
 
-Gated on permission `content.diary`. No `org_id` scoping — entries are user-owned only, same as `journal`/`sheets`/`habits`.
+Gated on permission `content.diary`. No `org_id` scoping — entries are user-owned only, same as `journal`/`paths`/`habits`.
 
 | Method | Path | Purpose |
 |---|---|---|

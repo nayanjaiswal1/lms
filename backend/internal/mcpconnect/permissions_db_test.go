@@ -116,8 +116,8 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		{"log_mistake", learners},               // /api/mistakes: practice.use
 		{"list_interview_prep_plans", learners}, // /api/interview-prep: practice.use
 		{"get_due_revisions", learners},         // /api/srs/due: content.srs
-		{"list_my_sheets", learners},            // /api/user/sheets: content.sheets
-		{"update_problem_progress", learners},   // /api/progress/{tag}: content.sheets
+		{"list_my_paths", learners},             // /api/user/paths: content.paths
+		{"update_problem_progress", learners},   // /api/progress/{tag}: content.paths
 		{"list_journal_entries", learners},      // /api/journal: content.learning_journal (tenant_admin lost it in 010)
 		{"create_journal_entry", learners},
 		{"list_system_design_attempts", learnersAndAdmin}, // content.system_design

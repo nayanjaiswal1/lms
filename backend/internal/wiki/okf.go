@@ -4,7 +4,7 @@
 // and log.md files SPEC.md §8/§9 describe. Kept inside internal/wiki rather
 // than a standalone okf package — the markdown<->TipTap conversion at its
 // core (MarkdownToTipTap/TipTapToMarkdown) now has a second caller
-// (sheets problem notes, over MCP) but stays here rather than moving to its
+// (paths problem notes, over MCP) but stays here rather than moving to its
 // own package until a third caller makes the split worth it.
 package wiki
 
@@ -289,7 +289,7 @@ func tiptapToMarkdown(content json.RawMessage, resolveLink func(string) string) 
 
 // MarkdownToTipTap converts a markdown body into the same TipTap/ProseMirror
 // JSON document shape the wiki editor (and anything else storing rich text
-// in this shape, e.g. sheet problem notes) produces. Exported so callers
+// in this shape, e.g. path problem notes) produces. Exported so callers
 // can accept plain markdown over a token-metered channel like MCP instead
 // of hand-authoring TipTap JSON node-by-node — the same reason
 // create_wiki_page/update_wiki_page take OKF markdown, not raw content.

@@ -112,7 +112,7 @@ export const SCENES: readonly {
 export const PRACTICE_TILES: FeatureShowcaseItem[] = [
   { icon: TerminalSquare, label: "Coding problems", description: "Write code in the browser and run it against hidden test cases." },
   { icon: ClipboardCheck, label: "AI quizzes", description: "Each module gets a quiz generated from its own content." },
-  { icon: ListChecks, label: "Sheet tracker", description: "Track popular problem sheets and see where they overlap." },
+  { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap." },
   { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it." },
   { icon: MonitorPlay, label: "Live interview board", description: "A shared editor for mock interviews in real time." },
   // The visualizer only ships code samples (sorting, searching, recursion, stack, queue), so the description stays generic.

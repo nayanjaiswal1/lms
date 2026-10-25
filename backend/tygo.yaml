@@ -56,8 +56,8 @@ packages:
       "uuid.UUID": "string"
       "time.Time": "string"
 
-  - path: "github.com/mindforge/backend/internal/sheets"
-    output_path: "../frontend/types/generated/sheets.ts"
+  - path: "github.com/mindforge/backend/internal/paths"
+    output_path: "../frontend/types/generated/paths.ts"
     type_mappings:
       "uuid.UUID": "string"
       "time.Time": "string"

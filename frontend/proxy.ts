@@ -57,7 +57,7 @@ const PUBLIC_PREFIXES = [
 // proxy() below lets a visitor with NO session cookies at all through
 // unauthenticated, and the page itself (getPublicCourseTree) does the real
 // is_public check, notFound()-ing for anything else — same trust model as
-// the /roadmaps/ prefix, this proxy was never the source of truth for
+// the /paths/public/ prefix, this proxy was never the source of truth for
 // access. Anyone who has ever logged in (an access or refresh token cookie
 // present, even expired) still goes through the normal silent-refresh /
 // login-redirect flow below, so an authenticated visitor's expired token on

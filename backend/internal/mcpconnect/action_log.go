@@ -53,14 +53,14 @@ type ActionLogPage struct {
 // scene tools carry both a module_id (the parent question) and an attempt_id
 // (the actual row being written); every other tool only ever has one of these
 // keys, so the ordering doesn't change their behavior. topic_tag is the
-// sheet-progress tools' key — user_problem_progress has no surrogate id of
-// its own, so the topic_tag argument (shared across every sheet containing
+// path-progress tools' key — user_problem_progress has no surrogate id of
+// its own, so the topic_tag argument (shared across every path containing
 // it) is the only stable identifier a revert could act on. Every other
 // mutating tool creates something new with no id to pass in — its target
 // only exists in the call's own result, so we fall back to that result's own
-// "id" field (every Course/CourseModule/Event/CourseContentProposal/SheetItem
+// "id" field (every Course/CourseModule/Event/CourseContentProposal/PathItem
 // JSON-tags one). Deliberately does NOT check course_id/target_course_id/
-// sheet_id: those args name a *parent* or *destination* row, never the thing
+// path_id: those args name a *parent* or *destination* row, never the thing
 // a revert would actually act on.
 //
 // Tools that create a row (create_/combine_/add_ prefix) take the target from

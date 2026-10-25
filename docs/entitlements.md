@@ -42,8 +42,8 @@ no-stub rule if added without a reader — revisit once a real driver exists):
   per-user beta grants with "no unlock path to advertise"
   (`frontend/lib/features.ts`'s own comment); tier-gating them would
   contradict that.
-- AI practice/hints daily quota, mentor session credits, sheet-tracker
-  multi-sheet, seats — no plan_limits rows, no enforcement. Each needs a
+- AI practice/hints daily quota, mentor session credits, path-tracker
+  multi-path, seats — no plan_limits rows, no enforcement. Each needs a
   real call site in its own domain package first.
 - §5 (add-on marketplace / Stripe purchase flow) — not built. There's
   nothing to attach an add-on to yet: every paid tier's CTA is still
@@ -123,7 +123,7 @@ Building tier-based restriction means connecting these two, and adding a meterin
 | What Now (AI roadmap) | ❌ | ✅ | ✅ | gate |
 | Lab sessions | 1 concurrent · 3 hrs/mo | 2 concurrent · 15 hrs/mo | 3 concurrent · 40 hrs/mo, priority | quota |
 | Certificates | ❌ | ✅ | ✅ | gate |
-| Sheet tracker | 1 sheet | Multi + overlap | Multi + overlap | quota |
+| Path tracker | 1 path | Multi + overlap | Multi + overlap | quota |
 | System design canvas | ❌ | ❌ | ✅ | gate |
 | Interview board (live) | ❌ | ❌ | ✅ | gate |
 | Load test simulator | ❌ | ❌ | ✅ | gate |

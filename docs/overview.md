@@ -81,7 +81,7 @@ Platform (MindForge)
 | 13 | Frontend — Learning flow | lesson, coding editor, quiz, progress |
 | 14 | Frontend — Review + Mentor + Cert | spaced repetition UI, mentor chat, cert page |
 | 15 | Frontend — Instructor tools | course builder, module editor, analytics |
-| 16 | Sheet Tracker + Overlap | sheets CRUD, per-item progress, multi-sheet overlap view |
+| 16 | Path Tracker + Overlap | paths CRUD, per-item progress, multi-path overlap view |
 | 17 | Wiki / Docs | wiki_spaces, nested page tree, TipTap editor, autosave, version history, comments, templates, full-text search |
 | 18 | System Design Canvas | React Flow canvas, component palette, custom nodes, undo/redo, version history, PNG export, wiki embed |
 | 19 | Interview Board + Load Test | live coding + system design (Yjs WebSocket), question bank, scorecards; real HTTP load test runner (Go goroutines, p50/p95/p99) |
@@ -130,6 +130,6 @@ Platform (MindForge)
 - **Consent and rights:** AI processing of a user's own content is opt-in (default off); users can name a nominee, download their data, and erase their account (see `auth.md`). Registration requires an 18+ declaration.
 - **Retention:** `retention.purge` enforces per-class windows (see `infrastructure.md`); the `auth_events` security trail is append-only.
 - **Leaderboards are scoped to the caller:** `org` and `feature` boards are always the caller's own org; `batch`, `group` and `course` boards require the id to belong to the caller's org (otherwise 403); the `global` board shows other users as anonymous "Learner" rows so it cannot be used as a cross-tenant directory.
-- **Admin user overview** (`GET /api/admin/rbac/users/{id}/overview`) returns only org-scoped enrollments and recent activity. The personal tabs (journal, mistakes, habits, sheets) were removed because those tables have no `org_id` and an org admin could read a user's pre-existing private data.
+- **Admin user overview** (`GET /api/admin/rbac/users/{id}/overview`) returns only org-scoped enrollments and recent activity. The personal tabs (journal, mistakes, habits, paths) were removed because those tables have no `org_id` and an org admin could read a user's pre-existing private data.
 - **Public tests** (`/api/p/{code}`): attempts per candidate email are capped by the test's `max_attempts` (atomic under an advisory lock); the candidate token travels in the `X-Attempt-Token` header (the URL-path form is deprecated and logged), is valid until the time limit plus 24 h, and the server enforces the time limit (2 min grace); request bodies are size-capped; candidate name/email/phone are nulled after `RETENTION_PUBLIC_CANDIDATES_DAYS`.
 - **Not built yet:** SAML/OIDC SSO, magic-link login, device/session list, the interview board's Yjs WebSocket relay, Google Calendar account sync, and the `/design` wiki embed are described in their docs as design only and are marked "planned (not built)" there.
