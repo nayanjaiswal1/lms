@@ -32,7 +32,7 @@
 | `GET /api/courses/{id}/final-test/edit` | `certificates/routes.go:43` | Path names a UI surface ("edit"); same resource as `.../final-test`, split by caller role instead of permission | One `GET .../final-test`; field filtering by permission |
 | `POST .../certificates/check-threshold` | `certificates/routes.go:62` | Button-RPC called "on every load" | `POST /api/courses/{id}/certificates` (award-if-eligible, idempotent) |
 | Batch import `parse`/`validate`/`confirm` + `report` | `assessment/routes.go:103-106` | Mirrors a 4-step wizard; state lives client-side between calls | An `imports` resource: `POST /api/batches/{id}/imports`, `POST /api/imports/{id}/commit` |
-| `PATCH /api/progress/{topic_tag}` ×5 (`/notes`,`/revision`,`/review`,`/star`) | `sheets/routes.go:38-42` | 5 sibling PATCHes = 5 UI buttons, at collection root, `sheet_id` in body — duplicates existing `PATCH /api/sheets/{id}/items/{itemId}` | Single nested `PATCH /api/sheets/{sheetId}/items/{itemId}` with partial body |
+| `PATCH /api/progress/{topic_tag}` ×5 (`/notes`,`/revision`,`/review`,`/star`) | `paths/routes.go:38-42` | 5 sibling PATCHes = 5 UI buttons, at collection root, `path_id` in body — duplicates existing `PATCH /api/paths/{id}/items/{itemId}` | Single nested `PATCH /api/paths/{pathId}/items/{itemId}` with partial body |
 | `POST .../tasks/{id}/complete\|pause\|revive` | `whatnow/routes.go:22-25` | 3 verbs `PATCH {status}` already expresses (`TaskPatch` carries `Status`) | Fold into `PATCH /api/whatnow/tasks/{id}`; keep only `/stuck`, `/breakdown` |
 | `GET /api/my/projects/{teamID}/detail` | `gitlab/routes.go:148` | "replacing four separate round trips" — page blob; made 4 sibling endpoints dead | `GET /api/projects/teams/{teamID}?include=assignment,contributions,checkpoints` |
 | `GET /api/gitlab/planning/board\|issues` | `workspace/routes.go:33-34` | UI nouns, served by the **workspace** package under the **gitlab** prefix | `GET /api/work-items?assignee=me&status=open` |
@@ -62,7 +62,7 @@
 - **messaging**: `PATCH|DELETE /api/messages/{id}`, `POST .../pin`, `POST .../reactions`, `POST /api/courses/{id}/faqs`, `PATCH|DELETE /api/faqs/{id}`, `PUT .../faqs/order`
 - **wiki**: `PATCH|DELETE /api/wiki/spaces/{id}`, `GET .../spaces/{id}/pages`, `DELETE /api/wiki/pages/{id}`, `GET|PUT .../pages/{id}/okf`, `GET .../spaces/{slug}/okf`, `GET .../versions/{version}`, `GET .../comments`, `DELETE .../templates/{id}`
 - **interviewexp**: `PATCH|DELETE /api/interview-exp/qna/{id}`, `PATCH|DELETE .../comments/{id}`
-- **others**: `GET /api/practice/technologies`, `PATCH /api/practice/sessions/{id}`, `PATCH /api/sheets/{id}/items/{itemId}` (FE uses `/api/progress/*` instead), `POST /api/srs/cards`, `GET /api/journal/graph`, `GET /api/rewards/definitions`, `GET|PUT /api/admin/ops-alert-rules`, `GET /api/profile/user/{userID}`, `POST /api/auth/logout-all`, `GET /api/auth/csrf-token`, `POST /api/orgs/join`, `GET /api/me/permissions` (only consumed in-process by bootstrap), `PUT /api/admin/users/{id}/tier`
+- **others**: `GET /api/practice/technologies`, `PATCH /api/practice/sessions/{id}`, `PATCH /api/paths/{id}/items/{itemId}` (FE uses `/api/progress/*` instead), `POST /api/srs/cards`, `GET /api/journal/graph`, `GET /api/rewards/definitions`, `GET|PUT /api/admin/ops-alert-rules`, `GET /api/profile/user/{userID}`, `POST /api/auth/logout-all`, `GET /api/auth/csrf-token`, `POST /api/orgs/join`, `GET /api/me/permissions` (only consumed in-process by bootstrap), `PUT /api/admin/users/{id}/tier`
 
 ### Exact duplicates
 
@@ -73,7 +73,7 @@
 - `GET /api/highlights/me` vs `GET /api/highlights` — only diff is a filter that belongs in a query param
 - Two feedback collections over one table: `/api/feedback` + `/api/experience-reports` (differ by `kind`)
 - Two ticket trees: `/api/tickets` + `/api/mentor-tickets` with `/detail` overlapping `/api/tickets/{id}`
-- Two write APIs over one sheet item row: `PATCH /api/sheets/{id}/items/{itemId}` (MCP uses this) vs 5 × `/api/progress/*` (FE uses these)
+- Two write APIs over one path item row: `PATCH /api/paths/{id}/items/{itemId}` (MCP uses this) vs 5 × `/api/progress/*` (FE uses these)
 - `POST /api/assessments/{id}/publish` + `POST .../status` — two RPCs for one status field
 
 ## 5. Best-practice violations (systemic)
@@ -81,7 +81,7 @@
 ### Pagination — biggest gap
 
 ~30+ list endpoints have no `limit`/`offset`/`cursor`:
-gitlab lists, labs catalog, projectmarket, tickets, coupons, content-reports, FAQs, notifications (fixed `LIMIT 50`), whats-new, wiki spaces/versions/comments/search, sheets (all 3 lists), captures, focus-wall, srs due, `/api/admin/orgs` (unbounded cross-tenant), batch rosters/invitations, `GET /api/courses/{id}/progress` (all students).
+gitlab lists, labs catalog, projectmarket, tickets, coupons, content-reports, FAQs, notifications (fixed `LIMIT 50`), whats-new, wiki spaces/versions/comments/search, paths (all 3 lists), captures, focus-wall, srs due, `/api/admin/orgs` (unbounded cross-tenant), batch rosters/invitations, `GET /api/courses/{id}/progress` (all students).
 
 Four paging styles coexist: cursor (workspace, library), limit/offset (labauthor, roadmap, authz, rewards), after+next_cursor (jobs), none (most). **Only `activity` is fully correct** (`activity/handler.go:40-66`) — copy it: `?limit=&cursor=` + `{items, next_cursor}`.
 
@@ -92,7 +92,7 @@ Also: `limit` without cursor (highlights, mistakes, journal) **silently truncate
 - **Path params — 5 conventions**: `{courseID}` / `{labId}` / `{id}` / `{invite_id}` / `{member_id}`. Same org resource is `{id}` in orgs but `{orgID}` in jobs (which caused the security bug in §2).
 - **"My resource" — 4 conventions**: `/api/my/*`, `/{res}/me`, `/api/me/*`, `/api/<res>/me`.
 - **JSON casing**: whatnow is camelCase (`taskIds`, `resumeNote`…); all 15 sibling domains are snake_case.
-- **Slug vs id**: wiki/sheets read by `{slug}` on GET but `{id}` on PATCH/DELETE under the same URL pattern — client can't know which to pass.
+- **Slug vs id**: wiki/paths read by `{slug}` on GET but `{id}` on PATCH/DELETE under the same URL pattern — client can't know which to pass.
 
 ### Verb-in-path RPC soup (where a field update fits)
 
@@ -138,7 +138,7 @@ Also: `limit` without cursor (highlights, mistakes, journal) **silently truncate
 
 ### Response conventions
 
-- DELETE varies: `200 {}` (workspace), `200 {"message"}` (gitlab), `200 {"deleted":true}` (wiki), `204` (habit/focuswall/sheets). → standardize on **204**.
+- DELETE varies: `200 {}` (workspace), `200 {"message"}` (gitlab), `200 {"deleted":true}` (wiki), `204` (habit/focuswall/paths). → standardize on **204**.
 - List envelopes vary: bare array / `{roadmaps:}` / `{plan:}` / `{entries:}` / `{items, next_cursor}`. → one envelope.
 - `POST /api/user/onboarding` returns `200 {"message"}` while every other write returns 201/204.
 
@@ -154,7 +154,7 @@ Also: `limit` without cursor (highlights, mistakes, journal) **silently truncate
 
 ### MCP coverage gap
 
-`mcpconnect/tools.go` covers courses, calendar, journal, habit, sheets, srs, wiki, systemdesign, interviewprep, mistakes — **zero tools** for workspaces, labs, roadmaps, marketplace, projects, gitlab, tickets. Consistent with the diagnosis: those APIs were shaped for one UI each and never made generatable.
+`mcpconnect/tools.go` covers courses, calendar, journal, habit, paths, srs, wiki, systemdesign, interviewprep, mistakes — **zero tools** for workspaces, labs, roadmaps, marketplace, projects, gitlab, tickets. Consistent with the diagnosis: those APIs were shaped for one UI each and never made generatable.
 
 ## 6. Fix order
 

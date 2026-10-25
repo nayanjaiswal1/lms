@@ -279,7 +279,7 @@ const (
 	DebugCategoryCrossStack    = "cross-stack"
 
 	// Catalog difficulties (mirrors lab_catalog_meta_difficulty_check — a
-	// closed, platform-wide 4-level rubric shared by courses/sheets/labs).
+	// closed, platform-wide 4-level rubric shared by courses/paths/labs).
 	DebugDifficultyBeginner     = "beginner"
 	DebugDifficultyIntermediate = "intermediate"
 	DebugDifficultyAdvanced     = "advanced"

@@ -1,6 +1,6 @@
 // Package useroverview aggregates one tenant member's org-scoped progress
 // data for the admin user detail page: courses and recent activity. Personal
-// domains with no org_id (journal, mistakes, habits, sheets) are deliberately
+// domains with no org_id (journal, mistakes, habits, paths) are deliberately
 // NOT included: an org admin must not read a member's private content, which
 // predates and outlives the membership. It lives in its own package, not internal/authz (which
 // already gates /users/{userID} on admin.view_members and would be the

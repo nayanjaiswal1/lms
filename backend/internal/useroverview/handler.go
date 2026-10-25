@@ -61,7 +61,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 
 // HandleGetOverview returns the org-scoped progress/activity data backing the
 // admin user detail page's Overview/Courses tabs. Personal domains with no
-// org_id (journal, mistakes, habits, sheets) must never be added here: the
+// org_id (journal, mistakes, habits, paths) must never be added here: the
 // adminRepo.GetUser membership check below scopes who may be read, not what
 // of theirs is org business.
 //

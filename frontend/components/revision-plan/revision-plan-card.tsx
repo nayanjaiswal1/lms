@@ -13,7 +13,7 @@ interface RevisionPlanCardProps {
 // student's actual knowledge-check accuracy and their own lesson reflections
 // (see backend/internal/revisionplan) — never a generic "review everything"
 // list. The "generating" meta-refresh mirrors the exact pattern used by the
-// roadmap detail page (see app/(app)/roadmap/[id]/page.tsx): a plain
+// roadmap detail page (see components/paths/roadmap-detail.tsx): a plain
 // <meta http-equiv="refresh"> reloads the server component every 3s while
 // generating, and stops on its own once status leaves "generating" since the
 // tag is then simply absent — no client interval or useEffect needed.

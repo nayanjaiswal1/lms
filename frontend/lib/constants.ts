@@ -481,8 +481,8 @@ export const SUGGESTED_SKILLS = [
 
 // ─────────────────────────────────────────────
 
-// Sheet tracker revision schedule: an ordered list of step lengths in days (after the solve, then after
-// each revision). Mirrors backend/internal/sheets/schedule.go — keep both in sync.
+// Path revision schedule: an ordered list of step lengths in days (after the solve, then after
+// each revision). Mirrors backend/internal/paths/schedule.go — keep both in sync.
 export const REVISION_MAX_STEPS = 10;
 export const REVISION_MAX_DAYS = 365;
 export const DEFAULT_REVISION_INTERVALS: readonly number[] = [1, 3, 5, 7];

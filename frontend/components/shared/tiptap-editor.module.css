@@ -1,7 +1,7 @@
 /* TipTap/ProseMirror chrome that Tailwind utilities can't express on
    contenteditable output — task list checkboxes, table borders, code block
    background, and the empty-doc placeholder. Shared by every TipTap-backed
-   editor (wiki, sheet notes) so the chrome doesn't drift between them. */
+   editor (wiki, path notes) so the chrome doesn't drift between them. */
 
 .content :global(.ProseMirror) {
   outline: none;

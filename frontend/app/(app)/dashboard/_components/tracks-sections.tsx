@@ -1,23 +1,22 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowRight } from "lucide-react";
-import { resourceHref } from "@/components/roadmap/module-row";
-import { ACCESS, PERMISSIONS } from "@/lib/auth/permission-codes";
+import { resourceHref } from "@/components/paths/roadmap-module-row";
+import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
-import { getRoadmap, listRoadmaps } from "@/lib/server/roadmap";
-import type { Roadmap } from "@/lib/server/roadmap";
-import { getSheetItems, getUserSheets } from "@/lib/server/sheets";
-import type { UserSheetSummary } from "@/lib/server/sheets";
+import { getPathItems, getUserPaths } from "@/lib/server/paths";
+import type { UserPathSummary } from "@/lib/server/paths";
+import { buildRoadmapTree, nextModule } from "@/lib/paths/roadmap-tree";
 import { DashboardSectionHeader } from "./section-header";
 
 const MAX_ROWS = 3;
 
 interface TrackRow {
   key: string;
-  kind: "Roadmap" | "Sheet";
+  kind: "Roadmap" | "List";
   title: string;
   /** What to do next, so the learner can jump straight in. */
   next: string | null;
@@ -31,45 +30,35 @@ interface TrackRow {
 
 const hasAny = (held: string[], needed: readonly string[]) => needed.some((c) => held.includes(c));
 
-async function roadmapRow(r: Roadmap): Promise<TrackRow> {
-  const detail = await getRoadmap(r.id).catch(() => null);
-  let next: string | null = null;
-  let continueHref: string = ROUTES.roadmap(r.id);
-  for (const phase of detail?.phases ?? []) {
-    for (const milestone of phase.milestones) {
-      const mod = milestone.modules.find((m) => !m.completed_at);
-      if (mod) {
-        next = `${milestone.title}: ${mod.title}${mod.estimated_minutes ? ` · ${mod.estimated_minutes} min` : ""}`;
-        continueHref = resourceHref(mod) ?? continueHref;
-        break;
-      }
-    }
-    if (next) break;
-  }
+async function roadmapRow(r: UserPathSummary): Promise<TrackRow> {
+  const detail = await getPathItems(r.slug).catch(() => null);
+  const next = detail ? nextModule(buildRoadmapTree(detail.items, r.group_meta)) : null;
   return {
     key: `r-${r.id}`,
     kind: "Roadmap",
-    title: r.title,
-    next,
-    meta: `${r.completed_count}/${r.module_count} modules${r.is_behind ? " · behind plan" : ""}`,
-    pct: Math.round(r.progress_pct),
-    href: ROUTES.roadmap(r.id),
-    continueHref,
+    title: r.name,
+    next: next
+      ? `${next.milestone.title ? `${next.milestone.title}: ` : ""}${next.item.title}${next.item.estimated_minutes ? ` · ${next.item.estimated_minutes} min` : ""}`
+      : null,
+    meta: `${r.solved_count}/${r.item_count} modules${r.is_behind ? " · behind plan" : ""}`,
+    pct: Math.round(r.progress_pct ?? (r.item_count ? (r.solved_count / r.item_count) * 100 : 0)),
+    href: ROUTES.learningPath(r.slug),
+    continueHref: (next && resourceHref(next.item)) ?? ROUTES.learningPath(r.slug),
   };
 }
 
-async function sheetRow(s: UserSheetSummary): Promise<TrackRow> {
-  const items = await getSheetItems(s.slug).catch(() => null);
+async function pathRow(s: UserPathSummary): Promise<TrackRow> {
+  const items = await getPathItems(s.slug).catch(() => null);
   const item = items?.items.find((i) => i.status !== "done");
   return {
     key: `s-${s.id}`,
-    kind: "Sheet",
+    kind: "List",
     title: s.name,
     next: item ? `${item.title}${item.difficulty ? ` · ${item.difficulty}` : ""}` : null,
     meta: `${s.solved_count}/${s.item_count} solved`,
     pct: Math.round((s.solved_count / s.item_count) * 100),
-    href: ROUTES.sheet(s.slug),
-    continueHref: item?.external_url ?? ROUTES.sheet(s.slug),
+    href: ROUTES.learningPath(s.slug),
+    continueHref: item?.external_url ?? ROUTES.learningPath(s.slug),
   };
 }
 
@@ -120,24 +109,25 @@ function TrackItem({ row }: { row: TrackRow }) {
   );
 }
 
-// One list of everything in progress (roadmaps and sheets) with the next step
+// One list of everything in progress (roadmaps and paths) with the next step
 // inline. Renders nothing when the learner has nothing running.
 export async function ContinueSection() {
   const [perms, { orgFeatures, entitlements }] = await Promise.all([getMyPermissions(), getFeatureConfig()]);
-  const sheetsEnabled = orgFeatures.includes(FEATURES.SHEET_TRACKER) && entitlements.includes(FEATURES.SHEET_TRACKER);
-  const [roadmaps, sheets] = await Promise.all([
-    hasAny(perms, ACCESS.PRACTICE) ? listRoadmaps().catch(() => []) : [],
-    sheetsEnabled && hasAny(perms, [PERMISSIONS.CONTENT.SHEETS]) ? getUserSheets().catch(() => []) : [],
-  ]);
+  const pathsEnabled = orgFeatures.includes(FEATURES.PATH_TRACKER) && entitlements.includes(FEATURES.PATH_TRACKER);
+  if (!pathsEnabled || !hasAny(perms, [PERMISSIONS.CONTENT.PATHS])) return null;
+  const tracked = await getUserPaths().catch((): UserPathSummary[] => []);
   const rows = await Promise.all([
-    ...roadmaps.filter((r) => r.status === "active").slice(0, MAX_ROWS).map(roadmapRow),
-    ...sheets.filter((s) => s.solved_count < s.item_count).slice(0, MAX_ROWS).map(sheetRow),
+    ...tracked.filter((s) => s.kind === "roadmap" && s.status === "active").slice(0, MAX_ROWS).map(roadmapRow),
+    ...tracked
+      .filter((s) => s.kind === "list" && s.solved_count < s.item_count)
+      .slice(0, MAX_ROWS)
+      .map(pathRow),
   ]);
   if (rows.length === 0) return null;
 
   return (
     <section>
-      <DashboardSectionHeader link={{ href: ROUTES.ROADMAP, label: "All roadmaps" }} title="Continue learning" />
+      <DashboardSectionHeader link={{ href: ROUTES.PATHS, label: "All paths & roadmaps" }} title="Continue learning" />
       <ul className="divide-y divide-border">
         {rows.map((row) => (
           <TrackItem key={row.key} row={row} />

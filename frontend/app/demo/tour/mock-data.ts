@@ -3,7 +3,7 @@ export const DEMO_TABS = [
   { id: "courses", label: "Courses" },
   { id: "labs", label: "Labs" },
   { id: "quiz", label: "Quiz" },
-  { id: "sheets", label: "Sheets" },
+  { id: "paths", label: "Paths" },
 ] as const;
 
 export type DemoTabId = (typeof DEMO_TABS)[number]["id"];
@@ -46,7 +46,7 @@ export const DEMO_QUIZ = {
   ],
 };
 
-export const DEMO_SHEET = {
+export const DEMO_PATH = {
   title: "Blind 75 — Core Patterns",
   problems: [
     { id: "two-sum", title: "Two Sum", topic: "Arrays", difficulty: "easy", done: true },

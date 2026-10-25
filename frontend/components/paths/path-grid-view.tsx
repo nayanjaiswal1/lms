@@ -1,0 +1,38 @@
+"use client";
+
+import { useMemo } from "react";
+import dynamic from "next/dynamic";
+import { GroupAccordion } from "@/components/paths/group-accordion";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { PathItem } from "@/lib/server/paths";
+import { redundantColumns } from "@/lib/paths/grid";
+import { groupItems, type GroupBy } from "@/lib/paths/group-items";
+
+const PathGridTable = dynamic(() => import("@/components/paths/path-grid-table"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-96 w-full" />,
+});
+
+interface PathGridViewProps {
+  items: PathItem[];
+  groupBy: GroupBy;
+  /** Active status filters (`done`, `revisit`, `starred`). */
+  filters: string[];
+}
+
+export function PathGridView({ items, groupBy, filters }: PathGridViewProps) {
+  const hiddenColumns = useMemo(() => redundantColumns(groupBy, filters), [groupBy, filters]);
+  if (items.length === 0) {
+    return <p className="py-6 text-center text-sm text-muted-foreground">This path has no problems yet.</p>;
+  }
+  if (groupBy !== "none") {
+    // One grid per group: the page scrolls, each group collapses like in the list view.
+    return (
+      <GroupAccordion groups={groupItems(items, groupBy)}>
+        {(groupRows) => <PathGridTable hiddenColumns={hiddenColumns} items={groupRows} />}
+      </GroupAccordion>
+    );
+  }
+  // Same natural height and page scroll as a group, so switching Group by never resizes the table.
+  return <PathGridTable hiddenColumns={hiddenColumns} items={items} />;
+}

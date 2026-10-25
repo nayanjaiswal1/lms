@@ -48,8 +48,12 @@ const ROUTES = {
   LEADERBOARD:         "/leaderboard",
   REVIEW:              "/review",
   MISTAKES:            "/mistakes",
-  SHEETS:              "/sheets",
-  SHEETS_NEW:          "/sheets/new",
+  PATHS:               "/paths",
+  PATHS_NEW:           "/paths/new",
+  // Roadmaps are paths with kind "roadmap" (plain problem lists are kind "list"): same URL space, filtered / pre-selected by ?kind=
+  ROADMAPS:            "/paths?kind=roadmap",
+  ROADMAP_NEW:         "/paths/new?kind=roadmap",
+  ROADMAP_DISCOVER:    "/paths/discover",
   JOURNAL:             "/journal",
   JOURNAL_NEW:         "/journal/new",
   CAPTURES:            "/captures",
@@ -103,11 +107,6 @@ const ROUTES = {
   // full job-title/JD-derived scored mock test (see plan_type on PrepPlan)
   INTERVIEW_PREP:      "/interview-prep",
   INTERVIEW_PREP_NEW:  "/interview-prep/new",
-
-  // Roadmap — AI personalized learning paths
-  ROADMAP:             "/roadmap",
-  ROADMAP_NEW:         "/roadmap/new",
-  ROADMAP_DISCOVER:    "/roadmap/discover",
 
   // Interview practice readiness
   INTERVIEW_PROGRESS:  "/interview/progress",
@@ -224,10 +223,9 @@ const ROUTES = {
   interviewPrepPlan:        (id: string)                        => `/interview-prep/${id}`,
   interviewPrepCoding:      (id: string)                        => `/interview-prep/${id}/coding`,
   interviewPrepReport:      (id: string)                        => `/interview-prep/${id}/report`,
-  roadmap:                  (id: string)                        => `/roadmap/${id}`,
   certificate:              (uuid: string)                      => `/certificates/${uuid}`,
-  sheet:                    (slug: string)                      => `/sheets/${slug}`,
-  sheetJoin:                (slug: string)                      => `/sheets/join/${slug}`,
+  learningPath:             (slug: string)                      => `/paths/${slug}`,
+  pathJoin:                 (slug: string)                      => `/paths/join/${slug}`,
   journalEdit:              (id: string)                        => `/journal/${id}/edit`,
   assessmentTake:           (id: string)                        => `/assessments/${id}/take`,
   assessmentResult:         (attemptId: string)                 => `/assessments/result/${attemptId}`,
@@ -261,8 +259,8 @@ const ROUTES = {
   hireLanding:              (code: string)                      => `/hire/${code}`,
 
   // Public roadmap Discover gallery (no login required)
-  PUBLIC_ROADMAPS:          "/roadmaps",
-  publicRoadmap:            (id: string)                        => `/roadmaps/${id}`,
+  PUBLIC_ROADMAPS:          "/paths/public",
+  publicRoadmap:            (slug: string)                      => `/paths/public/${slug}`,
 
   // Calendar invite acceptance (no login required)
   calendarInviteAccept:     (token: string)                     => `/calendar/invite/${token}`,

@@ -43,7 +43,7 @@ export const PERMISSIONS = {
   CONTENT: {
     WIKI:            "content.wiki",
     SYSTEM_DESIGN:   "content.system_design",
-    SHEETS:          "content.sheets",
+    PATHS:           "content.paths",
     SRS:             "content.srs",
     CERTIFICATES:    "content.certificates",
     INTERVIEW_EXP:   "content.interview_exp",

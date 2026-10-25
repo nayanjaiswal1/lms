@@ -51,6 +51,12 @@ def live_tables():
             continue
         text = f.read_text(encoding="utf-8", errors="ignore")
         tables.update(re.findall(r"CREATE TABLE\s+public\.(\w+)", text, re.IGNORECASE))
+        # Later migrations rename and drop tables; follow them in file order.
+        for old, new in re.findall(r"ALTER TABLE\s+(?:public\.)?(\w+)\s+RENAME TO\s+(\w+)", text, re.IGNORECASE):
+            tables.discard(old)
+            tables.add(new)
+        for t in re.findall(r"DROP TABLE\s+(?:IF EXISTS\s+)?(?:public\.)?(\w+)", text, re.IGNORECASE):
+            tables.discard(t)
     return tables
 
 

@@ -102,26 +102,26 @@ enforces; see "Permission gate" below):
 | `generate_system_design_feedback` | `system_design:manage` | `content.system_design` | `systemdesign.Service.GenerateFeedback` |
 | `list_system_design_chat` | `system_design:manage` | `content.system_design` | `systemdesign.Service.ListChat` |
 | `send_system_design_chat_message` | `system_design:manage` | `content.system_design` | `systemdesign.Service.SendChatMessage` |
-| `list_public_sheets` | `sheets:manage` | `content.sheets` | `sheets.Repo.ListPublicSheets` — the system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) |
-| `list_my_sheets` | `sheets:manage` | `content.sheets` | `sheets.Repo.ListUserSheets` — the connection's tab bar (owned + subscribed), with per-sheet solved counts |
-| `get_sheet_preview` | `sheets:manage` | `content.sheets` | `sheets.Repo.GetSheetPreview` — metadata by slug, plus whether the connection already tracks it |
-| `get_sheet_items` | `sheets:manage` | `content.sheets` | `sheets.Repo.GetSheetBySlug` + `UserHasAccess` + `ListItemsWithProgress` — same access check `GetSheetItems` enforces |
-| `create_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.CreateSheet` |
-| `update_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpdateSheet` — ownership checked via `IsOwner` first, same as the HTTP handler |
-| `delete_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.DeleteSheet` — cascades to the sheet's items and every subscriber's `user_sheets` row |
-| `combine_sheets` | `sheets:manage` | `content.sheets` | `sheets.Repo.CombineSheets` — every source sheet id is access-checked first; the new sheet is a snapshot, not linked back to its sources |
-| `add_sheet_item` | `sheets:manage` | `content.sheets` | `sheets.Repo.AddItem` |
-| `update_sheet_item` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpdateItem` |
-| `delete_sheet_item` | `sheets:manage` | `content.sheets` | `sheets.Repo.DeleteItem` |
-| `subscribe_to_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.Subscribe` |
-| `unsubscribe_from_sheet` | `sheets:manage` | `content.sheets` | `sheets.Repo.Unsubscribe` |
-| `get_sheet_settings` | `sheets:manage` | `content.sheets` | `sheets.Repo.GetSheetSettings` — the connection's per-sheet revision schedule (`revision_intervals`) |
-| `update_sheet_settings` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpsertSheetSettings` |
-| `update_problem_progress` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpsertProgress` — keyed by `topic_tag`, shared across every sheet containing it; `sheet_id` resolves the revision schedule when marking `done` |
-| `mark_problem_reviewed` | `sheets:manage` | `content.sheets` | `sheets.Repo.RecordReview` — records a dated revision (optional `reviewed_at`, never in the future) and dates the next step per the sheet's revision schedule; fails if the problem is unsolved or every step is done |
-| `update_problem_revision` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpdateRevision` — direct reschedule of the next revision date |
-| `update_problem_notes` | `sheets:manage` | `content.sheets` | `sheets.Repo.UpsertNotes` — TipTap doc JSON, same shape as `lesson_notes`/`wiki_pages.content` |
-| `toggle_problem_starred` | `sheets:manage` | `content.sheets` | `sheets.Repo.SetStarred` |
+| `list_public_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListPublicPaths` — the system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) |
+| `list_my_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListUserPaths` — the connection's tab bar (owned + subscribed), with per-path solved counts |
+| `get_path_preview` | `paths:manage` | `content.paths` | `paths.Repo.GetPathPreview` — metadata by slug, plus whether the connection already tracks it |
+| `get_path_items` | `paths:manage` | `content.paths` | `paths.Repo.GetPathBySlug` + `UserHasAccess` + `ListItemsWithProgress` — same access check `GetPathItems` enforces |
+| `create_path` | `paths:manage` | `content.paths` | `paths.Repo.CreatePath` |
+| `update_path` | `paths:manage` | `content.paths` | `paths.Repo.UpdatePath` — ownership checked via `IsOwner` first, same as the HTTP handler |
+| `delete_path` | `paths:manage` | `content.paths` | `paths.Repo.DeletePath` — cascades to the path's items and every subscriber's `user_paths` row |
+| `combine_paths` | `paths:manage` | `content.paths` | `paths.Repo.CombinePaths` — every source path id is access-checked first; the new path is a snapshot, not linked back to its sources |
+| `add_path_item` | `paths:manage` | `content.paths` | `paths.Repo.AddItem` |
+| `update_path_item` | `paths:manage` | `content.paths` | `paths.Repo.UpdateItem` |
+| `delete_path_item` | `paths:manage` | `content.paths` | `paths.Repo.DeleteItem` |
+| `subscribe_to_path` | `paths:manage` | `content.paths` | `paths.Repo.Subscribe` |
+| `unsubscribe_from_path` | `paths:manage` | `content.paths` | `paths.Repo.Unsubscribe` |
+| `get_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.GetPathSettings` — the connection's per-path revision schedule (`revision_intervals`) |
+| `update_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.UpsertPathSettings` |
+| `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.UpsertProgress` — keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
+| `mark_problem_reviewed` | `paths:manage` | `content.paths` | `paths.Repo.RecordReview` — records a dated revision (optional `reviewed_at`, never in the future) and dates the next step per the path's revision schedule; fails if the problem is unsolved or every step is done |
+| `update_problem_revision` | `paths:manage` | `content.paths` | `paths.Repo.UpdateRevision` — direct reschedule of the next revision date |
+| `update_problem_notes` | `paths:manage` | `content.paths` | `paths.Repo.UpsertNotes` — TipTap doc JSON, same shape as `lesson_notes`/`wiki_pages.content` |
+| `toggle_problem_starred` | `paths:manage` | `content.paths` | `paths.Repo.SetStarred` |
 | `list_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
 | `find_similar_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
 | `create_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
@@ -172,7 +172,7 @@ for both `tools/call` and `tools/list`:
 | `get_due_revisions`, `mark_revision_result` | `content.srs` | `/api/srs/*` |
 | `interview_prep:manage` | `practice.use` | `/api/interview-prep*` |
 | `system_design:manage` | `content.system_design` | `/api/modules/{id}/design/*` |
-| `sheets:manage` | `content.sheets` | `/api/sheets*`, `/api/user/sheets`, `/api/progress/*` |
+| `paths:manage` | `content.paths` | `/api/paths*`, `/api/user/paths`, `/api/progress/*` |
 | `journal:manage` | `content.learning_journal` | `/api/journal*` |
 | `wiki:read`, `wiki:write` | `content.wiki`, or membership of any project workspace in the org | `requireWikiOrProjectAccess` (shared `wiki.IsProjectMember`); the per-space ACL still applies inside each tool |
 
@@ -180,7 +180,7 @@ for both `tools/call` and `tools/list`:
 `Permission` is a registration bug and is denied, and
 `TestToolPermissionsAreLiveCodes` fails on a code missing from `permissions`.
 So after migration 010 a `tenant_admin` without the `member` role sees no
-journal, sheets, SRS, mistake or interview-prep tools, the same as the REST
+journal, paths, SRS, mistake or interview-prep tools, the same as the REST
 API. The org's `ai_connector` setting is still checked first, in `requireMCPAuth`. No other
 feature flag gates these REST routes server-side, so none gates the tools.
 Tests: `internal/mcpconnect/permissions_db_test.go`.
@@ -193,17 +193,17 @@ Every interview-prep tool shares one scope rather than splitting read/write, mir
 
 This scope covers `internal/systemdesign`, the actual system-design feature: an Excalidraw whiteboard a student fills in against one `course_modules` row of `type='system_design'`, with AI feedback and a clarifying-question chat (`system_design_attempts`, `system_design_chat_messages`). It is unrelated to the standalone React-Flow canvas / `system_designs` table `docs/design.md` describes — that feature was never built; `docs/design.md` is stale. `save_system_design_scene` is the "update the design" tool: it takes a full Excalidraw scene (`{elements, appState}`) and replaces the attempt's canvas wholesale, the same as `SaveScene` does for the in-app autosave. One combined scope rather than a read/write split, same reasoning as `interview_prep:manage` — every call is already scoped to the connection's own attempts.
 
-### `sheets:manage` — the problem-sheet tracker, one scope like `calendar:manage`
+### `paths:manage` — the problem-path tracker, one scope like `calendar:manage`
 
-Covers `internal/sheets` end to end: browsing/creating/combining sheets, adding/editing/removing items, subscribe/unsubscribe, spaced-repetition settings, and cross-sheet problem progress (status, revision date, notes, star) keyed by `topic_tag` — see `docs/sheets.md`. One combined scope rather than a read/write split, same reasoning as `calendar:manage`/`interview_prep:manage`: every tool is already scoped to the connection's own sheets (owned or subscribed) and the connection's own `user_problem_progress` rows, enforced the same way the HTTP handlers do (`sheets.Repo.IsOwner`/`UserHasAccess` before any write or cross-sheet read). `POST /api/sheets/import/excel` has no MCP tool — it's a multipart `.xlsx` upload with no sensible JSON-RPC shape; a student importing a spreadsheet still does that step in the web app, then the connected AI can pick up from `add_sheet_item` onward. Most sheets mutations have no `Revert`: `sheets.Repo` has no get-by-id/get-by-topic_tag read to snapshot a prior name, item field, progress state, or settings from (unlike `courses`/`calendar`, which expose one), and `delete_sheet_item`'s revert is unsafe for a different reason — `Slugify` mints a fresh random `topic_tag` on every insert, so recreating a deleted item would orphan any progress/notes still tied to the original tag. `create_sheet`, `combine_sheets`, and `add_sheet_item` are the exceptions: reverting a create is just deleting the row it made.
+Covers `internal/paths` end to end: browsing/creating/combining paths, adding/editing/removing items, subscribe/unsubscribe, spaced-repetition settings, and cross-path problem progress (status, revision date, notes, star) keyed by `topic_tag` — see `docs/paths.md`. One combined scope rather than a read/write split, same reasoning as `calendar:manage`/`interview_prep:manage`: every tool is already scoped to the connection's own paths (owned or subscribed) and the connection's own `user_problem_progress` rows, enforced the same way the HTTP handlers do (`paths.Repo.IsOwner`/`UserHasAccess` before any write or cross-path read). `POST /api/paths/import/excel` has no MCP tool — it's a multipart `.xlsx` upload with no sensible JSON-RPC shape; a student importing a spreadpath still does that step in the web app, then the connected AI can pick up from `add_path_item` onward. Most paths mutations have no `Revert`: `paths.Repo` has no get-by-id/get-by-topic_tag read to snapshot a prior name, item field, progress state, or settings from (unlike `courses`/`calendar`, which expose one), and `delete_path_item`'s revert is unsafe for a different reason — `Slugify` mints a fresh random `topic_tag` on every insert, so recreating a deleted item would orphan any progress/notes still tied to the original tag. `create_path`, `combine_paths`, and `add_path_item` are the exceptions: reverting a create is just deleting the row it made.
 
-### `journal:manage` — the personal learning journal, one scope like `sheets:manage`
+### `journal:manage` — the personal learning journal, one scope like `paths:manage`
 
-Covers `internal/journal` end to end: list/create/update/delete entries in the connection's own day-by-day learning log, plus `find_similar_journal_entries` for checking before logging a near-duplicate — see `docs/learning-journal.md`. One combined scope, same reasoning as `sheets:manage`: every tool is already scoped to the connection's own `user_id` (ownership is baked into `journal.Repo`'s `WHERE id = $1 AND user_id = $2`, not a separate check). Unlike sheets, every mutation gets a full `Revert` — `journal.Repo.GetEntry` exists from day one (a single-column ownership check needs no join-table lookup the way sheets' does), and a reverted `delete_journal_entry` is safe to recreate since nothing else in the schema references a journal entry by id. v1 has no bespoke AI endpoint of its own — no auto-structuring, gap-detection, or "needs review" nudges — a connected client's own reasoning over `list_journal_entries`/`find_similar_journal_entries` is the only "AI" in this feature.
+Covers `internal/journal` end to end: list/create/update/delete entries in the connection's own day-by-day learning log, plus `find_similar_journal_entries` for checking before logging a near-duplicate — see `docs/learning-journal.md`. One combined scope, same reasoning as `paths:manage`: every tool is already scoped to the connection's own `user_id` (ownership is baked into `journal.Repo`'s `WHERE id = $1 AND user_id = $2`, not a separate check). Unlike paths, every mutation gets a full `Revert` — `journal.Repo.GetEntry` exists from day one (a single-column ownership check needs no join-table lookup the way paths' does), and a reverted `delete_journal_entry` is safe to recreate since nothing else in the schema references a journal entry by id. v1 has no bespoke AI endpoint of its own — no auto-structuring, gap-detection, or "needs review" nudges — a connected client's own reasoning over `list_journal_entries`/`find_similar_journal_entries` is the only "AI" in this feature.
 
 ### `habits:manage` — the habit tracker, one scope like `journal:manage`
 
-Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`sheets:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert` — same reasoning as `toggle_problem_starred`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
+Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert` — same reasoning as `toggle_problem_starred`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
 
 ## Database Schema
 
@@ -255,7 +255,7 @@ reversible, since nothing ever needs to recover the raw token server-side.
   middleware, so an unauthenticated visitor is bounced through `/login?next=`
   and back automatically.
 - Lesson page: a "My notes" side panel (`components/courses/lesson-notes.tsx`)
-  — a `<Sheet>`, separate from the existing "Reflect" box. The lesson content
+  — a `<Path>`, separate from the existing "Reflect" box. The lesson content
   underneath is always visible; closing the panel is "view original."
 
 ## Security

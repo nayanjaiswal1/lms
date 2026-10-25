@@ -130,9 +130,9 @@ Entry `content` is a plain `<Textarea>`, not TipTap — a round write-up doesn't
 
 ## Frequently Asked Questions Page
 
-`/interview-exp/faq` — a cross-post aggregate of every Q&A on the platform, styled and behaved like the Sheet Tracker (`docs/sheets` equivalent): grouped by topic (primary tag), each item shows an overall + per-tag progress bar, and every question gets the same todo → done → revisit status cycle Sheets uses (`sheet_items`/`user_problem_progress` pattern), plus a star toggle. "Frequency" is approximated by vote score (the community signal we already have) rather than duplicate-text detection across posts — that would need fuzzy text matching and isn't worth the complexity for v1.
+`/interview-exp/faq` — a cross-post aggregate of every Q&A on the platform, styled and behaved like the Paths tracker: grouped by topic (primary tag), each item shows an overall + per-tag progress bar, and every question gets the same todo → done → revisit status cycle Paths use (`path_items`/`user_problem_progress` pattern), plus a star toggle. "Frequency" is approximated by vote score (the community signal we already have) rather than duplicate-text detection across posts — that would need fuzzy text matching and isn't worth the complexity for v1.
 
-This is a new table scoped to `interview_exp_qna` directly, **not** a mirrored/synced `sheet_items` row — the two content types (curated DSA problems vs. organically-created interview questions) are different enough that forcing them through one polymorphic table would need sync jobs and awkward joins. Reusing the *pattern* (status enum, cycle order, progress bar markup) instead of the *table* avoids that coupling.
+This is a new table scoped to `interview_exp_qna` directly, **not** a mirrored/synced `path_items` row — the two content types (curated DSA problems vs. organically-created interview questions) are different enough that forcing them through one polymorphic table would need sync jobs and awkward joins. Reusing the *pattern* (status enum, cycle order, progress bar markup) instead of the *table* avoids that coupling.
 
 ```sql
 interview_exp_qna_progress (
@@ -147,7 +147,7 @@ interview_exp_qna_progress (
 );
 ```
 
-No SRS-style revision scheduling (no `revision_at`/`review_count`/growth scheme) — that's Sheets' spaced-repetition layer, out of scope here; only the 3-state status + star, matching what was asked for.
+No SRS-style revision scheduling (no `revision_at`/`review_count`/growth scheme) — that's Paths' spaced-repetition layer, out of scope here; only the 3-state status + star, matching what was asked for.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -155,7 +155,7 @@ No SRS-style revision scheduling (no `revision_at`/`review_count`/growth scheme)
 | PATCH | `/api/interview-exp/faq/:qnaId/progress` | body `{status}`, upserts the caller's progress row |
 | PATCH | `/api/interview-exp/faq/:qnaId/star` | body `{starred}` |
 
-Frontend: `app/(app)/interview-exp/faq/page.tsx`, grouped by `tags[0]` into collapsible sections (uncategorized bucket for posts with no tags), each with a `.progress-track`/`.progress-fill` bar like `sheets/[slug]/page.tsx`; row status cycle button reuses the exact `NEXT_STATUS`/`STATUS_ICON`/`STATUS_CLASS` shape from `sheet-table-row.tsx`.
+Frontend: `app/(app)/interview-exp/faq/page.tsx`, grouped by `tags[0]` into collapsible sections (uncategorized bucket for posts with no tags), each with a `.progress-track`/`.progress-fill` bar like `paths/[slug]/page.tsx`; row status cycle button reuses the exact `NEXT_STATUS`/`STATUS_ICON`/`STATUS_CLASS` shape from `path-table-row.tsx`.
 
 ## Build Phases
 
@@ -163,4 +163,4 @@ Frontend: `app/(app)/interview-exp/faq/page.tsx`, grouped by `tags[0]` into coll
 2. Backend — `interviewexp` package, wired into router
 3. Frontend — list/detail/new pages, nested comment UI, vote buttons
 4. LinkedIn ingestion — no code; Claude creates/updates posts directly via the API when the user pastes content in chat (same as `fold-in-notes`)
-5. FAQ page — `interview_exp_qna_progress` migration, `/api/interview-exp/faq` endpoints, `/interview-exp/faq` page grouped by tag with Sheets-style progress tracking
+5. FAQ page — `interview_exp_qna_progress` migration, `/api/interview-exp/faq` endpoints, `/interview-exp/faq` page grouped by tag with Paths-style progress tracking

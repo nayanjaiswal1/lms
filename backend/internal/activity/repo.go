@@ -22,7 +22,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 //
 // Org scoping: module_progress/enrollments (via courses.org_id),
 // assessment_attempts, and lesson_reflections all carry org_id and are
-// filtered to the caller's active org. user_problem_progress (sheets) and
+// filtered to the caller's active org. user_problem_progress (paths) and
 // srs_cards/srs_reviews have no org_id — they're per-user personal data by
 // design, not per-tenant, so they appear regardless of the caller's active
 // org; that is intentional, not a leak.
@@ -73,8 +73,10 @@ WITH ev AS (
 	 WHERE lr.user_id = $1 AND lr.org_id = $2 AND lr.source_type = 'module' AND lr.annotation_type = 'reflection'
 
 	UNION ALL
-	SELECT upp.solved_at, '` + KindSheetSolved + `', '` + KindSheetSolved + `:'||upp.topic_tag,
-	       upp.topic_tag, NULL, NULL, 'sheet_item', NULL
+	SELECT upp.solved_at, '` + KindPathSolved + `', '` + KindPathSolved + `:'||upp.topic_tag,
+	       -- a roadmap item's topic_tag is an opaque "rm:<id>": show its title instead
+	       COALESCE((SELECT si.title FROM path_items si WHERE upp.topic_tag LIKE 'rm:%' AND si.topic_tag = upp.topic_tag), upp.topic_tag),
+	       NULL, NULL, 'path_item', NULL
 	  FROM user_problem_progress upp
 	 WHERE upp.user_id = $1 AND upp.solved_at IS NOT NULL
 

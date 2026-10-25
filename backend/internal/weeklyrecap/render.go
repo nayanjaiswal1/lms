@@ -18,7 +18,7 @@ var kindOrder = []struct{ Kind, Label string }{
 	{activity.KindCourseCompleted, "Courses completed"},
 	{activity.KindQuizAttempt, "Quizzes taken"},
 	{activity.KindLabCompleted, "Labs completed"},
-	{activity.KindSheetSolved, "Sheet problems solved"},
+	{activity.KindPathSolved, "Path problems solved"},
 	{activity.KindCardReviewed, "Flashcards reviewed"},
 	{activity.KindReflection, "Reflections written"},
 }

@@ -1,5 +1,5 @@
 // Package activity aggregates existing per-domain timestamps (module/course
-// completions, quiz attempts, MCP-logged reflections, sheet problems solved,
+// completions, quiz attempts, MCP-logged reflections, path problems solved,
 // lab completions, SM-2 flashcard reviews) into one read-only, reverse-
 // chronological feed — "what did I do, and when" — for the dashboard widget
 // and the /activity page. It owns no writes and no tables of its own beyond
@@ -18,7 +18,7 @@ const (
 	KindCourseCompleted = "course_completed"
 	KindQuizAttempt     = "quiz_attempt"
 	KindReflection      = "reflection"
-	KindSheetSolved     = "sheet_problem_solved"
+	KindPathSolved     = "path_problem_solved"
 	KindLabCompleted    = "lab_completed"
 	KindCardReviewed    = "card_reviewed"
 )

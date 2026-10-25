@@ -13,7 +13,7 @@ checked against the live baseline at that time, not assumed.
 156 tables. **Next migration is still `002_*`.** None of migrations `002`–`027`
 touched the specific columns/tables the line items below call out (they were
 additive: cohort groups, final-test certificates, practice/interview-prep
-merge, sheet revision settings, lesson notes + MCP connections, self-courses,
+merge, path revision settings, lesson notes + MCP connections, self-courses,
 highlight notes, interview experiences, GitLab integration, user permission
 overrides, AI connector config) — so the statuses below are still accurate,
 but they have **not been re-verified** against the new baseline. Re-check
@@ -56,8 +56,8 @@ with a matching `.down.sql`.
   not via the recommended denormalization removal. Leave as-is; revisit only if
   the trigger itself becomes a bottleneck.
 - **#36 — Naming inconsistencies.** `created_by` is now the standard across
-  nearly every table (assessments, calendar_events, lab_definitions, roadmaps,
-  sheets, wiki, etc.). `courses.creator_id` is the one remaining holdout.
+  nearly every table (assessments, calendar_events, lab_definitions,
+  paths, wiki, etc.). `courses.creator_id` is the one remaining holdout.
 
 ---
 
@@ -98,7 +98,7 @@ work. Check `git diff`/current branch state there before editing.
       (`idx_batches_mentor`), still duplicated by `batch_mentors`. Single source
       of truth becomes `batch_mentors` + `is_lead boolean`.
 - [ ] **#20 — Replace unenforced arrays with join tables.**
-      `whatnow_tasks.depends_on uuid[]` and `sheets.source_sheet_ids text[]`
+      `whatnow_tasks.depends_on uuid[]` and `paths.source_path_ids text[]`
       both still raw arrays, no FK enforcement. Leave `batch_member_details.locked_fields`,
       `user_profiles.topics_interest`, `organizations.allowed_domains` alone —
       still lower value, still deferred.
@@ -119,9 +119,9 @@ work. Check `git diff`/current branch state there before editing.
 Quick wins (safe, mostly one-liners):
 - [ ] **#24** — `UNIQUE(user_id, question_id) WHERE question_id IS NOT NULL` on
       `srs_cards` — still missing.
-- [ ] **#25** — rename `sheet_items.order_index` → `position`, add
-      `UNIQUE(sheet_id, position) DEFERRABLE INITIALLY DEFERRED` — still only a
-      plain (non-unique) index exists (`idx_sheet_items_sheet_order`).
+- [ ] **#25** — rename `path_items.order_index` → `position`, add
+      `UNIQUE(path_id, position) DEFERRABLE INITIALLY DEFERRED` — still only a
+      plain (non-unique) index exists (`idx_path_items_path_order`).
 - [ ] **#28** — `refresh_tokens.ip` → `inet`, rename to `ip_address` — still `text`.
 - [ ] **#29** — standardize duration columns to `*_seconds`; `lab_definitions.max_duration`
       and `lab_org_config.max_session_duration` are still unitless integers — rename
@@ -146,7 +146,7 @@ Needs care (logic or naming touches Go):
 - [ ] **#19** — `course_modules.course_id` still present despite `section_id`
       already determining it — drop, or add composite FK if Go filters by it directly.
 - [ ] **#21** — `user_problem_progress` still PKs on `(user_id, topic_tag)` with
-      no FK to `sheet_items` — needs surrogate key backfill.
+      no FK to `path_items` — needs surrogate key backfill.
 - [ ] **#22** — polymorphic type/id pairs (`assessment_assignments.assignee_type/id`,
       etc.) still unenforced — convert 2-arity ones to exclusive-arc nullable FKs;
       leave true polymorphism (`audit_logs`, `xp_events`) as-is.

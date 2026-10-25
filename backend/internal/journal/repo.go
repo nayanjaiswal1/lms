@@ -120,7 +120,7 @@ func (r *Repo) ListCategories(ctx context.Context, userID string) ([]CategoryNod
 
 // GetEntry returns one entry — ownership is baked into the WHERE clause
 // itself, since every row has exactly one owner via its own user_id column
-// (unlike sheets, which needs a separate join-table ownership check).
+// (unlike paths, which needs a separate join-table ownership check).
 func (r *Repo) GetEntry(ctx context.Context, userID, id string) (Entry, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+entryColumns+` FROM learning_journal_entries WHERE id = $1 AND user_id = $2`, id, userID)
 	e, err := scanEntry(row)
