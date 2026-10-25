@@ -8,10 +8,13 @@ import { saveLessonNoteAction } from "@/lib/courses/actions";
 import { LessonFloatingPanel } from "@/components/shared/lesson-floating-panel";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 interface LessonNotesProps {
   moduleId: string;
   initialContent: string | null;
+  className?: string;
 }
 
 // A student's personal, editable overlay on a lesson — separate from the
@@ -20,7 +23,7 @@ interface LessonNotesProps {
 // only sits alongside it. The same content this panel edits can also be
 // written by the student's connected AI client via the save_my_lesson_note
 // MCP tool (see mcpconnect docs).
-export function LessonNotes({ moduleId, initialContent }: LessonNotesProps) {
+export function LessonNotes({ moduleId, initialContent, className }: LessonNotesProps) {
   const [content, setContent] = useState(initialContent ?? "");
   const [saved, setSaved] = useState(Boolean(initialContent));
   const [isPending, startTransition] = useTransition();
@@ -47,10 +50,20 @@ export function LessonNotes({ moduleId, initialContent }: LessonNotesProps) {
 
   return (
     <>
-      <Button className="touch-target w-full" size="sm" variant="secondary" onClick={() => setLessonPanel("notes")}>
-        <NotebookPen aria-hidden className="mr-2 h-4 w-4" />
-        My notes
-      </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            aria-label="My notes"
+            className={cn("touch-target", className)}
+            size="icon"
+            variant="secondary"
+            onClick={() => setLessonPanel("notes")}
+          >
+            <NotebookPen aria-hidden className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>My notes</TooltipContent>
+      </Tooltip>
 
       {lessonPanel === "notes" && (
         <LessonFloatingPanel

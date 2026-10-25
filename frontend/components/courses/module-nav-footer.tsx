@@ -23,11 +23,11 @@ export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeBu
       {(prevModule || nextModule) && (
         <nav
           aria-label="Module navigation"
-          className="flex divide-x divide-border overflow-hidden rounded-xl border border-border bg-card shadow-card"
+          className="grid grid-cols-2 gap-3"
         >
           {prevModule ? (
             <Link
-              className="flex min-w-0 flex-1 items-center gap-2 px-4 py-3 transition-colors duration-fast hover:bg-muted"
+              className="flex min-w-0 items-center gap-3 rounded-lg border border-border p-4 transition-colors duration-fast hover:bg-muted"
               href={ROUTES.courseLearnModule(courseSlug, prevModule.id)}
             >
               <ArrowLeft aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -36,13 +36,11 @@ export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeBu
                 <span className="line-clamp-1 text-sm font-medium text-foreground">{prevModule.title}</span>
               </span>
             </Link>
-          ) : (
-            <div className="flex-1" />
-          )}
+          ) : null}
 
           {nextModule ? (
             <Link
-              className="flex min-w-0 flex-1 items-center justify-end gap-2 px-4 py-3 text-right transition-colors duration-fast hover:bg-muted"
+              className="col-start-2 flex min-w-0 items-center justify-end gap-3 rounded-lg border border-border p-4 text-right transition-colors duration-fast hover:bg-muted"
               href={ROUTES.courseLearnModule(courseSlug, nextModule.id)}
             >
               <span className="flex min-w-0 flex-col items-end">
@@ -51,9 +49,7 @@ export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeBu
               </span>
               <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Link>
-          ) : (
-            <div className="flex-1" />
-          )}
+          ) : null}
         </nav>
       )}
     </div>
