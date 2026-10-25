@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CalendarDays, Layers, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PathIcon } from "@/lib/paths/icons";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,11 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
   const tracked = solvedCount !== undefined;
   const pct = tracked && path.item_count > 0 ? Math.round((solvedCount / path.item_count) * 100) : 0;
   const summary = path.goal_description ?? path.description;
+  const titleLink = (
+    <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
+      {path.name}
+    </Link>
+  );
 
   return (
     <li className="group/card card-interactive relative flex flex-col gap-2 p-4">
@@ -36,9 +42,14 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h3 className={cn("truncate", menu && "pr-8")}>
-            <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>
-              {path.name}
-            </Link>
+            {summary ? (
+              <Tooltip>
+                <TooltipTrigger asChild>{titleLink}</TooltipTrigger>
+                <TooltipContent className="max-w-xs">{summary}</TooltipContent>
+              </Tooltip>
+            ) : (
+              titleLink
+            )}
           </h3>
           <p className="flex items-center gap-1.5 text-sm leading-4 tabular-nums text-muted-foreground">
             {isRoadmap ? <Layers aria-hidden className="h-3.5 w-3.5" /> : <ListChecks aria-hidden className="h-3.5 w-3.5" />}
@@ -51,7 +62,6 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
               </>
             ) : null}
           </p>
-          {summary && <p className="line-clamp-1 text-sm text-muted-foreground" title={summary}>{summary}</p>}
         </div>
       </div>
 
