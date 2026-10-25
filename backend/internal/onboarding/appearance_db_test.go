@@ -44,31 +44,39 @@ func TestAppearanceSaveRoundTrip(t *testing.T) {
 		return out.Data.Profile
 	}
 
-	full := `{"ui_font_size":17,"ui_density":"comfortable","ui_font":"serif","ui_leading":"relaxed","ui_radius":"round","ui_motion":"reduced","ui_accent":"#2563eb","ui_nav":"top"}`
+	full := `{"ui_prefs":{"font_size":17,"density":"comfortable","font":"serif","leading":"relaxed","radius":"round","motion":"reduced","accent":"#2563eb","nav":"top"}}`
 	if w := call(t, h.HandleSave, userID, http.MethodPost, full); w.Code != http.StatusOK {
 		t.Fatalf("save: %d %s", w.Code, w.Body.String())
 	}
-	p := get()
-	want := map[string]any{"ui_font_size": float64(17), "ui_density": "comfortable", "ui_font": "serif", "ui_leading": "relaxed",
-		"ui_radius": "round", "ui_motion": "reduced", "ui_accent": "#2563eb", "ui_nav": "top"}
+	prefs := func() map[string]any {
+		m, _ := get()["ui_prefs"].(map[string]any)
+		return m
+	}
+	want := map[string]any{"font_size": float64(17), "density": "comfortable", "font": "serif", "leading": "relaxed",
+		"radius": "round", "motion": "reduced", "accent": "#2563eb", "nav": "top"}
 	for k, v := range want {
-		if p[k] != v {
-			t.Errorf("%s = %v, want %v", k, p[k], v)
+		if prefs()[k] != v {
+			t.Errorf("%s = %v, want %v", k, prefs()[k], v)
 		}
 	}
 
-	if w := call(t, h.HandleSave, userID, http.MethodPost, `{"ui_font":"mono"}`); w.Code != http.StatusOK {
+	if w := call(t, h.HandleSave, userID, http.MethodPost, `{"ui_prefs":{"font":"mono"}}`); w.Code != http.StatusOK {
 		t.Fatalf("partial save: %d %s", w.Code, w.Body.String())
 	}
-	p = get()
-	if p["ui_font"] != "mono" || p["ui_radius"] != "round" || p["ui_font_size"] != float64(17) {
+	if p := prefs(); p["font"] != "mono" || p["radius"] != "round" || p["font_size"] != float64(17) {
 		t.Errorf("partial save changed other fields: %v", p)
 	}
 
-	if w := call(t, h.HandleSave, userID, http.MethodPost, `{"ui_font":"comic"}`); w.Code != http.StatusUnprocessableEntity {
+	if w := call(t, h.HandleSave, userID, http.MethodPost, `{"ui_prefs":{"font":"comic"}}`); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("invalid font: status %d, want 422", w.Code)
 	}
-	if get()["ui_font"] != "mono" {
+	if prefs()["font"] != "mono" {
 		t.Error("rejected save changed the stored font")
+	}
+	if w := call(t, h.HandleSave, userID, http.MethodPost, `{"ui_prefs":{"is_admin":true}}`); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("unregistered key: status %d, want 422", w.Code)
+	}
+	if _, bad := prefs()["is_admin"]; bad {
+		t.Error("unregistered key was stored")
 	}
 }

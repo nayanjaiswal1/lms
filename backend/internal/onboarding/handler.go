@@ -3,10 +3,10 @@ package onboarding
 import (
 	"encoding/json"
 	"log/slog"
+	"math"
 	"net/http"
 	"regexp"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,15 +44,9 @@ type saveRequest struct {
 	CareerGoal           *string   `json:"career_goal"`
 
 	// Personalization
-	UITheme       *string          `json:"ui_theme"`
-	UIDensity     *string          `json:"ui_density"`
-	UIAccent      *string          `json:"ui_accent"`
-	UINav         *string          `json:"ui_nav"`
-	UIFontSize    *int16           `json:"ui_font_size"`
-	UIFont        *string          `json:"ui_font"`
-	UILeading     *string          `json:"ui_leading"`
-	UIRadius      *string          `json:"ui_radius"`
-	UIMotion      *string          `json:"ui_motion"`
+	UITheme *string `json:"ui_theme"`
+	// UIPrefs holds appearance settings by registered key (see uiPrefSpecs); unknown keys are rejected.
+	UIPrefs       map[string]any   `json:"ui_prefs"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -81,14 +75,7 @@ type profileResponse struct {
 
 	// Personalization
 	UITheme       *string          `json:"ui_theme"`
-	UIDensity     *string          `json:"ui_density"`
-	UIAccent      *string          `json:"ui_accent"`
-	UINav         *string          `json:"ui_nav"`
-	UIFontSize    *int16           `json:"ui_font_size"`
-	UIFont        *string          `json:"ui_font"`
-	UILeading     *string          `json:"ui_leading"`
-	UIRadius      *string          `json:"ui_radius"`
-	UIMotion      *string          `json:"ui_motion"`
+	UIPrefs       json.RawMessage  `json:"ui_prefs"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -124,7 +111,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if errs := validateAppearance(req); len(errs) > 0 {
+	if errs := validateUIPrefs(req.UIPrefs); len(errs) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, errs)
 		return
 	}
@@ -186,7 +173,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		req.WeeklyGoalHrs,
 		req.Notifications,
 		req.Meta,
-		appearancePatch(req),
+		uiPrefsPatch(req.UIPrefs),
 	); err != nil {
 		slog.Error("onboarding: save upsert", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to save profile.")
@@ -208,7 +195,6 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	p := profileResponse{UserID: claims.UserID}
-	var uiPrefs []byte
 
 	err := h.pool.QueryRow(r.Context(),
 		`SELECT timeline, experience_level, role_intent, completed_at,
@@ -223,7 +209,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		&p.LearningGoal, &p.JobTitle, &p.TopicsInterest, &p.WeeklyTimeCommitment, &p.SkillLevel,
 		&p.Industry, &p.CareerGoal,
 		&p.UITheme, &p.Language, &p.Timezone, &p.WeeklyGoalHrs,
-		&p.Notifications, &p.Meta, &uiPrefs,
+		&p.Notifications, &p.Meta, &p.UIPrefs,
 	)
 	if err != nil {
 		// No profile row yet — return the zero-value profile (all nulls)
@@ -231,83 +217,65 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	applyAppearance(&p, uiPrefs)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"profile": p})
 }
 
-// ─── Appearance validation ────────────────────────────────────────────────────
+// ─── Appearance preferences (user_profiles.ui_prefs) ──────────────────────────
 
 var accentHex = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
-// appearanceChoices are the allowed values of each text appearance field; the
-// jsonb column has no CHECK, so this is the only gate.
-var appearanceChoices = map[string][]string{
-	"ui_density": {"compact", "comfortable"},
-	"ui_nav":     {"sidebar", "top"},
-	"ui_font":    {"default", "system", "serif", "mono"},
-	"ui_leading": {"tight", "normal", "relaxed"},
-	"ui_radius":  {"sharp", "default", "round"},
-	"ui_motion":  {"system", "reduced", "full"},
+// prefSpec checks one registered preference value (JSON-decoded: strings, float64 numbers, bools).
+type prefSpec func(v any) bool
+
+func oneOf(allowed ...string) prefSpec {
+	return func(v any) bool { s, ok := v.(string); return ok && slices.Contains(allowed, s) }
 }
 
-// validateAppearance returns a field → message map for every appearance value
-// outside its allowed set; empty when all given values are valid.
-func validateAppearance(req saveRequest) map[string]string {
+func intBetween(lo, hi float64) prefSpec {
+	return func(v any) bool { n, ok := v.(float64); return ok && n == math.Trunc(n) && n >= lo && n <= hi }
+}
+
+// uiPrefSpecs is the registry of appearance keys the API accepts. A key not
+// listed here is rejected, so nothing arbitrary can be written into ui_prefs.
+// To add a setting, register it here (and read it in the frontend).
+var uiPrefSpecs = map[string]struct {
+	check prefSpec
+	hint  string
+}{
+	"density":   {oneOf("compact", "comfortable"), "compact, comfortable"},
+	"nav":       {oneOf("sidebar", "top"), "sidebar, top"},
+	"font":      {oneOf("default", "system", "serif", "mono"), "default, system, serif, mono"},
+	"leading":   {oneOf("tight", "normal", "relaxed"), "tight, normal, relaxed"},
+	"radius":    {oneOf("sharp", "default", "round"), "sharp, default, round"},
+	"motion":    {oneOf("system", "reduced", "full"), "system, reduced, full"},
+	"font_size": {intBetween(12, 20), "a whole number from 12 to 20"},
+	"accent": {func(v any) bool {
+		s, ok := v.(string)
+		return ok && (s == "ink" || s == "amber" || accentHex.MatchString(s))
+	}, "ink, amber or a #rrggbb colour"},
+}
+
+// validateUIPrefs returns "ui_prefs.<key>" → message for every unregistered key
+// or invalid value; empty when all given entries are valid.
+func validateUIPrefs(prefs map[string]any) map[string]string {
 	errs := map[string]string{}
-	given := map[string]*string{
-		"ui_density": req.UIDensity,
-		"ui_nav":     req.UINav,
-		"ui_font":    req.UIFont,
-		"ui_leading": req.UILeading,
-		"ui_radius":  req.UIRadius,
-		"ui_motion":  req.UIMotion,
-	}
-	for field, v := range given {
-		if v != nil && !slices.Contains(appearanceChoices[field], *v) {
-			errs[field] = "Must be one of: " + strings.Join(appearanceChoices[field], ", ") + "."
+	for key, v := range prefs {
+		spec, ok := uiPrefSpecs[key]
+		switch {
+		case !ok:
+			errs["ui_prefs."+key] = "Unknown preference."
+		case !spec.check(v):
+			errs["ui_prefs."+key] = "Must be " + spec.hint + "."
 		}
-	}
-	// ink and amber are the named accents; anything else must be a custom #rrggbb colour.
-	if req.UIAccent != nil && *req.UIAccent != "ink" && *req.UIAccent != "amber" && !accentHex.MatchString(*req.UIAccent) {
-		errs["ui_accent"] = "Must be ink, amber or a #rrggbb colour."
-	}
-	if req.UIFontSize != nil && (*req.UIFontSize < 12 || *req.UIFontSize > 20) {
-		errs["ui_font_size"] = "Must be between 12 and 20."
 	}
 	return errs
 }
 
-// storedAppearance is the shape of user_profiles.ui_prefs.
-type storedAppearance struct {
-	Density  *string `json:"density,omitempty"`
-	Accent   *string `json:"accent,omitempty"`
-	Nav      *string `json:"nav,omitempty"`
-	FontSize *int16  `json:"font_size,omitempty"`
-	Font     *string `json:"font,omitempty"`
-	Leading  *string `json:"leading,omitempty"`
-	Radius   *string `json:"radius,omitempty"`
-	Motion   *string `json:"motion,omitempty"`
-}
-
-// appearancePatch is the JSON merged into ui_prefs: only the fields the request set.
-func appearancePatch(req saveRequest) string {
-	b, err := json.Marshal(storedAppearance{
-		Density: req.UIDensity, Accent: req.UIAccent, Nav: req.UINav, FontSize: req.UIFontSize,
-		Font: req.UIFont, Leading: req.UILeading, Radius: req.UIRadius, Motion: req.UIMotion,
-	})
-	if err != nil {
-		return "{}" // unreachable: plain strings and ints
+// uiPrefsPatch is the JSON merged into ui_prefs; validateUIPrefs has already run.
+func uiPrefsPatch(prefs map[string]any) string {
+	b, err := json.Marshal(prefs)
+	if err != nil || prefs == nil {
+		return "{}"
 	}
 	return string(b)
-}
-
-// applyAppearance fills the response's appearance fields from the stored ui_prefs.
-func applyAppearance(p *profileResponse, raw []byte) {
-	var a storedAppearance
-	if err := json.Unmarshal(raw, &a); err != nil {
-		slog.Error("onboarding: decode ui_prefs", "user_id", p.UserID, "error", err)
-		return
-	}
-	p.UIDensity, p.UIAccent, p.UINav, p.UIFontSize = a.Density, a.Accent, a.Nav, a.FontSize
-	p.UIFont, p.UILeading, p.UIRadius, p.UIMotion = a.Font, a.Leading, a.Radius, a.Motion
 }
