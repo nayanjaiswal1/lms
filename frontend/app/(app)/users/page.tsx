@@ -64,7 +64,8 @@ export default async function UsersPage({
 }) {
   const myPerms = await getMyPermissions()
   const canViewMembers = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS)
-  const canManageOrg = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)
+  // Members and invites are fetched from /api/orgs/{id}/members|invites, which need manage_members (invites) on top of manage_org
+  const canManageOrg = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG) && myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)
   if (!canViewMembers && !canManageOrg) notFound()
 
   const orgId = await getCurrentOrgId()

@@ -25,6 +25,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.With(RequireAnyPermission(h.svc,
 			"admin.manage_roles",
 			"admin.manage_permissions",
+			"admin.view_members", // Users page role filter
 		)).Get("/roles", h.HandleListRoles)
 
 		r.With(RequirePermission(h.svc, "admin.manage_roles")).

@@ -15,10 +15,11 @@ import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 interface PathTableRowProps {
   pathId: string;
   item: PathItem;
-  index: number;
   isOwner: boolean;
   isEditMode: boolean;
   isActive?: boolean;
+  /** The group header already names the category, so the row skips it. */
+  hideCategory?: boolean;
   onSelect?: (itemId: string) => void;
 }
 
@@ -59,10 +60,10 @@ export const DIFFICULTY_CLASS: Record<string, string> = {
 export function PathTableRow({
   pathId,
   item: serverItem,
-  index,
   isOwner,
   isEditMode,
   isActive,
+  hideCategory,
   onSelect,
 }: PathTableRowProps) {
   const [isPending, startTransition] = useTransition();
@@ -96,8 +97,7 @@ export function PathTableRow({
     <li
       aria-current={onSelect && isActive ? "true" : undefined}
       className={cn(
-        "flex items-center gap-3 px-3 py-3 rounded-md",
-        index % 2 === 1 && "bg-muted/40",
+        "flex items-center gap-3 px-3 py-3",
         onSelect && "cursor-pointer",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
       )}
@@ -145,21 +145,35 @@ export function PathTableRow({
       </Button>
       )}
 
-      <div className="min-w-0 flex-1">
-        {item.external_url ? (
-          <a
-            className="flex w-full min-w-0 items-center gap-1 text-sm font-medium text-foreground hover:text-primary"
-            href={item.external_url}
-            rel="noopener noreferrer"
-            target="_blank"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="truncate">{item.title}</span>
-            <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
-          </a>
-        ) : (
-          <p className="text-sm font-medium text-foreground truncate">{item.title}</p>
-        )}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            {item.external_url ? (
+              <a
+                className="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary"
+                href={item.external_url}
+                rel="noopener noreferrer"
+                target="_blank"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span className="truncate">{item.title}</span>
+                <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
+              </a>
+            ) : (
+              <p className="text-sm font-medium text-foreground truncate">{item.title}</p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {item.item_type && <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={item} />}
+            {item.estimated_minutes ? <span className="text-xs text-muted-foreground">{item.estimated_minutes} min</span> : null}
+            {item.difficulty && (
+              <Badge className={DIFFICULTY_CLASS[item.difficulty]} variant="outline">
+                {item.difficulty}
+              </Badge>
+            )}
+            {tracked && <RevisionChip item={item} />}
+          </div>
+        </div>
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
         {item.resource_title &&
           (resource ? (
@@ -170,21 +184,7 @@ export function PathTableRow({
           ) : (
             <Badge className="w-fit" variant="outline">{item.resource_title}</Badge>
           ))}
-        <div className="flex items-center gap-2">
-          {item.item_type && <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={item} />}
-          {item.estimated_minutes ? <span className="text-xs text-muted-foreground">{item.estimated_minutes} min</span> : null}
-          {item.category && (
-            <p className="truncate text-xs text-muted-foreground">{item.category}</p>
-          )}
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-            {item.difficulty && (
-              <Badge className={DIFFICULTY_CLASS[item.difficulty]} variant="outline">
-                {item.difficulty}
-              </Badge>
-            )}
-            {tracked && <RevisionChip item={item} />}
-          </div>
-        </div>
+        {item.category && !hideCategory && <p className="truncate text-xs text-muted-foreground">{item.category}</p>}
       </div>
 
       {isOwner && isEditMode && (

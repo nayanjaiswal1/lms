@@ -2,7 +2,7 @@
 
 import { useActionState, startTransition } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
+import { ArrowUpRight, FileText, Loader2, Lock } from "lucide-react";
 
 import { acceptLegalDocsAction, type AcceptLegalState } from "@/app/legal/accept/actions";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,23 @@ interface AcceptLegalFormProps {
 }
 
 export function AcceptLegalForm({ needsTerms, needsPrivacy, next }: AcceptLegalFormProps) {
-  const docTypes = [needsTerms && "terms", needsPrivacy && "privacy"].filter(Boolean) as string[];
+  const docs = [
+    needsTerms && {
+      type: "terms",
+      label: "Terms of Service",
+      summary: "The rules for using MindForge.",
+      icon: FileText,
+      href: ROUTES.LEGAL_TERMS,
+    },
+    needsPrivacy && {
+      type: "privacy",
+      label: "Privacy Policy",
+      summary: "What we collect and how it is protected.",
+      icon: Lock,
+      href: ROUTES.LEGAL_PRIVACY,
+    },
+  ].filter((d) => d !== false);
+  const docTypes = docs.map((d) => d.type);
   const boundAction = (_prev: AcceptLegalState) => acceptLegalDocsAction(docTypes, next, _prev);
   const [state, formAction, isPending] = useActionState(boundAction, INITIAL_STATE);
 
@@ -30,22 +46,34 @@ export function AcceptLegalForm({ needsTerms, needsPrivacy, next }: AcceptLegalF
         startTransition(() => formAction());
       }}
     >
-      <div className="flex items-start gap-2.5">
+      <ul className="flex list-none flex-col gap-3">
+        {docs.map(({ type, label, summary, icon: Icon, href }) => (
+          <li key={type}>
+            <Link
+              className="card-interactive group flex items-center gap-3 p-4 text-foreground hover:no-underline"
+              href={href}
+              target="_blank"
+            >
+              <span className="flex-center size-9 shrink-0 rounded-md bg-primary/10 text-primary">
+                <Icon aria-hidden className="size-5" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold">{label}</span>
+                <span className="text-sm text-muted-foreground">{summary}</span>
+              </span>
+              <ArrowUpRight
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground transition-transform duration-fast group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex items-start gap-2.5 rounded-lg bg-muted p-4">
         <Checkbox required className="mt-0.5" disabled={isPending} id="accept-legal" />
-        <label className="text-sm leading-relaxed text-muted-foreground" htmlFor="accept-legal">
-          I agree to the updated{" "}
-          {needsTerms && (
-            <Link className="font-medium" href={ROUTES.LEGAL_TERMS} target="_blank">
-              Terms of Service
-            </Link>
-          )}
-          {needsTerms && needsPrivacy && " and "}
-          {needsPrivacy && (
-            <Link className="font-medium" href={ROUTES.LEGAL_PRIVACY} target="_blank">
-              Privacy Policy
-            </Link>
-          )}
-          .
+        <label className="text-sm leading-relaxed text-foreground" htmlFor="accept-legal">
+          I have read and agree to the {docs.length > 1 ? "documents above" : "document above"}.
         </label>
       </div>
 
@@ -58,7 +86,7 @@ export function AcceptLegalForm({ needsTerms, needsPrivacy, next }: AcceptLegalF
             Continuing…
           </>
         ) : (
-          "Continue"
+          "Agree and continue"
         )}
       </Button>
     </form>

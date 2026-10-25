@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useGroupExpandSignal } from "@/components/paths/group-expand-context";
+import { GroupCount } from "@/components/paths/group-count";
 import type { PathItem } from "@/lib/server/paths";
 import type { ItemGroup } from "@/lib/paths/group-items";
 import { GroupIcon } from "@/lib/paths/icons";
@@ -35,18 +36,16 @@ export function GroupAccordion({ groups, children }: GroupAccordionProps) {
     <Accordion className="flex flex-col gap-4" type="multiple" value={openGroups} onValueChange={setOpenGroups}>
       {groups.map((group, i) => (
         <AccordionItem
-          className="card-base scroll-mt-24 overflow-hidden border-b-0 p-0"
+          className="card-base scroll-mt-24 overflow-hidden rounded-lg border-b-0 p-0"
           id={groupAnchorId(i)}
           key={group.label}
           value={group.label}
         >
-          <AccordionTrigger className="bg-primary/10 px-4 py-3 text-sm normal-case tracking-normal text-foreground">
+          <AccordionTrigger className="bg-muted px-4 py-3 text-sm normal-case tracking-normal text-foreground">
             <span className="flex items-center gap-2">
               <GroupIcon className="h-4 w-4 shrink-0 text-primary" name={group.icon} />
               <span className="font-semibold">{group.label}</span>
-              <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
-                {group.items.length}
-              </span>
+              <GroupCount className="bg-background" items={group.items} />
             </span>
           </AccordionTrigger>
           <AccordionContent className="p-0">{children(group.items)}</AccordionContent>

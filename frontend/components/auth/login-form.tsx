@@ -36,7 +36,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   network: "Network error during social login. Please try again.",
   server_error: "A server error occurred. Please try again.",
   missing_token: "Session token missing. Please try again.",
-  age_required: "To create an account with a provider, tick the box confirming you are 18 or older, then try again.",
+  age_required: "No MindForge account is linked to that login yet. Use \"Create an account\" below to sign up first.",
   mfa_expired: "Your sign-in expired. Please sign in again.",
   config: "Authentication is not configured. Contact support.",
 };

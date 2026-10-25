@@ -125,7 +125,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"org update: admin.manage_org", http.MethodPatch, org, "{}", ownerAdmin},
 		{"org auth-config: admin.manage_org", http.MethodGet, org + "/auth-config", "", ownerAdmin},
 		{"org domains: admin.manage_org", http.MethodGet, org + "/domains", "", ownerAdmin},
-		{"org members: admin.manage_members", http.MethodGet, org + "/members", "", ownerAdmin},
+		{"org members: admin.manage_members|admin.view_members", http.MethodGet, org + "/members", "", staff},
 		{"org invites: admin.manage_members", http.MethodGet, org + "/invites", "", ownerAdmin},
 		{"gitlab installations: admin.manage_org", http.MethodGet, "/api/gitlab/installations", "", ownerAdmin},
 		{"gitlab cohorts: projects.manage", http.MethodGet, "/api/workspace-cohorts", "", authors},

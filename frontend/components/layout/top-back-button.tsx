@@ -14,7 +14,7 @@ export function TopBackButton() {
   return (
     <Button
       aria-label="Go back"
-      className="h-9 w-9 shrink-0"
+      className="h-7 w-7 shrink-0"
       size="icon"
       title="Back"
       variant="ghost"

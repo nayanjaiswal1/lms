@@ -165,7 +165,7 @@ describe("sidebar per role", () => {
   });
 
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
-    expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Mentors"]);
+    expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
     expect(l).toEqual(expect.arrayContaining(["Labs", "Paths", "Revision", "Saved Highlights", "Workspaces"]));
   });

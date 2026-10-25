@@ -6,6 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { NotificationBell } from "@/components/shared/notification-bell";
 import { TopBreadcrumb } from "@/components/layout/top-breadcrumb";
+import { NAV_PILL, NAV_PILL_IDLE, NAV_PILL_SELECTED } from "@/components/layout/nav-pill";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,11 +29,6 @@ interface Menu {
 
 // The Learn hub entry's label in the nav (the menu inherits it).
 const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
-
-const LINK = "flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors";
-// Selected = primary tint; hover/focus = neutral accent, so the two never look alike.
-const SELECTED = "bg-primary/10 font-medium text-primary";
-const LINK_IDLE = "text-muted-foreground hover:text-foreground";
 
 /**
  * Brand, dropdown menus and flat links for the "navigation in the top bar" layout. Everything the sidebar lists is
@@ -86,7 +82,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
               <li key={menu.label}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button className={cn(LINK, current ? SELECTED : cn(LINK_IDLE, "hover:bg-accent"))} variant="unstyled">
+                    <Button className={cn(NAV_PILL, current ? NAV_PILL_SELECTED : NAV_PILL_IDLE)} variant="unstyled">
                       {menu.label}
                       <ChevronDown aria-hidden className="h-3.5 w-3.5" />
                     </Button>
@@ -128,7 +124,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
             <li key={item.href}>
               <HoverPrefetchLink
                 aria-current={onPath(item) ? "page" : undefined}
-                className={cn(LINK, onPath(item) ? SELECTED : cn(LINK_IDLE, "hover:bg-accent"))}
+                className={cn(NAV_PILL, onPath(item) ? NAV_PILL_SELECTED : NAV_PILL_IDLE)}
                 href={item.href}
               >
                 {item.label}

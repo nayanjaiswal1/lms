@@ -3,7 +3,10 @@ package onboarding
 import (
 	"encoding/json"
 	"log/slog"
+	"math"
 	"net/http"
+	"regexp"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -41,10 +44,9 @@ type saveRequest struct {
 	CareerGoal           *string   `json:"career_goal"`
 
 	// Personalization
-	UITheme       *string          `json:"ui_theme"`
-	UIDensity     *string          `json:"ui_density"`
-	UIAccent      *string          `json:"ui_accent"`
-	UINav         *string          `json:"ui_nav"`
+	UITheme *string `json:"ui_theme"`
+	// UIPrefs holds appearance settings by registered key (see uiPrefSpecs); unknown keys are rejected.
+	UIPrefs       map[string]any   `json:"ui_prefs"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -73,9 +75,7 @@ type profileResponse struct {
 
 	// Personalization
 	UITheme       *string          `json:"ui_theme"`
-	UIDensity     *string          `json:"ui_density"`
-	UIAccent      *string          `json:"ui_accent"`
-	UINav         *string          `json:"ui_nav"`
+	UIPrefs       json.RawMessage  `json:"ui_prefs"`
 	Language      *string          `json:"language"`
 	Timezone      *string          `json:"timezone"`
 	WeeklyGoalHrs *int16           `json:"weekly_goal_hrs"`
@@ -111,24 +111,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if req.UIDensity != nil && *req.UIDensity != "compact" && *req.UIDensity != "comfortable" {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"ui_density": "Must be one of: compact, comfortable.",
-		})
-		return
-	}
-
-	if req.UIAccent != nil && *req.UIAccent != "ink" && *req.UIAccent != "amber" {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"ui_accent": "Must be one of: ink, amber.",
-		})
-		return
-	}
-
-	if req.UINav != nil && *req.UINav != "sidebar" && *req.UINav != "top" {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"ui_nav": "Must be one of: sidebar, top.",
-		})
+	if errs := validateUIPrefs(req.UIPrefs); len(errs) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, errs)
 		return
 	}
 
@@ -150,8 +134,8 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   (user_id, timeline, experience_level, role_intent, completed_at,
 		    learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		    industry, career_goal,
-		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent, ui_nav)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+		    ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_prefs)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   timeline              = COALESCE($2,  user_profiles.timeline),
 		   experience_level      = COALESCE($3,  user_profiles.experience_level),
@@ -170,9 +154,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		   weekly_goal_hrs       = COALESCE($16, user_profiles.weekly_goal_hrs),
 		   notifications         = COALESCE($17, user_profiles.notifications),
 		   meta                  = COALESCE($18, user_profiles.meta),
-		   ui_density            = COALESCE($19, user_profiles.ui_density),
-		   ui_accent             = COALESCE($20, user_profiles.ui_accent),
-		   ui_nav                = COALESCE($21, user_profiles.ui_nav)`,
+		   ui_prefs              = user_profiles.ui_prefs || $19::jsonb`,
 		claims.UserID,
 		req.Timeline,
 		req.ExperienceLevel,
@@ -191,9 +173,7 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		req.WeeklyGoalHrs,
 		req.Notifications,
 		req.Meta,
-		req.UIDensity,
-		req.UIAccent,
-		req.UINav,
+		uiPrefsPatch(req.UIPrefs),
 	); err != nil {
 		slog.Error("onboarding: save upsert", "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to save profile.")
@@ -220,7 +200,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		`SELECT timeline, experience_level, role_intent, completed_at,
 		        learning_goal, job_title, topics_interest, weekly_time_commitment, skill_level,
 		        industry, career_goal,
-		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_density, ui_accent, ui_nav
+		        ui_theme, language, timezone, weekly_goal_hrs, notifications, meta, ui_prefs
 		 FROM user_profiles
 		 WHERE user_id = $1`,
 		claims.UserID,
@@ -229,7 +209,7 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		&p.LearningGoal, &p.JobTitle, &p.TopicsInterest, &p.WeeklyTimeCommitment, &p.SkillLevel,
 		&p.Industry, &p.CareerGoal,
 		&p.UITheme, &p.Language, &p.Timezone, &p.WeeklyGoalHrs,
-		&p.Notifications, &p.Meta, &p.UIDensity, &p.UIAccent, &p.UINav,
+		&p.Notifications, &p.Meta, &p.UIPrefs,
 	)
 	if err != nil {
 		// No profile row yet — return the zero-value profile (all nulls)
@@ -238,4 +218,64 @@ func (h *Handler) HandleGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"profile": p})
+}
+
+// ─── Appearance preferences (user_profiles.ui_prefs) ──────────────────────────
+
+var accentHex = regexp.MustCompile(`^#[0-9a-f]{6}$`)
+
+// prefSpec checks one registered preference value (JSON-decoded: strings, float64 numbers, bools).
+type prefSpec func(v any) bool
+
+func oneOf(allowed ...string) prefSpec {
+	return func(v any) bool { s, ok := v.(string); return ok && slices.Contains(allowed, s) }
+}
+
+func intBetween(lo, hi float64) prefSpec {
+	return func(v any) bool { n, ok := v.(float64); return ok && n == math.Trunc(n) && n >= lo && n <= hi }
+}
+
+// uiPrefSpecs is the registry of appearance keys the API accepts. A key not
+// listed here is rejected, so nothing arbitrary can be written into ui_prefs.
+// To add a setting, register it here (and read it in the frontend).
+var uiPrefSpecs = map[string]struct {
+	check prefSpec
+	hint  string
+}{
+	"density":   {oneOf("compact", "comfortable"), "compact, comfortable"},
+	"nav":       {oneOf("sidebar", "top"), "sidebar, top"},
+	"font":      {oneOf("default", "system", "serif", "mono"), "default, system, serif, mono"},
+	"leading":   {oneOf("tight", "normal", "relaxed"), "tight, normal, relaxed"},
+	"radius":    {oneOf("sharp", "default", "round"), "sharp, default, round"},
+	"motion":    {oneOf("system", "reduced", "full"), "system, reduced, full"},
+	"font_size": {intBetween(12, 20), "a whole number from 12 to 20"},
+	"accent": {func(v any) bool {
+		s, ok := v.(string)
+		return ok && (s == "ink" || s == "amber" || accentHex.MatchString(s))
+	}, "ink, amber or a #rrggbb colour"},
+}
+
+// validateUIPrefs returns "ui_prefs.<key>" → message for every unregistered key
+// or invalid value; empty when all given entries are valid.
+func validateUIPrefs(prefs map[string]any) map[string]string {
+	errs := map[string]string{}
+	for key, v := range prefs {
+		spec, ok := uiPrefSpecs[key]
+		switch {
+		case !ok:
+			errs["ui_prefs."+key] = "Unknown preference."
+		case !spec.check(v):
+			errs["ui_prefs."+key] = "Must be " + spec.hint + "."
+		}
+	}
+	return errs
+}
+
+// uiPrefsPatch is the JSON merged into ui_prefs; validateUIPrefs has already run.
+func uiPrefsPatch(prefs map[string]any) string {
+	b, err := json.Marshal(prefs)
+	if err != nil || prefs == nil {
+		return "{}"
+	}
+	return string(b)
 }

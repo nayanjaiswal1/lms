@@ -27,7 +27,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
   const has = (code: string) => perms.includes(code);
 
   const kinds = [
-    has(PERMISSIONS.MENTORING.VIEW_TICKETS) || has(PERMISSIONS.MENTORING.MANAGE_BATCHES)
+    has(PERMISSIONS.MENTORING.VIEW_TICKETS)
       ? { key: KIND.MENTORSHIP, label: "Mentor questions", Icon: MessageCircleQuestion, href: ROUTES.MENTORING_TICKETS }
       : null,
     has(PERMISSIONS.SUPPORT.MANAGE)

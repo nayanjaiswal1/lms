@@ -112,7 +112,7 @@ export interface PathItem {
   resource_slug?: string | null;
   estimated_minutes?: number | null;
   /** Free-form per-item data; `day` is the planned day in a roadmap-style path. */
-  metadata?: { day?: number } | null;
+  metadata?: Record<string, unknown> | null;
   status: ProgressStatus;
   solved_at: string | null;
   revision_at: string | null;
@@ -191,7 +191,7 @@ export async function getPathItems(slug: string): Promise<PathItemsResponse> {
 /** How the user likes to see paths, saved on their account; null = never chosen. */
 export interface PathPreferences {
   view: "list" | "table" | null;
-  group_by: "none" | "topic" | "difficulty" | null;
+  group_by: string | null;
   index_view: "cards" | "sheet" | null;
 }
 

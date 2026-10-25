@@ -84,10 +84,14 @@
   --radius-pill: 9999px;  /* progress bar, status chip */
 
   /* ── Shadows — CSS-var-driven, auto-adapt to theme ───────────────── */
-  --shadow-card:    0 0 0 1px hsl(var(--border)),
-                    0 1px 2px hsl(var(--foreground) / 0.015);
-  --shadow-raised:  0 0 0 1px hsl(var(--border)),
-                    0 2px 6px hsl(var(--foreground) / 0.03);
+  /* Layered soft shadows with a near-invisible ring, as in the reference (fanout) */
+  --shadow-card:    0 1px 2px hsl(var(--foreground) / 0.09),
+                    0 2px 4px hsl(var(--foreground) / 0.05),
+                    0 0 0 1px hsl(var(--foreground) / 0.02);
+  --shadow-raised:  0 2px 4px hsl(var(--foreground) / 0.05),
+                    0 4px 8px hsl(var(--foreground) / 0.09),
+                    0 8px 16px hsl(var(--foreground) / 0.10),
+                    0 0 0 1px hsl(var(--foreground) / 0.02);
   --shadow-modal:   0 0 0 1px hsl(var(--border)),
                     0 20px 48px hsl(var(--foreground) / 0.13);
   --shadow-float:   0 0 0 1px hsl(var(--border)),
@@ -165,11 +169,11 @@
   color-scheme: light;
 
   /* Surface stack — warm parchment, not clinical white */
-  --background:            36 28% 96%;   /* warm cream — like paper under a lamp */
+  --background:            240 7% 97%;   /* cool light grey, #f7f7f8 */
   --foreground:            25 15% 10%;   /* warm near-black */
-  --card:                  36 15% 99%;   /* near-white with warm undertone */
+  --card:                  0 0% 100%;    /* pure white cards on the grey page */
   --card-foreground:       25 15% 10%;
-  --popover:               36 15% 99%;
+  --popover:               0 0% 100%;
   --popover-foreground:    25 15% 10%;
 
   /* Amber-700 — darker shade satisfies WCAG AA for body text */
@@ -178,7 +182,7 @@
 
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
      never shifts with light/dark since it's the literal logo, not a UI accent */
-  --brand:                 24 97% 31%;   /* #9D3F02 */
+  --brand:                 var(--primary);   /* follows the accent (Settings → Appearance); `hsl(var(--brand))` still works */
 
   /* Landing course accents — fixed across themes, used only by the public landing blocks */
   --fanout-clay:           12 49% 71%;   /* #dba292 */
@@ -188,15 +192,15 @@
   --fanout-ink:            0 0% 11%;     /* #1d1d1d */
 
   /* Secondary = warm stone surface */
-  --secondary:             30 10% 93%;
+  --secondary:             240 5% 96%;
   --secondary-foreground:  25 15% 10%;
 
   /* Muted */
-  --muted:                 34 12% 93%;
-  --muted-foreground:      25 8% 38%;    /* warm mid-gray */
+  --muted:                 240 5% 96%;
+  --muted-foreground:      240 3% 41%;   /* 5.3:1 on page */
 
   /* Hover surface */
-  --accent:                34 10% 90%;
+  --accent:                240 7% 95%;
   --accent-foreground:     25 15% 10%;
 
   /* State */
@@ -212,14 +216,14 @@
   --ai-foreground:         0 0% 100%;
 
   /* Structural */
-  --border:                30 10% 91%;   /* warm stone border — subtle hairline, not a boxed line */
-  --input:                 30 10% 91%;
+  --border:                240 5% 91%;   /* soft hairline; cards are separated by shadow, controls use --input */
+  --input:                 240 4% 56%;   /* form-control edge: 3.4:1 on white, 3.2:1 on page (WCAG 1.4.11) */
   --ring:                  17 90% 38%;   /* amber focus ring = brand colour */
 
   /* Sidebar (slightly deeper than page bg) */
-  --sidebar:               36 22% 94%;
+  --sidebar:               240 7% 94%;
   --sidebar-foreground:    25 15% 10%;
-  --sidebar-border:        30 10% 91%;
+  --sidebar-border:        240 5% 91%;
 
   /* Terminal — deliberately theme-independent, like a code editor's terminal panel */
   --terminal-bg:                 0 0% 4%;
@@ -275,7 +279,7 @@
 
   /* Brand mark colour — fixed across themes (like --terminal), the flame/wordmark
      never shifts with light/dark since it's the literal logo, not a UI accent */
-  --brand:                 24 97% 31%;   /* #9D3F02 */
+  --brand:                 var(--primary);   /* follows the accent (Settings → Appearance); `hsl(var(--brand))` still works */
 
   /* Secondary */
   --secondary:             20 7% 15%;
@@ -303,11 +307,11 @@
 
   /* Structural */
   --border:                20 7% 19%;    /* warm visible border */
-  --input:                 20 7% 19%;
+  --input:                 20 6% 40%;    /* control edge: 3.4:1 on page and card (WCAG 1.4.11) */
   --ring:                  38 92% 50%;   /* amber focus ring */
 
   /* Sidebar — slightly darker than bg */
-  --sidebar:               20 10% 4%;
+  --sidebar:               20 10% 7%;
   --sidebar-foreground:    30 8% 97%;
   --sidebar-border:        20 8% 16%;
 
@@ -340,12 +344,29 @@ html[data-accent="amber"] {
   --primary:            17 90% 38%;   /* #B83B0A */
   --primary-foreground: 0 0% 100%;
 }
+/* Custom accent: the two triples are set inline on <html> by lib/ui-accent.ts (already adjusted to read on each theme). */
+html[data-accent="custom"]      { --primary: var(--ui-accent-light); --primary-foreground: 0 0% 100%; }
+html.dark[data-accent="custom"] { --primary: var(--ui-accent-dark);  --primary-foreground: 0 0% 0%; }
+
+/* Interface font (Settings → Appearance): "Plus Jakarta" is the default above. */
+html[data-font="system"] { --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html[data-font="serif"]  { --font-sans: ui-serif, Georgia, "Times New Roman", serif; }
+html[data-font="mono"]   { --font-sans: var(--font-jetbrains-mono), ui-monospace, monospace; }
+/* Reading line spacing: body text and rich content (lessons, notes). Normal leaves the defaults. */
+html[data-leading="tight"]   { --ui-leading: 1.35; }
+html[data-leading="relaxed"] { --ui-leading: 1.8; }
+html:is([data-leading="tight"], [data-leading="relaxed"]) :is(body, .prose-content p, .prose-content li) { line-height: var(--ui-leading); }
+/* Corner radius: scales the whole radius token ladder. Default is set in @theme. */
+html[data-radius="sharp"] { --radius-sm: 2px; --radius-md: 3px; --radius-lg: 4px; --radius-xl: 6px; --radius-2xl: 8px; }
+html[data-radius="round"] { --radius-sm: 6px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 24px; --radius-2xl: 32px; }
 /* Navigation layout (Settings → Appearance / top bar toggle): each shell piece is rendered once and shown per mode */
 html[data-nav="top"] .nav-side-only { display: none; }
 html:not([data-nav="top"]) .nav-top-only { display: none; }
 /* Without the sidebar, pages (left-aligned by design) would hug the screen edge: centre a bounded column instead.
    Full-bleed screens (the course player) are not wrapped in .top-nav-column. */
 html[data-nav="top"] .top-nav-column { width: 100%; max-width: 80rem; margin-inline: auto; }
+/* Narrow pages (max-w-4xl etc.) centre in that column instead of hugging its left edge */
+html[data-nav="top"] .app-content :is(.page-container, .page-container-sm) { margin-inline: auto; }
 
 html.dark[data-accent="amber"] {
   --primary:            38 92% 50%;   /* #F59E0B */
@@ -372,8 +393,7 @@ html.dark[data-accent="amber"] {
     /* Compact density: every rem (type + spacing) scales to a 14px base */
     font-size: 87.5%;
   }
-  /* Account preferences (Settings → Appearance), set on <html> by the root layout */
-  html[data-density="comfortable"] { font-size: 100%; }
+  /* Text size (Settings → Appearance) is set inline on <html> by the root layout, as a % of 16px. */
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
@@ -452,17 +472,6 @@ html.dark[data-accent="amber"] {
     transition: background-color var(--duration-fast);
   }
   ::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.4); }
-
-  /* ── Reduced motion ────────────────────────────────────────────── */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
 }
 
 /* ─────────────────────────────────────────────
@@ -475,6 +484,7 @@ html.dark[data-accent="amber"] {
   /* ── notion-table web component (sheet Table view) ────────────── */
   notion-table {
     --nt-line:    hsl(var(--border));
+    --nt-box:     hsl(var(--muted-foreground));
     --nt-hover:   hsl(var(--muted));
     --nt-focus:   hsl(var(--primary));
     --nt-menu-bg: hsl(var(--popover));
@@ -500,7 +510,7 @@ html.dark[data-accent="amber"] {
 
   /* ── Cards ─────────────────────────────────────────────────────── */
   .card-base {
-    @apply bg-card rounded-lg border border-border p-5 cursor-default;
+    @apply bg-card rounded-xl border border-border p-5 cursor-default;
     box-shadow: var(--shadow-card);
   }
   .card-raised {
@@ -515,7 +525,7 @@ html.dark[data-accent="amber"] {
   }
   /* Hover lift — 2D implied depth, no scale, no glow */
   .card-interactive {
-    @apply bg-card rounded-lg border border-border p-5 cursor-pointer;
+    @apply bg-card rounded-xl border border-border p-5 cursor-pointer;
     box-shadow: var(--shadow-card);
     transition: transform var(--duration-fast) var(--ease-smooth),
                 box-shadow var(--duration-fast) var(--ease-smooth);
@@ -600,8 +610,8 @@ html.dark[data-accent="amber"] {
   .progress-fill-ai      { @apply bg-ai; }
 
   /* ── Grids ──────────────────────────────────────────────────────── */
-  .card-grid   { @apply grid gap-6 sm:grid-cols-2 lg:grid-cols-3; }
-  .card-grid-2 { @apply grid gap-6 sm:grid-cols-2; }
+  .card-grid   { @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3; }
+  .card-grid-2 { @apply grid gap-5 sm:grid-cols-2; }
   .card-grid-4 { @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4; }
   /* Masonry-style: packs cards by available height, not just width — a short
      card doesn't leave a gap under it waiting for the tallest card in its row. */
@@ -1044,19 +1054,30 @@ html.dark[data-accent="amber"] {
    ───────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
     animation-duration:       0.01ms !important;
     animation-iteration-count: 1     !important;
     transition-duration:      0.01ms !important;
     scroll-behavior:          auto   !important;
   }
 
-  .card-interactive:hover {
+  html:not([data-motion="full"]) .card-interactive:hover {
     transform: none !important;
   }
 }
+
+/* Motion set to "Reduced" in Settings → Appearance, whatever the OS says */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration:       0.01ms !important;
+  animation-iteration-count: 1     !important;
+  transition-duration:      0.01ms !important;
+  scroll-behavior:          auto   !important;
+}
+html[data-motion="reduced"] .card-interactive:hover { transform: none !important; }
 
 /* QR codes need a light quiet zone in every theme to stay scannable. */
 .qr-surface {

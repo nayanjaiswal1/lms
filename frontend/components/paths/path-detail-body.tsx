@@ -4,14 +4,14 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
-import { parseAsStringLiteral, useQueryState } from "nuqs";
+import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { GroupExpandProvider } from "@/components/paths/group-expand-context";
 import { GroupExpandToggle } from "@/components/paths/group-expand-toggle";
 import { GuestContext } from "@/components/paths/guest-context";
 import { GuestNotices } from "@/components/paths/guest-notices";
 import { NotesPanelProvider } from "@/components/paths/notes-panel-context";
-import { PathControls, GROUP_VALUES, STATUS_VALUES, type StatusChoice } from "@/components/paths/path-controls";
+import { PathControls, STATUS_VALUES, type StatusChoice } from "@/components/paths/path-controls";
 import { PathSidebar } from "@/components/paths/path-sidebar";
 import { PathGridView } from "@/components/paths/path-grid-view";
 import { PathSplitView } from "@/components/paths/path-split-view";
@@ -24,7 +24,7 @@ import { RevisionSettings } from "@/components/paths/revision-settings";
 import { RoadmapGraph } from "@/components/paths/roadmap-graph";
 import { PATH_VIEW_MODES, ViewSwitch, type PathViewMode } from "@/components/paths/view-switch";
 import { GuestStore } from "@/lib/paths/guest-progress";
-import { groupItems, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
+import { groupItems, groupOptions, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
@@ -89,7 +89,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const search = useSearchParams();
   // URL -> saved on the account -> default
   const [view, setView] = useQueryState("view", parseAsStringLiteral(PATH_VIEW_MODES).withDefault(saved?.view ?? "list"));
-  const [groupBy] = useQueryState("group", parseAsStringLiteral(GROUP_VALUES).withDefault(saved?.group_by ?? "topic"));
+  const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? "topic"));
   const [status] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
@@ -121,22 +121,32 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     if (tracked) pathPreferencesSaver.queue({ group_by: next }, { group_by: saved?.group_by ?? null });
   }
 
+  const options = useMemo(() => groupOptions(items, isRoadmap ? "Phase" : "Topic"), [items, isRoadmap]);
+  // a saved or linked grouping this path's data no longer supports falls back to topic
+  const groupBy = options.some((o) => o.value === groupParam) ? groupParam : "topic";
   const filters = status === "all" ? [] : [status];
   // the Categories box sits left of the content (lg+) when the path is grouped; the map has no groups to jump to
-  const sideBox = panelOpen && shownView !== "map" && groupBy !== "none";
   const groups = useMemo(() => (groupBy === "none" ? [] : groupItems(visible, groupBy, path.group_meta)), [visible, groupBy, path.group_meta]);
+  const sideBox = panelOpen && shownView !== "map" && groups.length > 0;
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
   const controls = (
     <>
-      <PathControls groupBy={groupBy} groupLabel={isRoadmap ? "Phase" : "Topic"} status={status} tracked={tracked} onGroupPick={pickGroup} />
+      <PathControls groupBy={groupBy} groupOptions={options} status={status} tracked={tracked} onGroupPick={pickGroup} />
       {groupBy !== "none" && <GroupExpandToggle />}
     </>
   );
 
   const content =
     visible.length === 0 && items.length > 0 ? (
-      <p className="py-6 text-center text-sm text-muted-foreground">Nothing matches this filter.</p>
+      <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
+        <p>Nothing matches this filter.</p>
+        <Button asChild size="sm" variant="outline">
+          <Link href={href({ status: null })} scroll={false}>
+            Clear filter
+          </Link>
+        </Button>
+      </div>
     ) : shownView === "map" ? (
       <RoadmapGraph phases={phases} />
     ) : shownView === "table" ? (
@@ -166,10 +176,14 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="min-w-0 flex-1 basis-80">{header}</div>
-        <div className="flex flex-1 flex-col items-end gap-3 sm:flex-none">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-2">
+          {header}
+          {notice}
+        </div>
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-3 sm:flex-none">
+          <ProgressMeter done={done} medianProgress={tracked ? null : medianProgress} total={items.length} />
           <div className="flex items-center gap-1">
             {tracked && canEdit && editing && adding !== "new" && (
               <Button asChild size="sm" variant="outline">
@@ -184,12 +198,10 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
             )}
             {menu}
           </div>
-          <ProgressMeter done={done} medianProgress={tracked ? null : medianProgress} total={items.length} />
         </div>
       </div>
-      {notice}
       {tracked && isRoadmap && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
-      {!tracked && <GuestNotices name={path.name} refs={items.map((i) => i.topic_tag)} slug={path.slug} />}
+      {!tracked && <GuestNotices />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{controls}</div>
@@ -213,7 +225,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       </div>
 
       <div className={sideBox ? "lg:grid lg:grid-cols-[15rem_1fr] lg:items-start lg:gap-6" : undefined}>
-        {sideBox && <PathSidebar groups={groups} />}
+        {sideBox && <PathSidebar groups={groups} title={options.find((o) => o.value === groupBy)?.label ?? "Contents"} />}
         <div className="min-w-0">{content}</div>
       </div>
     </div>

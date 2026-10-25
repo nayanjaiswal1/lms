@@ -1,41 +1,28 @@
 "use client";
 
+import { ModuleToc } from "@/components/courses/module-toc";
 import { groupAnchorId } from "@/components/paths/group-accordion";
+import { GroupCount } from "@/components/paths/group-count";
 import type { ItemGroup } from "@/lib/paths/group-items";
-import { GroupIcon } from "@/lib/paths/icons";
 
 interface PathSidebarProps {
-  /** The groups on screen, for the Categories list. */
+  /** The groups on screen, for the contents list. */
   groups: ItemGroup[];
+  /** What the groups are called ("Phase", "Day", ...). */
+  title: string;
 }
 
-/** The left box of a path page (lg+): a jump list of the groups with their counts. */
-export function PathSidebar({ groups }: PathSidebarProps) {
+/** The left box of a path page (lg+): the lesson table of contents, one entry per group with its count. */
+export function PathSidebar({ groups, title }: PathSidebarProps) {
+  const entries = groups.map((group, i) => ({ id: groupAnchorId(i), text: group.label, level: 2 as const }));
   return (
-    <aside aria-label="Categories" className="card-base sticky top-20 hidden p-4 lg:block">
-      {groups.length > 0 && (
-        <nav aria-label="Categories">
-          <h2 className="section-title mb-2 text-base">Categories</h2>
-          <ul className="flex flex-col gap-0.5">
-            {groups.map((group, i) => (
-              <li key={group.label}>
-                <a
-                  className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-foreground hover:bg-muted"
-                  href={`#${groupAnchorId(i)}`}
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <GroupIcon className="h-4 w-4 shrink-0 text-muted-foreground" name={group.icon} />
-                    <span className="truncate">{group.label}</span>
-                  </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
-                    {group.items.length}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+    <aside className="card-base sticky top-20 hidden max-h-[calc(100dvh-6rem)] flex-col overflow-hidden p-4 lg:flex">
+      <ModuleToc
+        className="min-h-0"
+        entries={entries}
+        renderTrailing={(id) => <GroupCount className="shrink-0 bg-muted" items={groups[entries.findIndex((e) => e.id === id)].items} />}
+        title={title}
+      />
     </aside>
   );
 }

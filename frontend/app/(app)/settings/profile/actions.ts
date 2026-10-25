@@ -28,20 +28,6 @@ export async function updateBasicInfoAction(
   if (result.success) revalidatePath('/settings/profile')
 }
 
-export async function updateLearningAction(
-  formData: FormData
-): Promise<void> {
-  const topics = formData.getAll('topics_interest[]') as string[]
-  const result = await patchProfile({
-    experience_level: formData.get('experience_level') || null,
-    learning_goal: formData.get('learning_goal') || null,
-    preferred_learning_style: formData.get('preferred_learning_style') || null,
-    weekly_time_commitment: formData.get('weekly_time_commitment') || null,
-    topics_interest: topics,
-  })
-  if (result.success) revalidatePath('/settings/profile')
-}
-
 export async function updatePrivacyAction(
   formData: FormData
 ): Promise<void> {
@@ -67,32 +53,6 @@ export async function updateSocialLinksAction(
       linkedin: formData.get('linkedin') || null,
       github: formData.get('github') || null,
       portfolio: formData.get('portfolio') || null,
-    },
-  })
-  if (result.success) revalidatePath('/settings/profile')
-}
-
-export async function updatePreferencesAction(
-  formData: FormData
-): Promise<void> {
-  const weeklyRaw = formData.get('weekly_goal_hrs')
-  const result = await patchProfile({
-    timezone: formData.get('timezone') || null,
-    language: formData.get('language') || null,
-    weekly_goal_hrs: weeklyRaw ? Number(weeklyRaw) : null,
-    default_landing_page: formData.get('default_landing_page') || null,
-    notifications: {
-      email: ['on', 'true'].includes(formData.get('email_notifications') as string),
-      push: ['on', 'true'].includes(formData.get('push_notifications') as string),
-      // Always rendered; unchecked = opted out. The weekly recap job treats a
-      // missing key as enabled (handlers/weekly_recap.go).
-      weekly_recap: ['on', 'true'].includes(formData.get('weekly_recap') as string),
-      // Only rendered (and therefore only ever present in formData) for
-      // features.revision_digest-entitled users — see preferences-form.tsx's
-      // AccessGate. Absent for everyone else, which the nightly digest
-      // handler already treats as "on" (see handlers/digest_nightly.go's
-      // optedOut), so there is nothing to default here for non-entitled users.
-      revision_digest: ['on', 'true'].includes(formData.get('revision_digest') as string),
     },
   })
   if (result.success) revalidatePath('/settings/profile')

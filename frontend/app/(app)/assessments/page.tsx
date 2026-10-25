@@ -40,10 +40,13 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
   const query = search?.trim() ?? "";
   const qs = query ? `&search=${encodeURIComponent(query)}` : "";
 
+  const permissions = await getMyPermissions();
+  const has = (...codes: string[]) => codes.some((c) => permissions.includes(c));
+  // Analytics need view_results; the batch list needs view_results or manage_batches. Authors without them still get the list.
   const [assessments, org, batches] = await Promise.all([
     getAssessments(`?limit=200${qs}`),
-    getOrgAnalytics(),
-    getBatches(),
+    has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS) ? getOrgAnalytics() : null,
+    has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS, PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES) ? getBatches() : [],
   ]);
 
   return (
@@ -51,7 +54,9 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
       <PageHeader
         title="Assessments"
         description={<p className="page-description">
-            {org.total_assessments} assessments · {org.total_attempts} attempts · {Math.round(org.avg_pass_rate)}% avg pass rate
+            {org
+              ? `${org.total_assessments} assessments · ${org.total_attempts} attempts · ${Math.round(org.avg_pass_rate)}% avg pass rate`
+              : `${assessments.length} assessments`}
           </p>}>
         <Button asChild>
           <Link href={ROUTES.ASSESSMENT_NEW}>

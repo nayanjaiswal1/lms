@@ -823,8 +823,8 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 	if req.View != nil && !validPathViews[*req.View] {
 		fields["view"] = "view must be one of: list, table."
 	}
-	if req.GroupBy != nil && !validPathGroupBys[*req.GroupBy] {
-		fields["group_by"] = "group_by must be one of: none, topic, difficulty."
+	if req.GroupBy != nil && !validPathGroupBy.MatchString(*req.GroupBy) {
+		fields["group_by"] = "group_by must be none, topic, difficulty or meta:<key>."
 	}
 	if req.IndexView != nil && !validIndexViews[*req.IndexView] {
 		fields["index_view"] = "index_view must be one of: cards, sheet."
