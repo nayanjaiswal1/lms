@@ -22,7 +22,7 @@ async function CatalogList() {
   }
 
   return (
-    <ol aria-label="Public paths" className="card-grid-2">
+    <ol aria-label="Public paths" className="card-grid">
       {paths.map((path) => (
         <PathRowCard key={path.id} path={path}>
           <Button asChild variant="outline">
@@ -37,7 +37,7 @@ async function CatalogList() {
 /** /paths for a signed-out visitor: the public lists and roadmaps, free to open. */
 export function PublicPathsCatalog() {
   return (
-    <main className="page-container max-w-5xl">
+    <main className="page-container">
       <PageHeader
         title="Paths"
         description={
@@ -50,7 +50,7 @@ export function PublicPathsCatalog() {
           </p>
         }
       />
-      <Suspense fallback={<div className="card-grid-2">
+      <Suspense fallback={<div className="card-grid">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-40 rounded-lg" />
           ))}
