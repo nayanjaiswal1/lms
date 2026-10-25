@@ -37,7 +37,7 @@ async function CatalogList() {
 /** /paths for a signed-out visitor: the public lists and roadmaps, free to open. */
 export function PublicPathsCatalog() {
   return (
-    <main className="page-container max-w-5xl">
+    <main className="page-container">
       <PageHeader
         title="Paths"
         description={
