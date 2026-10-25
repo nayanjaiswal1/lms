@@ -31,7 +31,7 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/platform\/features$/, { placeholder: "Search organisations…", param: "search" }],
   [/^\/library$/, { placeholder: "Search labs, quizzes, notes…", param: "q" }],
 ];
-const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
+export const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
 
 function SearchBar({ pathname }: { pathname: string }) {
   const router = useRouter();

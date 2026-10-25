@@ -15,6 +15,8 @@ export interface ItemGroup {
   items: PathItem[];
   /** Icon name from the path's `group_meta` (topic groups only). */
   icon?: string | null;
+  /** A heading drawn above this group, for the first of a run that shares one (a course's section groups). */
+  eyebrow?: string;
 }
 
 const DIFFICULTY_ORDER = ["easy", "medium", "hard"] as const;

@@ -152,6 +152,14 @@
   z-index: var(--z-index-raised);
 }
 
+/* A scroll area with no visible bar, for a panel whose edge a bar would cut across. It still scrolls by wheel, touch and keys. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* ─────────────────────────────────────────────
    LIGHT THEME — "Day Forge"
 

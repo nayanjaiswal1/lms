@@ -2,16 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { NotificationBell } from "@/components/shared/notification-bell";
-import { TopBreadcrumb } from "@/components/layout/top-breadcrumb";
+import { TopBackButton } from "@/components/layout/top-back-button";
 import { NAV_PILL, NAV_PILL_IDLE, NAV_PILL_SELECTED } from "@/components/layout/nav-pill";
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
-import { Button } from "@/components/ui/button";
-import { TopNavMenuContent } from "@/components/layout/top-nav-menu";
-import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
+import { TopNavDropdown } from "@/components/layout/top-nav-dropdown";
+import { TopNavFinder } from "@/components/layout/top-nav-finder";
+import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useAllVisibleNavItems, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
@@ -35,6 +33,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   const mainGroups = withPlatformGroups(useVisibleNavGroups(), user);
   const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
   const teachSections = useVisibleNavGroups(TEACHING_HUB_GROUPS);
+  const allItems = useAllVisibleNavItems();
 
   const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
   const menuItems = (menu: Menu) => menu.sections.flatMap((s) => s.items);
@@ -76,27 +75,18 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-4">
+      {/* Side groups share the spare width 2:3, so the finder sits left of the bar's middle. */}
+      <div className="flex min-w-0 flex-2 items-center gap-4">
       <Link aria-label="Go to your home page" className="shrink-0" href={user?.default_landing_page || ROUTES.DASHBOARD}>
         <BrandMark showName />
       </Link>
       <nav aria-label="Main navigation" className="shrink-0">
         <ul className="flex items-center gap-1">
-          {menus.map((menu) => {
-            const current = menuItems(menu).some(onPath);
-            return (
-              <li key={menu.label}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button className={cn(NAV_PILL, current ? NAV_PILL_SELECTED : NAV_PILL_IDLE)} variant="unstyled">
-                      {menu.label}
-                      <ChevronDown aria-hidden className="h-3.5 w-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <TopNavMenuContent label={menu.label} onPath={onPath} sections={menu.sections} />
-                </DropdownMenu>
-              </li>
-            );
-          })}
+          {menus.filter((menu) => menu !== learn).map((menu) => (
+            <li key={menu.label}>
+              <TopNavDropdown current={menuItems(menu).some(onPath)} label={menu.label} onPath={onPath} sections={menu.sections} />
+            </li>
+          ))}
           {links.map((item) => (
             <li key={item.href}>
               <HoverPrefetchLink
@@ -110,10 +100,10 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
           ))}
         </ul>
       </nav>
-      <TopBreadcrumb />
-      {user && (
-        <NotificationBell />
-      )}
+      <TopBackButton />
+      </div>
+      <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} />
+      <div className="flex min-w-0 flex-3 items-center justify-end">{user && <NotificationBell />}</div>
     </div>
   );
 }

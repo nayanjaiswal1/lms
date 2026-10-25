@@ -362,7 +362,7 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := h.repo.AddItem(r.Context(), pathID, Slugify(req.Title), req)
+	item, err := h.repo.AddItem(r.Context(), pathID, TopicTag(req.Title, req.ExternalURL), req)
 	if err != nil {
 		writeDomainError(w, err)
 		return

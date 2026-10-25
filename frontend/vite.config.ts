@@ -403,6 +403,19 @@ export default defineConfig({
                         family: "library",
                       },
                     ],
+                    // the enrolled course page is the paths list over a course's sections (components/courses/course-tracker.tsx)
+                    [
+                      "feature-components",
+                      {
+                        family: "paths",
+                      },
+                    ],
+                    [
+                      "feature-lib",
+                      {
+                        family: "paths",
+                      },
+                    ],
                   ],
                 },
                 {

@@ -1,0 +1,52 @@
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { ListChecks } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CourseTabPage } from "@/components/courses/course-tab-page";
+import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card";
+import { computeCompletion } from "@/lib/courses/progress";
+import { getCourseDetailBySlug } from "@/lib/server/courses";
+import { getPaymentsCurrency } from "@/lib/server/payments";
+import { getRevisionPlan } from "@/lib/server/revision-plan";
+import ROUTES from "@/lib/routes";
+
+interface Props {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: Props) {
+  const { slug } = await params;
+  return { title: `Revision · ${slug}` };
+}
+
+export default async function CourseRevisionPage({ params }: Props) {
+  const { slug } = await params;
+  const course = await getCourseDetailBySlug(slug).catch(() => null);
+  if (!course) notFound();
+  if (!course.is_enrolled) redirect(ROUTES.course(slug));
+
+  const ids = course.sections.flatMap((s) => s.modules.map((m) => m.id));
+  const { completed, total } = computeCompletion(ids, course.progress?.modules ?? []);
+  const complete = total > 0 && completed === total;
+  const [plan, currency] = await Promise.all([complete ? getRevisionPlan(course.id).catch(() => null) : Promise.resolve(null), getPaymentsCurrency()]);
+
+  return (
+    <CourseTabPage active="revision" course={course} currency={currency}>
+      {complete ? (
+        <RevisionPlanCard courseId={course.id} plan={plan} />
+      ) : (
+        <div className="card-base flex flex-col items-start gap-3 p-6">
+          <ListChecks aria-hidden className="h-5 w-5 text-muted-foreground" />
+          <h2 className="section-title">Your revision plan unlocks at the end</h2>
+          <p className="text-sm text-muted-foreground">
+            Finish every lesson and we build a plan from your knowledge checks and notes: the topics to revisit first.
+            You have done {completed} of {total} so far.
+          </p>
+          <Button asChild size="sm">
+            <Link href={ROUTES.course(slug)}>Back to the lessons</Link>
+          </Button>
+        </div>
+      )}
+    </CourseTabPage>
+  );
+}

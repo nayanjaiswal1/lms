@@ -11,6 +11,7 @@ import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
 import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { deletePathItemAction } from "@/lib/paths/actions";
+import { pathRowId } from "@/lib/paths/row-id";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 
 interface PathTableRowProps {
@@ -22,10 +23,6 @@ interface PathTableRowProps {
   /** The group header already names the category, so the row skips it. */
   hideCategory?: boolean;
   onSelect?: (itemId: string) => void;
-}
-
-export function pathRowId(itemId: string): string {
-  return `path-row-${itemId}`;
 }
 
 const NEXT_STATUS: Record<ProgressStatus, ProgressStatus> = {
@@ -46,7 +43,7 @@ const STATUS_LABEL: Record<ProgressStatus, string> = {
   revisit: "Mark as unsolved",
 };
 
-const STATUS_CLASS: Record<ProgressStatus, string> = {
+export const STATUS_CLASS: Record<ProgressStatus, string> = {
   todo: "text-muted-foreground border-border",
   done: "text-success border-success bg-success/10",
   revisit: "text-warning border-warning bg-warning/10",
@@ -96,7 +93,7 @@ export function PathTableRow({
         onSelect && "cursor-pointer",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
       )}
-      id={onSelect ? pathRowId(item.id) : undefined}
+      id={pathRowId(item.id)}
       role={onSelect ? "button" : undefined}
       tabIndex={onSelect ? 0 : undefined}
       onClick={onSelect ? () => onSelect(item.id) : undefined}

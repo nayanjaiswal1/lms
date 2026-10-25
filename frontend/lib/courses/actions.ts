@@ -50,8 +50,8 @@ export async function getRandomTopicAction(): Promise<ActionResult<RandomTopic>>
   return apiAction<RandomTopic>("GET", "/api/courses/random-topic");
 }
 
-export async function submitReviewAction(courseID: string, rating: number): Promise<ActionResult> {
-  const result = await apiAction("POST", `/api/courses/${courseID}/reviews`, { rating });
+export async function submitReviewAction(courseID: string, rating: number, comment = ""): Promise<ActionResult> {
+  const result = await apiAction("POST", `/api/courses/${courseID}/reviews`, { rating, comment });
   if (result.ok) revalidatePath(ROUTES.COURSES);
   return result;
 }
@@ -68,6 +68,28 @@ export async function updateProgressAction(input: {
     last_position_seconds: input.last_position_seconds ?? 0,
     skip_checks: input.skip_checks ?? false,
   });
+}
+
+/**
+ * Saves a burst of ticks from the course overview: one PATCH per module, in the order the modules were touched,
+ * stopping at the first refusal. Modules saved before it stay saved; the refreshed page shows what the server holds.
+ */
+export async function saveCourseProgressAction(
+  slug: string,
+  changes: { moduleId: string; completed: boolean }[],
+  skipChecks = false,
+): Promise<ActionResult<{ rewards: AwardResult[] }>> {
+  const rewards: AwardResult[] = [];
+  for (const { moduleId, completed } of changes) {
+    const result = await updateProgressAction({ moduleID: moduleId, status: completed ? "completed" : "in_progress", skip_checks: skipChecks });
+    if (!result.ok) {
+      revalidatePath(ROUTES.course(slug));
+      return { ok: false, error: result.error ?? "Couldn't save your progress." };
+    }
+    if (completed && result.data?.rewards) rewards.push(result.data.rewards);
+  }
+  revalidatePath(ROUTES.course(slug));
+  return { ok: true, data: { rewards } };
 }
 
 interface CheckAttemptResult {

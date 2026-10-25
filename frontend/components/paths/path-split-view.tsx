@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { PathTable } from "@/components/paths/path-table";
 import type { GroupBy } from "@/lib/paths/group-items";
-import { pathRowId } from "@/components/paths/path-table-row";
+import { pathRowId } from "@/lib/paths/row-id";
 import { PathNotesPanel } from "@/components/paths/path-notes-panel";
 import { noteBlockId } from "@/components/paths/path-note-block";
 import { useNotesPanel } from "@/components/paths/notes-panel-context";

@@ -16,6 +16,7 @@ import { renderModuleMarkdown } from "@/lib/courses/markdown";
 import { isRunnableLanguage } from "@/lib/courses/runnable-languages";
 import { LabFixedConsole } from "@/components/labs/lab-fixed-console";
 import { LessonCompilerToggle } from "@/components/courses/lesson-compiler-toggle";
+import { CourseProgressProvider } from "@/components/courses/course-progress-provider";
 import { ModuleGateProvider } from "@/components/courses/module-gate-provider";
 import { HighlightProvider } from "@/components/highlights/highlight-provider";
 import { LessonLabProvider } from "@/components/courses/lesson-lab-provider";
@@ -240,6 +241,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
     : Fragment;
 
   return (
+    <CourseProgressProvider courseId={tree.id} slug={slug}>
     <ModuleGateProvider
       initialPassedIds={passedCheckIds}
       labCompleted={moduleLab?.initialSession?.session.status === "completed"}
@@ -358,6 +360,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
               completeButton={
                 (currentModule.type === "notes" || currentModule.type === "system_design") ? (
                   <ModuleCompleteButton
+                    courseId={tree.id}
                     initialCompleted={moduleProgress?.status === "completed"}
                     moduleId={moduleId}
                   />
@@ -409,5 +412,6 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
       </main>
     </div>
     </ModuleGateProvider>
+    </CourseProgressProvider>
   );
 }
