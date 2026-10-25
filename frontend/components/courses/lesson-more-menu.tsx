@@ -2,7 +2,13 @@
 
 import { MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { setHideKnowledgeChecks, useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
 import { ReportContentButton } from "@/components/shared/report-content-button";
 
 interface LessonMoreMenuProps {
@@ -10,6 +16,7 @@ interface LessonMoreMenuProps {
 }
 
 export function LessonMoreMenu({ moduleId }: LessonMoreMenuProps) {
+  const hidden = useHideKnowledgeChecks();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -18,6 +25,9 @@ export function LessonMoreMenu({ moduleId }: LessonMoreMenuProps) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        <DropdownMenuCheckboxItem checked={!hidden} onCheckedChange={(v) => setHideKnowledgeChecks(!v)}>
+          Show knowledge checks
+        </DropdownMenuCheckboxItem>
         <ReportContentButton asMenuItem contentId={moduleId} contentType="course_module" />
       </DropdownMenuContent>
     </DropdownMenu>
