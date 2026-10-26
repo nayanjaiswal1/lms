@@ -27,9 +27,7 @@ func (s *Service) Has(ctx context.Context, userID, orgID, key string) (bool, err
 // RequireFeature rejects the request with 403 unless the caller is entitled to
 // key. Mount it on a route group after auth middleware so a feature that is
 // hidden or locked in the UI cannot be reached by calling the API directly.
-//
-// ponytail: resolves the full feature config per request (a handful of small
-// reads); cache per (user, org) if a gated route becomes hot.
+// Resolve serves the config from cache, so a gated route costs one version read.
 func (s *Service) RequireFeature(key string) func(http.Handler) http.Handler {
 	return requireFeature(s.Resolve, key)
 }

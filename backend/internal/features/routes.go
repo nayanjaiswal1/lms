@@ -8,6 +8,7 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/redis/go-redis/v9"
 )
 
 // Router wires the features domain into the main chi router.
@@ -20,9 +21,9 @@ type Router struct {
 // New builds the features Router with its full dependency graph.
 // entitlementsSvc resolves which pricing tier gates the keys in
 // entitlements.OrgGateKeys/IndividualGateKeys — see Service.Resolve.
-func New(pool *pgxpool.Pool, entitlementsSvc *ent.Service) *Router {
+func New(pool *pgxpool.Pool, entitlementsSvc *ent.Service, rdb *redis.Client) *Router {
 	repo := NewRepo(pool)
-	service := NewService(repo, entitlementsSvc)
+	service := NewService(repo, entitlementsSvc, rdb)
 	return &Router{handler: newHandler(service), pool: pool, service: service}
 }
 

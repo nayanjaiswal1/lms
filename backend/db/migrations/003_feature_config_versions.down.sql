@@ -1,0 +1,13 @@
+DROP TRIGGER IF EXISTS feature_config_permissions ON public.permissions;
+DROP TRIGGER IF EXISTS feature_config_pricing_tiers ON public.pricing_tiers;
+DROP TRIGGER IF EXISTS feature_config_plan_limits ON public.plan_limits;
+DROP TRIGGER IF EXISTS feature_config_organizations_tier ON public.organizations;
+DROP TRIGGER IF EXISTS feature_config_org_settings ON public.org_settings;
+DROP TRIGGER IF EXISTS feature_config_org_feature_flags ON public.org_feature_flags;
+DROP TRIGGER IF EXISTS feature_config_users_tier ON public.users;
+DROP TRIGGER IF EXISTS feature_config_user_feature_flags ON public.user_feature_flags;
+DROP TRIGGER IF EXISTS feature_config_user_permission_overrides ON public.user_permission_overrides;
+DROP FUNCTION IF EXISTS public.feature_config_bump_global();
+DROP FUNCTION IF EXISTS public.feature_config_bump_row();
+DROP FUNCTION IF EXISTS public.bump_feature_config_version(text, uuid);
+DROP TABLE IF EXISTS feature_config_versions;

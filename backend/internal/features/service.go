@@ -2,9 +2,14 @@ package features
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
+	"time"
+
+	"github.com/redis/go-redis/v9"
 
 	"golang.org/x/sync/errgroup"
 
@@ -102,16 +107,55 @@ var (
 	ErrNotOrgMember         = errors.New("features: user is not an active member of this org")
 )
 
+const (
+	configCachePrefix = "features:config:"
+	// configCacheTTL only bounds memory: invalidation is by version (see Resolve).
+	configCacheTTL = 30 * time.Minute
+)
+
 type Service struct {
 	repo         *Repo
 	entitlements *ent.Service
+	rdb          *redis.Client
 }
 
-func NewService(repo *Repo, entitlementsSvc *ent.Service) *Service {
-	return &Service{repo: repo, entitlements: entitlementsSvc}
+// NewService builds the features service; rdb caches resolved configs (see Resolve).
+func NewService(repo *Repo, entitlementsSvc *ent.Service, rdb *redis.Client) *Service {
+	return &Service{repo: repo, entitlements: entitlementsSvc, rdb: rdb}
 }
 
-// Resolve builds the full feature config for a user. Every key in
+// Resolve returns the user's feature config (see resolve), cached in Redis
+// under the global/org/user versions the feature_config_versions triggers
+// bump on every write to an input table: a changed input moves the key, so a
+// cached config is never served stale. Redis being unreachable only costs the
+// cache — the config is then resolved from the database.
+func (s *Service) Resolve(ctx context.Context, userID, orgID string) (FeatureConfig, error) {
+	v, err := s.repo.ConfigVersions(ctx, userID, orgID)
+	if err != nil {
+		return FeatureConfig{}, fmt.Errorf("features: resolve: %w", err)
+	}
+	key := fmt.Sprintf("%s%s:%s:%d:%d:%d", configCachePrefix, orgID, userID, v.Global, v.Org, v.User)
+	if raw, err := s.rdb.Get(ctx, key).Bytes(); err == nil {
+		var cfg FeatureConfig
+		if err := json.Unmarshal(raw, &cfg); err == nil {
+			return cfg, nil
+		}
+	} else if !errors.Is(err, redis.Nil) {
+		slog.Warn("features: config cache get", "error", err)
+	}
+	cfg, err := s.resolve(ctx, userID, orgID)
+	if err != nil {
+		return FeatureConfig{}, err
+	}
+	if raw, err := json.Marshal(cfg); err == nil {
+		if err := s.rdb.SetEx(ctx, key, raw, configCacheTTL).Err(); err != nil {
+			slog.Warn("features: config cache set", "error", err)
+		}
+	}
+	return cfg, nil
+}
+
+// resolve builds the full feature config for a user. Every key in
 // alwaysOrgEnabled/alwaysEntitled defaults to on, same as before
 // org_feature_flags/user_feature_flags existed, EXCEPT the keys in
 // entitlements.OrgGateKeys/IndividualGateKeys — those default to whatever
@@ -122,7 +166,7 @@ func NewService(repo *Repo, entitlementsSvc *ent.Service) *Service {
 // what_now/revision_digest also stay on the permission-grant mechanism
 // (GrantedFeatureKeys) for entitlement, gated additionally by the org-level
 // toggle so a platform admin can still kill either org-wide.
-func (s *Service) Resolve(ctx context.Context, userID, orgID string) (FeatureConfig, error) {
+func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureConfig, error) {
 	// The six reads are independent, so they run concurrently — sequentially
 	// they dominated /api/me/features (hit by every page render via bootstrap).
 	var (
