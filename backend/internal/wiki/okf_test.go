@@ -142,3 +142,30 @@ func TestLinkedPageID(t *testing.T) {
 		}
 	}
 }
+
+// TestOKFRoundTripTablesTasksImagesStrike: the editor's table, task list,
+// block image and strike mark survive Markdown -> TipTap -> Markdown, and
+// parse into the node types the editor uses.
+func TestOKFRoundTripTablesTasksImagesStrike(t *testing.T) {
+	const md = "| Name | Role |\n| --- | --- |\n| Ada | a\\|b |\n\n- [x] shipped\n- [ ] pending\n\n![diagram](https://" + testdomain.Domain + "/d.png)\n\nOld ~~text~~ here.\n"
+
+	content, err := markdownToTiptap(md)
+	if err != nil {
+		t.Fatalf("markdownToTiptap: %v", err)
+	}
+	for _, want := range []string{`"type":"table"`, `"type":"tableHeader"`, `"type":"tableCell"`, `"type":"taskList"`, `"checked":true`, `"checked":false`, `"type":"image"`, `"type":"strike"`} {
+		if !strings.Contains(string(content), want) {
+			t.Errorf("TipTap JSON missing %s:\n%s", want, content)
+		}
+	}
+
+	rendered, err := tiptapToMarkdown(content, nil)
+	if err != nil {
+		t.Fatalf("tiptapToMarkdown: %v", err)
+	}
+	for _, want := range []string{"| Name | Role |", "| --- | --- |", "| Ada | a\\|b |", "- [x] shipped", "- [ ] pending", "![diagram](https://" + testdomain.Domain + "/d.png)", "~~text~~"} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("round-tripped markdown missing %q, got:\n%s", want, rendered)
+		}
+	}
+}

@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"github.com/mindforge/backend/internal/testdomain"
+	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,8 +56,20 @@ func seedLibraryFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) l
 	return f
 }
 
+// allowImages is an imagePolicy that allows every image except those listed.
+type allowImages struct{ denied []string }
+
+func (p allowImages) CheckImageAllowed(_ context.Context, _, image string) error {
+	if slices.Contains(p.denied, image) {
+		return labs.ErrImageNotAllowed
+	}
+	return nil
+}
+
 func newTestService(pool *pgxpool.Pool) *Service {
-	return NewService(pool, NewRepo(pool), courses.NewRepo(pool), labs.NewRepo(pool), nil, assessment.NewRepo(pool))
+	svc := NewService(pool, NewRepo(pool), courses.NewRepo(pool), labs.NewRepo(pool), nil, assessment.NewRepo(pool))
+	svc.images = allowImages{}
+	return svc
 }
 
 // TestAttach_InsertsLabModuleAndShiftsPositions is the regression check for
@@ -174,4 +187,17 @@ func TestAttach_CrossOrgLabRejected(t *testing.T) {
 		SectionID: f.sectionID, Kind: KindLab, ItemID: otherLabID,
 	})
 	require.ErrorIs(t, err, ErrNotFound)
+}
+
+// Placing a lab whose image the org's allowlist refuses fails at placement,
+// not at a student's first launch.
+func TestAttach_RejectsLabImageTheOrgDisallows(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	f := seedLibraryFixture(t, ctx, pool)
+	svc := newTestService(pool)
+	svc.images = allowImages{denied: []string{"mindforge/lab-terminal:1"}}
+
+	_, err := svc.Attach(ctx, f.orgID, f.userID, AttachReq{SectionID: f.sectionID, Kind: KindLab, ItemID: f.labID})
+	require.ErrorIs(t, err, labs.ErrImageNotAllowed)
 }

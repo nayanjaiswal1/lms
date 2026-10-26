@@ -17,6 +17,8 @@ import (
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/extension"
+	east "github.com/yuin/goldmark/extension/ast"
 	"github.com/yuin/goldmark/text"
 	"gopkg.in/yaml.v3"
 )
@@ -267,12 +269,11 @@ func splitFrontmatter(md string) (frontmatter, body string, ok bool) {
 
 // ─── TipTap/ProseMirror <-> Markdown (SPEC.md §4.2) ────────────────────────
 //
-// ponytail: covers the block/mark vocabulary docs/wiki.md lists as common
-// (headings, paragraph, bold/italic/code marks, lists, code blocks, links,
-// dividers). Tables, images, callouts, and checklists pass through as their
-// plain text content rather than reconstructing markdown tables/images —
-// extend tiptapToMarkdown/markdownToTiptap's node switch when a real page
-// exercises one of those.
+// Covers every node and mark the wiki editor (wiki-editor-inner.tsx) can
+// produce: headings, paragraphs, bold/italic/code/strike marks, links,
+// bullet/ordered/task lists, code blocks, blockquotes, dividers, images and
+// tables, as GitHub-flavoured markdown. Underline has no markdown form and
+// round-trips as plain text.
 
 func tiptapToMarkdown(content json.RawMessage, resolveLink func(string) string) (string, error) {
 	var doc any
@@ -363,14 +364,62 @@ func writeNode(b *strings.Builder, node any, resolveLink func(string) string, li
 		b.WriteString("---\n\n")
 	case "hardBreak":
 		b.WriteString("  \n")
+	case "taskList":
+		for _, c := range children {
+			box := "[ ] "
+			if cm, ok := c.(map[string]any); ok {
+				if attrs, ok := cm["attrs"].(map[string]any); ok && attrs["checked"] == true {
+					box = "[x] "
+				}
+			}
+			b.WriteString(strings.Repeat("  ", listDepth) + "- " + box)
+			writeListItem(b, c, resolveLink, listDepth)
+		}
+		b.WriteString("\n")
+	case "image":
+		writeInline(b, []any{m}, resolveLink)
+		b.WriteString("\n\n")
+	case "table":
+		writeTable(b, children, resolveLink)
 	default:
-		// Tables, images, callouts, checklists, and anything else fall back
-		// to their plain inline text content — see ponytail note above.
+		// An unknown node keeps its text rather than vanishing.
 		writeInline(b, children, resolveLink)
 		if len(children) > 0 {
 			b.WriteString("\n\n")
 		}
 	}
+}
+
+// writeTable renders a TipTap table as a GFM pipe table; its first row is the
+// header (markdown tables always have one). A cell's paragraphs join with a
+// space, and a literal | is escaped.
+func writeTable(b *strings.Builder, rows []any, resolveLink func(string) string) {
+	cellText := func(cell any) string {
+		cm, _ := cell.(map[string]any)
+		paras, _ := cm["content"].([]any)
+		parts := make([]string, 0, len(paras))
+		for _, p := range paras {
+			pm, _ := p.(map[string]any)
+			inline, _ := pm["content"].([]any)
+			var t strings.Builder
+			writeInline(&t, inline, resolveLink)
+			parts = append(parts, strings.ReplaceAll(t.String(), "|", "\\|"))
+		}
+		return strings.Join(parts, " ")
+	}
+	for i, row := range rows {
+		rm, _ := row.(map[string]any)
+		cells, _ := rm["content"].([]any)
+		texts := make([]string, len(cells))
+		for j, c := range cells {
+			texts[j] = cellText(c)
+		}
+		b.WriteString("| " + strings.Join(texts, " | ") + " |\n")
+		if i == 0 {
+			b.WriteString("|" + strings.Repeat(" --- |", len(cells)) + "\n")
+		}
+	}
+	b.WriteString("\n")
 }
 
 func writeChildren(b *strings.Builder, children []any, resolveLink func(string) string, listDepth int) {
@@ -461,12 +510,16 @@ func writeInline(b *strings.Builder, nodes []any, resolveLink func(string) strin
 	}
 }
 
+// gfmParser reads GitHub-flavoured markdown: tables, task lists and
+// strikethrough on top of CommonMark, matching what tiptapToMarkdown writes.
+var gfmParser = goldmark.New(goldmark.WithExtensions(extension.GFM)).Parser()
+
 // markdownToTiptap parses an OKF concept's markdown body with goldmark and
 // walks the AST into the same ProseMirror JSON shape the wiki editor
 // produces, covering the node/mark vocabulary tiptapToMarkdown emits.
 func markdownToTiptap(body string) (json.RawMessage, error) {
 	src := []byte(body)
-	root := goldmark.DefaultParser().Parse(text.NewReader(src))
+	root := gfmParser.Parse(text.NewReader(src))
 
 	var content []any
 	for c := root.FirstChild(); c != nil; c = c.NextSibling() {
@@ -493,7 +546,37 @@ func astToTiptap(n ast.Node, src []byte) any {
 	case ast.KindParagraph, ast.KindTextBlock:
 		// TextBlock is goldmark's node for a tight list item's text (no
 		// blank line around it) — treated the same as a loose Paragraph.
+		// A paragraph holding only an image is the editor's block image.
+		if img, ok := n.FirstChild().(*ast.Image); ok && n.FirstChild() == n.LastChild() {
+			return inlineNodeToTiptap(img, src, nil)[0]
+		}
 		return map[string]any{"type": "paragraph", "content": inlineToTiptap(n, src)}
+	case east.KindTable:
+		var rows []any
+		for r := n.FirstChild(); r != nil; r = r.NextSibling() {
+			cellType := "tableCell"
+			if r.Kind() == east.KindTableHeader {
+				cellType = "tableHeader"
+			}
+			var cells []any
+			for c := r.FirstChild(); c != nil; c = c.NextSibling() {
+				inline := inlineToTiptap(c, src)
+				// goldmark leaves a cell's \| escape in its text; writeTable adds it back.
+				for _, in := range inline {
+					if tm, ok := in.(map[string]any); ok {
+						if t, ok := tm["text"].(string); ok {
+							tm["text"] = strings.ReplaceAll(t, `\|`, "|")
+						}
+					}
+				}
+				cells = append(cells, map[string]any{
+					"type":    cellType,
+					"content": []any{map[string]any{"type": "paragraph", "content": inline}},
+				})
+			}
+			rows = append(rows, map[string]any{"type": "tableRow", "content": cells})
+		}
+		return map[string]any{"type": "table", "content": rows}
 	case ast.KindFencedCodeBlock, ast.KindCodeBlock:
 		lang := ""
 		if fcb, ok := n.(*ast.FencedCodeBlock); ok && fcb.Info != nil {
@@ -512,6 +595,8 @@ func astToTiptap(n ast.Node, src []byte) any {
 		}
 	case ast.KindList:
 		list := n.(*ast.List)
+		// A list whose first item starts with a [ ]/[x] checkbox is a task list.
+		task := taskCheckBox(n.FirstChild()) != nil
 		var items []any
 		for c := n.FirstChild(); c != nil; c = c.NextSibling() {
 			var itemContent []any
@@ -520,10 +605,18 @@ func astToTiptap(n ast.Node, src []byte) any {
 					itemContent = append(itemContent, node)
 				}
 			}
-			items = append(items, map[string]any{"type": "listItem", "content": itemContent})
+			item := map[string]any{"type": "listItem", "content": itemContent}
+			if task {
+				box := taskCheckBox(c)
+				item = map[string]any{"type": "taskItem", "attrs": map[string]any{"checked": box != nil && box.IsChecked}, "content": itemContent}
+			}
+			items = append(items, item)
 		}
 		nodeType := "bulletList"
-		if list.IsOrdered() {
+		switch {
+		case task:
+			nodeType = "taskList"
+		case list.IsOrdered():
 			nodeType = "orderedList"
 		}
 		return map[string]any{"type": nodeType, "content": items}
@@ -540,6 +633,15 @@ func astToTiptap(n ast.Node, src []byte) any {
 	default:
 		return nil
 	}
+}
+
+// taskCheckBox is the [ ]/[x] box opening list item item, or nil.
+func taskCheckBox(item ast.Node) *east.TaskCheckBox {
+	if item == nil || item.FirstChild() == nil {
+		return nil
+	}
+	box, _ := item.FirstChild().FirstChild().(*east.TaskCheckBox)
+	return box
 }
 
 func inlineToTiptap(block ast.Node, src []byte) []any {
@@ -565,6 +667,15 @@ func inlineNodeToTiptap(n ast.Node, src []byte, marks []any) []any {
 			}
 		}
 		return []any{map[string]any{"type": "text", "text": text, "marks": append(marks, map[string]any{"type": "code"})}}
+	case *east.TaskCheckBox:
+		return nil // carried by the taskItem's checked attr
+	case *east.Strikethrough:
+		childMarks := append(append([]any{}, marks...), map[string]any{"type": "strike"})
+		var out []any
+		for c := n.FirstChild(); c != nil; c = c.NextSibling() {
+			out = append(out, inlineNodeToTiptap(c, src, childMarks)...)
+		}
+		return out
 	case *ast.Emphasis:
 		markType := "italic"
 		if v.Level == 2 {

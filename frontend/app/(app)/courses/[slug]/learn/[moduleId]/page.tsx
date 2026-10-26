@@ -411,12 +411,10 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
         </LabProviderWrapper>
 
           {/* The rail above is hidden while the lab split is open, so "On
-              this page" relocates to the same draggable bottom dock a
-              console-layout lab's terminal already uses. Skipped for
-              console-layout labs specifically — they're already using that
-              dock for the terminal, and stacking two fixed panels would
-              overlap (ponytail: narrow edge case, not worth a second dock). */}
-          {isLabOpen && notes && notes.toc.length > 0 && moduleLab?.lab.layout !== "console" && (
+              this page" relocates to a draggable bottom dock — above a
+              console-layout lab's terminal when that is docked too (panels
+              on one edge stack, see lib/labs/dock-stack). */}
+          {isLabOpen && notes && notes.toc.length > 0 && (
             <LabFixedConsole title="On this page">
               <ModuleToc entries={notes.toc} />
             </LabFixedConsole>

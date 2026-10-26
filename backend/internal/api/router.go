@@ -249,7 +249,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	activityRouter := activity.New(pool)
 	learnHubHandler := learnhub.New(pool)
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
-	featuresRouter := features.New(pool, entitlementsRouter.Service)
+	featuresRouter := features.New(pool, entitlementsRouter.Service, rdb)
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
