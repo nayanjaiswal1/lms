@@ -10,6 +10,7 @@ import (
 )
 
 const anthropicAPIURL = "https://api.anthropic.com/v1/messages"
+const anthropicCountTokensURL = anthropicAPIURL + "/count_tokens"
 const anthropicVersion = "2023-06-01"
 
 type AnthropicProvider struct {
@@ -148,4 +149,51 @@ func (p *AnthropicProvider) Complete(ctx context.Context, req CompletionRequest)
 			OutputTokens: ar.Usage.OutputTokens,
 		},
 	}, nil
+}
+
+type anthropicCountRequest struct {
+	Model    string             `json:"model"`
+	System   string             `json:"system,omitempty"`
+	Messages []anthropicMessage `json:"messages"`
+}
+
+type anthropicCountResponse struct {
+	InputTokens int `json:"input_tokens"`
+	Error       *struct {
+		Type    string `json:"type"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+// CountTokens asks POST /v1/messages/count_tokens for req's input size on p.model.
+func (p *AnthropicProvider) CountTokens(ctx context.Context, req CompletionRequest) (int, error) {
+	raw, err := json.Marshal(anthropicCountRequest{
+		Model:    p.model,
+		System:   req.SystemPrompt,
+		Messages: []anthropicMessage{{Role: "user", Content: req.UserPrompt}},
+	})
+	if err != nil {
+		return 0, fmt.Errorf("ai: anthropic count tokens: marshal: %w", err)
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, anthropicCountTokensURL, bytes.NewReader(raw))
+	if err != nil {
+		return 0, fmt.Errorf("ai: anthropic count tokens: build request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("x-api-key", p.apiKey)
+	httpReq.Header.Set("anthropic-version", anthropicVersion)
+
+	resp, err := p.client.Do(httpReq)
+	if err != nil {
+		return 0, fmt.Errorf("ai: anthropic count tokens: request: %w", err)
+	}
+	defer resp.Body.Close()
+	var cr anthropicCountResponse
+	if err := json.NewDecoder(resp.Body).Decode(&cr); err != nil {
+		return 0, fmt.Errorf("ai: anthropic count tokens: parse response: %w", err)
+	}
+	if cr.Error != nil {
+		return 0, fmt.Errorf("ai: anthropic count tokens: api error [%s]: %s", cr.Error.Type, cr.Error.Message)
+	}
+	return cr.InputTokens, nil
 }
