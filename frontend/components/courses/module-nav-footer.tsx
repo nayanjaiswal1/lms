@@ -54,7 +54,7 @@ export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeBu
             nextModule.locked ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <div aria-disabled="true" className={`${NEXT_CLASS} cursor-not-allowed`} tabIndex={0}>
+                  <div aria-disabled="true" className={`${NEXT_CLASS} cursor-not-allowed`} role="button" tabIndex={0}>
                     {nextBody}
                     <Lock aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </div>

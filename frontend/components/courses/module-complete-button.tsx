@@ -35,11 +35,14 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
 
   const button = (
     <Button
-      className={cn("w-full sm:w-fit", locked && "text-muted-foreground disabled:opacity-100", className)}
-      disabled={locked}
+      // aria-disabled, not disabled: a locked button stays focusable and hoverable so its tooltip can say why.
+      aria-disabled={locked || undefined}
+      className={cn("w-full sm:w-fit", locked && "cursor-not-allowed text-muted-foreground", className)}
       size="sm"
       variant={completed ? "outline" : locked ? "secondary" : "default"}
-      onClick={() => queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" })}
+      onClick={() => {
+        if (!locked) queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" });
+      }}
     >
       {completed ? (
         <>
@@ -57,12 +60,9 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
 
   if (!locked) return button;
 
-  // A disabled button swallows pointer events, so the tooltip hangs off a wrapper.
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="flex min-w-0 flex-1 cursor-not-allowed" tabIndex={0}>{button}</span>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent>{lockedReason}</TooltipContent>
     </Tooltip>
   );
