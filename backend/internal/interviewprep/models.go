@@ -75,15 +75,16 @@ type CodingItem struct {
 	Passed        *bool            `json:"passed,omitempty"`
 }
 
-// Round is one stage of a plan. Conceptual rounds delegate to an existing
-// assessment_attempts row (migrated from practice_sessions); coding rounds are self-contained (items JSONB).
-// ponytail: PracticeSessionID field name retained for schema compatibility; stores assessment_attempt_id for conceptual rounds.
+// Round is one stage of a plan. Conceptual and behavioral rounds delegate to a
+// practice session (PracticeSessionID — a practice session is its
+// assessment_attempts row, see practice.Repo.CreateSession); coding rounds are
+// self-contained (items JSONB).
 type Round struct {
 	ID                string       `json:"id"`
 	PlanID            string       `json:"plan_id"`
 	RoundType         string       `json:"round_type"`
 	OrderIndex        int          `json:"order_index"`
-	PracticeSessionID *string      `json:"practice_session_id,omitempty"` // stores assessment_attempt_id for conceptual rounds
+	PracticeSessionID *string      `json:"practice_session_id,omitempty"`
 	Items             []CodingItem `json:"items,omitempty"`
 	Status            string       `json:"status"`
 	Score             *float64     `json:"score,omitempty"`

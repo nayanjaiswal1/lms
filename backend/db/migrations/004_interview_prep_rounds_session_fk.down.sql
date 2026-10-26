@@ -1,0 +1,1 @@
+ALTER TABLE interview_prep_rounds DROP CONSTRAINT IF EXISTS interview_prep_rounds_practice_session_id_fkey;
