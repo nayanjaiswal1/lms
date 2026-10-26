@@ -1,20 +1,16 @@
 import { Star } from "lucide-react";
 import type { FeedbackAuthorRole, SessionFeedback } from "@/lib/server/sessions";
-
-// ponytail: hardcoded label instead of resolveTerminology() — that helper
-// needs the org's org_type, which SessionDetail (lib/server/sessions.ts)
-// doesn't return, and fetching org context is out of scope for this file set.
-const ROLE_LABEL: Record<FeedbackAuthorRole, string> = {
-  student: "Student",
-  mentor: "Mentor",
-};
+import type { Terminology } from "@/lib/terminology";
 
 interface SessionFeedbackListProps {
   feedback: SessionFeedback[];
+  /** The org's words for its roles (resolveTerminology). */
+  terms: Terminology;
 }
 
-export function SessionFeedbackList({ feedback }: SessionFeedbackListProps) {
+export function SessionFeedbackList({ feedback, terms }: SessionFeedbackListProps) {
   if (feedback.length === 0) return null;
+  const roleLabel: Record<FeedbackAuthorRole, string> = { student: terms.student, mentor: terms.teacher };
 
   return (
     <section className="flex flex-col gap-4">
@@ -25,9 +21,9 @@ export function SessionFeedbackList({ feedback }: SessionFeedbackListProps) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate font-medium text-foreground">
-                  {entry.author_name ?? ROLE_LABEL[entry.author_role]}
+                  {entry.author_name ?? roleLabel[entry.author_role]}
                 </span>
-                <span className="text-xs text-muted-foreground">{ROLE_LABEL[entry.author_role]}</span>
+                <span className="text-xs text-muted-foreground">{roleLabel[entry.author_role]}</span>
               </div>
               <span aria-hidden className="flex items-center gap-0.5 text-primary">
                 {[1, 2, 3, 4, 5].map((n) => (

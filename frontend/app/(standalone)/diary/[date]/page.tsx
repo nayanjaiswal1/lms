@@ -21,10 +21,8 @@ export default async function DiaryDatePage({ params, searchParams }: DiaryDateP
     getDiaryTasks({ done: false }),
     getDiaryHistory({ limit: 60 }),
   ]);
-  // Today's entry is get-or-create, so it is not fetched just to cap the calendar: the newest of the
-  // newest entry and the server's date stands in for "today".
-  const newest = [history.entries[0]?.entry_date, new Date().toISOString().slice(0, 10)].filter(Boolean).sort().at(-1) ?? entry.entry_date;
-  const calendar = await loadDiaryCalendar(month, entry.entry_date, newest, ROUTES.diaryEntry(date));
+  // Today's entry is get-or-create, so it is not fetched just to cap the calendar (see loadDiaryCalendar).
+  const calendar = await loadDiaryCalendar(month, entry.entry_date, { newestEntry: history.entries[0]?.entry_date }, ROUTES.diaryEntry(date));
 
   return <DiaryPageShell calendar={calendar} entry={entry} historyEntries={history.entries} tasks={taskList.tasks} />;
 }

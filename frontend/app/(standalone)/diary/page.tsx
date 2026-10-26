@@ -16,7 +16,7 @@ export default async function DiaryPage({ searchParams }: DiaryPageProps) {
     getDiaryHistory({ limit: 60 }),
     searchParams,
   ]);
-  const calendar = await loadDiaryCalendar(month, entry.entry_date, entry.entry_date, ROUTES.DIARY);
+  const calendar = await loadDiaryCalendar(month, entry.entry_date, { today: entry.entry_date }, ROUTES.DIARY);
 
   return <DiaryPageShell calendar={calendar} entry={entry} historyEntries={history.entries} tasks={taskList.tasks} />;
 }
