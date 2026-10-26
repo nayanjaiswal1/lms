@@ -61,12 +61,14 @@ func (s *Service) Resolve(ctx context.Context, kind, ref string) (Subject, error
 // Kind returns a registered kind (for the public MCP tools).
 func (s *Service) Kind(name string) (Kind, error) { return s.kind(name) }
 
-// PingRequest is one visit or progress report. Bucket nil = a visit only.
+// PingRequest is one visit or progress report. Bucket and Percent nil = a visit only. Percent (0-100) is
+// the guest's exact progress and implies its bucket; Bucket alone is what older clients send.
 type PingRequest struct {
-	Kind   string `json:"kind"`
-	Ref    string `json:"ref"`
-	ID     string `json:"id"`
-	Bucket *int   `json:"bucket"`
+	Kind    string `json:"kind"`
+	Ref     string `json:"ref"`
+	ID      string `json:"id"`
+	Bucket  *int   `json:"bucket"`
+	Percent *int   `json:"percent"`
 }
 
 // PingResult carries a newly issued anonymous id, empty when the caller already had one or is signed in.
@@ -78,6 +80,13 @@ type PingResult struct {
 // from the session ("" for a guest): a signed-in visitor is counted by user id and their progress is read
 // from their account, so no learner row is written for them.
 func (s *Service) Ping(ctx context.Context, req PingRequest, userID, ip string) (PingResult, error) {
+	if req.Percent != nil {
+		if *req.Percent < 0 || *req.Percent > 100 {
+			return PingResult{}, ErrBadBucket
+		}
+		b := BucketOf(*req.Percent, 100)
+		req.Bucket = &b
+	}
 	if req.Bucket != nil && (*req.Bucket < 0 || *req.Bucket > bucketCount) {
 		return PingResult{}, ErrBadBucket
 	}
@@ -114,7 +123,7 @@ func (s *Service) Ping(ctx context.Context, req PingRequest, userID, ip string) 
 		slog.WarnContext(ctx, "presence: count visit failed", "kind", req.Kind, "error", err)
 	}
 	if guest != "" && req.Bucket != nil {
-		if err := s.saveLearner(ctx, req.Kind, subj.ID, "a:"+guest, *req.Bucket); err != nil {
+		if err := s.saveLearner(ctx, req.Kind, subj.ID, "a:"+guest, *req.Bucket, req.Percent); err != nil {
 			return PingResult{}, err
 		}
 	}
@@ -136,16 +145,17 @@ func (s *Service) countVisit(ctx context.Context, kind, subjectID, key string, n
 	return nil
 }
 
-func (s *Service) saveLearner(ctx context.Context, kind, subjectID, key string, bucket int) error {
+// saveLearner stores a guest's bucket and, when the client sent it, exact percent (nil for older clients).
+func (s *Service) saveLearner(ctx context.Context, kind, subjectID, key string, bucket int, percent *int) error {
 	var err error
 	if bucket == 0 {
 		_, err = s.pool.Exec(ctx, `DELETE FROM presence_learners WHERE kind = $1 AND subject_id = $2 AND visitor_key = $3`,
 			kind, subjectID, key)
 	} else {
 		_, err = s.pool.Exec(ctx,
-			`INSERT INTO presence_learners (kind, subject_id, visitor_key, bucket) VALUES ($1, $2, $3, $4)
-			 ON CONFLICT (kind, subject_id, visitor_key) DO UPDATE SET bucket = EXCLUDED.bucket, updated_at = now()`,
-			kind, subjectID, key, bucket)
+			`INSERT INTO presence_learners (kind, subject_id, visitor_key, bucket, percent) VALUES ($1, $2, $3, $4, $5)
+			 ON CONFLICT (kind, subject_id, visitor_key) DO UPDATE SET bucket = EXCLUDED.bucket, percent = EXCLUDED.percent, updated_at = now()`,
+			kind, subjectID, key, bucket, percent)
 	}
 	if err != nil {
 		return fmt.Errorf("presence: save learner: %w", err)

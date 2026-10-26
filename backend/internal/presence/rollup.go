@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 )
 
@@ -93,11 +94,13 @@ func (s *Service) rollupSubject(ctx context.Context, kind string, k Kind, id str
 		return fmt.Errorf("presence: user progress: %w", err)
 	}
 	var buckets [bucketCount]int
+	var percents []int
 	active := 0
 	cutoff := now.Add(-activeWindow)
 	for _, u := range prog.Learner {
 		if b := BucketOf(u.Done, prog.Total); b > 0 {
 			buckets[b-1]++
+			percents = append(percents, min(u.Done*100/prog.Total, 100))
 			if u.Last.After(cutoff) {
 				active++
 			}
@@ -119,20 +122,30 @@ func (s *Service) rollupSubject(ctx context.Context, kind string, k Kind, id str
 		}
 	}
 
+	// A guest row without a percent (sent by an older client) counts at its bucket's midpoint.
 	grows, err := tx.Query(ctx,
-		`SELECT bucket, count(*), count(*) FILTER (WHERE updated_at > $3)
-		   FROM presence_learners WHERE kind = $1 AND subject_id = $2 GROUP BY bucket`, kind, id, cutoff)
+		`SELECT bucket, percent, updated_at > $3
+		   FROM presence_learners WHERE kind = $1 AND subject_id = $2`, kind, id, cutoff)
 	if err != nil {
 		return fmt.Errorf("presence: guest buckets: %w", err)
 	}
 	for grows.Next() {
-		var b, n, a int
-		if err := grows.Scan(&b, &n, &a); err != nil {
+		var b int
+		var pct *int
+		var recent bool
+		if err := grows.Scan(&b, &pct, &recent); err != nil {
 			grows.Close()
 			return fmt.Errorf("presence: scan guest buckets: %w", err)
 		}
-		buckets[b-1] += n
-		active += a
+		buckets[b-1]++
+		if pct != nil {
+			percents = append(percents, *pct)
+		} else {
+			percents = append(percents, bucketMid[b-1])
+		}
+		if recent {
+			active++
+		}
 	}
 	grows.Close()
 	if err := grows.Err(); err != nil {
@@ -154,7 +167,7 @@ func (s *Service) rollupSubject(ctx context.Context, kind string, k Kind, id str
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, now())
 		 ON CONFLICT (kind, subject_id) DO UPDATE SET visitors_month = EXCLUDED.visitors_month, learners = EXCLUDED.learners,
 		   active_7d = EXCLUDED.active_7d, median_progress = EXCLUDED.median_progress, buckets = EXCLUDED.buckets, updated_at = now()`,
-		kind, id, monthNow, learners, active, median(buckets, learners), buckets[:]); err != nil {
+		kind, id, monthNow, learners, active, median(percents), buckets[:]); err != nil {
 		return fmt.Errorf("presence: upsert stats: %w", err)
 	}
 	return commit(ctx, tx)
@@ -169,16 +182,11 @@ func commit(ctx context.Context, tx committer) error {
 	return nil
 }
 
-// median returns the middle learner's progress as their bucket's midpoint.
-// ponytail: guests only report a bucket, so the median is accurate to about 12 points; finer needs a
-// percent per guest row.
-func median(buckets [bucketCount]int, total int) int {
-	target, seen := (total+1)/2, 0
-	for i, n := range buckets {
-		seen += n
-		if seen >= target {
-			return bucketMid[i]
-		}
+// median returns the middle learner's progress percent (the lower middle for an even count); 0 for none.
+func median(percents []int) int {
+	if len(percents) == 0 {
+		return 0
 	}
-	return 0
+	slices.Sort(percents)
+	return percents[(len(percents)-1)/2]
 }
