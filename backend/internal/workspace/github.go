@@ -47,29 +47,29 @@ type githubRepo struct {
 	Fork     bool   `json:"fork"`
 }
 
+// githubAppAuth is the platform GitHub OAuth app's client credentials
+// (GITHUB_CLIENT_ID/SECRET, also used for sign-in). Sent as Basic auth they
+// lift public-data reads from GitHub's 60/hr per-IP anonymous limit to the
+// app's 5,000/hr; no user token is involved since only public data is read.
+type githubAppAuth struct{ clientID, clientSecret string }
+
 // fetchGitHubSignal reads a compact, human-readable summary of a public
-// GitHub profile straight from GitHub's own public API — unauthenticated,
-// no OAuth connection needed since only public data is read. Returns "" when
+// GitHub profile straight from GitHub's own public API. Returns "" when
 // the profile link is empty, unparsable, or GitHub returns anything other
 // than 200 — a missing/broken GitHub link degrades the AI score's evidence,
 // it does not fail the whole scoring run (see service_ai.go's caller).
-//
-// ponytail: unauthenticated GitHub API caps out at 60 req/hr per server IP —
-// fine for occasional staff-triggered scoring. Swap in a GitHub App/PAT
-// (secrets.Vault already has the encryption primitive gitlab_installations
-// uses for its own tokens) if scoring volume ever needs a higher ceiling.
-func fetchGitHubSignal(ctx context.Context, rawProfileURL string) string {
+func fetchGitHubSignal(ctx context.Context, auth githubAppAuth, rawProfileURL string) string {
 	username := githubUsernameFrom(rawProfileURL)
 	if username == "" {
 		return ""
 	}
 	client := &http.Client{Timeout: githubHTTPTimeout}
 
-	user, ok := fetchGitHubJSON[githubUser](ctx, client, "https://api.github.com/users/"+url.PathEscape(username))
+	user, ok := fetchGitHubJSON[githubUser](ctx, client, auth, "https://api.github.com/users/"+url.PathEscape(username))
 	if !ok {
 		return ""
 	}
-	repos, _ := fetchGitHubJSON[[]githubRepo](ctx, client, "https://api.github.com/users/"+url.PathEscape(username)+"/repos?sort=pushed&per_page=8")
+	repos, _ := fetchGitHubJSON[[]githubRepo](ctx, client, auth, "https://api.github.com/users/"+url.PathEscape(username)+"/repos?sort=pushed&per_page=8")
 
 	// Aggregates only: login, bio and repo names are identity, and the rank
 	// model must never see who the applicant is.
@@ -95,7 +95,7 @@ func fetchGitHubSignal(ctx context.Context, rawProfileURL string) string {
 	return b.String()
 }
 
-func fetchGitHubJSON[T any](ctx context.Context, client *http.Client, apiURL string) (T, bool) {
+func fetchGitHubJSON[T any](ctx context.Context, client *http.Client, auth githubAppAuth, apiURL string) (T, bool) {
 	var out T
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
 	if err != nil {
@@ -103,6 +103,9 @@ func fetchGitHubJSON[T any](ctx context.Context, client *http.Client, apiURL str
 	}
 	req.Header.Set("Accept", "application/vnd.github.v3+json")
 	req.Header.Set("User-Agent", "mindforge-project-marketplace")
+	if auth.clientID != "" && auth.clientSecret != "" {
+		req.SetBasicAuth(auth.clientID, auth.clientSecret)
+	}
 
 	resp, err := client.Do(req)
 	if err != nil {

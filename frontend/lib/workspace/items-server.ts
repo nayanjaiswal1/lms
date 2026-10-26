@@ -11,6 +11,8 @@ export interface ItemListFilter {
   parent?: string;
   feature?: string;
   epic?: string;
+  /** One bug severity, or "none" for bugs not triaged yet. */
+  severity?: "none" | "S1" | "S2" | "S3" | "S4";
   q?: string;
   archived?: boolean;
   cursor?: string;
@@ -27,6 +29,7 @@ function buildItemQuery(filter: ItemListFilter): string {
   if (filter.parent) params.set("parent", filter.parent);
   if (filter.feature) params.set("feature", filter.feature);
   if (filter.epic) params.set("epic", filter.epic);
+  if (filter.severity) params.set("severity", filter.severity);
   if (filter.q) params.set("q", filter.q);
   if (filter.archived) params.set("archived", "true");
   if (filter.cursor) params.set("cursor", filter.cursor);

@@ -122,7 +122,7 @@ func (s *Service) applicantProfileSignal(ctx context.Context, userID string) str
 		fmt.Fprintf(&b, "Profile skills: %s\n", delimited(strings.Join(names, ", ")))
 	}
 	if links, err := s.profile.GetSocialLinks(ctx, userID); err == nil && links != nil && links.GitHub != nil {
-		if signal := fetchGitHubSignal(ctx, *links.GitHub); signal != "" {
+		if signal := fetchGitHubSignal(ctx, githubAppAuth{s.cfg.GitHubClientID, s.cfg.GitHubClientSecret}, *links.GitHub); signal != "" {
 			fmt.Fprintf(&b, "Applicant's %s\n", delimited(signal))
 		}
 	}

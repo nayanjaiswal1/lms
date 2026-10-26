@@ -354,6 +354,13 @@ func (r *Repo) ListWorkItems(ctx context.Context, db DBTX, projectID string, f I
 	if f.SprintID != "" {
 		where = append(where, "w.sprint_id = "+arg(f.SprintID))
 	}
+	switch f.Severity {
+	case "":
+	case SeverityNone:
+		where = append(where, "w.severity IS NULL")
+	default:
+		where = append(where, "w.severity = "+arg(f.Severity))
+	}
 	if f.AssigneeID != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM work_item_assignees a WHERE a.item_id = w.id AND a.user_id = "+arg(f.AssigneeID)+")")
 	}

@@ -32,6 +32,8 @@ const (
 var (
 	ItemPriorities = []string{"low", "medium", "high", "urgent"}
 	BugSeverities  = []string{"S1", "S2", "S3", "S4"}
+	// SeverityNone is the ?severity= value for items with no severity yet (the triage queue).
+	SeverityNone = "none"
 )
 
 const (
@@ -173,15 +175,17 @@ type SimilarItem struct {
 
 // ItemFilter is the GET …/items query (all optional).
 type ItemFilter struct {
-	Type            string
-	Status          string
-	TrackID         string
-	AssigneeID      string
-	ParentID        string
-	FeatureID       string
-	EpicID          string
-	ReleaseID       string
-	SprintID        string
+	Type       string
+	Status     string
+	TrackID    string
+	AssigneeID string
+	ParentID   string
+	FeatureID  string
+	EpicID     string
+	ReleaseID  string
+	SprintID   string
+	// Severity narrows to one bug severity, or SeverityNone for untriaged bugs.
+	Severity        string
 	Q               string
 	IncludeArchived bool
 	Cursor          string
