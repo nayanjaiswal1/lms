@@ -1023,3 +1023,9 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   accent: "ink",
   nav: "top",
 };
+
+/**
+ * Courses, roadmaps and practice lists a learner can have in progress before starting another
+ * asks "add one more?". Not a cap: the learner can always continue. Tune from completion data.
+ */
+export const FOCUS_IN_PROGRESS_LIMIT = 3;

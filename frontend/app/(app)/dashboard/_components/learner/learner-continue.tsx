@@ -6,7 +6,9 @@ import ROUTES from "@/lib/routes";
 import type { Enrollment } from "@/lib/server/courses";
 import { DashboardEmptyState } from "../empty-state";
 import { DashboardSectionHeader } from "../section-header";
-import { loadEnrollments, loadTracks } from "./learner-data";
+import { isOverloaded } from "@/lib/learning-load/load";
+import { FocusNote } from "./focus-note";
+import { loadEnrollments, loadLearningLoad, loadTracks } from "./learner-data";
 import type { TrackRow } from "./learner-data";
 
 const COURSE_LIMIT = 3;
@@ -88,7 +90,7 @@ function courseNext(e: Enrollment): string {
 
 // Everything in progress in one list: courses (most recent first), then roadmaps and practice lists.
 export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean }) {
-  const [enrollments, tracks] = await Promise.all([loadEnrollments(), coursesOnly ? null : loadTracks()]);
+  const [enrollments, tracks, load] = await Promise.all([loadEnrollments(), coursesOnly ? null : loadTracks(), loadLearningLoad()]);
   const courses = enrollments.filter((e) => !e.completed_at).slice(0, COURSE_LIMIT);
   const rows = tracks?.rows ?? [];
 
@@ -116,6 +118,7 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
         link={{ href: rows.length > 0 ? ROUTES.PATHS : ROUTES.COURSES, label: rows.length > 0 ? "Paths & roadmaps" : "My courses" }}
         title="Continue learning"
       />
+      {isOverloaded(load) && load.items[0] && <FocusNote count={load.items.length} nearest={load.items[0]} />}
       <ul className="card-base divide-y divide-border p-0">
         {courses.map((e) => (
           <Row

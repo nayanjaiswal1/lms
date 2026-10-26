@@ -1,19 +1,18 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { ChevronDown, FileText, Layers, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
 import { CourseHeader } from "@/components/courses/course-header";
 import { FAQPanel } from "@/components/shared/faq-panel";
-import { enrollAction } from "@/lib/courses/actions";
 import { MODULE_TYPE_ICON, MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 import { groupSections } from "@/lib/courses/section-groups";
 import { formatMoney } from "@/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import type { CourseFAQ } from "@/lib/server/messaging";
 import ROUTES from "@/lib/routes";
+import { EnrollButton } from "./enroll-button";
 import { PurchaseCourseButton } from "./purchase-course-button";
 
 interface PublicOverviewProps {
@@ -26,11 +25,6 @@ interface PublicOverviewProps {
 export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) {
   const courseId = course.id;
   const sections = course.sections ?? [];
-
-  async function handleEnroll() {
-    "use server";
-    await enrollAction(courseId);
-  }
 
   return (
     <>
@@ -121,13 +115,9 @@ export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) 
           <div className="card-raised flex flex-col gap-8 p-8 lg:sticky lg:top-20">
             <p className="text-2xl font-bold">{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</p>
             {course.is_free ? (
-              <form action={handleEnroll}>
-                <Button className="w-full" size="lg" type="submit">
-                  Enroll for free
-                </Button>
-              </form>
+              <EnrollButton courseId={courseId} title={course.title} />
             ) : (
-              <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.price_cents} />
+              <PurchaseCourseButton courseId={courseId} courseSlug={course.slug} priceCents={course.price_cents} title={course.title} />
             )}
 
             <div className="border-t border-border pt-6 empty:hidden">

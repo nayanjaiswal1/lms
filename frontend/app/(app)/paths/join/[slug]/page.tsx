@@ -27,7 +27,7 @@ export default async function JoinPathPage({ params }: { params: Promise<{ slug:
         <p className="text-xs text-muted-foreground">
           {preview.item_count} question{preview.item_count === 1 ? "" : "s"}
         </p>
-        <JoinPathButton pathId={preview.id} refs={items.map((i) => i.topic_tag)} slug={slug} />
+        <JoinPathButton pathId={preview.id} title={preview.name} refs={items.map((i) => i.topic_tag)} slug={slug} />
         <Link className="text-sm text-muted-foreground hover:text-foreground" href={ROUTES.PATHS}>
           Not now — back to my paths
         </Link>

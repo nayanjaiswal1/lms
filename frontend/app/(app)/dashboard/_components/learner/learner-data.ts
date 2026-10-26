@@ -8,6 +8,9 @@ import type { AssignedAssessment } from "@/lib/assessments/types";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import type { CalendarEvent } from "@/lib/calendar/types";
 import { weekActivity } from "@/lib/dashboard/learner-next";
+import { buildLoadItems } from "@/lib/learning-load/load";
+import type { LearningLoad } from "@/lib/learning-load/load";
+import { fetchFocusRemind } from "@/lib/learning-load/server";
 import { FEATURES } from "@/lib/features";
 import { buildRoadmapTree, nextModule } from "@/lib/paths/roadmap-tree";
 import { fetchMyProfile } from "@/lib/profile/server";
@@ -73,6 +76,14 @@ export const loadEnrollments = cache(async (): Promise<Enrollment[]> => {
 
 const loadProfile = cache(fetchMyProfile);
 
+const loadTrackedPaths = cache(async () => getUserPaths().catch((): UserPathSummary[] => []));
+
+/** In-progress load for the too-many-at-once note; same rules as the enroll-time check. */
+export const loadLearningLoad = cache(async (): Promise<LearningLoad> => {
+  const [enrollments, tracked, remind] = await Promise.all([loadEnrollments(), loadTrackedPaths(), fetchFocusRemind()]);
+  return { items: buildLoadItems(enrollments, tracked), remind };
+});
+
 /** Today as YYYY-MM-DD in the learner's saved timezone (the zone /api/activity buckets days in). */
 export const loadToday = cache(async (): Promise<string> => {
   const tz = (await loadProfile())?.timezone ?? undefined;
@@ -132,7 +143,7 @@ export const loadTracks = cache(async () => {
   const enabled = orgFeatures.includes(FEATURES.PATH_TRACKER) && entitlements.includes(FEATURES.PATH_TRACKER);
   if (!enabled || !perms.includes(PERMISSIONS.CONTENT.PATHS)) return null;
 
-  const [tracked, today] = await Promise.all([getUserPaths().catch((): UserPathSummary[] => []), loadToday()]);
+  const [tracked, today] = await Promise.all([loadTrackedPaths(), loadToday()]);
   const relevant = tracked.filter((s) => s.kind !== "roadmap" || s.status === "active");
   const scanned = relevant.slice(0, REVISION_SCAN_LIMIT);
   const itemsBySlug = new Map(
