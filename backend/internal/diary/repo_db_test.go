@@ -276,6 +276,10 @@ func (p availableProvider) Complete(context.Context, ai.CompletionRequest) (ai.C
 	p.t.Error("provider called without AI consent")
 	return ai.CompletionResponse{}, nil
 }
+func (p availableProvider) CountTokens(context.Context, ai.CompletionRequest) (int, error) {
+	p.t.Error("provider called without AI consent")
+	return 0, nil
+}
 
 // Without per-user AI consent, Preview and FixEnglish refuse and send nothing
 // to the provider.
