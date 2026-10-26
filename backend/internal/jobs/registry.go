@@ -41,12 +41,8 @@ func NewRegistry() *Registry {
 // across every worker replica (counted in the jobs table at claim time). Use
 // it for handlers that hold a worker slot for minutes, so a burst of them
 // cannot occupy the whole pool and starve every other handler. n < 1 is
-// treated as 1.
-//
-// ponytail: the count and the claim are not one atomic step, so concurrent
-// claimers can overshoot the cap by at most the number of claiming workers
-// for an instant (same as the per-org max_concurrent rule); an advisory lock
-// per handler is the upgrade if an exact cap ever matters.
+// treated as 1. The cap is exact, enforced under a per-handler advisory lock
+// at claim time (see ClaimOneCapped).
 func (r *Registry) SetMaxConcurrent(key string, n int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

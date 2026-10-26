@@ -34,13 +34,13 @@ func NewLabMonitorHandler(pool *pgxpool.Pool, rdb *redis.Client, runtime labs.Co
 }
 
 type monitoredSession struct {
-	id, userID, orgID, containerID string
-	strikes                        int
-	idle                           bool
+	id, userID, orgID, containerID, image string
+	strikes                               int
+	idle                                  bool
 }
 
 // Handle samples every running session's CPU once per tick. A sample at or
-// above labs.AbuseCPUPercent on an idle session adds a strike; any other
+// above the session image profile's AbuseCPUPercent on an idle session adds a strike; any other
 // sample resets it. labs.AbuseStrikeLimit consecutive strikes terminate the
 // session. Student activity (terminal, verify, edits bump last_active_at)
 // keeps a legitimate long build or test run alive.
@@ -51,10 +51,11 @@ func (h *LabMonitorHandler) Handle(ctx context.Context, _ jobs.Job) error {
 		slog.Error("lab.monitor_resources: flush heartbeats failed", "error", err)
 	}
 	rows, err := h.pool.Query(ctx,
-		`SELECT id, user_id, org_id, container_id, cpu_strikes,
-		        last_active_at < now() - make_interval(mins => $2)
-		 FROM lab_sessions
-		 WHERE status = $1 AND container_id IS NOT NULL AND container_id <> ''
+		`SELECT s.id, s.user_id, s.org_id, s.container_id, ld.environment, s.cpu_strikes,
+		        s.last_active_at < now() - make_interval(mins => $2)
+		 FROM lab_sessions s
+		 JOIN lab_definitions ld ON ld.id = s.lab_id
+		 WHERE s.status = $1 AND s.container_id IS NOT NULL AND s.container_id <> ''
 		 LIMIT 500`,
 		labs.SessionStatusRunning, labs.AbuseIdleMinutes,
 	)
@@ -64,7 +65,7 @@ func (h *LabMonitorHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	var sessions []monitoredSession
 	for rows.Next() {
 		var s monitoredSession
-		if err := rows.Scan(&s.id, &s.userID, &s.orgID, &s.containerID, &s.strikes, &s.idle); err != nil {
+		if err := rows.Scan(&s.id, &s.userID, &s.orgID, &s.containerID, &s.image, &s.strikes, &s.idle); err != nil {
 			rows.Close()
 			return fmt.Errorf("lab.monitor_resources: scan session: %w", err)
 		}
@@ -99,7 +100,7 @@ func (h *LabMonitorHandler) sample(ctx context.Context, s monitoredSession) {
 		return
 	}
 	strikes := 0
-	if cpu >= labs.AbuseCPUPercent && s.idle {
+	if cpu >= h.runtime.Classify(s.image).AbuseCPUPercent() && s.idle {
 		strikes = s.strikes + 1
 	}
 	if strikes >= labs.AbuseStrikeLimit {

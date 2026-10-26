@@ -80,13 +80,12 @@ const (
 	FreeTierID = "individual_free"
 	// FreePoolRetryAfterSeconds is the Retry-After sent when the free pool is full.
 	FreePoolRetryAfterSeconds = 60
-	// AbuseCPUPercent / AbuseStrikeLimit / AbuseIdleMinutes: a container at or
-	// above AbuseCPUPercent (docker stats scale, 100 = one core) for
-	// AbuseStrikeLimit consecutive one-minute ticks, with no student activity
-	// for AbuseIdleMinutes, is killed as a miner/runaway.
-	// ponytail: one threshold for every image profile; per-profile limits if a
-	// legitimately multi-core profile trips it.
-	AbuseCPUPercent  = 90.0
+	// AbuseCPUShare / AbuseStrikeLimit / AbuseIdleMinutes: a container using
+	// at least AbuseCPUShare of its profile's CPU allotment (see
+	// ImageProfile.AbuseCPUPercent) for AbuseStrikeLimit consecutive
+	// one-minute ticks, with no student activity for AbuseIdleMinutes, is
+	// killed as a miner/runaway.
+	AbuseCPUShare    = 0.9
 	AbuseStrikeLimit = 5
 	AbuseIdleMinutes = 3
 	// MaxExecOutputBytes caps how much stdout (and, separately, stderr) is

@@ -19,12 +19,9 @@ var ErrNotLinked = errors.New("leetcode: no linked account")
 const (
 	// autoSyncEvery is how stale an account gets before the hourly job syncs it again.
 	autoSyncEvery = 6 * time.Hour
-	// autoSyncBatch caps the accounts one job run syncs, and autoSyncPause spaces their requests,
-	// so the job stays a polite client of LeetCode.
-	// ponytail: one sequential batch per hour (~300 accounts × 4 syncs a day ≈ 1,800 linked accounts
-	// fully covered); past that, fan out one job per account like weekly_recap.user.
-	autoSyncBatch = 300
-	autoSyncPause = 500 * time.Millisecond
+	// AutoSyncPause spaces consecutive auto-sync requests so the per-account jobs (run one at a
+	// time, see handlers.LeetcodeSyncUserHandler) stay a polite client of LeetCode.
+	AutoSyncPause = 500 * time.Millisecond
 
 	// lastErr* are what the settings card shows when the latest sync failed.
 	lastErrNotFound = "LeetCode no longer has a user with this username."
@@ -168,34 +165,30 @@ func (s *Service) save(ctx context.Context, userID, username string, solves []pa
 	return SyncResult{Checked: len(solves), Marked: marked, Account: a}, nil
 }
 
-// SyncStale is the auto-sync job: it syncs the accounts not synced for autoSyncEvery, stalest first.
+// StaleAccount is a linked account due for an auto-sync.
+type StaleAccount struct {
+	UserID       string
+	LastSyncedAt *time.Time
+}
+
+// StaleAccounts lists every account not synced for autoSyncEvery, stalest first.
 // One account failing never stops the rest; it is recorded on that account (see Sync).
-func (s *Service) SyncStale(ctx context.Context) (synced int, err error) {
+func (s *Service) StaleAccounts(ctx context.Context) ([]StaleAccount, error) {
 	rows, err := s.pool.Query(ctx,
-		`SELECT user_id FROM leetcode_accounts
+		`SELECT user_id, last_synced_at FROM leetcode_accounts
 		  WHERE last_synced_at IS NULL OR last_synced_at < now() - make_interval(secs => $1)
-		  ORDER BY last_synced_at NULLS FIRST LIMIT $2`,
-		autoSyncEvery.Seconds(), autoSyncBatch)
+		  ORDER BY last_synced_at NULLS FIRST`,
+		autoSyncEvery.Seconds())
 	if err != nil {
-		return 0, fmt.Errorf("leetcode: sync stale: list: %w", err)
+		return nil, fmt.Errorf("leetcode: stale accounts: list: %w", err)
 	}
-	userIDs, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	accounts, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (StaleAccount, error) {
+		var a StaleAccount
+		err := row.Scan(&a.UserID, &a.LastSyncedAt)
+		return a, err
+	})
 	if err != nil {
-		return 0, fmt.Errorf("leetcode: sync stale: scan: %w", err)
+		return nil, fmt.Errorf("leetcode: stale accounts: scan: %w", err)
 	}
-	for i, id := range userIDs {
-		if i > 0 {
-			select {
-			case <-ctx.Done():
-				return synced, ctx.Err()
-			case <-time.After(autoSyncPause):
-			}
-		}
-		if _, err := s.Sync(ctx, id); err != nil {
-			slog.WarnContext(ctx, "leetcode: auto-sync failed", "user_id", id, "error", err)
-			continue
-		}
-		synced++
-	}
-	return synced, nil
+	return accounts, nil
 }

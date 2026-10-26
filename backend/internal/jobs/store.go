@@ -172,18 +172,64 @@ func ClaimOne(ctx context.Context, pool *pgxpool.Pool, workerID string) (*Claime
 // caps (Registry.SetMaxConcurrent): a job whose handler already has its cap of
 // running jobs is skipped, so other handlers' jobs are claimed instead.
 // registry may be nil (no caps).
+//
+// The cap is exact across replicas: the claim's count filter is only a fast
+// pre-check, so a claimed job of a capped handler is re-counted under that
+// handler's advisory lock before its transaction commits; a claim that would
+// exceed the cap is rolled back and the claim retried without that handler.
 func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, registry *Registry) (*ClaimedJob, error) {
 	capKeys, capVals := []string{}, []int32{}
 	if registry != nil {
 		capKeys, capVals = registry.concurrencyCaps()
 	}
-	row := pool.QueryRow(ctx, `
+	caps := make(map[string]int32, len(capKeys))
+	for i, k := range capKeys {
+		caps[k] = capVals[i]
+	}
+
+	skip := []string{}
+	for range len(capKeys) + 1 {
+		job, overCap, err := claimTx(ctx, pool, workerID, capKeys, capVals, skip, caps)
+		if err != nil {
+			return nil, fmt.Errorf("jobs.ClaimOne: claim: %w", err)
+		}
+		if job == nil {
+			return nil, nil
+		}
+		if overCap {
+			skip = append(skip, job.Handler)
+			continue
+		}
+		attempt := job.RetryCount + 1
+		runID, err := InsertJobRun(ctx, pool, job.ID, workerID, attempt)
+		if err != nil {
+			return nil, fmt.Errorf("jobs.ClaimOne: insert job run: %w", err)
+		}
+		job.Attempt = attempt
+		return &ClaimedJob{Job: *job, RunID: runID}, nil
+	}
+	return nil, nil
+}
+
+// claimTx claims one job (never of a handler in skip) in its own transaction.
+// For a capped handler it re-counts that handler's running jobs under the
+// handler's advisory lock — held to commit, so a concurrent claimer of the same
+// handler counts this claim — and rolls back with overCap when the cap is full.
+func claimTx(ctx context.Context, pool *pgxpool.Pool, workerID string, capKeys []string, capVals []int32, skip []string, caps map[string]int32) (job *Job, overCap bool, err error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, false, fmt.Errorf("begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	claimed, err := scanJob(tx.QueryRow(ctx, `
 		UPDATE jobs SET status = 'running', worker_id = $1, claimed_at = NOW(), updated_at = NOW()
 		WHERE id = (
 		  SELECT id FROM jobs
 		  WHERE status = 'queued'
 		    AND run_at <= NOW()
 		    AND deleted_at IS NULL
+		    AND NOT (handler = ANY($4::text[]))
 		    AND (
 		      priority <= 2
 		      OR (
@@ -205,25 +251,34 @@ func ClaimOneCapped(ctx context.Context, pool *pgxpool.Pool, workerID string, re
 		  FOR UPDATE SKIP LOCKED
 		)
 		RETURNING `+jobColumns,
-		workerID, capKeys, capVals,
-	)
-
-	job, err := scanJob(row)
+		workerID, capKeys, capVals, skip,
+	))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, nil
+		return nil, false, err
+	}
+
+	if limit, capped := caps[claimed.Handler]; capped {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('jobs:handler-cap:' || $1::text))`, claimed.Handler); err != nil {
+			return nil, false, fmt.Errorf("lock handler cap: %w", err)
 		}
-		return nil, fmt.Errorf("jobs.ClaimOne: claim: %w", err)
+		var running int32
+		if err := tx.QueryRow(ctx,
+			`SELECT COUNT(*) FROM jobs WHERE handler = $1 AND status = 'running' AND deleted_at IS NULL AND id <> $2`,
+			claimed.Handler, claimed.ID,
+		).Scan(&running); err != nil {
+			return nil, false, fmt.Errorf("recount handler cap: %w", err)
+		}
+		if running >= limit {
+			return &claimed, true, nil // deferred rollback puts the job back
+		}
 	}
-
-	attempt := job.RetryCount + 1
-	runID, err := InsertJobRun(ctx, pool, job.ID, workerID, attempt)
-	if err != nil {
-		return nil, fmt.Errorf("jobs.ClaimOne: insert job run: %w", err)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, false, fmt.Errorf("commit: %w", err)
 	}
-
-	job.Attempt = attempt
-	return &ClaimedJob{Job: job, RunID: runID}, nil
+	return &claimed, false, nil
 }
 
 // InsertJobRun records a new job_runs row for the current attempt.
