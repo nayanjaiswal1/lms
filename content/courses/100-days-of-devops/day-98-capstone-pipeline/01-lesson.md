@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-98/lesson
 course: 100-days-of-devops
 section: day-98-capstone-pipeline
-section_title: "Day 98: Capstone, build the pipeline"
+section_title: "Capstone, build the pipeline"
 section_position: 117
 title: "Day 98: Capstone part 1, build the delivery pipeline"
 position: 0

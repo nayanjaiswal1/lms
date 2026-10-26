@@ -15,9 +15,12 @@ import (
 
 type cpuRuntime struct {
 	labs.ContainerRuntime
-	cpu    float64
-	killed []string
+	cpu     float64
+	profile labs.ImageProfile
+	killed  []string
 }
+
+func (c *cpuRuntime) Classify(string) labs.ImageProfile { return c.profile }
 
 func (c *cpuRuntime) CPUPercent(context.Context, string) (float64, error) { return c.cpu, nil }
 func (c *cpuRuntime) Kill(_ context.Context, id string) error {
@@ -96,4 +99,25 @@ func TestLabMonitor_ActiveStudentIsNeverStruck(t *testing.T) {
 	require.NoError(t, pool.QueryRow(ctx, `SELECT status FROM lab_sessions WHERE id=$1`, sessionID).Scan(&status))
 	require.Equal(t, labs.SessionStatusRunning, status)
 	require.Empty(t, rt.killed)
+}
+
+// A 2-core profile keeping one core busy (docker stats 99) is using half its
+// allotment, under the abuse share, so it is never struck.
+func TestLabMonitor_MultiCoreProfileScalesThreshold(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+
+	sessionID := seedMonitoredSession(t, ctx, pool, "multicore", "aaa222bbb333", "10 minutes")
+
+	rt := &cpuRuntime{cpu: 99, profile: labs.ImageProfile{Name: "debug-ide", CPU: labs.DebugIDEContainerCPU}}
+	h := NewLabMonitorHandler(pool, nil, rt)
+	require.NoError(t, h.Handle(ctx, jobs.Job{}))
+	var strikes int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT cpu_strikes FROM lab_sessions WHERE id=$1`, sessionID).Scan(&strikes))
+	require.Zero(t, strikes)
+
+	rt.cpu = 190 // both cores pegged
+	require.NoError(t, h.Handle(ctx, jobs.Job{}))
+	require.NoError(t, pool.QueryRow(ctx, `SELECT cpu_strikes FROM lab_sessions WHERE id=$1`, sessionID).Scan(&strikes))
+	require.Equal(t, 1, strikes)
 }

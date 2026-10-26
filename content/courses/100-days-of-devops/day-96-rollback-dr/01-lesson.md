@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-96/lesson
 course: 100-days-of-devops
 section: day-96-rollback-dr
-section_title: "Day 96: Rollback and DR runbooks"
+section_title: "Rollback and DR runbooks"
 section_position: 115
 title: "Day 96: Roll back safely and rehearse disaster recovery"
 position: 0

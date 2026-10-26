@@ -29,7 +29,7 @@ export function HardestQuestionsTable({ data }: { data: HardestQuestions }) {
                 <td className="max-w-xs py-3 pr-4"><p className="truncate font-medium">{q.title}</p></td>
                 <td className="max-w-xs py-3 pr-4"><p className="truncate text-muted-foreground">{q.module_title}</p></td>
                 <td className="py-3 pr-4">{q.answered} ({q.students} students)</td>
-                <td className="py-3 font-medium text-primary">{Math.round(q.correct_rate * 100)}%</td>
+                <td className="py-3 font-medium text-primary">{Math.round(q.correct_rate)}%</td>
               </tr>
             ))}
           </tbody>

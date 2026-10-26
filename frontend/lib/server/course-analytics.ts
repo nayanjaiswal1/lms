@@ -33,6 +33,9 @@ export interface CourseAnalytics {
   generated_at: string;
   funnel: FunnelCounts;
   lessons: LessonStat[];
+  lessons_total: number;
+  lessons_limit: number;
+  lessons_offset: number;
   trend: EnrollmentPoint[];
 }
 
@@ -97,8 +100,8 @@ export interface StudentQuery {
   limit: number;
 }
 
-export function getCourseAnalytics(courseID: string, days: number): Promise<CourseAnalytics> {
-  const params = new URLSearchParams({ days: String(days) });
+export function getCourseAnalytics(courseID: string, days: number, lessonsLimit: number): Promise<CourseAnalytics> {
+  const params = new URLSearchParams({ days: String(days), lessons_limit: String(lessonsLimit) });
   return apiGet<CourseAnalytics>(`/api/courses/${courseID}/analytics?${params}`);
 }
 

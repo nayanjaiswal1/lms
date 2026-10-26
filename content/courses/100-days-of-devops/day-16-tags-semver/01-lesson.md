@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-16/lesson
 course: 100-days-of-devops
 section: day-16-tags-semver
-section_title: "Day 16: Tags, releases, semantic versioning"
+section_title: "Tags, releases, semantic versioning"
 section_position: 19
 title: "Day 16: Name your releases"
 position: 0

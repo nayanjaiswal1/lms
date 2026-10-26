@@ -585,7 +585,7 @@ func (s *Service) UpdateRequirement(ctx context.Context, pc *ProjectCtx, text st
 			}
 			reason := "requirement changed"
 			if err := s.repo.InsertItemEvent(ctx, tx, eventInsert{
-				ProjectID: pc.ProjectID, ItemID: feature.ID, ActorID: &pc.UserID, Source: SourceUser, Kind: EventDoc, Reason: &reason,
+				ProjectID: pc.ProjectID, ItemID: feature.ID, ActorID: &pc.UserID, Source: SourceUser, Kind: EventDoc, ToValue: strPtr(DocInReview), Reason: &reason,
 			}); err != nil {
 				return err
 			}

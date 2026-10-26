@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-53/lesson
 course: 100-days-of-devops
 section: day-53-deployment-strategies
-section_title: "Day 53: Deployment strategies"
+section_title: "Deployment strategies"
 section_position: 63
 title: "Day 53: Rolling, blue-green and canary releases as scripts"
 position: 0

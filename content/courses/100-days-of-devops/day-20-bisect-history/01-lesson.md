@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-20/lesson
 course: 100-days-of-devops
 section: day-20-bisect-history
-section_title: "Day 20: Bisect and history surgery"
+section_title: "Bisect and history surgery"
 section_position: 23
 title: "Day 20: Find the bad commit, then rewrite history safely"
 position: 0

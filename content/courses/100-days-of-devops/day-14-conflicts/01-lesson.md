@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-14/lesson
 course: 100-days-of-devops
 section: day-14-conflicts
-section_title: "Day 14: Conflict resolution"
+section_title: "Conflict resolution"
 section_position: 16
 title: "Day 14: Resolve conflicts without fear"
 position: 0

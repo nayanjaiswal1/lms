@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-58/lesson
 course: 100-days-of-devops
 section: day-58-terraform-state
-section_title: "Day 58: Terraform state"
+section_title: "Terraform state"
 section_position: 69
 title: "Day 58: The state file is the memory"
 position: 0

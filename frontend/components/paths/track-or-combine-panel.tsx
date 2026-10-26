@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
+import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/paths/actions";
 import type { LearningPath, PathItem, UserPathSummary } from "@/lib/server/paths";
 import { usePathBuilder } from "@/lib/paths/use-path-builder";
+import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 import { DurationField } from "@/components/paths/duration-field";
 import { AddCustomQuestionRow } from "@/components/paths/add-custom-question-row";
 import { PathPreviewTable } from "@/components/paths/path-preview-table";
@@ -32,6 +34,7 @@ interface State {
 
 export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }: TrackOrCombinePanelProps) {
   const router = useRouter();
+  const focus = useFocusCheck();
   const trackedIds = new Set(userPaths.map((s) => s.id));
   const allPaths: LearningPath[] = [...userPaths, ...startablePaths];
 
@@ -50,6 +53,10 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
   const [state, formAction, pending] = useActionState<State | null, FormData>(async (_prev, fd) => {
     const pathIds = fd.getAll("path_ids") as string[];
     const name = (fd.get("name") as string)?.trim() ?? "";
+    // Combining only paths already tracked adds nothing new to work on.
+    const addsNew = pathIds.length === 0 || pathIds.some((id) => !trackedIds.has(id));
+    const newTitle = name || allPaths.find((s) => s.id === pathIds[0])?.name || "this path";
+    if (addsNew && !(await focus.confirm(newTitle, "Start"))) return null;
 
     async function addCustomItemsTo(pathId: string): Promise<string | undefined> {
       for (const item of customItems) {
@@ -195,6 +202,7 @@ export function TrackOrCombinePanel({ startablePaths, userPaths, itemsByPathId }
           onToggleExclude={toggleExcluded}
         />
       )}
+      <FocusCheckDialog {...focus.dialog} />
     </>
   );
 }

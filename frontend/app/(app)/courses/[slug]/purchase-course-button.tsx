@@ -10,11 +10,15 @@ import type { CouponPreview } from "@/lib/server/mentoring";
 import { useMoney } from "@/lib/currency-context";
 import ROUTES from "@/lib/routes";
 import { RazorpayScript, openRazorpayCheckout } from "@/components/shared/razorpay-checkout";
+import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
+import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 
 interface PurchaseCourseButtonProps {
   courseId: string;
   courseSlug: string;
   priceCents: number;
+  /** Course title, named in the "add one more?" check. */
+  title: string;
 }
 
 // Starting a checkout never grants access by itself — a real gateway
@@ -32,11 +36,12 @@ interface PurchaseCourseButtonProps {
 // folder (not components/courses/) so it sits outside the
 // eslint-plugin-boundaries feature graph, matching the existing
 // remove-member-button.tsx pattern for route-local cross-feature composition.
-export function PurchaseCourseButton({ courseId, courseSlug, priceCents }: PurchaseCourseButtonProps) {
+export function PurchaseCourseButton({ courseId, courseSlug, priceCents, title }: PurchaseCourseButtonProps) {
   const [pending, setPending] = useState(false);
   const [coupon, setCoupon] = useState<{ code: string; preview: CouponPreview | null }>({ code: "", preview: null });
   const router = useRouter();
   const money = useMoney();
+  const focus = useFocusCheck();
 
   async function handleApplyCoupon() {
     if (!coupon.code.trim()) return;
@@ -55,6 +60,10 @@ export function PurchaseCourseButton({ courseId, courseSlug, priceCents }: Purch
 
   async function handlePurchase() {
     setPending(true);
+    if (!(await focus.confirm(title, "Buy"))) {
+      setPending(false);
+      return;
+    }
     // Any code left in the box is sent, applied or not — dropping an unapplied
     // one would silently charge full price for a code the student did enter.
     // The server re-validates it regardless of what Apply previewed.
@@ -110,6 +119,7 @@ export function PurchaseCourseButton({ courseId, courseSlug, priceCents }: Purch
       <Button className="w-full" disabled={pending} size="lg" onClick={handlePurchase}>
         {pending ? "Processing…" : `Buy for ${money(finalCents)}`}
       </Button>
+      <FocusCheckDialog {...focus.dialog} />
     </div>
   );
 }

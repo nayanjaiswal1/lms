@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-99/lesson
 course: 100-days-of-devops
 section: day-99-capstone-deploy
-section_title: "Day 99: Capstone, deploy and observe"
+section_title: "Capstone, deploy and observe"
 section_position: 118
 title: "Day 99: Capstone part 2, deploy safely and watch the service"
 position: 0

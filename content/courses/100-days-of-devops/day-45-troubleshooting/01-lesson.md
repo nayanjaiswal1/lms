@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-45/lesson
 course: 100-days-of-devops
 section: day-45-troubleshooting
-section_title: "Day 45: Troubleshooting"
+section_title: "Troubleshooting"
 section_position: 53
 title: "Day 45: Reading cluster state to find and fix broken workloads"
 position: 0

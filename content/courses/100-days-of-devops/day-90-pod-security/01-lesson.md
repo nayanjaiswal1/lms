@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-90/lesson
 course: 100-days-of-devops
 section: day-90-pod-security
-section_title: "Day 90: Pod security"
+section_title: "Pod security"
 section_position: 107
 title: "Day 90: Harden a Deployment, enforce Pod Security Admission and isolate with NetworkPolicy"
 position: 0

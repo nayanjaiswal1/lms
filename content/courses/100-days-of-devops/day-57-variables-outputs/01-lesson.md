@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-57/lesson
 course: 100-days-of-devops
 section: day-57-variables-outputs
-section_title: "Day 57: Variables, outputs, locals"
+section_title: "Variables, outputs, locals"
 section_position: 68
 title: "Day 57: Stop hard-coding values"
 position: 0

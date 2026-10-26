@@ -486,7 +486,7 @@ func (h *Handler) RecordCheckAttempt(w http.ResponseWriter, r *http.Request) {
 		QuestionType: spec.Type,
 		Answer:       req.Answer,
 		IsCorrect:    isCorrect,
-	})
+	}, *spec)
 	if err != nil {
 		writeDomainError(w, err)
 		return

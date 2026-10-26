@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-36/lesson
 course: 100-days-of-devops
 section: day-36-probes-resources
-section_title: "Day 36: Probes and resources"
+section_title: "Probes and resources"
 section_position: 43
 title: "Day 36: Requests, limits, QoS classes and health probes"
 position: 0

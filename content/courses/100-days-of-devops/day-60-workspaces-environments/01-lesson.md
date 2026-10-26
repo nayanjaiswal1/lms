@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-60/lesson
 course: 100-days-of-devops
 section: day-60-workspaces-environments
-section_title: "Day 60: Workspaces and environments"
+section_title: "Workspaces and environments"
 section_position: 71
 title: "Day 60: One configuration, many environments"
 position: 0

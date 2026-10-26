@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-84/lesson
 course: 100-days-of-devops
 section: day-84-cost-tagging
-section_title: "Day 84: Cost and tagging"
+section_title: "Cost and tagging"
 section_position: 100
 title: "Day 84: A tagging standard, bulk tagging and cleaning up idle resources"
 position: 0

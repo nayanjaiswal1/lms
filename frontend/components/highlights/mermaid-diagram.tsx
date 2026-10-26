@@ -100,7 +100,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
         const { svg: rendered } = await mermaid.render(`mermaid-${id}`, chart)
         if (!cancelled) setSvg(rendered)
       } catch (err) {
-        // ponytail: AI-generated Mermaid syntax occasionally fails to parse —
+        // AI-generated Mermaid syntax occasionally fails to parse —
         // the explanation text still stands alone, so drop the diagram
         // silently instead of showing a broken box. Logged so a real bug in
         // the theme config (vs. bad AI output) is still catchable in devtools.

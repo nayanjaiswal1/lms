@@ -1,5 +1,7 @@
 package labs
 
+import "strconv"
+
 // ImageProfile describes the container configuration a lab environment image
 // gets, resolved once per image via ContainerRuntime.Classify against the
 // operator's LABS_IMAGE_PROFILES mapping (config.LabsImageProfiles). The zero
@@ -113,4 +115,16 @@ func DebugIDEProfile() ImageProfile {
 		MemoryMB:         DebugIDEContainerMemoryMB,
 		DiskGB:           DebugIDEContainerDiskGB,
 	}
+}
+
+// AbuseCPUPercent is the docker-stats CPU reading (100 = one core) at which a
+// container of this profile counts as pegged: AbuseCPUShare of the cores it is
+// allotted (CPU, else ContainerCPU), so a 2-core profile is struck at 180, not
+// at the 90 a 1-core container hits.
+func (p ImageProfile) AbuseCPUPercent() float64 {
+	cores, err := strconv.ParseFloat(p.CPU, 64)
+	if err != nil || cores <= 0 {
+		cores, _ = strconv.ParseFloat(ContainerCPU, 64)
+	}
+	return AbuseCPUShare * cores * 100
 }

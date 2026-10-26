@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -955,20 +954,18 @@ func (r *Repo) IsOrgStaff(ctx context.Context, orgID, userID string) (bool, erro
 
 // UpsertReview creates or updates the student's star rating (and optional written review) for a course.
 func (r *Repo) UpsertReview(ctx context.Context, rev CourseReview) (CourseReview, error) {
-	// ponytail: org_id not available in CourseReview; fetch from courses to populate feedback.org_id
-	var orgID string
-	if err := r.pool.QueryRow(ctx, `SELECT org_id FROM courses WHERE id=$1`, rev.CourseID).Scan(&orgID); err != nil {
-		return CourseReview{}, fmt.Errorf("courses: upsert review: get org: %w", err)
-	}
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO feedback (org_id, subject_type, subject_id, user_id, rating, comment, kind)
-		 VALUES ($1,'course',$2,$3,$4,NULLIF($5,''),'rating')
+		 SELECT c.org_id, 'course', c.id, $2, $3, NULLIF($4, ''), 'rating' FROM courses c WHERE c.id = $1
 		 ON CONFLICT (kind, subject_type, subject_id, user_id) DO UPDATE
 		   SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = now()
 		 RETURNING id, created_at, updated_at`,
-		orgID, rev.CourseID, rev.UserID, rev.Rating, rev.Comment,
+		rev.CourseID, rev.UserID, rev.Rating, rev.Comment,
 	).Scan(&rev.ID, &rev.CreatedAt, &rev.UpdatedAt)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return CourseReview{}, ErrNotFound
+		}
 		return CourseReview{}, fmt.Errorf("courses: upsert review: %w", err)
 	}
 	return rev, nil
@@ -1242,64 +1239,136 @@ func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (
 }
 
 // InsertCheckAttempt records one lesson knowledge-check attempt (correct or
-// wrong) — the append-only history the product wants for future
-// analytics/spaced-repetition weighting, and the source UpdateProgress checks
-// before allowing a gated notes module to be marked complete.
-func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt) (LessonCheckAttempt, error) {
-	err := r.tx(ctx, func(tx pgx.Tx) error {
-		// Get the knowledge-check assessment for this module
-		var assessmentID string
+// wrong) — the append-only history the course analytics and revision plan
+// read, and the source UpdateProgress checks before allowing a gated notes
+// module to be marked complete. Lesson questions live in
+// course_modules.knowledge_check, so the module's knowledge_check assessment
+// and its question rows are created on first use (and re-versioned when the
+// lesson's spec for a question changes). Every submit is its own evaluated
+// attempt with one answer, which is what keeps the history append-only under
+// attempt_answers' one-answer-per-question-per-attempt key.
+func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spec KnowledgeCheckQuestion) (LessonCheckAttempt, error) {
+	specJSON, err := json.Marshal(spec)
+	if err != nil {
+		return LessonCheckAttempt{}, fmt.Errorf("courses.InsertCheckAttempt: encode spec: %w", err)
+	}
+	questionType := "mcq"
+	if spec.Type == "sql" {
+		questionType = "coding"
+	}
+	score := 0
+	if a.IsCorrect {
+		score = 1
+	}
+	err = r.tx(ctx, func(tx pgx.Tx) error {
+		// Serialises first-use creation and attempt numbering for this module.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('knowledge_check:' || $1::text))`, a.ModuleID); err != nil {
+			return fmt.Errorf("courses: insert check attempt: lock: %w", err)
+		}
+
+		// The course's creator authors the generated rows, as they authored the
+		// lesson's questions.
+		var moduleTitle, orgID, authorID string
 		err := tx.QueryRow(ctx,
-			`SELECT id FROM assessments WHERE parent_type='module' AND parent_id=$1 AND type='knowledge_check'`,
-			a.ModuleID,
-		).Scan(&assessmentID)
+			`SELECT cm.title, c.org_id, c.creator_id
+			   FROM course_modules cm JOIN courses c ON c.id = cm.course_id
+			  WHERE cm.id = $1`, a.ModuleID,
+		).Scan(&moduleTitle, &orgID, &authorID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				// No assessment for this module; create a simplified entry anyway (legacy compatibility)
-				// ponytail: module has no knowledge_check assessment; skipping attempt record
-				a.ID = "00000000-0000-0000-0000-000000000000"
-				a.CreatedAt = time.Now()
-				return nil
+				return ErrNotFound
 			}
-			return fmt.Errorf("courses: insert check attempt: get assessment: %w", err)
+			return fmt.Errorf("courses: insert check attempt: load module: %w", err)
 		}
 
-		// Get or create assessment_attempts row for this user+assessment
+		var assessmentID string
+		err = tx.QueryRow(ctx,
+			`WITH existing AS (
+			   SELECT id FROM assessments WHERE parent_type = 'module' AND parent_id = $1 AND type = 'knowledge_check'
+			 ), created AS (
+			   INSERT INTO assessments (org_id, title, slug, type, status, parent_type, parent_id, max_attempts, created_by, published_at)
+			   SELECT $2, left($3 || ' · knowledge check', 200), 'knowledge-check-' || $1::text, 'knowledge_check', 'published', 'module', $1, 100, $4, now()
+			   WHERE NOT EXISTS (SELECT 1 FROM existing)
+			   RETURNING id
+			 )
+			 SELECT id FROM existing UNION ALL SELECT id FROM created`,
+			a.ModuleID, orgID, moduleTitle, authorID,
+		).Scan(&assessmentID)
+		if err != nil {
+			return fmt.Errorf("courses: insert check attempt: ensure assessment: %w", err)
+		}
+
+		var assessmentQuestionID, questionID string
+		var specMatches bool
+		err = tx.QueryRow(ctx,
+			`SELECT aq.id, aq.question_id, qv.content = $3::jsonb
+			   FROM assessment_questions aq
+			   JOIN question_versions qv ON qv.id = aq.version_id
+			  WHERE aq.assessment_id = $1 AND qv.content->>'id' = $2`,
+			assessmentID, spec.ID, specJSON,
+		).Scan(&assessmentQuestionID, &questionID, &specMatches)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			// Archived keeps these system-managed rows out of the org's question bank.
+			err = tx.QueryRow(ctx,
+				`WITH q AS (
+				   INSERT INTO questions (org_id, type, title, status, created_by)
+				   VALUES ($1, $2, left($3 || ' · ' || $4, 500), 'archived', $5)
+				   RETURNING id
+				 ), v AS (
+				   INSERT INTO question_versions (question_id, version, content, created_by)
+				   SELECT id, 1, $6::jsonb, $5 FROM q
+				   RETURNING id, question_id
+				 )
+				 INSERT INTO assessment_questions (assessment_id, question_id, version_id, position)
+				 SELECT $7, v.question_id, v.id, (SELECT count(*) FROM assessment_questions WHERE assessment_id = $7) FROM v
+				 RETURNING id, question_id`,
+				orgID, questionType, moduleTitle, spec.ID, authorID, specJSON, assessmentID,
+			).Scan(&assessmentQuestionID, &questionID)
+			if err != nil {
+				return fmt.Errorf("courses: insert check attempt: create question: %w", err)
+			}
+		case err != nil:
+			return fmt.Errorf("courses: insert check attempt: find question: %w", err)
+		case !specMatches:
+			if _, err := tx.Exec(ctx,
+				`WITH q AS (
+				   UPDATE questions SET current_version = current_version + 1, type = $2, updated_at = now()
+				    WHERE id = $1 RETURNING id, current_version
+				 ), v AS (
+				   INSERT INTO question_versions (question_id, version, content, created_by)
+				   SELECT id, current_version, $3::jsonb, $4 FROM q
+				   RETURNING id
+				 )
+				 UPDATE assessment_questions SET version_id = (SELECT id FROM v) WHERE id = $5`,
+				questionID, questionType, specJSON, authorID, assessmentQuestionID); err != nil {
+				return fmt.Errorf("courses: insert check attempt: re-version question: %w", err)
+			}
+		}
+
 		var attemptID string
 		err = tx.QueryRow(ctx,
-			`INSERT INTO assessment_attempts (assessment_id, user_id, org_id, status, started_at)
-			 VALUES ($1,$2,$3,'in_progress',now())
-			 ON CONFLICT (assessment_id, user_id) DO UPDATE SET updated_at=now() RETURNING id`,
-			assessmentID, a.UserID, a.OrgID,
+			`INSERT INTO assessment_attempts
+			   (assessment_id, user_id, org_id, attempt_number, status, started_at, submitted_at, evaluated_at,
+			    score, max_score, percentage, passed)
+			 SELECT $1, $2, $3, COALESCE(MAX(attempt_number), 0) + 1, 'evaluated', now(), now(), now(), $4::numeric, 1, $4::numeric * 100, $5
+			   FROM assessment_attempts WHERE assessment_id = $1 AND user_id = $2
+			 RETURNING id`,
+			assessmentID, a.UserID, a.OrgID, score, a.IsCorrect,
 		).Scan(&attemptID)
 		if err != nil {
-			return fmt.Errorf("courses: insert check attempt: upsert attempt: %w", err)
+			return fmt.Errorf("courses: insert check attempt: create attempt: %w", err)
 		}
 
-		// Find the assessment_question that matches this question_id (stored in question_versions.content->>'id')
-		var assessmentQuestionID, questionID string
 		err = tx.QueryRow(ctx,
-			`SELECT aq.id, aq.question_id
-			 FROM assessment_questions aq
-			 JOIN question_versions qv ON qv.id = aq.version_id
-			 WHERE aq.assessment_id=$1 AND qv.content->>'id'=$2`,
-			assessmentID, a.QuestionID,
-		).Scan(&assessmentQuestionID, &questionID)
-		if err != nil {
-			return fmt.Errorf("courses: insert check attempt: find question: %w", err)
-		}
-
-		// Insert attempt_answer
-		err = tx.QueryRow(ctx,
-			`INSERT INTO attempt_answers (attempt_id, assessment_question_id, question_id, answer, is_correct, evaluated_at)
-			 VALUES ($1,$2,$3,$4,$5,now())
-			 RETURNING id`,
-			attemptID, assessmentQuestionID, questionID, a.Answer, a.IsCorrect,
-		).Scan(&a.ID)
+			`INSERT INTO attempt_answers (attempt_id, assessment_question_id, question_id, answer, is_correct, points_awarded, max_points, evaluated_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, 1, now())
+			 RETURNING id, evaluated_at`,
+			attemptID, assessmentQuestionID, questionID, a.Answer, a.IsCorrect, score,
+		).Scan(&a.ID, &a.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("courses: insert check attempt: insert answer: %w", err)
 		}
-		a.CreatedAt = time.Now()
 		return nil
 	})
 	if err != nil {

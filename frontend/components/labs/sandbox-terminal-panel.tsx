@@ -7,7 +7,7 @@ import { Plus, X, TerminalSquare, FlaskConical } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { SandboxTerminalTab } from "@/components/labs/sandbox-terminal-tab"
 
-// ponytail: cap 4 terminals — each is a full bash + WebSocket into a
+// Cap 4 terminals — each is a full bash + WebSocket into a
 // 1-CPU/512MB container; more is a resource sink with no user demand.
 export const MAX_SANDBOX_TERMINALS = 4
 

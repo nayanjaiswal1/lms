@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-52/lesson
 course: 100-days-of-devops
 section: day-52-pipeline-security
-section_title: "Day 52: Pipeline security and pinned actions"
+section_title: "Pipeline security and pinned actions"
 section_position: 62
 title: "Day 52: Pin what you run, limit the token, never trust input"
 position: 0

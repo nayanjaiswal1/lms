@@ -549,10 +549,10 @@ func (r *Repo) PlanTreeRows(ctx context.Context, db DBTX, projectID string) ([]p
 	return out, rows.Err()
 }
 
-// TrackMetricsRows returns one row per track with the counts
-// TrackMetrics needs — CycleTime/CrossTrackBlockers stay zero (ponytail: the
-// same per-track percentile/cross-track-link breakdown as the project-wide
-// ones above, deferred for the same reason).
+// TrackMetricsRows returns one row per track with the counts TrackMetrics
+// needs; CrossTrackBlockers counts the track's open items blocked (a 'blocks'
+// link) by an open item of another track. CycleTime is filled in by the
+// dashboard from the project's cycle samples.
 func (r *Repo) TrackMetricsRows(ctx context.Context, db DBTX, projectID string, now time.Time) ([]TrackMetrics, error) {
 	rows, err := db.Query(ctx,
 		`SELECT t.id, t.name, t.lead_user_id, lu.name,
@@ -561,7 +561,14 @@ func (r *Repo) TrackMetricsRows(ctx context.Context, db DBTX, projectID string, 
 		        count(w.id) FILTER (WHERE w.status = 'done' AND w.archived_at IS NULL),
 		        count(w.id) FILTER (WHERE w.type = 'bug' AND w.archived_at IS NULL AND w.status NOT IN ('done','wont_do')),
 		        count(w.id) FILTER (WHERE w.status = 'in_progress' AND w.archived_at IS NULL),
-		        count(w.id) FILTER (WHERE w.type = 'feature' AND w.doc_status = 'in_review' AND w.archived_at IS NULL)
+		        count(w.id) FILTER (WHERE w.type = 'feature' AND w.doc_status = 'in_review' AND w.archived_at IS NULL),
+		        (SELECT count(DISTINCT l.to_id)
+		           FROM work_item_links l
+		           JOIN work_items blocked ON blocked.id = l.to_id
+		           JOIN work_items blocker ON blocker.id = l.from_id
+		          WHERE l.kind = 'blocks' AND blocked.track_id = t.id AND blocker.track_id IS DISTINCT FROM t.id
+		            AND blocked.archived_at IS NULL AND blocked.status NOT IN ('done','wont_do')
+		            AND blocker.archived_at IS NULL AND blocker.status NOT IN ('done','wont_do'))
 		   FROM project_tracks t
 		   LEFT JOIN users lu ON lu.id = t.lead_user_id
 		   LEFT JOIN work_items w ON w.track_id = t.id
@@ -577,7 +584,7 @@ func (r *Repo) TrackMetricsRows(ctx context.Context, db DBTX, projectID string, 
 	for rows.Next() {
 		var tm TrackMetrics
 		var leadID, leadName *string
-		if err := rows.Scan(&tm.TrackID, &tm.Name, &leadID, &leadName, &tm.Members, &tm.Open, &tm.Done, &tm.Bugs, &tm.WIP, &tm.FeaturesAwaitingDoc); err != nil {
+		if err := rows.Scan(&tm.TrackID, &tm.Name, &leadID, &leadName, &tm.Members, &tm.Open, &tm.Done, &tm.Bugs, &tm.WIP, &tm.FeaturesAwaitingDoc, &tm.CrossTrackBlockers); err != nil {
 			return nil, fmt.Errorf("workspace: scan track metrics row: %w", err)
 		}
 		if leadID != nil {

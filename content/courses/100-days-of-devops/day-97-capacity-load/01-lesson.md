@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-97/lesson
 course: 100-days-of-devops
 section: day-97-capacity-load
-section_title: "Day 97: Capacity and load testing"
+section_title: "Capacity and load testing"
 section_position: 116
 title: "Day 97: Load test, find the knee, plan the capacity"
 position: 0

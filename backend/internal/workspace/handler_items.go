@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/go-chi/chi/v5"
 
@@ -24,10 +25,15 @@ func (h *Handler) ListWorkItems(w http.ResponseWriter, r *http.Request) {
 		EpicID:          httputil.QueryStr(r, "epic"),
 		ReleaseID:       httputil.QueryStr(r, "release"),
 		SprintID:        httputil.QueryStr(r, "sprint"),
+		Severity:        httputil.QueryStr(r, "severity"),
 		Q:               httputil.QueryStr(r, "q"),
 		IncludeArchived: httputil.QueryBool(r, "archived"),
 		Cursor:          httputil.QueryStr(r, "cursor"),
 		Limit:           httputil.QueryIntPositive(r, "limit", PageSizeDefault),
+	}
+	if f.Severity != "" && f.Severity != SeverityNone && !slices.Contains(BugSeverities, f.Severity) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"severity": "severity must be none, S1, S2, S3 or S4."})
+		return
 	}
 	page, err := h.service.ListWorkItems(r.Context(), pc, f)
 	if err != nil {

@@ -263,6 +263,61 @@ func (r *Repo) SetCompletionTx(ctx context.Context, db DBTX, habitID, userID str
 	return nil
 }
 
+// GetCompletion returns periodStart's completion of a user-owned habit; ErrNotFound when the
+// period is unmarked or the habit isn't userID's.
+func (r *Repo) GetCompletion(ctx context.Context, habitID, userID string, periodStart time.Time) (Completion, error) {
+	c := Completion{HabitID: habitID, PeriodStart: periodStart.Format("2006-01-02")}
+	var metadataRaw []byte
+	err := r.pool.QueryRow(ctx,
+		`SELECT hc.count, hc.metadata FROM habit_completions hc
+		 JOIN habits h ON h.id = hc.habit_id
+		 WHERE hc.habit_id = $1 AND h.user_id = $2 AND hc.period_start = $3`,
+		habitID, userID, periodStart,
+	).Scan(&c.Count, &metadataRaw)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Completion{}, ErrNotFound
+		}
+		return Completion{}, fmt.Errorf("habit: get completion: %w", err)
+	}
+	if err := json.Unmarshal(metadataRaw, &c.Metadata); err != nil {
+		return Completion{}, fmt.Errorf("habit: decode completion metadata: %w", err)
+	}
+	return c, nil
+}
+
+// RestoreCompletion puts periodStart back to a GetCompletion snapshot: before nil deletes the
+// row, otherwise its count and metadata are written back. ErrNotFound if the habit isn't userID's.
+func (r *Repo) RestoreCompletion(ctx context.Context, habitID, userID string, periodStart time.Time, before *Completion) error {
+	if before == nil {
+		return r.ClearCompletion(ctx, habitID, userID, periodStart)
+	}
+	ok, err := r.owned(ctx, habitID, userID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotFound
+	}
+	metadata := before.Metadata
+	if metadata == nil {
+		metadata = map[string]any{}
+	}
+	metadataJSON, err := json.Marshal(metadata)
+	if err != nil {
+		return fmt.Errorf("habit: encode completion metadata: %w", err)
+	}
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO habit_completions (habit_id, period_start, count, metadata)
+		 VALUES ($1, $2, $3, $4::jsonb)
+		 ON CONFLICT (habit_id, period_start) DO UPDATE SET count = EXCLUDED.count, metadata = EXCLUDED.metadata`,
+		habitID, periodStart, before.Count, metadataJSON,
+	); err != nil {
+		return fmt.Errorf("habit: restore completion: %w", err)
+	}
+	return nil
+}
+
 // ClearCompletion unmarks periodStart for a user-owned habit. Idempotent —
 // clearing an already-unmarked period is a no-op. Returns ErrNotFound if the
 // habit doesn't exist or belongs to another user.

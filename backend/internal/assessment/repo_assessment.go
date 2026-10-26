@@ -112,6 +112,9 @@ func (r *Repo) ListAssessments(ctx context.Context, orgID string, f AssessmentFi
 	}
 	if f.Type != "" {
 		add("a.type = $%d", f.Type)
+	} else {
+		// Lesson knowledge checks are created by courses.InsertCheckAttempt, not authored here.
+		add("a.type <> $%d", AssessmentTypeKnowledgeCheck)
 	}
 	if f.ParentType != "" {
 		add("a.parent_type = $%d", f.ParentType)

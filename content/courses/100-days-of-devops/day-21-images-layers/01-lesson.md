@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-21/lesson
 course: 100-days-of-devops
 section: day-21-images-layers
-section_title: "Day 21: Images and layers"
+section_title: "Images and layers"
 section_position: 25
 title: "Day 21: What is inside an image: layers, config and history"
 position: 0

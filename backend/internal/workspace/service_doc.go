@@ -119,7 +119,7 @@ func (s *Service) SubmitDoc(ctx context.Context, pc *ProjectCtx, itemID string) 
 		actor := pc.UserID
 		reason := "submitted for review"
 		if err := s.repo.InsertItemEvent(ctx, tx, eventInsert{
-			ProjectID: pc.ProjectID, ItemID: item.ID, ActorID: &actor, Source: SourceUser, Kind: EventDoc, Reason: &reason,
+			ProjectID: pc.ProjectID, ItemID: item.ID, ActorID: &actor, Source: SourceUser, Kind: EventDoc, ToValue: strPtr(DocInReview), Reason: &reason,
 		}); err != nil {
 			return err
 		}
@@ -199,7 +199,7 @@ func (s *Service) ReviewDoc(ctx context.Context, pc *ProjectCtx, itemID string, 
 			}
 			reason := "changes requested"
 			if err := s.repo.InsertItemEvent(ctx, tx, eventInsert{
-				ProjectID: pc.ProjectID, ItemID: item.ID, ActorID: &actor, Source: SourceUser, Kind: EventDoc, Reason: &reason,
+				ProjectID: pc.ProjectID, ItemID: item.ID, ActorID: &actor, Source: SourceUser, Kind: EventDoc, ToValue: strPtr(DocChangesRequested), Reason: &reason,
 			}); err != nil {
 				return err
 			}
@@ -218,7 +218,7 @@ func (s *Service) ReviewDoc(ctx context.Context, pc *ProjectCtx, itemID string, 
 				}
 				reason := "approved"
 				if err := s.repo.InsertItemEvent(ctx, tx, eventInsert{
-					ProjectID: pc.ProjectID, ItemID: item.ID, ActorID: &actor, Source: SourceUser, Kind: EventDoc, Reason: &reason,
+					ProjectID: pc.ProjectID, ItemID: item.ID, ActorID: &actor, Source: SourceUser, Kind: EventDoc, ToValue: strPtr(DocApproved), Reason: &reason,
 				}); err != nil {
 					return err
 				}
@@ -261,7 +261,7 @@ func (s *Service) RequestDocChange(ctx context.Context, tx pgx.Tx, pageID, userI
 	}
 	reason := "spec changed after approval"
 	if err := s.repo.InsertItemEvent(ctx, tx, eventInsert{
-		ProjectID: feature.ProjectID, ItemID: feature.ID, ActorID: &userID, Source: SourceUser, Kind: EventDoc, Reason: &reason,
+		ProjectID: feature.ProjectID, ItemID: feature.ID, ActorID: &userID, Source: SourceUser, Kind: EventDoc, ToValue: strPtr(DocInReview), Reason: &reason,
 	}); err != nil {
 		return err
 	}

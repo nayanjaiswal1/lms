@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-12/lesson
 course: 100-days-of-devops
 section: day-12-branches
-section_title: "Day 12: Branches"
+section_title: "Branches"
 section_position: 14
 title: "Day 12: Branches are just movable labels"
 position: 0

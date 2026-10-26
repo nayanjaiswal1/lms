@@ -30,7 +30,7 @@ async function GuestPathPage({ slug }: { slug: string }) {
   const pub = await getPublicPathAnon(slug).catch(() => null);
   if (!pub) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.learningPath(slug))}`);
   const stats = await getPresenceStats("path", slug);
-  return <PathDetail access="guest" intervals={[]} items={pub.items} origin={ORIGIN} path={pub.path} saved={null} stats={stats} />;
+  return <PathDetail access="guest" dismissedNotices={[]} intervals={[]} items={pub.items} origin={ORIGIN} path={pub.path} saved={null} stats={stats} />;
 }
 
 async function MemberPathPage({ slug }: { slug: string }) {
@@ -39,7 +39,7 @@ async function MemberPathPage({ slug }: { slug: string }) {
   const [userPaths, itemsResponse, saved] = await Promise.all([
     getUserPaths(),
     getPathItems(slug).catch(() => null),
-    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null })),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, dismissed_notices: [] })),
   ]);
   if (!itemsResponse) notFound();
   const { path, items, revision_intervals } = itemsResponse;
@@ -50,11 +50,12 @@ async function MemberPathPage({ slug }: { slug: string }) {
   if (!mine) {
     // Public but not tracked: anyone may look around without starting it.
     const stats = await getPresenceStats("path", slug);
-    return <PathDetail access="viewer" intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
+    return <PathDetail access="viewer" dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
   }
   return (
     <PathDetail
       access={mine.role === "owner" ? "owner" : "subscriber"}
+      dismissedNotices={saved.dismissed_notices}
       intervals={revision_intervals}
       items={items}
       origin={ORIGIN}

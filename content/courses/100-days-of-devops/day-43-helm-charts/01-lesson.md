@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-43/lesson
 course: 100-days-of-devops
 section: day-43-helm-charts
-section_title: "Day 43: Helm charts"
+section_title: "Helm charts"
 section_position: 51
 title: "Day 43: Helm charts, releases, upgrades and template debugging"
 position: 0

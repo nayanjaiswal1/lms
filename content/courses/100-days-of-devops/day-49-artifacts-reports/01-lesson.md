@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-49/lesson
 course: 100-days-of-devops
 section: day-49-artifacts-reports
-section_title: "Day 49: Artifacts and test reports"
+section_title: "Artifacts and test reports"
 section_position: 58
 title: "Day 49: Keep what a run produces and pass it between jobs"
 position: 0

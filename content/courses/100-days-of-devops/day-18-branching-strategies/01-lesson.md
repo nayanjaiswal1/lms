@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-18/lesson
 course: 100-days-of-devops
 section: day-18-branching-strategies
-section_title: "Day 18: Branching strategies on a remote"
+section_title: "Branching strategies on a remote"
 section_position: 21
 title: "Day 18: Feature, release and main branches"
 position: 0

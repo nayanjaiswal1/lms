@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-55/lesson
 course: 100-days-of-devops
 section: day-55-debugging-pipelines
-section_title: "Day 55: Pipeline as code review and debugging failed runs"
+section_title: "Pipeline as code review and debugging failed runs"
 section_position: 65
 title: "Day 55: Read a broken pipeline, find the real defect, fix it"
 position: 0

@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserLink } from "@/components/shared/user-link";
-import type { MemberProgress, MemberStatus } from "@/lib/server/batches";
+import type { MemberProgress } from "@/lib/server/batches";
+import { MEMBER_STATUS_BADGE } from "@/components/batches/member-status";
 import type { Terminology } from "@/lib/terminology";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
@@ -20,21 +21,13 @@ interface BatchProgressTableProps {
 const STATUS_FILTER_VALUES = ["all", "on_track", "needs_support", "not_engaged"] as const;
 type StatusFilter = (typeof STATUS_FILTER_VALUES)[number];
 
-const STATUS_BADGE: Record<MemberStatus, { label: string; variant: "default" | "secondary" | "destructive" }> = {
-  on_track:      { label: "On track",      variant: "default" },
-  needs_support: { label: "Needs support", variant: "secondary" },
-  not_engaged:   { label: "Not engaged",   variant: "destructive" },
-};
-
 export function BatchProgressTable({ progress, t }: BatchProgressTableProps) {
   const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTER_VALUES).withDefault("all"));
 
   const filterTabs: { value: StatusFilter; label: string }[] = [
     { value: "all", label: "All" },
-    { value: "on_track", label: "On track" },
-    { value: "needs_support", label: "Needs support" },
-    { value: "not_engaged", label: "Not engaged" },
+    ...(["on_track", "needs_support", "not_engaged"] as const).map((value) => ({ value, label: MEMBER_STATUS_BADGE[value].label })),
   ];
 
   const filtered = useMemo(() => {
@@ -99,7 +92,7 @@ export function BatchProgressTable({ progress, t }: BatchProgressTableProps) {
             </thead>
             <tbody className="divide-y divide-border">
               {filtered.map((s) => {
-                const badge = STATUS_BADGE[s.status];
+                const badge = MEMBER_STATUS_BADGE[s.status];
                 return (
                   <tr className="whitespace-nowrap" key={s.user_id}>
                     <td className="py-2.5 pr-4">

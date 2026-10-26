@@ -124,18 +124,26 @@ func (s *Service) CreateEvent(ctx context.Context, e Event, attendeeUserIDs []st
 }
 
 // GetEvent returns an event, its attendees, and its still-pending external
-// invites, scoped to orgID, if callerID may view it.
+// invites, scoped to orgID, if callerID may view it. An event outside orgID is
+// returned only to an attendee who is not a member of its org (an accepted
+// external invite), who has no other way to open it.
 func (s *Service) GetEvent(ctx context.Context, orgID, eventID, callerID string) (Event, []Attendee, []EventInvite, error) {
 	event, err := s.repo.GetByID(ctx, orgID, eventID)
-	if err != nil {
+	if errors.Is(err, ErrNotFound) {
+		event, err = s.repo.GetForExternalAttendee(ctx, eventID, callerID)
+		if err != nil {
+			return Event{}, nil, nil, fmt.Errorf("calendar.GetEvent: %w", err)
+		}
+	} else if err != nil {
 		return Event{}, nil, nil, fmt.Errorf("calendar.GetEvent: %w", err)
-	}
-	canView, err := s.canView(ctx, orgID, eventID, callerID)
-	if err != nil {
-		return Event{}, nil, nil, fmt.Errorf("calendar.GetEvent: %w", err)
-	}
-	if !canView {
-		return Event{}, nil, nil, ErrForbidden
+	} else {
+		canView, err := s.canView(ctx, orgID, eventID, callerID)
+		if err != nil {
+			return Event{}, nil, nil, fmt.Errorf("calendar.GetEvent: %w", err)
+		}
+		if !canView {
+			return Event{}, nil, nil, ErrForbidden
+		}
 	}
 	attendees, err := s.repo.GetAttendees(ctx, eventID)
 	if err != nil {

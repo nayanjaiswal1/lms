@@ -61,7 +61,8 @@ func TestStatsThresholdPublicOnlyAndVisitorRollup(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := 0; i < MinLearners-1; i++ {
-		if err := svc.saveLearner(ctx, "thing", "s1", fmt.Sprintf("a:g%d", i), 2); err != nil {
+		pct := 30
+		if err := svc.saveLearner(ctx, "thing", "s1", fmt.Sprintf("a:g%d", i), 2, &pct); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -97,7 +98,8 @@ func TestStatsThresholdPublicOnlyAndVisitorRollup(t *testing.T) {
 		t.Fatalf("stats rows below k = %d (err %v), want 0", stored, err)
 	}
 
-	if err := svc.saveLearner(ctx, "thing", "s1", "a:g9", 5); err != nil {
+	// An older client's row has no percent: it counts at its bucket's midpoint.
+	if err := svc.saveLearner(ctx, "thing", "s1", "a:g9", 5, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Rollup(ctx, now); err != nil {
@@ -106,6 +108,9 @@ func TestStatsThresholdPublicOnlyAndVisitorRollup(t *testing.T) {
 	st, err = svc.Stats(ctx, "thing", "pub")
 	if err != nil || !st.Visible || st.Learners != MinLearners || st.VisitorsMonth != 2 {
 		t.Fatalf("at k: stats = %+v, err = %v; want visible, %d learners, 2 visitors", st, err, MinLearners)
+	}
+	if st.MedianProgress != 30 {
+		t.Errorf("median = %d, want the exact 30 the guests reported, not bucket 2's midpoint 38", st.MedianProgress)
 	}
 	if n := len(st.DailyVisitors); n == 0 || st.DailyVisitors[n-1].Visitors != 2 || len(st.MonthlyVisitors) != 1 || st.MonthlyVisitors[0].Visitors != 2 {
 		t.Errorf("history = daily %+v monthly %+v; want the 2 visitors in the latest day and the one month", st.DailyVisitors, st.MonthlyVisitors)
@@ -129,15 +134,19 @@ func TestPingForgedIDAndDistinctLearners(t *testing.T) {
 	if err != nil || first.ID == "" {
 		t.Fatalf("first ping: %+v, %v", first, err)
 	}
-	if _, err := svc.Ping(ctx, PingRequest{Kind: "thing", Ref: "pub", ID: first.ID, Bucket: b(4)}, "", "1.2.3.4"); err != nil {
+	// A percent implies its bucket (80% is bucket 4) and is stored exactly.
+	if _, err := svc.Ping(ctx, PingRequest{Kind: "thing", Ref: "pub", ID: first.ID, Percent: b(80)}, "", "1.2.3.4"); err != nil {
 		t.Fatalf("second ping: %v", err)
 	}
 	if got := learnerCount(t, svc); got != 1 {
 		t.Fatalf("learners after one guest pinged twice = %d, want 1", got)
 	}
-	var bucket int
-	if err := svc.pool.QueryRow(ctx, `SELECT bucket FROM presence_learners`).Scan(&bucket); err != nil || bucket != 4 {
-		t.Fatalf("bucket = %d (err %v), want the latest, 4", bucket, err)
+	var bucket, percent int
+	if err := svc.pool.QueryRow(ctx, `SELECT bucket, percent FROM presence_learners`).Scan(&bucket, &percent); err != nil || bucket != 4 || percent != 80 {
+		t.Fatalf("bucket, percent = %d, %d (err %v), want the latest, 4 and 80", bucket, percent, err)
+	}
+	if _, err := svc.Ping(ctx, PingRequest{Kind: "thing", Ref: "pub", ID: first.ID, Percent: b(101)}, "", "1.2.3.4"); !errors.Is(err, ErrBadBucket) {
+		t.Fatalf("percent 101: err = %v, want ErrBadBucket", err)
 	}
 
 	forged := first.ID[:len(first.ID)-3] + strings.Repeat("A", 3)

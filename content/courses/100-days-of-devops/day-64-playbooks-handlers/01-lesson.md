@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-64/lesson
 course: 100-days-of-devops
 section: day-64-playbooks-handlers
-section_title: "Day 64: Playbooks and handlers"
+section_title: "Playbooks and handlers"
 section_position: 76
 title: "Day 64: Playbooks that change only what must change"
 position: 0

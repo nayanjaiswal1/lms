@@ -24,6 +24,7 @@ import (
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labs"
+	"github.com/mindforge/backend/internal/leetcode"
 	"github.com/mindforge/backend/internal/mailer"
 	"github.com/mindforge/backend/internal/mentoring"
 	"github.com/mindforge/backend/internal/metrics"
@@ -255,6 +256,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerLLM, handlers.NewLLMHandler(pool, aiProvider, cfg))
 	jobsRegistry.Register(handlers.HandlerAnalytics, handlers.NewAnalyticsHandler(pool))
 	jobsRegistry.Register(handlers.HandlerRetentionPurge, handlers.NewRetentionPurgeHandler(pool, cfg))
+	handlers.RegisterLeetcodeSync(jobsRegistry, pool, leetcode.NewService(pool))
 	jobsRegistry.Register(handlers.HandlerPresenceRollup, handlers.NewPresenceRollupHandler(paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)))
 	// ReconcilePayments only reads through the repo, so the other deps stay nil.
 	jobsRegistry.Register(handlers.HandlerPaymentReconcile, handlers.NewPaymentReconcileHandler(
@@ -381,6 +383,8 @@ func cronJobs() []jobs.CronJobDef {
 		{Handler: handlers.HandlerRetentionPurge, Schedule: "15 3 * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
 		// Community stats of public pages: unique visitors per day/month, learner snapshot, guest-row retention.
 		{Handler: handlers.HandlerPresenceRollup, Schedule: "5 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
+		// LeetCode auto-sync: one leetcode.sync_user job per account not synced in 6h (handlers.LeetcodeSyncHandler).
+		{Handler: handlers.HandlerLeetcodeSync, Schedule: "20 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 600000},
 		{Handler: handlers.HandlerPaymentReconcile, Schedule: "*/15 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
 		{Handler: handlers.HandlerLabExpire, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 30000},
 		{Handler: handlers.HandlerLabMonitorResources, Schedule: "* * * * *", Priority: jobs.PriorityHigh, TimeoutMS: 55000},

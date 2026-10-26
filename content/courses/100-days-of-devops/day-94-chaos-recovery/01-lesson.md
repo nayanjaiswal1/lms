@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-94/lesson
 course: 100-days-of-devops
 section: day-94-chaos-recovery
-section_title: "Day 94: Chaos and recovery"
+section_title: "Chaos and recovery"
 section_position: 112
 title: "Day 94: Kill things on purpose and prove they come back"
 position: 0

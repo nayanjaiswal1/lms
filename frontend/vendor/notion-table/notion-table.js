@@ -42,10 +42,10 @@ const dots = (cols, rows) => `<svg width="${cols * 4 + 2}" height="${rows * 4 + 
 const CSS = `
 :host { display: block; font: inherit; color: inherit;
   --_line: var(--nt-line, rgba(127,127,127,.25));
-  --_box: var(--nt-box, rgba(127,127,127,.9));
   --_hover: var(--nt-hover, rgba(127,127,127,.08));
   --_pad: var(--nt-pad, 6px 8px);
   --_focus: var(--nt-focus, #2383e2);
+  --_box: var(--nt-box, rgba(127,127,127,.9));
   --_on: var(--nt-on, #448361);
   --_mixed: var(--nt-mixed, #cb912f);
   --_star: var(--nt-star, #e5a50a);
@@ -442,9 +442,20 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
       d.to = before ? i : i + 1;
       Object.assign(line, { left: `${(before ? r.left : r.right) - w.left - 1}px`, top: '0', width: '2px', height: `${w.height}px` });
     } else {
-      // ponytail: auto-scroll only steps on pointer moves; add a rAF loop if holding still at the edge must keep scrolling.
-      if (y < 40) scrollBy(0, -12);
-      else if (y > innerHeight - 40) scrollBy(0, 12);
+      // Near the top/bottom edge the page keeps scrolling, one step a frame, while the pointer is held
+      // still there; each step re-places the drop line against the rows that scrolled under it.
+      d.x = x;
+      d.y = y;
+      d.scroll = y < 40 ? -12 : y > innerHeight - 40 ? 12 : 0;
+      if (d.scroll && !d.raf) {
+        const step = () => {
+          if (this.#drag !== d || !d.scroll) { d.raf = 0; return; }
+          scrollBy(0, d.scroll);
+          this.#dragOver(d, d.x, d.y);
+          d.raf = requestAnimationFrame(step);
+        };
+        d.raf = requestAnimationFrame(step);
+      }
       const row = this.shadowRoot.elementFromPoint(w.left + w.width / 2, y)?.closest('.body .row');
       if (!row) return;
       const r = row.getBoundingClientRect();
@@ -458,6 +469,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
   #endDrag(commit) {
     const d = this.#drag;
     this.#drag = null;
+    if (d?.raf) cancelAnimationFrame(d.raf);
     this.#drop.hidden = true;
     if (!d?.moved) return;
     this.#noClick = true;

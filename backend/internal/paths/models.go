@@ -301,11 +301,18 @@ type UserPathPreferences struct {
 	GroupBy *string `json:"group_by"` // "none" | "topic" | "difficulty" | "meta:<key>"
 	// IndexView is the layout of the /paths index.
 	IndexView *string `json:"index_view"` // "cards" | "sheet"
+	// DismissedNotices are the path-page notices (PathNotices) the user closed.
+	DismissedNotices []string `json:"dismissed_notices"`
 }
+
+// PathNotices are the closable notices on path pages; DismissNotice must name one.
+var PathNotices = map[string]bool{"preview": true}
 
 // UpdatePathPreferencesRequest is the body for PUT /api/paths/preferences; only the fields sent change.
 type UpdatePathPreferencesRequest struct {
 	View      *string `json:"view"`
 	GroupBy   *string `json:"group_by"`
 	IndexView *string `json:"index_view"`
+	// DismissNotice adds one notice to the closed ones.
+	DismissNotice *string `json:"dismiss_notice"`
 }

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-70/lesson
 course: 100-days-of-devops
 section: day-70-alertmanager-routing
-section_title: "Day 70: Alertmanager routing"
+section_title: "Alertmanager routing"
 section_position: 83
 title: "Day 70: Route trees, receivers, amtool and inhibition"
 position: 0

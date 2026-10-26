@@ -38,7 +38,7 @@ export function prepareCreationOptions(
     // applies to retrieval (.get()), not creation. go-webauthn still sends
     // one on the creation response; it's intentionally unused here.
     //
-    // ponytail: cast bridges go-webauthn's plain-string enums (residentKey,
+    // Cast bridges go-webauthn's plain-string enums (residentKey,
     // userVerification, attestation, transports) to the DOM lib's literal-union
     // types — same spec strings, no runtime risk, just a JSON-vs-buffer shape gap.
     publicKey: {
@@ -77,7 +77,7 @@ export function prepareRequestOptions(
   const pk = options.publicKey;
   return {
     mediation: options.mediation as CredentialMediationRequirement | undefined,
-    // ponytail: see cast note in prepareCreationOptions above.
+    // See cast note in prepareCreationOptions above.
     publicKey: {
       ...pk,
       challenge: base64urlToBuffer(pk.challenge),

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-89/lesson
 course: 100-days-of-devops
 section: day-89-policy-as-code
-section_title: "Day 89: Policy as code"
+section_title: "Policy as code"
 section_position: 106
 title: "Day 89: Write, test and parameterise policies with Rego and conftest"
 position: 0

@@ -19,6 +19,7 @@ const (
 	defaultMinAnswers     = 5
 	maxMinAnswers         = 1000
 	maxAnalyticsLimit     = 200
+	defaultLessonsLimit   = 100
 	maxOffset             = 1_000_000
 	activeWindowDays      = 7
 
@@ -172,13 +173,14 @@ FROM ep`, courseID, orgID).Scan(&f.Enrolled, &f.Started, &f.Reached25, &f.Reache
 	return f, nil
 }
 
-// LessonStats returns every lesson in course order with reach and drop-off.
-// drop_off is how many more students completed the previous lesson than this
-// one, floored at 0.
-// ponytail: unpaginated — a course has tens to low hundreds of lessons; page it if that ever changes.
-func (r *Repo) LessonStats(ctx context.Context, orgID, courseID string) ([]LessonStat, error) {
+// LessonStats pages the course's lessons in course order with reach and
+// drop-off, and returns the total lesson count. drop_off is how many more
+// students completed the previous lesson than this one, floored at 0; it is
+// computed over the whole course before paging, so a page's first lesson
+// still compares against the lesson before it.
+func (r *Repo) LessonStats(ctx context.Context, orgID, courseID string, limit, offset int) ([]LessonStat, int, error) {
 	if err := r.ownsCourse(ctx, orgID, courseID); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	rows, err := r.pool.Query(ctx, `
 WITH enrolled AS (
@@ -193,29 +195,35 @@ WITH enrolled AS (
 	LEFT JOIN module_progress mp ON mp.module_id = cm.id AND mp.user_id IN (SELECT user_id FROM enrolled)
 	WHERE cm.course_id = $1 AND cm.deleted_at IS NULL
 	GROUP BY cm.id, cs.id
+), ranked AS (
+	SELECT id, title, type, section_title, position, started, completed, section_pos,
+	       COALESCE(ROUND(100.0 * completed / NULLIF((SELECT count(*) FROM enrolled), 0), 1), 0)::float8 AS completion_rate,
+	       GREATEST(COALESCE(LAG(completed) OVER (ORDER BY section_pos, position, id) - completed, 0), 0)::int AS drop_off,
+	       (count(*) OVER ())::int AS total
+	FROM agg
 )
-SELECT id, title, type, section_title, position, started, completed,
-       COALESCE(ROUND(100.0 * completed / NULLIF((SELECT count(*) FROM enrolled), 0), 1), 0)::float8,
-       GREATEST(COALESCE(LAG(completed) OVER (ORDER BY section_pos, position, id) - completed, 0), 0)::int
-FROM agg
-ORDER BY section_pos, position, id`, courseID)
+SELECT id, title, type, section_title, position, started, completed, completion_rate, drop_off, total
+FROM ranked
+ORDER BY section_pos, position, id
+LIMIT $2 OFFSET $3`, courseID, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("courses: analytics LessonStats: %w", err)
+		return nil, 0, fmt.Errorf("courses: analytics LessonStats: %w", err)
 	}
 	defer rows.Close()
 	out := []LessonStat{}
+	total := 0
 	for rows.Next() {
 		var l LessonStat
 		if err := rows.Scan(&l.ModuleID, &l.Title, &l.Type, &l.SectionTitle, &l.Position,
-			&l.Started, &l.Completed, &l.CompletionRate, &l.DropOff); err != nil {
-			return nil, fmt.Errorf("courses: analytics LessonStats scan: %w", err)
+			&l.Started, &l.Completed, &l.CompletionRate, &l.DropOff, &total); err != nil {
+			return nil, 0, fmt.Errorf("courses: analytics LessonStats scan: %w", err)
 		}
 		out = append(out, l)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("courses: analytics LessonStats: %w", err)
+		return nil, 0, fmt.Errorf("courses: analytics LessonStats: %w", err)
 	}
-	return out, nil
+	return out, total, nil
 }
 
 // HardestQuestions ranks the course's quiz questions (assessment modules and
@@ -329,28 +337,28 @@ LIMIT $6 OFFSET $7`, courseID, orgID, f.InactiveDays, f.MaxProgressPct, f.Risk, 
 }
 
 // EnrollmentTrend returns exactly `days` zero-filled daily enrollment counts
-// ending today, for one course (courseID != nil) or the whole org.
-// ponytail: days are cut at UTC midnight, not the viewer's timezone; add a tz param if per-org zones matter.
-func (r *Repo) EnrollmentTrend(ctx context.Context, orgID string, courseID *string, days int) ([]TrendPoint, error) {
+// ending today, for one course (courseID != nil) or the whole org, with days
+// cut at midnight in loc (the viewer's timezone).
+func (r *Repo) EnrollmentTrend(ctx context.Context, orgID string, courseID *string, days int, loc *time.Location) ([]TrendPoint, error) {
 	if courseID != nil {
 		if err := r.ownsCourse(ctx, orgID, *courseID); err != nil {
 			return nil, err
 		}
 	}
 	rows, err := r.pool.Query(ctx, `
-WITH today AS (SELECT (now() AT TIME ZONE 'UTC')::date AS d)
+WITH today AS (SELECT (now() AT TIME ZONE $4)::date AS d)
 SELECT gs::date, COALESCE(n.c, 0)::int
 FROM today,
      generate_series((today.d - ($1::int - 1))::timestamp, today.d::timestamp, interval '1 day') gs
 LEFT JOIN (
-	SELECT (e.enrolled_at AT TIME ZONE 'UTC')::date AS day, count(*) AS c
+	SELECT (e.enrolled_at AT TIME ZONE $4)::date AS day, count(*) AS c
 	FROM enrollments e
 	JOIN courses c ON c.id = e.course_id AND c.org_id = $2
 	WHERE ($3::uuid IS NULL OR e.course_id = $3::uuid)
-	  AND e.enrolled_at >= (((now() AT TIME ZONE 'UTC')::date - ($1::int - 1))::timestamp AT TIME ZONE 'UTC')
+	  AND e.enrolled_at >= (((now() AT TIME ZONE $4)::date - ($1::int - 1))::timestamp AT TIME ZONE $4)
 	GROUP BY 1
 ) n ON n.day = gs::date
-ORDER BY gs`, days, orgID, courseID)
+ORDER BY gs`, days, orgID, courseID, loc.String())
 	if err != nil {
 		return nil, fmt.Errorf("courses: analytics EnrollmentTrend: %w", err)
 	}

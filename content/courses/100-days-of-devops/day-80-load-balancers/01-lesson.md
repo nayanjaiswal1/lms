@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-80/lesson
 course: 100-days-of-devops
 section: day-80-load-balancers
-section_title: "Day 80: Load balancers"
+section_title: "Load balancers"
 section_position: 95
 title: "Day 80: Target groups, listeners and path-based rules on an ALB"
 position: 0

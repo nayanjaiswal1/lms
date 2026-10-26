@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-54/lesson
 course: 100-days-of-devops
 section: day-54-release-automation
-section_title: "Day 54: Release automation"
+section_title: "Release automation"
 section_position: 64
 title: "Day 54: Semantic versions, tags and a generated changelog"
 position: 0

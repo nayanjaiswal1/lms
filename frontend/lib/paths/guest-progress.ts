@@ -8,7 +8,7 @@ import {
 
 // A signed-out visitor's progress on a public path: kept in this browser only, as a set of item refs
 // (`topic_tag`s), under `mf:guest:v1:<kind>:<ref>`. Community counts are anonymous: the server only learns a
-// signed random id and, when the progress bucket changes, which fifth of the path the visitor is in.
+// signed random id and, when it changes, the visitor's progress percent on the path.
 
 const DAY = 86_400_000;
 const FORGET_AFTER = 365 * DAY;
@@ -22,7 +22,7 @@ interface Stored {
   start: string | null;
   perDay: number | null;
   seen: number;
-  sentBucket: number;
+  sentPercent?: number;
   sentAt: number;
 }
 
@@ -49,11 +49,10 @@ const EMPTY: GuestState = {
   today: null,
 };
 
-/** The one rule for progress buckets (0 none, 1 to 24%, 2 to 49%, 3 to 74%, 4 to 99%, 5 done); mirrors the backend. */
-export function bucketOf(done: number, total: number): number {
+/** Progress as a whole percent, rounded down so only a finished path is 100; the backend derives the bucket from it. */
+export function percentOf(done: number, total: number): number {
   if (total <= 0 || done <= 0) return 0;
-  if (done >= total) return 5;
-  return 1 + Math.floor((done * 4) / total);
+  return Math.min(100, Math.floor((done * 100) / total));
 }
 
 function storageKey(kind: string, ref: string): string {
@@ -137,8 +136,8 @@ export function clearGuest(kind: string, ref: string): void {
   remove(ID_KEY);
 }
 
-async function sendPing(kind: string, ref: string, bucket: number | null): Promise<boolean> {
-  const body = (id: string | null) => JSON.stringify({ kind, ref, ...(id ? { id } : {}), ...(bucket === null ? {} : { bucket }) });
+async function sendPing(kind: string, ref: string, percent: number | null): Promise<boolean> {
+  const body = (id: string | null) => JSON.stringify({ kind, ref, ...(id ? { id } : {}), ...(percent === null ? {} : { percent }) });
   const post = (id: string | null) =>
     fetch("/api/public/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body: body(id) });
   try {
@@ -160,7 +159,7 @@ async function sendPing(kind: string, ref: string, bucket: number | null): Promi
 /**
  * One public path's guest progress, as an external store for `useSyncExternalStore`. It loads from this
  * browser on first subscribe (the server render sees an empty state), saves on every change, and reports to
- * the community stats at most once per page load plus once, debounced, after the progress bucket changes;
+ * the community stats at most once per page load plus once, debounced, after the progress percent changes;
  * `refs` are the path's items in order.
  */
 export class GuestStore {
@@ -217,7 +216,7 @@ export class GuestStore {
     void this.ping(stored);
   }
 
-  private persist(sent?: { bucket: number; at: number }): void {
+  private persist(sent?: { percent: number; at: number }): void {
     const old = loadStored(this.kind, this.ref, Date.now());
     const s = this.state;
     const ok = write(storageKey(this.kind, this.ref), {
@@ -226,7 +225,7 @@ export class GuestStore {
       start: s.start,
       perDay: s.perDay,
       seen: Date.now(),
-      sentBucket: sent?.bucket ?? old?.sentBucket ?? 0,
+      sentPercent: sent?.percent ?? old?.sentPercent ?? 0,
       sentAt: sent?.at ?? old?.sentAt ?? 0,
     } satisfies Stored);
     if (ok !== s.persisted) this.state = { ...s, persisted: ok };
@@ -277,10 +276,10 @@ export class GuestStore {
   }
 
   private async ping(stored: Stored | null): Promise<void> {
-    const bucket = bucketOf(this.state.done.size, this.refs.length);
+    const percent = percentOf(this.state.done.size, this.refs.length);
     const now = Date.now();
-    const due = bucket !== (stored?.sentBucket ?? 0) || (bucket > 0 && now - (stored?.sentAt ?? 0) > HEARTBEAT);
-    const ok = await sendPing(this.kind, this.ref, due ? bucket : null);
-    if (ok && due) this.persist({ bucket, at: now });
+    const due = percent !== (stored?.sentPercent ?? 0) || (percent > 0 && now - (stored?.sentAt ?? 0) > HEARTBEAT);
+    const ok = await sendPing(this.kind, this.ref, due ? percent : null);
+    if (ok && due) this.persist({ percent, at: now });
   }
 }

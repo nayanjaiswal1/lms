@@ -189,18 +189,8 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 		return nil, fmt.Errorf("labs.Service.StartSession: get org config: %w", err)
 	}
 
-	// 4b. Image allowlist. An image whose ImageProfile.RequiresOrgAllowlist
-	// is true (see ContainerRuntime.Classify — nested-Docker images today)
-	// is never a platform default — it requires an explicit allowed_images
-	// entry regardless of how large that list otherwise is. For an ordinary
-	// image, an empty allowed_images list means "no restriction" (today's
-	// existing behavior, now actually enforced rather than merely loaded and
-	// ignored); a non-empty list restricts to it.
-	if s.container.Classify(lab.Environment).RequiresOrgAllowlist {
-		if !slices.Contains(orgCfg.AllowedImages, lab.Environment) {
-			return nil, ErrImageNotAllowed
-		}
-	} else if len(orgCfg.AllowedImages) > 0 && !slices.Contains(orgCfg.AllowedImages, lab.Environment) {
+	// 4b. Image allowlist (see imageAllowed).
+	if !s.imageAllowed(orgCfg, lab.Environment) {
 		return nil, ErrImageNotAllowed
 	}
 
@@ -1542,4 +1532,31 @@ func (s *Service) WaitForReadiness(ctx context.Context, w http.ResponseWriter, s
 			}
 		}
 	}
+}
+
+// imageAllowed applies the org's image allowlist. An image whose
+// ImageProfile.RequiresOrgAllowlist is true (see ContainerRuntime.Classify —
+// nested-Docker images today) is never a platform default — it requires an
+// explicit allowed_images entry regardless of how large that list otherwise
+// is. For an ordinary image, an empty allowed_images list means "no
+// restriction"; a non-empty list restricts to it.
+func (s *Service) imageAllowed(orgCfg LabOrgConfig, image string) bool {
+	if s.container.Classify(image).RequiresOrgAllowlist {
+		return slices.Contains(orgCfg.AllowedImages, image)
+	}
+	return len(orgCfg.AllowedImages) == 0 || slices.Contains(orgCfg.AllowedImages, image)
+}
+
+// CheckImageAllowed returns ErrImageNotAllowed when orgID's allowlist would
+// refuse to start a session on image, so placing such a lab in a course fails
+// up front instead of at a student's first launch.
+func (s *Service) CheckImageAllowed(ctx context.Context, orgID, image string) error {
+	orgCfg, err := s.repo.GetOrgConfig(ctx, orgID)
+	if err != nil {
+		return fmt.Errorf("labs.Service.CheckImageAllowed: get org config: %w", err)
+	}
+	if !s.imageAllowed(orgCfg, image) {
+		return ErrImageNotAllowed
+	}
+	return nil
 }

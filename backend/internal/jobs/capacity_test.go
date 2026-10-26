@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -35,6 +37,44 @@ func TestClaimOneCappedSkipsHandlerAtCap(t *testing.T) {
 	}
 	if again, err := ClaimOneCapped(ctx, pool, "w1", reg); err != nil || again != nil {
 		t.Fatalf("second claim = %v, %v; want nothing (capped)", again, err)
+	}
+}
+
+// Regression: the cap's count and the claim were separate steps, so workers
+// claiming at the same instant could all pass the count and overshoot it.
+// Twenty concurrent claimers against a cap of 2 must leave exactly 2 running.
+func TestClaimOneCappedIsExactUnderConcurrentClaims(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.New(t)
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO jobs (handler, status, priority) SELECT 'lab.recipe_build', 'queued', 3 FROM generate_series(1, 10)`); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	reg := NewRegistry()
+	reg.SetMaxConcurrent("lab.recipe_build", 2)
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 20)
+	for i := range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := ClaimOneCapped(ctx, pool, fmt.Sprintf("w%d", i), reg); err != nil {
+				errs <- err
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("claim: %v", err)
+	}
+	var running int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE handler = 'lab.recipe_build' AND status = 'running'`).Scan(&running); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if running != 2 {
+		t.Fatalf("running = %d, want exactly the cap of 2", running)
 	}
 }
 

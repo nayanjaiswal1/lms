@@ -903,6 +903,8 @@ export const ANALYTICS_PAGE_STEP = 10;
 export const ANALYTICS_QUESTIONS_DEFAULT_LIMIT = 10;
 export const ANALYTICS_STUDENTS_DEFAULT_LIMIT = 25;
 export const ANALYTICS_MAX_LIMIT = 200;
+export const ANALYTICS_LESSONS_DEFAULT_LIMIT = 100;
+export const ANALYTICS_LESSONS_PAGE_STEP = 50;
 export const ORG_COURSES_DEFAULT_LIMIT = 20;
 
 // Workspace a debug lab renders, picked per organization (Org settings > Labs).
@@ -1021,3 +1023,9 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   accent: "ink",
   nav: "top",
 };
+
+/**
+ * Courses, roadmaps and practice lists a learner can have in progress before starting another
+ * asks "add one more?". Not a cap: the learner can always continue. Tune from completion data.
+ */
+export const FOCUS_IN_PROGRESS_LIMIT = 3;
