@@ -10,6 +10,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/usertz"
 )
 
 const (
@@ -66,31 +67,41 @@ func (h *Handler) CourseAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 	errs := map[string]string{}
 	days := boundedInt(r, "days", defaultTrendDays, minTrendDays, maxTrendDays, errs)
+	lessonsLimit := boundedInt(r, "lessons_limit", defaultLessonsLimit, 1, maxAnalyticsLimit, errs)
+	lessonsOffset := boundedInt(r, "lessons_offset", 0, 0, maxOffset, errs)
 	if rejectInvalid(w, errs) {
 		return
 	}
 	ctx := r.Context()
+	loc, err := usertz.Location(ctx, h.repo.pool, claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
 	funnel, err := h.repo.CourseFunnel(ctx, claims.OrgID, courseID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	lessons, err := h.repo.LessonStats(ctx, claims.OrgID, courseID)
+	lessons, lessonsTotal, err := h.repo.LessonStats(ctx, claims.OrgID, courseID, lessonsLimit, lessonsOffset)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	trend, err := h.repo.EnrollmentTrend(ctx, claims.OrgID, &courseID, days)
+	trend, err := h.repo.EnrollmentTrend(ctx, claims.OrgID, &courseID, days, loc)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"course_id":    courseID,
-		"generated_at": time.Now().UTC(),
-		"funnel":       funnel,
-		"lessons":      lessons,
-		"trend":        trend,
+		"course_id":      courseID,
+		"generated_at":   time.Now().UTC(),
+		"funnel":         funnel,
+		"lessons":        lessons,
+		"lessons_total":  lessonsTotal,
+		"lessons_limit":  lessonsLimit,
+		"lessons_offset": lessonsOffset,
+		"trend":          trend,
 	})
 }
 
@@ -189,7 +200,12 @@ func (h *Handler) OrgEnrollmentTrend(w http.ResponseWriter, r *http.Request) {
 	if rejectInvalid(w, errs) {
 		return
 	}
-	points, err := h.repo.EnrollmentTrend(r.Context(), claims.OrgID, nil, days)
+	loc, err := usertz.Location(r.Context(), h.repo.pool, claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	points, err := h.repo.EnrollmentTrend(r.Context(), claims.OrgID, nil, days, loc)
 	if err != nil {
 		writeDomainError(w, err)
 		return

@@ -38,7 +38,7 @@ func writeErr(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrBadID):
 		httputil.WriteError(w, http.StatusBadRequest, "Invalid anonymous id.")
 	case errors.Is(err, ErrBadBucket):
-		httputil.WriteError(w, http.StatusUnprocessableEntity, "bucket must be 0 to 5.")
+		httputil.WriteError(w, http.StatusUnprocessableEntity, "bucket must be 0 to 5 and percent 0 to 100.")
 	case errors.Is(err, ErrIssueLimited):
 		w.Header().Set("Retry-After", "3600")
 		httputil.WriteError(w, http.StatusTooManyRequests, "Too many requests. Please try again later.")

@@ -47,16 +47,10 @@ a plain row id.
 
 `?tz=` follows the same convention as `GET /api/whatnow/plan/day` — a UTC
 offset in minutes, not an IANA zone name — used only to compute each entry's
-`day` (`YYYY-MM-DD`) client-locally in Go after the query returns. The
-`/activity` page is a server component and has no way to read the browser's
-offset, so it currently sends none and gets UTC days: a student east of UTC
-can see a late-evening item filed under the next day.
-
-```
--- ponytail: day-grouping defaults to UTC (?tz= unset). Upgrade path: pipe
--- user_profiles.timezone (already exists, nullable) into the request when
--- someone notices — no query or schema change needed, just plumbing.
-```
+`day` (`YYYY-MM-DD`) in Go after the query returns. Without it (the
+`/activity` page is a server component and can't read the browser's offset),
+days are cut in the user's saved `user_profiles.timezone` (IANA, via
+`internal/usertz`), falling back to UTC when none is set.
 
 ### Response
 

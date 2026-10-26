@@ -160,3 +160,68 @@ func (p *GeminiProvider) Complete(ctx context.Context, req CompletionRequest) (C
 		},
 	}, nil
 }
+
+// geminiOpenAISuffix ends Google's OpenAI-compatible base URL; the native
+// Gemini API (which has countTokens) lives at the same URL without it.
+const geminiOpenAISuffix = "/openai"
+
+type geminiCountRequest struct {
+	Contents []geminiContent `json:"contents"`
+}
+
+type geminiContent struct {
+	Role  string       `json:"role"`
+	Parts []geminiPart `json:"parts"`
+}
+
+type geminiPart struct {
+	Text string `json:"text"`
+}
+
+type geminiCountResponse struct {
+	TotalTokens int `json:"totalTokens"`
+	Error       *struct {
+		Status  string `json:"status"`
+		Message string `json:"message"`
+	} `json:"error"`
+}
+
+// CountTokens asks the native Gemini API's models/{model}:countTokens for
+// req's input size. Only Google's own endpoint has it: any other
+// OpenAI-compatible base URL returns ErrTokenCountUnsupported.
+func (p *GeminiProvider) CountTokens(ctx context.Context, req CompletionRequest) (int, error) {
+	nativeBase, ok := strings.CutSuffix(p.baseURL, geminiOpenAISuffix)
+	if !ok || !strings.HasPrefix(p.baseURL, "https://generativelanguage.googleapis.com/") {
+		return 0, ErrTokenCountUnsupported
+	}
+	contents := []geminiContent{}
+	if req.SystemPrompt != "" {
+		contents = append(contents, geminiContent{Role: "user", Parts: []geminiPart{{Text: req.SystemPrompt}}})
+	}
+	contents = append(contents, geminiContent{Role: "user", Parts: []geminiPart{{Text: req.UserPrompt}}})
+	raw, err := json.Marshal(geminiCountRequest{Contents: contents})
+	if err != nil {
+		return 0, fmt.Errorf("ai: gemini count tokens: marshal: %w", err)
+	}
+	url := nativeBase + "/models/" + p.model + ":countTokens"
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(raw))
+	if err != nil {
+		return 0, fmt.Errorf("ai: gemini count tokens: build request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("x-goog-api-key", p.apiKey)
+
+	resp, err := p.client.Do(httpReq)
+	if err != nil {
+		return 0, fmt.Errorf("ai: gemini count tokens: request: %w", err)
+	}
+	defer resp.Body.Close()
+	var cr geminiCountResponse
+	if err := json.NewDecoder(resp.Body).Decode(&cr); err != nil {
+		return 0, fmt.Errorf("ai: gemini count tokens: parse response: %w", err)
+	}
+	if cr.Error != nil {
+		return 0, fmt.Errorf("ai: gemini count tokens: api error [%s]: %s", cr.Error.Status, cr.Error.Message)
+	}
+	return cr.TotalTokens, nil
+}

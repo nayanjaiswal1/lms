@@ -122,11 +122,9 @@ func (s *Service) InviteExternal(ctx context.Context, orgID, eventID, callerID, 
 // must be signed in with a verified email equal to the invited address: the
 // token alone is not proof of identity, no account is created here, and no org
 // membership is granted. The attendee insert and token consumption happen in
-// one transaction, and the token can be consumed only once.
-//
-// ponytail: an invitee who is not a member of the event's org becomes an
-// attendee row but cannot open the event through the org-scoped calendar API;
-// cross-org attendee viewing is a product change, not part of this fix.
+// one transaction, and the token can be consumed only once. An invitee from
+// outside the event's org then sees it through GetEvent/ListRange as an
+// external attendee.
 func (s *Service) AcceptInvite(ctx context.Context, userID, rawToken string) (Event, error) {
 	parts := strings.SplitN(rawToken, ":", 2)
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {

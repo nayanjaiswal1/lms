@@ -65,8 +65,7 @@ func TestGetOrCreateByDate_Idempotent(t *testing.T) {
 // span resolves against the caller's own habit and marks it complete for the
 // entry's day, and re-running the same detected span a second time (as a
 // later analysis pass on an edited entry would) must NOT create a second
-// diary-owned task for an identical "task_new" sentence — the naive
-// text-equality dedup this package documents as a known ceiling.
+// diary-owned task for a "task_new" sentence the writer only lightly reworded.
 func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -120,11 +119,12 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 		t.Fatalf("expected exactly 1 captured task after first pass, got %d: %+v", len(tasksAfterFirst), tasksAfterFirst)
 	}
 
-	// Second pass: same detected spans, but entry.Highlights now carries the
-	// first pass's resolved output — the dedup path a real re-analysis after
-	// a content edit would take.
+	// Second pass: the task sentence was reworded, and entry.Highlights now
+	// carries the first pass's resolved output — the dedup path a real
+	// re-analysis after a content edit would take.
 	entry.Highlights = first
-	second, err := applyInTx(t, svc, ctx, entry, detected, []habit.Habit{h}, nil)
+	reworded := []Highlight{detected[0], {Start: 25, End: 50, Text: "pick up some fresh coffee beans", Kind: HighlightTaskNew}}
+	second, err := applyInTx(t, svc, ctx, entry, reworded, []habit.Habit{h}, nil)
 	if err != nil {
 		t.Fatalf("applyHighlights second pass: %v", err)
 	}
@@ -137,7 +137,7 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 		t.Fatalf("ListOpenTasks after second pass: %v", err)
 	}
 	if len(tasksAfterSecond) != 1 {
-		t.Errorf("expected dedup to skip re-capturing the identical task_new sentence, got %d tasks: %+v", len(tasksAfterSecond), tasksAfterSecond)
+		t.Errorf("expected dedup to skip re-capturing the reworded task_new sentence, got %d tasks: %+v", len(tasksAfterSecond), tasksAfterSecond)
 	}
 }
 
@@ -275,6 +275,10 @@ func (availableProvider) Available() bool { return true }
 func (p availableProvider) Complete(context.Context, ai.CompletionRequest) (ai.CompletionResponse, error) {
 	p.t.Error("provider called without AI consent")
 	return ai.CompletionResponse{}, nil
+}
+func (p availableProvider) CountTokens(context.Context, ai.CompletionRequest) (int, error) {
+	p.t.Error("provider called without AI consent")
+	return 0, nil
 }
 
 // Without per-user AI consent, Preview and FixEnglish refuse and send nothing

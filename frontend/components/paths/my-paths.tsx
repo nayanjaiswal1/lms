@@ -33,7 +33,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
     getUserPaths(kind === "all" ? undefined : kind),
     kind === "roadmap" ? [] : getPublicPaths(),
     kind === "list" ? [] : getDiscoverRoadmaps(),
-    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null })),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, dismissed_notices: [] })),
   ]);
   // URL → saved on the account → default
   const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");
@@ -108,7 +108,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
             {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (
               <PathRowCard key={path.id} path={path}>
                 {path.kind === "roadmap" ? (
-                  <ForkRoadmapButton pathId={path.id} />
+                  <ForkRoadmapButton pathId={path.id} title={path.name} />
                 ) : (
                   <TrackPathButton name={path.name} pathId={path.id} />
                 )}

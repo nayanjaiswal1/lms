@@ -125,7 +125,7 @@ export async function updateProgressNotesAction(
 // next path they open (on any browser) starts that way. Fire-and-forget from the toggles; the page the click
 // navigates to already carries the choice in its URL, so nothing needs revalidating.
 export async function savePathPreferencesAction(
-  input: Partial<NonNullable<PathPreferences>>,
+  input: Partial<Omit<PathPreferences, "dismissed_notices">> & { dismiss_notice?: string },
 ): Promise<ActionResult<PathPreferences>> {
   return apiAction<PathPreferences>("PUT", "/api/paths/preferences", input);
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, type PointerEvent, type ReactNode } from "react"
+import { useId, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import {
   ChevronDown,
@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { dockOffset, removeDock, setDock, subscribeDocks } from "@/lib/labs/dock-stack"
 import { cn } from "@/lib/utils"
 
 export const LAB_CONSOLE_DEFAULT_HEIGHT = 340
@@ -61,6 +62,9 @@ export function LabFixedConsole({
     collapsed: false,
   }))
   const drag = useRef<{ start: number; startSize: number } | null>(null)
+  const dockId = useId()
+  // Distance from the edge when another panel docked to the same edge first (see lib/labs/dock-stack).
+  const offset = useSyncExternalStore(subscribeDocks, () => dockOffset(dockId), () => 0)
   const isRight = layout.position === "right"
   const canTogglePosition = positions.length > 1
   const size = sizes[layout.position]
@@ -111,21 +115,16 @@ export function LabFixedConsole({
   // header drops the title and stacks just the icon buttons vertically.
   const resolvedSize = layout.collapsed ? LAB_CONSOLE_COLLAPSED_HEIGHT : size
   const collapsedRight = layout.collapsed && isRight
-  const insetVar = isRight ? "--lab-console-right" : "--lab-console-bottom"
 
-  // Reserves the docked edge on <body> (see globals.css) so the page can
-  // scroll its last lines / right column out from under the panel. Inline
-  // ref re-runs on every render, so the reservation tracks resize, collapse
-  // and re-dock; cleanup releases it on unmount.
-  // ponytail: one var per edge — two panels docked to the same edge at once
-  // share it (last one wins); per-panel stacking if that ever ships.
+  // Reserves this panel's share of the docked edge (lib/labs/dock-stack sums
+  // every panel on an edge into the <html> var globals.css pads the page
+  // by), so the page can scroll its last lines / right column out from under
+  // the panels. Inline ref re-runs on every render, so the reservation tracks
+  // resize, collapse and re-dock; cleanup releases it on unmount.
   const reserveEdge = (node: HTMLDivElement | null) => {
     if (!node) return
-    const root = document.documentElement
-    root.style.setProperty(insetVar, `${resolvedSize}px`)
-    return () => {
-      root.style.removeProperty(insetVar)
-    }
+    setDock(dockId, layout.position, resolvedSize)
+    return () => removeDock(dockId)
   }
 
   return createPortal(
@@ -137,7 +136,7 @@ export function LabFixedConsole({
           : "inset-x-0 bottom-0 flex-col border-t border-border h-[var(--lab-console-size)] safe-bottom",
       )}
       ref={reserveEdge}
-      style={{ "--lab-console-size": `${resolvedSize}px` } as React.CSSProperties}
+      style={{ "--lab-console-size": `${resolvedSize}px`, [isRight ? "right" : "bottom"]: offset } as React.CSSProperties}
     >
       {!layout.collapsed && (
         <div

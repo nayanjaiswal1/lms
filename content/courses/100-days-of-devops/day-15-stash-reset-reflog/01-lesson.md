@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-15/lesson
 course: 100-days-of-devops
 section: day-15-stash-reset-reflog
-section_title: "Day 15: Stash, reset, reflog recovery"
+section_title: "Stash, reset, reflog recovery"
 section_position: 17
 title: "Day 15: Undo almost anything in git"
 position: 0

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-51/lesson
 course: 100-days-of-devops
 section: day-51-build-publish
-section_title: "Day 51: Build and publish pipeline"
+section_title: "Build and publish pipeline"
 section_position: 61
 title: "Day 51: Reproducible packages, checksums and an immutable release"
 position: 0

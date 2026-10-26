@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-77/lesson
 course: 100-days-of-devops
 section: day-77-object-storage
-section_title: "Day 77: Object storage"
+section_title: "Object storage"
 section_position: 92
 title: "Day 77: Buckets, versioning, sync, lifecycle and bucket policies"
 position: 0

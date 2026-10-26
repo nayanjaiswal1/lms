@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-30/lesson
 course: 100-days-of-devops
 section: day-30-troubleshooting
-section_title: "Day 30: Docker troubleshooting checklist"
+section_title: "Docker troubleshooting checklist"
 section_position: 35
 title: "Day 30: Repair a broken Dockerfile, a broken compose file and bad image references"
 position: 0

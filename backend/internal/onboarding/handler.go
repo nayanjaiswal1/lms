@@ -235,7 +235,7 @@ func intBetween(lo, hi float64) prefSpec {
 	return func(v any) bool { n, ok := v.(float64); return ok && n == math.Trunc(n) && n >= lo && n <= hi }
 }
 
-// uiPrefSpecs is the registry of appearance keys the API accepts. A key not
+// uiPrefSpecs is the registry of UI preference keys the API accepts. A key not
 // listed here is rejected, so nothing arbitrary can be written into ui_prefs.
 // To add a setting, register it here (and read it in the frontend).
 var uiPrefSpecs = map[string]struct {
@@ -249,6 +249,8 @@ var uiPrefSpecs = map[string]struct {
 	"radius":    {oneOf("sharp", "default", "round"), "sharp, default, round"},
 	"motion":    {oneOf("system", "reduced", "full"), "system, reduced, full"},
 	"font_size": {intBetween(12, 20), "a whole number from 12 to 20"},
+	// Not appearance, but the same per-account switch: "off" stops the too-many-at-once reminder.
+	"focus_nudge": {oneOf("on", "off"), "on, off"},
 	"accent": {func(v any) bool {
 		s, ok := v.(string)
 		return ok && (s == "ink" || s == "amber" || accentHex.MatchString(s))

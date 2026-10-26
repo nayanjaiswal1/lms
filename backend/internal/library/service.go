@@ -27,12 +27,19 @@ type Service struct {
 	labsRepo       *labs.Repo
 	labsSvc        *labs.Service
 	assessmentRepo *assessment.Repo
+	images         imagePolicy
+}
+
+// imagePolicy is the part of labs.Service placement needs: the org's lab
+// image allowlist.
+type imagePolicy interface {
+	CheckImageAllowed(ctx context.Context, orgID, image string) error
 }
 
 func NewService(pool *pgxpool.Pool, repo *Repo, coursesRepo *courses.Repo, labsRepo *labs.Repo, labsSvc *labs.Service, assessmentRepo *assessment.Repo) *Service {
 	return &Service{
 		pool: pool, repo: repo, coursesRepo: coursesRepo,
-		labsRepo: labsRepo, labsSvc: labsSvc, assessmentRepo: assessmentRepo,
+		labsRepo: labsRepo, labsSvc: labsSvc, assessmentRepo: assessmentRepo, images: labsSvc,
 	}
 }
 
@@ -215,12 +222,11 @@ func (s *Service) resolveAttachModule(ctx context.Context, tx pgx.Tx, orgID stri
 		if !lab.IsPublished {
 			return courses.CourseModule{}, ErrItemNotEligible
 		}
-		// ponytail: skips re-checking lab_org_config.allowed_images here —
-		// StartSession already enforces it at the point that actually
-		// matters (session start), so an instructor placing a disallowed
-		// image just gets ErrImageNotAllowed when a student tries to launch
-		// it, same as today. Add a duplicate check here only if instructors
-		// need that feedback earlier, at placement time.
+		// The same allowlist StartSession enforces, so the instructor learns
+		// at placement that students could never launch it.
+		if err := s.images.CheckImageAllowed(ctx, orgID, lab.Environment); err != nil {
+			return courses.CourseModule{}, err
+		}
 		base.Type = courses.ModuleTypeLab
 		base.Title = titleOr(req.Title, lab.Title)
 		base.LabID = &lab.ID

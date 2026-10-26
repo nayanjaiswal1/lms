@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-56/lesson
 course: 100-days-of-devops
 section: day-56-terraform-basics
-section_title: "Day 56: Terraform basics"
+section_title: "Terraform basics"
 section_position: 67
 title: "Day 56: Describe it, plan it, apply it"
 position: 0

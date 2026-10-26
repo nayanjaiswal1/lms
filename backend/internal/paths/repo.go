@@ -332,6 +332,73 @@ func (r *Repo) DeletePath(ctx context.Context, pathID string) error {
 	return nil
 }
 
+// PathSnapshot is a path's own row plus every path_items and user_paths row under it, as jsonb —
+// enough for RestorePath to put a deleted path back with its ids, so progress keyed by topic_tag
+// and every subscriber's revision schedule line up again.
+type PathSnapshot struct {
+	Path      json.RawMessage `json:"path"`
+	Items     json.RawMessage `json:"items"`
+	UserPaths json.RawMessage `json:"user_paths"`
+}
+
+// SnapshotPath captures pathID for a later RestorePath. ErrNotFound for a missing or deleted path.
+func (r *Repo) SnapshotPath(ctx context.Context, pathID string) (PathSnapshot, error) {
+	var s PathSnapshot
+	err := r.pool.QueryRow(ctx,
+		`SELECT to_jsonb(p),
+		        COALESCE((SELECT jsonb_agg(to_jsonb(pi)) FROM path_items pi WHERE pi.path_id = p.id), '[]'),
+		        COALESCE((SELECT jsonb_agg(to_jsonb(up)) FROM user_paths up WHERE up.path_id = p.id), '[]')
+		   FROM paths p WHERE p.id = $1 AND p.deleted_at IS NULL`, pathID,
+	).Scan(&s.Path, &s.Items, &s.UserPaths)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PathSnapshot{}, ErrNotFound
+		}
+		return PathSnapshot{}, fmt.Errorf("paths: snapshot path: %w", err)
+	}
+	return s, nil
+}
+
+// RestorePath puts a SnapshotPath capture back in one transaction, replacing what DeletePath left
+// (nothing for a plain path, the hidden row for a roadmap). user_paths rows of since-deleted users are skipped.
+func (r *Repo) RestorePath(ctx context.Context, s PathSnapshot) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("paths: restore path: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	if _, err := tx.Exec(ctx, `DELETE FROM paths WHERE id = (($1::jsonb)->>'id')::uuid`, s.Path); err != nil {
+		return fmt.Errorf("paths: restore path: clear: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO paths SELECT * FROM jsonb_populate_record(NULL::paths, $1::jsonb)`, s.Path); err != nil {
+		return fmt.Errorf("paths: restore path: path: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO path_items SELECT * FROM jsonb_populate_recordset(NULL::path_items, $1::jsonb)`, s.Items); err != nil {
+		return fmt.Errorf("paths: restore path: items: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO user_paths SELECT up.* FROM jsonb_populate_recordset(NULL::user_paths, $1::jsonb) up
+		  WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = up.user_id)`, s.UserPaths); err != nil {
+		return fmt.Errorf("paths: restore path: user paths: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("paths: restore path: commit: %w", err)
+	}
+	return nil
+}
+
+// IsSubscribed reports whether userID has a user_paths row (owner or subscriber) for pathID.
+func (r *Repo) IsSubscribed(ctx context.Context, userID, pathID string) (bool, error) {
+	var exists bool
+	if err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $2)`, userID, pathID,
+	).Scan(&exists); err != nil {
+		return false, fmt.Errorf("paths: is subscribed: %w", err)
+	}
+	return exists, nil
+}
+
 // UserHasAccess reports whether userID ("" = anonymous) may read a path's items: the path is
 // system-seeded (public preview), the user owns/subscribes to it, or it is a
 // roadmap published to Discover (read-only).
@@ -791,10 +858,8 @@ func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 		if kind == KindRoadmap {
 			return ErrPathOnly
 		}
-		var exists bool
-		if err := r.pool.QueryRow(ctx,
-			`SELECT EXISTS(SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $2)`,
-			userID, pathID).Scan(&exists); err != nil {
+		exists, err := r.IsSubscribed(ctx, userID, pathID)
+		if err != nil {
 			return fmt.Errorf("paths: subscribe recheck: %w", err)
 		}
 		if !exists {
@@ -877,27 +942,35 @@ type rowQuerier interface {
 func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`SELECT view, group_by, index_view FROM user_path_preferences WHERE user_id = $1`, userID,
-	).Scan(&p.View, &p.GroupBy, &p.IndexView)
+		`SELECT view, group_by, index_view, dismissed_notices FROM user_path_preferences WHERE user_id = $1`, userID,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return UserPathPreferences{}, fmt.Errorf("paths: get preferences: %w", err)
+	}
+	if p.DismissedNotices == nil {
+		p.DismissedNotices = []string{}
 	}
 	return p, nil
 }
 
-// UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were.
-func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView *string) (UserPathPreferences, error) {
+// UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were;
+// dismissNotice, when set, is added to the closed notices.
+func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView, dismissNotice *string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view) VALUES ($1, $2, $3, $4)
+		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view, dismissed_notices)
+		 VALUES ($1, $2, $3, $4, CASE WHEN $5::text IS NULL THEN '{}'::text[] ELSE ARRAY[$5::text] END)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   view = COALESCE(EXCLUDED.view, user_path_preferences.view),
 		   group_by = COALESCE(EXCLUDED.group_by, user_path_preferences.group_by),
 		   index_view = COALESCE(EXCLUDED.index_view, user_path_preferences.index_view),
+		   dismissed_notices = CASE
+		     WHEN $5::text IS NULL OR $5::text = ANY(user_path_preferences.dismissed_notices) THEN user_path_preferences.dismissed_notices
+		     ELSE array_append(user_path_preferences.dismissed_notices, $5::text) END,
 		   updated_at = now()
-		 RETURNING view, group_by, index_view`,
-		userID, view, groupBy, indexView,
-	).Scan(&p.View, &p.GroupBy, &p.IndexView)
+		 RETURNING view, group_by, index_view, dismissed_notices`,
+		userID, view, groupBy, indexView, dismissNotice,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices)
 	if err != nil {
 		return UserPathPreferences{}, fmt.Errorf("paths: upsert preferences: %w", err)
 	}

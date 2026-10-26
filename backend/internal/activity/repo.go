@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/usertz"
 )
 
 type Repo struct {
@@ -132,18 +134,22 @@ SELECT kind, COUNT(*)
  GROUP BY kind
 `
 
+// UserLocation is the zone userID's activity days are cut in when the caller
+// sends no explicit offset: their saved timezone, else UTC.
+func (r *Repo) UserLocation(ctx context.Context, userID string) (*time.Location, error) {
+	return usertz.Location(ctx, r.pool, userID)
+}
+
 // List returns up to limit entries for userID (scoped to orgID where the
 // source table is org-scoped — see feedQuery), older than the cursor
-// position when one is given, newest first. tzOffsetMin is the caller's UTC
-// offset in minutes east of UTC, used only to compute Entry.Day.
-func (r *Repo) List(ctx context.Context, userID, orgID string, tzOffsetMin int, cursorAt *time.Time, cursorKey string, limit int) ([]Entry, error) {
+// position when one is given, newest first. loc is the zone Entry.Day is cut in.
+func (r *Repo) List(ctx context.Context, userID, orgID string, loc *time.Location, cursorAt *time.Time, cursorKey string, limit int) ([]Entry, error) {
 	rows, err := r.pool.Query(ctx, feedQuery, userID, orgID, cursorAt, cursorKey, limit)
 	if err != nil {
 		return nil, fmt.Errorf("activity: list: %w", err)
 	}
 	defer rows.Close()
 
-	loc := time.FixedZone("client", tzOffsetMin*60)
 	out, err := scanEntries(rows)
 	if err != nil {
 		return nil, fmt.Errorf("activity.List: %w", err)

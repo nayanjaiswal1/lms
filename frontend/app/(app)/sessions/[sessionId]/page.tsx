@@ -12,6 +12,8 @@ import { SessionFeedbackList } from "@/components/sessions/session-feedback-list
 import { MentorSessionNotes } from "@/components/sessions/mentor-session-notes";
 import { getBookingConfig, getSessionDetail, type SessionDetail } from "@/lib/server/sessions";
 import { getCurrentUser } from "@/lib/server/auth";
+import { getCurrentOrgType } from "@/lib/orgs/server";
+import { resolveTerminology } from "@/lib/terminology";
 import { formatSessionDateTile, formatSessionRange, formatSessionTimeSpan } from "@/lib/sessions/format";
 import ROUTES from "@/lib/routes";
 
@@ -31,12 +33,13 @@ export default async function SessionDetailPage({ params }: Props) {
     notFound();
   }
 
-  const [currentUser, { config }] = await Promise.all([getCurrentUser(), getBookingConfig()]);
+  const [currentUser, { config }, orgType] = await Promise.all([getCurrentUser(), getBookingConfig(), getCurrentOrgType()]);
+  const terms = resolveTerminology(orgType);
   const { session, feedback, notes, my_feedback } = detail;
   const viewerIsMentor = session.mentor_id === currentUser?.id;
   const counterpart = viewerIsMentor
-    ? (session.student_name ?? session.batch_name ?? "Student")
-    : (session.mentor_name ?? "Mentor");
+    ? (session.student_name ?? session.batch_name ?? terms.student)
+    : (session.mentor_name ?? terms.teacher);
 
   const tile = formatSessionDateTile(session.starts_at);
   const canJoin = session.status === "scheduled" && session.meeting_url;
@@ -85,7 +88,7 @@ export default async function SessionDetailPage({ params }: Props) {
             />
           </div>
 
-          <SessionFeedbackList feedback={feedback} />
+          <SessionFeedbackList feedback={feedback} terms={terms} />
 
           <MentorSessionNotes notes={notes} readOnly={!viewerIsMentor} sessionId={session.id} />
         </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
@@ -30,27 +31,39 @@ export function ModuleCompleteButton({ courseId, moduleId, initialCompleted, cla
     checkPending && "answer the knowledge check",
     labPending && "complete the attached lab",
   ].filter((x): x is string => Boolean(x));
-  const lockedReason = missing.length > 0 ? `Please ${missing.join(", ")} first.` : undefined;
+  const lockedReason = missing.length > 0 ? `Please ${missing.join(" and ")} first.` : undefined;
 
-  return (
+  const button = (
     <Button
-      className={cn("w-full sm:w-fit", className)}
-      disabled={locked}
+      // aria-disabled, not disabled: a locked button stays focusable and hoverable so its tooltip can say why.
+      aria-disabled={locked || undefined}
+      className={cn("w-full sm:w-fit", locked && "cursor-not-allowed text-muted-foreground", className)}
       size="sm"
-      title={locked ? lockedReason : undefined}
-      variant={completed ? "outline" : "default"}
-      onClick={() => queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" })}
+      variant={completed ? "outline" : locked ? "secondary" : "default"}
+      onClick={() => {
+        if (!locked) queue.enqueue(moduleId, { type: "status", status: completed ? "todo" : "done" });
+      }}
     >
       {completed ? (
         <>
           <CheckCircle2 aria-hidden className="mr-2 h-4 w-4" />
           Completed
         </>
-      ) : locked ? (
-        checkPending ? "Answer the knowledge check first" : "Complete the lab first"
       ) : (
-        "Mark as Complete"
+        <>
+          {locked && <Lock aria-hidden className="mr-2 h-4 w-4" />}
+          Mark as Complete
+        </>
       )}
     </Button>
+  );
+
+  if (!locked) return button;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent>{lockedReason}</TooltipContent>
+    </Tooltip>
   );
 }

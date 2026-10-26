@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// ponytail: DB test infra now exists via internal/testdb (see repo_db_test.go
+// DB test infra now exists via internal/testdb (see repo_db_test.go
 // in this package) — this file predates it and stays pure-Go on purpose,
 // covering the one non-DB branch in GetRandomTopic worth a check: the
 // fallback tier ordering itself.

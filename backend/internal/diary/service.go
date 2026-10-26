@@ -12,6 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/privacy"
+	"github.com/mindforge/backend/internal/textsim"
 )
 
 // Service holds the diary domain's AI-backed behavior: the on-demand Fix
@@ -200,11 +201,11 @@ func cleanHighlights(detected []Highlight, habits []habit.Habit, openTasks []Tas
 // habit/task vocabulary, applies the corresponding mutation, and returns the
 // full highlight list to persist.
 //
-// ponytail: dedup against re-analysis (an edit that re-triggers analysis
-// shouldn't recreate a task/habit-completion for a sentence already
-// processed) is exact case-insensitive text match against entry.Highlights
-// from the PRIOR analysis — not semantic. Upgrade only if real duplicates
-// show up in practice (e.g. the writer rephrases the same sentence).
+// Dedup against re-analysis (an edit that re-triggers analysis shouldn't
+// recreate a task/habit-completion for a sentence already processed) matches
+// each detected span against the PRIOR analysis' highlights of the same kind
+// by trigram similarity (see priorHighlight), so a lightly reworded sentence
+// still counts as the one already applied.
 //
 // task_new/buy_new additionally dedup by title against ALL open tasks
 // (openTaskByTitle, not scoped to this entry) regardless of kind — a
@@ -223,18 +224,13 @@ func (s *Service) applyHighlights(ctx context.Context, tx pgx.Tx, entry Entry, d
 		openTaskByTitle[normalizeTaskText(t.Title)] = t
 	}
 
-	already := make(map[string]Highlight, len(entry.Highlights))
-	for _, h := range entry.Highlights {
-		already[dedupKey(h.Kind, h.Text)] = h
-	}
-
 	resolved := make([]Highlight, 0, len(detected))
 	for _, h := range detected {
 		h.Text = strings.TrimSpace(h.Text)
 		if h.Text == "" || h.End <= h.Start {
 			continue
 		}
-		prior, alreadyApplied := already[dedupKey(h.Kind, h.Text)]
+		prior, alreadyApplied := priorHighlight(entry.Highlights, h)
 
 		switch h.Kind {
 		case HighlightHabit:
@@ -322,23 +318,54 @@ func (s *Service) applyHighlights(ctx context.Context, tx pgx.Tx, entry Entry, d
 	return resolved, nil
 }
 
-// matchExistingHabit does a cheap case-insensitive substring match of title
-// against habits' names — see HighlightGoal in applyHighlights.
-//
-// ponytail: substring match, not the trigram similarity journal uses —
-// upgrade only if this proves too strict/loose in practice.
+// sameTextThreshold is the trigram similarity (textsim.Similarity) above
+// which two diary phrases count as the same one. Stricter than pg_trgm's 0.3
+// default: one-word differences like "buy milk" / "buy silk" score 0.5 and
+// must stay distinct.
+const sameTextThreshold = 0.6
+
+// priorHighlight finds the previous analysis' highlight that h repeats: same
+// kind, the same referenced row for kinds that point at one chosen by the
+// model (habit, task_done), and the most similar text above sameTextThreshold.
+func priorHighlight(prior []Highlight, h Highlight) (Highlight, bool) {
+	var best Highlight
+	bestScore := sameTextThreshold
+	found := false
+	for _, p := range prior {
+		if p.Kind != h.Kind {
+			continue
+		}
+		if (h.Kind == HighlightHabit || h.Kind == HighlightTaskDone) && p.RefID != h.RefID {
+			continue
+		}
+		if score := textsim.Similarity(p.Text, h.Text); score >= bestScore {
+			best, bestScore, found = p, score, true
+		}
+	}
+	return best, found
+}
+
+// matchExistingHabit finds the habit a new goal's title already names — see
+// HighlightGoal in applyHighlights: a name contained in the title (or the
+// reverse), else the most similar name above sameTextThreshold.
 func matchExistingHabit(title string, habits []habit.Habit) (habit.Habit, bool) {
 	needle := strings.ToLower(strings.TrimSpace(title))
 	if needle == "" {
 		return habit.Habit{}, false
 	}
+	var best habit.Habit
+	bestScore := sameTextThreshold
+	found := false
 	for _, h := range habits {
 		name := strings.ToLower(h.Name)
 		if strings.Contains(name, needle) || strings.Contains(needle, name) {
 			return h, true
 		}
+		if score := textsim.Similarity(name, needle); score >= bestScore {
+			best, bestScore, found = h, score, true
+		}
 	}
-	return habit.Habit{}, false
+	return best, found
 }
 
 // allowedHabitMetadata filters the AI-extracted metadata down to keys that
@@ -364,10 +391,6 @@ func allowedHabitMetadata(hab habit.Habit, extracted map[string]any) map[string]
 		}
 	}
 	return out
-}
-
-func dedupKey(kind HighlightKind, text string) string {
-	return string(kind) + "|" + normalizeTaskText(text)
 }
 
 // normalizeTaskText is the case-insensitive comparison key used to match a

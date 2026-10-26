@@ -2,8 +2,10 @@ package gitlab
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
@@ -17,14 +19,24 @@ const jobAIReviewMR = "gitlab.ai_review_mr"
 
 const aiReviewMRTimeoutMS = 60000
 
-// aiReviewMaxDiffChars bounds the total diff text sent to the AI reviewer —
-// large MRs get a truncated review rather than an unbounded prompt/cost.
-// ponytail: a flat character cap, not a token-aware one; raise it (or switch
-// to a real tokenizer-based budget) if truncation turns out to bite often.
-const aiReviewMaxDiffChars = 16000
+// aiReviewMaxPromptTokens bounds the review prompt (system + MR + diffs) in
+// the model's own tokens, counted by the provider — large MRs get a truncated
+// review rather than an unbounded prompt/cost.
+const aiReviewMaxPromptTokens = 8000
+
+const (
+	// aiReviewCharsPerToken seeds the diff budget before the first count.
+	aiReviewCharsPerToken = 4
+	// aiReviewMinCharsPerToken is the conservative ratio used when the
+	// provider can't count (ai.ErrTokenCountUnsupported): code rarely packs denser.
+	aiReviewMinCharsPerToken = 2
+	// aiReviewFitAttempts bounds the count-and-shrink rounds; proportional
+	// shrinking lands under budget in one or two.
+	aiReviewFitAttempts = 3
+)
 
 // aiReviewMaxFiles bounds how many changed files are considered at all —
-// same reasoning as aiReviewMaxDiffChars.
+// same reasoning as aiReviewMaxPromptTokens.
 const aiReviewMaxFiles = 20
 
 // enqueueAIReview enqueues gitlab.ai_review_mr for one MR row — called once,
@@ -77,7 +89,10 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 		return fmt.Errorf("gitlab: ai review: fetch changes: %w", err)
 	}
 
-	diffText := buildReviewPrompt(mr, changes.Changes)
+	diffText, err := fitReviewPrompt(ctx, s.aiProvider, mr, changes.Changes)
+	if err != nil {
+		return fmt.Errorf("gitlab: ai review: %w", err)
+	}
 	if diffText == "" {
 		return s.repo.MarkMergeRequestAIReviewed(ctx, mr.ID)
 	}
@@ -98,11 +113,38 @@ func (s *Service) ReviewMergeRequest(ctx context.Context, mrRowID string) error 
 	return s.repo.MarkMergeRequestAIReviewed(ctx, mr.ID)
 }
 
+// fitReviewPrompt builds the largest review prompt that fits
+// aiReviewMaxPromptTokens: it counts a candidate with the provider and
+// shrinks the diff budget in proportion until the count fits. A provider
+// that can't count gets the conservative aiReviewMinCharsPerToken budget.
+func fitReviewPrompt(ctx context.Context, provider ai.LLMProvider, mr *GitlabMergeRequest, changes []MRChange) (string, error) {
+	maxDiffChars := aiReviewMaxPromptTokens * aiReviewCharsPerToken
+	for range aiReviewFitAttempts {
+		prompt := buildReviewPrompt(mr, changes, maxDiffChars)
+		if prompt == "" {
+			return "", nil
+		}
+		tokens, err := provider.CountTokens(ctx, ai.CompletionRequest{SystemPrompt: ai.MRCodeReviewSystemPrompt, UserPrompt: prompt})
+		if errors.Is(err, ai.ErrTokenCountUnsupported) {
+			return buildReviewPrompt(mr, changes, aiReviewMaxPromptTokens*aiReviewMinCharsPerToken), nil
+		}
+		if err != nil {
+			return "", fmt.Errorf("count prompt tokens: %w", err)
+		}
+		if tokens <= aiReviewMaxPromptTokens {
+			return prompt, nil
+		}
+		// 5% headroom so the next candidate lands under, not on, the budget.
+		maxDiffChars = maxDiffChars * aiReviewMaxPromptTokens * 95 / (tokens * 100)
+	}
+	return buildReviewPrompt(mr, changes, maxDiffChars), nil
+}
+
 // buildReviewPrompt renders the MR title/description plus up to
-// aiReviewMaxFiles changed files' diffs, truncated to aiReviewMaxDiffChars
-// total — deleted files are skipped (nothing to review), everything else is
-// included in changed order until either cap is hit.
-func buildReviewPrompt(mr *GitlabMergeRequest, changes []MRChange) string {
+// aiReviewMaxFiles changed files' diffs, truncated to maxDiffChars total
+// (at a rune boundary) — deleted files are skipped (nothing to review),
+// everything else is included in changed order until either cap is hit.
+func buildReviewPrompt(mr *GitlabMergeRequest, changes []MRChange, maxDiffChars int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "MR title: %s\n", mr.Title)
 	if mr.Description != nil && *mr.Description != "" {
@@ -110,7 +152,7 @@ func buildReviewPrompt(mr *GitlabMergeRequest, changes []MRChange) string {
 	}
 	b.WriteString("\nChanged files:\n")
 
-	remaining := aiReviewMaxDiffChars
+	remaining := maxDiffChars
 	shown := 0
 	for _, c := range changes {
 		if c.DeletedFile || shown >= aiReviewMaxFiles || remaining <= 0 {
@@ -122,7 +164,11 @@ func buildReviewPrompt(mr *GitlabMergeRequest, changes []MRChange) string {
 		}
 		diff := c.Diff
 		if len(diff) > remaining {
-			diff = diff[:remaining] + "\n… (truncated)"
+			cut := remaining
+			for cut > 0 && !utf8.RuneStart(diff[cut]) {
+				cut--
+			}
+			diff = diff[:cut] + "\n… (truncated)"
 		}
 		fmt.Fprintf(&b, "\n--- %s ---\n%s\n", path, diff)
 		remaining -= len(diff)

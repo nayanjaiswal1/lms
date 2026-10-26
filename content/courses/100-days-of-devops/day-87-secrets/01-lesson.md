@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-87/lesson
 course: 100-days-of-devops
 section: day-87-secrets
-section_title: "Day 87: Secrets management"
+section_title: "Secrets management"
 section_position: 104
 title: "Day 87: Find leaked secrets, move them out and purge the history"
 position: 0

@@ -42,7 +42,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     case "teach":
       return <TeachDashboard firstName={firstName} perms={perms} />;
     case "mentor":
-      return <MentorDashboard firstName={firstName} perms={perms} />;
+      return <MentorDashboard firstName={firstName} perms={perms} userId={user.id} />;
     case "support":
       return redirect(ROUTES.SUPPORT_QUEUE);
     default:

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-44/lesson
 course: 100-days-of-devops
 section: day-44-kustomize
-section_title: "Day 44: Kustomize"
+section_title: "Kustomize"
 section_position: 52
 title: "Day 44: Kustomize bases, overlays and generated config"
 position: 0

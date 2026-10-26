@@ -43,6 +43,57 @@ func loadProgress(ctx context.Context, q rowQuerier, userID, topicTag string) (P
 	return it, nil
 }
 
+// GetProgress returns userID's progress on topicTag with its revision dates; ErrNotFound when never touched.
+func (r *Repo) GetProgress(ctx context.Context, userID, topicTag string) (PathItem, error) {
+	return loadProgress(ctx, r.pool, userID, topicTag)
+}
+
+// RestoreProgress puts topicTag's status and revision history back to a GetProgress snapshot
+// (before nil: never touched, so back to a cleared "todo"). Notes and the bookmark are left as
+// they are — they have their own setters.
+func (r *Repo) RestoreProgress(ctx context.Context, userID, topicTag string, before *PathItem) (PathItem, error) {
+	snap := PathItem{Status: "todo"}
+	if before != nil {
+		snap = *before
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return PathItem{}, fmt.Errorf("paths: restore progress: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, revision_at, review_count, no_revision)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET
+		   status = EXCLUDED.status, solved_at = EXCLUDED.solved_at,
+		   revision_at = EXCLUDED.revision_at, review_count = EXCLUDED.review_count,
+		   no_revision = EXCLUDED.no_revision`,
+		userID, topicTag, snap.Status, snap.SolvedAt, snap.RevisionAt, len(snap.Reviews), snap.NoRevision); err != nil {
+		return PathItem{}, fmt.Errorf("paths: restore progress: upsert: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM user_problem_reviews WHERE user_id = $1 AND topic_tag = $2`, userID, topicTag); err != nil {
+		return PathItem{}, fmt.Errorf("paths: restore progress: clear reviews: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO user_problem_reviews (user_id, topic_tag, review_no, reviewed_at)
+		 SELECT $1, $2, t.n, t.at FROM unnest($3::timestamptz[]) WITH ORDINALITY AS t(at, n)`,
+		userID, topicTag, snap.Reviews); err != nil {
+		return PathItem{}, fmt.Errorf("paths: restore progress: reviews: %w", err)
+	}
+	if err := syncRoadmapTags(ctx, tx, userID, []string{topicTag}); err != nil {
+		return PathItem{}, err
+	}
+	it, err := loadProgress(ctx, tx, userID, topicTag)
+	if err != nil {
+		return PathItem{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return PathItem{}, fmt.Errorf("paths: restore progress: commit: %w", err)
+	}
+	return it, nil
+}
+
 // GetPathSettings returns the user's revision schedule for one path,
 // defaulting to DefaultRevisionIntervals when they never customised it.
 func (r *Repo) GetPathSettings(ctx context.Context, userID, pathID string) (UserPathSettings, error) {

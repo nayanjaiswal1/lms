@@ -34,16 +34,16 @@ It knows nothing about paths. A subject is `(kind, ref)`, for example `("path", 
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
-| `POST /api/public/presence` | `OptionalAuth` | One call for issue, visit and progress. Body: `{kind, ref, id?, bucket?}` |
+| `POST /api/public/presence` | `OptionalAuth` | One call for issue, visit and progress. Body: `{kind, ref, id?, percent?}` (older clients send `bucket?`) |
 | `GET /api/public/presence/{kind}/{ref}` | none, cached | Stats for a subject |
 
 Behaviour of the POST:
 
 - No session and no `id`: issue a new signed anonymous ID and return it. Issuance is limited per IP (about 20 per day).
-- Session present: key is `u:<user>` from the session. The client `id` and `bucket` are ignored: a signed-in learner's progress is read from their account (no learner row, so nobody is counted twice).
+- Session present: key is `u:<user>` from the session. The client `id`, `percent` and `bucket` are ignored: a signed-in learner's progress is read from their account (no learner row, so nobody is counted twice).
 - Valid signed `id`: key is `a:<uuid>`. A forged signature is rejected.
-- No `bucket`: it is a visit. One Redis `PFADD`, no DB write.
-- With `bucket` (guests only): 1-5 upserts the learner row, 0 deletes it.
+- No `percent` or `bucket`: it is a visit. One Redis `PFADD`, no DB write.
+- With `percent` (guests only, 0-100; its bucket is derived) or a bare `bucket`: above 0 upserts the learner row, 0 deletes it.
 
 Both endpoints return 404 for unknown kinds and non-public subjects.
 
@@ -55,7 +55,7 @@ A public roadmap cannot be tracked in place (progress rides on `topic_tag`s of t
 
 ### Data
 
-- `presence_learners(kind, subject_id, visitor_key, bucket, updated_at)`, PK `(kind, subject_id, visitor_key)`, index on `updated_at`. Guest rows only; `subject_id` is text (the path id).
+- `presence_learners(kind, subject_id, visitor_key, bucket, percent, updated_at)` (`percent` NULL for rows from bucket-only clients), PK `(kind, subject_id, visitor_key)`, index on `updated_at`. Guest rows only; `subject_id` is text (the path id).
 - `presence_stats(kind, subject_id, visitors_month, learners, active_7d, median_progress, buckets jsonb, updated_at)`. This is the current snapshot shown on the page. No row means hidden (below k).
 - `presence_visitor_history(kind, subject_id, period text, period_start date, visitors int)`, PK `(kind, subject_id, period, period_start)`, where `period` is `day` or `month`. One row per subject per day and per month, so history is small and kept long term.
 - Redis: `hll:v:<kind>:<subject>:<yyyymmdd>` HyperLogLog, 40-day TTL, for unique visitors. The TTL outlasts the longest month plus job delay, so a month can always be finalized.
@@ -67,7 +67,7 @@ A public roadmap cannot be tracked in place (progress rides on `topic_tag`s of t
 - Days and months use UTC.
 - Learner: a guest with bucket above 0, or a logged-in user with at least one item of the path done.
 - Active (7d): learners with activity in the last 7 days (guests: row updated; users: latest `solved_at`).
-- Buckets (one rule, `presence.BucketOf`, mirrored in `lib/paths/guest-progress.ts`): 0 none, 1 up to 24%, 2 25-49%, 3 50-74%, 4 75-99%, 5 done. Median progress is the median learner's bucket midpoint (13, 38, 63, 88, 100), accurate to about 12 points because guests only report a bucket.
+- Buckets (one rule, `presence.BucketOf`; a guest's bucket is derived from its reported percent): 0 none, 1 up to 24%, 2 25-49%, 3 50-74%, 4 75-99%, 5 done. Median progress is the median learner's exact percent: signed-in learners from their account, guests from the `percent` their browser reports (a row from an older client that sent only a bucket counts at its midpoint: 13, 38, 63, 88, 100).
 - AI/MCP calls never count as visitors or learners.
 
 ### Hourly job
@@ -89,7 +89,7 @@ Stats are up to an hour old. That is accepted.
 
 - Progress is stored in `localStorage` under `mf:guest:v1:<kind>:<ref>` as a set of item refs (`topic_tag`s). Unknown refs are dropped on load.
 - The signed anonymous ID is stored once. Local data is cleared after a year without a visit.
-- One debounced ping goes out only when the progress bucket changes. A heartbeat goes out at most once per 7 days per path.
+- One debounced ping goes out only when the progress percent changes. A heartbeat goes out at most once per 7 days per path.
 - Guests get checkboxes and a progress bar. Revision schedules and replans need login.
 - On signup or login, show "Import N items". One batched request, then clear local state.
 - If storage is blocked, checkboxes still work for the session and a note says progress won't be remembered.

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-68/lesson
 course: 100-days-of-devops
 section: day-68-promql
-section_title: "Day 68: PromQL"
+section_title: "PromQL"
 section_position: 81
 title: "Day 68: rate, sum by and histogram_quantile on saved data"
 position: 0

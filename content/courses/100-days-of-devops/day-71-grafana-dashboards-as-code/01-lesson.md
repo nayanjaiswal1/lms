@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-71/lesson
 course: 100-days-of-devops
 section: day-71-grafana-dashboards-as-code
-section_title: "Day 71: Grafana dashboards as code"
+section_title: "Grafana dashboards as code"
 section_position: 85
 title: "Day 71: Dashboard JSON, validation and provisioning"
 position: 0

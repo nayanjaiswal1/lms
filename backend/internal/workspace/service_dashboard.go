@@ -16,10 +16,9 @@ import (
 )
 
 // service_dashboard.go — Phase 4 (contract-phase4.md 4d): the manager
-// dashboard, its pure health evaluator, and the daily digest job. See
-// repo_dashboard.go's own doc comment for which metrics are real this phase
-// and which are deliberately zero-valued placeholders (`ponytail:` marks
-// each one, at the query that would fill it in).
+// dashboard, its pure health evaluator, and the daily digest job. The
+// event-log metrics (cycle/stage time, doc turnaround, bug density, review
+// rounds) are read in repo_metrics.go.
 
 // GetDashboard is GET …/dashboard?from=&to=&track=&user=&release= (viewer;
 // visibility narrowed per 02 §7.2 / D15 below release= is ignored — Release
@@ -208,23 +207,10 @@ func (s *Service) applyReleaseSprintDashboard(ctx context.Context, pc *ProjectCt
 	}
 	rm.ForecastFinish = d.Delivery.Forecast.ProjectedFinish
 
-	// ponytail: OverTargetPct is a simple "how far past target, as a share of
-	// the time that was left to it" heuristic, not a statistically rigorous
-	// projection — good enough to drive EvaluateHealth's red/yellow forecast
-	// thresholds; revisit if a PM asks for something more precise.
 	if rel.TargetAt != nil {
 		d.Delivery.Forecast.Target = rel.TargetAt
 		if pf := d.Delivery.Forecast.ProjectedFinish; pf != nil {
-			overBy := pf.Sub(*rel.TargetAt)
-			pct := 0.0
-			if overBy > 0 {
-				remaining := rel.TargetAt.Sub(now)
-				if remaining > 0 {
-					pct = overBy.Hours() / remaining.Hours() * 100
-				} else {
-					pct = 100
-				}
-			}
+			pct := scheduleOverrunPct(rel.CreatedAt, *rel.TargetAt, *pf)
 			d.Delivery.Forecast.OverTargetPct = &pct
 		}
 	}
@@ -290,14 +276,47 @@ func (s *Service) buildDashboard(ctx context.Context, project *Project, now, fro
 		return nil, err
 	}
 	d.Delivery.LeadTime = percentileStat(leadHours)
-	// ponytail: cycle time (first in_progress -> done) needs a "first entered
-	// in_progress" timestamp this schema doesn't materialize separately from
-	// the full event log; approximated as lead time until that's worth a
-	// dedicated query. StageTime/ScopeChurn/RequirementClarity/
-	// SprintCommitment/DocTurnaround/DocReviewRounds are the same kind of
-	// deferral — zero-valued rather than guessed at.
-	d.Delivery.CycleTime = d.Delivery.LeadTime
+	cycles, err := s.repo.CycleTimeSamples(ctx, s.pool, project.ID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	cycleHours := make([]float64, len(cycles))
+	cycleByTrack := map[string][]float64{}
+	for i, c := range cycles {
+		cycleHours[i] = c.Hours
+		if c.TrackID != nil {
+			cycleByTrack[*c.TrackID] = append(cycleByTrack[*c.TrackID], c.Hours)
+		}
+	}
+	d.Delivery.CycleTime = percentileStat(cycleHours)
+	stageHours, err := s.repo.StageHours(ctx, s.pool, project.ID, from, to)
+	if err != nil {
+		return nil, err
+	}
 	d.Delivery.StageTime = map[string]PercentileStat{}
+	for _, status := range stageTimeStatuses {
+		d.Delivery.StageTime[status] = percentileStat(stageHours[status])
+	}
+	d.Delivery.RequirementClarity, err = s.repo.RequirementQuestionStats(ctx, s.pool, project.ID)
+	if err != nil {
+		return nil, err
+	}
+	if project.ActivatedAt != nil && project.BriefAgreedAt != nil && project.BriefAgreedAt.After(*project.ActivatedAt) {
+		days := project.BriefAgreedAt.Sub(*project.ActivatedAt).Hours() / 24
+		d.Delivery.RequirementClarity.DaysActiveToAgreed = &days
+	}
+	docHours, docRounds, err := s.repo.DocTurnaround(ctx, s.pool, project.ID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	d.Delivery.DocTurnaround = percentileStat(docHours)
+	if len(docRounds) > 0 {
+		sum := 0
+		for _, n := range docRounds {
+			sum += n
+		}
+		d.Delivery.DocReviewRounds = float64(sum) / float64(len(docRounds))
+	}
 	d.Delivery.BlockedHours, err = s.repo.BlockedHoursTotal(ctx, s.pool, project.ID, now)
 	if err != nil {
 		return nil, err
@@ -324,8 +343,15 @@ func (s *Service) buildDashboard(ctx context.Context, project *Project, now, fro
 	if err != nil {
 		return nil, err
 	}
-	d.Quality.BugDensity = []FeatureDensity{}
-	d.Quality.MRReviewRounds = PercentileStat{}
+	d.Quality.BugDensity, err = s.repo.BugDensity(ctx, s.pool, project.ID)
+	if err != nil {
+		return nil, err
+	}
+	mrRounds, err := s.repo.MRReviewRounds(ctx, s.pool, project.ID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	d.Quality.MRReviewRounds = percentileStat(mrRounds)
 	if project.TeamID != nil {
 		ciPass, mrSize, largeMRs, err := s.repo.GitlabQualitySignals(ctx, s.pool, *project.TeamID)
 		if err != nil {
@@ -345,6 +371,9 @@ func (s *Service) buildDashboard(ctx context.Context, project *Project, now, fro
 	d.Tracks, err = s.repo.TrackMetricsRows(ctx, s.pool, project.ID, now)
 	if err != nil {
 		return nil, err
+	}
+	for i := range d.Tracks {
+		d.Tracks[i].CycleTime = percentileStat(cycleByTrack[d.Tracks[i].TrackID])
 	}
 
 	d.Release = nil   // Phase 5
@@ -391,9 +420,25 @@ func percentileStat(hours []float64) PercentileStat {
 	return stat
 }
 
+// scheduleOverrunPct is the projected slip past target as a share of the
+// release's planned duration (created -> target): schedule variance, so a
+// 6-day slip on a 30-day release is 20% however close the target is. A
+// release created at or after its own target counts any slip as 100%.
+func scheduleOverrunPct(createdAt, target, projected time.Time) float64 {
+	overBy := projected.Sub(target)
+	if overBy <= 0 {
+		return 0
+	}
+	planned := target.Sub(createdAt)
+	if planned <= 0 {
+		return 100
+	}
+	return overBy.Hours() / planned.Hours() * 100
+}
+
 // computeForecast projects a finish date from the trailing weeks' throughput.
-// Target/OverTargetPct stay nil until Phase 5 gives a project/release a real
-// target date to compare against.
+// Target/OverTargetPct are set by the release metrics when a release has a
+// target date (see scheduleOverrunPct).
 func computeForecast(total, done int, throughput []WeekPoint, now time.Time) Forecast {
 	remaining := total - done
 	if remaining < 0 {

@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-40/lesson
 course: 100-days-of-devops
 section: day-40-rbac
-section_title: "Day 40: RBAC"
+section_title: "RBAC"
 section_position: 47
 title: "Day 40: Roles, bindings and service accounts (RBAC)"
 position: 0

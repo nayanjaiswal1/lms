@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/features"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
 )
 
@@ -18,7 +19,9 @@ import (
 // the org axis (never the individual/DefaultOrgID axis), matching what these
 // tests actually exercise (org_feature_flags/user_feature_flags/grants).
 func newTestService(pool *pgxpool.Pool) *features.Service {
-	return features.NewService(features.NewRepo(pool), entitlements.NewService(entitlements.NewRepo(pool), ""))
+	// An unreachable Redis exercises the uncached path: every Resolve reads the database.
+	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
+	return features.NewService(features.NewRepo(pool), entitlements.NewService(entitlements.NewRepo(pool), ""), rdb)
 }
 
 func setupTestDB(t *testing.T) *pgxpool.Pool {

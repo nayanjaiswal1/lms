@@ -12,6 +12,7 @@ import { FEATURES } from "@/lib/features";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import {
   ANALYTICS_DEFAULT_DAYS,
+  ANALYTICS_LESSONS_DEFAULT_LIMIT,
   ANALYTICS_MAX_LIMIT,
   ANALYTICS_QUESTIONS_DEFAULT_LIMIT,
   ANALYTICS_STUDENTS_DEFAULT_LIMIT,
@@ -57,7 +58,11 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
   }
 
   const [analytics, questions, students] = await Promise.all([
-    getCourseAnalytics(course.id, intParam(sp.days, ANALYTICS_DEFAULT_DAYS, ANALYTICS_MAX_LIMIT)),
+    getCourseAnalytics(
+      course.id,
+      intParam(sp.days, ANALYTICS_DEFAULT_DAYS, ANALYTICS_MAX_LIMIT),
+      intParam(sp.l_limit, ANALYTICS_LESSONS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT),
+    ),
     getHardestQuestions(course.id, intParam(sp.q_limit, ANALYTICS_QUESTIONS_DEFAULT_LIMIT, ANALYTICS_MAX_LIMIT)),
     getCourseStudents(course.id, {
       risk: "at_risk",
@@ -103,7 +108,7 @@ export default async function CourseAnalyticsPage({ params, searchParams }: Prop
 
       <section aria-labelledby="lessons-heading" className="card-base mb-8 p-6">
         <h2 className="section-title mb-4" id="lessons-heading">Lesson drop-off</h2>
-        <LessonDropoffTable lessons={analytics.lessons} />
+        <LessonDropoffTable lessons={analytics.lessons} total={analytics.lessons_total} />
       </section>
 
       <section aria-labelledby="questions-heading" className="card-base mb-8 p-6">

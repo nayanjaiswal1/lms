@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-09/lesson
 course: 100-days-of-devops
 section: day-09-ssh
-section_title: "Day 9: SSH keys, config and agent"
+section_title: "SSH keys, config and agent"
 section_position: 10
 title: "Day 9: Log in with keys, not passwords"
 position: 0

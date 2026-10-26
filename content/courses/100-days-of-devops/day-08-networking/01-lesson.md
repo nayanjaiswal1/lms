@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-08/lesson
 course: 100-days-of-devops
 section: day-08-networking
-section_title: "Day 8: Networking tools"
+section_title: "Networking tools"
 section_position: 9
 title: "Day 8: Inspect and probe the network"
 position: 0

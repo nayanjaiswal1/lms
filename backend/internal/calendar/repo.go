@@ -119,6 +119,27 @@ func (r *Repo) GetEventUnscoped(ctx context.Context, eventID string) (Event, err
 	return e, nil
 }
 
+// externalAttendeeSQL matches an event ce that user $N attends without being an
+// active member of its org — an accepted external invite (see AcceptInvite).
+// Such an attendee sees the event from whichever org they are signed into.
+const externalAttendeeSQL = `(EXISTS (SELECT 1 FROM calendar_event_attendees xa WHERE xa.event_id = ce.id AND xa.user_id = $%[1]d)
+	AND NOT EXISTS (SELECT 1 FROM org_members xm WHERE xm.org_id = ce.org_id AND xm.user_id = $%[1]d AND xm.status = 'active'))`
+
+// GetForExternalAttendee returns eventID when userID attends it from outside
+// its org (see externalAttendeeSQL); ErrNotFound otherwise.
+func (r *Repo) GetForExternalAttendee(ctx context.Context, eventID, userID string) (Event, error) {
+	row := r.pool.QueryRow(ctx,
+		`SELECT `+eventColumns+` FROM calendar_events ce WHERE ce.id = $1 AND `+fmt.Sprintf(externalAttendeeSQL, 2), eventID, userID)
+	e, err := scanEvent(row)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Event{}, ErrNotFound
+		}
+		return Event{}, fmt.Errorf("calendar: get event for external attendee: %w", err)
+	}
+	return e, nil
+}
+
 // GetAttendees returns every attendee of eventID, enriched with name/email.
 func (r *Repo) GetAttendees(ctx context.Context, eventID string) ([]Attendee, error) {
 	rows, err := r.pool.Query(ctx,
@@ -379,17 +400,19 @@ func (r *Repo) ListRange(ctx context.Context, orgID, userID string, from, to tim
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+eventColumns+`
 		 FROM calendar_events ce
-		 WHERE ce.org_id = $1
-		   AND ce.status = 'scheduled'
+		 WHERE ce.status = 'scheduled'
 		   AND (
 		     (ce.recurrence_rule IS NULL AND ce.starts_at <= $3 AND COALESCE(ce.ends_at, ce.starts_at) >= $2)
 		     OR (ce.recurrence_rule IS NOT NULL AND ce.starts_at <= $3)
 		   )
 		   AND (
-		     EXISTS (SELECT 1 FROM calendar_event_attendees cea WHERE cea.event_id = ce.id AND cea.user_id = $4)
-		     OR (ce.batch_id IS NOT NULL AND ce.batch_id IN (SELECT batch_id FROM batch_members WHERE user_id = $4))
-		     OR (ce.course_id IS NOT NULL AND ce.course_id IN (SELECT course_id FROM enrollments WHERE user_id = $4))
-		     OR ce.visibility = 'public'
+		     (ce.org_id = $1 AND (
+		       EXISTS (SELECT 1 FROM calendar_event_attendees cea WHERE cea.event_id = ce.id AND cea.user_id = $4)
+		       OR (ce.batch_id IS NOT NULL AND ce.batch_id IN (SELECT batch_id FROM batch_members WHERE user_id = $4))
+		       OR (ce.course_id IS NOT NULL AND ce.course_id IN (SELECT course_id FROM enrollments WHERE user_id = $4))
+		       OR ce.visibility = 'public'
+		     ))
+		     OR `+fmt.Sprintf(externalAttendeeSQL, 4)+`
 		   )`,
 		orgID, from, to, userID)
 	if err != nil {
@@ -770,7 +793,7 @@ func (r *Repo) ListPendingInvitesByEvent(ctx context.Context, eventID string) ([
 		 LEFT JOIN auth_tokens at ON at.purpose = 'calendar_invite'
 		   AND (at.payload->>'event_id')::uuid = cea.event_id
 		   AND (at.payload->>'email') = cea.email
-		 WHERE cea.event_id = $1 AND cea.rsvp_status = 'pending'
+		 WHERE cea.event_id = $1 AND cea.rsvp_status = 'pending' AND cea.email IS NOT NULL
 		 ORDER BY cea.created_at DESC`,
 		eventID)
 	if err != nil {

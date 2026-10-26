@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -135,9 +136,9 @@ func TestCourseAnalytics(t *testing.T) {
 	})
 
 	t.Run("lessons drop-off", func(t *testing.T) {
-		got, err := repo.LessonStats(ctx, orgA, course1)
-		if err != nil {
-			t.Fatal(err)
+		got, total, err := repo.LessonStats(ctx, orgA, course1, 10, 0)
+		if err != nil || total != 4 {
+			t.Fatalf("total=%d err=%v, want 4", total, err)
 		}
 		wantCompleted, wantDrop := []int{3, 2, 1, 1}, []int{0, 1, 1, 0}
 		if len(got) != 4 {
@@ -150,6 +151,11 @@ func TestCourseAnalytics(t *testing.T) {
 		}
 		if got[0].CompletionRate != 50 { // 3 of 6 enrolled
 			t.Errorf("completion_rate = %v, want 50", got[0].CompletionRate)
+		}
+		// A page's first lesson still compares against the lesson before it.
+		page, total, err := repo.LessonStats(ctx, orgA, course1, 2, 1)
+		if err != nil || total != 4 || len(page) != 2 || page[0].DropOff != 1 || page[1].DropOff != 1 {
+			t.Fatalf("page 2 = %+v total=%d err=%v, want drop-offs 1,1 of 4", page, total, err)
 		}
 	})
 
@@ -203,7 +209,7 @@ func TestCourseAnalytics(t *testing.T) {
 	})
 
 	t.Run("trend zero-fill", func(t *testing.T) {
-		pts, err := repo.EnrollmentTrend(ctx, orgA, &course1, 7)
+		pts, err := repo.EnrollmentTrend(ctx, orgA, &course1, 7, time.UTC)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -217,7 +223,7 @@ func TestCourseAnalytics(t *testing.T) {
 		if pts[6].Enrollments != 3 || sum != 3 || pts[0].Enrollments != 0 {
 			t.Errorf("trend = %+v, want only today=3 (s1,s2,s5)", pts)
 		}
-		org, err := repo.EnrollmentTrend(ctx, orgA, nil, 30)
+		org, err := repo.EnrollmentTrend(ctx, orgA, nil, 30, time.UTC)
 		if err != nil || len(org) != 30 || org[29].Enrollments != 4 {
 			t.Fatalf("org trend len=%d today=%v err=%v, want 30 / 4", len(org), org[len(org)-1], err)
 		}
@@ -260,7 +266,7 @@ func TestCourseAnalytics(t *testing.T) {
 		if _, err := repo.CourseFunnel(ctx, orgB, course1); !errors.Is(err, ErrNotFound) {
 			t.Errorf("funnel: %v, want ErrNotFound", err)
 		}
-		if _, err := repo.LessonStats(ctx, orgB, course1); !errors.Is(err, ErrNotFound) {
+		if _, _, err := repo.LessonStats(ctx, orgB, course1, 10, 0); !errors.Is(err, ErrNotFound) {
 			t.Errorf("lessons: %v, want ErrNotFound", err)
 		}
 		if _, _, err := repo.HardestQuestions(ctx, orgB, course1, 1, 10, 0); !errors.Is(err, ErrNotFound) {
@@ -269,13 +275,13 @@ func TestCourseAnalytics(t *testing.T) {
 		if _, _, err := repo.CourseStudents(ctx, orgB, course1, StudentFilter{Risk: RiskFilterAll, InactiveDays: 14, MaxProgressPct: 25, Limit: 10}); !errors.Is(err, ErrNotFound) {
 			t.Errorf("students: %v, want ErrNotFound", err)
 		}
-		if _, err := repo.EnrollmentTrend(ctx, orgB, &course1, 7); !errors.Is(err, ErrNotFound) {
+		if _, err := repo.EnrollmentTrend(ctx, orgB, &course1, 7, time.UTC); !errors.Is(err, ErrNotFound) {
 			t.Errorf("trend: %v, want ErrNotFound", err)
 		}
 		if cs, total, err := repo.CourseSummaries(ctx, orgB, nil, 10, 0); err != nil || len(cs) != 0 || total != 0 {
 			t.Errorf("summaries for empty org: %v %d %v", cs, total, err)
 		}
-		pts, err := repo.EnrollmentTrend(ctx, orgB, nil, 7)
+		pts, err := repo.EnrollmentTrend(ctx, orgB, nil, 7, time.UTC)
 		if err != nil {
 			t.Fatal(err)
 		}

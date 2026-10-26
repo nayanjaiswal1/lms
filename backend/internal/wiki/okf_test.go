@@ -121,3 +121,51 @@ func TestOKFDeprecatedStatusStaysPublished(t *testing.T) {
 		t.Errorf("okf_metadata status = %v, want \"deprecated\" preserved for the next read", m["status"])
 	}
 }
+
+// TestLinkedPageID: an in-app link resolves by its slug path within the space,
+// absolute or relative, edit variant included; other spaces and ids-as-text don't.
+func TestLinkedPageID(t *testing.T) {
+	tree := []PageTreeNode{{ID: "p1", Slug: "intro", Children: []PageTreeNode{{ID: "p2", Slug: "setup"}}}}
+	idx := PagePathIndex(tree)
+	cases := map[string]string{
+		"/wiki/eng/intro":        "p1",
+		"/wiki/eng/intro/setup/": "p2",
+		"https://" + testdomain.Domain + "/wiki/eng/intro/setup?x=1#h": "p2",
+		"/wiki/eng/edit/intro/setup":                                   "p2",
+		"/wiki/other/intro":                                            "",
+		"/wiki/eng/setup":                                              "",
+		"https://example.com/p1":                                       "",
+	}
+	for href, want := range cases {
+		if got := LinkedPageID(href, "eng", idx); got != want {
+			t.Errorf("LinkedPageID(%q) = %q, want %q", href, got, want)
+		}
+	}
+}
+
+// TestOKFRoundTripTablesTasksImagesStrike: the editor's table, task list,
+// block image and strike mark survive Markdown -> TipTap -> Markdown, and
+// parse into the node types the editor uses.
+func TestOKFRoundTripTablesTasksImagesStrike(t *testing.T) {
+	const md = "| Name | Role |\n| --- | --- |\n| Ada | a\\|b |\n\n- [x] shipped\n- [ ] pending\n\n![diagram](https://" + testdomain.Domain + "/d.png)\n\nOld ~~text~~ here.\n"
+
+	content, err := markdownToTiptap(md)
+	if err != nil {
+		t.Fatalf("markdownToTiptap: %v", err)
+	}
+	for _, want := range []string{`"type":"table"`, `"type":"tableHeader"`, `"type":"tableCell"`, `"type":"taskList"`, `"checked":true`, `"checked":false`, `"type":"image"`, `"type":"strike"`} {
+		if !strings.Contains(string(content), want) {
+			t.Errorf("TipTap JSON missing %s:\n%s", want, content)
+		}
+	}
+
+	rendered, err := tiptapToMarkdown(content, nil)
+	if err != nil {
+		t.Fatalf("tiptapToMarkdown: %v", err)
+	}
+	for _, want := range []string{"| Name | Role |", "| --- | --- |", "| Ada | a\\|b |", "- [x] shipped", "- [ ] pending", "![diagram](https://" + testdomain.Domain + "/d.png)", "~~text~~"} {
+		if !strings.Contains(rendered, want) {
+			t.Errorf("round-tripped markdown missing %q, got:\n%s", want, rendered)
+		}
+	}
+}

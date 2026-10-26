@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-07/lesson
 course: 100-days-of-devops
 section: day-07-scheduling
-section_title: "Day 7: Scheduling with cron"
+section_title: "Scheduling with cron"
 section_position: 8
 title: "Day 7: Run work on a schedule"
 position: 0

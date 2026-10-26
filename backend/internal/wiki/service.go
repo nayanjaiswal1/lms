@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -667,21 +668,16 @@ func (s *Service) GetSpaceOKFBundle(ctx context.Context, orgID, userID string, a
 	if err != nil {
 		return nil, err
 	}
-	flat := flattenTree(swt.Tree)
+	flat := FlattenTree(swt.Tree)
 
-	// ponytail: link resolution is a substring match on page id against the
-	// href, not a parse of the app's internal-link URL scheme — good enough
-	// while that scheme is a single, uninspected convention; tighten if it
-	// ever produces a false match.
-	slugByID := map[string]string{}
+	pathIndex := PagePathIndex(swt.Tree)
+	fileByID := map[string]string{}
 	for _, n := range flat {
-		slugByID[n.ID] = okfFilename(n.Slug)
+		fileByID[n.ID] = okfFilename(n.Slug)
 	}
 	resolveLink := func(href string) string {
-		for id, path := range slugByID {
-			if strings.Contains(href, id) {
-				return path
-			}
+		if id := LinkedPageID(href, swt.Space.Slug, pathIndex); id != "" {
+			return fileByID[id]
 		}
 		return href
 	}
@@ -713,13 +709,55 @@ func (s *Service) GetSpaceOKFBundle(ctx context.Context, orgID, userID string, a
 	return files, nil
 }
 
-func flattenTree(nodes []PageTreeNode) []PageTreeNode {
+// FlattenTree lists every node of a page tree, each parent before its children.
+func FlattenTree(nodes []PageTreeNode) []PageTreeNode {
 	var out []PageTreeNode
 	for _, n := range nodes {
 		out = append(out, n)
-		out = append(out, flattenTree(n.Children)...)
+		out = append(out, FlattenTree(n.Children)...)
 	}
 	return out
+}
+
+// PagePathIndex maps each page's in-app path within its space — the slug chain
+// the frontend's ROUTES.wikiPage puts after /wiki/{space}/ — to the page id.
+func PagePathIndex(tree []PageTreeNode) map[string]string {
+	idx := map[string]string{}
+	var walk func(nodes []PageTreeNode, prefix string)
+	walk = func(nodes []PageTreeNode, prefix string) {
+		for _, n := range nodes {
+			p := n.Slug
+			if prefix != "" {
+				p = prefix + "/" + n.Slug
+			}
+			idx[p] = n.ID
+			walk(n.Children, p)
+		}
+	}
+	walk(tree, "")
+	return idx
+}
+
+// LinkedPageID resolves an in-app wiki link (/wiki/{space}/{slug}/... or its
+// /edit/ variant; relative or absolute, any query or fragment) to the id of the
+// page it opens in spaceSlug, or "" when it points anywhere else.
+func LinkedPageID(href, spaceSlug string, pathIndex map[string]string) string {
+	u, err := url.Parse(href)
+	if err != nil {
+		return ""
+	}
+	rest, ok := strings.CutPrefix(u.Path, "/wiki/"+spaceSlug+"/")
+	if !ok {
+		return ""
+	}
+	rest = strings.TrimSuffix(rest, "/")
+	if id, ok := pathIndex[rest]; ok {
+		return id
+	}
+	if page, ok := strings.CutPrefix(rest, "edit/"); ok {
+		return pathIndex[page]
+	}
+	return ""
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────

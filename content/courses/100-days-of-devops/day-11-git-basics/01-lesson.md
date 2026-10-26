@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-11/lesson
 course: 100-days-of-devops
 section: day-11-git-basics
-section_title: "Day 11: Init, stage, commit, log"
+section_title: "Init, stage, commit, log"
 section_position: 13
 title: "Day 11: Build history one commit at a time"
 position: 0

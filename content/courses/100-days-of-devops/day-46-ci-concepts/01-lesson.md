@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-46/lesson
 course: 100-days-of-devops
 section: day-46-ci-concepts
-section_title: "Day 46: CI concepts and pipeline stages"
+section_title: "CI concepts and pipeline stages"
 section_position: 55
 title: "Day 46: Continuous integration, stages and fail-fast pipelines"
 position: 0

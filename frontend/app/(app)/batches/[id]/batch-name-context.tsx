@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-// ponytail: layout.tsx already fetches the batch (name included) for the header —
+// Layout.tsx already fetches the batch (name included) for the header —
 // this context threads that name down to the one deep page (tests/[testId]) that
 // needs it for its own breadcrumb, instead of re-fetching the batch there.
 const BatchNameContext = createContext<string | null>(null);

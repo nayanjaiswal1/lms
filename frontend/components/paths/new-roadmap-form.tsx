@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { TagInput } from "@/components/ui/tag-input";
@@ -12,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { FormInputField } from "@/components/ui/form-input-field";
 import { FormSelectField } from "@/components/ui/form-select-field";
 import { SKILL_LEVEL_OPTIONS } from "@/lib/constants";
+import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 import { generateRoadmapAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { RoadmapProfileDefaults } from "@/lib/server/paths";
@@ -32,6 +34,7 @@ interface NewRoadmapFormProps {
 
 export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
   const router = useRouter();
+  const focus = useFocusCheck();
   const [serverError, setServerError] = useState<string | undefined>();
 
   const form = useForm<RoadmapFormData>({
@@ -47,6 +50,7 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
 
   async function onSubmit(data: RoadmapFormData) {
     setServerError(undefined);
+    if (!(await focus.confirm("a new roadmap", "Generate"))) return;
     const weeks = data.timeframe_weeks ? parseInt(data.timeframe_weeks, 10) : undefined;
     const result = await generateRoadmapAction({
       goal_description: data.goal_description,
@@ -65,6 +69,8 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
   const pending = form.formState.isSubmitting;
 
   return (
+    <>
+    <FocusCheckDialog {...focus.dialog} />
     <Form {...form}>
       <form className="form-stack" onSubmit={form.handleSubmit(onSubmit)}>
         <FormField
@@ -143,5 +149,6 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
         </Button>
       </form>
     </Form>
+    </>
   );
 }

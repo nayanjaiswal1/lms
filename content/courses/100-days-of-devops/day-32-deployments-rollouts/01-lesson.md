@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-32/lesson
 course: 100-days-of-devops
 section: day-32-deployments-rollouts
-section_title: "Day 32: Deployments and rollouts"
+section_title: "Deployments and rollouts"
 section_position: 38
 title: "Day 32: Deployments, rolling updates and rollbacks"
 position: 0

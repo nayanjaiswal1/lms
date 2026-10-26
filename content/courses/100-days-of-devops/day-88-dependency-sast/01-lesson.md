@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-88/lesson
 course: 100-days-of-devops
 section: day-88-dependency-sast
-section_title: "Day 88: Dependency and code scanning"
+section_title: "Dependency and code scanning"
 section_position: 105
 title: "Day 88: Write a SAST rule, fix the code and triage dependency findings"
 position: 0

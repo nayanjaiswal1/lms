@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-76/lesson
 course: 100-days-of-devops
 section: day-76-iam-policies
-section_title: "Day 76: IAM policies"
+section_title: "IAM policies"
 section_position: 91
 title: "Day 76: Users, groups, roles and least-privilege policies"
 position: 0

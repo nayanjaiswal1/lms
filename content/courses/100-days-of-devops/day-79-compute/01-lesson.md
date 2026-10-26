@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-79/lesson
 course: 100-days-of-devops
 section: day-79-compute
-section_title: "Day 79: Compute"
+section_title: "Compute"
 section_position: 94
 title: "Day 79: Launch instances, manage a fleet by tag, bake an image"
 position: 0

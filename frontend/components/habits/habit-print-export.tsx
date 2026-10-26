@@ -20,9 +20,6 @@ interface HabitPrintExportProps {
 const noop = () => {};
 const noopAsync = async () => false;
 
-// ponytail: a habit count/day count extreme enough to want >3x could exist,
-// but nothing today produces one — raise this if a real wheel ever needs it.
-const MAX_SCALE = 3;
 // Matches journal-theme.css's fallback print row height — the baseline
 // scaleGrid measures the table's natural size at before computing a target.
 // Floor scaleGrid won't shrink rows past for a many-habit table — matches
@@ -31,7 +28,8 @@ const MIN_ROW_HEIGHT_PX = 36;
 
 // Wheel and table render at their natural size (whatever the current habit
 // count / day count needs) — right before printing, each is measured and
-// uniformly scaled to fill its landscape page, instead of being stranded
+// uniformly scaled to fill its landscape page (both are vector, so any
+// factor stays sharp), instead of being stranded
 // small in one corner (few habits) or overflowing it (many). CSS alone
 // can't do this: a scale-to-fit needs the content's actual rendered size,
 // which only exists after layout. Uses `zoom`, not `transform: scale()` —
@@ -70,7 +68,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
       const { width: boxWidth, height: boxHeight } = box.getBoundingClientRect();
       const { width, height } = el.getBoundingClientRect();
       if (width === 0 || height === 0 || boxWidth === 0 || boxHeight === 0) return;
-      el.style.zoom = String(Math.min(boxWidth / width, boxHeight / height, MAX_SCALE));
+      el.style.zoom = String(Math.min(boxWidth / width, boxHeight / height));
     }
 
     // The grid table isn't wheel-shaped — it's a fixed ~30 day-column width
@@ -108,7 +106,7 @@ export function HabitPrintExport({ habits, month, counts, metadata }: HabitPrint
       el.style.setProperty("--habit-print-row-height", `${rowHeight}px`);
 
       const grown = el.getBoundingClientRect();
-      el.style.zoom = String(Math.min(boxWidth / grown.width, boxHeight / grown.height, MAX_SCALE));
+      el.style.zoom = String(Math.min(boxWidth / grown.width, boxHeight / grown.height));
     }
 
     function scaleToFit() {

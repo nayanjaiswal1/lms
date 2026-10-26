@@ -18,6 +18,26 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
+// configVersions are the feature_config_versions counters a cached FeatureConfig is keyed by.
+type configVersions struct {
+	Global, Org, User int64
+}
+
+// ConfigVersions reads the global, org and user counters in one query; 0 for a scope never bumped.
+func (r *Repo) ConfigVersions(ctx context.Context, userID, orgID string) (configVersions, error) {
+	var v configVersions
+	err := r.pool.QueryRow(ctx,
+		`SELECT COALESCE((SELECT version FROM feature_config_versions WHERE scope = 'global'), 0),
+		        COALESCE((SELECT version FROM feature_config_versions WHERE scope = 'org' AND scope_id = NULLIF($2, '')::uuid), 0),
+		        COALESCE((SELECT version FROM feature_config_versions WHERE scope = 'user' AND scope_id = $1::uuid), 0)`,
+		userID, orgID,
+	).Scan(&v.Global, &v.Org, &v.User)
+	if err != nil {
+		return configVersions{}, fmt.Errorf("features: config versions: %w", err)
+	}
+	return v, nil
+}
+
 // GrantedFeatureKeys returns every feature_key granted to userID via permissions.
 // Feature grants are now stored as permission codes (e.g., "features.what_now") in
 // user_permission_overrides. This queries them directly.

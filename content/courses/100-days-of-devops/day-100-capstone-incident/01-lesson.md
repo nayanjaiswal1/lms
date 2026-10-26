@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-100/lesson
 course: 100-days-of-devops
 section: day-100-capstone-incident
-section_title: "Day 100: Capstone, incident and postmortem"
+section_title: "Capstone, incident and postmortem"
 section_position: 119
 title: "Day 100: Capstone part 3, handle an incident and write the postmortem"
 position: 0

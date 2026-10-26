@@ -260,6 +260,82 @@ func entryArgString(entry ActionLogEntry, key string) (string, bool) {
 	return v, ok
 }
 
+// progressBefore snapshots the caller's progress on the call's topic_tag for
+// restoreProgress; nil when they never touched it.
+func progressBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+	topicTag, err := argString(args, "topic_tag")
+	if err != nil {
+		return nil, err
+	}
+	it, err := rt.pathsRepo.GetProgress(ctx, id.UserID, topicTag)
+	if errors.Is(err, paths.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return it, nil
+}
+
+// decodeProgressBefore reads a progressBefore snapshot back; nil when there was none.
+func decodeProgressBefore(entry ActionLogEntry) (*paths.PathItem, error) {
+	if entry.BeforeState == nil {
+		return nil, nil
+	}
+	var before paths.PathItem
+	if err := decodeBeforeState(entry, &before); err != nil {
+		return nil, err
+	}
+	return &before, nil
+}
+
+// restoreProgress reverts a status/revision tool to its progressBefore snapshot.
+func restoreProgress(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+	before, err := decodeProgressBefore(entry)
+	if err != nil {
+		return err
+	}
+	_, err = rt.pathsRepo.RestoreProgress(ctx, id.UserID, entry.TargetID, before)
+	return err
+}
+
+// completionBefore snapshots the call's habit period for restoreCompletion; nil when unmarked.
+func completionBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+	habitID, err := argString(args, "habit_id")
+	if err != nil {
+		return nil, err
+	}
+	period, err := argString(args, "period")
+	if err != nil {
+		return nil, err
+	}
+	c, err := rt.habitSvc.GetCompletion(ctx, id.UserID, habitID, period)
+	if errors.Is(err, habit.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
+// restoreCompletion reverts set/clear_habit_completion to its completionBefore snapshot.
+func restoreCompletion(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+	habitID, okHabit := entryArgString(entry, "habit_id")
+	period, okPeriod := entryArgString(entry, "period")
+	if !okHabit || !okPeriod {
+		return fmt.Errorf("mcpconnect: revert %s: missing habit_id/period in logged args", entry.ToolName)
+	}
+	var before *habit.Completion
+	if entry.BeforeState != nil {
+		before = &habit.Completion{}
+		if err := decodeBeforeState(entry, before); err != nil {
+			return err
+		}
+	}
+	return rt.habitSvc.RestoreCompletion(ctx, id.UserID, habitID, period, before)
+}
+
 var tools = []mcpTool{
 	{
 		Name:        "list_my_courses",
@@ -793,7 +869,7 @@ var tools = []mcpTool{
 				QuestionCount: optInt(args, "question_count", 0),
 			})
 		},
-		// ponytail: no Revert — creation is capped at interviewprep.MaxPlansPerDay
+		// No Revert: creation is capped at interviewprep.MaxPlansPerDay
 		// per day via CountRecentPlans; deleting the row on revert would let a
 		// connected client bypass that cap by looping create+revert, and the AI
 		// cost of generating the plan has already been spent either way.
@@ -847,7 +923,7 @@ var tools = []mcpTool{
 			}
 			return rt.interviewPrepSvc.SubmitRoundAnswer(ctx, sessionID, id.UserID, position, answerText)
 		},
-		// ponytail: no Revert — like submit_interview_prep_coding_item, the AI
+		// No Revert: like submit_interview_prep_coding_item, the AI
 		// grading has already run by the time this returns; there's no
 		// meaningful undo for an answer that's already been scored.
 	},
@@ -891,7 +967,7 @@ var tools = []mcpTool{
 			}
 			return rt.interviewPrepSvc.SubmitCodingItem(ctx, planID, roundID, itemID, id.UserID, code, language)
 		},
-		// ponytail: no Revert — the code has already run against the test cases
+		// No Revert: the code has already run against the test cases
 		// by the time this returns; there's no meaningful undo for an executed
 		// submission, only for the stored answer text, which isn't worth
 		// reverting on its own.
@@ -952,7 +1028,7 @@ var tools = []mcpTool{
 			}
 			return rt.systemDesignSvc.CreateAttempt(ctx, id.OrgID, id.UserID, moduleID)
 		},
-		// ponytail: no Revert — systemdesign.Repo has no attempt-delete method
+		// No Revert: systemdesign.Repo has no attempt-delete method
 		// (the in-app UI never deletes an attempt either, only supersedes it
 		// with a new one), so there's nothing to undo it into.
 	},
@@ -1069,7 +1145,7 @@ var tools = []mcpTool{
 			}
 			return rt.systemDesignSvc.GenerateFeedback(ctx, id.OrgID, id.UserID, moduleID, attemptID)
 		},
-		// ponytail: no Revert — the AI feedback has already been generated (and
+		// No Revert: the AI feedback has already been generated (and
 		// billed) by the time this returns, same as submit_interview_prep_coding_item;
 		// there's no meaningful undo for feedback that was already produced.
 	},
@@ -1117,7 +1193,7 @@ var tools = []mcpTool{
 			}
 			return rt.systemDesignSvc.SendChatMessage(ctx, id.OrgID, id.UserID, moduleID, content)
 		},
-		// ponytail: no Revert — like send-message tools elsewhere in this file,
+		// No Revert: like send-message tools elsewhere in this file,
 		// the AI reply has already been generated by the time this returns.
 	},
 
@@ -1235,8 +1311,16 @@ var tools = []mcpTool{
 			"required": []string{"path_id"},
 		},
 		TargetType: "path",
-		// ponytail: no Revert — paths.Repo has no get-path-by-id lookup to
-		// snapshot the prior name/description from before overwriting them.
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
+				return nil, err
+			}
+			return rt.pathsRepo.GetPath(ctx, pathID, id.UserID)
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			pathID, err := argString(args, "path_id")
 			if err != nil {
@@ -1248,6 +1332,23 @@ var tools = []mcpTool{
 			return rt.pathsRepo.UpdatePath(ctx, pathID, paths.UpdatePathRequest{
 				Name: optString(args, "name"), Description: optString(args, "description"),
 			})
+		},
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			if err := requirePathOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
+				return err
+			}
+			var before paths.Path
+			if err := decodeBeforeState(entry, &before); err != nil {
+				return err
+			}
+			// UpdatePath leaves nil fields alone, so a description that was
+			// unset before goes back to empty rather than staying as written.
+			desc := ""
+			if before.Description != nil {
+				desc = *before.Description
+			}
+			_, err := rt.pathsRepo.UpdatePath(ctx, entry.TargetID, paths.UpdatePathRequest{Name: &before.Name, Description: &desc})
+			return err
 		},
 	},
 	{
@@ -1261,8 +1362,23 @@ var tools = []mcpTool{
 			"required":   []string{"path_id"},
 		},
 		TargetType: "path",
-		// ponytail: no Revert — DeletePath cascades to path_items and every
-		// user_paths row; nothing left to reconstruct it from.
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
+				return nil, err
+			}
+			return rt.pathsRepo.SnapshotPath(ctx, pathID)
+		},
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			var before paths.PathSnapshot
+			if err := decodeBeforeState(entry, &before); err != nil {
+				return err
+			}
+			return rt.pathsRepo.RestorePath(ctx, before)
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			pathID, err := argString(args, "path_id")
 			if err != nil {
@@ -1437,9 +1553,40 @@ var tools = []mcpTool{
 			"required": []string{"path_id", "item_id"},
 		},
 		TargetType: "path_item",
-		// ponytail: no Revert — re-adding the item would mint a fresh topic_tag
-		// (Slugify appends a random suffix), orphaning any solve progress/notes
-		// still tied to the deleted item's original topic_tag.
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			itemID, err := argString(args, "item_id")
+			if err != nil {
+				return nil, err
+			}
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
+				return nil, err
+			}
+			return findPathItem(ctx, rt, pathID, itemID, id.UserID)
+		},
+		// Re-adds the item under its original topic_tag, so solve progress and
+		// notes (keyed by topic_tag, not item id) attach to it again. It lands
+		// at the end of the path with a new id.
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			pathID, ok := entryArgString(entry, "path_id")
+			if !ok {
+				return fmt.Errorf("mcpconnect: revert delete_path_item: missing path_id in logged args")
+			}
+			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
+				return err
+			}
+			var before paths.PathItem
+			if err := decodeBeforeState(entry, &before); err != nil {
+				return err
+			}
+			_, err := rt.pathsRepo.AddItem(ctx, pathID, before.TopicTag, paths.AddItemRequest{
+				Title: before.Title, Category: before.Category, Difficulty: before.Difficulty, ExternalURL: before.ExternalURL,
+			})
+			return err
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			pathID, err := argString(args, "path_id")
 			if err != nil {
@@ -1469,10 +1616,32 @@ var tools = []mcpTool{
 			"required":   []string{"path_id"},
 		},
 		TargetType: "path",
-		// ponytail: no Revert — Subscribe is idempotent (ON CONFLICT DO NOTHING),
-		// so there's no cheap way to tell whether this call created the
-		// subscription or no-opped on one that already existed; the student's
-		// AI can call unsubscribe_from_path directly if it needs to undo this.
+		// Subscribe is idempotent, so BeforeState records whether the student
+		// already had the path; a revert only unsubscribes a subscription this
+		// call actually created.
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			subscribed, err := rt.pathsRepo.IsSubscribed(ctx, id.UserID, pathID)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"subscribed": subscribed}, nil
+		},
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			var before struct {
+				Subscribed bool `json:"subscribed"`
+			}
+			if err := decodeBeforeState(entry, &before); err != nil {
+				return err
+			}
+			if before.Subscribed {
+				return nil
+			}
+			return rt.pathsRepo.Unsubscribe(ctx, id.UserID, entry.TargetID)
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			pathID, err := argString(args, "path_id")
 			if err != nil {
@@ -1590,10 +1759,9 @@ var tools = []mcpTool{
 			},
 			"required": []string{"topic_tag", "status"},
 		},
-		TargetType: "problem_progress",
-		// ponytail: no Revert — paths.Repo has no get-progress-by-topic_tag
-		// read, so there's no prior status/solved_at/revision_at/review_count
-		// snapshot to restore.
+		TargetType:  "problem_progress",
+		BeforeState: progressBefore,
+		Revert:      restoreProgress,
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			topicTag, err := argString(args, "topic_tag")
 			if err != nil {
@@ -1629,9 +1797,9 @@ var tools = []mcpTool{
 			},
 			"required": []string{"topic_tag", "path_id"},
 		},
-		TargetType: "problem_progress",
-		// ponytail: no Revert — the revision is already stored and the next date set by the
-		// time this returns, same reasoning as submit_interview_prep_round_answer.
+		TargetType:  "problem_progress",
+		BeforeState: progressBefore,
+		Revert:      restoreProgress,
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			topicTag, err := argString(args, "topic_tag")
 			if err != nil {
@@ -1665,9 +1833,9 @@ var tools = []mcpTool{
 			},
 			"required": []string{"topic_tag", "revision_at"},
 		},
-		TargetType: "problem_progress",
-		// ponytail: no Revert — no by-topic_tag read to snapshot the prior
-		// revision_at from.
+		TargetType:  "problem_progress",
+		BeforeState: progressBefore,
+		Revert:      restoreProgress,
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			topicTag, err := argString(args, "topic_tag")
 			if err != nil {
@@ -1693,9 +1861,20 @@ var tools = []mcpTool{
 			},
 			"required": []string{"topic_tag", "notes_markdown"},
 		},
-		TargetType: "problem_progress",
-		// ponytail: no Revert — no by-topic_tag read to snapshot the prior
-		// notes document from.
+		TargetType:  "problem_progress",
+		BeforeState: progressBefore,
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			before, err := decodeProgressBefore(entry)
+			if err != nil {
+				return err
+			}
+			notes := json.RawMessage(`{}`)
+			if before != nil && len(before.Notes) > 0 {
+				notes = before.Notes
+			}
+			_, err = rt.pathsRepo.UpsertNotes(ctx, id.UserID, entry.TargetID, notes)
+			return err
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			topicTag, err := argString(args, "topic_tag")
 			if err != nil {
@@ -1732,9 +1911,16 @@ var tools = []mcpTool{
 			},
 			"required": []string{"topic_tag", "starred"},
 		},
-		TargetType: "problem_progress",
-		// ponytail: no Revert — no by-topic_tag read to snapshot the prior
-		// starred flag from.
+		TargetType:  "problem_progress",
+		BeforeState: progressBefore,
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			before, err := decodeProgressBefore(entry)
+			if err != nil {
+				return err
+			}
+			_, err = rt.pathsRepo.SetStarred(ctx, id.UserID, entry.TargetID, before != nil && before.IsStarred)
+			return err
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			topicTag, err := argString(args, "topic_tag")
 			if err != nil {
@@ -2110,9 +2296,9 @@ var tools = []mcpTool{
 			},
 			"required": []string{"habit_id", "period"},
 		},
-		TargetType: "habit_completion",
-		// ponytail: no BeforeState/Revert — same as toggle_problem_starred,
-		// there's no by-period read to snapshot the prior count from.
+		TargetType:  "habit_completion",
+		BeforeState: completionBefore,
+		Revert:      restoreCompletion,
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			habitID, err := argString(args, "habit_id")
 			if err != nil {
@@ -2141,8 +2327,9 @@ var tools = []mcpTool{
 			},
 			"required": []string{"habit_id", "period"},
 		},
-		TargetType: "habit_completion",
-		// ponytail: no BeforeState/Revert — same as set_habit_completion.
+		TargetType:  "habit_completion",
+		BeforeState: completionBefore,
+		Revert:      restoreCompletion,
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			habitID, err := argString(args, "habit_id")
 			if err != nil {
@@ -2296,30 +2483,26 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			flat := flattenWikiNodes(swt.Tree)
+			flat := wiki.FlattenTree(swt.Tree)
+			pathIndex := wiki.PagePathIndex(swt.Tree)
 
 			nodes := make([]map[string]any, 0, len(flat))
-			ids := make([]string, 0, len(flat))
 			for _, n := range flat {
 				nodes = append(nodes, map[string]any{"id": n.ID, "title": n.Title, "slug": n.Slug})
-				ids = append(ids, n.ID)
 			}
 
-			// ponytail: an O(pages x links x pages) substring scan — fine
-			// for a wiki space's realistic page count; revisit if a space
-			// ever grows large enough for this to show up in latency.
-			var edges []map[string]any
+			edges := []map[string]any{}
 			for _, n := range flat {
 				md, err := rt.wikiSvc.GetPageOKF(ctx, id.OrgID, id.UserID, acc, n.ID)
 				if err != nil {
 					continue // a page that became unreadable mid-walk shouldn't fail the whole graph
 				}
+				seen := map[string]bool{}
 				for _, m := range okfLinkPattern.FindAllStringSubmatch(md, -1) {
-					href := m[1]
-					for _, otherID := range ids {
-						if otherID != n.ID && strings.Contains(href, otherID) {
-							edges = append(edges, map[string]any{"from": n.ID, "to": otherID})
-						}
+					to := wiki.LinkedPageID(m[1], swt.Space.Slug, pathIndex)
+					if to != "" && to != n.ID && !seen[to] {
+						seen[to] = true
+						edges = append(edges, map[string]any{"from": n.ID, "to": to})
 					}
 				}
 			}
@@ -2620,15 +2803,6 @@ func mcpPathItems(items []paths.PathItem) []mcpPathItem {
 	for i, it := range items {
 		md, _ := wiki.TipTapToMarkdown(it.Notes)
 		out[i] = mcpPathItem{PathItem: it, HasNotes: strings.TrimSpace(md) != ""}
-	}
-	return out
-}
-
-func flattenWikiNodes(nodes []wiki.PageTreeNode) []wiki.PageTreeNode {
-	var out []wiki.PageTreeNode
-	for _, n := range nodes {
-		out = append(out, n)
-		out = append(out, flattenWikiNodes(n.Children)...)
 	}
 	return out
 }

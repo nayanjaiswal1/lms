@@ -13,12 +13,20 @@ const llmHTTPTimeout = 120 * time.Second
 // ErrAIDisabled is returned when LLM_PROVIDER=disabled.
 var ErrAIDisabled = errors.New("ai: provider disabled")
 
+// ErrTokenCountUnsupported is returned by CountTokens when the configured
+// endpoint has no token-counting API (an OpenAI-compatible base URL other
+// than Google's); callers budget with an estimate instead.
+var ErrTokenCountUnsupported = errors.New("ai: token counting not supported by this endpoint")
+
 // LLMProvider is the provider-agnostic interface for all LLM calls.
 type LLMProvider interface {
 	// Available reports whether the provider is configured and can serve requests.
 	Available() bool
 	// Complete sends a completion request and returns the response.
 	Complete(ctx context.Context, req CompletionRequest) (CompletionResponse, error)
+	// CountTokens returns how many input tokens req's system and user prompt
+	// cost on the configured model, without running a completion.
+	CountTokens(ctx context.Context, req CompletionRequest) (int, error)
 }
 
 // CompletionRequest describes a single LLM request.

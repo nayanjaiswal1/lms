@@ -193,6 +193,8 @@ export interface PathPreferences {
   view: "list" | "table" | null;
   group_by: string | null;
   index_view: "cards" | "sheet" | null;
+  /** Path-page notices the user closed. */
+  dismissed_notices: string[];
 }
 
 export async function getPathPreferences(): Promise<PathPreferences> {

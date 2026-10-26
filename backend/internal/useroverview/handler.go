@@ -97,7 +97,11 @@ func (h *Handler) gather(ctx context.Context, userID, orgID string) (Overview, e
 	if err != nil {
 		return Overview{}, fmt.Errorf("enrollments: %w", err)
 	}
-	recentActivity, err := h.activityRepo.List(ctx, userID, orgID, 0, nil, "", recentActivityLimit)
+	loc, err := h.activityRepo.UserLocation(ctx, userID)
+	if err != nil {
+		return Overview{}, fmt.Errorf("activity timezone: %w", err)
+	}
+	recentActivity, err := h.activityRepo.List(ctx, userID, orgID, loc, nil, "", recentActivityLimit)
 	if err != nil {
 		return Overview{}, fmt.Errorf("activity: %w", err)
 	}

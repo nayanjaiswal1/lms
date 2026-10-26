@@ -3,7 +3,7 @@ kind: lesson
 id_key: 100-days/day-33/lesson
 course: 100-days-of-devops
 section: day-33-services-endpoints
-section_title: "Day 33: Services and endpoints"
+section_title: "Services and endpoints"
 section_position: 39
 title: "Day 33: Services, selectors and endpoints"
 position: 0

@@ -3,6 +3,7 @@ import { ClipboardCheck } from "lucide-react";
 
 import ROUTES from "@/lib/routes";
 import { getGradingQueue } from "@/lib/assessments/server";
+import { AgeChip } from "./age-chip";
 import { DashboardEmptyState } from "./empty-state";
 
 const QUEUE_LIMIT = 10;
@@ -13,7 +14,7 @@ export async function GradingQueue() {
   const queue = await getGradingQueue(QUEUE_LIMIT).catch(() => null);
   if (!queue) return null;
   if (queue.items.length === 0) {
-    return <DashboardEmptyState icon={ClipboardCheck} message="Nothing waiting for grading." />;
+    return <DashboardEmptyState compact icon={ClipboardCheck} message="Nothing waiting for grading." />;
   }
   return (
     <ul className="flex flex-col gap-3">
@@ -24,9 +25,9 @@ export async function GradingQueue() {
             href={ROUTES.assessmentResults(i.assessment_id)}
           >
             <span className="min-w-0 truncate font-medium">{i.assessment_title}</span>
-            <span className="text-sm text-muted-foreground">
-              {i.user_name ?? "Anonymous"}
-              {i.submitted_at ? ` · ${new Date(i.submitted_at).toLocaleDateString()}` : ""} · {i.ungraded_answers} ungraded
+            <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {i.submitted_at && <AgeChip since={i.submitted_at} />}
+              {i.user_name ?? "Anonymous"} · {i.ungraded_answers} ungraded
             </span>
           </Link>
         </li>

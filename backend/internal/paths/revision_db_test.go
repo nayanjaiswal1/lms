@@ -324,21 +324,30 @@ func TestPathPreferences(t *testing.T) {
 	if p, err := repo.GetPathPreferences(ctx, me); err != nil || p.View != nil || p.GroupBy != nil {
 		t.Fatalf("never saved = %+v, %v", p, err)
 	}
-	p, err := repo.UpsertPathPreferences(ctx, me, str("table"), nil, nil)
+	p, err := repo.UpsertPathPreferences(ctx, me, str("table"), nil, nil, nil)
 	if err != nil || p.View == nil || *p.View != "table" || p.GroupBy != nil {
 		t.Fatalf("save the view = %+v, %v", p, err)
 	}
-	p, err = repo.UpsertPathPreferences(ctx, me, nil, str("topic"), nil)
+	p, err = repo.UpsertPathPreferences(ctx, me, nil, str("topic"), nil, nil)
 	if err != nil || *p.View != "table" || *p.GroupBy != "topic" {
 		t.Fatalf("save the grouping keeps the view = %+v, %v", p, err)
 	}
-	if p, err = repo.UpsertPathPreferences(ctx, me, str("list"), nil, nil); err != nil || *p.View != "list" || *p.GroupBy != "topic" {
+	if p, err = repo.UpsertPathPreferences(ctx, me, str("list"), nil, nil, nil); err != nil || *p.View != "list" || *p.GroupBy != "topic" {
 		t.Fatalf("change the view keeps the grouping = %+v, %v", p, err)
 	}
 	if p, err = repo.GetPathPreferences(ctx, other); err != nil || p.View != nil {
 		t.Fatalf("another user's preferences leaked = %+v, %v", p, err)
 	}
-	if _, err := repo.UpsertPathPreferences(ctx, me, str("grid"), nil, nil); err == nil {
+	if _, err := repo.UpsertPathPreferences(ctx, me, str("grid"), nil, nil, nil); err == nil {
 		t.Error("a value outside the CHECK constraint must be rejected")
+	}
+	// A closed notice is added once, keeps the view, and never closes it for someone else.
+	for range 2 {
+		if p, err = repo.UpsertPathPreferences(ctx, me, nil, nil, nil, str("preview")); err != nil || len(p.DismissedNotices) != 1 || *p.View != "list" {
+			t.Fatalf("dismiss notice = %+v, %v; want [preview] once, view kept", p, err)
+		}
+	}
+	if p, err = repo.GetPathPreferences(ctx, other); err != nil || len(p.DismissedNotices) != 0 {
+		t.Fatalf("another user's dismissed notices = %+v, %v", p, err)
 	}
 }
