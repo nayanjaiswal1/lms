@@ -70,5 +70,5 @@ Still open:
 - `frontend/app/(app)/dashboard/_components/learner/learner-data.ts:32` (new, from the dashboard work)
 - `frontend/components/paths/path-detail.tsx:105` meta-refresh poll; `frontend/components/courses/lesson-sql-check-question.tsx:25` no SQL executor
 
-## Migrations added
-003 feature_config_versions, 004 interview round FK, 005 presence percent, 006 doc event status backfill, 007 path dismissed notices. They run at server start, and dev shares the prod DB, so the first local `go run` applies them to prod.
+## Migration
+One file, `002_leetcode_and_platform_upgrades.sql` (with its down): leetcode accounts, feature_config_versions + triggers, interview round FK, presence percent, doc event status backfill, path dismissed notices. It runs at server start, and dev shares the prod DB, so the first local `go run` applies it to prod.
