@@ -942,27 +942,35 @@ type rowQuerier interface {
 func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`SELECT view, group_by, index_view FROM user_path_preferences WHERE user_id = $1`, userID,
-	).Scan(&p.View, &p.GroupBy, &p.IndexView)
+		`SELECT view, group_by, index_view, dismissed_notices FROM user_path_preferences WHERE user_id = $1`, userID,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return UserPathPreferences{}, fmt.Errorf("paths: get preferences: %w", err)
+	}
+	if p.DismissedNotices == nil {
+		p.DismissedNotices = []string{}
 	}
 	return p, nil
 }
 
-// UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were.
-func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView *string) (UserPathPreferences, error) {
+// UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were;
+// dismissNotice, when set, is added to the closed notices.
+func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView, dismissNotice *string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view) VALUES ($1, $2, $3, $4)
+		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view, dismissed_notices)
+		 VALUES ($1, $2, $3, $4, CASE WHEN $5::text IS NULL THEN '{}'::text[] ELSE ARRAY[$5::text] END)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   view = COALESCE(EXCLUDED.view, user_path_preferences.view),
 		   group_by = COALESCE(EXCLUDED.group_by, user_path_preferences.group_by),
 		   index_view = COALESCE(EXCLUDED.index_view, user_path_preferences.index_view),
+		   dismissed_notices = CASE
+		     WHEN $5::text IS NULL OR $5::text = ANY(user_path_preferences.dismissed_notices) THEN user_path_preferences.dismissed_notices
+		     ELSE array_append(user_path_preferences.dismissed_notices, $5::text) END,
 		   updated_at = now()
-		 RETURNING view, group_by, index_view`,
-		userID, view, groupBy, indexView,
-	).Scan(&p.View, &p.GroupBy, &p.IndexView)
+		 RETURNING view, group_by, index_view, dismissed_notices`,
+		userID, view, groupBy, indexView, dismissNotice,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices)
 	if err != nil {
 		return UserPathPreferences{}, fmt.Errorf("paths: upsert preferences: %w", err)
 	}

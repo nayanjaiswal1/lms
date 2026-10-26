@@ -1,0 +1,2 @@
+ALTER TABLE user_path_preferences DROP CONSTRAINT IF EXISTS user_path_preferences_dismissed_notices_check;
+ALTER TABLE user_path_preferences DROP COLUMN IF EXISTS dismissed_notices;

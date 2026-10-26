@@ -20,6 +20,8 @@ import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths
 import type { PresenceStats } from "@/lib/server/presence";
 
 const PATH_NOTICE_KEY = "mf:path-notice-dismissed";
+/** The preview notice's name on the account (backend paths.PathNotices). */
+const PREVIEW_NOTICE = "preview";
 
 interface PathDetailProps {
   path: LearningPath;
@@ -31,12 +33,14 @@ interface PathDetailProps {
   saved: PathPreferences | null;
   /** Community stats, for a path the caller does not track. */
   stats: PresenceStats | null;
+  /** Notices the signed-in caller closed on their account ([] for a guest). */
+  dismissedNotices: string[];
   /** Site origin for the MCP URL and exported skill. */
   origin: string;
 }
 
 /** /paths/<slug> for everyone: lists and roadmaps, signed in or out, share this page. Only the progress source and the actions differ. */
-export function PathDetail({ path, items, intervals, access, saved, stats, origin }: PathDetailProps) {
+export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
   const isRoadmap = path.kind === "roadmap";
@@ -79,7 +83,12 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
 
   // top of the page for someone who does not track the path: what to do about it, and who else is on it
   const banner = !tracked ? (
-        <DismissibleNotice className="mb-6" storageKey={`${PATH_NOTICE_KEY}:${access}`}>
+        <DismissibleNotice
+          account={access === "guest" ? null : { dismissed: dismissedNotices.includes(PREVIEW_NOTICE) }}
+          className="mb-6"
+          guestStorageKey={`${PATH_NOTICE_KEY}:${access}`}
+          notice={PREVIEW_NOTICE}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 p-4">
             <span className="text-sm text-muted-foreground">
               {access === "guest"
@@ -91,7 +100,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, origi
                 <Link href={ROUTES.REGISTER}>Sign up free</Link>
               </Button>
             ) : isRoadmap ? (
-              <ForkRoadmapButton pathId={path.id} refs={items.map((i) => i.topic_tag)} slug={path.slug} />
+              <ForkRoadmapButton pathId={path.id} title={path.name} refs={items.map((i) => i.topic_tag)} slug={path.slug} />
             ) : (
               <TrackPathButton name={path.name} pathId={path.id} />
             )}
