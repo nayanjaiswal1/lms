@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: redis
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   selector:
     app: redis
@@ -14,16 +14,18 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: redis
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: 1
   strategy:
-    type: Recreate # single replica, no persistence — matches docker-compose.prod.yml
+    type: Recreate # single replica; the RWO volume cannot attach to two pods
   selector:
     matchLabels:
       app: redis
   template:
     metadata:
+      annotations:
+        {{- include "mindforge.rollAnnotations" $ | nindent 8 }}
       labels:
         app: redis
     spec:
@@ -34,14 +36,21 @@ spec:
           command: ["redis-server"]
           # Container.args (unlike probe exec.command) does support $(VAR)
           # substitution from the container's own env.
+{{- if .Values.redis.persistence.enabled }}
+          args: ["--appendonly", "yes", "--appendfsync", "everysec", "--requirepass", "$(REDIS_PASSWORD)"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+{{- else }}
           args: ["--save", "", "--appendonly", "no", "--requirepass", "$(REDIS_PASSWORD)"]
+{{- end }}
           ports:
             - containerPort: 6379
           env:
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: mindforge-secrets
+                  name: {{ .Values.secret.name }}
                   key: REDIS_PASSWORD
           readinessProbe:
             exec:
@@ -60,3 +69,20 @@ spec:
           resources:
             requests: { cpu: "100m", memory: "128Mi" }
             limits: { cpu: "500m", memory: "512Mi" }
+{{- if .Values.redis.persistence.enabled }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: data-redis
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-redis
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.redis.persistence.size }}
+{{- end }}

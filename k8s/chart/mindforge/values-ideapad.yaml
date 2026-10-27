@@ -1,0 +1,26 @@
+# The ideapad single-node k3s box, published on the internet through a Cloudflare
+# Tunnel (see docs/public-domain.md). `domain` stays the LAN name (self-signed TLS);
+# the Jenkins job sets `public.host` (PUBLIC_HOST) and `image.tag` per build.
+domain: mindforge.ideapad.local
+
+image:
+  registry: ghcr.io/nayanjaiswal1
+
+replicas: { backend: 1, frontend: 1, labproxy: 1 }
+
+gateway:
+  httpPort: 8000   # Traefik's Gateway provider requires listener port == entryPoint port
+  httpsPort: 8443
+
+preview:
+  enabled: false   # no wildcard DNS / DNS-01 issuer on this box
+
+postgres:
+  inCluster: true
+
+config:
+  ENV: production
+  NEXT_PUBLIC_API_URL: ""
+  LABS_IMAGE_REGISTRY: localhost:5000
+  SMTP_HOST: smtp.gmail.com
+  EMAIL_FROM: nayan.jaiswal.dev@gmail.com
