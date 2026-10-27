@@ -14,7 +14,6 @@ import { getModuleLab } from "@/lib/server/labs";
 import { isLabSessionActive } from "@/lib/labs";
 import { renderModuleMarkdown } from "@/lib/courses/markdown";
 import { isRunnableLanguage } from "@/lib/courses/runnable-languages";
-import { LabFixedConsole } from "@/components/labs/lab-fixed-console";
 import { LessonCompilerToggle } from "@/components/courses/lesson-compiler-toggle";
 import { CourseProgressProvider } from "@/components/courses/course-progress-provider";
 import { ModuleGateProvider } from "@/components/courses/module-gate-provider";
@@ -144,10 +143,9 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
     isNotes ? getModuleLab(moduleId) : null,
   ]);
 
-  // True once a lab linked to this notes lesson is actually running —
-  // ModuleNotes then splits into notes + workspace panes (see
-  // LessonLabWorkspacePane), so this page gives up the same space a
-  // type==="lab" module gets: no max-w column, no right rail, no left nav.
+  // True once a lab linked to this notes lesson is actually running — its
+  // terminal then docks to the bottom of the window (see LessonLabWorkspacePane);
+  // the left nav, lesson and right rail stay put.
   const isLabOpen = Boolean(
     moduleLab?.initialSession && isLabSessionActive(moduleLab.initialSession.session.status),
   );
@@ -165,9 +163,8 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   // nothing replacing it until isLabOpen flips true — this keeps
   // LessonLabHero mounted through that gap so its own provisioning-card
   // branch has somewhere to render. Once running/paused, isLabOpen goes
-  // true and the rail is hidden by the wide-layout switch anyway (see
-  // isWideLayout below), so this never doubles up with the inline
-  // ModuleNotes copy's "End Lab" header.
+  // true and the hero leaves the rail, so it never doubles up with the
+  // End Lab in the docked console's header.
   // An authored [[lab]] marker puts the hero in the lesson body instead.
   const hasInlineLabMarker = Boolean(notes?.segments.some((s) => s.type === "lab-launch"));
   // A lab attached to a lesson that places no markers of its own still gets
@@ -187,7 +184,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   // this page's layout — so it gets the same right rail (progress bar,
   // badges) and bottom nav footer (Mark as Complete, next module) as every
   // other module type.
-  const isWideLayout = currentModule.type === "lab" || isLabOpen;
+  const isWideLayout = currentModule.type === "lab";
 
   const moduleMeta = (
     <>
@@ -253,11 +250,15 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       {courseComplete && !myCourseFeedback && <CourseCompletionPrompt courseId={tree.id} />}
 
-      {/* Collapsed while the lab split is open — the workspace pane needs
-          the room, and the left nav is one click away via End Lab. */}
-      {!isLabOpen && (
-        <CourseSidebarRail course={sidebarTree} currentModuleId={moduleId} isEnrolled={isEnrolled} progress={progressModules} />
-      )}
+      {/* Collapsed while a lab runs, expanded again when it ends: the key remounts the rail on each change. */}
+      <CourseSidebarRail
+        key={isLabOpen ? "lab" : "nav"}
+        course={sidebarTree}
+        currentModuleId={moduleId}
+        defaultCollapsed={isLabOpen}
+        isEnrolled={isEnrolled}
+        progress={progressModules}
+      />
 
       <main className="min-w-0 flex-1">
         <CourseSidebarDrawer
@@ -409,16 +410,6 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
             </ModuleProgressRail>
           )}
         </LabProviderWrapper>
-
-          {/* The rail above is hidden while the lab split is open, so "On
-              this page" relocates to a draggable bottom dock — above a
-              console-layout lab's terminal when that is docked too (panels
-              on one edge stack, see lib/labs/dock-stack). */}
-          {isLabOpen && notes && notes.toc.length > 0 && (
-            <LabFixedConsole defaultCollapsed defaultSize={220} positions={["bottom"]} title="On this page">
-              <ModuleToc entries={notes.toc} />
-            </LabFixedConsole>
-          )}
         </div>
       </main>
     </div>

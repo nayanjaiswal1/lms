@@ -42,6 +42,7 @@ export function StandardLabWorkspace({
   resetNonce = 0,
   consoleMode = "boxed",
   hideTaskChecklist = false,
+  consoleActions,
   onVerifyStateChange,
   onScoreChange,
   onAuthExpiredChange,
@@ -213,6 +214,7 @@ export function StandardLabWorkspace({
         completions={completions}
         consoleMode={consoleMode}
         hideTaskChecklist={hideTaskChecklist}
+        consoleActions={consoleActions}
         hintsUsedByTask={hintsUsedByTask}
         isAuthExpired={isAuthExpired}
         isCodeLab={isCodeLab}
