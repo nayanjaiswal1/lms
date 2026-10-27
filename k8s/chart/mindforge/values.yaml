@@ -82,7 +82,7 @@ config:
   NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED: "false"
   NEXT_PUBLIC_GITHUB_OAUTH_ENABLED: "false"
   LLM_PROVIDER: disabled
-  LLM_MODEL: claude-sonnet-4-6
+  LLM_MODEL: claude-sonnet-5-5
   LLM_BASE_URL: ""
   LLM_TIMEOUT: 30s
   PISTON_TIMEOUT: 30s

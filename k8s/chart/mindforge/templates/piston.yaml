@@ -53,8 +53,10 @@ spec:
           imagePullPolicy: IfNotPresent
           # The image entrypoint does `mkdir /sys/fs/cgroup/isolate`; a privileged pod shares the
           # host cgroup tree, so the dir survives a container restart and the next start dies with
-          # "File exists". Drop the (empty) leftover first.
-          command: ["bash", "-c", "rmdir /sys/fs/cgroup/isolate/init /sys/fs/cgroup/isolate 2>/dev/null; exec /piston_api/src/docker-entrypoint.sh"]
+          # "File exists". The previous run's processes can also outlive the container inside that
+          # cgroup, which makes rmdir fail. cgroup.kill (cgroup v2) ends them without needing the
+          # host PID namespace, then the leftover cgroups are removed children first.
+          command: ["bash", "-c", "echo 1 > /sys/fs/cgroup/isolate/cgroup.kill 2>/dev/null; sleep 1; find /sys/fs/cgroup/isolate -depth -type d -exec rmdir {} + 2>/dev/null; exec /piston_api/src/docker-entrypoint.sh"]
           securityContext:
             privileged: true
           ports:
