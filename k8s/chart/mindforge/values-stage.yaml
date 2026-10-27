@@ -1,0 +1,6 @@
+domain: stage.yourdomain.com
+image:
+  registry: ghcr.io/nayanjaiswal1
+replicas: { backend: 1, frontend: 1, labproxy: 1 }
+config:
+  ENV: staging

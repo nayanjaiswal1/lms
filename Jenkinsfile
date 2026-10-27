@@ -40,28 +40,25 @@ pipeline {
     string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
     string(name: 'IMAGE_REGISTRY', defaultValue: 'ghcr.io/nayanjaiswal1', description: 'registry prefix the k3s host can pull from (ghcr.io/<user> logs in with credential ghcr-token); blank = import images into local k3s (only when BUILD_AGENT is built-in)')
     string(name: 'DOMAIN', defaultValue: '', description: 'Hostname to serve on; blank = mindforge.<hostname>.local')
+    // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
+    string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
+    string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
+    string(name: 'TURNSTILE_SITE_KEY', defaultValue: '0x4AAAAAAFQ4eyVYHDUAahGd', description: 'Public Cloudflare Turnstile site key baked into the frontend image (the backend rejects forms without a token)')
+    booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
   }
   stages {
     stage('Prepare') {
       steps {
         withCredentials([file(credentialsId: 'mindforge-secrets-env', variable: 'SECRETS_FILE')]) {
-          sh 'install -m 600 "$SECRETS_FILE" k8s/overlays/local/secrets.env'
+          sh 'install -m 600 "$SECRETS_FILE" "k8s/secrets.${DEPLOY_ENV}.env"'
         }
         script {
-          env.APP_DOMAIN = params.DOMAIN?.trim() ?: sh(script: 'echo "mindforge.$(hostname).local"', returnStdout: true).trim()
+          // The image bakes the hostname browsers use: the public host when published, else the LAN name.
+          env.APP_DOMAIN = params.PUBLIC_HOST?.trim() ?: params.DOMAIN?.trim() ?: sh(script: 'echo "mindforge.$(hostname).local"', returnStdout: true).trim()
           env.DOMAIN = env.APP_DOMAIN
+          env.GOOGLE_OAUTH_ENABLED = params.GOOGLE_OAUTH_ENABLED.toString()
           env.IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() // new tag per commit so k3s re-pulls
         }
-        sh '''
-          if [ -n "$IMAGE_REGISTRY" ]; then
-            awk -v r="$IMAGE_REGISTRY" -v t="$IMAGE_TAG" '/^  - name: mindforge-(backend|labproxy|frontend)$/ {print; print "    newName: " r "/" $3; f=1; next} f && /newTag:/ {print "    newTag: \\"" t "\\""; f=0; next} {print}' k8s/overlays/local/kustomization.yaml > kustomization.tmp
-            mv kustomization.tmp k8s/overlays/local/kustomization.yaml
-            # no stage builds mindforge-minio:local; use the pinned upstream image from base
-            sed -i '/^  - name: minio\\/minio$/,$d' k8s/overlays/local/kustomization.yaml
-          fi
-          sed -i "s/mindforge\\.127\\.0\\.0\\.1\\.nip\\.io/${APP_DOMAIN}/g" \
-            k8s/overlays/local/configmap-domain.patch.yaml k8s/overlays/local/kustomization.yaml
-        '''
       }
     }
     // Tests, cluster setup and image builds are independent of each other; only Deploy needs all of them.
@@ -166,7 +163,9 @@ pipeline {
       steps {
         sh '''
           if [ "$DEPLOY_TARGET" = "local" ]; then
-            bash scripts/deploy-k8s.sh local
+            # a published host leaves `domain` (the LAN name) to the values file and sets public.host instead
+            IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$IMAGE_REGISTRY" PUBLIC_HOST="$PUBLIC_HOST" \\
+              DOMAIN="$([ -n "$PUBLIC_HOST" ] || echo "$APP_DOMAIN")" bash scripts/deploy-k8s.sh "$DEPLOY_ENV"
           else
             bash scripts/deploy-remote-k3s.sh "$DEPLOY_TARGET" "$APP_DOMAIN"
           fi
@@ -200,7 +199,7 @@ pipeline {
     }
   }
   post {
-    always { sh 'rm -f k8s/overlays/local/secrets.env' }
+    always { sh 'rm -f k8s/secrets.dev.env' }
     success { echo "Deployed: https://${env.APP_DOMAIN}" }
   }
 }

@@ -1,83 +1,70 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
-# scripts/deploy-k8s.sh — Apply the MindForge Kubernetes manifests to whatever
-# cluster your current kubectl context points at.
-# Run from the mindforge/ directory: bash scripts/deploy-k8s.sh [overlay]
-#   overlay defaults to "prod" — pass "local" for the WSL/k3s dev overlay
-#   (see docs/local-k3s-dev.md and scripts/setup-k3s-local.sh).
-# Safe to re-run — kubectl apply -k is idempotent.
+# scripts/deploy-k8s.sh — Deploy the MindForge Helm chart (k8s/chart/mindforge)
+# to whatever cluster the current kubectl context points at.
+#   bash scripts/deploy-k8s.sh <dev|stage|prod|ideapad> [extra helm args...]
+# Reads k8s/secrets.<env>.env (see k8s/secrets.env.example), k8s/chart/mindforge/
+# values-<env>.yaml, and optional env vars:
+#   IMAGE_TAG       image tag (default: values file)
+#   IMAGE_REGISTRY  image registry prefix (default: values file)
+#   DOMAIN          overrides values-<env>.yaml's domain
+#   PUBLIC_HOST     internet hostname behind the Cloudflare Tunnel (chart value public.host)
+# Safe to re-run — helm upgrade --install is idempotent.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-cd "$PROJECT_ROOT"
+cd "${SCRIPT_DIR}/.."
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
-
+RED='\033[0;31m'; GREEN='\033[0;32m'; BLUE='\033[0;34m'; NC='\033[0m'
 info()    { echo -e "${BLUE}[INFO]${NC}  $*"; }
 success() { echo -e "${GREEN}[OK]${NC}    $*"; }
-warn()    { echo -e "${YELLOW}[WARN]${NC}  $*"; }
 error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
-OVERLAY_DIR="k8s/overlays/${1:-prod}"
-[[ -d "$OVERLAY_DIR" ]] || error "No such overlay: ${OVERLAY_DIR}"
+ENV_NAME="${1:-}"
+[[ "$ENV_NAME" =~ ^(dev|stage|prod|ideapad)$ ]] || error "Usage: $0 <dev|stage|prod|ideapad> [extra helm args...]"
+shift
 
-# ─── 1. Check prerequisites ───────────────────────────────────────────────────
+CHART=k8s/chart/mindforge
+VALUES="${CHART}/values-${ENV_NAME}.yaml"
+SECRETS="k8s/secrets.${ENV_NAME}.env"
+NS=mindforge
+
 command -v kubectl &>/dev/null || error "kubectl is not installed."
+command -v helm &>/dev/null || error "helm is not installed."
+kubectl cluster-info &>/dev/null || error "Cannot reach the cluster for context '$(kubectl config current-context 2>/dev/null || echo none)'."
 
-info "Checking cluster connectivity (current context: $(kubectl config current-context 2>/dev/null || echo 'none'))..."
-kubectl cluster-info &>/dev/null || error "Cannot reach the cluster for the current kubectl context. Run 'kubectl config get-contexts' and switch if needed."
-success "Cluster reachable."
-
-# ─── 2. Guard against placeholder secrets/domain ──────────────────────────────
-if [[ ! -f "${OVERLAY_DIR}/secrets.env" ]]; then
-  error "${OVERLAY_DIR}/secrets.env not found. Copy secrets.env.example to secrets.env and fill in every value first."
+[[ -f "$SECRETS" ]] || error "$SECRETS not found. Copy k8s/secrets.env.example and fill in every value."
+if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
+  error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
-if grep -qE "change_me|your_(google|smtp)" "${OVERLAY_DIR}/secrets.env"; then
-  error "Refusing to deploy: ${OVERLAY_DIR}/secrets.env still contains change_me / placeholder values."
+MISSING="$(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | sort -u) | tr -d = | tr '\n' ' ')"
+[[ -z "$MISSING" ]] || error "Refusing to deploy: $SECRETS lacks keys listed in k8s/secrets.env.example: ${MISSING}(the backend exits at startup without its required secrets)."
+DOMAIN_ARG=()
+if [[ -n "${DOMAIN:-}" ]]; then DOMAIN_ARG=(--set "domain=${DOMAIN}"); fi
+if [[ -n "${PUBLIC_HOST:-}" ]]; then DOMAIN_ARG+=(--set "public.host=${PUBLIC_HOST}"); fi
+if [[ -z "${DOMAIN:-}" ]] && grep -q "yourdomain.com" "$VALUES"; then
+  error "Refusing to deploy: $VALUES still has the placeholder domain. Edit it or pass DOMAIN=..."
 fi
-if grep -q "yourdomain.com" "${OVERLAY_DIR}/configmap-domain.patch.yaml" "${OVERLAY_DIR}/kustomization.yaml"; then
-  error "Refusing to deploy: ${OVERLAY_DIR}/configmap-domain.patch.yaml or kustomization.yaml's Gateway/HTTPRoute patches still have the placeholder domain (app.yourdomain.com)."
-fi
-if grep -q "REPLACE_ME_REGISTRY" "${OVERLAY_DIR}/kustomization.yaml"; then
-  error "Refusing to deploy: image tags aren't pinned yet. Run scripts/build-push-k8s-images.sh first."
-fi
-success "Overlay looks filled in."
 
-# ─── 3. Apply ───────────────────────────────────────────────────────────────────
-info "Applying ${OVERLAY_DIR}..."
-kubectl apply -k "$OVERLAY_DIR"
-success "Manifests applied."
+IMAGE_ARGS=()
+if [[ -n "${IMAGE_TAG:-}" ]]; then IMAGE_ARGS+=(--set "image.tag=${IMAGE_TAG}"); fi
+if [[ -n "${IMAGE_REGISTRY:-}" ]]; then IMAGE_ARGS+=(--set "image.registry=${IMAGE_REGISTRY}"); fi
 
-# ─── 4. Wait for rollouts ────────────────────────────────────────────────────────
-info "Waiting for rollouts..."
-# All rollouts are independent: wait on them concurrently, each with its own timeout.
-wait_rollout() { # <resource> <namespace> <warn-hint>
-  kubectl rollout status "$1" -n "$2" --timeout=180s || warn "$1 rollout did not complete in time${3:+ — $3}"
-}
-for deploy in backend labproxy frontend; do
-  wait_rollout "deployment/${deploy}" mindforge "check: kubectl get pods -n mindforge" &
-done
-wait_rollout statefulset/minio mindforge &
-wait_rollout deployment/piston mindforge-labs "if this cluster forbids privileged Pods, point PISTON_URL at an external instance instead (see README)" &
-wait
+# Namespace + Secret first: pods read the Secret via envFrom the moment they start.
+info "Applying namespace and Secret (${SECRETS})..."
+kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n "$NS" create secret generic mindforge-secrets --from-env-file="$SECRETS" --dry-run=client -o yaml | kubectl apply -f -
+SECRET_SUM="$(sha256sum "$SECRETS" | cut -d' ' -f1)"
 
-# ─── 5. Summary ─────────────────────────────────────────────────────────────────
-DOMAIN_VALUE="$(grep -E '^\s*DOMAIN:' "${OVERLAY_DIR}/configmap-domain.patch.yaml" | head -1 | sed -E 's/^[^:]+:\s*"?([^"]*)"?\s*$/\1/')"
-echo ""
-echo -e "${GREEN}══════════════════════════════════════════════${NC}"
-echo -e "${GREEN}  MindForge is deployed to Kubernetes!${NC}"
-echo -e "${GREEN}══════════════════════════════════════════════${NC}"
-echo ""
-echo "  App        -> https://${DOMAIN_VALUE}  (once DNS + cert-manager finish issuing the certificate)"
-echo ""
-echo "  Logs:       kubectl logs -n mindforge -l app=backend -f"
-echo "  App pods:   kubectl get pods -n mindforge"
-echo "  Lab pods:   kubectl get pods -n mindforge-labs"
-echo "  Redeploy:   bash scripts/deploy-k8s.sh"
-echo ""
+info "helm upgrade --install (${ENV_NAME})..."
+helm upgrade --install mindforge "$CHART" -n "$NS" -f "$VALUES" \
+  --set "secret.checksum=${SECRET_SUM}" \
+  ${DOMAIN_ARG[@]+"${DOMAIN_ARG[@]}"} ${IMAGE_ARGS[@]+"${IMAGE_ARGS[@]}"} "$@" \
+  --wait --timeout 5m
+success "Deployed."
+
+DOMAIN_VALUE="$(helm get values mindforge -n "$NS" -a -o json | sed -E 's/.*"domain":"([^"]*)".*/\1/')"
+echo "  App:        https://${DOMAIN_VALUE}"
+echo "  Pods:       kubectl get pods -n ${NS}"
+echo "  Rollback:   helm rollback mindforge -n ${NS}"
