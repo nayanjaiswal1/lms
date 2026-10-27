@@ -40,10 +40,11 @@ pipeline {
     string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
     string(name: 'IMAGE_REGISTRY', defaultValue: 'ghcr.io/nayanjaiswal1', description: 'registry prefix the k3s host can pull from (ghcr.io/<user> logs in with credential ghcr-token); blank = import images into local k3s (only when BUILD_AGENT is built-in)')
     string(name: 'DOMAIN', defaultValue: '', description: 'Hostname to serve on; blank = mindforge.<hostname>.local')
-    string(name: 'DEPLOY_ENV', defaultValue: 'dev', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
-    string(name: 'PUBLIC_HOST', defaultValue: '', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. See docs/public-domain.md')
-    string(name: 'TURNSTILE_SITE_KEY', defaultValue: '', description: 'Public Cloudflare Turnstile site key baked into the frontend image (the backend rejects forms without a token)')
-    booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: false, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
+    // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
+    string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
+    string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
+    string(name: 'TURNSTILE_SITE_KEY', defaultValue: '0x4AAAAAAFQ4eyVYHDUAahGd', description: 'Public Cloudflare Turnstile site key baked into the frontend image (the backend rejects forms without a token)')
+    booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
   }
   stages {
     stage('Prepare') {
