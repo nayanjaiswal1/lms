@@ -1,4 +1,4 @@
-domain: stage.yourdomain.com
+domain: stage.sadhaklab.in
 image:
   registry: ghcr.io/nayanjaiswal1
 replicas: { backend: 1, frontend: 1, labproxy: 1 }
