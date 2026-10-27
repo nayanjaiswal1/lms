@@ -38,6 +38,10 @@ interface LabFixedConsoleProps {
   positions?: Position[]
   /** Shows a close button in the header when the panel has an owning open/close toggle (e.g. LessonCompilerToggle). Omit for panels that are always mounted, like the main lab workspace console. */
   onClose?: () => void
+  /** Starting size (px) of the free edge; secondary panels stacked above a lab console use less than the default so the page keeps room. */
+  defaultSize?: number
+  /** Starts as just the header bar, so a secondary panel doesn't cover the page until opened. */
+  defaultCollapsed?: boolean
 }
 
 // Google Cloud Shell style: a full-viewport panel pinned to an edge of the
@@ -51,15 +55,17 @@ export function LabFixedConsole({
   onHeightChange,
   positions = ["bottom", "right"],
   onClose,
+  defaultSize = LAB_CONSOLE_DEFAULT_HEIGHT,
+  defaultCollapsed = false,
 }: LabFixedConsoleProps) {
   // Remembered per-axis so swapping edges restores each axis's own last-used
   // size instead of carrying one number over between them (e.g. a wide
   // right-docked panel no longer hands its width to the bottom dock's
   // height, and vice versa).
-  const [sizes, setSizes] = useState({ bottom: LAB_CONSOLE_DEFAULT_HEIGHT, right: LAB_CONSOLE_DEFAULT_HEIGHT })
+  const [sizes, setSizes] = useState({ bottom: defaultSize, right: defaultSize })
   const [layout, setLayout] = useState<{ position: Position; collapsed: boolean }>(() => ({
     position: positions[0] ?? "bottom",
-    collapsed: false,
+    collapsed: defaultCollapsed,
   }))
   const drag = useRef<{ start: number; startSize: number } | null>(null)
   const dockId = useId()

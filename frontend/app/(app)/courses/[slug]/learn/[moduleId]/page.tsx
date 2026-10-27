@@ -415,7 +415,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
               console-layout lab's terminal when that is docked too (panels
               on one edge stack, see lib/labs/dock-stack). */}
           {isLabOpen && notes && notes.toc.length > 0 && (
-            <LabFixedConsole title="On this page">
+            <LabFixedConsole defaultCollapsed defaultSize={220} positions={["bottom"]} title="On this page">
               <ModuleToc entries={notes.toc} />
             </LabFixedConsole>
           )}
