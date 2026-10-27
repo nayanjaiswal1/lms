@@ -260,3 +260,30 @@ kubectl label    -n mindforge <kind>/<name> app.kubernetes.io/managed-by=Helm --
 ```
 
 The old `secretGenerator` Secret had a hash suffix; `deploy-k8s.sh` now creates plain `mindforge-secrets` from `k8s/secrets.<env>.env`. Check no workload still references the old Secret before deleting it.
+
+## Stale API server address
+
+Symptom: lab pods fail with `wait for running: context deadline exceeded`, the backend logs
+`dial tcp 10.43.0.1:443: i/o timeout`, and `k3s` logs `Remotedialer proxy error ... <old-ip>:6443`.
+Cause: the box changed networks (DHCP) and an old `/registry/masterleases/<old-ip>` row never expired, so the
+`kubernetes` EndpointSlice keeps advertising a dead address and some calls to the API ClusterIP land on it.
+The Jenkins Verify stage (`scripts/verify-k3s-local.sh`, step 5c2) fails when this happens.
+
+Check: `kubectl get endpointslice kubernetes -o jsonpath='{.endpoints[*].addresses}'` lists only node addresses.
+
+Fix (control plane is down for about a minute; running pods keep serving):
+
+```bash
+sudo systemctl stop k3s
+D=/var/lib/rancher/k3s/server/db; B=$HOME/k3s-state-backup-$(date +%Y%m%d-%H%M%S); mkdir -p $B
+sudo cp -a $D/state.db* $B/
+sudo python3 - <<'PY'
+import sqlite3
+c = sqlite3.connect("/var/lib/rancher/k3s/server/db/state.db")
+print(c.execute("update kine set deleted=1 where name='/registry/masterleases/<old-ip>' and deleted=0").rowcount)
+c.commit()
+PY
+sudo systemctl start k3s
+```
+
+Patching the Endpoints/EndpointSlice by hand does not stick: the API server re-adds the address within a minute.
