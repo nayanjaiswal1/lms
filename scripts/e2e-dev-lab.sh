@@ -39,7 +39,7 @@ echo "session_id=$SID"; [ -n "$SID" ] || { echo "FAIL: no session id"; exit 1; }
 step "wait for session ready (max ${WAIT_SECS}s; a Pending pod means the node has no free CPU)"
 for i in $(seq 1 $((WAIT_SECS/3))); do
   ST=$(curl -s -b "$JAR" $API/api/labs/sessions/$SID | python3 -c "import sys,json;d=json.load(sys.stdin);d=d.get('data',d);print(d.get('status') or d.get('session',{}).get('status'))")
-  printf '%s ' "$ST"; case "$ST" in active|running|ready) break;; failed|error|expired) echo; echo "FAIL: $ST"; exit 1;; esac; sleep 3
+  printf '%s ' "$ST"; case "$ST" in active|running|ready) break;; failed|error|expired|completed|terminated_abuse) echo; echo "FAIL: $ST"; exit 1;; esac; sleep 3
 done; echo
 
 step "mint ws token"
