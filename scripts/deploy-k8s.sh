@@ -38,6 +38,8 @@ kubectl cluster-info &>/dev/null || error "Cannot reach the cluster for context 
 if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
   error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
+MISSING="$(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | sort -u) | tr -d = | tr '\n' ' ')"
+[[ -z "$MISSING" ]] || error "Refusing to deploy: $SECRETS lacks keys listed in k8s/secrets.env.example: ${MISSING}(the backend exits at startup without its required secrets)."
 DOMAIN_ARG=()
 if [[ -n "${DOMAIN:-}" ]]; then DOMAIN_ARG=(--set "domain=${DOMAIN}"); fi
 if [[ -n "${PUBLIC_HOST:-}" ]]; then DOMAIN_ARG+=(--set "public.host=${PUBLIC_HOST}"); fi
