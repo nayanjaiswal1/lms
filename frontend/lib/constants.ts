@@ -50,6 +50,11 @@ export const BROWSE_MORE_COPY = {
 };
 
 // Learner archive / unenroll copy (components/courses/course-actions-menu.tsx, archived list).
+/** Hover time before an enrolled course card opens its enlarged popover. */
+export const COURSE_CARD_HOVER_DELAY_MS = 500
+/** Grace period after the pointer leaves, so a slip off the edge does not snap the popover shut. */
+export const COURSE_CARD_LEAVE_DELAY_MS = 200
+
 export const COURSE_ENROLLMENT_COPY = {
   ARCHIVE:            "Archive course",
   UNARCHIVE:          "Unarchive course",
