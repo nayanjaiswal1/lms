@@ -68,3 +68,6 @@ docker-compose.override.yml
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Legacy kustomize overlay secrets (the Helm chart replaced overlays); never commit
+k8s/overlays/
