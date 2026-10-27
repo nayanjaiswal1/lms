@@ -336,6 +336,11 @@ const (
 	EndReasonIdleTimeout      = "idle_timeout"
 	EndReasonProvisionTimeout = "provision_timeout"
 	EndReasonProvisionFailed  = "provision_failed"
+	// EndReasonNoCapacity marks a session whose sandbox could not be scheduled because the cluster
+	// had no free CPU; the student is told to retry (NoCapacityMessage).
+	EndReasonNoCapacity = "no_capacity"
+	// NoCapacityMessage is what a student sees when their lab could not be scheduled.
+	NoCapacityMessage = "No lab capacity right now: other labs are using all the available CPU. Please try again in a minute."
 	// EndReasonResetFailed marks a session terminated because its staged
 	// reset could not bring up a replacement container. The old container is
 	// already gone at that point, so leaving the session "running" would hand

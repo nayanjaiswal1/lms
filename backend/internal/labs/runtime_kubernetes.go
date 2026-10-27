@@ -81,6 +81,8 @@ type KubernetesContainerService struct {
 	// sessionRequests sizes student session and warm Pods' requests; the zero value
 	// means FullRequests (see sessionReq).
 	sessionRequests RequestPct
+	// sessionUnschedulableGrace is unschedulableGrace for student session Pods (0 = wait for ctx).
+	sessionUnschedulableGrace time.Duration
 	// unschedulableGrace is how long a VALIDATION Pod may sit
 	// PodScheduled=False/Unschedulable before StartValidation gives up with
 	// ErrUnschedulable (config.LabsPodUnschedulableGrace). Student session and
@@ -110,7 +112,7 @@ var FullRequests = RequestPct{CPU: 100, Memory: 100}
 // lived build-verification and grading sandboxes); session Pods always
 // request sessionRequests of their limits. unschedulableGrace bounds how long a validation
 // Pod may stay unschedulable.
-func NewKubernetesContainerService(namespace string, profiles map[string]ImageProfile, registry string, validationRequests, sessionRequests RequestPct, unschedulableGrace time.Duration) (*KubernetesContainerService, error) {
+func NewKubernetesContainerService(namespace string, profiles map[string]ImageProfile, registry string, validationRequests, sessionRequests RequestPct, unschedulableGrace, sessionUnschedulableGrace time.Duration) (*KubernetesContainerService, error) {
 	restConfig, err := loadRestConfig()
 	if err != nil {
 		return nil, fmt.Errorf("labs.NewKubernetesContainerService: %w", err)
@@ -124,7 +126,7 @@ func NewKubernetesContainerService(namespace string, profiles map[string]ImagePr
 	}
 	return &KubernetesContainerService{
 		clientset: clientset, restConfig: restConfig, namespace: namespace,
-		profiles: profiles, registry: registry, validationRequests: validationRequests, sessionRequests: sessionRequests, unschedulableGrace: unschedulableGrace,
+		profiles: profiles, registry: registry, validationRequests: validationRequests, sessionRequests: sessionRequests, unschedulableGrace: unschedulableGrace, sessionUnschedulableGrace: sessionUnschedulableGrace,
 	}, nil
 }
 
@@ -165,7 +167,7 @@ func (k *KubernetesContainerService) Classify(image string) ImageProfile {
 // readiness waiting and lab setup are the caller's, not this method's.
 func (k *KubernetesContainerService) Start(ctx context.Context, sessionID string, resetCount int, image string) (containerID, containerHost string, err error) {
 	name := fmt.Sprintf("mindforge-lab-%s-%d", sessionID, resetCount)
-	return k.startPod(ctx, name, map[string]string{"app": "mindforge-lab", "session-id": sessionID}, image, k.sessionReq(), 0)
+	return k.startPod(ctx, name, map[string]string{"app": "mindforge-lab", "session-id": sessionID}, image, k.sessionReq(), k.sessionUnschedulableGrace)
 }
 
 // StartWarm creates an unbound warm-pool Pod. See ContainerRuntime.

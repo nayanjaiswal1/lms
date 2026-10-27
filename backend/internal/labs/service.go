@@ -436,11 +436,14 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 
 	fail := func(stage string, err error) {
 		slog.Error("labs.Service.provisionContainer: "+stage, "session_id", session.ID, "error", err)
-		errText := err.Error()
-		if updateErr := s.repo.UpdateSessionFailed(ctx, session.ID, EndReasonProvisionFailed, &errText); updateErr != nil {
+		endReason, errText := provisionFailure(err)
+		if updateErr := s.repo.UpdateSessionFailed(ctx, session.ID, endReason, &errText); updateErr != nil {
 			slog.Error("labs.Service.provisionContainer: mark failed", "session_id", session.ID, "error", updateErr)
 		}
-		s.notifyRepeatedProvisionFailures(context.Background(), session.LabID, session.OrgID)
+		// Only a broken lab counts toward the repeated-failure alert, not a full node.
+		if endReason == EndReasonProvisionFailed {
+			s.notifyRepeatedProvisionFailures(context.Background(), session.LabID, session.OrgID)
+		}
 		if pubErr := s.rdb.Publish(ctx, "lab:events:"+session.ID, "failed").Err(); pubErr != nil {
 			slog.Error("labs.Service.provisionContainer: publish failed", "session_id", session.ID, "error", pubErr)
 		}
@@ -468,6 +471,15 @@ func (s *Service) provisionContainer(ctx context.Context, session *LabSession, l
 	if err := s.rdb.Publish(ctx, "lab:events:"+session.ID, "ready").Err(); err != nil {
 		slog.Error("labs.Service.provisionContainer: publish ready", "session_id", session.ID, "error", err)
 	}
+}
+
+// provisionFailure maps a provisioning error to the session's end reason and the text stored with it. A
+// sandbox the cluster had no room for gets the student-facing NoCapacityMessage; anything else keeps its detail.
+func provisionFailure(err error) (endReason, detail string) {
+	if errors.Is(err, ErrUnschedulable) {
+		return EndReasonNoCapacity, NoCapacityMessage
+	}
+	return EndReasonProvisionFailed, err.Error()
 }
 
 // acquireSandbox returns a running, image-ready sandbox for the session: a

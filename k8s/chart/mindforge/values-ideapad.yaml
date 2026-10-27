@@ -25,5 +25,8 @@ config:
   # 4 cores: reserve a quarter of each lab's CPU limit so a 2-CPU nested-docker lab fits beside other
   # labs (CPU is compressible; memory stays fully reserved).
   LABS_SESSION_CPU_REQUEST_PCT: "25"
+  # Fixed single node, no autoscaler: a lab that cannot be scheduled fails in seconds with a clear message
+  # instead of waiting out the 3-minute provisioning deadline.
+  LABS_SESSION_UNSCHEDULABLE_GRACE: 15s
   SMTP_HOST: smtp.gmail.com
   EMAIL_FROM: nayan.jaiswal.dev@gmail.com
