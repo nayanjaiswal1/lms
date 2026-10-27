@@ -20,6 +20,8 @@ export const NOT_TICKABLE_REASON: Record<string, string> = {
 export interface TrackerModule {
   id: string;
   type: string;
+  /** A lab is attached to this module. */
+  hasLab: boolean;
   tickable: boolean;
   /** Why the row has no tick, when it has none. */
   reason: string | null;
@@ -95,7 +97,7 @@ export function trackerModules(sections: CourseSection[]): Map<string, TrackerMo
   const out = new Map<string, TrackerModule>();
   for (const m of sections.flatMap((s) => s.modules)) {
     const reason = notTickableReason(m);
-    out.set(m.id, { id: m.id, type: m.type, tickable: reason === null, reason });
+    out.set(m.id, { id: m.id, type: m.type, hasLab: Boolean(m.lab_id), tickable: reason === null, reason });
   }
   return out;
 }

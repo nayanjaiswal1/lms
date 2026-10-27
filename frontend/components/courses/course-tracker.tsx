@@ -78,7 +78,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
         {details}
         {next && (
           <div className="p-5">
-            <Button asChild className="w-full rounded-none" size="lg">
+            <Button asChild className="w-full" size="lg">
               <Link href={ROUTES.courseLearnModule(slug, next.id)} prefetch={false}>
                 {ctaLabel} learning
               </Link>

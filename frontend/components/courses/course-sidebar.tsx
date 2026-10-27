@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BookOpen, ChevronDown, CheckCircle2, Circle, Lock, FileText, Search, X } from "lucide-react";
+import { BookOpen, ChevronDown, CheckCircle2, Circle, Lock, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CourseTree, ModuleProgress } from "@/lib/server/courses";
-import { MODULE_TYPE_ICON } from "@/lib/courses/module-types";
+import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { moduleStatus, computeCompletion } from "@/lib/courses/progress";
 import { groupSections } from "@/lib/courses/section-groups";
 import { CourseProgressBar } from "@/components/courses/course-progress-bar";
@@ -35,7 +35,6 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
 
   const renderModule = (mod: CourseTree["sections"][number]["modules"][number], sectionTitle?: string) => {
     const status = moduleStatus(mod.id, progress);
-    const Icon = MODULE_TYPE_ICON[mod.type] ?? FileText;
     const isCurrent = mod.id === currentModuleId;
     const isLocked = (!isEnrolled && !mod.is_free_preview) || mod.locked === true;
 
@@ -46,7 +45,7 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
         ) : status === "in_progress" ? (
           <Circle aria-label="In progress" className="h-4 w-4 shrink-0 text-primary" />
         ) : (
-          <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <ModuleTypeIcon className="h-4 w-4 shrink-0 text-muted-foreground" hasLab={Boolean(mod.lab_id)} type={mod.type} />
         )}
         <span className="min-w-0 flex-1 break-words leading-snug">
           {sectionTitle && <span className="block text-xs font-normal text-muted-foreground">{sectionTitle}</span>}
@@ -100,11 +99,11 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
   return (
     <nav aria-label="Course modules" className="flex h-full flex-col">
       <div className="flex flex-col gap-3 px-4 pt-4">
-        <div className="flex flex-col gap-2 border-b border-sidebar-border pb-3">
+        <div className="flex flex-col gap-3 border-b border-sidebar-border pb-4">
           <Tooltip>
             <TooltipTrigger asChild>
               <Link
-                className="-mx-1.5 flex items-start gap-1 rounded-md px-1.5 py-1.5 transition-colors duration-fast hover:bg-muted"
+                className="flex items-start gap-2.5 rounded-md px-3 py-2.5 transition-colors duration-fast hover:bg-muted"
                 href={ROUTES.course(course.slug)}
               >
                 <BookOpen aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
