@@ -21,6 +21,8 @@
   "LABPROXY_PORT" "8081"
   "LABPROXY_JWT_ISSUER" "mindforge-labproxy"
   "LABPROXY_PREVIEW_DOMAIN" (include "mindforge.previewDomain" .) -}}
+{{- /* No wildcard preview DNS: labproxy serves the IDE on the app origin under /lab-ws (frontend is built with NEXT_PUBLIC_LAB_IDE_PATH_MODE=1). */ -}}
+{{- if not .Values.preview.enabled }}{{ $_ := set $c "LABPROXY_IDE_PATH_MODE" "true" }}{{ $_ := set $c "LABPROXY_PUBLIC_PATH_PREFIX" "/lab-ws" }}{{ end -}}
 {{- range $k, $v := .Values.config }}{{ $_ := set $c $k $v }}{{ end -}}
 apiVersion: v1
 kind: ConfigMap
