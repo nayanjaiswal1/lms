@@ -29,12 +29,37 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	}
 	metrics.RegisterPool(pool)
 
-	if err := pool.Ping(ctx); err != nil {
+	if err := pingUntilReady(ctx, pool.Ping, startupPingInterval, startupPingTimeout); err != nil {
 		pool.Close()
 		return nil, fmt.Errorf("db: ping: %w", err)
 	}
 
 	return pool, nil
+}
+
+// A freshly started pod can fail to resolve the database host for a few seconds
+// (cluster DNS not ready yet) and a redeploy briefly takes the database away, so
+// startup waits instead of exiting and crash-looping.
+const (
+	startupPingInterval = 2 * time.Second
+	startupPingTimeout  = 60 * time.Second
+)
+
+// pingUntilReady retries ping every interval until it succeeds, ctx ends or timeout passes; returns the last error.
+func pingUntilReady(ctx context.Context, ping func(context.Context) error, interval, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		err := ping(ctx)
+		if err == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(interval):
+		}
+	}
 }
 
 // Ping verifies the pool can reach the database.
