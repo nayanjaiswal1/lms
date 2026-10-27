@@ -1,5 +1,5 @@
 # Data-store ingress: redis/minio accept connections only from the
-# in-namespace workloads that use them. Lab Pods (other namespace) are denied.
+# in-namespace workloads that use them (plus the Gateway for MinIO). Lab Pods (other namespace) are denied.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -38,5 +38,13 @@ spec:
         - podSelector:
             matchLabels:
               app: backend
+        # Browsers reach MinIO through the Gateway's /<bucket> route (presigned
+        # uploads and downloads), so the Gateway controller must be allowed in.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
       ports:
         - { protocol: TCP, port: 9000 }
