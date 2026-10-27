@@ -66,6 +66,10 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 	sort.Strings(names)
 
+	if err := checkChainMatches(ctx, pool, names); err != nil {
+		return err
+	}
+
 	for _, name := range names {
 		var already bool
 		if err := pool.QueryRow(ctx,
@@ -82,6 +86,54 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 		slog.Info("migration applied", "version", name)
 	}
 
+	return nil
+}
+
+// divergedMigrations returns applied versions this release does not ship but that sort at or
+// below its newest migration: the database was built from a different chain (for example the
+// pre-baseline 002_backfill_roadmap_ids against today's 002_leetcode_...), so "already applied"
+// no longer means what the file names say. Versions above the newest known one are fine: they come
+// from a newer release and an older binary may still run against them after a rollback.
+func divergedMigrations(applied, known []string) []string {
+	if len(known) == 0 {
+		return nil
+	}
+	have := make(map[string]bool, len(known))
+	for _, k := range known {
+		have[k] = true
+	}
+	newest := known[len(known)-1]
+	var diverged []string
+	for _, a := range applied {
+		if !have[a] && a <= newest {
+			diverged = append(diverged, a)
+		}
+	}
+	sort.Strings(diverged)
+	return diverged
+}
+
+// checkChainMatches fails startup when the database was built from a different migration chain.
+func checkChainMatches(ctx context.Context, pool *pgxpool.Pool, known []string) error {
+	rows, err := pool.Query(ctx, `SELECT version FROM schema_migrations`)
+	if err != nil {
+		return fmt.Errorf("migrate: list applied: %w", err)
+	}
+	defer rows.Close()
+	var applied []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return fmt.Errorf("migrate: scan applied: %w", err)
+		}
+		applied = append(applied, v)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("migrate: list applied: %w", err)
+	}
+	if d := divergedMigrations(applied, known); len(d) > 0 {
+		return fmt.Errorf("migrate: database has migrations this release does not ship (%s): it was built from a different migration chain; deploy the matching release or recreate the database", strings.Join(d, ", "))
+	}
 	return nil
 }
 

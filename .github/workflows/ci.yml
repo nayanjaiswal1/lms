@@ -49,6 +49,13 @@ jobs:
       - run: bun run type-check
       - run: bun run lint
 
+  # Deploy path: chart renders for every environment, scripts parse and point at real files, no kustomize.
+  deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-deploy-config.sh
+
   secrets:
     runs-on: ubuntu-latest
     permissions:

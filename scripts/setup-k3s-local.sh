@@ -172,7 +172,7 @@ fi
 
 # ─── 5. Local self-signed ClusterIssuer ──────────────────────────────────────
 # Named "letsencrypt-prod" to match the cert-manager.io/cluster-issuer
-# annotation already baked into k8s/base/gateway.yaml — so the app manifests
+# annotation already baked into k8s/chart/mindforge/templates/gateway.yaml — so the app manifests
 # need zero patching for this between local and cloud. Only the ClusterIssuer
 # *implementation* differs: self-signed here (browser shows an
 # untrusted-certificate warning — expected for local dev), real ACME in prod.
