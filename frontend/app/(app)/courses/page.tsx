@@ -4,9 +4,10 @@ import { Archive, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CatalogPage } from "@/components/courses/catalog-page";
 import { CourseFilters, filterAndSortCourses, hasActiveFilters, parseCourseFilters } from "@/components/courses/course-filters";
+import { BrowseMoreCard } from "@/components/courses/browse-more-card";
 import { CourseCard } from "@/components/courses/course-card";
 import { PageHeader } from "@/components/shared/page-header";
-import { getEnrollments } from "@/lib/server/courses";
+import { getCourses, getEnrollments } from "@/lib/server/courses";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { COURSE_ENROLLMENT_COPY } from "@/lib/constants";
@@ -25,9 +26,15 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
     return <CatalogPage basePath={ROUTES.COURSES} searchParams={searchParams} />;
   }
 
-  const [enrollments, archivedEnrollments] = await Promise.all([getEnrollments(), getEnrollments({ archived: true })]);
+  const [enrollments, archivedEnrollments, catalog] = await Promise.all([
+    getEnrollments(),
+    getEnrollments({ archived: true }),
+    getCourses(),
+  ]);
   if (enrollments.length === 0 && archivedEnrollments.length === 0) redirect(ROUTES.COURSES_BROWSE);
 
+  const enrolledIds = new Set([...enrollments, ...archivedEnrollments].map((e) => e.course_id));
+  const notEnrolled = catalog.filter((c) => !enrolledIds.has(c.id));
   const raw = await searchParams;
   const filters = parseCourseFilters(raw);
   const byCourse = new Map(enrollments.map((e) => [e.course_id, e]));
@@ -70,10 +77,11 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
           No enrolled course matches{hasActiveFilters(filters) ? " these filters" : ""}.
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {mine.map((e) => (
             <CourseCard course={e.course} enrolled key={e.id} progress={e.progress} progressPct={e.progress.pct} />
           ))}
+          {!hasActiveFilters(filters) && <BrowseMoreCard courses={notEnrolled} />}
         </div>
       )}
     </main>

@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import { endLabSessionAction } from "@/app/(app)/labs/[labId]/actions"
+import { LabSessionPill } from "@/components/labs/lab-session-pill"
+import { LabTimer } from "@/components/labs/lab-timer"
 import { useLabProvisioning } from "@/lib/labs/provisioning-context"
 import { isLabSessionAlreadyEnded } from "@/lib/labs"
 import { LAB_TYPE_ICONS } from "@/lib/labs/lab-type-ui"
+import { ACTIVE_LAB_PILL_COPY as COPY } from "@/lib/constants"
 import ROUTES, { isProctoredAssessmentRoute } from "@/lib/routes"
 
 const STATUS_LABELS: Record<string, string> = {
@@ -26,13 +29,12 @@ const STATUS_LABELS: Record<string, string> = {
 // Provisioning sessions are owned by LabProvisioningWatcher's toast instead —
 // this only renders once there's something to resume or close. Hidden while
 // the user is already on that session's own page — the lab environment there
-// has its own end/pause controls, so a duplicate floating bar is just clutter. Same for a lesson embedding the lab.
+// has its own end/pause controls, so a duplicate floating bar is just clutter.
+// Same for a lesson embedding the lab.
 //
-// Collapses to a status icon by default so it doesn't block content; a tap
-// or click opens it to reveal the title and the resume/stop controls. The
-// revealed content keeps its natural (non-shrinking) width at all times —
-// only the outer shell's max-width animates — so it clips cleanly instead of
-// reflowing its text into a tall column while the shell is narrow.
+// It is the same pill the lesson's docked console shows (LabSessionPill), so a
+// running lab looks and moves the same on every page; here it also names the lab
+// and offers Resume.
 export function ActiveLabsBar() {
   const { session, clear, currentPageLabId } = useLabProvisioning()
   const [isEnding, setIsEnding] = useState(false)
@@ -60,68 +62,94 @@ export function ActiveLabsBar() {
     toast.success("Lab session ended.")
   }
 
-  return (
-    <div className="above-bottom-nav fixed inset-x-4 z-sticky mx-auto flex max-w-sm justify-end lg:inset-x-auto lg:right-4">
-      <div
-        className={cn(
-          // Floating fixed pill, not an inline card — needs its own opaque
-          // backdrop (bg-card) or whatever's on the page behind it (lesson
-          // text, code) shows straight through a translucent .../10 fill.
-          // Status color lives in the border/icon/dot instead.
-          "flex h-12 items-center overflow-hidden rounded-full border bg-card shadow-raised transition-[max-width,gap,padding-right] duration-normal ease-smooth",
-          isRunning ? "border-success/30" : "border-warning/30",
-          isExpanded ? "max-w-xs gap-3 px-2 pr-3" : "max-w-12 gap-0 px-2",
-        )}
-      >
-        <Button aria-expanded={isExpanded}
-          aria-label={
-            isExpanded
-              ? "Collapse lab session controls"
-              : `${session.lab_title} lab is ${statusLabel.toLowerCase()} — show controls`
-          }
-          className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card"
-          type="button"
-          variant="unstyled"
-          onClick={() => setIsExpanded((expanded) => !expanded)}
+  // By default only the lab's icon (with a status dot) floats here; a click opens the details.
+  if (!isExpanded) {
+    return (
+      <LabSessionPill className="above-bottom-nav flex h-12 w-12 justify-center rounded-full p-1" movable={false}>
+        <Button
+          aria-expanded={false}
+          aria-label={`${session.lab_title} lab is ${statusLabel.toLowerCase()} — show controls`}
+          className="relative h-10 w-10 rounded-full"
+          size="icon"
+          title={session.lab_title}
+          variant="ghost"
+          onClick={() => setIsExpanded(true)}
         >
-          <Icon aria-hidden className={cn("h-4 w-4", isRunning ? "text-success" : "text-warning")} />
+          <Icon aria-hidden className={cn("h-5 w-5", isRunning ? "text-success" : "text-warning")} />
           <span
             aria-hidden
             className={cn(
-              "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2",
-              isRunning ? "bg-success animate-pulse ring-success/10" : "bg-warning ring-warning/10",
+              "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-secondary",
+              isRunning ? "bg-success animate-pulse" : "bg-warning",
             )}
           />
         </Button>
+      </LabSessionPill>
+    )
+  }
 
-        <div
-          className={cn(
-            "flex w-56 shrink-0 items-center gap-2 transition-opacity duration-normal ease-smooth",
-            isExpanded ? "opacity-100 delay-100" : "pointer-events-none opacity-0",
-          )}
+  return (
+    // Visible on every viewport here (the lesson's copy is desktop-only); above the mobile bottom-nav.
+    <LabSessionPill className="above-bottom-nav flex h-auto py-3.5">
+      <Button
+        aria-expanded
+        aria-label={COPY.COLLAPSE_LABEL}
+        className={cn(
+          "h-10 w-10 shrink-0 rounded-lg",
+          isRunning
+            ? "bg-success/10 text-success hover:bg-success/20"
+            : "bg-warning/10 text-warning hover:bg-warning/20",
+        )}
+        size="icon"
+        title={COPY.COLLAPSE_LABEL}
+        variant="ghost"
+        onClick={() => setIsExpanded(false)}
+      >
+        <Icon aria-hidden className="h-5 w-5" />
+      </Button>
+      <div className="flex min-w-0 flex-col gap-3">
+        <p
+          className="max-w-48 truncate text-sm font-semibold leading-none text-foreground sm:max-w-64"
+          title={session.lab_title}
         >
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{session.lab_title}</span>
-          <Button asChild aria-label="Resume lab session" className="touch-target shrink-0" size="icon">
-            <Link href={ROUTES.labSession(session.session_id)}>
-              <Play aria-hidden className="h-4 w-4" />
-            </Link>
-          </Button>
-          <Button
-            aria-label="Stop lab session"
-            className="touch-target shrink-0"
-            disabled={isEnding}
-            size="icon"
-            variant="outline"
-            onClick={handleEnd}
-          >
-            {isEnding ? (
-              <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
-            ) : (
-              <Square aria-hidden className="h-4 w-4" />
+          {session.lab_title}
+        </p>
+        <div className="flex items-center gap-2.5">
+          <output
+            className={cn(
+              "flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
+              isRunning ? "bg-success/10 text-success" : "bg-warning/10 text-warning",
             )}
-          </Button>
+          >
+            <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full bg-current", isRunning && "animate-pulse")} />
+            {statusLabel}
+          </output>
+          <LabTimer expiresAt={session.expires_at} onExpired={handleEnd} />
+          <div className="ml-auto flex items-center gap-1.5 pl-2">
+            <Button asChild className="h-7 w-20 px-2.5 text-xs" size="sm" title={COPY.RESUME_LABEL}>
+              <Link href={ROUTES.labSession(session.session_id)}>
+                <Play aria-hidden className="h-3.5 w-3.5" />
+                {COPY.RESUME}
+              </Link>
+            </Button>
+            <Button
+              className="h-7 w-20 border-destructive/40 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
+              disabled={isEnding}
+              size="sm"
+              title={COPY.STOP_LABEL}
+              variant="outline"
+              onClick={handleEnd}
+            >
+              {isEnding ? (
+                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Square aria-hidden className="h-3.5 w-3.5" />
+              )}
+              {COPY.STOP}
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
+    </LabSessionPill>
   )
 }

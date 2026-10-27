@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { LabSessionPill } from "@/components/labs/lab-session-pill"
 import { dockOffset, removeDock, setDock, subscribeDocks } from "@/lib/labs/dock-stack"
 import { cn } from "@/lib/utils"
 
@@ -230,15 +231,9 @@ export function LabFixedConsole({
   return createPortal(
     <>
       {actions && (
-        // Same floating pill as ActiveLabsBar, lifted above this console so it never covers the bar.
-        <div
-          className="fixed right-4 z-sticky hidden h-12 items-center gap-3 rounded-xl border border-border bg-card pl-4 pr-2 md:flex"
-          style={{ bottom: offset + resolvedSize + 16 }}
-        >
-          <div className="flex items-center empty:hidden" ref={setStatusSlot} />
-          <span aria-hidden className="h-5 w-px bg-border" />
+        <LabSessionPill bottom={offset + resolvedSize + 16} statusRef={setStatusSlot}>
           {actions}
-        </div>
+        </LabSessionPill>
       )}
       <div
         className={cn(

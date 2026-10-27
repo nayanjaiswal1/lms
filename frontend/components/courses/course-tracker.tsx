@@ -68,7 +68,7 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
   // title and the lesson list on the left; the cover, progress and details are one column on the right (below the title on phones)
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-8">
-      <div className="flex min-w-0 flex-col gap-2 lg:col-start-1 lg:row-start-1">{header}</div>
+      <div className="flex min-w-0 flex-col gap-1 lg:col-start-1 lg:row-start-1">{header}</div>
 
       <aside className="card-base flex flex-col divide-y divide-border p-0 lg:sticky-rail lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:scrollbar-none lg:overflow-y-auto lg:overscroll-contain">
         {cover}
