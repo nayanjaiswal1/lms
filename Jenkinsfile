@@ -161,6 +161,8 @@ pipeline {
     }
     stage('Deploy') {
       steps {
+        // restore point before migrations run; skipped for a remote target (its cluster is not reachable from here)
+        sh 'if [ "$DEPLOY_TARGET" = "local" ]; then bash scripts/backup-db.sh; fi'
         sh '''
           if [ "$DEPLOY_TARGET" = "local" ]; then
             # a published host leaves `domain` (the LAN name) to the values file and sets public.host instead
@@ -201,6 +203,11 @@ pipeline {
           fi
         '''
       }
+    }
+    // What a visitor and a student hit on the published host: pages, redirects, Google redirect_uri, content, labs.
+    stage('Public smoke') {
+      when { expression { params.DEPLOY_TARGET == 'local' && params.PUBLIC_HOST?.trim() } }
+      steps { sh 'bash scripts/verify-public.sh "$PUBLIC_HOST"' }
     }
     stage('Verify') {
       when { expression { params.DEPLOY_TARGET == 'local' } }

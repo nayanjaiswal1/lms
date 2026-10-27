@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Dump the in-cluster Postgres to a compressed file and keep the newest few. Jenkins runs it before every
+# deploy, so a bad migration or an accidental reset can be undone: restore with
+#   gunzip -c <file> | kubectl -n mindforge exec -i postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+# This is a local safety net on the same machine, not a disaster-recovery backup (docs/rebuild-from-scratch.md).
+set -euo pipefail
+dir="${BACKUP_DIR:-${JENKINS_HOME:-$HOME}/mindforge-db-backups}"
+keep="${BACKUP_KEEP:-7}"
+mkdir -p "$dir"
+out="$dir/pg-$(date +%Y%m%d-%H%M%S).sql.gz"
+if ! kubectl -n mindforge get pod postgres-0 >/dev/null 2>&1; then
+  echo "no in-cluster postgres-0 (first deploy or external database); nothing to back up"
+  exit 0
+fi
+kubectl -n mindforge exec postgres-0 -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip > "$out"
+[[ -s "$out" ]] || { rm -f "$out"; echo "backup is empty" >&2; exit 1; }
+ls -1t "$dir"/pg-*.sql.gz | tail -n +$((keep + 1)) | xargs -r rm -f
+echo "database backup: $out ($(du -h "$out" | cut -f1))"
