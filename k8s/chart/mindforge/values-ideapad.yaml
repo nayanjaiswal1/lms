@@ -22,5 +22,8 @@ config:
   ENV: production
   NEXT_PUBLIC_API_URL: ""
   LABS_IMAGE_REGISTRY: localhost:5000
+  # 4 cores: reserve a quarter of each lab's CPU limit so a 2-CPU nested-docker lab fits beside other
+  # labs (CPU is compressible; memory stays fully reserved).
+  LABS_SESSION_CPU_REQUEST_PCT: "25"
   SMTP_HOST: smtp.gmail.com
   EMAIL_FROM: nayan.jaiswal.dev@gmail.com

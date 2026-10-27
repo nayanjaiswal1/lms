@@ -131,7 +131,8 @@ func main() {
 	switch cfg.LabsRuntime {
 	case "kubernetes":
 		labsRuntime, err = labs.NewKubernetesContainerService(cfg.LabsK8sNamespace, labsImageProfiles, cfg.LabsImageRegistry,
-			labs.RequestPct{CPU: cfg.LabsValidationCPURequestPct, Memory: cfg.LabsValidationMemoryRequestPct}, cfg.LabsPodUnschedulableGrace)
+			labs.RequestPct{CPU: cfg.LabsValidationCPURequestPct, Memory: cfg.LabsValidationMemoryRequestPct},
+			labs.RequestPct{CPU: cfg.LabsSessionCPURequestPct, Memory: 100}, cfg.LabsPodUnschedulableGrace)
 		if err != nil {
 			fatal("labs: kubernetes runtime init failed", err)
 		}
