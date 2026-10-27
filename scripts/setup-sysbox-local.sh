@@ -88,7 +88,7 @@ EOF
 fi
 
 # ─── 1b. Label this node as sysbox-capable ──────────────────────────────────
-# The RuntimeClass (k8s/base/runtimeclass-sysbox.yaml) declares
+# The RuntimeClass (chart template runtimeclass-sysbox.yaml) declares
 # scheduling.nodeSelector: mindforge.io/sysbox=true — Kubernetes' own
 # RuntimeClass admission controller merges that onto every Pod using
 # runtimeClassName: sysbox-runc, so an unlabeled node can never be handed one
@@ -104,7 +104,19 @@ kubectl label node "$NODE" mindforge.io/sysbox=true --overwrite
 success "Node $NODE labeled mindforge.io/sysbox=true."
 
 # ─── 2. RuntimeClass ──────────────────────────────────────────────────────────
-kubectl apply -f k8s/base/runtimeclass-sysbox.yaml
+# The Helm chart owns the RuntimeClass and the labs namespace. Before the first
+# deploy they do not exist yet, so render them from the chart and label them as
+# release-owned: `helm upgrade --install` then adopts them instead of refusing.
+CHART=k8s/chart/mindforge
+adopt_chart_object() { # <template file> <kubectl kind/name...>
+  local tmpl="$1"; shift
+  helm template mindforge "$CHART" -n mindforge --set piston.enabled=false --set domain=unused.invalid --show-only "templates/${tmpl}" | kubectl apply -f - >/dev/null
+  for obj in "$@"; do
+    kubectl label "$obj" app.kubernetes.io/managed-by=Helm --overwrite >/dev/null
+    kubectl annotate "$obj" meta.helm.sh/release-name=mindforge meta.helm.sh/release-namespace=mindforge --overwrite >/dev/null
+  done
+}
+kubectl get runtimeclass sysbox-runc >/dev/null 2>&1 || adopt_chart_object runtimeclass-sysbox.yaml runtimeclass/sysbox-runc
 success "RuntimeClass sysbox-runc registered."
 
 # ─── 2b. Nested-docker lab images ────────────────────────────────────────────
@@ -117,13 +129,13 @@ success "RuntimeClass sysbox-runc registered."
 # cares about.
 
 # ─── 3. Smoke test — a throwaway Pod, not the real lab image ────────────────
-# mindforge-labs is normally created by deploy-k8s.sh (via k8s/base/namespace.yaml,
-# applied through the overlay) — but this script runs BEFORE that step in
+# mindforge-labs is normally created by deploy-k8s.sh (the chart's namespaces.yaml)
+# — but this script runs BEFORE that step in
 # scripts/bootstrap-k3s-local.sh's ordering, so on a cluster that's never been
 # deployed to yet the namespace doesn't exist and the smoke test Pod below
-# fails with "namespaces mindforge-labs not found". Applying the same
+# fails with "namespaces mindforge-labs not found". Rendering the chart's
 # manifest here is idempotent — deploy-k8s.sh re-applying it later is a no-op.
-kubectl apply -f k8s/base/namespace.yaml >/dev/null
+kubectl get namespace mindforge-labs >/dev/null 2>&1 || adopt_chart_object namespaces.yaml namespace/mindforge-labs
 
 info "Smoke-testing with a throwaway Pod in mindforge-labs..."
 kubectl delete pod sysbox-smoketest -n mindforge-labs --ignore-not-found --now &>/dev/null

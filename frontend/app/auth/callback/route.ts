@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
   // policy-version bump.
   const legalRedirect = await resolveLegalGateRedirect(apiUrl, res.headers);
   if (legalRedirect) {
-    return NextResponse.redirect(new URL(legalRedirect, req.url));
+    return NextResponse.redirect(new URL(legalRedirect, appUrl));
   }
 
   const data =
@@ -83,5 +83,5 @@ export async function GET(req: NextRequest) {
   const redirectTo =
     onboardingCompleted === false ? ROUTES.ONBOARDING : ROUTES.DASHBOARD;
 
-  return NextResponse.redirect(new URL(redirectTo, req.url));
+  return NextResponse.redirect(new URL(redirectTo, appUrl));
 }
