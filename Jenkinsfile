@@ -175,6 +175,15 @@ pipeline {
     // Publish the CI-verified platform labs into the deployed backend, local or over SSH (DEPLOY_TARGET=user@host).
     // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
     // (its lab image is only built inside deploy-remote-k3s.sh), so a missing artifact fails here, after the rollout.
+    // The labset import only updates recipes that already exist as platform recipes, so a fresh or reset
+    // database needs the generated course fixtures first. They are idempotent (ON CONFLICT upserts).
+    stage('Seed content') {
+      when { expression { params.DEPLOY_TARGET == 'local' } }
+      steps {
+        // a broken course fixture marks the build unstable but must not block importing the other labs
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') { sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh' }
+      }
+    }
     stage('Import labs') {
       steps {
         unstash 'lab-cache-new'
