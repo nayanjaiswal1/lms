@@ -190,6 +190,7 @@ docker build -t mindforge-frontend:local -f frontend/Dockerfile \
   --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
   --build-arg NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}" \
   --build-arg NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws" \
+  --build-arg NEXT_PUBLIC_LAB_IDE_PATH_MODE="1" \
   --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="false" \
   --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
   frontend/

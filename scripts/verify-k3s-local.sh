@@ -79,7 +79,9 @@ spec:
   - name: sandbox
     image: ${SYSBOX_IMAGE}
     resources:
-      requests: {cpu: "2.0", memory: 1536Mi, ephemeral-storage: 10Gi}
+      # Small requests: this proves sysbox + nested dockerd work, not capacity, so it must still
+      # schedule on a 4-core node while learners hold their (full-request) lab pods.
+      requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 10Gi}
       limits: {cpu: "2.0", memory: 1536Mi, ephemeral-storage: 10Gi}
     securityContext:
       capabilities: {drop: ["ALL"]}
