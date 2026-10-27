@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
 // Provisioning sessions are owned by LabProvisioningWatcher's toast instead —
 // this only renders once there's something to resume or close. Hidden while
 // the user is already on that session's own page — the lab environment there
-// has its own end/pause controls, so a duplicate floating bar is just clutter.
+// has its own end/pause controls, so a duplicate floating bar is just clutter. Same for a lesson embedding the lab.
 //
 // Collapses to a status icon by default so it doesn't block content; a tap
 // or click opens it to reveal the title and the resume/stop controls. The
@@ -34,13 +34,15 @@ const STATUS_LABELS: Record<string, string> = {
 // only the outer shell's max-width animates — so it clips cleanly instead of
 // reflowing its text into a tall column while the shell is narrow.
 export function ActiveLabsBar() {
-  const { session, clear } = useLabProvisioning()
+  const { session, clear, currentPageLabId } = useLabProvisioning()
   const [isEnding, setIsEnding] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
   const pathname = usePathname()
 
   if (!session || session.status === "provisioning") return null
   if (pathname === ROUTES.labSession(session.session_id) || isProctoredAssessmentRoute(pathname)) return null
+  // A lesson that embeds this lab shows its own floating pill (status, timer, End Lab), so this one would be a duplicate.
+  if (session.lab_id === currentPageLabId) return null
 
   const Icon = LAB_TYPE_ICONS[session.lab_type]
   const isRunning = session.status === "running"

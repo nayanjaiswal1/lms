@@ -19,6 +19,7 @@ interface StandardLabDesktopLayoutProps {
   orientation: "horizontal" | "vertical"
   consoleMode: "boxed" | "fixed"
   hideTaskChecklist: boolean
+  consoleActions?: ReactNode
   isCodeLab: boolean
   isAuthExpired: boolean
   isVerifying: boolean
@@ -41,6 +42,7 @@ export function StandardLabDesktopLayout({
   orientation,
   consoleMode,
   hideTaskChecklist,
+  consoleActions,
   isCodeLab,
   isAuthExpired,
   isVerifying,
@@ -83,7 +85,7 @@ export function StandardLabDesktopLayout({
               onTaskSelect={onTaskSelect}
             />
           )}
-          <LabFixedConsole title={isCodeLab ? "Editor" : "Console"}>
+          <LabFixedConsole actions={consoleActions} positions={["bottom"]} title={isCodeLab ? "Editor" : "Console"}>
             {workspacePanel}
           </LabFixedConsole>
         </div>
