@@ -193,6 +193,10 @@ type Config struct {
 	// LabsPodUnschedulableGrace: how long a validation Pod may stay
 	// Unschedulable before the Kubernetes runtime gives up on it.
 	LabsPodUnschedulableGrace time.Duration
+	// LabsSessionUnschedulableGrace: how long a STUDENT session pod may stay Unschedulable before the
+	// session fails with "no capacity" (LABS_SESSION_UNSCHEDULABLE_GRACE). 0 (default) waits for the whole
+	// provisioning deadline, which suits a cluster whose autoscaler adds nodes; a fixed-size node should set a few seconds.
+	LabsSessionUnschedulableGrace time.Duration
 
 	// Code execution (coding-question auto-grading).
 	// Piston takes priority when both are set; Judge0 is the fallback.
@@ -574,6 +578,7 @@ func Load() *Config {
 	cfg.LabBuildValidatePodsMax = getEnvInt("LAB_BUILD_VALIDATE_PODS_MAX", 2)
 	cfg.LabBuildDeadline = parseDuration("LAB_BUILD_DEADLINE", "6h")
 	cfg.LabsPodUnschedulableGrace = parseDuration("LABS_POD_UNSCHEDULABLE_GRACE", "60s")
+	cfg.LabsSessionUnschedulableGrace = parseDuration("LABS_SESSION_UNSCHEDULABLE_GRACE", "0s")
 
 	// Defaults to the RFC 1918 / loopback ranges, which covers the normal
 	// deployment where the Next.js server and an ingress proxy share a private
