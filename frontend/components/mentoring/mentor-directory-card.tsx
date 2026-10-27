@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { MessageMentorButton } from "@/components/mentoring/message-mentor-button";
-import { StarRating } from "@/components/mentoring/star-rating";
+import { StarRating } from "@/components/shared/star-rating";
 import type { MentorDirectoryEntry } from "@/lib/server/mentoring";
 import { formatMentorHeadline } from "@/lib/mentoring/format";
 import { cn } from "@/lib/utils";

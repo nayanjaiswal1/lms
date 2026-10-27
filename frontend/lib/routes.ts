@@ -243,6 +243,7 @@ const ROUTES = {
   courseFinalTest:          (slug: string)                     => `/courses/${slug}/final-test`,
   courseRevision:           (slug: string)                     => `/courses/${slug}/revision`,
   courseFaq:                (slug: string)                     => `/courses/${slug}/faq`,
+  courseReviews:            (slug: string)                     => `/courses/${slug}/reviews`,
   courseCheckoutReturn:     (slug: string)                     => `/courses/${slug}/checkout/return`,
   wikiSpace:                (spaceSlug: string)                 => `/wiki/${spaceSlug}`,
   wikiPage:                 (spaceSlug: string, ...path: string[]) => `/wiki/${spaceSlug}/${path.join("/")}`,

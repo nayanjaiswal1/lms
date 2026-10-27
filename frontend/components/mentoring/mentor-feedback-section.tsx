@@ -4,7 +4,7 @@ import { parseAsBoolean, useQueryState } from "nuqs";
 import { MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MentorRatingForm } from "@/components/mentoring/mentor-rating-form";
-import { StarRating } from "@/components/mentoring/star-rating";
+import { StarRating } from "@/components/shared/star-rating";
 
 interface Props {
   mentorId: string;
