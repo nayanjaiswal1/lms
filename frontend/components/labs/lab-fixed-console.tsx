@@ -232,7 +232,7 @@ export function LabFixedConsole({
       {actions && (
         // Same floating pill as ActiveLabsBar, lifted above this console so it never covers the bar.
         <div
-          className="fixed right-4 z-sticky hidden h-12 items-center gap-3 rounded-xl border border-success/30 bg-accent pl-4 pr-2 md:flex"
+          className="fixed right-4 z-sticky hidden h-12 items-center gap-3 rounded-xl border border-border bg-card pl-4 pr-2 md:flex"
           style={{ bottom: offset + resolvedSize + 16 }}
         >
           <div className="flex items-center empty:hidden" ref={setStatusSlot} />
