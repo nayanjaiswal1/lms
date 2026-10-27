@@ -23,7 +23,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 // query only replaces "fetch every row" with "count the rows", it does not
 // change which rows count.
 //
-//   - enrollments: courses.Repo.GetMyEnrollments's WHERE (user + course org)
+//   - enrollments: courses.Repo.GetMyEnrollments's WHERE (user + course org, not archived)
 //   - roadmap: the user's roadmap paths (kind = 'roadmap', not deleted), then picks the same
 //     roadmap the frontend used to pick via `find(status==='active') ??
 //     roadmaps[0]` out of a DESC-by-created_at list — ORDER BY
@@ -61,7 +61,7 @@ path_counts AS (
 )
 SELECT
 	(SELECT COUNT(*) FROM enrollments e JOIN courses c ON c.id = e.course_id
-	  WHERE e.user_id = $1 AND c.org_id = $2),
+	  WHERE e.user_id = $1 AND c.org_id = $2 AND e.archived_at IS NULL),
 
 	(SELECT COUNT(*) > 0 FROM target_roadmap),
 	(SELECT COUNT(*) FROM path_items WHERE path_id = (SELECT id FROM target_roadmap)),

@@ -344,7 +344,7 @@ var tools = []mcpTool{
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.coursesRepo.GetMyEnrollments(ctx, id.UserID, id.OrgID)
+			return rt.coursesRepo.GetMyEnrollments(ctx, id.UserID, id.OrgID, false)
 		},
 	},
 	{
