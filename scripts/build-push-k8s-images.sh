@@ -2,7 +2,7 @@
 # ══════════════════════════════════════════════════════════════════════════════
 # scripts/build-push-k8s-images.sh — Build, tag, and push the three MindForge
 # images (same Dockerfiles as the VPS deploy) for a Kubernetes deploy, then
-# pin the resulting tags into k8s/overlays/prod/kustomization.yaml.
+# print the deploy command for the new tag.
 #
 # Usage: REGISTRY=ghcr.io/youruser bash scripts/build-push-k8s-images.sh [tag]
 #   REGISTRY  Required — e.g. ghcr.io/youruser, docker.io/youruser, a private
@@ -26,33 +26,23 @@ error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
 [[ -n "${REGISTRY:-}" ]] || error "REGISTRY is not set. Usage: REGISTRY=ghcr.io/youruser bash $0 [tag]"
 command -v docker &>/dev/null || error "Docker is not installed."
-command -v kustomize &>/dev/null || error "kustomize CLI is not installed (kubectl's built-in kustomize can't run 'edit set image'). Install: https://kubectl.docs.kubernetes.io/installation/kustomize/"
 
 TAG="${1:-$(git rev-parse --short HEAD)}"
-OVERLAY_DIR="k8s/overlays/prod"
-CONFIGMAP_PATCH="${OVERLAY_DIR}/configmap-domain.patch.yaml"
-
-[[ -f "$CONFIGMAP_PATCH" ]] || error "$CONFIGMAP_PATCH not found."
-
-# NEXT_PUBLIC_* values are inlined into the frontend bundle at build time —
-# read them from the same patch file the user already edits for their domain,
-# so there's one source of truth instead of re-entering them here.
-read_configmap_value() {
-  local key="$1"
-  grep -E "^\s*${key}:" "$CONFIGMAP_PATCH" | head -1 | sed -E 's/^[^:]+:\s*"?([^"]*)"?\s*$/\1/'
-}
-NEXT_PUBLIC_API_URL="$(read_configmap_value NEXT_PUBLIC_API_URL)"
-NEXT_PUBLIC_APP_URL="$(read_configmap_value NEXT_PUBLIC_APP_URL)"
-NEXT_PUBLIC_MEDIA_URL="$(read_configmap_value NEXT_PUBLIC_MEDIA_URL)"
-NEXT_PUBLIC_LAB_PROXY_URL="$(read_configmap_value NEXT_PUBLIC_LAB_PROXY_URL)"
-# These two live in k8s/base/configmap.yaml (not the domain patch) since
-# they're not domain-dependent — read from there instead of the patch file.
-NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="$(grep -E '^\s*NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED:' k8s/base/configmap.yaml | head -1 | sed -E 's/^[^:]+:\s*"?([^"]*)"?\s*$/\1/')"
-NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="$(grep -E '^\s*NEXT_PUBLIC_GITHUB_OAUTH_ENABLED:' k8s/base/configmap.yaml | head -1 | sed -E 's/^[^:]+:\s*"?([^"]*)"?\s*$/\1/')"
-
-if [[ "$NEXT_PUBLIC_API_URL" == *yourdomain.com* ]]; then
-  error "$CONFIGMAP_PATCH still has placeholder yourdomain.com values — fill in your real domain first."
+VALUES="k8s/chart/mindforge/values-prod.yaml"
+[[ -f "$VALUES" ]] || error "$VALUES not found."
+DOMAIN="${DOMAIN:-$(grep -E '^domain:' "$VALUES" | awk '{print $2}')}"
+if [[ "$DOMAIN" == *yourdomain.com* ]]; then
+  error "$VALUES still has the placeholder domain — set it (or pass DOMAIN=...) first."
 fi
+
+# NEXT_PUBLIC_* values are inlined into the frontend bundle at build time;
+# derived from the same domain the chart's ConfigMap uses.
+NEXT_PUBLIC_API_URL="https://${DOMAIN}"
+NEXT_PUBLIC_APP_URL="https://${DOMAIN}"
+NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}"
+NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws"
+NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED:-false}"
+NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="${NEXT_PUBLIC_GITHUB_OAUTH_ENABLED:-false}"
 
 info "Building backend ($TAG)..."
 docker build -t "${REGISTRY}/mindforge-backend:${TAG}" -f backend/Dockerfile backend
@@ -75,15 +65,5 @@ docker push "${REGISTRY}/mindforge-labproxy:${TAG}"
 docker push "${REGISTRY}/mindforge-frontend:${TAG}"
 success "Images pushed."
 
-info "Pinning image tags in ${OVERLAY_DIR}/kustomization.yaml..."
-(
-  cd "$OVERLAY_DIR"
-  kustomize edit set image \
-    "mindforge-backend=${REGISTRY}/mindforge-backend:${TAG}" \
-    "mindforge-labproxy=${REGISTRY}/mindforge-labproxy:${TAG}" \
-    "mindforge-frontend=${REGISTRY}/mindforge-frontend:${TAG}"
-)
-success "Image tags pinned to ${TAG}."
-
 echo ""
-echo "Next: bash scripts/deploy-k8s.sh"
+echo "Next: IMAGE_TAG=${TAG} IMAGE_REGISTRY=${REGISTRY} bash scripts/deploy-k8s.sh prod"

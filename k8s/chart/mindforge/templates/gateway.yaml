@@ -20,25 +20,25 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: mindforge
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
   annotations:
-    cert-manager.io/cluster-issuer: letsencrypt-prod
+    cert-manager.io/cluster-issuer: {{ .Values.gateway.clusterIssuer }}
 spec:
-  gatewayClassName: traefik
+  gatewayClassName: {{ .Values.gateway.className }}
   listeners:
     # Kept open (no TLS) so cert-manager's HTTP-01 solver can complete the
     # ACME challenge, and so the redirect rule in httproute.yaml can send
     # plain-HTTP visitors to HTTPS.
     - name: http
-      hostname: app.yourdomain.com
-      port: 80
+      hostname: {{ include "mindforge.domain" . }}
+      port: {{ .Values.gateway.httpPort }}
       protocol: HTTP
       allowedRoutes:
         namespaces:
           from: Same
     - name: https
-      hostname: app.yourdomain.com
-      port: 443
+      hostname: {{ include "mindforge.domain" . }}
+      port: {{ .Values.gateway.httpsPort }}
       protocol: HTTPS
       tls:
         mode: Terminate
@@ -47,6 +47,17 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+{{- if .Values.public.host }}
+    # Internet host behind the Cloudflare Tunnel: cloudflared forwards plain HTTP to
+    # Traefik, so no TLS listener (Cloudflare terminates it at the edge).
+    - name: public
+      hostname: {{ .Values.public.host }}
+      port: {{ .Values.gateway.httpPort }}
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same
+{{- end }}
     # Live preview subdomains — one origin per port+session
     # (p<port>-<sessionID>.<preview-domain>, see
     # backend/cmd/labproxy/host.go). A wildcard hostname needs a wildcard
@@ -64,9 +75,10 @@ spec:
     # per your cert-manager version's docs, so only
     # certificate-preview.yaml's Certificate ever owns the
     # mindforge-preview-tls secret.
+{{- if .Values.preview.enabled }}
     - name: preview-https
-      hostname: "*.labs.yourdomain.com"
-      port: 443
+      hostname: "*.{{ include "mindforge.previewDomain" . }}"
+      port: {{ .Values.gateway.httpsPort }}
       protocol: HTTPS
       tls:
         mode: Terminate
@@ -75,3 +87,4 @@ spec:
       allowedRoutes:
         namespaces:
           from: Same
+{{- end }}

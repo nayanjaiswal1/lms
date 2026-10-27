@@ -1,3 +1,4 @@
+{{- if .Values.sysbox.runtimeClass }}
 # Lets Pods opt into sysbox-runc via `runtimeClassName: sysbox-runc` (see
 # backend/internal/labs/runtime_kubernetes.go, K8sRuntimeClass) — the ONLY
 # elevation mechanism nested-docker lab images get under
@@ -37,3 +38,4 @@ scheduling:
     - key: mindforge.io/sysbox-only
       operator: Exists
       effect: NoSchedule
+{{- end }}

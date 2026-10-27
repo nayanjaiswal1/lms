@@ -5,7 +5,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: labproxy
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
   selector:
     app: labproxy
@@ -17,21 +17,23 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: labproxy
-  namespace: mindforge
+  namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 2
+  replicas: {{ .Values.replicas.labproxy }}
   selector:
     matchLabels:
       app: labproxy
   template:
     metadata:
+      annotations:
+        {{- include "mindforge.rollAnnotations" $ | nindent 8 }}
       labels:
         app: labproxy
     spec:
       containers:
         - name: labproxy
-          image: mindforge-labproxy:latest # replaced by the overlay's images: transformer
-          imagePullPolicy: IfNotPresent
+          image: {{ include "mindforge.image" (dict "root" . "name" "labproxy") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - containerPort: 8081
           securityContext:
@@ -40,6 +42,7 @@ spec:
             capabilities:
               drop: ["ALL"]
             readOnlyRootFilesystem: true
+            runAsUser: 10001 # matches Dockerfile.labproxy; also makes older images without a numeric USER start
           # Explicit secret keys only: mindforge-secrets also holds JWT_SECRET
           # and the app DB creds, which labproxy must never see (audit C4).
           envFrom:
@@ -54,17 +57,17 @@ spec:
             - name: LAB_TOKEN_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: mindforge-secrets
+                  name: {{ .Values.secret.name }}
                   key: LAB_TOKEN_SECRET
             - name: LABPROXY_DB_URL
               valueFrom:
                 secretKeyRef:
-                  name: mindforge-secrets
+                  name: {{ .Values.secret.name }}
                   key: LABPROXY_DB_URL
             - name: LABPROXY_REDIS_URL
               valueFrom:
                 secretKeyRef:
-                  name: mindforge-secrets
+                  name: {{ .Values.secret.name }}
                   key: LABPROXY_REDIS_URL
           readinessProbe:
             httpGet:
