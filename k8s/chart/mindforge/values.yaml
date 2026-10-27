@@ -76,7 +76,7 @@ sysbox:
 # to override the derived value.
 config:
   ENV: production
-  EMAIL_FROM: noreply@yourdomain.com
+  EMAIL_FROM: noreply@sadhaklab.in
   SMTP_HOST: smtp.postmarkapp.com
   SMTP_PORT: "587"
   NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED: "false"
