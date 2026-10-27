@@ -23,3 +23,9 @@ func TestPodResources(t *testing.T) {
 		require.Zero(t, req.Cmp(lim), "session pods stay Guaranteed: %s", name)
 	}
 }
+
+// An unconfigured service keeps session pods Guaranteed; a configured one lowers only what it names.
+func TestSessionReqDefaultsToFull(t *testing.T) {
+	require.Equal(t, FullRequests, (&KubernetesContainerService{}).sessionReq())
+	require.Equal(t, RequestPct{CPU: 25, Memory: 100}, (&KubernetesContainerService{sessionRequests: RequestPct{CPU: 25, Memory: 100}}).sessionReq())
+}

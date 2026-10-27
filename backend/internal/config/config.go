@@ -306,6 +306,11 @@ type Config struct {
 	// keep requests == limits.
 	LabsValidationCPURequestPct    int
 	LabsValidationMemoryRequestPct int
+	// LabsSessionCPURequestPct sets a student session / warm pod's CPU REQUEST as a
+	// percentage of its CPU limit (LABS_SESSION_CPU_REQUEST_PCT, default 100). CPU is
+	// compressible, so a lower value only lets more labs schedule on a small node (a
+	// 2-CPU nested-docker lab beside other labs on 4 cores); memory stays fully reserved.
+	LabsSessionCPURequestPct int
 	// LabsGradeTimeout bounds one whole clean-room Check (sandbox start, seed,
 	// every grade.sh mode) (LABS_GRADE_TIMEOUT). Must cover the slowest real
 	// grader run on a loaded host, not the typical one.
@@ -598,12 +603,14 @@ func Load() *Config {
 	cfg.LabsCleanRoomMaxConcurrent = getEnvInt("LABS_CLEANROOM_MAX_CONCURRENT", 4)
 	cfg.LabsValidationCPURequestPct = getEnvInt("LABS_VALIDATION_CPU_REQUEST_PCT", 25)
 	cfg.LabsValidationMemoryRequestPct = getEnvInt("LABS_VALIDATION_MEMORY_REQUEST_PCT", 50)
+	cfg.LabsSessionCPURequestPct = getEnvInt("LABS_SESSION_CPU_REQUEST_PCT", 100)
 	if cfg.LabsCleanRoomMaxConcurrent < 1 {
 		slog.Error("LABS_CLEANROOM_MAX_CONCURRENT must be at least 1", "value", cfg.LabsCleanRoomMaxConcurrent)
 		os.Exit(1)
 	}
 	for key, pct := range map[string]int{"LABS_VALIDATION_CPU_REQUEST_PCT": cfg.LabsValidationCPURequestPct,
-		"LABS_VALIDATION_MEMORY_REQUEST_PCT": cfg.LabsValidationMemoryRequestPct} {
+		"LABS_VALIDATION_MEMORY_REQUEST_PCT": cfg.LabsValidationMemoryRequestPct,
+		"LABS_SESSION_CPU_REQUEST_PCT": cfg.LabsSessionCPURequestPct} {
 		if pct < 1 || pct > 100 {
 			slog.Error(key+" must be between 1 and 100", "value", pct)
 			os.Exit(1)
