@@ -131,6 +131,8 @@ function syncLastPage(request: NextRequest, page: string, event: NextFetchEvent)
 function trackLastPage(request: NextRequest, response: NextResponse, event: NextFetchEvent): NextResponse {
   const { pathname, search } = request.nextUrl
   if (request.method !== "GET" || request.headers.has("next-router-prefetch")) return response
+  // Only page views: images, fonts and fetches (sec-fetch-dest image/empty/...) must not become the "last page".
+  if (request.headers.get("sec-fetch-dest") !== "document" && !request.headers.has("rsc")) return response
   if (UNTRACKED_PATHS.has(pathname)) return response
   const page = pathname + search
   if (request.cookies.get(LAST_PAGE_COOKIE)?.value === page) return response

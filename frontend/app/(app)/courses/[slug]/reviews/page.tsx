@@ -1,9 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { CourseReviewsList } from "@/components/courses/course-reviews-list";
+import { ReviewForm } from "@/components/courses/review-form";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getPublicFeedback } from "@/lib/server/feedback";
 import { getPaymentsCurrency } from "@/lib/server/payments";
+import { computeCompletion } from "@/lib/courses/progress";
 import ROUTES from "@/lib/routes";
 
 interface Props {
@@ -29,8 +31,20 @@ export default async function CourseReviewsPage({ params }: Props) {
     getPaymentsCurrency(),
   ]);
 
+  const { completed, total } = computeCompletion(
+    (course.sections ?? []).flatMap((s) => s.modules.map((m) => m.id)),
+    course.progress?.modules ?? [],
+  );
+
   return (
     <CourseTabPage active="reviews" course={course} currency={currency}>
+      <ReviewForm
+        className="mb-6 border-t-0 pt-0"
+        courseComplete={total > 0 && completed === total}
+        courseId={course.id}
+        initialComment={course.my_comment}
+        initialRating={course.my_rating}
+      />
       <CourseReviewsList avgRating={course.avg_rating} reviewCount={course.review_count} reviews={reviews} />
     </CourseTabPage>
   );

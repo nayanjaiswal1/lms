@@ -93,7 +93,7 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
         <p className="text-sm text-destructive" role="alert">{state.error}</p>
       )}
 
-      <Button className="w-fit" disabled={isPending || rating === 0} size="sm" type="submit">
+      <Button className="w-fit self-end" disabled={isPending || rating === 0} size="sm" type="submit">
         {isPending ? "Saving…" : initialRating ? "Update review" : "Submit review"}
       </Button>
     </form>

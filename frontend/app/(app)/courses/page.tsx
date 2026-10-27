@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { LayoutGrid } from "lucide-react";
+import { Archive, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CatalogPage } from "@/components/courses/catalog-page";
 import { CourseFilters, filterAndSortCourses, hasActiveFilters, parseCourseFilters } from "@/components/courses/course-filters";
@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { getEnrollments } from "@/lib/server/courses";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { COURSE_ENROLLMENT_COPY } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 
 export const metadata = { title: "Courses" };
@@ -24,8 +25,8 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
     return <CatalogPage basePath={ROUTES.COURSES} searchParams={searchParams} />;
   }
 
-  const enrollments = await getEnrollments();
-  if (enrollments.length === 0) redirect(ROUTES.COURSES_BROWSE);
+  const [enrollments, archivedEnrollments] = await Promise.all([getEnrollments(), getEnrollments({ archived: true })]);
+  if (enrollments.length === 0 && archivedEnrollments.length === 0) redirect(ROUTES.COURSES_BROWSE);
 
   const raw = await searchParams;
   const filters = parseCourseFilters(raw);
@@ -54,6 +55,14 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
             Browse Other Courses
           </Link>
         </Button>
+        {archivedEnrollments.length > 0 && (
+          <Button asChild variant="outline">
+            <Link href={ROUTES.COURSES_ARCHIVED}>
+              <Archive aria-hidden className="mr-2 h-4 w-4" />
+              {COURSE_ENROLLMENT_COPY.ARCHIVED_LINK} ({archivedEnrollments.length})
+            </Link>
+          </Button>
+        )}
       </PageHeader>
       <CourseFilters basePath={ROUTES.COURSES} fields={["difficulty", "sort"]} filters={filters} />
       {mine.length === 0 ? (

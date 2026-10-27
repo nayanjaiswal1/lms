@@ -28,9 +28,7 @@ interface CourseTrackerProps {
   cover: ReactNode;
   /** The course details card, in the right column. */
   details: ReactNode;
-  /** The rating form, last in the right column. */
-  feedback: ReactNode;
-  /** The Content / Revision / FAQ tabs, above the filters. */
+  /** The Content / Revision / FAQ / Reviews tabs, above the filters. */
   tabs: ReactNode;
 }
 
@@ -45,7 +43,7 @@ export function CourseTracker(props: CourseTrackerProps) {
   );
 }
 
-function Body({ slug, sections, progress, courseId, enforceSequential, header, cover, details, feedback, tabs }: CourseTrackerProps) {
+function Body({ slug, sections, progress, courseId, enforceSequential, header, cover, details, tabs }: CourseTrackerProps) {
   const [status] = useQueryState("status", parseAsStringLiteral(COURSE_STATUS_VALUES).withDefault("all"));
   const [type] = useQueryState("type", parseAsString.withDefault("all"));
 
@@ -85,7 +83,6 @@ function Body({ slug, sections, progress, courseId, enforceSequential, header, c
             </Button>
           </div>
         )}
-        <div className="p-5">{feedback}</div>
       </aside>
 
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-2">
