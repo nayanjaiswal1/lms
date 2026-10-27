@@ -9,6 +9,8 @@ import { JournalToolbar } from "@/components/journal/journal-toolbar";
 import { JournalViewTabs } from "@/components/journal/journal-view-tabs";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { PageHeader } from "@/components/shared/page-header";
+import { DIARY_VIEW_PERMISSION } from "@/lib/diary/views";
+import { requireAnyPermission } from "@/lib/server/permissions";
 
 export const metadata: Metadata = { title: "Learning Journal" };
 
@@ -24,6 +26,7 @@ interface JournalPageProps {
 }
 
 export default async function JournalPage({ searchParams }: JournalPageProps) {
+  await requireAnyPermission([DIARY_VIEW_PERMISSION.journal]);
   const { category, subcategory, q, limit: limitParam, view } = await searchParams;
   const isTopics = view === "topics";
   const limit = Number(limitParam) || DEFAULT_LIMIT;

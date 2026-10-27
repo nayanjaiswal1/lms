@@ -12,8 +12,10 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/privacy"
 )
 
@@ -22,6 +24,7 @@ type Handler struct {
 	repo    *Repo
 	service *Service
 	habits  *habit.Service
+	authz   *authz.Service
 }
 
 // NewHandler constructs the diary handler. It stands up its own
@@ -29,11 +32,21 @@ type Handler struct {
 // pattern journal.NewHandler already uses for its own whatnow.Repo, so this
 // doesn't need the router's existing instances threaded through. Diary has
 // no dependency on internal/whatnow.
-func NewHandler(pool *pgxpool.Pool, provider ai.LLMProvider) *Handler {
+func NewHandler(pool *pgxpool.Pool, provider ai.LLMProvider, authzSvc *authz.Service) *Handler {
 	repo := NewRepo(pool)
 	habits := habit.NewService(habit.NewRepo(pool))
-	svc := NewService(repo, provider, habits)
-	return &Handler{repo: repo, service: svc, habits: habits}
+	svc := NewService(repo, provider, habits, journal.NewRepo(pool))
+	return &Handler{repo: repo, service: svc, habits: habits, authz: authzSvc}
+}
+
+// canJournal reports whether the caller may file "learned" spans into the
+// learning journal — its own permission, separate from content.diary.
+func (h *Handler) canJournal(ctx context.Context, claims *auth.Claims) (bool, error) {
+	ok, err := h.authz.HasPermission(ctx, claims.UserID, claims.OrgID, journal.PermUse)
+	if err != nil {
+		return false, fmt.Errorf("diary: check journal permission: %w", err)
+	}
+	return ok, nil
 }
 
 var domainErrors = map[error]httputil.ErrSpec{
@@ -236,7 +249,12 @@ func (h *Handler) AnalyzePreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	highlights, err := h.service.Preview(r.Context(), claims.UserID, date, req.Content)
+	withLearned, err := h.canJournal(r.Context(), claims)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	highlights, err := h.service.Preview(r.Context(), claims.UserID, date, req.Content, withLearned)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -269,7 +287,12 @@ func (h *Handler) AnalyzeApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.service.Apply(r.Context(), entry, req.Highlights); err != nil {
+	withLearned, err := h.canJournal(r.Context(), claims)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	if _, err := h.service.Apply(r.Context(), entry, req.Highlights, withLearned); err != nil {
 		writeDomainError(w, err)
 		return
 	}

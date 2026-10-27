@@ -251,6 +251,8 @@ var uiPrefSpecs = map[string]struct {
 	"font_size": {intBetween(12, 20), "a whole number from 12 to 20"},
 	// Not appearance, but the same per-account switch: "off" stops the too-many-at-once reminder.
 	"focus_nudge": {oneOf("on", "off"), "on, off"},
+	// Which view /diary opens on when the URL names none.
+	"diary_view": {oneOf("diary", "journal"), "diary, journal"},
 	"accent": {func(v any) bool {
 		s, ok := v.(string)
 		return ok && (s == "ink" || s == "amber" || accentHex.MatchString(s))

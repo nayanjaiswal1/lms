@@ -9,7 +9,7 @@ import { currentVerifiedBuild } from "@/lib/labs/builder/build";
 import { completedSteps, findStep } from "@/lib/labs/builder/steps";
 import ROUTES from "@/lib/routes";
 
-export const metadata: Metadata = { title: "Debug lab builder" };
+export const metadata: Metadata = { title: "Lab builder" };
 
 interface RecipePageProps {
   params: Promise<{ recipeId: string }>;
@@ -29,7 +29,7 @@ export default async function RecipeBuilderPage({ params, searchParams }: Recipe
 
   return (
     <main className="page-container flex flex-col gap-4">
-      <BackLink href={ROUTES.LAB_BUILDER} label="All debug labs" />
+      <BackLink href={ROUTES.LAB_BUILDER} label="All labs" />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="page-title min-w-0 truncate">{recipe.title}</h1>
         <BuildStatusBadge status={recipe.latest_build?.status ?? null} />

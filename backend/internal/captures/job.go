@@ -140,10 +140,10 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 	if parsed.Kind != KindQuestion {
 		parsed.Kind = KindNote
 	}
-	parsed.Category = clampField(parsed.Category, 60)
-	parsed.Subcategory = clampField(parsed.Subcategory, 60)
-	parsed.Title = clampField(parsed.Title, 200)
-	parsed.Content = clampField(parsed.Content, 20000)
+	parsed.Category = journal.ClampField(parsed.Category, journal.MaxCategoryLength)
+	parsed.Subcategory = journal.ClampField(parsed.Subcategory, journal.MaxCategoryLength)
+	parsed.Title = journal.ClampField(parsed.Title, journal.MaxTitleLength)
+	parsed.Content = journal.ClampField(parsed.Content, 20000)
 	if parsed.Title == "" || parsed.Content == "" {
 		if markErr := pr.repo.MarkFailed(ctx, captureID, "AI response missing title/content. You can retry from the inbox."); markErr != nil {
 			return fmt.Errorf("captures.Process: mark failed (capture %s): %w", captureID, markErr)
@@ -228,11 +228,7 @@ func buildCaptureUserPrompt(extractedText string, categories []journal.CategoryN
 	var sb strings.Builder
 	if len(categories) > 0 {
 		sb.WriteString("Existing category / subcategory pairs:\n")
-		for _, c := range categories {
-			for _, sc := range c.Subcategories {
-				fmt.Fprintf(&sb, "- %s / %s\n", c.Category, sc)
-			}
-		}
+		journal.WriteCategoryPairs(&sb, categories)
 		sb.WriteString("\n")
 	}
 	if extractedText != "" {
@@ -242,15 +238,4 @@ func buildCaptureUserPrompt(extractedText string, categories []journal.CategoryN
 		sb.WriteString("(An image is attached — read it directly.)")
 	}
 	return sb.String()
-}
-
-// clampField mirrors journal.clampField — trims whitespace and caps length
-// so a slightly-over-limit AI response degrades to a truncated value instead
-// of failing MarkReady's DB length constraints.
-func clampField(s string, maxLen int) string {
-	s = strings.TrimSpace(s)
-	if len(s) > maxLen {
-		s = strings.TrimSpace(s[:maxLen])
-	}
-	return s
 }

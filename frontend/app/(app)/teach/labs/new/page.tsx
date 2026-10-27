@@ -4,7 +4,7 @@ import { NewRecipeForm } from "@/components/labs/builder/new-recipe-form";
 import { getBlocks, requireLabAuthor } from "@/lib/labs/builder/server";
 import ROUTES from "@/lib/routes";
 
-export const metadata: Metadata = { title: "New debug lab" };
+export const metadata: Metadata = { title: "New lab" };
 
 interface NewDebugLabPageProps {
   searchParams: Promise<{ course?: string; section?: string }>;
@@ -20,8 +20,8 @@ export default async function NewDebugLabPage({ searchParams }: NewDebugLabPageP
 
   return (
     <main className="page-container-sm flex flex-col gap-2">
-      <BackLink href={ROUTES.LAB_BUILDER} label="All debug labs" />
-      <h1 className="page-title py-4">New debug lab</h1>
+      <BackLink href={ROUTES.LAB_BUILDER} label="All labs" />
+      <h1 className="page-title py-4">New lab</h1>
       <NewRecipeForm appOptions={options} placement={placement} />
     </main>
   );

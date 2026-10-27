@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { AlertTriangle, ArrowUpCircle, Blocks, Plus, Wrench } from "lucide-react";
+import { AlertTriangle, ArrowUpCircle, Blocks, LayoutGrid, Plus, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { BuildStatusBadge } from "@/components/labs/builder/build-status-badge";
@@ -8,7 +8,7 @@ import { getRecipes, requireLabAuthor } from "@/lib/labs/builder/server";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@/components/shared/page-header";
 
-export const metadata: Metadata = { title: "Debug labs" };
+export const metadata: Metadata = { title: "Labs" };
 
 // docs/debug-labs.md B4: the author's recipes with their latest build status.
 export default async function DebugLabBuilderPage() {
@@ -17,8 +17,14 @@ export default async function DebugLabBuilderPage() {
 
   return (
     <main className="page-container flex flex-col gap-4">
-      <PageHeader title="Debug labs">
+      <PageHeader title="Labs">
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={ROUTES.LABS_CATALOG}>
+              <LayoutGrid aria-hidden className="h-4 w-4" />
+              Catalog
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link href={ROUTES.LAB_BUILDER_BLOCKS}>
               <Blocks aria-hidden className="h-4 w-4" />
@@ -28,7 +34,7 @@ export default async function DebugLabBuilderPage() {
           <Button asChild>
             <Link href={ROUTES.labBuilderNew()}>
               <Plus aria-hidden className="h-4 w-4" />
-              New debug lab
+              New lab
             </Link>
           </Button>
         </div>
@@ -37,7 +43,7 @@ export default async function DebugLabBuilderPage() {
       {recipes.length === 0 ? (
         <div className="empty-state">
           <Wrench aria-hidden className="empty-state-icon" />
-          <p>No debug labs yet. Start one from a base app and a fault.</p>
+          <p>No labs yet. Start one from a base app and a fault.</p>
         </div>
       ) : (
         <ResponsiveTable>

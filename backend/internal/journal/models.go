@@ -58,6 +58,14 @@ type ListEntriesFilter struct {
 const DefaultListLimit = 365
 const MaxListLimit = 1000
 
+// MaxCategoryLength (category and subcategory) and MaxTitleLength are the
+// entry field limits CreateEntry/UpdateEntry enforce and AI-filled fields
+// clamp to.
+const (
+	MaxCategoryLength = 60
+	MaxTitleLength    = 200
+)
+
 // CategoryNode is one entry in the caller's category -> subcategories tree,
 // backing GET /api/journal/categories and the frontend's nested filter chips.
 type CategoryNode struct {

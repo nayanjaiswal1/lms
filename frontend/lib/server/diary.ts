@@ -1,8 +1,10 @@
 import "server-only";
 
 import { apiGet } from "@/lib/server/api";
+import { getMyPermissions } from "@/lib/server/permissions";
+import { DIARY_VIEW_PERMISSION, DIARY_VIEWS, type DiaryView } from "@/lib/diary/views";
 
-export type HighlightKind = "habit" | "task_done" | "task_new" | "buy_new" | "goal";
+export type HighlightKind = "habit" | "task_done" | "task_new" | "buy_new" | "goal" | "learned";
 
 export interface DiaryHighlight {
   start: number;
@@ -16,9 +18,28 @@ export interface DiaryHighlight {
   metadata?: Record<string, unknown>;
   // Set only for kind "goal": the new habit's name, and one of
   // "daily"/"weekly"/"monthly" — the cadence of the habit ref_id resolves to
-  // once applied.
+  // once applied. Kind "learned" also sets title: the journal entry's title.
   title?: string;
   cadence?: string;
+  // Set only for kind "learned": the journal path the entry is filed under.
+  category?: string;
+  subcategory?: string;
+}
+
+/** The /diary views the caller holds the permission for, in switcher order. */
+export async function getDiaryViews(): Promise<DiaryView[]> {
+  const held = await getMyPermissions();
+  return DIARY_VIEWS.filter((v) => held.includes(DIARY_VIEW_PERMISSION[v]));
+}
+
+interface DiaryViewPrefs {
+  profile: { ui_prefs: { diary_view?: string } | null };
+}
+
+/** The view /diary opens on when the URL names none: saved on the account, else "diary". */
+export async function getSavedDiaryView(): Promise<DiaryView> {
+  const prefs = await apiGet<DiaryViewPrefs>("/api/user/onboarding").catch(() => null);
+  return prefs?.profile.ui_prefs?.diary_view === "journal" ? "journal" : "diary";
 }
 
 export interface AnalyzePreviewResponse {
