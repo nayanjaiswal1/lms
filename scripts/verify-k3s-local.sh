@@ -55,6 +55,15 @@ route_ok="$(kubectl get httproute mindforge -n mindforge -o jsonpath='{.status.p
 [[ "$route_ok" == "True" ]] || warn "HTTPRoute 'mindforge' is not Accepted yet — check: kubectl describe httproute mindforge -n mindforge"
 [[ "$gw_ok" == "True" && "$route_ok" == "True" ]] && success "Gateway + HTTPRoute programmed."
 
+# 5c2. The API server must advertise only node addresses. A leftover one (an old DHCP lease) makes a share of
+# in-cluster calls to the Kubernetes API time out, which broke lab pod creation (docs/local-k3s-dev.md).
+api_ips="$(kubectl get endpointslice kubernetes -o jsonpath='{.endpoints[*].addresses[*]}' 2>/dev/null || true)"
+node_ips="$(kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address}' 2>/dev/null || true)"
+for ip in $api_ips; do
+  [[ " $node_ips " == *" $ip "* ]] || error "The Kubernetes API advertises ${ip}, which is not a node address (stale lease): in-cluster API calls will time out intermittently. Fix: docs/local-k3s-dev.md, 'Stale API server address'."
+done
+success "The Kubernetes API advertises only node addresses."
+
 # 5d. The actual thing that broke twice: a real nested-docker lab pod, using
 # the real course image and the real Pod shape the backend constructs (see
 # backend/internal/labs/runtime_kubernetes.go, backend/internal/labs/models.go
