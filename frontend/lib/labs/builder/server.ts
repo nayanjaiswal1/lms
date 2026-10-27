@@ -15,7 +15,7 @@ import type {
   RecipeView,
 } from "@/lib/labs/builder/types";
 
-// Server Component reads for the builder pages (app/(app)/teach/debug-labs).
+// Server Component reads for the builder pages (app/(app)/teach/labs).
 
 const BASE = "/api/instructor/lab-authoring";
 

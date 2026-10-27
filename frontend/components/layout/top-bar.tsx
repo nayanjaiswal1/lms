@@ -22,7 +22,6 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/question-bank$/, { placeholder: "Search questions by title…", param: "search" }],
   [/^\/admin\/rbac\/roles$/, { placeholder: "Search roles…", param: "search" }],
   [/^\/mentors$/, { placeholder: "Search by name, role or skill…", param: "q" }],
-  [/^\/journal$/, { placeholder: "Search your learning…", param: "q" }],
   [/^\/interview-exp$/, { placeholder: "Search interview posts…", param: "q" }],
   [/^\/workspaces\/[^/]+\/(board|list)$/, { placeholder: "Search items…", param: "q" }],
   [/^\/wiki(\/[^/]+)?$/, { placeholder: "Search the wiki…", param: "q" }],

@@ -11,6 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/habit"
+	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/textsim"
 )
@@ -25,12 +26,13 @@ type Service struct {
 	repo     *Repo
 	provider ai.LLMProvider
 	habits   *habit.Service
+	journal  *journal.Repo
 }
 
-// NewService constructs a Service. habits is the same stateless wrapper over
-// the shared pool that habit.New already constructs.
-func NewService(repo *Repo, provider ai.LLMProvider, habits *habit.Service) *Service {
-	return &Service{repo: repo, provider: provider, habits: habits}
+// NewService constructs a Service. habits and journal are the same stateless
+// wrappers over the shared pool that habit.New / journal.New construct.
+func NewService(repo *Repo, provider ai.LLMProvider, habits *habit.Service, journalRepo *journal.Repo) *Service {
+	return &Service{repo: repo, provider: provider, habits: habits, journal: journalRepo}
 }
 
 // ErrAIUnavailable is returned by FixEnglish/Preview when no LLM provider is configured.
@@ -68,8 +70,9 @@ func (s *Service) FixEnglish(ctx context.Context, userID, content string) ([]Fix
 // current, possibly-unsaved text — and returns the detected spans WITHOUT
 // applying anything, so the frontend can render them for review (toggle a
 // span off, correct an extracted metadata value) before Apply commits them.
-// Synchronous and unpersisted, same as FixEnglish.
-func (s *Service) Preview(ctx context.Context, userID, entryDate, content string) ([]Highlight, error) {
+// Synchronous and unpersisted, same as FixEnglish. withLearned enables the
+// "learned" kind, which files into the learning journal.
+func (s *Service) Preview(ctx context.Context, userID, entryDate, content string, withLearned bool) ([]Highlight, error) {
 	if !s.provider.Available() {
 		return nil, ErrAIUnavailable
 	}
@@ -80,10 +83,16 @@ func (s *Service) Preview(ctx context.Context, userID, entryDate, content string
 	if err != nil {
 		return nil, fmt.Errorf("diary.Preview: %w", err)
 	}
+	var categories []journal.CategoryNode
+	if withLearned {
+		if categories, err = s.journal.ListCategories(ctx, userID); err != nil {
+			return nil, fmt.Errorf("diary.Preview: %w", err)
+		}
+	}
 
 	resp, err := s.provider.Complete(ctx, ai.CompletionRequest{
 		SystemPrompt: ai.DiaryAnalyzeSystemPrompt,
-		UserPrompt:   buildAnalyzePrompt(content, habits, openTasks),
+		UserPrompt:   buildAnalyzePrompt(content, habits, openTasks, withLearned, categories),
 		MaxTokens:    2048,
 		Temperature:  0.2,
 		JSONMode:     true,
@@ -98,7 +107,7 @@ func (s *Service) Preview(ctx context.Context, userID, entryDate, content string
 	if err := json.Unmarshal([]byte(resp.Content), &parsed); err != nil {
 		return nil, fmt.Errorf("diary: preview: parse AI response: %w", err)
 	}
-	return cleanHighlights(parsed.Highlights, habits, openTasks), nil
+	return cleanHighlights(parsed.Highlights, habits, openTasks, withLearned), nil
 }
 
 // Apply commits a writer-reviewed highlight list (a Preview result, with any
@@ -106,7 +115,7 @@ func (s *Service) Preview(ctx context.Context, userID, entryDate, content string
 // values already corrected) against entry: applies each mutation against the
 // CURRENT habit/open-task vocabulary — which may have moved since Preview
 // ran — and persists the resolved list.
-func (s *Service) Apply(ctx context.Context, entry Entry, edited []Highlight) ([]Highlight, error) {
+func (s *Service) Apply(ctx context.Context, entry Entry, edited []Highlight, withLearned bool) ([]Highlight, error) {
 	habits, openTasks, err := s.vocabulary(ctx, entry.UserID, entry.EntryDate)
 	if err != nil {
 		return nil, fmt.Errorf("diary.Apply: %w", err)
@@ -117,7 +126,7 @@ func (s *Service) Apply(ctx context.Context, entry Entry, edited []Highlight) ([
 	var resolved []Highlight
 	err = s.repo.WithTx(ctx, func(tx pgx.Tx) error {
 		var applyErr error
-		resolved, applyErr = s.applyHighlights(ctx, tx, entry, edited, habits, openTasks)
+		resolved, applyErr = s.applyHighlights(ctx, tx, entry, edited, habits, openTasks, withLearned)
 		if applyErr != nil {
 			return applyErr
 		}
@@ -158,7 +167,7 @@ var validGoalCadences = map[string]bool{"daily": true, "weekly": true, "monthly"
 // display — the same span/ref checks applyHighlights enforces before
 // mutating anything, so the review UI never shows a span Apply would
 // silently drop.
-func cleanHighlights(detected []Highlight, habits []habit.Habit, openTasks []Task) []Highlight {
+func cleanHighlights(detected []Highlight, habits []habit.Habit, openTasks []Task, withLearned bool) []Highlight {
 	habitByID := make(map[string]bool, len(habits))
 	for _, h := range habits {
 		habitByID[h.ID] = true
@@ -189,6 +198,10 @@ func cleanHighlights(detected []Highlight, habits []habit.Habit, openTasks []Tas
 			if strings.TrimSpace(h.Title) == "" || !validGoalCadences[h.Cadence] {
 				continue
 			}
+		case HighlightLearned:
+			if !withLearned || !clampLearned(&h) {
+				continue
+			}
 		default:
 			continue
 		}
@@ -212,7 +225,7 @@ func cleanHighlights(detected []Highlight, habits []habit.Habit, openTasks []Tas
 // mention re-analyzed on a later day, or one the model files as the other
 // kind, links to the existing open todo/buy row instead of creating a
 // second one for the same errand.
-func (s *Service) applyHighlights(ctx context.Context, tx pgx.Tx, entry Entry, detected []Highlight, habits []habit.Habit, openTasks []Task) ([]Highlight, error) {
+func (s *Service) applyHighlights(ctx context.Context, tx pgx.Tx, entry Entry, detected []Highlight, habits []habit.Habit, openTasks []Task, withLearned bool) ([]Highlight, error) {
 	habitByID := make(map[string]habit.Habit, len(habits))
 	for _, h := range habits {
 		habitByID[h.ID] = h
@@ -309,6 +322,26 @@ func (s *Service) applyHighlights(ctx context.Context, tx pgx.Tx, entry Entry, d
 				h.RefID = created.ID
 			}
 
+		case HighlightLearned:
+			if !withLearned || !clampLearned(&h) {
+				continue
+			}
+			if alreadyApplied {
+				h.RefID = prior.RefID
+			} else {
+				created, err := s.journal.CreateEntryTx(ctx, tx, entry.UserID, journal.CreateEntryRequest{
+					EntryDate:   &entry.EntryDate,
+					Category:    h.Category,
+					Subcategory: h.Subcategory,
+					Title:       h.Title,
+					Content:     h.Text,
+				})
+				if err != nil {
+					return nil, fmt.Errorf("diary: analyze: file learning: %w", err)
+				}
+				h.RefID = created.ID
+			}
+
 		default:
 			continue
 		}
@@ -316,6 +349,15 @@ func (s *Service) applyHighlights(ctx context.Context, tx pgx.Tx, entry Entry, d
 		resolved = append(resolved, h)
 	}
 	return resolved, nil
+}
+
+// clampLearned trims a "learned" highlight's journal path and title to the
+// journal's own column limits, reporting false when any ends up empty.
+func clampLearned(h *Highlight) bool {
+	h.Category = journal.ClampField(h.Category, journal.MaxCategoryLength)
+	h.Subcategory = journal.ClampField(h.Subcategory, journal.MaxCategoryLength)
+	h.Title = journal.ClampField(h.Title, journal.MaxTitleLength)
+	return h.Category != "" && h.Subcategory != "" && h.Title != ""
 }
 
 // sameTextThreshold is the trigram similarity (textsim.Similarity) above
@@ -429,7 +471,7 @@ func alignPeriod(entryDate time.Time, cadence habit.Cadence) time.Time {
 // sanitized/transformed here (unlike most other AI prompts in this
 // codebase) because the model's returned start/end offsets must index into
 // exactly this same string on the way back out.
-func buildAnalyzePrompt(content string, habits []habit.Habit, openTasks []Task) string {
+func buildAnalyzePrompt(content string, habits []habit.Habit, openTasks []Task, withLearned bool, categories []journal.CategoryNode) string {
 	var sb strings.Builder
 	sb.WriteString("Existing habits (id: name, cadence, optional entry fields):\n")
 	if len(habits) == 0 {
@@ -455,6 +497,15 @@ func buildAnalyzePrompt(content string, habits []habit.Habit, openTasks []Task) 
 	}
 	for _, t := range openTasks {
 		fmt.Fprintf(&sb, "- %s: %s\n", t.ID, t.Title)
+	}
+	if withLearned {
+		sb.WriteString("\nLearning journal: on. Existing category / subcategory pairs (reuse one when it fits):\n")
+		if len(categories) == 0 {
+			sb.WriteString("(none)\n")
+		}
+		journal.WriteCategoryPairs(&sb, categories)
+	} else {
+		sb.WriteString("\nLearning journal: off. Never emit \"learned\" highlights.\n")
 	}
 	sb.WriteString("\nDiary entry (analyze exactly as given; offsets must index into this exact text):\n")
 	sb.WriteString(content)

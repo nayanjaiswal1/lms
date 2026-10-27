@@ -11,6 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/habit"
+	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/testdb"
 )
@@ -78,7 +79,7 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 	}
 
 	repo := NewRepo(pool)
-	svc := NewService(repo, &ai.NoopProvider{}, habitSvc)
+	svc := NewService(repo, &ai.NoopProvider{}, habitSvc, journal.NewRepo(pool))
 
 	entry, err := repo.GetOrCreateByDate(ctx, userID, "2026-08-11")
 	if err != nil {
@@ -89,7 +90,7 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 		{Start: 25, End: 45, Text: "pick up fresh coffee beans", Kind: HighlightTaskNew},
 	}
 
-	first, err := applyInTx(t, svc, ctx, entry, detected, []habit.Habit{h}, nil)
+	first, err := applyInTx(t, svc, ctx, entry, detected, []habit.Habit{h}, nil, false)
 	if err != nil {
 		t.Fatalf("applyHighlights first pass: %v", err)
 	}
@@ -124,7 +125,7 @@ func TestServiceApplyHighlights_HabitAndDedup(t *testing.T) {
 	// re-analysis after a content edit would take.
 	entry.Highlights = first
 	reworded := []Highlight{detected[0], {Start: 25, End: 50, Text: "pick up some fresh coffee beans", Kind: HighlightTaskNew}}
-	second, err := applyInTx(t, svc, ctx, entry, reworded, []habit.Habit{h}, nil)
+	second, err := applyInTx(t, svc, ctx, entry, reworded, []habit.Habit{h}, nil, false)
 	if err != nil {
 		t.Fatalf("applyHighlights second pass: %v", err)
 	}
@@ -150,8 +151,8 @@ func TestServicePreview_AIUnavailable(t *testing.T) {
 	ctx := context.Background()
 	userID := seedUser(t, ctx, pool, "diary-preview@"+testdomain.Domain)
 
-	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habit.NewService(habit.NewRepo(pool)))
-	_, err := svc.Preview(ctx, userID, "2026-08-11", "went to the gym")
+	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habit.NewService(habit.NewRepo(pool)), journal.NewRepo(pool))
+	_, err := svc.Preview(ctx, userID, "2026-08-11", "went to the gym", true)
 	if !errors.Is(err, ErrAIUnavailable) {
 		t.Fatalf("expected ErrAIUnavailable, got %v", err)
 	}
@@ -174,7 +175,7 @@ func TestServiceApply_HabitWithMetadata(t *testing.T) {
 		t.Fatalf("create sleep habit: %v", err)
 	}
 
-	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habitSvc)
+	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habitSvc, journal.NewRepo(pool))
 	entry, err := svc.repo.GetOrCreateByDate(ctx, userID, "2026-08-11")
 	if err != nil {
 		t.Fatalf("get or create entry: %v", err)
@@ -186,7 +187,7 @@ func TestServiceApply_HabitWithMetadata(t *testing.T) {
 			Start: 0, End: len(entry.Content), Text: entry.Content, Kind: HighlightHabit, RefID: sleep.ID,
 			Metadata: map[string]any{"slept_at": "23:30", "woke_up": "07:00", "made_up_field": "should be dropped"},
 		},
-	})
+	}, false)
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
@@ -235,11 +236,11 @@ func TestServiceApplyHighlights_GoalCreatesHabit(t *testing.T) {
 	userID := seedUser(t, ctx, pool, "diary-goal@"+testdomain.Domain)
 
 	habitSvc := habit.NewService(habit.NewRepo(pool))
-	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habitSvc)
+	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habitSvc, journal.NewRepo(pool))
 
 	resolved, err := applyInTx(t, svc, ctx, Entry{UserID: userID, EntryDate: "2026-08-11"}, []Highlight{
 		{Start: 0, End: 30, Text: "I want to start stretching every morning.", Kind: HighlightGoal, Title: "Stretching", Cadence: "daily"},
-	}, nil, nil)
+	}, nil, nil, false)
 	if err != nil {
 		t.Fatalf("applyHighlights (goal): %v", err)
 	}
@@ -258,12 +259,66 @@ func TestServiceApplyHighlights_GoalCreatesHabit(t *testing.T) {
 	// must not create a duplicate.
 	again, err := applyInTx(t, svc, ctx, Entry{UserID: userID, EntryDate: "2026-08-12"}, []Highlight{
 		{Start: 0, End: 20, Text: "Stretched again today.", Kind: HighlightGoal, Title: "stretching", Cadence: "daily"},
-	}, []habit.Habit{created}, nil)
+	}, []habit.Habit{created}, nil, false)
 	if err != nil {
 		t.Fatalf("applyHighlights (goal, near-duplicate title): %v", err)
 	}
 	if len(again) != 1 || again[0].RefID != created.ID {
 		t.Fatalf("expected the near-duplicate goal to resolve to the EXISTING habit id %s, got %+v", created.ID, again)
+	}
+}
+
+// A "learned" span files one journal entry dated the diary day; re-analysing
+// the same sentence links the existing entry instead of adding another, and a
+// writer without the journal permission gets no entry at all.
+func TestServiceApplyHighlights_LearnedFilesJournalEntry(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	userID := seedUser(t, ctx, pool, "diary-learned@"+testdomain.Domain)
+	journalRepo := journal.NewRepo(pool)
+	svc := NewService(NewRepo(pool), &ai.NoopProvider{}, habit.NewService(habit.NewRepo(pool)), journalRepo)
+
+	text := "Learned that Redis SETNX gives a simple distributed lock."
+	learned := Highlight{Start: 0, End: len(text), Text: text, Kind: HighlightLearned, Category: "Backend", Subcategory: "Redis", Title: "SETNX locks"}
+	entry := Entry{UserID: userID, EntryDate: "2026-08-11"}
+
+	first, err := applyInTx(t, svc, ctx, entry, []Highlight{learned}, nil, nil, true)
+	if err != nil {
+		t.Fatalf("applyHighlights (learned): %v", err)
+	}
+	if len(first) != 1 || first[0].RefID == "" {
+		t.Fatalf("expected 1 resolved highlight with a journal ref_id, got %+v", first)
+	}
+	filed, err := journalRepo.GetEntry(ctx, userID, first[0].RefID)
+	if err != nil {
+		t.Fatalf("GetEntry: %v", err)
+	}
+	if filed.EntryDate != "2026-08-11" || filed.Category != "Backend" || filed.Subcategory != "Redis" || filed.Title != "SETNX locks" || filed.Content != text {
+		t.Errorf("unexpected journal entry %+v", filed)
+	}
+
+	entry.Highlights = first
+	again, err := applyInTx(t, svc, ctx, entry, []Highlight{learned}, nil, nil, true)
+	if err != nil {
+		t.Fatalf("applyHighlights (learned, re-analysis): %v", err)
+	}
+	if len(again) != 1 || again[0].RefID != filed.ID {
+		t.Fatalf("expected re-analysis to keep journal entry %s, got %+v", filed.ID, again)
+	}
+
+	denied, err := applyInTx(t, svc, ctx, Entry{UserID: userID, EntryDate: "2026-08-12"}, []Highlight{learned}, nil, nil, false)
+	if err != nil {
+		t.Fatalf("applyHighlights (learned, no permission): %v", err)
+	}
+	if len(denied) != 0 {
+		t.Errorf("expected learned span dropped without journal permission, got %+v", denied)
+	}
+	entries, err := journalRepo.ListEntries(ctx, userID, journal.ListEntriesFilter{})
+	if err != nil {
+		t.Fatalf("ListEntries: %v", err)
+	}
+	if len(entries) != 1 {
+		t.Errorf("expected exactly 1 journal entry, got %d", len(entries))
 	}
 }
 
@@ -288,8 +343,8 @@ func TestServiceAI_RefusesWithoutConsent(t *testing.T) {
 	ctx := context.Background()
 	userID := seedUser(t, ctx, pool, "diary-noconsent@"+testdomain.Domain)
 
-	svc := NewService(NewRepo(pool), availableProvider{t}, habit.NewService(habit.NewRepo(pool)))
-	if _, err := svc.Preview(ctx, userID, "2026-08-11", "went to the gym"); !errors.Is(err, privacy.ErrAIConsentRequired) {
+	svc := NewService(NewRepo(pool), availableProvider{t}, habit.NewService(habit.NewRepo(pool)), journal.NewRepo(pool))
+	if _, err := svc.Preview(ctx, userID, "2026-08-11", "went to the gym", true); !errors.Is(err, privacy.ErrAIConsentRequired) {
 		t.Fatalf("Preview: expected ErrAIConsentRequired, got %v", err)
 	}
 	if _, err := svc.FixEnglish(ctx, userID, "i goed to gym"); !errors.Is(err, privacy.ErrAIConsentRequired) {
@@ -299,12 +354,12 @@ func TestServiceAI_RefusesWithoutConsent(t *testing.T) {
 
 // applyInTx runs Service.applyHighlights inside a committed transaction, the
 // way Service.Apply does.
-func applyInTx(t *testing.T, svc *Service, ctx context.Context, entry Entry, detected []Highlight, habits []habit.Habit, openTasks []Task) ([]Highlight, error) {
+func applyInTx(t *testing.T, svc *Service, ctx context.Context, entry Entry, detected []Highlight, habits []habit.Habit, openTasks []Task, withLearned bool) ([]Highlight, error) {
 	t.Helper()
 	var resolved []Highlight
 	err := svc.repo.WithTx(ctx, func(tx pgx.Tx) error {
 		var err error
-		resolved, err = svc.applyHighlights(ctx, tx, entry, detected, habits, openTasks)
+		resolved, err = svc.applyHighlights(ctx, tx, entry, detected, habits, openTasks, withLearned)
 		return err
 	})
 	return resolved, err

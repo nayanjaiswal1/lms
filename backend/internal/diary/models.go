@@ -39,6 +39,11 @@ const (
 	// RefID is the newly created (or matched, if the writer actually meant
 	// an existing habit) habit's id.
 	HighlightGoal HighlightKind = "goal"
+	// HighlightLearned marks a sentence describing something the writer
+	// learned — filed as a learning journal entry dated the diary day.
+	// RefID is that journal entry's id. Only detected for writers who also
+	// hold the journal permission (see Handler.canJournal).
+	HighlightLearned HighlightKind = "learned"
 )
 
 // Highlight is one AI-detected span of an entry's content.
@@ -58,9 +63,13 @@ type Highlight struct {
 	// habit's own field schema before being written — see
 	// Service.applyHighlights.
 	Metadata map[string]any `json:"metadata,omitempty"`
-	// Title is set only for kind=goal: the new habit's name — see
-	// Service.applyHighlights.
+	// Title is set only for kind=goal (the new habit's name) and
+	// kind=learned (the journal entry's title) — see Service.applyHighlights.
 	Title string `json:"title,omitempty"`
+	// Category/Subcategory are set only for kind=learned: the journal path
+	// the entry is filed under.
+	Category    string `json:"category,omitempty"`
+	Subcategory string `json:"subcategory,omitempty"`
 	// Cadence is set only for kind=goal: "daily", "weekly", or "monthly",
 	// matching habit.Cadence's wire values — see Service.applyHighlights.
 	Cadence string `json:"cadence,omitempty"`

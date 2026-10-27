@@ -9,8 +9,8 @@ import (
 )
 
 // New builds the fully-wired diary handler.
-func New(pool *pgxpool.Pool, provider ai.LLMProvider) *Handler {
-	return NewHandler(pool, provider)
+func New(pool *pgxpool.Pool, provider ai.LLMProvider, authzSvc *authz.Service) *Handler {
+	return NewHandler(pool, provider, authzSvc)
 }
 
 // RegisterRoutes mounts the diary API onto the given router, gated on

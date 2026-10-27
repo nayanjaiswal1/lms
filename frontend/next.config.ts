@@ -67,6 +67,10 @@ const nextConfig: NextConfig = {
       { source: "/paths/public/:slug", destination: "/paths/:slug", permanent: true },
       { source: "/labs", destination: "/labs/catalog", permanent: false },
       { source: "/lab", destination: "/labs/catalog", permanent: false },
+      // The lab builder moved when "debug lab" and "lab" became one concept.
+      { source: "/teach/debug-labs/:path*", destination: "/teach/labs/:path*", permanent: true },
+      // The learning journal became the second view of /diary.
+      { source: "/journal", destination: "/diary/journal", permanent: true },
     ];
   },
 

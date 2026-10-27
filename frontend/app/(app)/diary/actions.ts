@@ -13,6 +13,7 @@ import type {
   FixEnglishSegment,
 } from "@/lib/server/diary";
 import type { Habit, HabitCadence } from "@/lib/server/habits";
+import { DIARY_VIEWS, type DiaryView } from "@/lib/diary/views";
 
 export async function saveDiaryEntryAction(date: string, content: string): Promise<ActionResult<DiaryEntry>> {
   const result = await apiAction<DiaryEntry>("PATCH", `/api/diary/${encodeURIComponent(date)}`, { content });
@@ -45,6 +46,8 @@ export async function applyAnalysisAction(
   if (result.ok) {
     revalidatePath(ROUTES.DIARY);
     revalidatePath(ROUTES.diaryEntry(date));
+    // "learned" spans are filed as journal entries.
+    revalidatePath(ROUTES.JOURNAL);
   }
   return result;
 }
@@ -153,4 +156,10 @@ export async function deleteDiaryGoalAction(habitId: string): Promise<ActionResu
   const result = await apiAction<null>("DELETE", `/api/habits/${encodeURIComponent(habitId)}`);
   if (result.ok) revalidatePath(ROUTES.DIARY);
   return result;
+}
+
+/** Remembers which /diary view (diary or journal) opens next time; saved on the account (ui_prefs.diary_view). */
+export async function saveDiaryViewAction(view: DiaryView): Promise<ActionResult> {
+  if (!DIARY_VIEWS.includes(view)) return { ok: false, error: "Unknown view." };
+  return apiAction("POST", "/api/user/onboarding", { ui_prefs: { diary_view: view } });
 }

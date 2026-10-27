@@ -181,7 +181,23 @@ const similarPairsLimit = 500
 // the SQL COALESCE — the handler is responsible for turning an empty string
 // into nil before this is called.
 func (r *Repo) CreateEntry(ctx context.Context, userID string, req CreateEntryRequest) (Entry, error) {
-	row := r.pool.QueryRow(ctx,
+	return createEntry(ctx, r.pool, userID, req)
+}
+
+// CreateEntryTx is CreateEntry inside a caller-owned transaction — the
+// diary review files "learned" spans as journal entries in the same
+// transaction as its habit/task writes.
+func (r *Repo) CreateEntryTx(ctx context.Context, tx pgx.Tx, userID string, req CreateEntryRequest) (Entry, error) {
+	return createEntry(ctx, tx, userID, req)
+}
+
+// queryRower is the query surface shared by the pool and a transaction.
+type queryRower interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func createEntry(ctx context.Context, db queryRower, userID string, req CreateEntryRequest) (Entry, error) {
+	row := db.QueryRow(ctx,
 		`INSERT INTO learning_journal_entries (user_id, entry_date, category, subcategory, title, content)
 		 VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6)
 		 RETURNING `+entryColumns,

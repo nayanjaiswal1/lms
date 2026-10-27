@@ -177,7 +177,7 @@ describe("sidebar per role", () => {
     expect(l).not.toContain("Overview");
     expect(l).not.toContain("Roles & Permissions");
     expect(hub("instructor", TEACHING_HUB_GROUPS)).toEqual(
-      expect.arrayContaining(["Library", "Lab library", "Create Debug Lab", "Question Bank"]),
+      expect.arrayContaining(["Library", "Labs", "Question Bank"]),
     );
   });
 
@@ -201,7 +201,7 @@ describe("sidebar per role", () => {
     expect(l).not.toContain("Mentors");
     const learn = hub("tenant_admin", LEARN_HUB_GROUPS);
     // Labs is intentionally visible: courses.edit also opens the labs catalog.
-    for (const tool of ["Revision", "Learning Journal", "Diary", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
+    for (const tool of ["Revision", "Diary", "Captures", "Saved Highlights", "Algorithm Visualizer", "Paths", "Interview Experiences"]) {
       expect(learn).not.toContain(tool);
     }
   });
