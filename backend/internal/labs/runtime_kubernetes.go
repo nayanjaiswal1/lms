@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"strings"
 	"time"
 
@@ -13,18 +14,39 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/tools/remotecommand"
 	utilexec "k8s.io/client-go/util/exec"
+	"k8s.io/client-go/util/retry"
 )
 
 // podPollInterval bounds how often Start polls for a lab Pod to reach Running
 // with an assigned IP. The overall wait is bounded by the caller's ctx
 // (labs.ProvisionTimeoutSeconds).
 const podPollInterval = 500 * time.Millisecond
+
+// apiRetryBackoff rides out a Kubernetes API server that is briefly saturated (a deploy or image build
+// on the same node): about 1s, 2s, 4s between four attempts, well inside the provisioning timeout.
+var apiRetryBackoff = wait.Backoff{Steps: 4, Duration: time.Second, Factor: 2, Jitter: 0.2}
+
+// isTransientAPIError reports errors worth retrying: the API server timed out, was overloaded or
+// unreachable. Anything the server answered deliberately (NotFound, AlreadyExists, Forbidden, Invalid)
+// is not transient.
+func isTransientAPIError(err error) bool {
+	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+	if apierrors.IsServerTimeout(err) || apierrors.IsTimeout(err) || apierrors.IsTooManyRequests(err) ||
+		apierrors.IsServiceUnavailable(err) || apierrors.IsInternalError(err) {
+		return true
+	}
+	var netErr net.Error
+	return errors.As(err, &netErr) && netErr.Timeout()
+}
 
 // KubernetesContainerService implements ContainerRuntime by running each lab
 // sandbox as its own Pod in a dedicated namespace, via the in-cluster
@@ -312,7 +334,14 @@ func (k *KubernetesContainerService) startPod(ctx context.Context, name string, 
 // retried once it is gone, instead of failing every retry with AlreadyExists.
 func (k *KubernetesContainerService) createPod(ctx context.Context, pod *corev1.Pod) (*corev1.Pod, error) {
 	pods := k.clientset.CoreV1().Pods(k.namespace)
-	created, err := pods.Create(ctx, pod, metav1.CreateOptions{})
+	create := func() (created *corev1.Pod, err error) {
+		err = retry.OnError(apiRetryBackoff, isTransientAPIError, func() error {
+			created, err = pods.Create(ctx, pod, metav1.CreateOptions{})
+			return err
+		})
+		return created, err
+	}
+	created, err := create()
 	if !apierrors.IsAlreadyExists(err) {
 		if err != nil {
 			return nil, fmt.Errorf("create pod: %w", err)
@@ -325,7 +354,7 @@ func (k *KubernetesContainerService) createPod(ctx context.Context, pod *corev1.
 	ticker := time.NewTicker(podPollInterval)
 	defer ticker.Stop()
 	for {
-		created, err = pods.Create(ctx, pod, metav1.CreateOptions{})
+		created, err = create()
 		if !apierrors.IsAlreadyExists(err) {
 			if err != nil {
 				return nil, fmt.Errorf("recreate pod: %w", err)
