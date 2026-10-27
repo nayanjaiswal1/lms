@@ -1,11 +1,10 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { Terminal, Clock, CheckSquare, Loader2, LogOut } from "lucide-react"
+import { Terminal, Clock, CheckSquare, Loader2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { LabReadinessInline } from "@/components/labs/lab-readiness-inline"
-import { LabTimer } from "@/components/labs/lab-timer"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"
 
 interface LessonLabHeroProps {
@@ -20,16 +19,7 @@ interface LessonLabHeroProps {
 // "instance details" panel that precedes the per-task check cards.
 export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
   const router = useRouter()
-  const {
-    lab,
-    initialSession,
-    isStarting,
-    isEnding,
-    isOtherLabActive,
-    handleStart,
-    handleEnd,
-    verifyBridge,
-  } = useLessonLab()
+  const { lab, initialSession, isStarting, isOtherLabActive, handleStart } = useLessonLab()
 
   if (initialSession?.session.status === "provisioning") {
     return (
@@ -41,29 +31,10 @@ export function LessonLabHero({ pageTitle }: LessonLabHeroProps = {}) {
     )
   }
 
-  // Once running, the actual workspace renders in <LessonLabWorkspacePane> —
-  // a grid sibling ModuleNotes places next to the lesson body — so this hero
-  // shrinks to just the status header (title, timer, End Lab).
-  if (
-    initialSession &&
-    (initialSession.session.status === "running" || initialSession.session.status === "paused")
-  ) {
-    return (
-      <header className="app-subheader flex h-12 shrink-0 items-center justify-between gap-3 rounded-lg border border-border bg-card px-4">
-        <span className="truncate text-sm font-semibold text-foreground">{lab.title}</span>
-        <div className="flex shrink-0 items-center gap-3">
-          <Badge variant="secondary">
-            <CheckSquare aria-hidden className="mr-1 h-3 w-3" />
-            {verifyBridge?.completions.filter((c) => c.status === "passed").length ?? 0}/{lab.tasks.length} tasks
-          </Badge>
-          <LabTimer expiresAt={initialSession.session.expires_at} onExpired={handleEnd} />
-          <Button disabled={isEnding} size="sm" variant="outline" onClick={handleEnd}>
-            <LogOut aria-hidden className="h-3.5 w-3.5" />
-            {isEnding ? "Ending…" : "End Lab"}
-          </Button>
-        </div>
-      </header>
-    )
+  // Once running, the workspace and the floating session pill (status, tasks, timer, End Lab) live in
+  // <LessonLabWorkspacePane>, so the hero has nothing left to show.
+  if (initialSession && (initialSession.session.status === "running" || initialSession.session.status === "paused")) {
+    return null
   }
 
   const totalPoints = lab.tasks.reduce((s, t) => s + t.points, 0)

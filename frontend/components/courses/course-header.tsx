@@ -32,7 +32,8 @@ export function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
     <>
       <div className="flex items-start justify-between gap-2">
         <h1 className="page-title">{course.title}</h1>
-        {actions}
+        {/* Negative margin: the menu's 44px touch target must not make the title row taller than the title. */}
+        {actions && <div className="-my-2 shrink-0">{actions}</div>}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground empty:hidden">
         {course.instructor_name && <span>By {course.instructor_name}</span>}
@@ -47,7 +48,7 @@ export function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 py-2">
+      <div className="flex flex-wrap items-center gap-2 py-1">
         {!course.is_enrolled && <MetaChip>{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</MetaChip>}
         <MetaChip className={`capitalize ${DIFFICULTY_TEXT_CLASS[course.difficulty] ?? ""}`} icon={GraduationCap}>
           {course.difficulty}
