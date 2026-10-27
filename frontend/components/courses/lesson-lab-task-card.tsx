@@ -1,6 +1,6 @@
 "use client"
 
-import { CheckCircle2, Loader2 } from "lucide-react"
+import { Check, CheckCircle2, Loader2, Lock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"
@@ -25,15 +25,15 @@ export function LessonLabTaskCard({ position }: LessonLabTaskCardProps) {
   const isChecking = verifyBridge?.isVerifying && verifyBridge.selectedTaskId === task.task_id
 
   return (
-    <div className="card-base flex items-start gap-3 p-4">
+    <div className="card-base flex items-start gap-3 p-4" data-no-highlight>
       <span
         className={
           isPassed
-            ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/20 text-success"
+            ? "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground"
             : "flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
         }
       >
-        {isPassed ? <CheckCircle2 aria-hidden className="h-4 w-4" /> : position}
+        {isPassed ? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={3} /> : position}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -43,22 +43,18 @@ export function LessonLabTaskCard({ position }: LessonLabTaskCardProps) {
           )}
         </div>
         <p className="text-xs text-muted-foreground">{task.description}</p>
-        {!isRunning && (
-          <p className="text-xs text-muted-foreground">Start the lab above first.</p>
-        )}
-      </div>
-      <div className="shrink-0">
         {isPassed ? (
-          <div className="flex h-9 items-center gap-1.5 rounded-md border border-success/20 bg-success/10 px-3">
+          <div className="mt-1 flex h-9 w-fit items-center gap-1.5 rounded-md border border-success/20 bg-success/10 px-3">
             <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-success shrink-0" />
             <span className="text-xs font-medium text-success whitespace-nowrap">Passed</span>
           </div>
         ) : (
           <Button
-            aria-label={isChecking ? "Checking progress…" : "Check my progress"}
-            className="gap-1.5"
-            disabled={!verifyBridge || verifyBridge.isVerifying}
+            aria-label={isChecking ? "Checking progress…" : isRunning ? "Check my progress" : "Check my progress, start the lab first"}
+            className="mt-1 w-fit gap-1.5"
+            disabled={!isRunning || !verifyBridge || verifyBridge.isVerifying}
             size="sm"
+            title={isRunning ? undefined : "Start the lab above first"}
             variant="outline"
             onClick={() => verifyBridge?.checkTask(task.task_id)}
           >
@@ -68,7 +64,10 @@ export function LessonLabTaskCard({ position }: LessonLabTaskCardProps) {
                 Checking…
               </>
             ) : (
-              "Check my progress"
+              <>
+                {!isRunning && <Lock aria-hidden className="h-3.5 w-3.5" />}
+                Check my progress
+              </>
             )}
           </Button>
         )}

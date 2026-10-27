@@ -66,7 +66,6 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
       {rating > 0 && (
         <div className="flex flex-col gap-1.5">
           <Textarea
-            className="rounded-none"
             aria-label="Write a review (optional)"
             maxLength={2000}
             name="comment"
@@ -77,7 +76,7 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
           />
           {(!comment.trim() || isSuggestion(comment)) && (
             <Button
-              className="w-fit rounded-none text-muted-foreground"
+              className="w-fit text-muted-foreground"
               size="sm"
               type="button"
               variant="ghost"
@@ -94,7 +93,7 @@ export function ReviewForm({ courseId, initialRating, initialComment = "", cours
         <p className="text-sm text-destructive" role="alert">{state.error}</p>
       )}
 
-      <Button className="w-fit rounded-none" disabled={isPending || rating === 0} size="sm" type="submit">
+      <Button className="w-fit self-end" disabled={isPending || rating === 0} size="sm" type="submit">
         {isPending ? "Saving…" : initialRating ? "Update review" : "Submit review"}
       </Button>
     </form>

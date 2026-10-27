@@ -93,6 +93,7 @@ export interface Enrollment {
   course_id: string;
   enrolled_at: string;
   completed_at: string | null;
+  archived_at: string | null;
   course: Course;
   progress: EnrollmentProgress;
 }
@@ -198,8 +199,11 @@ export async function getCourseDetailBySlug(slug: string): Promise<CourseDetailF
   return apiGet<CourseDetailForViewer>(`/api/courses/by-slug/${slug}`);
 }
 
-export async function getEnrollments(): Promise<Enrollment[]> {
-  const data = await apiGet<{ enrollments: Enrollment[] }>("/api/enrollments/me");
+// Active enrollments by default; `archived: true` returns only the archived ones.
+export async function getEnrollments(options: { archived?: boolean } = {}): Promise<Enrollment[]> {
+  const data = await apiGet<{ enrollments: Enrollment[] }>(
+    `/api/enrollments/me${options.archived ? "?archived=true" : ""}`,
+  );
   return data.enrollments ?? [];
 }
 

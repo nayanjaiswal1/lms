@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { parseAsBoolean, useQueryState } from "nuqs";
 import { ChevronDown, Quote } from "lucide-react";
-import { StarRating } from "@/components/mentoring/star-rating";
+import { StarRating } from "@/components/shared/star-rating";
 import type { PublicReview } from "@/lib/server/feedback";
 import { formatDate } from "@/lib/tickets/format";
 import { cn } from "@/lib/utils";

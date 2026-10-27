@@ -175,7 +175,7 @@ export async function LearnerUpNext({ coursesOnly }: { coursesOnly: boolean }) {
               <h2 className="text-xl font-semibold text-balance break-words" id="learner-up-next">{hero.title}</h2>
             </div>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Button asChild className="sm:w-auto">
               <StepLink step={hero}>{hero.cta}</StepLink>
             </Button>

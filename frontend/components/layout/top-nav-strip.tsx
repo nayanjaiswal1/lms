@@ -10,7 +10,7 @@ import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { TopNavDropdown } from "@/components/layout/top-nav-dropdown";
 import { TopNavFinder } from "@/components/layout/top-nav-finder";
 import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useAllVisibleNavItems, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
-import ROUTES from "@/lib/routes";
+import ROUTES, { homeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 
@@ -67,7 +67,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   } else links.unshift(...everyday);
 
   // The brand mark goes to the saved landing page, so Dashboard needs its own entry unless that is the landing page.
-  if (user && user.default_landing_page && user.default_landing_page !== ROUTES.DASHBOARD) {
+  if (user && homeHref(user.default_landing_page) !== ROUTES.DASHBOARD) {
     const dashboard = ALL_NAV_ITEMS.dashboard;
     if (learn) learn.sections.unshift({ label: "Overview", items: [dashboard] });
     else links.unshift(dashboard);
@@ -77,7 +77,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
     <div className="flex min-w-0 flex-1 items-center gap-4">
       {/* Side groups share the spare width 2:3, so the finder sits left of the bar's middle. */}
       <div className="flex min-w-0 flex-2 items-center gap-4">
-      <Link aria-label="Go to your home page" className="shrink-0" href={user?.default_landing_page || ROUTES.DASHBOARD}>
+      <Link aria-label="Go to your home page" className="shrink-0" href={homeHref(user?.default_landing_page)}>
         <BrandMark showName />
       </Link>
       <nav aria-label="Main navigation" className="shrink-0">

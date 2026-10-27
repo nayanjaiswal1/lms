@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { MentorProfileActions } from "@/components/mentoring/mentor-profile-actions";
 import { MessageMentorButton } from "@/components/mentoring/message-mentor-button";
 import { ShareProfileButton } from "@/components/mentoring/share-profile-button";
-import { StarRating } from "@/components/mentoring/star-rating";
+import { StarRating } from "@/components/shared/star-rating";
 import { formatMentorHeadline } from "@/lib/mentoring/format";
 import type { MentorProfile } from "@/lib/server/mentoring";
 import ROUTES from "@/lib/routes";

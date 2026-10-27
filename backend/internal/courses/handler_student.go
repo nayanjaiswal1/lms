@@ -290,12 +290,45 @@ func (h *Handler) MyEnrollments(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	enrollments, err := h.repo.GetMyEnrollments(r.Context(), claims.UserID, claims.OrgID)
+	enrollments, err := h.repo.GetMyEnrollments(r.Context(), claims.UserID, claims.OrgID, r.URL.Query().Get("archived") == "true")
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"enrollments": enrollments})
+}
+
+// ArchiveEnrollment hides or restores the caller's enrollment in My Courses; access and progress stay.
+func (h *Handler) ArchiveEnrollment(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Archived bool `json:"archived"`
+	}
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if err := h.repo.SetEnrollmentArchived(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "courseID"), req.Archived); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Unenroll leaves a free course and deletes the caller's progress in it; a paid or batch-assigned
+// enrollment is rejected with 409.
+func (h *Handler) Unenroll(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	if err := h.repo.Unenroll(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "courseID")); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // UpdateProgress updates module progress for the authenticated student.

@@ -12,7 +12,7 @@ import { SidebarNavContent } from "@/components/layout/sidebar-nav-content";
 import { SidebarUserMenu } from "@/components/layout/sidebar-user-menu";
 import { useVisibleNavGroups } from "@/lib/nav";
 import { useFeatureFlags } from "@/lib/feature-context";
-import ROUTES from "@/lib/routes";
+import { homeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
 import type { Feature } from "@/lib/features";
@@ -53,7 +53,7 @@ export function MobileNav({ user }: Props) {
         >
           <Menu aria-hidden className="h-5 w-5" />
         </Button>
-        <Link aria-label="Go to your home page" href={user?.default_landing_page || ROUTES.DASHBOARD}>
+        <Link aria-label="Go to your home page" href={homeHref(user?.default_landing_page)}>
           <BrandMark />
         </Link>
         {user && (
@@ -85,7 +85,7 @@ export function MobileNav({ user }: Props) {
         <div className="flex-between px-5 py-5 border-b border-sidebar-border">
           <Link
             aria-label="Go to your home page"
-            href={user?.default_landing_page || ROUTES.DASHBOARD}
+            href={homeHref(user?.default_landing_page)}
             onClick={() => setOpen(false)}
           >
             <BrandMark />

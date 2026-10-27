@@ -5,6 +5,8 @@ import { Breadcrumb } from "@/components/shared/breadcrumb";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
+const TAB_LABEL: Record<CourseTab, string> = { content: "Content", revision: "Revision", faq: "FAQ", reviews: "Reviews" };
+
 interface CourseTabPageProps {
   course: CourseDetailForViewer;
   currency: string;
@@ -13,11 +15,11 @@ interface CourseTabPageProps {
   children: ReactNode;
 }
 
-/** An enrolled course's Revision or FAQ tab: breadcrumb, the course's title block, the tabs, then the tab's content. */
+/** An enrolled course's Revision, FAQ or Reviews tab: breadcrumb, the course's title block, the tabs, then the tab's content. */
 export function CourseTabPage({ course, currency, active, batchId, children }: CourseTabPageProps) {
   return (
     <main className="page-container">
-      <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title, href: ROUTES.course(course.slug) }, { label: active === "faq" ? "FAQ" : "Revision" }]} />
+      <Breadcrumb items={[{ label: "Courses", href: ROUTES.COURSES }, { label: course.title, href: ROUTES.course(course.slug) }, { label: TAB_LABEL[active] }]} />
       <div className="flex max-w-3xl flex-col gap-2">
         <CourseHeader course={course} currency={currency} />
       </div>
