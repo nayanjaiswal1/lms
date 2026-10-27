@@ -38,6 +38,8 @@ kubectl cluster-info &>/dev/null || error "Cannot reach the cluster for context 
 if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
   error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
+# Stateless random secrets nothing else has to match, so a fresh cluster can mint them itself.
+GENERATED_KEYS="PRESENCE_ID_SECRET"
 # Keys a secrets file does not carry yet (a new required secret, or one generated on the cluster)
 # keep the value already live in the cluster instead of blocking the deploy or being dropped.
 for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | tr -d = | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | tr -d = | sort -u)); do
@@ -46,6 +48,10 @@ for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | 
     [[ -n "$(tail -c1 "$SECRETS")" ]] && echo >> "$SECRETS"
     echo "${key}=${live}" >> "$SECRETS"
     info "Kept ${key} from the live Secret (not in ${SECRETS})."
+  elif [[ " ${GENERATED_KEYS} " == *" ${key} "* ]]; then
+    [[ -n "$(tail -c1 "$SECRETS")" ]] && echo >> "$SECRETS"
+    echo "${key}=$(openssl rand -hex 32)" >> "$SECRETS"
+    info "Generated ${key} (first deploy; later deploys keep the live value)."
   fi
 done
 MISSING="$(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | sort -u) | tr -d = | tr '\n' ' ')"

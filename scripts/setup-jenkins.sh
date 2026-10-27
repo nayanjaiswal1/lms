@@ -9,7 +9,9 @@
 #          [REPO_URL=...] [BRANCH=master] bash scripts/setup-jenkins.sh
 #   SECRETS_FILE  Filled-in copy of k8s/secrets.dev.env. Imported
 #                 into Jenkins as the "mindforge-secrets-env" credential.
-#   GIT_TOKEN     GitHub PAT, only if the repo is private.
+#   GIT_TOKEN     GitHub PAT, only if the repo is private (Contents: read).
+#   GHCR_TOKEN    GitHub PAT with write:packages; imported as the "ghcr-token"
+#                 credential the Jenkinsfile logs in to ghcr.io with.
 # Writes the generated admin password to /var/lib/jenkins/admin-password.txt.
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
@@ -18,6 +20,7 @@ REPO_URL="${REPO_URL:-https://github.com/nayanjaiswal1/lms.git}"
 BRANCH="${BRANCH:-master}"
 SECRETS_FILE="${SECRETS_FILE:-}"
 GIT_TOKEN="${GIT_TOKEN:-}"
+GHCR_TOKEN="${GHCR_TOKEN:-}"
 PLUGINS="workflow-aggregator git credentials-binding plain-credentials"
 JENKINS_HOME=/var/lib/jenkins
 PM_VERSION=2.13.2
@@ -59,6 +62,7 @@ install -d -o jenkins -g jenkins "$JENKINS_HOME/init.groovy.d"
 install -o jenkins -g jenkins -m 600 "$SECRETS_FILE" "$JENKINS_HOME/secrets.env.import"
 chown jenkins:jenkins "$ADMIN_PW_FILE"; chmod 600 "$ADMIN_PW_FILE"
 echo "$GIT_TOKEN" > "$JENKINS_HOME/git-token.import"; chown jenkins:jenkins "$JENKINS_HOME/git-token.import"; chmod 600 "$JENKINS_HOME/git-token.import"
+echo "$GHCR_TOKEN" > "$JENKINS_HOME/ghcr-token.import"; chown jenkins:jenkins "$JENKINS_HOME/ghcr-token.import"; chmod 600 "$JENKINS_HOME/ghcr-token.import"
 
 cat > "$JENKINS_HOME/init.groovy.d/mindforge.groovy" <<GROOVY
 import jenkins.model.*
@@ -94,6 +98,11 @@ if (token) {
   if (CredentialsProvider.lookupCredentials(UsernamePasswordCredentialsImpl, j, null, null).every { it.id != credId }) {
     store.addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, credId, 'GitHub token', 'x-access-token', token))
   }
+}
+
+def ghcr = new File(home, 'ghcr-token.import').text.trim()
+if (ghcr && CredentialsProvider.lookupCredentials(UsernamePasswordCredentialsImpl, j, null, null).every { it.id != 'ghcr-token' }) {
+  store.addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, 'ghcr-token', 'GitHub Container Registry', '${GHCR_USER:-nayanjaiswal1}', ghcr))
 }
 
 if (j.getItem('mindforge') == null) {
