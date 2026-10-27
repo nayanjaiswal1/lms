@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import type { DebugUiMode } from "@/lib/constants"
 import type { Lab, LabKindBlock, LabSession, TaskCompletion } from "@/lib/labs"
 
@@ -44,6 +45,8 @@ export interface LabWorkspaceContentProps {
    * than a second checklist.
    */
   hideTaskChecklist?: boolean
+  /** Extra controls in the fixed console's header bar (consoleMode "fixed"). */
+  consoleActions?: ReactNode
   onVerifyStateChange?: (bridge: LabVerifyBridge) => void
   onScoreChange?: (score: number) => void
   onAuthExpiredChange?: (expired: boolean) => void
