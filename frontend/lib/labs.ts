@@ -29,7 +29,7 @@ export type TaskStatus = 'pending' | 'passed' | 'skipped'
 // Set only by the lab.expire_sessions background job — distinguishes an
 // automatic reaper termination from a normal user-driven end/completion
 // (which leaves the session's end_reason null).
-type SessionEndReason = 'time_limit' | 'idle_timeout'
+type SessionEndReason = 'time_limit' | 'idle_timeout' | 'no_capacity'
 
 type LabTaskGrader = 'script' | 'writeup_review'
 
@@ -139,6 +139,8 @@ export interface LabSession {
   completed_at: string | null
   last_active_at: string
   end_reason: SessionEndReason | null
+  // Student-safe explanation; trust it only when end_reason is 'no_capacity' (other failures carry internal detail).
+  provision_error?: string | null
   // Set only for composed lab kinds (e.g. debug) once a scenario variant is picked.
   variant_key?: string | null
   // Set once every required task passed but the session awaits Finish

@@ -51,8 +51,9 @@ export default async function LabSessionPage({ params }: PageProps) {
           <div className="flex flex-col gap-1">
             <h1 className="text-xl font-bold">Lab failed to start</h1>
             <p className="text-muted-foreground text-sm">
-              The lab environment could not be provisioned. This is usually a
-              temporary infrastructure issue.
+              {session.end_reason === "no_capacity" && session.provision_error
+                ? session.provision_error
+                : "The lab environment could not be provisioned. This is usually a temporary infrastructure issue."}
             </p>
           </div>
           <Button asChild>
