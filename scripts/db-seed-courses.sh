@@ -34,9 +34,21 @@ fi
 POSTGRES_USER="${POSTGRES_USER:-mindforge}"
 POSTGRES_DB="${POSTGRES_DB:-mindforge_dev}"
 
-# Verify the container is running
-if ! docker inspect "$CONTAINER" &>/dev/null; then
-  error "Container '$CONTAINER' is not running. Start it with: make dev-up"
+# psql_load applies one SQL file: in the dev container, or in the cluster's postgres
+# pod when SEED_TARGET=k8s (current kubectl context). The pod path copies the file in
+# first: piping it over `kubectl exec -i` hangs instead of failing when psql exits early.
+if [[ "${SEED_TARGET:-docker}" == "k8s" ]]; then
+  psql_load() {
+    kubectl -n mindforge cp "$1" postgres-0:/tmp/seed.sql >/dev/null
+    kubectl -n mindforge exec postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql; rc=$?; rm -f /tmp/seed.sql; exit $rc' >/dev/null
+  }
+else
+  if ! docker inspect "$CONTAINER" &>/dev/null; then
+    error "Container '$CONTAINER' is not running. Start it with: make dev-up"
+  fi
+  psql_load() {
+    docker exec -i "$CONTAINER" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 < "$1" > /dev/null
+  }
 fi
 
 shopt -s nullglob
@@ -52,6 +64,13 @@ if [[ ${#FIXTURE_FILES[@]} -eq 0 ]]; then
   exit 0
 fi
 
+# The course fixtures reference this author; dev_seed.sql (dev only) normally provides it.
+if [[ "${SEED_TARGET:-docker}" == "k8s" ]]; then
+  info "Loading platform author: backend/db/fixtures/platform-author.sql"
+  psql_load "${FIXTURES_DIR}/platform-author.sql"
+fi
+
+FAILED=()
 for seed_file in "${FIXTURE_FILES[@]}"; do
   fixture_name="$(basename "$seed_file")"
   info "Loading generated fixture: backend/db/fixtures/${fixture_name}"
@@ -66,11 +85,17 @@ for seed_file in "${FIXTURE_FILES[@]}"; do
   # on Windows rewrites into a host path before docker ever sees it. Stdin
   # redirection is opened by bash itself, so no in-container path is ever
   # passed as an argument and there's nothing to mangle or clean up.
-  docker exec -i "$CONTAINER" psql \
-    -U "$POSTGRES_USER" \
-    -d "$POSTGRES_DB" \
-    -v ON_ERROR_STOP=1 \
-    < "$seed_file" > /dev/null
+  if [[ "${SEED_TARGET:-docker}" == "k8s" ]]; then
+    # coursegen also enrolls the dev student account; a deployed database has no such user.
+    filtered="$(mktemp)"
+    sed '/^INSERT INTO enrollments/,/^ON CONFLICT (user_id, course_id) DO NOTHING;/d' "$seed_file" > "$filtered"
+    # One broken course must not keep the others out of a deployed database: collect and fail at the end.
+    psql_load "$filtered" || FAILED+=("$fixture_name")
+    rm -f "$filtered"
+  else
+    psql_load "$seed_file"
+  fi
 done
 
+[[ ${#FAILED[@]} -eq 0 ]] || error "Fixtures failed to load (the rest were loaded): ${FAILED[*]}"
 success "Generated course content loaded successfully."
