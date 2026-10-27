@@ -32,12 +32,39 @@ export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
 
 // ─────────────────────────────────────────────
 
+// Floating running-lab pill shown outside the lab's own page (components/labs/active-labs-bar.tsx).
+export const ACTIVE_LAB_PILL_COPY = {
+  RESUME_LABEL: "Resume lab",
+  STOP_LABEL:   "Stop lab",
+  RESUME:       "Resume",
+  STOP:         "Stop",
+  COLLAPSE_LABEL: "Collapse lab controls",
+};
+
+// Closing card of My Courses (components/courses/browse-more-card.tsx).
+export const BROWSE_MORE_COPY = {
+  CTA: "Browse all courses",
+  title: (n: number) => (n === 1 ? "1 more course waiting" : `${n} more courses waiting`),
+  stats: (hours: number, free: number) =>
+    [hours > 0 && `${hours}h of content`, free > 0 && `${free} free`].filter(Boolean).join(" · ") || "Pick your next course",
+};
+
 // Learner archive / unenroll copy (components/courses/course-actions-menu.tsx, archived list).
 export const COURSE_ENROLLMENT_COPY = {
   ARCHIVE:            "Archive course",
   UNARCHIVE:          "Unarchive course",
   UNENROLL:           "Unenroll",
   OPTIONS_LABEL:      "Course actions",
+  DETAILS_LABEL:      "View details",
+  CONTINUE_LABEL:     "Continue",
+  START_LABEL:        "Start",
+  REVIEW_LABEL:       "Review",
+  COMPLETED_LABEL:    "Completed",
+  instructorLabel:    (name: string) => `with ${name}`,
+  progressLabel:      (done: number, total: number) => `${done} of ${total} lessons`,
+  // Shown in the card's hover panel for a course that has no description of its own.
+  basicDescription:   (difficulty: string, tags: string[]) =>
+    tags.length > 0 ? `A ${difficulty} course covering ${tags.slice(0, 3).join(", ")}.` : `A ${difficulty} self-paced course.`,
   PAID_HINT:          "Paid courses can't be unenrolled. Archive it instead.",
   ARCHIVED_TOAST:     "Course archived. It's hidden from My Courses but stays open here.",
   UNARCHIVED_TOAST:   "Course restored to My Courses.",

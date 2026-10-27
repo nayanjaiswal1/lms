@@ -3,12 +3,14 @@ import type { CSSProperties } from "react";
 import { DurationChip } from "@/components/shared/duration-chip";
 import { BookOpen, Clock, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { CourseCardHoverPanel } from "@/components/courses/course-card-hover-panel";
 import { ProgressRing } from "@/components/courses/progress-ring";
 import { InstructorHover } from "@/components/courses/instructor-hover";
 import { ManageCourseMenu } from "@/components/courses/manage-course-menu";
 import type { Course } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
 interface CourseCardProps {
@@ -37,9 +39,17 @@ export async function CourseCard({
   const currency = await getPaymentsCurrency();
   const showProgress = enrolled && progressPct !== undefined;
   const showPrice = !owned && !enrolled;
+  // Netflix-style: a learner's own enrolled cards grow on a long hover and reveal a panel below.
+  const expandable = enrolled && !owned;
 
   return (
-    <article className="card-interactive relative flex flex-col overflow-hidden p-0">
+    <article
+      className={cn(
+        "card-interactive group relative flex flex-col overflow-hidden p-0",
+        expandable &&
+          "transition-transform duration-slow ease-smooth hover:z-raised hover:origin-center hover:scale-125 hover:delay-500 focus-within:z-raised focus-within:scale-125 motion-reduce:transition-none motion-reduce:hover:scale-100",
+      )}
+    >
       {owned && (
         <div className="absolute right-2 top-2 z-dropdown rounded-md bg-background/80 backdrop-blur-sm">
           <ManageCourseMenu
@@ -61,7 +71,10 @@ export async function CourseCard({
           // oxlint-disable-next-line @next/next/no-img-element -- dynamic remote cover, no known dimensions (same convention as course detail page)
           <img
             alt=""
-            className="absolute inset-0 h-full w-full object-cover"
+            className={cn(
+              "absolute inset-0 h-full w-full object-cover",
+              expandable && "transition-transform duration-slow ease-smooth group-hover:scale-105 motion-reduce:transform-none",
+            )}
             loading="lazy"
             src={course.cover_url}
           />
@@ -120,6 +133,8 @@ export async function CourseCard({
           )}
         </div>
       </div>
+
+      {expandable && <CourseCardHoverPanel course={course} progress={progress} progressPct={progressPct} />}
 
       {showProgress && (
         <div

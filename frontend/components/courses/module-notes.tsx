@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { Segment } from "@/lib/courses/markdown";
 import { isLabSessionActive, type GetSessionResponse, type Lab } from "@/lib/labs";
 import type { Highlight } from "@/lib/server/highlights";
@@ -34,20 +33,14 @@ export function ModuleNotes({
   disableCodeRun = false,
   disableKnowledgeCheck = false,
 }: ModuleNotesProps) {
-  const firstLabTaskIndex = segments.findIndex((s) => s.type === "lab-task");
-  // An authored [[lab]] marker already places the hero (all states) in the
-  // body, so the first lab-task card must not add a second one.
-  const hasLaunchMarker = segments.some((s) => s.type === "lab-launch");
   // True once the linked lab is actually running — ModuleNotes then puts the
   // notes and the live workspace side by side instead of stacking the
   // workspace inline where the [[lab-task:N]] marker happens to fall.
   const isLabOpen = Boolean(lab && initialSession && isLabSessionActive(initialSession.session.status));
   // While the lab is not-started OR provisioning, page.tsx's rail owns the
   // hero (badges, title, Launch button / provisioning status) — see
-  // showLabInRail there. This copy only takes over once isLabOpen, so
-  // there's exactly one <LessonLabHero> on screen at a time: the rail
-  // during not-started/provisioning (it disappears once isLabOpen, hidden by
-  // the wide no-rail layout switch), this inline copy once running/paused.
+  // showLabInRail there. Once running, the hero draws nothing: the floating
+  // session pill (LessonLabWorkspacePane) carries status, tasks, timer and End Lab.
 
   const body = (
     <div className="flex flex-col gap-8">
@@ -100,12 +93,7 @@ export function ModuleNotes({
             return lab ? <LessonLabHero key={index} /> : null;
           case "lab-task":
             if (!lab) return null;
-            return (
-              <Fragment key={index}>
-                {index === firstLabTaskIndex && isLabOpen && !hasLaunchMarker && <LessonLabHero />}
-                <LessonLabTaskCard position={segment.position} />
-              </Fragment>
-            );
+            return <LessonLabTaskCard key={index} position={segment.position} />;
         }
       })}
     </div>
