@@ -32,6 +32,26 @@ export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
 
 // ─────────────────────────────────────────────
 
+// Learner archive / unenroll copy (components/courses/course-actions-menu.tsx, archived list).
+export const COURSE_ENROLLMENT_COPY = {
+  ARCHIVE:            "Archive course",
+  UNARCHIVE:          "Unarchive course",
+  UNENROLL:           "Unenroll",
+  OPTIONS_LABEL:      "Course actions",
+  PAID_HINT:          "Paid courses can't be unenrolled. Archive it instead.",
+  ARCHIVED_TOAST:     "Course archived. It's hidden from My Courses but stays open here.",
+  UNARCHIVED_TOAST:   "Course restored to My Courses.",
+  UNENROLLED_TOAST:   "You've been unenrolled and your progress was deleted.",
+  ARCHIVE_ERROR:      "Could not update the course.",
+  UNENROLL_ERROR:     "Could not unenroll from the course.",
+  CONFIRM_TITLE:      "Unenroll from this course?",
+  CONFIRM_BODY:       "Your progress in this course will be permanently deleted. You can enroll again later, but you'll start from scratch.",
+  ARCHIVED_TITLE:     "Archived courses",
+  ARCHIVED_SUBTITLE:  "Hidden from My Courses. You keep access and progress.",
+  ARCHIVED_EMPTY:     "No archived courses.",
+  ARCHIVED_LINK:      "Archived",
+} as const;
+
 const CONTENT_REPORT_REASON = {
   ILLEGAL:     "illegal",
   COPYRIGHT:   "copyright",

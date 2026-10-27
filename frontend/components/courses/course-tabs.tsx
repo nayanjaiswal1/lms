@@ -2,12 +2,13 @@ import Link from "next/link";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-export type CourseTab = "content" | "revision" | "faq";
+export type CourseTab = "content" | "revision" | "faq" | "reviews";
 
 const TABS: { value: CourseTab; label: string; href: (slug: string) => string }[] = [
   { value: "content", label: "Content", href: ROUTES.course },
   { value: "revision", label: "Revision", href: ROUTES.courseRevision },
   { value: "faq", label: "FAQ", href: ROUTES.courseFaq },
+  { value: "reviews", label: "Reviews", href: ROUTES.courseReviews },
 ];
 
 interface CourseTabsProps {
@@ -18,7 +19,7 @@ interface CourseTabsProps {
   className?: string;
 }
 
-/** Content, Revision and FAQ of an enrolled course: one page each, so a refresh or a shared link keeps the tab. */
+/** Content, Revision, FAQ and Reviews of an enrolled course: one page each, so a refresh or a shared link keeps the tab. */
 export function CourseTabs({ slug, active, batchId, className }: CourseTabsProps) {
   const query = batchId ? `?batchId=${encodeURIComponent(batchId)}` : "";
   return (

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarDays, Clock, GraduationCap, Library, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,8 @@ import ROUTES from "@/lib/routes";
 interface CourseHeaderProps {
   course: CourseDetailForViewer;
   currency: string;
+  /** Right-aligned control beside the title (the learner's course menu). */
+  actions?: ReactNode;
 }
 
 const DIFFICULTY_TEXT_CLASS: Record<string, string> = {
@@ -21,13 +24,16 @@ const DIFFICULTY_TEXT_CLASS: Record<string, string> = {
 };
 
 /** The course's title block, laid out like a path's: title, chips, description. The price shows only before enrolling. */
-export function CourseHeader({ course, currency }: CourseHeaderProps) {
+export function CourseHeader({ course, currency, actions }: CourseHeaderProps) {
   const totalMinutes = course.sections.flatMap((s) => s.modules).reduce((sum, m) => sum + (m.estimated_minutes ?? 0), 0);
   const content = totalMinutes > 0 ? formatMinutes(totalMinutes) : course.estimated_hours ? `${course.estimated_hours}h` : "Self-paced";
 
   return (
     <>
-      <h1 className="page-title">{course.title}</h1>
+      <div className="flex items-start justify-between gap-2">
+        <h1 className="page-title">{course.title}</h1>
+        {actions}
+      </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground empty:hidden">
         {course.instructor_name && <span>By {course.instructor_name}</span>}
         {course.avg_rating !== null && (
@@ -41,7 +47,7 @@ export function CourseHeader({ course, currency }: CourseHeaderProps) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 py-2">
         {!course.is_enrolled && <MetaChip>{course.is_free ? "Free" : formatMoney(course.price_cents, currency)}</MetaChip>}
         <MetaChip className={`capitalize ${DIFFICULTY_TEXT_CLASS[course.difficulty] ?? ""}`} icon={GraduationCap}>
           {course.difficulty}

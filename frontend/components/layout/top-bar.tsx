@@ -145,7 +145,7 @@ export function TopBar() {
   if (isCourseLearnRoute(pathname)) return null;
 
   return (
-    <div className="hidden lg:flex items-center gap-4 border-b border-border bg-background px-6 lg:px-8 py-2.5">
+    <div className="sticky top-0 z-sticky hidden lg:flex items-center gap-4 border-b border-border bg-background px-6 lg:px-8 py-2.5">
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
         <ol className="flex items-center gap-1 text-sm text-muted-foreground">
           <li>

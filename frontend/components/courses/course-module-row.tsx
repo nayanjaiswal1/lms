@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Check, FileText, Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
+import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { Button } from "@/components/ui/button";
 import { STATUS_CLASS } from "@/components/paths/path-table-row";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
-import { MODULE_TYPE_ICON, MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 import { NOT_TICKABLE_REASON, type TrackerModule } from "@/lib/courses/tracker";
 import { pathRowId } from "@/lib/paths/row-id";
 import type { PathItem } from "@/lib/server/paths";
@@ -29,14 +30,13 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
   const queue = useProgressQueue();
   const item = useOptimisticItem(serverItem);
   const done = item.status === "done";
-  const Icon = MODULE_TYPE_ICON[module.type] ?? FileText;
   const canTick = module.tickable && !locked;
   const why = locked ? NOT_TICKABLE_REASON.locked : module.reason;
 
   return (
     <li
       aria-current={cta ? "step" : undefined}
-      className={cn("flex items-center gap-2.5 px-3 py-2", cta && "bg-primary/5 ring-1 ring-inset ring-primary", locked && "text-muted-foreground")}
+      className={cn("flex items-center gap-2.5 px-3 py-2", cta && "rounded-md bg-primary/5 ring-1 ring-inset ring-primary", locked && "text-muted-foreground")}
       id={pathRowId(item.id)}
     >
       {canTick ? (
@@ -57,7 +57,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
         </span>
       )}
 
-      <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <ModuleTypeIcon className="h-4 w-4 shrink-0 text-muted-foreground" hasLab={module.hasLab} type={module.type} />
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
         {locked ? (
           <p className="truncate text-sm font-medium">{item.title}</p>

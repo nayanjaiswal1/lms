@@ -1,12 +1,13 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText, Layers, Lock } from "lucide-react";
+import { ChevronDown, Layers, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { ModuleTypeIcon } from "@/components/courses/module-type-icon";
 import { CourseCover } from "@/components/courses/course-cover";
 import { CourseIncludes } from "@/components/courses/course-details";
 import { CourseHeader } from "@/components/courses/course-header";
 import { FAQPanel } from "@/components/shared/faq-panel";
-import { MODULE_TYPE_ICON, MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
+import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 import { groupSections } from "@/lib/courses/section-groups";
 import { formatMoney } from "@/lib/money";
 import type { CourseDetailForViewer } from "@/lib/server/courses";
@@ -65,11 +66,10 @@ export function PublicOverview({ course, currency, faqs }: PublicOverviewProps) 
                     ) : (
                       <ul className="flex list-none flex-col">
                         {section.modules.map((mod) => {
-                          const Icon = MODULE_TYPE_ICON[mod.type] ?? FileText;
                           const isLocked = !mod.is_free_preview;
                           const row = (
                             <>
-                              <Icon aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+                              <ModuleTypeIcon className="h-4 w-4 shrink-0 text-muted-foreground" hasLab={Boolean(mod.lab_id)} type={mod.type} />
                               <span className="min-w-0 flex-1 truncate">{mod.title}</span>
                               <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{MODULE_TYPE_LABEL[mod.type] ?? mod.type}</span>
                               {mod.is_free_preview && (

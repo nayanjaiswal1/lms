@@ -4,6 +4,7 @@ const ROUTES = {
   ORG_LANDING:         "/org",
   COURSES:             "/courses",
   COURSES_BROWSE:      "/courses/browse",
+  COURSES_ARCHIVED:    "/courses/archived",
   DEMO:                "/demo",
   DEMO_TOUR:           "/demo/tour",
   demoTour:            (tab: string, selection?: string) => (tab === "dashboard" ? "/demo/tour" : `/demo/tour/${tab}${selection ? `/${selection}` : ""}`),
@@ -243,6 +244,7 @@ const ROUTES = {
   courseFinalTest:          (slug: string)                     => `/courses/${slug}/final-test`,
   courseRevision:           (slug: string)                     => `/courses/${slug}/revision`,
   courseFaq:                (slug: string)                     => `/courses/${slug}/faq`,
+  courseReviews:            (slug: string)                     => `/courses/${slug}/reviews`,
   courseCheckoutReturn:     (slug: string)                     => `/courses/${slug}/checkout/return`,
   wikiSpace:                (spaceSlug: string)                 => `/wiki/${spaceSlug}`,
   wikiPage:                 (spaceSlug: string, ...path: string[]) => `/wiki/${spaceSlug}/${path.join("/")}`,
@@ -314,6 +316,11 @@ const PROCTORED_ASSESSMENT_ROUTE = /^\/assessments\/[^/]+\/take(\/|$)/;
  * active-lab resume bar) should render on top of it. */
 export function isProctoredAssessmentRoute(pathname: string): boolean {
   return PROCTORED_ASSESSMENT_ROUTE.test(pathname);
+}
+
+/** Where the brand mark goes: the saved landing page, or the dashboard when none is saved or it is "last visited" (that one only applies when the app opens; as a click target it bounces back to the current page). */
+export function homeHref(landing: string | null | undefined): string {
+  return landing && landing !== ROUTES.LAST_VISITED ? landing : ROUTES.DASHBOARD;
 }
 
 export default ROUTES;

@@ -389,7 +389,7 @@ func (s *Service) LogUnderstanding(ctx context.Context, orgID, userID, moduleID,
 // the student to recap, or makes several round-trips before it can respond
 // usefully.
 func (s *Service) GetLearningContext(ctx context.Context, orgID, userID string) (LearningContext, error) {
-	enrollments, err := s.repo.GetMyEnrollments(ctx, userID, orgID)
+	enrollments, err := s.repo.GetMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {
 		return LearningContext{}, fmt.Errorf("courses.GetLearningContext: %w", err)
 	}
@@ -441,7 +441,7 @@ func randomTopicAttempts(interests, excludeCourseIDs []string) []RandomTopicFilt
 // randomTopicAttempts' tiers until one finds a course. Returns ErrNotFound
 // only when the org's entire published catalog is empty.
 func (s *Service) GetRandomTopic(ctx context.Context, orgID, userID string) (RandomTopic, error) {
-	enrollments, err := s.repo.GetMyEnrollments(ctx, userID, orgID)
+	enrollments, err := s.repo.GetMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {
 		return RandomTopic{}, fmt.Errorf("courses.GetRandomTopic: %w", err)
 	}

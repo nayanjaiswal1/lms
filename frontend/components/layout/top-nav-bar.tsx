@@ -12,7 +12,7 @@ export function TopNavBar({ user }: { user: AuthUser | null }) {
   if (isCourseLearnRoute(pathname)) return null;
 
   return (
-    <header className="hidden border-b border-border bg-background lg:block lg:h-(--header-height)">
+    <header className="sticky top-0 z-sticky hidden border-b border-border bg-background lg:block lg:h-(--header-height)">
       <div className="flex h-full items-center gap-3 px-6 lg:px-8">
         <TopNavStrip user={user} />
         {user && <TopUserMenu user={user} />}

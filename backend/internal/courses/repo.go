@@ -1122,9 +1122,9 @@ func (r *Repo) DeleteLessonNote(ctx context.Context, orgID, userID, moduleID str
 // (via a LATERAL subquery over course_modules/module_progress) — callers
 // that need progress alongside enrollments (e.g. the dashboard) get it in
 // one round trip instead of one GetCourseProgress call per enrollment.
-func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string) ([]Enrollment, error) {
+func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archived bool) ([]Enrollment, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT e.id, e.user_id, e.course_id, e.batch_id, e.enrolled_by, e.enrolled_at, e.completed_at,
+		`SELECT e.id, e.user_id, e.course_id, e.batch_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
 		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
@@ -1143,8 +1143,8 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string) ([]En
 		   LEFT JOIN module_progress cmp ON cmp.module_id = cm.id AND cmp.user_id = e.user_id
 		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL
 		 ) mp ON true
-		 WHERE e.user_id = $1 AND c.org_id = $2
-		 ORDER BY e.enrolled_at DESC`, userID, orgID)
+		 WHERE e.user_id = $1 AND c.org_id = $2 AND (e.archived_at IS NOT NULL) = $3
+		 ORDER BY e.enrolled_at DESC`, userID, orgID, archived)
 	if err != nil {
 		return nil, fmt.Errorf("courses: my enrollments: %w", err)
 	}
@@ -1153,7 +1153,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string) ([]En
 	for rows.Next() {
 		var e Enrollment
 		if err := rows.Scan(
-			&e.ID, &e.UserID, &e.CourseID, &e.BatchID, &e.EnrolledBy, &e.EnrolledAt, &e.CompletedAt,
+			&e.ID, &e.UserID, &e.CourseID, &e.BatchID, &e.EnrolledBy, &e.EnrolledAt, &e.CompletedAt, &e.ArchivedAt,
 			&e.Course.ID, &e.Course.OrgID, &e.Course.CreatorID, &e.Course.Title, &e.Course.Slug,
 			&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
 			&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
@@ -1176,6 +1176,61 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string) ([]En
 		return nil, err
 	}
 	return out, nil
+}
+
+// SetEnrollmentArchived hides (or restores) an enrolled course in the learner's My Courses.
+// Access and progress are untouched. ErrNotFound when the learner is not enrolled in the course.
+func (r *Repo) SetEnrollmentArchived(ctx context.Context, orgID, userID, courseID string, archived bool) error {
+	tag, err := r.pool.Exec(ctx,
+		`UPDATE enrollments e
+		 SET archived_at = CASE WHEN $4 THEN COALESCE(e.archived_at, now()) ELSE NULL END
+		 FROM courses c
+		 WHERE c.id = e.course_id AND c.org_id = $1 AND e.user_id = $2 AND e.course_id = $3`,
+		orgID, userID, courseID, archived)
+	if err != nil {
+		return fmt.Errorf("courses: set enrollment archived: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// Unenroll removes a learner's own enrollment in a free course and deletes their module
+// progress, in one transaction. ErrNotFound when not enrolled; ErrConflict for a paid course
+// (a refund is the only way out) or an enrollment assigned through a batch.
+func (r *Repo) Unenroll(ctx context.Context, orgID, userID, courseID string) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("courses: unenroll begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var isFree bool
+	var batchID *string
+	err = tx.QueryRow(ctx,
+		`SELECT c.is_free, e.batch_id
+		 FROM enrollments e JOIN courses c ON c.id = e.course_id
+		 WHERE c.org_id = $1 AND e.user_id = $2 AND e.course_id = $3
+		 FOR UPDATE OF e`, orgID, userID, courseID).Scan(&isFree, &batchID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("courses: unenroll lookup: %w", err)
+	}
+	if !isFree || batchID != nil {
+		return ErrConflict
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM module_progress WHERE user_id = $1 AND course_id = $2`, userID, courseID); err != nil {
+		return fmt.Errorf("courses: unenroll progress: %w", err)
+	}
+	if err := r.RevokeEnrollmentTx(ctx, tx, userID, courseID); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("courses: unenroll commit: %w", err)
+	}
+	return nil
 }
 
 // UpsertProgress creates or updates module progress.
