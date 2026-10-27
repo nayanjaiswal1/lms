@@ -1,6 +1,6 @@
 import { parseAsString } from "nuqs/server";
 
-// Block-library filters (app/(app)/teach/debug-labs/blocks): shared by the
+// Block-library filters (app/(app)/teach/labs/blocks): shared by the
 // server page and the client filter bar so the URL is the single source of truth.
 
 /** URL value meaning "no filter". */

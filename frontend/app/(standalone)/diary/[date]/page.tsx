@@ -2,6 +2,8 @@ import { getEntryByDate, getDiaryHistory, getDiaryTasks } from "@/lib/server/dia
 import { DiaryPageShell } from "@/components/diary/diary-page-shell";
 import { loadDiaryCalendar } from "@/lib/server/diary-calendar";
 import ROUTES from "@/lib/routes";
+import { requireAnyPermission } from "@/lib/server/permissions";
+import { DIARY_VIEW_PERMISSION } from "@/lib/diary/views";
 
 export const metadata = { title: "Diary" };
 
@@ -15,6 +17,7 @@ interface DiaryDatePageProps {
 // Invalid/nonexistent dates throw from getEntryByDate straight to
 // error.tsx, same as every other apiGet-backed page in this app.
 export default async function DiaryDatePage({ params, searchParams }: DiaryDatePageProps) {
+  await requireAnyPermission([DIARY_VIEW_PERMISSION.diary]);
   const [{ date }, { month }] = await Promise.all([params, searchParams]);
   const [entry, taskList, history] = await Promise.all([
     getEntryByDate(date),

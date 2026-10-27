@@ -34,6 +34,8 @@ History has one dataset with two renderings: a plain mobile timeline, and a `lg:
 
 ## UI Layout
 
+`/diary` and the Learning Journal are two views of one page: `app/(standalone)/diary/layout.tsx` renders a sliding Diary | Journal switch (`DiaryViewSwitch`) above both, shown only to users holding both `content.diary` and `content.learning_journal`. The journal lives at `/diary/journal` (old `/journal` links redirect there); `/diary` opens the view saved on the account (`ui_prefs.diary_view`), and the switch saves the choice before navigating. Each view keeps its own permission and its own UI.
+
 At `lg:` (1024px+) the page is a 3-column grid (`.diary-shell` in `diary-theme.css`) — calendar+goals rail, editor, and a dedicated tasks rail, so To-Do/Buy List get their own column instead of stacking under Goals in a narrow sidebar:
 
 ```
@@ -112,6 +114,8 @@ Habits (i.e. goals) and their completions live entirely in `habit`'s own tables 
 Re-analysis dedup is by text similarity: a kept span whose text has trigram similarity of at least 0.6 (`textsim.Similarity`, pg_trgm's measure; same kind, and for habit/task_done the same referenced row) to one already recorded on the entry from a prior Apply is skipped, so a lightly reworded sentence still counts as applied, so editing later in the day and re-analyzing doesn't re-fire `SetCompletion`/`CreateTask` for sentences already processed. A habit span's `metadata` is the one exception — it's re-applied (upserted) every Apply regardless of dedup, since a corrected/refined value should keep overwriting the stored completion. `task_new`/`buy_new` additionally dedup against ALL of the user's open tasks by normalized title, not just this entry's own prior-Apply highlights (`openTaskByTitle` in `applyHighlights`) — a mention re-analyzed on a later day, or one the model files under the other kind, links to the existing row instead of creating a duplicate.
 
 A goal that names an existing habit (contained in its name, or the same 0.6 similarity) links to that habit instead of creating a new one (`matchExistingHabit`).
+
+A `learned` span (a fact or technique the writer learned) is filed as a learning journal entry dated the diary day, with an AI-chosen category / subcategory (the writer's existing pairs are listed in the prompt so the model reuses them) and title; the sentence becomes the entry content. Only for writers who also hold `content.learning_journal` (`Handler.canJournal`); without it the prompt says the journal is off and both Preview and Apply drop the kind. Re-analysis links the existing entry by the same prior-highlight dedup.
 
 ---
 

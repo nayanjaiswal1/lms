@@ -717,7 +717,8 @@ Return a JSON object with this exact shape:
     { "start": 20, "end": 40, "text": "exact substring of the entry", "kind": "task_done", "ref_id": "an id from the open tasks list" },
     { "start": 50, "end": 70, "text": "exact substring of the entry", "kind": "task_new", "ref_id": null },
     { "start": 80, "end": 95, "text": "exact substring of the entry", "kind": "buy_new", "ref_id": null },
-    { "start": 150, "end": 180, "text": "exact substring of the entry", "kind": "goal", "title": "Read every day", "cadence": "daily" }
+    { "start": 150, "end": 180, "text": "exact substring of the entry", "kind": "goal", "title": "Read every day", "cadence": "daily" },
+    { "start": 200, "end": 260, "text": "exact substring of the entry", "kind": "learned", "category": "Backend", "subcategory": "Redis", "title": "SETNX for simple locks" }
   ]
 }
 
@@ -746,6 +747,12 @@ Rules:
   name for the goal. "cadence" must be exactly "daily", "weekly", or "monthly" — infer from wording
   ("every day"/"daily" -> daily, "each week"/"weekly" -> weekly, "monthly"/"each month" -> monthly),
   default to "daily" when a recurring intent is stated without a clear period.
+- "learned": only when the prompt says "Learning journal: on". The sentence states a concrete fact,
+  concept, or technique the writer learned or understood (not a plan to learn something, and not
+  feelings about studying). "category" is a broad area (e.g. Backend, DevOps, English) and
+  "subcategory" a narrower topic inside it (e.g. Redis, Kubernetes, Grammar) — reuse one of the
+  listed category / subcategory pairs when it fits, matching its spelling exactly. "title" is a
+  short summary of what was learned, at most 200 characters.
 - Do not emit a highlight for ordinary narrative text that isn't actually one of the above signals.
 - Do not emit overlapping highlights.
 - If nothing qualifies, return {"highlights": []}.`

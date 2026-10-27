@@ -150,7 +150,7 @@ export function DiaryAnalyzeReviewPanel({
           <p className="text-sm text-destructive">Could not analyze this entry. Try again.</p>
         )}
         {state.status === "ready" && state.items.length === 0 && (
-          <p className="text-sm text-muted-foreground">No goals or tasks detected.</p>
+          <p className="text-sm text-muted-foreground">No goals, tasks or learnings detected.</p>
         )}
         {state.status === "ready" &&
           state.items.map((item, i) => (
@@ -168,6 +168,11 @@ export function DiaryAnalyzeReviewPanel({
                   {item.highlight.kind === "goal" && (
                     <span className="ml-2 text-xs text-muted-foreground">
                       {item.highlight.title} ({item.highlight.cadence})
+                    </span>
+                  )}
+                  {item.highlight.kind === "learned" && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {item.highlight.category} / {item.highlight.subcategory}: {item.highlight.title}
                     </span>
                   )}
                 </label>

@@ -188,13 +188,13 @@ func (h *Handler) CreateEntry(w http.ResponseWriter, r *http.Request) {
 	req.Title = strings.TrimSpace(req.Title)
 	req.Category = strings.TrimSpace(req.Category)
 	req.Subcategory = strings.TrimSpace(req.Subcategory)
-	if req.Title == "" || len(req.Title) > 200 {
+	if req.Title == "" || len(req.Title) > MaxTitleLength {
 		fieldErrors["title"] = "title is required and must be at most 200 characters."
 	}
-	if req.Category == "" || len(req.Category) > 60 {
+	if req.Category == "" || len(req.Category) > MaxCategoryLength {
 		fieldErrors["category"] = "category is required and must be at most 60 characters."
 	}
-	if req.Subcategory == "" || len(req.Subcategory) > 60 {
+	if req.Subcategory == "" || len(req.Subcategory) > MaxCategoryLength {
 		fieldErrors["subcategory"] = "subcategory is required and must be at most 60 characters."
 	}
 	if req.Content == "" || len(req.Content) > 20000 {
@@ -239,21 +239,21 @@ func (h *Handler) UpdateEntry(w http.ResponseWriter, r *http.Request) {
 	fieldErrors := map[string]string{}
 	if req.Title != nil {
 		trimmed := strings.TrimSpace(*req.Title)
-		if trimmed == "" || len(trimmed) > 200 {
+		if trimmed == "" || len(trimmed) > MaxTitleLength {
 			fieldErrors["title"] = "title must be 1-200 characters."
 		}
 		req.Title = &trimmed
 	}
 	if req.Category != nil {
 		trimmed := strings.TrimSpace(*req.Category)
-		if trimmed == "" || len(trimmed) > 60 {
+		if trimmed == "" || len(trimmed) > MaxCategoryLength {
 			fieldErrors["category"] = "category must be 1-60 characters."
 		}
 		req.Category = &trimmed
 	}
 	if req.Subcategory != nil {
 		trimmed := strings.TrimSpace(*req.Subcategory)
-		if trimmed == "" || len(trimmed) > 60 {
+		if trimmed == "" || len(trimmed) > MaxCategoryLength {
 			fieldErrors["subcategory"] = "subcategory must be 1-60 characters."
 		}
 		req.Subcategory = &trimmed
@@ -397,13 +397,13 @@ func (h *Handler) StructureEntry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	parsed.Category = clampField(parsed.Category, 60)
-	parsed.Subcategory = clampField(parsed.Subcategory, 60)
-	parsed.Title = clampField(parsed.Title, 200)
+	parsed.Category = ClampField(parsed.Category, MaxCategoryLength)
+	parsed.Subcategory = ClampField(parsed.Subcategory, MaxCategoryLength)
+	parsed.Title = ClampField(parsed.Title, MaxTitleLength)
 	// A blank rewrite (AI omitted it, or clamping emptied whitespace-only
 	// output) falls back to the original pasted text rather than handing
 	// the caller an entry with no content.
-	parsed.Content = clampField(parsed.Content, 20000)
+	parsed.Content = ClampField(parsed.Content, 20000)
 	if parsed.Content == "" {
 		parsed.Content = trimmed
 	}
@@ -426,11 +426,7 @@ func buildStructureUserPrompt(text string, categories []CategoryNode) string {
 	var sb strings.Builder
 	if len(categories) > 0 {
 		sb.WriteString("Existing category / subcategory pairs:\n")
-		for _, c := range categories {
-			for _, sc := range c.Subcategories {
-				fmt.Fprintf(&sb, "- %s / %s\n", c.Category, sc)
-			}
-		}
+		WriteCategoryPairs(&sb, categories)
 		sb.WriteString("\n")
 	}
 	sb.WriteString("Pasted text:\n")
@@ -438,10 +434,21 @@ func buildStructureUserPrompt(text string, categories []CategoryNode) string {
 	return sb.String()
 }
 
-// clampField trims whitespace and caps length so a slightly-over-limit AI
+// WriteCategoryPairs lists categories as "- Category / Subcategory" lines,
+// the shape every AI prompt that files into the journal shows the model so
+// it reuses an existing path instead of inventing a near-duplicate.
+func WriteCategoryPairs(sb *strings.Builder, categories []CategoryNode) {
+	for _, c := range categories {
+		for _, sc := range c.Subcategories {
+			fmt.Fprintf(sb, "- %s / %s\n", c.Category, sc)
+		}
+	}
+}
+
+// ClampField trims whitespace and caps length so a slightly-over-limit AI
 // response degrades to a truncated value instead of failing CreateEntry's
 // own length validation later.
-func clampField(s string, maxLen int) string {
+func ClampField(s string, maxLen int) string {
 	s = strings.TrimSpace(s)
 	if len(s) > maxLen {
 		s = strings.TrimSpace(s[:maxLen])

@@ -26,7 +26,6 @@ import {
   Lock,
   Flag,
   Building2,
-  NotebookPen,
   Inbox,
   PenLine,
   Binary,
@@ -234,14 +233,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.CONTENT.PATHS,
     mode:                "badge",
   },
-  learning_journal: {
-    label:               "Learning Journal",
-    description:         "Log what you learned each day",
-    href:                ROUTES.JOURNAL,
-    icon:                NotebookPen,
-    requiredPermission:  PERMISSIONS.CONTENT.LEARNING_JOURNAL,
-    mode:                "badge",
-  },
   captures: {
     label:               "Captures",
     description:         "Screenshots, PDFs and links inbox",
@@ -252,10 +243,11 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
   diary: {
     label:               "Diary",
-    description:         "Private daily notes",
+    description:         "Daily notes and learning journal",
     href:                ROUTES.DIARY,
     icon:                PenLine,
-    requiredPermission:  PERMISSIONS.CONTENT.DIARY,
+    // Either view is enough: /diary opens the saved one the caller can see.
+    requiredPermission:  [PERMISSIONS.CONTENT.DIARY, PERMISSIONS.CONTENT.LEARNING_JOURNAL],
     mode:                "badge",
   },
   wiki: {
@@ -405,17 +397,10 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
   },
 
   lab_builder: {
-    label:               "Create Debug Lab",
-    description:         "Build a debug lab from a recipe",
+    label:               "Labs",
+    description:         "Build, publish and browse labs",
     href:                ROUTES.LAB_BUILDER,
     icon:                Wrench,
-    requiredPermission:  PERMISSIONS.LABAUTHOR.COMPOSE,
-  },
-  lab_library: {
-    label:               "Lab library",
-    description:         "Browse and reuse labs",
-    href:                ROUTES.LABS_CATALOG,
-    icon:                Bug,
     requiredPermission:  PERMISSIONS.LABAUTHOR.COMPOSE,
   },
   library: {
@@ -515,7 +500,6 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.mistakes,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
-      ALL_NAV_ITEMS.learning_journal,
       ALL_NAV_ITEMS.diary,
       ALL_NAV_ITEMS.captures,
       ALL_NAV_ITEMS.wiki,
@@ -543,7 +527,6 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.manage_courses,
       ALL_NAV_ITEMS.course_analytics,
       ALL_NAV_ITEMS.lab_builder,
-      ALL_NAV_ITEMS.lab_library,
       ALL_NAV_ITEMS.library,
     ],
   },

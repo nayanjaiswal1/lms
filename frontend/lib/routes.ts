@@ -58,7 +58,8 @@ const ROUTES = {
   PATHS_LISTS:         "/paths/lists",
   ROADMAPS:            "/paths/roadmaps",
   ROADMAP_NEW:         "/paths/new/roadmap",
-  JOURNAL:             "/journal",
+  // The journal is the second view of /diary (diary/layout.tsx switches between them); /journal redirects here.
+  JOURNAL:             "/diary/journal",
   JOURNAL_NEW:         "/journal/new",
   CAPTURES:            "/captures",
   DIARY:               "/diary",
@@ -257,14 +258,14 @@ const ROUTES = {
   labSessionResult:         (sessionId: string)                 => `/labs/sessions/${sessionId}/result`,
 
   // Debug lab builder (instructor)
-  LAB_BUILDER:              "/teach/debug-labs",
-  LAB_BUILDER_BLOCKS:       "/teach/debug-labs/blocks",
+  LAB_BUILDER:              "/teach/labs",
+  LAB_BUILDER_BLOCKS:       "/teach/labs/blocks",
   labBuilderNew:            (courseId?: string, sectionId?: string) =>
-    courseId && sectionId ? `/teach/debug-labs/new?course=${courseId}&section=${sectionId}` : "/teach/debug-labs/new",
-  labBuilderRecipe:         (recipeId: string, step?: string)   => step ? `/teach/debug-labs/${recipeId}?step=${step}` : `/teach/debug-labs/${recipeId}`,
-  labBuilderBlock:          (blockId: string)                   => `/teach/debug-labs/blocks/${blockId}`,
-  labBuilderBlockNew:       (kind?: string)                     => kind ? `/teach/debug-labs/blocks/new?kind=${kind}` : "/teach/debug-labs/blocks/new",
-  labBuilderBlockEdit:      (blockId: string)                   => `/teach/debug-labs/blocks/${blockId}/edit`,
+    courseId && sectionId ? `/teach/labs/new?course=${courseId}&section=${sectionId}` : "/teach/labs/new",
+  labBuilderRecipe:         (recipeId: string, step?: string)   => step ? `/teach/labs/${recipeId}?step=${step}` : `/teach/labs/${recipeId}`,
+  labBuilderBlock:          (blockId: string)                   => `/teach/labs/blocks/${blockId}`,
+  labBuilderBlockNew:       (kind?: string)                     => kind ? `/teach/labs/blocks/new?kind=${kind}` : "/teach/labs/blocks/new",
+  labBuilderBlockEdit:      (blockId: string)                   => `/teach/labs/blocks/${blockId}/edit`,
 
   // Hiring / public assessment (no login required)
   hireLanding:              (code: string)                      => `/hire/${code}`,
