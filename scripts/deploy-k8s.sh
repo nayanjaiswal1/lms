@@ -38,6 +38,16 @@ kubectl cluster-info &>/dev/null || error "Cannot reach the cluster for context 
 if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
   error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
+# Keys a secrets file does not carry yet (a new required secret, or one generated on the cluster)
+# keep the value already live in the cluster instead of blocking the deploy or being dropped.
+for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | tr -d = | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | tr -d = | sort -u)); do
+  live="$(kubectl -n "$NS" get secret mindforge-secrets -o "jsonpath={.data.${key}}" 2>/dev/null | base64 -d 2>/dev/null || true)"
+  if [[ -n "$live" ]]; then
+    [[ -n "$(tail -c1 "$SECRETS")" ]] && echo >> "$SECRETS"
+    echo "${key}=${live}" >> "$SECRETS"
+    info "Kept ${key} from the live Secret (not in ${SECRETS})."
+  fi
+done
 MISSING="$(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | sort -u) | tr -d = | tr '\n' ' ')"
 [[ -z "$MISSING" ]] || error "Refusing to deploy: $SECRETS lacks keys listed in k8s/secrets.env.example: ${MISSING}(the backend exits at startup without its required secrets)."
 DOMAIN_ARG=()
