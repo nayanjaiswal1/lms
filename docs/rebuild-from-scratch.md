@@ -24,6 +24,20 @@ What it takes to stand the ideapad deployment up again (new box, wiped cluster o
 
 Test, build and push images with the domain baked in, `helm upgrade --install` (idempotent, chart owns every object), **seed the course content and platform author** (idempotent), import the CI-verified labs, then smoke-test a real nested-docker lab. A broken course fixture marks the build unstable instead of blocking labs. Missing secrets: keys absent from `secrets.env` keep the value already in the cluster, and `PRESENCE_ID_SECRET` is generated on the first deploy.
 
+## Guard rails (why this should not repeat)
+
+| Failure we hit | Guard |
+|---|---|
+| Chart/Jenkinsfile deleted or reverted by an unrelated PR | CI job `deploy-config` (`scripts/check-deploy-config.sh`): required files exist, chart renders for dev/stage/prod/ideapad, no `kubectl apply -k` |
+| Scripts pointing at deleted files (`k8s/base/...`) | same check: every repo path a script or the Jenkinsfile names must exist |
+| Secrets committed | gitleaks CI job; `k8s/overlays/` and `k8s/secrets.*.env` git-ignored |
+| New required secret blocks or breaks a deploy | `deploy-k8s.sh` reuses live values, generates `PRESENCE_ID_SECRET`, fails before helm if a key is missing everywhere |
+| Fresh database has no content (courses, labs, author) | `Seed content` stage; Go test `TestBlankDatabaseTakesPlatformContent` runs migrations + the production seed on a blank database in CI |
+| Database built from another migration chain | the backend refuses to start with a message naming the diverging migrations |
+| Redirect built from `req.url` (`0.0.0.0:3000`) | `check-deploy-config.sh` greps for it |
+| Site "up" but unusable (no content, labs 404, wrong Google redirect) | Jenkins `Public smoke` stage (`scripts/verify-public.sh`) fails the build |
+| Bad migration or reset loses data | `scripts/backup-db.sh` dumps the database before every deploy (kept: last 7, on the box) |
+
 ## Do not
 
 - `kubectl patch/edit` chart objects (the next deploy reverts it).
