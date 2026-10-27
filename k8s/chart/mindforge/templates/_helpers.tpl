@@ -1,0 +1,27 @@
+{{- define "mindforge.image" -}}
+{{- $reg := .root.Values.image.registry -}}
+{{- $o := index (.root.Values.image.overrides | default dict) .name -}}
+{{- if $o }}{{ $o }}
+{{- else -}}
+{{- if $reg }}{{ $reg }}/{{ end }}mindforge-{{ .name }}:{{ .root.Values.image.tag }}
+{{- end -}}
+{{- end -}}
+
+{{- define "mindforge.domain" -}}
+{{- required "domain is required (set it in values-<env>.yaml or --set domain=...)" .Values.domain -}}
+{{- end -}}
+
+{{/* Rolls pods when the ConfigMap or Secret content changes. */}}
+{{- define "mindforge.rollAnnotations" -}}
+checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+checksum/secret: {{ .Values.secret.checksum | quote }}
+{{- end -}}
+
+{{- define "mindforge.previewDomain" -}}
+labs.{{ include "mindforge.domain" . }}
+{{- end -}}
+
+{{/* Browser-facing hostname: the tunnel's public host when published, else the cluster-local domain. */}}
+{{- define "mindforge.publicDomain" -}}
+{{- .Values.public.host | default (include "mindforge.domain" .) -}}
+{{- end -}}

@@ -4,7 +4,7 @@
 # images and import them into k3s's containerd (a separate image store from
 # the docker daemon's — a plain `docker build` alone is not visible to k3s).
 # No registry involved; images are tagged ":local" and referenced that way by
-# k8s/overlays/local/kustomization.yaml.
+# k8s/chart/mindforge/values-dev.yaml.
 #
 # Run this INSIDE WSL, from the mindforge/ directory, after
 # scripts/setup-k3s-local.sh. Re-run whenever backend/labproxy/frontend code
@@ -53,8 +53,9 @@ docker build -t mindforge-frontend:local -f frontend/Dockerfile \
   --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
   --build-arg NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}" \
   --build-arg NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws" \
-  --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="false" \
+  --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${GOOGLE_OAUTH_ENABLED:-false}" \
   --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
+  --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-}" \
   frontend/
 fi
 
@@ -75,5 +76,5 @@ else
 fi
 success "Images built and imported: ${IMAGES[*]/%/:local}"
 echo ""
-echo "  Next: bash scripts/deploy-k8s.sh local"
+echo "  Next: bash scripts/deploy-k8s.sh dev"
 echo ""
