@@ -182,6 +182,7 @@ const ROUTES = {
   PLATFORM_PRICING:        "/platform/pricing",
   PLATFORM_LAB_ECONOMICS:  "/platform/lab-economics",
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
+  PLATFORM_ACCESS_REQUESTS: "/platform/access-requests",
   platformJob:             (id: string) => `/platform/jobs/${id}`,
   platformOrgQuotas:       (orgID: string) => `/platform/orgs/${orgID}/quotas`,
   platformOrgFeatures:     (orgID: string) => `/platform/features/${orgID}`,

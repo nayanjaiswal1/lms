@@ -112,6 +112,13 @@ type Config struct {
 	// the original all-or-nothing behavior.
 	DevEmailAllowlist []string
 
+	// SignupMode (SIGNUP_MODE): "open" lets anyone create an account; "closed"
+	// only lets in SignupAllowedEmails (SIGNUP_ALLOWED_EMAILS, comma-separated)
+	// and people holding a pending invite — everyone else can request access.
+	// Existing accounts sign in either way. See SignupOpenTo.
+	SignupMode          string
+	SignupAllowedEmails []string
+
 	// SeedRemoteDevDB: explicit opt-in (DEV_SEED_REMOTE_DB) to load dev fixtures
 	// into a non-local database such as a dedicated Neon dev branch. Never
 	// takes effect outside ENV=development (see ShouldSeedDev).
@@ -458,32 +465,34 @@ type Config struct {
 // Calls log.Fatal (via slog + os.Exit(1)) if any required constraint is violated.
 func Load() *Config {
 	cfg := &Config{
-		Port:               getEnvDefault("PORT", "8080"),
-		Env:                getEnvDefault("ENV", "development"),
-		DatabaseURL:        os.Getenv("DATABASE_URL"),
-		RedisURL:           os.Getenv("REDIS_URL"),
-		JWTSecret:          os.Getenv("JWT_SECRET"),
-		LabTokenSecret:     os.Getenv("LAB_TOKEN_SECRET"),
-		CookieSecret:       os.Getenv("COOKIE_SECRET"),
-		PresenceIDSecret:   os.Getenv("PRESENCE_ID_SECRET"),
-		EncryptionKey:      os.Getenv("ENCRYPTION_KEY"),
-		DefaultOrgID:       os.Getenv("DEFAULT_ORG_ID"),
-		FrontendURL:        getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
-		BackendURL:         getEnvDefault("BACKEND_URL", "http://localhost:8080"),
-		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
-		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
-		GitHubClientID:     os.Getenv("GITHUB_CLIENT_ID"),
-		GitHubClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),
-		SMTPHost:           getEnvDefault("SMTP_HOST", "localhost"),
-		SMTPPort:           getEnvDefault("SMTP_PORT", "1025"),
-		SMTPUser:           os.Getenv("SMTP_USER"),
-		SMTPPass:           os.Getenv("SMTP_PASS"),
-		EmailFrom:          getEnvDefault("EMAIL_FROM", "noreply@sadhaklab.in"),
-		EmailFromName:      getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
-		BrevoAPIKey:        os.Getenv("BREVO_API_KEY"),
-		DevEmailAllowlist:  getEnvList("DEV_EMAIL_ALLOWLIST"),
-		SeedRemoteDevDB:    getEnvBool("DEV_SEED_REMOTE_DB", false),
-		CORSExtraOrigins:   getEnvList("CORS_EXTRA_ORIGINS"),
+		Port:                getEnvDefault("PORT", "8080"),
+		Env:                 getEnvDefault("ENV", "development"),
+		DatabaseURL:         os.Getenv("DATABASE_URL"),
+		RedisURL:            os.Getenv("REDIS_URL"),
+		JWTSecret:           os.Getenv("JWT_SECRET"),
+		LabTokenSecret:      os.Getenv("LAB_TOKEN_SECRET"),
+		CookieSecret:        os.Getenv("COOKIE_SECRET"),
+		PresenceIDSecret:    os.Getenv("PRESENCE_ID_SECRET"),
+		EncryptionKey:       os.Getenv("ENCRYPTION_KEY"),
+		DefaultOrgID:        os.Getenv("DEFAULT_ORG_ID"),
+		FrontendURL:         getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
+		BackendURL:          getEnvDefault("BACKEND_URL", "http://localhost:8080"),
+		GoogleClientID:      os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GitHubClientID:      os.Getenv("GITHUB_CLIENT_ID"),
+		GitHubClientSecret:  os.Getenv("GITHUB_CLIENT_SECRET"),
+		SMTPHost:            getEnvDefault("SMTP_HOST", "localhost"),
+		SMTPPort:            getEnvDefault("SMTP_PORT", "1025"),
+		SMTPUser:            os.Getenv("SMTP_USER"),
+		SMTPPass:            os.Getenv("SMTP_PASS"),
+		EmailFrom:           getEnvDefault("EMAIL_FROM", "noreply@sadhaklab.in"),
+		EmailFromName:       getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
+		BrevoAPIKey:         os.Getenv("BREVO_API_KEY"),
+		DevEmailAllowlist:   getEnvList("DEV_EMAIL_ALLOWLIST"),
+		SignupMode:          getEnvDefault("SIGNUP_MODE", SignupModeOpen),
+		SignupAllowedEmails: getEnvList("SIGNUP_ALLOWED_EMAILS"),
+		SeedRemoteDevDB:     getEnvBool("DEV_SEED_REMOTE_DB", false),
+		CORSExtraOrigins:    getEnvList("CORS_EXTRA_ORIGINS"),
 	}
 
 	// ENV is whitelisted rather than free-form. Every production safeguard —
@@ -492,6 +501,7 @@ func Load() *Config {
 	// ("prod", "Production") silently ran the server in development mode with
 	// verification and reset tokens exposed. Fail at startup instead.
 	requireEnum("ENV", cfg.Env, "development", "staging", "production")
+	requireEnum("SIGNUP_MODE", cfg.SignupMode, SignupModeOpen, SignupModeClosed)
 
 	// Required non-empty string fields
 	requireNonEmpty("DATABASE_URL", cfg.DatabaseURL)
@@ -615,7 +625,7 @@ func Load() *Config {
 	}
 	for key, pct := range map[string]int{"LABS_VALIDATION_CPU_REQUEST_PCT": cfg.LabsValidationCPURequestPct,
 		"LABS_VALIDATION_MEMORY_REQUEST_PCT": cfg.LabsValidationMemoryRequestPct,
-		"LABS_SESSION_CPU_REQUEST_PCT": cfg.LabsSessionCPURequestPct} {
+		"LABS_SESSION_CPU_REQUEST_PCT":       cfg.LabsSessionCPURequestPct} {
 		if pct < 1 || pct > 100 {
 			slog.Error(key+" must be between 1 and 100", "value", pct)
 			os.Exit(1)
@@ -741,6 +751,30 @@ func (c *Config) IsLocalDev() bool {
 // loopback, or the compose Postgres service. Local dev can point at the shared
 // Neon database, and ENV=development alone must not seed fixtures into it.
 var localDBHosts = map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true, "postgres": true}
+
+const (
+	SignupModeOpen   = "open"
+	SignupModeClosed = "closed"
+)
+
+// SignupClosed reports whether new accounts need an allowlisted email or an invite.
+func (c *Config) SignupClosed() bool { return c.SignupMode == SignupModeClosed }
+
+// SignupOpenTo reports whether email may create an account on config alone:
+// always when sign-ups are open, otherwise only for SIGNUP_ALLOWED_EMAILS.
+// A pending invite also admits an email; that needs the database, see
+// auth.CanCreateAccount.
+func (c *Config) SignupOpenTo(email string) bool {
+	if !c.SignupClosed() {
+		return true
+	}
+	for _, allowed := range c.SignupAllowedEmails {
+		if strings.EqualFold(allowed, email) {
+			return true
+		}
+	}
+	return false
+}
 
 // ShouldSeedDev reports whether dev fixtures load at startup: development only,
 // into a local database, or into a remote one only when DEV_SEED_REMOTE_DB is
