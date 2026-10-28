@@ -18,7 +18,7 @@ export default async function CourseLearnIndexPage({ params }: Props) {
   const cookieStore = await cookies();
   if (!cookieStore.get("access_token")?.value) {
     const tree = await getPublicCourseTree(slug);
-    if (!tree) notFound();
+    if (!tree) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearn(slug))}`);
     const allModules = tree.sections.flatMap((s) => s.modules);
     if (allModules.length === 0) notFound();
     const landingModule = allModules.find((m) => ANON_READABLE_TYPES.has(m.type)) ?? allModules[0];
