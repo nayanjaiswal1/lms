@@ -21,7 +21,7 @@ type GeminiProvider struct {
 
 func newGeminiProvider(apiKey, model, baseURL string) *GeminiProvider {
 	if model == "" {
-		model = "gemini-2.0-flash"
+		model = "gemini-3.8-flash"
 	}
 	if baseURL == "" {
 		baseURL = defaultGeminiBaseURL

@@ -61,6 +61,10 @@ piston:
   enabled: true      # false when PISTON_URL points at an external instance
   image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
   storage: 10Gi
+  # The image ships with no language runtimes. The installer sidecar adds any missing one
+  # (latest version in the Piston package index) onto the PVC; keep in step with
+  # pistonLanguages in backend/internal/labs/piston.go.
+  languages: [python, javascript, typescript, go, java]
 
 # Opt-in self-hosted Postgres. Default is external (DATABASE_URL in the Secret).
 postgres:

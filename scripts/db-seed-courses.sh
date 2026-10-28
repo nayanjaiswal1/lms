@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
-# scripts/db-seed-courses.sh — Load generated course-content fixtures
-# Runs every backend/db/fixtures/*.generated.sql inside the Postgres
+# scripts/db-seed-courses.sh — Load course-content fixtures
+# Runs every backend/db/fixtures/*.generated.sql, then the hand-written
+# system-design-roadmaps / leetcode-150-roadmap / course-post-seed / path_icons fixtures, inside the Postgres
 # container. Idempotent — the SQL uses ON CONFLICT ... DO UPDATE/NOTHING
 # throughout, so re-running after `coursegen generate` produces updates, not
 # duplicates. Regenerate a course's fixture first with:
@@ -95,6 +96,13 @@ for seed_file in "${FIXTURE_FILES[@]}"; do
   else
     psql_load "$seed_file"
   fi
+done
+
+# Hand-written fixtures that build on the generated courses, in dependency order: roadmaps, then
+# course translations, then icons/durations for everything seeded above. All idempotent.
+for extra in system-design-roadmaps.sql leetcode-150-roadmap.sql course-post-seed.sql path_icons.sql; do
+  info "Loading fixture: backend/db/fixtures/${extra}"
+  psql_load "${FIXTURES_DIR}/${extra}" || FAILED+=("$extra")
 done
 
 [[ ${#FAILED[@]} -eq 0 ]] || error "Fixtures failed to load (the rest were loaded): ${FAILED[*]}"
