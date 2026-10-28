@@ -298,6 +298,8 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerOpsDigest, handlers.NewOpsDigestHandler(pool, opsAlertSvc))
 	jobsRegistry.Register(handlers.HandlerDigestNightly, handlers.NewDigestNightlyHandler(pool))
 	jobsRegistry.Register(handlers.HandlerDigestUser, handlers.NewDigestUserHandler(pool, aiProvider, cfg, jobsRegistry))
+	jobsRegistry.Register(handlers.HandlerSRSDailyFanout, handlers.NewSRSDailyFanoutHandler(pool))
+	jobsRegistry.Register(handlers.HandlerSRSDailyUser, handlers.NewSRSDailyUserHandler(pool, aiProvider, cfg))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecap, handlers.NewWeeklyRecapHandler(pool))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecapUser, handlers.NewWeeklyRecapUserHandler(pool, jobsRegistry))
 	// Knowledge Captures — extract + AI-structure a screenshot/PDF/link into
@@ -431,6 +433,8 @@ func cronJobs() []jobs.CronJobDef {
 		// timezone, so an hourly tick is what actually gives every
 		// timezone its own local 21:00 from one cron entry.
 		{Handler: handlers.HandlerDigestNightly, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
+		// Hourly for the same reason: srsDailyHourLocal is checked per user.
+		{Handler: handlers.HandlerSRSDailyFanout, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 		// Weekly recap fan-out: Sunday 09:00 UTC for everyone (no per-user local
 		// hour - see handlers/weekly_recap.go).
 		{Handler: handlers.HandlerWeeklyRecap, Schedule: "0 9 * * 0", Priority: jobs.PriorityBackground, TimeoutMS: 300000},

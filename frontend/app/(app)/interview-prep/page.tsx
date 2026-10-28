@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listPrepPlans } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";
+import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata = { title: "Interview Prep" };
@@ -101,6 +102,7 @@ export default function InterviewPrepPage() {
           </Link>
         </Button>
       </PageHeader>
+      <InterviewHubTabs />
       <Suspense fallback={<Skeleton className="h-64 rounded-lg" />}>
         <PlanList />
       </Suspense>

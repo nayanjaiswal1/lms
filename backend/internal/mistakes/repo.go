@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -16,8 +17,9 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// Create inserts a new mistake event into learning_annotations with annotation_type='mistake'.
-func (r *Repo) Create(ctx context.Context, userID string, req LogRequest) (Entry, error) {
+// CreateTx inserts a new mistake event into learning_annotations with
+// annotation_type='mistake' inside the caller's transaction.
+func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, userID string, req LogRequest) (Entry, error) {
 	var e Entry
 	meta := map[string]interface{}{
 		"category":       req.Category,
@@ -25,9 +27,9 @@ func (r *Repo) Create(ctx context.Context, userID string, req LogRequest) (Entry
 	}
 	metaBytes, _ := json.Marshal(meta)
 
-	err := r.pool.QueryRow(ctx,
-		`INSERT INTO learning_annotations (user_id, source_type, source_id, annotation_type, text, meta, resolved_at)
-		 VALUES ($1, 'module', $2, 'mistake', $3, $4::jsonb, NULL)
+	err := tx.QueryRow(ctx,
+		`INSERT INTO learning_annotations (user_id, source_type, source_id, annotation_type, text, meta)
+		 VALUES ($1, 'module', $2, 'mistake', $3, $4::jsonb)
 		 RETURNING id, user_id, text, created_at`,
 		userID, req.SourceModuleID, req.OriginalText, metaBytes,
 	).Scan(&e.ID, &e.UserID, &e.OriginalText, &e.CreatedAt)
@@ -41,36 +43,39 @@ func (r *Repo) Create(ctx context.Context, userID string, req LogRequest) (Entry
 	return e, nil
 }
 
+// MasteredIntervalDays is the SM-2 interval at which a mistake's revision card
+// counts as mastered, which is what "resolved" means.
+const MasteredIntervalDays = 21
+
 // statusDerivationCTE computes each entry's status without a stored,
-// recompute-on-write column: "resolved" holds unless a newer entry for the
-// same category landed after resolved_at (the mistake came back, so the
-// earlier resolution no longer describes the present); the first-ever
-// occurrence of a category is "new"; the second is "recurring"; from the
-// third occurrence on, "recurring" if the newest gap is <= the one before it
-// else "improving". Note: sub_topic is no longer tracked in the new schema.
-const statusDerivationCTE = `
+// recompute-on-write column: "resolved" when the mistake's linked SRS card has
+// reached MasteredIntervalDays (resolved_at is that card's last review); the
+// first-ever occurrence of a category is "new"; the second is "recurring";
+// from the third occurrence on, "recurring" if the newest gap is <= the one
+// before it else "improving". Note: sub_topic is no longer tracked in the new
+// schema.
+var statusDerivationCTE = fmt.Sprintf(`
 	WITH ordered AS (
-		SELECT *,
-		       (meta->>'category')::text AS category,
-		       ROW_NUMBER() OVER (PARTITION BY (meta->>'category') ORDER BY created_at) AS rn,
-		       LAG(created_at)    OVER (PARTITION BY (meta->>'category') ORDER BY created_at) AS prev_created_at,
-		       LAG(created_at, 2) OVER (PARTITION BY (meta->>'category') ORDER BY created_at) AS prev_prev_created_at
-		FROM learning_annotations
-		WHERE user_id = $1 AND annotation_type = 'mistake'
+		SELECT la.*,
+		       (la.meta->>'category')::text AS category,
+		       ROW_NUMBER() OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS rn,
+		       LAG(la.created_at)    OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_created_at,
+		       LAG(la.created_at, 2) OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_prev_created_at,
+		       (c.interval_days >= %[1]d) AS mastered,
+		       CASE WHEN c.interval_days >= %[1]d THEN c.last_reviewed_at END AS mastered_at
+		FROM learning_annotations la
+		LEFT JOIN srs_cards c ON c.annotation_id = la.id
+		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'
 	)
-	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, resolved_at, created_at,
+	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at,
 	       CASE
-	         WHEN resolved_at IS NOT NULL AND NOT EXISTS (
-	           SELECT 1 FROM learning_annotations newer
-	           WHERE newer.user_id = ordered.user_id AND (newer.meta->>'category')::text = ordered.category
-	             AND newer.annotation_type = 'mistake' AND newer.created_at > ordered.resolved_at
-	         ) THEN '` + StatusResolved + `'
-	         WHEN rn = 1 THEN '` + StatusNew + `'
-	         WHEN prev_prev_created_at IS NULL THEN '` + StatusRecurring + `'
-	         WHEN (created_at - prev_created_at) <= (prev_created_at - prev_prev_created_at) THEN '` + StatusRecurring + `'
-	         ELSE '` + StatusImproving + `'
+	         WHEN mastered THEN '`+StatusResolved+`'
+	         WHEN rn = 1 THEN '`+StatusNew+`'
+	         WHEN prev_prev_created_at IS NULL THEN '`+StatusRecurring+`'
+	         WHEN (created_at - prev_created_at) <= (prev_created_at - prev_prev_created_at) THEN '`+StatusRecurring+`'
+	         ELSE '`+StatusImproving+`'
 	       END AS status
-	FROM ordered`
+	FROM ordered`, MasteredIntervalDays)
 
 // List returns the user's mistake timeline, newest first, optionally
 // filtered by category/date range.
@@ -167,22 +172,6 @@ func (r *Repo) Summary(ctx context.Context, userID string) ([]CategorySummary, e
 		out = append(out, s)
 	}
 	return out, rows.Err()
-}
-
-// MarkResolved records that the student considers this mistake fixed. It can
-// flip back to "recurring" automatically if the same category happens again
-// later (see statusDerivationCTE), so this never needs to be undone manually.
-func (r *Repo) MarkResolved(ctx context.Context, userID, entryID string) error {
-	tag, err := r.pool.Exec(ctx,
-		`UPDATE learning_annotations SET resolved_at = now() WHERE id = $1 AND user_id = $2 AND annotation_type = 'mistake'`,
-		entryID, userID)
-	if err != nil {
-		return fmt.Errorf("mistakes: mark resolved: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
 }
 
 // Delete removes a mistake annotation. Used by the log_mistake MCP tool's Revert.

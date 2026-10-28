@@ -1,6 +1,7 @@
 package srs
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,28 +26,23 @@ var domainErrors = map[error]httputil.ErrSpec{
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
 // GetDueCards handles GET /api/srs/due.
-// Returns up to 20 cards due for review today.
+// Returns every card due today or earlier, weakest first.
 func (h *Handler) GetDueCards(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.RequireClaims(w, r)
-	if !ok {
-		return
-	}
-	cards, err := h.repo.GetDueCards(r.Context(), claims.UserID)
-	if err != nil {
-		writeDomainError(w, err)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, DueCardsResponse{Cards: cards, Total: len(cards)})
+	h.writeCards(w, r, h.repo.GetDueCards)
 }
 
-// GetDrillCards handles GET /api/srs/drill.
-// Returns today's due cards ranked weakest-first (capped at drillLimit).
-func (h *Handler) GetDrillCards(w http.ResponseWriter, r *http.Request) {
+// GetStrugglingCards handles GET /api/srs/struggling.
+// Returns up to 5 cards the student keeps failing, most failed first.
+func (h *Handler) GetStrugglingCards(w http.ResponseWriter, r *http.Request) {
+	h.writeCards(w, r, h.repo.GetStrugglingCards)
+}
+
+func (h *Handler) writeCards(w http.ResponseWriter, r *http.Request, load func(context.Context, string) ([]Card, error)) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	cards, err := h.repo.GetDrillCards(r.Context(), claims.UserID)
+	cards, err := load(r.Context(), claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return

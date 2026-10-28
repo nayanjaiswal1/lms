@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Clock, CheckCircle2, Brain, Lock, Terminal } from "lucide-react";
 import { apiGet } from "@/lib/server/api";
 import { cn } from "@/lib/utils";
@@ -74,7 +74,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const cookieStore = await cookies();
   if (!cookieStore.get("access_token")?.value) {
     const tree = await getPublicCourseTree(slug);
-    if (!tree) notFound();
+    if (!tree) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearnModule(slug, moduleId))}`);
     const moduleExists = tree.sections.some((s) => s.modules.some((m) => m.id === moduleId));
     if (!moduleExists) notFound();
     const translations = await getPublicModuleTranslations(slug, moduleId);
@@ -86,7 +86,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const [tree, content, dueRevisions, translations] = await Promise.all([
     getCourseDetailBySlug(slug).catch(() => null),
     getModuleContent(moduleId),
-    getDueCards().catch(() => ({ cards: [], total: 0 })),
+    getDueCards().catch(() => ({ cards: [] })),
     getModuleTranslations(moduleId),
   ]);
   if (!tree) notFound();
@@ -201,11 +201,11 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
           <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Completed
         </Badge>
       )}
-      {dueRevisions.total > 0 && (
+      {dueRevisions.cards.length > 0 && (
         <Link href={ROUTES.REVIEW}>
           <Badge className="badge-warning gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
             <Brain aria-hidden className="h-3.5 w-3.5" />
-            {dueRevisions.total} due for revision
+            {dueRevisions.cards.length} due for revision
           </Badge>
         </Link>
       )}

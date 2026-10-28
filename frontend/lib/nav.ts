@@ -1,7 +1,6 @@
 import {
   LayoutDashboard,
   BookOpen,
-  Brain,
   MessageSquare,
   FileText,
   ListChecks,
@@ -131,8 +130,8 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "badge",
   },
   interview_prep: {
-    label:               "Interview Prep",
-    description:         "AI mock interviews and answer review",
+    label:               "Interview",
+    description:         "Mock interviews, answer review and real interview experiences",
     href:                ROUTES.INTERVIEW_PREP,
     icon:                ClipboardCheck,
     feature:             FEATURES.PRACTICE_AI,
@@ -210,13 +209,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               RefreshCw,
     requiredPermission: PERMISSIONS.CONTENT.SRS,
   },
-  mistakes: {
-    label:              "My Mistakes",
-    description:         "Track and fix recurring mistakes",
-    href:               ROUTES.MISTAKES,
-    icon:               Brain,
-    requiredPermission: PERMISSIONS.PRACTICE.USE,
-  },
   algo_visualizer: {
     label:              "Algorithm Visualizer",
     description:         "Step through algorithms visually",
@@ -266,6 +258,8 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                MessageSquare,
     feature:             FEATURES.INTERVIEW_EXP,
     requiredPermission:  PERMISSIONS.CONTENT.INTERVIEW_EXP,
+    // Reached through the Interview hub's Experiences tab for anyone who can practise.
+    hideForPermission:   PERMISSIONS.PRACTICE.USE,
     mode:                "badge",
   },
   // system_design / interview_board / load_test nav items removed: those
@@ -497,7 +491,6 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
     label: "Library",
     items: [
       ALL_NAV_ITEMS.review,
-      ALL_NAV_ITEMS.mistakes,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.diary,

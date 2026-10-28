@@ -103,6 +103,8 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 	all := systemRoles
 	learners := []string{"member", "instructor", "mentor"}
 	learnersAndAdmin := []string{"member", "instructor", "mentor", "tenant_admin"}
+	// content.wiki is invite-only for the member role (migration 005).
+	wikiRoles := []string{"instructor", "mentor", "tenant_admin"}
 
 	cases := []struct {
 		tool    string
@@ -121,8 +123,8 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		{"list_journal_entries", learners},      // /api/journal: content.learning_journal (tenant_admin lost it in 010)
 		{"create_journal_entry", learners},
 		{"list_system_design_attempts", learnersAndAdmin}, // content.system_design
-		{"list_wiki_spaces", learnersAndAdmin},            // content.wiki
-		{"create_wiki_page", learnersAndAdmin},
+		{"list_wiki_spaces", wikiRoles},                   // content.wiki
+		{"create_wiki_page", wikiRoles},
 	}
 	for _, c := range cases {
 		tool, ok := findTool(c.tool)

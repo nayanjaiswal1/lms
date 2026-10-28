@@ -9,6 +9,7 @@ import {
   toggleRevisionAction,
 } from "@/app/(app)/highlights/actions"
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key"
+import { HIGHLIGHT_ADDED_TO_QUEUE_TOAST } from "@/lib/constants"
 import { isMeaningfulSelection } from "@/lib/highlights/stop-words"
 import type { Highlight, ExplainResponse, HighlightSourceType } from "@/lib/server/highlights"
 
@@ -188,7 +189,7 @@ export function useHighlightFlow(
       })
       if (result.ok && result.data) {
         upsertHighlight(result.data)
-        toast.success("Saved for revision")
+        toast.success(HIGHLIGHT_ADDED_TO_QUEUE_TOAST)
         setFlow({ phase: "idle" })
         router.refresh()
       } else {
@@ -238,7 +239,7 @@ export function useHighlightFlow(
       if (result.ok && result.data) {
         upsertHighlight(result.data)
         setFlow({ ...current, savedForRevision: save, note: result.data.note ?? current.note })
-        toast.success(save ? "Saved for revision" : "Removed from revision")
+        toast.success(save ? HIGHLIGHT_ADDED_TO_QUEUE_TOAST : "Removed from your revision queue")
         router.refresh()
       } else {
         toast.error(result.error ?? "Failed to update")

@@ -8,9 +8,9 @@ import (
 	"github.com/mindforge/backend/internal/testdomain"
 )
 
-// The drill queue ranks a card with repeated failed reviews above an equally
-// overdue clean card, excludes cards not yet due, and caps at drillLimit.
-func TestGetDrillCards_RanksLapsesAndCaps(t *testing.T) {
+// GetDueCards ranks a card with repeated failed reviews above an equally
+// overdue clean card, excludes cards not yet due, and is not capped.
+func TestGetDueCards_RanksLapsesUncapped(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
 	ctx := context.Background()
@@ -40,22 +40,22 @@ func TestGetDrillCards_RanksLapsesAndCaps(t *testing.T) {
 		}
 	}
 
-	cards, err := repo.GetDrillCards(ctx, userID)
+	cards, err := repo.GetDueCards(ctx, userID)
 	if err != nil {
-		t.Fatalf("GetDrillCards: %v", err)
+		t.Fatalf("GetDueCards: %v", err)
 	}
-	if len(cards) != 2 || cards[0].ID != weak || cards[1].ID != clean {
-		t.Fatalf("got %+v, want [weak, clean] and no future card %s", cards, future)
+	if len(cards) != 2 || cards[0].ID != weak || cards[1].ID != clean || cards[0].Lapses != 2 {
+		t.Fatalf("got %+v, want [weak(lapses=2), clean] and no future card %s", cards, future)
 	}
 
-	for i := 0; i < drillLimit+3; i++ {
+	for i := 0; i < 25; i++ {
 		seed("extra", "2000-01-01")
 	}
-	cards, err = repo.GetDrillCards(ctx, userID)
+	cards, err = repo.GetDueCards(ctx, userID)
 	if err != nil {
-		t.Fatalf("GetDrillCards (cap): %v", err)
+		t.Fatalf("GetDueCards (uncapped): %v", err)
 	}
-	if len(cards) != drillLimit {
-		t.Fatalf("len = %d, want cap %d", len(cards), drillLimit)
+	if len(cards) != 27 {
+		t.Fatalf("len = %d, want all 27 due cards", len(cards))
 	}
 }
