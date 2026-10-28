@@ -12,13 +12,14 @@ interface BrandMarkProps {
   iconClassName?: string;
 }
 
-// The MindForge mark — not a lucide icon: an anvil (forge) with a spark struck
-// off its face (the idea igniting). Same path as
+// The MindForge mark — not a lucide icon: an M with an ember in its notch
+// (the idea igniting inside the forge). Same shapes as
 // public/logo-mark.svg. Keep the two files in sync if the mark ever changes.
 function FlameGlyph({ className }: { className?: string }) {
   return (
-    <svg aria-hidden className={className} fill="currentColor" viewBox="0 0 64 64">
-      <path d="M4 32C12 31.500 17 29.500 20 26H56V36H45C45 41 42 43 41 47H50V56H14V47H23C22 43 21 41 21 37C15 37 8 35.500 4 32ZM37 2C38.32 9.15 40.85 11.68 48 13C40.85 14.32 38.32 16.85 37 24C35.68 16.85 33.15 14.32 26 13C33.15 11.68 35.68 9.15 37 2ZM51 4.8C51.504 7.53 52.47 8.496 55.2 9C52.47 9.504 51.504 10.47 51 13.2C50.496 10.47 49.53 9.504 46.8 9C49.53 8.496 50.496 7.53 51 4.8Z" />
+    <svg aria-hidden className={className} viewBox="0 0 48 48">
+      <path d="M6 41V8H14L24 25L34 8H42V41H34V24L27.5 33.5H20.5L14 24V41Z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <circle cx="24" cy="14.8" r="3.3" fill="currentColor" />
     </svg>
   );
 }
