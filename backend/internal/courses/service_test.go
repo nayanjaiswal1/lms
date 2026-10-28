@@ -35,6 +35,13 @@ func TestPickContinue(t *testing.T) {
 	if _, ok := pickContinue([]Enrollment{done, archived, unpublished}, nil); ok {
 		t.Fatal("finished, archived and unpublished courses must never be suggested")
 	}
+	fresh := Enrollment{CourseID: "fresh", EnrolledAt: now, Course: Course{ID: "fresh", Status: "published"}}
+	if _, ok := pickContinue([]Enrollment{fresh}, nil); ok {
+		t.Fatal("a never-opened course is not one to continue")
+	}
+	if e, ok := pickStart([]Enrollment{fresh, recent}, nil); !ok || e.CourseID != "fresh" {
+		t.Fatalf("want the never-opened course to start, got %q ok=%v", e.CourseID, ok)
+	}
 }
 
 func TestTargetDifficultyRank(t *testing.T) {

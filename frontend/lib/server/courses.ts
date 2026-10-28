@@ -207,7 +207,7 @@ export async function getEnrollments(options: { archived?: boolean } = {}): Prom
   return data.enrollments ?? [];
 }
 
-export type NextTopicReason = "continue" | "interest" | "level";
+export type NextTopicReason = "continue" | "start" | "interest" | "level";
 
 export interface NextTopic {
   course: Course;

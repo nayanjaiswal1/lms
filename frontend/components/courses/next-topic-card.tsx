@@ -16,6 +16,7 @@ interface NextTopicCardProps {
 
 const REASON_LABEL: Record<NextTopicReason, string> = {
   continue: "Pick up where you left off",
+  start: "Enrolled, not started yet",
   interest: "Matches your interests",
   level: "Next step for your level",
 };

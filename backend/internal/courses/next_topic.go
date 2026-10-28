@@ -10,7 +10,8 @@ import (
 
 // Why a NextTopic was picked.
 const (
-	NextReasonContinue = "continue" // an enrolled course the student hasn't finished
+	NextReasonContinue = "continue" // an enrolled course the student has started but not finished
+	NextReasonStart    = "start"    // an enrolled course the student has not opened yet
 	NextReasonInterest = "interest" // a new course tagged with a stated topic interest
 	NextReasonLevel    = "level"    // a new course at the student's next difficulty step
 )
@@ -28,15 +29,30 @@ func lastTouched(e Enrollment) time.Time {
 	return e.EnrolledAt
 }
 
-// pickContinue returns the unfinished enrolled course the student touched most
-// recently, skipping ids in skip. Unpublished and archived courses are never
-// suggested.
+// started reports whether the student has done anything in the course.
+func started(e Enrollment) bool {
+	return e.Progress.LastActivityAt != nil || e.Progress.Pct > 0
+}
+
+// pickContinue returns the started, unfinished enrolled course the student
+// touched most recently, skipping ids in skip. Unpublished and archived courses
+// are never suggested.
 func pickContinue(enrollments []Enrollment, skip map[string]bool) (Enrollment, bool) {
+	return pickEnrolled(enrollments, skip, true)
+}
+
+// pickStart returns the enrolled course the student has not opened yet,
+// most recently enrolled first, under the same exclusions as pickContinue.
+func pickStart(enrollments []Enrollment, skip map[string]bool) (Enrollment, bool) {
+	return pickEnrolled(enrollments, skip, false)
+}
+
+func pickEnrolled(enrollments []Enrollment, skip map[string]bool, wantStarted bool) (Enrollment, bool) {
 	var best Enrollment
 	found := false
 	for _, e := range enrollments {
 		if e.ArchivedAt != nil || e.CompletedAt != nil || e.Progress.Pct >= 100 ||
-			e.Course.Status != "published" || skip[e.CourseID] {
+			e.Course.Status != "published" || skip[e.CourseID] || started(e) != wantStarted {
 			continue
 		}
 		if !found || lastTouched(e).After(lastTouched(best)) {
@@ -107,8 +123,9 @@ func rankNewCourses(candidates []Course, interests []string, targetRank int) []C
 }
 
 // GetNextTopic suggests what the student should learn next, by rule:
-//  1. the unfinished enrolled course they touched most recently;
-//  2. otherwise a course they haven't enrolled in, ranked by stated topic
+//  1. the started, unfinished enrolled course they touched most recently;
+//  2. otherwise an enrolled course they have not opened yet;
+//  3. otherwise a course they haven't enrolled in, ranked by stated topic
 //     interest, then fit to their next difficulty step, then rating.
 //
 // skipCourseIDs are courses already shown, so "show another" walks down the
@@ -129,6 +146,10 @@ func (s *Service) GetNextTopic(ctx context.Context, orgID, userID string, skipCo
 
 	if e, ok := pickContinue(active, skip); ok {
 		return NextTopic{Course: e.Course, Reason: NextReasonContinue, Progress: &e.Progress}, nil
+	}
+
+	if e, ok := pickStart(active, skip); ok {
+		return NextTopic{Course: e.Course, Reason: NextReasonStart}, nil
 	}
 
 	enrolledIDs := make([]string, 0, len(active)+len(archived))
