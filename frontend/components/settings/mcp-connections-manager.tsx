@@ -107,12 +107,12 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
         </p>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button className="h-auto w-full gap-3 rounded-full px-4 py-2 sm:w-auto" variant="outline" onClick={copySetupPrompt}>
+            <Button className="w-full gap-2 rounded-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
               Onboard your AI tool to MindForge
               <span aria-hidden className="flex items-center gap-1.5 text-ai">
-                <Sparkles className="h-4 w-4" />
-                <Terminal className="h-4 w-4" />
-                <Code className="h-4 w-4" />
+                <Sparkles className="h-3.5 w-3.5" />
+                <Terminal className="h-3.5 w-3.5" />
+                <Code className="h-3.5 w-3.5" />
               </span>
             </Button>
           </TooltipTrigger>
