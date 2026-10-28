@@ -97,7 +97,22 @@ export const AUTH_COPY = {
     "Account creation is temporarily unavailable. Please try again later.",
   resetLinkSent: "If that email exists, a reset link was sent.",
   invalidResetToken: "This reset link is invalid or has expired.",
+  signupClosed:
+    "MindForge is a private learning project and new sign-ups are by invitation only. Request access on the sign-up page.",
+  accessRequested: "Thanks. If your request is approved, you will get an invite by email.",
 } as const;
+
+export const requestAccessSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name").max(80, "Name must be 80 characters or fewer"),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Enter your email address")
+    .regex(EMAIL_PATTERN, "Enter a valid email address"),
+  reason: z.string().trim().max(1000, "Keep it under 1000 characters"),
+});
+
+export type RequestAccessInput = z.infer<typeof requestAccessSchema>;
 
 // Second-factor entry: a 6-digit authenticator code or a recovery code
 // ("xxxxx-xxxxx"). The backend decides which; this only keeps it well-formed.

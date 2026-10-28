@@ -1,4 +1,4 @@
-import { Briefcase, FlaskConical, Sparkles, Tag, ToggleLeft, type LucideIcon } from "lucide-react";
+import { Briefcase, FlaskConical, Sparkles, Tag, ToggleLeft, UserPlus, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 
 interface PlatformNavItem {
@@ -31,6 +31,7 @@ export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
       // Platform labs + Lab economics share one entry; tabs in components/layout/labs-tabs.tsx.
       { label: "Labs",          href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical },
       { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
+      { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
     ],
   },
 ];

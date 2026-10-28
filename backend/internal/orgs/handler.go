@@ -3,6 +3,7 @@ package orgs
 import (
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -688,9 +689,15 @@ func (h *Handler) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := h.invSvc.SendEmail(r.Context(), inv, token); err != nil {
+		slog.Error("orgs: create invite: queue email", "invite_id", inv.ID, "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Invite created but the email could not be queued. Resend it from the invites list.")
+		return
+	}
+
 	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
 		"invite": inv,
-		"token":  token, // caller sends this to the invitee via email
+		"token":  token,
 	})
 }
 
