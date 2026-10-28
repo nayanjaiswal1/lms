@@ -270,7 +270,7 @@ lab:
       EOT
 ---
 
-`lab-db:1` is a small stand-in database already built in this lab; the other images are `nginx`, `busybox` and `python` (there is no internet). Run `docker compose down` when you finish a task, so the published ports are free for the next one.
+Run `docker compose down` when you finish a task, so the published ports are free for the next one.
 
 ## Volumes: where state lives
 

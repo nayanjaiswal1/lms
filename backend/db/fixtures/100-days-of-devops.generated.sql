@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T16:40:35Z
+-- Generated at: 2026-10-28T17:43:00Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -7440,9 +7440,7 @@ VALUES ('458acc38-c8d8-517b-9443-762aa3b0cd47', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('43def253-048c-5dec-9602-9be04bd03a35', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '458acc38-c8d8-517b-9443-762aa3b0cd47', 'Day 24: Control the build context and keep layers lean', 'notes', 0, $md$Only a few base images are preloaded (`alpine:3.20`, `busybox:1.36`, `nginx:1.27-alpine`, `python:3.12-alpine`) and there is no internet, so the Dockerfiles in this lab cannot download anything.
-
-## The build context and .dockerignore
+VALUES ('43def253-048c-5dec-9602-9be04bd03a35', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '458acc38-c8d8-517b-9443-762aa3b0cd47', 'Day 24: Control the build context and keep layers lean', 'notes', 0, $md$## The build context and .dockerignore
 
 `docker build .` first packs the directory `.` (the **context**) and sends it to the builder. `COPY` and `ADD` can only use files from it. Everything in the context costs time on every build, and a careless `COPY . .` copies `.git`, `node_modules` and `.env` into an image layer where they stay forever.
 
@@ -7750,9 +7748,7 @@ VALUES ('e9761917-3475-5a29-adee-64b9d57ab116', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('a1dc3c6c-b23a-5dff-96fb-e224c54d7438', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e9761917-3475-5a29-adee-64b9d57ab116', 'Day 25: Push, pin and promote images in a registry', 'notes', 0, $md$Docker trusts `localhost` registries over plain HTTP, so `docker push` and `docker pull` just work. Two images, `app:1.0` and `app:2.0`, are already built; there is no internet, so everything you push comes from this machine.
-
-## Registries store blobs and manifests
+VALUES ('a1dc3c6c-b23a-5dff-96fb-e224c54d7438', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'e9761917-3475-5a29-adee-64b9d57ab116', 'Day 25: Push, pin and promote images in a registry', 'notes', 0, $md$## Registries store blobs and manifests
 
 An image reference reads `registry/repository:tag` or `registry/repository@sha256:digest`. The registry keeps content-addressed **blobs** (layers and configs) and **manifests** that list them. Pushing uploads only the blobs the registry does not already have, then the manifest. A **tag** is a name that points at a manifest and can be moved; the **digest** is the sha256 of the manifest and can never point at anything else.
 
@@ -8158,7 +8154,7 @@ VALUES ('635d5a65-93a0-575f-9902-a0f2a1b87726', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('790e86c2-c554-5d25-93bf-b70e6de99d45', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '635d5a65-93a0-575f-9902-a0f2a1b87726', 'Day 26: Describe a stack with Compose: services, profiles and overrides', 'notes', 0, $md$Only `alpine`, `busybox`, `nginx` and `python` images exist locally and there is no internet, so some services below are small stand-ins. Free the published ports (`docker compose down`) before the next task.
+VALUES ('790e86c2-c554-5d25-93bf-b70e6de99d45', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', '635d5a65-93a0-575f-9902-a0f2a1b87726', 'Day 26: Describe a stack with Compose: services, profiles and overrides', 'notes', 0, $md$Free the published ports (`docker compose down`) before the next task.
 
 ## Services, ports and dependencies
 
@@ -8616,7 +8612,7 @@ VALUES ('b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'eaf63ddb-db63-5c75-9be8-8e0b312
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('201e489c-e3ce-5528-a30f-864192910b99', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'Day 27: Persist data and isolate services with volumes and networks', 'notes', 0, $md$`lab-db:1` is a small stand-in database already built in this lab; the other images are `nginx`, `busybox` and `python` (there is no internet). Run `docker compose down` when you finish a task, so the published ports are free for the next one.
+VALUES ('201e489c-e3ce-5528-a30f-864192910b99', 'eaf63ddb-db63-5c75-9be8-8e0b31229642', 'b1d97abc-0e5e-5e09-af97-0020a77bc6b1', 'Day 27: Persist data and isolate services with volumes and networks', 'notes', 0, $md$Run `docker compose down` when you finish a task, so the published ports are free for the next one.
 
 ## Volumes: where state lives
 

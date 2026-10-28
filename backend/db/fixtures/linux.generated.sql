@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:33:00Z
+-- Generated at: 2026-10-28T17:43:04Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -8426,7 +8426,7 @@ Fetch `http://localhost:8080/status.json` with curl and extract only the
 
 Create `~/.ssh/config` with a host entry `atlas` for address `10.0.0.42`, user
 `deploy`, port `2222`, key `~/.ssh/atlas_ed25519`. `~/.ssh` must be 700 and
-the config 600. (There is no server to connect to; the check reads your file.)
+the config 600.
 
 [[lab-task:4]]
 
@@ -10282,8 +10282,7 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, co
 VALUES ('4ec6da49-ce7c-5503-bae2-95c23b81662d', 'ff3181db-8006-56ba-8bf0-e2e2dfdacfbf', '5db992b5-3341-59db-beb3-e76a644469d4', 'Lab: Look Under Atlas''s Hood', 'notes', 3, $md$## Why this matters
 
 You have read about system calls, namespaces and cgroups. Now find them on a
-real machine. This lab runs inside a container, so you are looking at exactly
-the fences and glasses a container gets. Each task is checked automatically.
+real machine. Each task is checked automatically.
 
 ## Before you start
 

@@ -171,8 +171,6 @@ lab:
       EOT
 ---
 
-Only a few base images are preloaded (`alpine:3.20`, `busybox:1.36`, `nginx:1.27-alpine`, `python:3.12-alpine`) and there is no internet, so the Dockerfiles in this lab cannot download anything.
-
 ## The build context and .dockerignore
 
 `docker build .` first packs the directory `.` (the **context**) and sends it to the builder. `COPY` and `ADD` can only use files from it. Everything in the context costs time on every build, and a careless `COPY . .` copies `.git`, `node_modules` and `.env` into an image layer where they stay forever.

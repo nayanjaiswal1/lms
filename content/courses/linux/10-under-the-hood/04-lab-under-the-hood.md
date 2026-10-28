@@ -88,8 +88,7 @@ lab:
 ## Why this matters
 
 You have read about system calls, namespaces and cgroups. Now find them on a
-real machine. This lab runs inside a container, so you are looking at exactly
-the fences and glasses a container gets. Each task is checked automatically.
+real machine. Each task is checked automatically.
 
 ## Before you start
 
