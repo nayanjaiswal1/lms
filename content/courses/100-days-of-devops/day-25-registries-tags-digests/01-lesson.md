@@ -149,7 +149,7 @@ lab:
       docker push -q $R:stable >/dev/null
 ---
 
-This lab runs a real Docker daemon and a real registry (`registry:2`) on `localhost:5000`. Docker trusts `localhost` registries over plain HTTP, so `docker push` and `docker pull` just work. Two images, `app:1.0` and `app:2.0`, are already built; there is no internet, so everything you push comes from this machine.
+Docker trusts `localhost` registries over plain HTTP, so `docker push` and `docker pull` just work. Two images, `app:1.0` and `app:2.0`, are already built; there is no internet, so everything you push comes from this machine.
 
 ## Registries store blobs and manifests
 
