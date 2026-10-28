@@ -338,7 +338,7 @@ An instructor authors a course as `draft`, builds out sections/modules, then `PO
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/courses` | List/browse courses |
-| `GET` | `/api/courses/random-topic` | "Surprise me" — one published course not yet enrolled in, weighted toward `topics_interest` |
+| `GET` | `/api/courses/next-topic?skip=id,id` | What to learn next, by rule: the most recently touched unfinished enrollment, else the best new free course by `topics_interest`, then next difficulty step, then rating. `skip` walks down the ranking |
 | `GET` | `/api/courses/{courseID}` | Course detail (tree of sections + modules) |
 | `POST` | `/api/courses/{courseID}/enroll` | Enroll in a free course (402 if the course is paid) |
 | `POST` | `/api/courses/{courseID}/checkout` | Start a paid-course checkout — see "Purchases & Coupons" below |

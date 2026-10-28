@@ -38,6 +38,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/legal/cookies",
   "/legal/acceptable-use",
   "/legal/dpa",
+  "/agent-setup.md", // setup instructions fetched by AI coding tools; static text, no user data
 ])
 
 // Prefix matches — for route segments with dynamic children ([token], [uuid],

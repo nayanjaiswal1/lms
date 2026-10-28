@@ -3,13 +3,14 @@
 import { useId } from "react";
 import Link from "next/link";
 import { MotionConfig, motion } from "framer-motion";
+import { Building2, User } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
 const AUDIENCE_TABS = [
-  { id: "individual", label: "For individuals", href: ROUTES.HOME },
-  { id: "org", label: "For organizations", href: ROUTES.ORG_LANDING },
+  { id: "individual", label: "For individuals", href: ROUTES.HOME, Icon: User },
+  { id: "org", label: "For organizations", href: ROUTES.ORG_LANDING, Icon: Building2 },
 ] as const;
 
 interface LandingAudienceTabsProps {
@@ -43,7 +44,7 @@ export function LandingAudienceTabs({ audience, className }: LandingAudienceTabs
           <Link
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-normal ease-smooth md:min-h-0 md:py-1.5",
+              "relative flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-normal ease-smooth md:min-h-0 md:py-1.5",
               active ? "text-background" : "text-muted-foreground hover:text-foreground",
             )}
             href={tab.href}
@@ -57,7 +58,8 @@ export function LandingAudienceTabs({ audience, className }: LandingAudienceTabs
                 transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
               />
             )}
-            {tab.label}
+            <tab.Icon aria-hidden className="size-4 shrink-0 max-sm:size-5" />
+            <span className="sr-only sm:not-sr-only">{tab.label}</span>
           </Link>
         );
       })}

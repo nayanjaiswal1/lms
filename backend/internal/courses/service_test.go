@@ -3,53 +3,86 @@ package courses
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
-// DB test infra now exists via internal/testdb (see repo_db_test.go
-// in this package) — this file predates it and stays pure-Go on purpose,
-// covering the one non-DB branch in GetRandomTopic worth a check: the
-// fallback tier ordering itself.
-
-func TestRandomTopicAttempts(t *testing.T) {
-	type tier struct{ tags, exclude []string }
-	interests := []string{"go", "databases"}
-	enrolled := []string{"course-1", "course-2"}
-
-	cases := []struct {
-		name      string
-		interests []string
-		exclude   []string
-		want      []tier
-	}{
-		{"with interests, has enrollments", interests, enrolled, []tier{
-			{interests, enrolled}, // interest tier
-			{nil, enrolled},       // no tag filter, enrolled still excluded
-			{nil, nil},            // last resort: no filters
-		}},
-		{"no stated interests skips the interest tier", nil, enrolled, []tier{
-			{nil, enrolled},
-			{nil, nil},
-		}},
-		{"no enrollments yet, has interests", interests, nil, []tier{
-			{interests, nil},
-			{nil, nil},
-			{nil, nil},
-		}},
+func enrollment(id, difficulty string, pct float64, touched time.Time) Enrollment {
+	return Enrollment{
+		CourseID: id, EnrolledAt: touched,
+		Course:   Course{ID: id, Status: "published", Difficulty: difficulty},
+		Progress: EnrollmentProgress{Pct: pct, LastActivityAt: &touched},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			attempts := randomTopicAttempts(tc.interests, tc.exclude)
-			if len(attempts) != len(tc.want) {
-				t.Fatalf("expected %d tiers, got %d", len(tc.want), len(attempts))
-			}
-			for i, w := range tc.want {
-				// slices.Equal treats nil and empty as equal, which is the intent here.
-				if !slices.Equal(attempts[i].Tags, w.tags) || !slices.Equal(attempts[i].ExcludeCourseIDs, w.exclude) {
-					t.Errorf("tier %d: got tags %v exclude %v, want tags %v exclude %v",
-						i, attempts[i].Tags, attempts[i].ExcludeCourseIDs, w.tags, w.exclude)
-				}
-			}
-		})
+}
+
+func TestPickContinue(t *testing.T) {
+	now := time.Now()
+	done := enrollment("done", DifficultyBeginner, 100, now)
+	done.CompletedAt = &now
+	archived := enrollment("archived", DifficultyBeginner, 40, now)
+	archived.ArchivedAt = &now
+	unpublished := enrollment("unpublished", DifficultyBeginner, 40, now)
+	unpublished.Course.Status = "archived"
+	older := enrollment("older", DifficultyBeginner, 30, now.Add(-48*time.Hour))
+	recent := enrollment("recent", DifficultyBeginner, 10, now.Add(-time.Hour))
+	all := []Enrollment{done, archived, unpublished, older, recent}
+
+	if e, ok := pickContinue(all, nil); !ok || e.CourseID != "recent" {
+		t.Fatalf("want most recently touched unfinished course, got %q ok=%v", e.CourseID, ok)
+	}
+	if e, ok := pickContinue(all, map[string]bool{"recent": true}); !ok || e.CourseID != "older" {
+		t.Fatalf("skip should fall through to the next course, got %q ok=%v", e.CourseID, ok)
+	}
+	if _, ok := pickContinue([]Enrollment{done, archived, unpublished}, nil); ok {
+		t.Fatal("finished, archived and unpublished courses must never be suggested")
+	}
+	fresh := Enrollment{CourseID: "fresh", EnrolledAt: now, Course: Course{ID: "fresh", Status: "published"}}
+	if _, ok := pickContinue([]Enrollment{fresh}, nil); ok {
+		t.Fatal("a never-opened course is not one to continue")
+	}
+	if e, ok := pickStart([]Enrollment{fresh, recent}, nil); !ok || e.CourseID != "fresh" {
+		t.Fatalf("want the never-opened course to start, got %q ok=%v", e.CourseID, ok)
+	}
+}
+
+func TestTargetDifficultyRank(t *testing.T) {
+	now := time.Now()
+	finished := func(difficulty string) Enrollment {
+		e := enrollment("c", difficulty, 100, now)
+		e.CompletedAt = &now
+		return e
+	}
+	for name, tc := range map[string]struct {
+		in   []Enrollment
+		want int
+	}{
+		"nothing completed starts at beginner": {[]Enrollment{enrollment("c", DifficultyAdvanced, 50, now)}, 0},
+		"beginner done steps up":               {[]Enrollment{finished(DifficultyBeginner)}, 1},
+		"advanced done stays capped":           {[]Enrollment{finished(DifficultyAdvanced)}, 2},
+	} {
+		if got := targetDifficultyRank(tc.in); got != tc.want {
+			t.Errorf("%s: got %d, want %d", name, got, tc.want)
+		}
+	}
+}
+
+func TestRankNewCourses(t *testing.T) {
+	rated := func(r float64) *float64 { return &r }
+	c := func(id, difficulty string, tags []string, rating *float64) Course {
+		return Course{ID: id, Difficulty: difficulty, Tags: tags, AvgRating: rating}
+	}
+	candidates := []Course{
+		c("off-level", DifficultyAdvanced, nil, rated(5)),
+		c("low-rated", DifficultyBeginner, nil, rated(3)),
+		c("high-rated", DifficultyBeginner, nil, rated(4.5)),
+		c("interest", DifficultyAdvanced, []string{"Go"}, nil),
+	}
+	var got []string
+	for _, course := range rankNewCourses(candidates, []string{"go"}, 0) {
+		got = append(got, course.ID)
+	}
+	want := []string{"interest", "high-rated", "low-rated", "off-level"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v (interest, then level fit, then rating)", got, want)
 	}
 }
 

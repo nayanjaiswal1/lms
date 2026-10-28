@@ -5,31 +5,28 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Brain, RotateCcw, ArrowLeft } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { submitReviewAction } from "@/app/(app)/review/actions";
+import { ProblemsDue } from "@/components/review/problems-due";
+import { StrugglingList } from "@/components/review/struggling-list";
+import { SRS_MINUTES_PER_CARD, SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
+import { SRS_QUALITY, type SrsRating } from "@/lib/srs-quality";
 import type { SRSCard } from "@/lib/server/srs";
+import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/learner-data";
 import ROUTES from "@/lib/routes";
-
-// Quality levels mirror the SM-2 scale sent to the backend.
-const QUALITY_AGAIN = 0;
-const QUALITY_HARD = 1;
-const QUALITY_GOOD = 2;
-const QUALITY_EASY = 3;
 
 type SessionState = "idle" | "revealed" | "complete";
 
-interface RatingCounts {
-  again: number;
-  hard: number;
-  good: number;
-  easy: number;
-}
+type RatingCounts = Record<SrsRating, number>;
 
 interface ReviewSessionProps {
   cards: SRSCard[];
+  struggling: SRSCard[];
+  problems: RevisionDue[];
 }
 
-export function ReviewSession({ cards }: ReviewSessionProps) {
+export function ReviewSession({ cards, struggling, problems }: ReviewSessionProps) {
   const [index, setIndex] = React.useState(0);
   const [sessionState, setSessionState] = React.useState<SessionState>("idle");
   const [submitting, setSubmitting] = React.useState(false);
@@ -47,25 +44,18 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
     setSessionState("revealed");
   }
 
-  async function handleRate(quality: number) {
+  async function handleRate(rating: SrsRating) {
     if (submitting || !card) return;
     setSubmitting(true);
 
-    const result = await submitReviewAction(card.id, quality);
+    const result = await submitReviewAction(card.id, SRS_QUALITY[rating]);
     if (!result.ok) {
       toast.error(result.error ?? "Could not save your review.");
       setSubmitting(false);
       return;
     }
 
-    setRatings((prev) => {
-      const next = { ...prev };
-      if (quality === QUALITY_AGAIN) next.again += 1;
-      else if (quality === QUALITY_HARD) next.hard += 1;
-      else if (quality === QUALITY_GOOD) next.good += 1;
-      else if (quality === QUALITY_EASY) next.easy += 1;
-      return next;
-    });
+    setRatings((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
 
     const nextIndex = index + 1;
     if (nextIndex >= total) {
@@ -107,6 +97,10 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
               </Link>
             </Button>
           </div>
+          <div className="mt-6">
+            <ProblemsDue revisions={problems} />
+<StrugglingList cards={struggling} />
+          </div>
         </div>
       </main>
     );
@@ -131,6 +125,9 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
               Card {index + 1} of {total}
             </p>
           </div>
+          <p className="text-xs text-muted-foreground">
+            {total} cards · ~{Math.max(1, Math.round(total * SRS_MINUTES_PER_CARD))} min
+          </p>
           <div className="progress-track h-1.5">
             { }
             <div
@@ -142,6 +139,9 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
         </div>
 
         <div className="card-base flex min-h-64 flex-col gap-6 p-8">
+          <Badge className="self-start" variant="secondary">
+            {SRS_SOURCE_LABEL[card.source_type] ?? SRS_SOURCE_FALLBACK_LABEL}
+          </Badge>
           {sessionState === "idle" ? (
             <>
               <div className="flex flex-1 items-center justify-center">
@@ -163,34 +163,34 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
                 <RatingButton
                   disabled={submitting}
                   label="Again"
-                  sublabel="< 1 min"
                   variant="again"
-                  onClick={() => handleRate(QUALITY_AGAIN)}
+                  onClick={() => handleRate("again")}
                 />
                 <RatingButton
                   disabled={submitting}
                   label="Hard"
-                  sublabel="< 10 min"
                   variant="hard"
-                  onClick={() => handleRate(QUALITY_HARD)}
+                  onClick={() => handleRate("hard")}
                 />
                 <RatingButton
                   disabled={submitting}
                   label="Good"
-                  sublabel="Good"
                   variant="good"
-                  onClick={() => handleRate(QUALITY_GOOD)}
+                  onClick={() => handleRate("good")}
                 />
                 <RatingButton
                   disabled={submitting}
                   label="Easy"
-                  sublabel="Easy"
                   variant="easy"
-                  onClick={() => handleRate(QUALITY_EASY)}
+                  onClick={() => handleRate("easy")}
                 />
               </div>
             </>
           )}
+        </div>
+        <div className="mt-6">
+          <ProblemsDue revisions={problems} />
+<StrugglingList cards={struggling} />
         </div>
       </div>
     </main>
@@ -201,8 +201,7 @@ export function ReviewSession({ cards }: ReviewSessionProps) {
 
 interface RatingButtonProps {
   label: string;
-  sublabel: string;
-  variant: "again" | "hard" | "good" | "easy";
+  variant: SrsRating;
   disabled: boolean;
   onClick: () => void;
 }
@@ -214,7 +213,7 @@ const ratingStyles: Record<RatingButtonProps["variant"], string> = {
   easy:  "border-ai/50 text-ai hover:bg-ai/10",
 };
 
-function RatingButton({ label, sublabel, variant, disabled, onClick }: RatingButtonProps) {
+function RatingButton({ label, variant, disabled, onClick }: RatingButtonProps) {
   return (
     <Button className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors duration-fast ease-smooth disabled:pointer-events-none disabled:opacity-50 ${ratingStyles[variant]}`}
       disabled={disabled}
@@ -222,8 +221,7 @@ function RatingButton({ label, sublabel, variant, disabled, onClick }: RatingBut
       variant="unstyled"
       onClick={onClick}
     >
-      <span>{label}</span>
-      <span className="text-xs font-normal opacity-70">{sublabel}</span>
+      {label}
     </Button>
   );
 }

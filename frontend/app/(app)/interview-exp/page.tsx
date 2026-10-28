@@ -7,6 +7,7 @@ import { listPosts } from "@/lib/server/interview-exp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PostFilters } from "@/components/interview-exp/post-filters";
+import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Interview Experiences" };
@@ -36,6 +37,7 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
         </div>
       </PageHeader>
 
+      <InterviewHubTabs />
       <PostFilters />
 
       {posts.length === 0 ? (

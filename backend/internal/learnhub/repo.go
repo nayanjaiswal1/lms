@@ -34,10 +34,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 //     client-side (attempts_used >= max_attempts && best_passed)
 //   - highlights: highlights.Repo.ListByUser's WHERE with savedOnly=true
 //     (the hub always calls getMyHighlights(true))
-//   - due cards: srs.Repo.GetDueCards's WHERE, but a true COUNT instead of
-//     LIMIT 20 — GetDueCards caps at 20 rows for the review queue UI, which
-//     silently undercounted the hub's "N due" stat once a user had more
-//     than 20 cards due; counting instead of listing fixes that for free
+//   - due cards: srs.Repo.GetDueCards's WHERE, as a COUNT instead of a list
 //   - paths: paths.Repo.ListUserPaths's WHERE/JOINs, summed across paths
 //   - wiki spaces: wiki.Repo.ListSpaces's WHERE (org only)
 //   - interview-exp posts: interviewexp.Repo.ListPosts's WHERE with no

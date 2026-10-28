@@ -671,13 +671,22 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "get_random_topic",
-		Description: "Pick one published course from the student's org catalog they haven't tried yet — a \"surprise me\" suggestion for when they don't know what to learn next. Weighted toward their stated topic interests when possible; falls back to any unstarted course, then (only if they've enrolled in everything) any course at all.",
+		Name:        "get_next_topic",
+		Description: "Suggest what the student should learn next, chosen by rule rather than at random. First the started, unfinished course they touched most recently (reason \"continue\", with progress); then an enrolled course they have not opened yet (reason \"start\"); otherwise a course they haven't enrolled in, ranked by their stated topic interests, then fit to their next difficulty step, then rating. Pass skip_course_ids with courses already suggested to get the next-best one.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.coursesSvc.GetRandomTopic(ctx, id.OrgID, id.UserID)
+		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
+			"skip_course_ids": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Course ids already suggested; excluded from the result."},
+		}},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			skip, _ := args["skip_course_ids"].([]any)
+			ids := make([]string, 0, len(skip))
+			for _, v := range skip {
+				if s, ok := v.(string); ok {
+					ids = append(ids, s)
+				}
+			}
+			return rt.coursesSvc.GetNextTopic(ctx, id.OrgID, id.UserID, ids)
 		},
 	},
 	{
@@ -743,7 +752,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_mistake_history",
-		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category and/or context_tag — use this to see the pattern behind a mistake before re-explaining a rule.",
+		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category and/or context_tag — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days).",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{

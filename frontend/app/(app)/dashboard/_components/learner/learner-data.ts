@@ -23,7 +23,7 @@ import { getFeatureConfig } from "@/lib/server/features";
 import { getPathItems, getUserPaths } from "@/lib/server/paths";
 import type { PathItem, UserPathSummary } from "@/lib/server/paths";
 import { getMyPermissions } from "@/lib/server/permissions";
-import { getDrillCards } from "@/lib/server/srs";
+import { getDueCards, getStrugglingCards } from "@/lib/server/srs";
 
 // Request-scoped loaders shared by every learner-dashboard section, so "Up next" and the
 // sections below it read one fetch per resource.
@@ -100,8 +100,10 @@ export const loadWeek = cache(async () => {
   return weekActivity(new Set(activity.entries.map((e) => e.day)), today);
 });
 
-/** null when the review feature isn't available to this learner (getDrillCards throws). */
-export const loadDueCards = cache(async () => getDrillCards().catch(() => null));
+/** null when the review feature isn't available to this learner (getDueCards throws). */
+export const loadDueCards = cache(async () => getDueCards().catch(() => null));
+
+export const loadStrugglingCards = cache(getStrugglingCards);
 
 function roadmapRow(r: UserPathSummary, items: PathItem[] | null): TrackRow {
   const next = items ? nextModule(buildRoadmapTree(items, r.group_meta)) : null;

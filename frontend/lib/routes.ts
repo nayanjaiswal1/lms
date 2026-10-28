@@ -52,7 +52,6 @@ const ROUTES = {
   CALENDAR_SESSIONS:   "/calendar/sessions",
   LEADERBOARD:         "/leaderboard",
   REVIEW:              "/review",
-  MISTAKES:            "/mistakes",
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
   // Roadmaps are paths with kind "roadmap" (plain problem lists are kind "list"): same URL space, one path segment per kind (/paths/lists, /paths/roadmaps, /paths/new/roadmap)

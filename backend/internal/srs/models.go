@@ -7,7 +7,7 @@ type Card struct {
 	ID             string     `json:"id"`
 	UserID         string     `json:"user_id"`
 	QuestionID     *string    `json:"question_id,omitempty"`
-	MistakeEntryID *string    `json:"mistake_entry_id,omitempty"`
+	AnnotationID   *string    `json:"annotation_id,omitempty"`
 	Front          string     `json:"front"`
 	Back           string     `json:"back"`
 	SourceType     string     `json:"source_type"`
@@ -17,6 +17,8 @@ type Card struct {
 	DueDate        string     `json:"due_date"` // YYYY-MM-DD
 	LastReviewedAt *time.Time `json:"last_reviewed_at,omitempty"`
 	CreatedAt      time.Time  `json:"created_at"`
+	// Lapses is how many of this card's reviews were failures (quality <= 1).
+	Lapses int `json:"lapses"`
 }
 
 // ReviewRequest is the payload sent when a student reviews a card.
@@ -46,9 +48,9 @@ type DueCardsResponse struct {
 
 // CreateCardRequest is the body for POST /api/srs/cards.
 type CreateCardRequest struct {
-	QuestionID     *string `json:"question_id,omitempty"`
-	MistakeEntryID *string `json:"mistake_entry_id,omitempty"`
-	Front          string  `json:"front"`
-	Back           string  `json:"back"`
-	SourceType     string  `json:"source_type"`
+	QuestionID   *string `json:"question_id,omitempty"`
+	AnnotationID *string `json:"annotation_id,omitempty"`
+	Front        string  `json:"front"`
+	Back         string  `json:"back"`
+	SourceType   string  `json:"source_type"`
 }

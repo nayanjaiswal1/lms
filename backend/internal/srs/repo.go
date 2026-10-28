@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,130 +22,148 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 // requesting user.
 var ErrNotFound = errors.New("srs: not found")
 
-// GetDueCards returns up to 20 cards that are due today or earlier for the
-// given user, ordered by oldest due date first.
-func (r *Repo) GetDueCards(ctx context.Context, userID string) ([]Card, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT id, user_id, question_id, mistake_entry_id, front, back, source_type,
-		        interval_days, repetitions, ease_factor,
-		        to_char(due_date, 'YYYY-MM-DD'), last_reviewed_at, created_at
-		 FROM srs_cards
-		 WHERE user_id = $1 AND due_date <= CURRENT_DATE
-		 ORDER BY due_date
-		 LIMIT 20`, userID)
-	if err != nil {
-		return nil, fmt.Errorf("srs: get due cards: %w", err)
-	}
-	defer rows.Close()
+// cardSelect is the shared SELECT for every card read. lapses (failed reviews,
+// quality <= 1) is computed per card here so ranking, the struggling list and
+// the JSON all use one definition. Callers append WHERE/ORDER BY.
+const cardSelect = `SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
+        c.interval_days, c.repetitions, c.ease_factor,
+        to_char(c.due_date, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, lapses.n
+ FROM srs_cards c
+ CROSS JOIN LATERAL (
+   SELECT count(*)::int AS n FROM srs_reviews v WHERE v.card_id = c.id AND v.quality <= 1
+ ) lapses`
 
+// lapseWeight is how many overdue days one failed review is worth when
+// ranking due cards weakest-first.
+const lapseWeight = 3
+
+const (
+	// strugglingMinLapses is the failed-review count that marks a card as a
+	// persistent struggle.
+	strugglingMinLapses = 4
+	// strugglingLimit caps the struggling list.
+	strugglingLimit = 5
+)
+
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanCard(row rowScanner) (Card, error) {
+	var c Card
+	err := row.Scan(
+		&c.ID, &c.UserID, &c.QuestionID, &c.AnnotationID, &c.Front, &c.Back, &c.SourceType,
+		&c.IntervalDays, &c.Repetitions, &c.EaseFactor,
+		&c.DueDate, &c.LastReviewedAt, &c.CreatedAt, &c.Lapses,
+	)
+	return c, err
+}
+
+func collectCards(rows pgx.Rows) ([]Card, error) {
+	defer rows.Close()
 	out := []Card{}
 	for rows.Next() {
-		var c Card
-		if err := rows.Scan(
-			&c.ID, &c.UserID, &c.QuestionID, &c.MistakeEntryID, &c.Front, &c.Back, &c.SourceType,
-			&c.IntervalDays, &c.Repetitions, &c.EaseFactor,
-			&c.DueDate, &c.LastReviewedAt, &c.CreatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("srs: scan due card: %w", err)
+		c, err := scanCard(rows)
+		if err != nil {
+			return nil, fmt.Errorf("srs: scan card: %w", err)
 		}
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+// GetDueCards returns every card due today or earlier, weakest first: overdue
+// days plus weighted lapse count, then lowest ease factor. Not capped; the
+// review UI decides how many to show.
+func (r *Repo) GetDueCards(ctx context.Context, userID string) ([]Card, error) {
+	rows, err := r.pool.Query(ctx,
+		cardSelect+`
+		 WHERE c.user_id = $1 AND c.due_date <= CURRENT_DATE
+		 ORDER BY (CURRENT_DATE - c.due_date) + $2 * lapses.n DESC, c.ease_factor ASC`,
+		userID, lapseWeight)
+	if err != nil {
+		return nil, fmt.Errorf("srs: get due cards: %w", err)
+	}
+	return collectCards(rows)
+}
+
+// GetStrugglingCards returns up to strugglingLimit cards (due or not) the
+// student keeps failing, most failed first.
+func (r *Repo) GetStrugglingCards(ctx context.Context, userID string) ([]Card, error) {
+	rows, err := r.pool.Query(ctx,
+		cardSelect+`
+		 WHERE c.user_id = $1 AND lapses.n >= $2
+		 ORDER BY lapses.n DESC, c.ease_factor ASC
+		 LIMIT $3`, userID, strugglingMinLapses, strugglingLimit)
+	if err != nil {
+		return nil, fmt.Errorf("srs: get struggling cards: %w", err)
+	}
+	return collectCards(rows)
 }
 
 // GetDueCardsBySource returns up to 20 cards due today or earlier for the
 // given user, restricted to one source_type. Filtering happens in SQL
-// before the LIMIT — filtering GetDueCards' results in Go instead would
-// starve a source_type behind whichever cards sort first by due_date.
+// before the LIMIT; filtering GetDueCards' results in Go instead would
+// starve a source_type behind whichever cards sort first.
 func (r *Repo) GetDueCardsBySource(ctx context.Context, userID, sourceType string) ([]Card, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, user_id, question_id, mistake_entry_id, front, back, source_type,
-		        interval_days, repetitions, ease_factor,
-		        to_char(due_date, 'YYYY-MM-DD'), last_reviewed_at, created_at
-		 FROM srs_cards
-		 WHERE user_id = $1 AND source_type = $2 AND due_date <= CURRENT_DATE
-		 ORDER BY due_date
+		cardSelect+`
+		 WHERE c.user_id = $1 AND c.source_type = $2 AND c.due_date <= CURRENT_DATE
+		 ORDER BY c.due_date
 		 LIMIT 20`, userID, sourceType)
 	if err != nil {
 		return nil, fmt.Errorf("srs: get due cards by source: %w", err)
 	}
-	defer rows.Close()
-
-	out := []Card{}
-	for rows.Next() {
-		var c Card
-		if err := rows.Scan(
-			&c.ID, &c.UserID, &c.QuestionID, &c.MistakeEntryID, &c.Front, &c.Back, &c.SourceType,
-			&c.IntervalDays, &c.Repetitions, &c.EaseFactor,
-			&c.DueDate, &c.LastReviewedAt, &c.CreatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("srs: scan due card: %w", err)
-		}
-		out = append(out, c)
-	}
-	return out, rows.Err()
+	return collectCards(rows)
 }
 
-// drillLimit caps the weak-spot drill queue (~10-15 minutes of cards).
-const drillLimit = 15
+// rowQuerier is satisfied by both *pgxpool.Pool and pgx.Tx.
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
 
-// drillLapseWeight is how many overdue days one failed review (quality <= 1)
-// is worth when ranking the drill queue.
-const drillLapseWeight = 3
-
-// GetDrillCards returns the user's due cards ranked weakest-first: overdue
-// days plus weighted lapse count, then lowest ease factor. Ranking in SQL
-// before the LIMIT so a strong-but-older card cannot crowd out a weak one.
-func (r *Repo) GetDrillCards(ctx context.Context, userID string) ([]Card, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT c.id, c.user_id, c.question_id, c.mistake_entry_id, c.front, c.back, c.source_type,
+// insertCard inserts a card and returns the full row (a new card has no lapses).
+func insertCard(ctx context.Context, q rowQuerier, userID string, req CreateCardRequest) (Card, error) {
+	c, err := scanCard(q.QueryRow(ctx,
+		`WITH ins AS (
+		   INSERT INTO srs_cards (user_id, question_id, annotation_id, front, back, source_type)
+		   VALUES ($1, $2, $3, $4, $5, $6)
+		   RETURNING *
+		 )
+		 SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
 		        c.interval_days, c.repetitions, c.ease_factor,
-		        to_char(c.due_date, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at
-		 FROM srs_cards c
-		 WHERE c.user_id = $1 AND c.due_date <= CURRENT_DATE
-		 ORDER BY (CURRENT_DATE - c.due_date)
-		          + $3 * (SELECT count(*) FROM srs_reviews v WHERE v.card_id = c.id AND v.quality <= 1) DESC,
-		          c.ease_factor ASC
-		 LIMIT $2`, userID, drillLimit, drillLapseWeight)
-	if err != nil {
-		return nil, fmt.Errorf("srs: get drill cards: %w", err)
-	}
-	defer rows.Close()
-
-	out := []Card{}
-	for rows.Next() {
-		var c Card
-		if err := rows.Scan(
-			&c.ID, &c.UserID, &c.QuestionID, &c.MistakeEntryID, &c.Front, &c.Back, &c.SourceType,
-			&c.IntervalDays, &c.Repetitions, &c.EaseFactor,
-			&c.DueDate, &c.LastReviewedAt, &c.CreatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("srs: scan drill card: %w", err)
-		}
-		out = append(out, c)
-	}
-	return out, rows.Err()
-}
-
-// CreateCard inserts a new SRS card for the user and returns the full row.
-func (r *Repo) CreateCard(ctx context.Context, userID string, req CreateCardRequest) (Card, error) {
-	var c Card
-	err := r.pool.QueryRow(ctx,
-		`INSERT INTO srs_cards (user_id, question_id, mistake_entry_id, front, back, source_type)
-		 VALUES ($1, $2, $3, $4, $5, $6)
-		 RETURNING id, user_id, question_id, mistake_entry_id, front, back, source_type,
-		           interval_days, repetitions, ease_factor,
-		           to_char(due_date, 'YYYY-MM-DD'), last_reviewed_at, created_at`,
-		userID, req.QuestionID, req.MistakeEntryID, req.Front, req.Back, req.SourceType,
-	).Scan(
-		&c.ID, &c.UserID, &c.QuestionID, &c.MistakeEntryID, &c.Front, &c.Back, &c.SourceType,
-		&c.IntervalDays, &c.Repetitions, &c.EaseFactor,
-		&c.DueDate, &c.LastReviewedAt, &c.CreatedAt,
-	)
+		        to_char(c.due_date, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
+		 FROM ins c`,
+		userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType))
 	if err != nil {
 		return Card{}, fmt.Errorf("srs: create card: %w", err)
 	}
 	return c, nil
+}
+
+// CreateCard inserts a new SRS card for the user and returns the full row.
+func (r *Repo) CreateCard(ctx context.Context, userID string, req CreateCardRequest) (Card, error) {
+	return insertCard(ctx, r.pool, userID, req)
+}
+
+// CreateCardTx inserts a card inside the caller's transaction, so a card and
+// the annotation it revises commit or roll back together.
+func CreateCardTx(ctx context.Context, tx pgx.Tx, userID string, req CreateCardRequest) (Card, error) {
+	return insertCard(ctx, tx, userID, req)
+}
+
+// DeleteUnreviewedByAnnotationTx removes the annotation's card unless the
+// student has already reviewed it; a reviewed card carries history worth
+// keeping.
+func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID string) error {
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM srs_cards c
+		 WHERE c.annotation_id = $1
+		   AND NOT EXISTS (SELECT 1 FROM srs_reviews v WHERE v.card_id = c.id)`,
+		annotationID); err != nil {
+		return fmt.Errorf("srs: delete unreviewed card: %w", err)
+	}
+	return nil
 }
 
 // UpdateCardAfterReview writes the new SM-2 scheduling values after a review
@@ -195,18 +214,7 @@ func (r *Repo) CardExists(ctx context.Context, userID, questionID string) (bool,
 
 // GetCard returns one card by ID, verifying it belongs to userID.
 func (r *Repo) GetCard(ctx context.Context, cardID, userID string) (Card, error) {
-	var c Card
-	err := r.pool.QueryRow(ctx,
-		`SELECT id, user_id, question_id, mistake_entry_id, front, back, source_type,
-		        interval_days, repetitions, ease_factor,
-		        to_char(due_date, 'YYYY-MM-DD'), last_reviewed_at, created_at
-		 FROM srs_cards
-		 WHERE id = $1 AND user_id = $2`, cardID, userID,
-	).Scan(
-		&c.ID, &c.UserID, &c.QuestionID, &c.MistakeEntryID, &c.Front, &c.Back, &c.SourceType,
-		&c.IntervalDays, &c.Repetitions, &c.EaseFactor,
-		&c.DueDate, &c.LastReviewedAt, &c.CreatedAt,
-	)
+	c, err := scanCard(r.pool.QueryRow(ctx, cardSelect+` WHERE c.id = $1 AND c.user_id = $2`, cardID, userID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Card{}, ErrNotFound
@@ -233,4 +241,62 @@ func MaybeCreateCard(ctx context.Context, pool *pgxpool.Pool, userID string, req
 	}
 	_, err := r.CreateCard(ctx, userID, req)
 	return err
+}
+
+// RecentFronts returns the fronts of the user's newest cards, newest first —
+// the set a freshly generated card must not duplicate.
+func (r *Repo) RecentFronts(ctx context.Context, userID string, limit int) ([]string, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT front FROM srs_cards WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("srs: recent fronts: %w", err)
+	}
+	defer rows.Close()
+
+	out := []string{}
+	for rows.Next() {
+		var f string
+		if err := rows.Scan(&f); err != nil {
+			return nil, fmt.Errorf("srs: scan recent front: %w", err)
+		}
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
+// CountBySourceSince counts the user's cards of one source_type created at or
+// after since — the "already generated today" check for daily AI cards.
+func (r *Repo) CountBySourceSince(ctx context.Context, userID, sourceType string, since time.Time) (int, error) {
+	var n int
+	err := r.pool.QueryRow(ctx,
+		`SELECT count(*) FROM srs_cards WHERE user_id = $1 AND source_type = $2 AND created_at >= $3`,
+		userID, sourceType, since).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("srs: count by source: %w", err)
+	}
+	return n, nil
+}
+
+// CreateCards inserts all cards in one transaction, so a day's batch is
+// either fully stored or not at all.
+func (r *Repo) CreateCards(ctx context.Context, userID string, cards []CreateCardRequest) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("srs: create cards: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
+
+	for _, c := range cards {
+		if _, err := tx.Exec(ctx,
+			`INSERT INTO srs_cards (user_id, question_id, annotation_id, front, back, source_type)
+			 VALUES ($1, $2, $3, $4, $5, $6)`,
+			userID, c.QuestionID, c.AnnotationID, c.Front, c.Back, c.SourceType,
+		); err != nil {
+			return fmt.Errorf("srs: create cards: insert: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("srs: create cards: commit: %w", err)
+	}
+	return nil
 }

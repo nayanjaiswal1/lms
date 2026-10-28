@@ -50,8 +50,8 @@ var ValidCategories = map[string]bool{
 // Status is derived at read time, never stored (see Repo.List): "new" is the
 // first-ever row for a (category, sub_topic) pair, "recurring"/"improving"
 // compare the gap before the latest occurrence against the gap before that,
-// and "resolved" reflects the one fact a query can't infer — a user or their
-// AI explicitly saying "I've got this" (Entry.ResolvedAt).
+// and "resolved" means the mistake's SRS card is mastered (interval >=
+// MasteredIntervalDays); Entry.ResolvedAt is that card's last review.
 const (
 	StatusNew       = "new"
 	StatusRecurring = "recurring"

@@ -43,7 +43,7 @@
 | `POST /api/courses/generate-outline` | `courses/routes.go:40` | AI action named after one wizard step | `POST /api/courses/outlines` (draft resource) |
 | `GET /api/whats-new` | `whatsnew/routes.go:24` | "sidebar's sparkle-icon panel"; fixed `LIMIT 20`, no params | `GET /api/changelog?since=&limit=&cursor=` + `GET /api/changelog/{id}` |
 | `GET /api/journal/graph` | `journal/routes.go:23` | Mind-map view blob, unfiltered | `GET /api/journal?include=similar` |
-| Dashboard/blob family | `workspace/routes.go:64`, `gitlab/routes.go:134,137-138`, `courses/routes.go:84,79` | `workspaces/{id}/dashboard`, `assignments/{id}/dashboard|leaderboard|burndown`, `purchase-status`, `random-topic` — fixed composites, no `include`/`fields` params | Named report resources or `?include=`/`?fields=` on the base resource |
+| Dashboard/blob family | `workspace/routes.go:64`, `gitlab/routes.go:134,137-138`, `courses/routes.go:84,79` | `workspaces/{id}/dashboard`, `assignments/{id}/dashboard|leaderboard|burndown`, `purchase-status`, `next-topic` — fixed composites, no `include`/`fields` params | Named report resources or `?include=`/`?fields=` on the base resource |
 
 **Symptom across all of these**: no query params, no `include`, no paging — a client can only call the one page the backend imagined, not compose.
 

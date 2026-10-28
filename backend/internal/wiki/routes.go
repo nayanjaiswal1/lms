@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -34,16 +33,7 @@ const PermAccess = "content.wiki"
 // at least one Project Workspace in orgID — the second way past the wiki's
 // front gate (see requireWikiOrProjectAccess), shared with the MCP tool gate.
 func IsProjectMember(ctx context.Context, pool *pgxpool.Pool, userID, orgID string) (bool, error) {
-	var member bool
-	err := pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM project_members pm JOIN workspace_projects p ON p.id = pm.project_id
-		  WHERE pm.user_id = $1 AND pm.status IN ('active','invited') AND p.org_id = $2)`,
-		userID, orgID,
-	).Scan(&member)
-	if err != nil {
-		return false, fmt.Errorf("wiki.IsProjectMember: %w", err)
-	}
-	return member, nil
+	return authz.NewRepo(pool).IsProjectMember(ctx, userID, orgID)
 }
 
 // requireWikiOrProjectAccess admits a caller who either holds content.wiki

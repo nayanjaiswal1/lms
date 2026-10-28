@@ -17,6 +17,10 @@ import (
 	"github.com/mindforge/backend/internal/revisionplan"
 )
 
+// annotationCardAIKey is the learning_annotations.meta flag set once the
+// annotation's card has been rewritten by the AI.
+const annotationCardAIKey = "card_ai"
+
 // LLMPayload is the JSON payload for llm.task jobs.
 type LLMPayload struct {
 	Task     string         `json:"task"`      // course_outline | interview_review
@@ -78,8 +82,8 @@ func (h *LLMHandler) Handle(ctx context.Context, job jobs.Job) error {
 		return h.handleRoadmapGenerate(ctx, job, p)
 	case "revision_plan_generate":
 		return h.handleRevisionPlanGenerate(ctx, job, p)
-	case "mistake_card_generate":
-		return h.handleMistakeCardGenerate(ctx, job, p)
+	case jobs.TaskAnnotationCardGenerate, jobs.TaskMistakeCardGenerateLegacy:
+		return h.handleAnnotationCardGenerate(ctx, p)
 	default:
 		return fmt.Errorf("handlers.llm: unknown LLM task: %s", p.Task)
 	}
@@ -517,58 +521,67 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 	return nil
 }
 
-// handleMistakeCardGenerate rewrites the naive templated front/back on the SRS
-// card auto-created when a mistake is logged (mistakes.Service.LogMistake)
-// into an AI-authored flashcard, using the mistake's own original/corrected
-// text as the only input. EntityID is the mistake's learning_annotations row
-// id; the card to update is looked up by mistake_entry_id rather than passed
-// in the payload, so a stale/replayed job always targets whatever card
-// currently exists for that mistake. The templated card already works fine
-// on its own, so an unavailable AI provider is a no-op skip, not a failure.
-func (h *LLMHandler) handleMistakeCardGenerate(ctx context.Context, job jobs.Job, p LLMPayload) error {
-	var category, originalText, correctedText string
+// handleAnnotationCardGenerate rewrites the naive templated front/back on the
+// SRS card auto-created for a mistake or highlight annotation into an
+// AI-authored flashcard. EntityID is the annotation's learning_annotations id;
+// the card is looked up by annotation_id rather than passed in the payload, so
+// a stale/replayed job always targets whatever card currently exists. The
+// prompt is chosen by annotation_type. One AI call per annotation: the
+// annotation's meta.card_ai flag is checked first and set in the same
+// transaction as the card rewrite. The templated card already works on its
+// own, so an unavailable AI provider is a no-op skip, not a failure.
+func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayload) error {
+	var annotationType, text string
+	var meta map[string]any
 	err := h.pool.QueryRow(ctx,
-		`SELECT (meta->>'category')::text, text, (meta->>'corrected_text')::text
-		 FROM learning_annotations
-		 WHERE id = $1 AND annotation_type = 'mistake'`, p.EntityID,
-	).Scan(&category, &originalText, &correctedText)
+		`SELECT annotation_type, text, meta FROM learning_annotations
+		 WHERE id = $1 AND annotation_type IN ('mistake', 'highlight')`, p.EntityID,
+	).Scan(&annotationType, &text, &meta)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			slog.InfoContext(ctx, "handlers.llm: mistake_card_generate: mistake not found, skipping",
-				"mistake_id", p.EntityID)
+			slog.InfoContext(ctx, "handlers.llm: annotation_card_generate: annotation not found, skipping",
+				"annotation_id", p.EntityID)
 			return nil
 		}
-		return fmt.Errorf("handlers.llm: mistake_card_generate: fetch mistake %s: %w", p.EntityID, err)
+		return fmt.Errorf("handlers.llm: annotation_card_generate: fetch annotation %s: %w", p.EntityID, err)
+	}
+	if done, _ := meta[annotationCardAIKey].(bool); done {
+		return nil
 	}
 
 	var cardID string
 	err = h.pool.QueryRow(ctx,
-		`SELECT id FROM srs_cards WHERE mistake_entry_id = $1 AND source_type = 'mistake' LIMIT 1`,
-		p.EntityID,
+		`SELECT id FROM srs_cards WHERE annotation_id = $1`, p.EntityID,
 	).Scan(&cardID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			slog.InfoContext(ctx, "handlers.llm: mistake_card_generate: card not found (deleted?), skipping",
-				"mistake_id", p.EntityID)
+			slog.InfoContext(ctx, "handlers.llm: annotation_card_generate: card not found (deleted?), skipping",
+				"annotation_id", p.EntityID)
 			return nil
 		}
-		return fmt.Errorf("handlers.llm: mistake_card_generate: fetch card for mistake %s: %w", p.EntityID, err)
+		return fmt.Errorf("handlers.llm: annotation_card_generate: fetch card for annotation %s: %w", p.EntityID, err)
 	}
 
 	if !h.ai.Available() {
-		slog.InfoContext(ctx, "handlers.llm: mistake_card_generate: AI provider not available, leaving templated card as-is",
-			"mistake_id", p.EntityID)
+		slog.InfoContext(ctx, "handlers.llm: annotation_card_generate: AI provider not available, leaving templated card as-is",
+			"annotation_id", p.EntityID)
 		return nil
+	}
+
+	systemPrompt, userPrompt := ai.HighlightCardSystemPrompt, "Passage: "+ai.SanitizeTopic(text, 2000)
+	if annotationType == "mistake" {
+		category, _ := meta["category"].(string)
+		corrected, _ := meta["corrected_text"].(string)
+		systemPrompt = ai.MistakeCardSystemPrompt
+		userPrompt = fmt.Sprintf("Category: %s\nOriginal (incorrect): %s\nCorrected: %s",
+			category, ai.SanitizeAnswer(text), ai.SanitizeAnswer(corrected))
 	}
 
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
 	defer cancel()
 
-	userPrompt := fmt.Sprintf("Category: %s\nOriginal (incorrect): %s\nCorrected: %s",
-		category, ai.SanitizeAnswer(originalText), ai.SanitizeAnswer(correctedText))
-
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
-		SystemPrompt: ai.MistakeCardSystemPrompt,
+		SystemPrompt: systemPrompt,
 		UserPrompt:   userPrompt,
 		MaxTokens:    512,
 		Temperature:  0.4,
@@ -576,9 +589,9 @@ func (h *LLMHandler) handleMistakeCardGenerate(ctx context.Context, job jobs.Job
 	})
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-			return fmt.Errorf("handlers.llm: mistake_card_generate: AI timed out (mistake %s): %w", p.EntityID, err)
+			return fmt.Errorf("handlers.llm: annotation_card_generate: AI timed out (annotation %s): %w", p.EntityID, err)
 		}
-		return fmt.Errorf("handlers.llm: mistake_card_generate: AI call (mistake %s): %w", p.EntityID, err)
+		return fmt.Errorf("handlers.llm: annotation_card_generate: AI call (annotation %s): %w", p.EntityID, err)
 	}
 
 	var card struct {
@@ -586,23 +599,37 @@ func (h *LLMHandler) handleMistakeCardGenerate(ctx context.Context, job jobs.Job
 		Back  string `json:"back"`
 	}
 	if err := json.Unmarshal([]byte(resp.Content), &card); err != nil {
-		return fmt.Errorf("handlers.llm: mistake_card_generate: parse AI response (mistake %s): %w", p.EntityID, err)
+		return fmt.Errorf("handlers.llm: annotation_card_generate: parse AI response (annotation %s): %w", p.EntityID, err)
 	}
 	card.Front = strings.TrimSpace(card.Front)
 	card.Back = strings.TrimSpace(card.Back)
 	if card.Front == "" || card.Back == "" {
-		return fmt.Errorf("handlers.llm: mistake_card_generate: AI returned empty front/back (mistake %s)", p.EntityID)
+		return fmt.Errorf("handlers.llm: annotation_card_generate: AI returned empty front/back (annotation %s)", p.EntityID)
 	}
 
-	if _, err := h.pool.Exec(ctx,
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("handlers.llm: annotation_card_generate: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
+	if _, err := tx.Exec(ctx,
 		`UPDATE srs_cards SET front = $1, back = $2 WHERE id = $3`,
 		card.Front, card.Back, cardID,
 	); err != nil {
-		return fmt.Errorf("handlers.llm: mistake_card_generate: save card %s: %w", cardID, err)
+		return fmt.Errorf("handlers.llm: annotation_card_generate: save card %s: %w", cardID, err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE learning_annotations SET meta = meta || jsonb_build_object($2::text, true) WHERE id = $1`,
+		p.EntityID, annotationCardAIKey,
+	); err != nil {
+		return fmt.Errorf("handlers.llm: annotation_card_generate: mark annotation %s: %w", p.EntityID, err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("handlers.llm: annotation_card_generate: commit: %w", err)
 	}
 
-	slog.InfoContext(ctx, "handlers.llm: mistake card generated and stored",
-		"mistake_id", p.EntityID, "card_id", cardID, "model", resp.Model)
+	slog.InfoContext(ctx, "handlers.llm: annotation card generated and stored",
+		"annotation_id", p.EntityID, "card_id", cardID, "model", resp.Model)
 	return nil
 }
 

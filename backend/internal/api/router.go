@@ -235,7 +235,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// other callers, to validate course_id on space create and check
 	// enrollment on course-linked spaces without a second query path.
 	wikiRouter := wiki.New(pool, coursesRepo)
-	highlightsRouter := highlights.New(pool, aiProvider)
+	highlightsRouter := highlights.New(pool, aiProvider, jobsRegistry)
 	focusWallRouter := focuswall.New(pool)
 	habitRouter := habit.New(pool)
 	systemDesignRouter := systemdesign.New(pool, coursesRepo, aiProvider)
