@@ -12,6 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/platformsettings"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/google"
@@ -527,7 +528,11 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 	// No existing user → create account, but only when sign-ups admit this
 	// email and once 18+ was declared. With sign-ups closed, an allowlist or
 	// invite match counts only for a provider-verified address.
-	allowed := !h.cfg.SignupClosed()
+	closed, err := platformsettings.SignupClosed(ctx, h.pool, h.cfg.SignupMode)
+	if err != nil {
+		return "", false, fmt.Errorf("signup mode: %w", err)
+	}
+	allowed := !closed
 	if !allowed && p.EmailVerified {
 		if allowed, err = CanCreateAccount(ctx, h.pool, h.cfg, p.Email); err != nil {
 			return "", false, err

@@ -13,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/platformsettings"
 )
 
 const maxReasonLen = 1000
@@ -37,6 +38,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config) *Router {
 // per-IP public rate limit, and captcha guards it like /register.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.With(apimiddleware.RequireCaptcha(rt.cfg)).Post("/api/public/access-requests", rt.submit)
+	r.Get("/api/public/signup-mode", rt.getSignupMode)
 }
 
 // RegisterPlatformRoutes mounts the platform admin's (super_admin) review
@@ -47,6 +49,13 @@ func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 		r.Get("/", rt.list)
 		r.Post("/{id}/approve", rt.approve)
 		r.Post("/{id}/decline", rt.decline)
+		r.Get("/notifications", rt.getNotify)
+		r.Put("/notifications", rt.putNotify)
+	})
+	r.Route("/api/admin/signup-mode", func(r chi.Router) {
+		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Get("/", rt.getSignupMode)
+		r.Put("/", rt.putSignupMode)
 	})
 }
 
@@ -82,13 +91,84 @@ func (rt *Router) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := rt.repo.Submit(r.Context(), req.Email, req.Name, req.Reason); err != nil {
+	if err := rt.repo.Submit(r.Context(), rt.cfg.FrontendURL, req.Email, req.Name, req.Reason); err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusAccepted, map[string]string{
 		"message": "Thanks. If your request is approved, you will get an invite by email.",
 	})
+}
+
+type signupModeBody struct {
+	Mode string `json:"mode"`
+}
+
+// getSignupMode is served both anonymously (/register picks its form from it)
+// and to the platform switch.
+func (rt *Router) getSignupMode(w http.ResponseWriter, r *http.Request) {
+	mode, err := platformsettings.SignupMode(r.Context(), rt.pool, rt.cfg.SignupMode)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, signupModeBody{Mode: mode})
+}
+
+func (rt *Router) putSignupMode(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.GetClaims(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	var req signupModeBody
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if req.Mode != config.SignupModeOpen && req.Mode != config.SignupModeClosed {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"mode": "Mode must be open or closed."})
+		return
+	}
+	if err := platformsettings.SetSignupMode(r.Context(), rt.pool, req.Mode, claims.UserID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, signupModeBody{Mode: req.Mode})
+}
+
+type notifyBody struct {
+	Enabled bool `json:"enabled"`
+}
+
+func (rt *Router) getNotify(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.GetClaims(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	enabled, err := rt.repo.NotifyEnabled(r.Context(), claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, notifyBody{Enabled: enabled})
+}
+
+func (rt *Router) putNotify(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.GetClaims(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	var req notifyBody
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if err := rt.repo.SetNotify(r.Context(), claims.UserID, req.Enabled); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, req)
 }
 
 func (rt *Router) list(w http.ResponseWriter, r *http.Request) {

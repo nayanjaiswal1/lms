@@ -115,7 +115,8 @@ type Config struct {
 	// SignupMode (SIGNUP_MODE): "open" lets anyone create an account; "closed"
 	// only lets in SignupAllowedEmails (SIGNUP_ALLOWED_EMAILS, comma-separated)
 	// and people holding a pending invite — everyone else can request access.
-	// Existing accounts sign in either way. See SignupOpenTo.
+	// Existing accounts sign in either way. This is only the initial value: once
+	// a super_admin saves one in the UI, platformsettings.SignupMode wins.
 	SignupMode          string
 	SignupAllowedEmails []string
 
@@ -757,17 +758,10 @@ const (
 	SignupModeClosed = "closed"
 )
 
-// SignupClosed reports whether new accounts need an allowlisted email or an invite.
-func (c *Config) SignupClosed() bool { return c.SignupMode == SignupModeClosed }
-
-// SignupOpenTo reports whether email may create an account on config alone:
-// always when sign-ups are open, otherwise only for SIGNUP_ALLOWED_EMAILS.
-// A pending invite also admits an email; that needs the database, see
-// auth.CanCreateAccount.
-func (c *Config) SignupOpenTo(email string) bool {
-	if !c.SignupClosed() {
-		return true
-	}
+// SignupAllowlisted reports whether email is in SIGNUP_ALLOWED_EMAILS, which
+// may create an account even while sign-ups are closed. A pending invite also
+// admits an email; that needs the database, see auth.CanCreateAccount.
+func (c *Config) SignupAllowlisted(email string) bool {
 	for _, allowed := range c.SignupAllowedEmails {
 		if strings.EqualFold(allowed, email) {
 			return true
