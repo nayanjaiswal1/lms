@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import { cn } from "@/lib/utils";
 import { useBranding } from "@/lib/branding-context";
 
@@ -12,21 +14,64 @@ interface BrandMarkProps {
   iconClassName?: string;
 }
 
-// The MindForge mark — not a lucide icon: a lab flask tilted 70° left (the labs, where
-// ideas are mixed and tested) with bubbles. Same shapes as public/logo-mark.svg. Keep
-// the two files in sync if the mark ever changes.
+const GLASS_TILT = "translate(21 25) rotate(-15) scale(0.88) translate(-24 -24)";
+const GLASS_BODY = "M20 6V17L9 37Q7 42 12 42H36Q41 42 39 37L28 17V6";
+// Language badges rising out of the neck: [x, y, size, rotation, background, text, label].
+const LANGUAGE_BADGES = [
+  [20.5, 3.6, 6.2, -10, "#F7DF1E", "#231D1A", "JS"],
+  [29.8, 6.8, 5.6, 12, "#3776AB", "#FFD43B", "PY"],
+  [11.8, 5.2, 4.6, -16, "#00ADD8", "#fff", "GO"],
+  [36.6, 13.6, 4.6, 18, "#CE422B", "#fff", "RS"],
+] as const;
+
+// The MindForge mark — not a lucide icon: a lab flask tilted left (the simulator) holding
+// a `>_` prompt (code), with coding-language badges rising out of the neck (direction).
+// Same shapes as public/logo-mark.svg and the app icons. Keep them in sync if the mark
+// ever changes.
 function FlameGlyph({ className }: { className?: string }) {
+  const id = useId();
   return (
     <svg aria-hidden className={className} fill="none" viewBox="0 0 48 48">
-      <g transform="translate(24 24) rotate(-70) scale(0.9) translate(-24 -24)">
-        <g stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M18.5 5H29.5" />
-          <path d="M21 5V19L11 38.5Q9 43 13 43H35Q39 43 37 38.5L27 19V5" />
-          <path d="M14.5 31Q19 28.5 24 31T33.5 31" />
+      <defs>
+        <linearGradient id={`${id}liquid`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F59E0B" />
+          <stop offset="1" stopColor="#C2410C" />
+        </linearGradient>
+        <clipPath id={`${id}glass`}>
+          <path d={`${GLASS_BODY}Z`} transform={GLASS_TILT} />
+        </clipPath>
+      </defs>
+      <rect clipPath={`url(#${id}glass)`} fill={`url(#${id}liquid)`} height="19" width="48" y="29" />
+      <path
+        d={`M16 6H32M${GLASS_BODY.slice(1)}`}
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2.4"
+        transform={GLASS_TILT}
+      />
+      <path
+        d="M19.5 31L23 34L19.5 37M25.5 36.5H30"
+        stroke="#fff"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2.4"
+      />
+      {LANGUAGE_BADGES.map(([x, y, size, rotate, bg, fg, label]) => (
+        <g key={label} transform={`translate(${x} ${y}) rotate(${rotate})`}>
+          <rect fill={bg} height={size} rx={size * 0.24} width={size} x={-size / 2} y={-size / 2} />
+          <text
+            fill={fg}
+            fontFamily="Arial, Helvetica, sans-serif"
+            fontSize={size * 0.48}
+            fontWeight="800"
+            textAnchor="middle"
+            y={size * 0.17}
+          >
+            {label}
+          </text>
         </g>
-        <circle cx="21" cy="37" r="2.4" fill="currentColor" />
-        <circle cx="27.5" cy="36" r="1.9" fill="currentColor" />
-      </g>
+      ))}
     </svg>
   );
 }
