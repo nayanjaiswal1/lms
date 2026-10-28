@@ -16,6 +16,7 @@ const ROUTES = {
   LEGAL_COOKIES:       "/legal/cookies",
   LEGAL_ACCEPTABLE_USE: "/legal/acceptable-use",
   LEGAL_DPA:           "/legal/dpa",
+  CONTACT:             "/contact",
 
   // Auth
   LOGIN:               "/login",

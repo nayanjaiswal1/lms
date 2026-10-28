@@ -256,7 +256,7 @@ const (
 // acceptance rows written at registration. Must match
 // legal.CurrentVersion(legal.DocTerms) / (legal.DocPrivacy) — kept as a
 // literal here rather than imported to avoid an auth<->legal import cycle.
-const registrationLegalVersion = "2026-08-04"
+const registrationLegalVersion = "2026-10-28"
 
 // accountLockedMessage returns the message to show for a non-active account, or
 // "" when the account may sign in.

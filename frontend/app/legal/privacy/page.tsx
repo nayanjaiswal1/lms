@@ -125,7 +125,8 @@ export default function PrivacyPage() {
 
         <h2>7. Contact and Grievances</h2>
         <p>
-          Questions about this policy or a data request can be raised through the in-app support
+          Questions about this policy or a data request can be sent to any address on the{" "}
+          <Link href={ROUTES.CONTACT}>Contact</Link> page, or raised through the in-app support
           ticket system.
         </p>
         {grievance && (
