@@ -12,7 +12,7 @@ import ROUTES from "@/lib/routes";
 
 interface DeleteAssignmentButtonProps {
   assignmentId: string;
-  groupId: string;
+  groupId: string | null;
 }
 
 export function DeleteAssignmentButton({ assignmentId, groupId }: DeleteAssignmentButtonProps) {
@@ -29,7 +29,7 @@ export function DeleteAssignmentButton({ assignmentId, groupId }: DeleteAssignme
       return;
     }
     toast.success("Project deleted.");
-    router.push(ROUTES.groupProjects(groupId));
+    router.push(groupId ? ROUTES.groupProjects(groupId) : ROUTES.GROUP_PROJECTS);
   }
 
   return (

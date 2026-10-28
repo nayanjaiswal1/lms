@@ -218,6 +218,11 @@ const ROUTES = {
   groupProjectsNew:         (id: string)                        => `/groups/${id}/projects/new`,
   groupProject:             (id: string, projectId: string)     => `/groups/${id}/projects/${projectId}`,
   groupProjectTab:          (id: string, projectId: string, tab: string) => (tab === "teams" ? `/groups/${id}/projects/${projectId}` : `/groups/${id}/projects/${projectId}/${tab}`),
+  // Group-less (workspace-origin) projects live under /groups/projects/<id>; a null group id picks that space.
+  projectTab:               (groupId: string | null, projectId: string, tab: string): string => {
+    const base = groupId ? `/groups/${groupId}/projects/${projectId}` : `/groups/projects/${projectId}`;
+    return tab === "teams" ? base : `${base}/${tab}`;
+  },
   assessmentEdit:           (id: string)                        => `/assessments/${id}/edit`,
   assessmentEditGroups:     (id: string)                        => `/assessments/${id}/edit/groups`,
   assessmentEditSettings:   (id: string)                        => `/assessments/${id}/edit/settings`,

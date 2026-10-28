@@ -9,6 +9,7 @@ export type GroupTabKey =
   | "analytics"
   | "tests"
   | "chat"
+  | "mentoring"
   | "import"
   | "projects";
 
@@ -30,6 +31,7 @@ const TAB_RULES: readonly TabRule[] = [
   { key: "analytics", feature: FEATURES.ASSESSMENTS, permission: PERMISSIONS.ASSESSMENTS.VIEW_RESULTS },
   { key: "tests", feature: FEATURES.ASSESSMENTS, permission: PERMISSIONS.ASSESSMENTS.VIEW_RESULTS },
   { key: "chat", attached: true, permission: PERMISSIONS.MESSAGING.MODERATE },
+  { key: "mentoring", feature: FEATURES.SESSION_BOOKING, permission: PERMISSIONS.MENTORING.MANAGE_SESSION_BOOKING },
   { key: "import", feature: FEATURES.ASSESSMENTS, permission: PERMISSIONS.GROUPS.MANAGE },
   { key: "projects", feature: FEATURES.GITLAB_INTEGRATION, permission: PERMISSIONS.PROJECTS.MANAGE },
 ];

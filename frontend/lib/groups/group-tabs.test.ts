@@ -29,4 +29,10 @@ describe("groupTabs", () => {
     const manager = perms("assessments.manage_batches", "groups.manage");
     expect(groupTabs(manager, ["assessments"], "manager")).toEqual(["members", "courses", "chat", "import"]);
   });
+
+  it("mentoring needs the session booking flag and the booking code", () => {
+    expect(groupTabs(perms("mentoring.manage_session_booking"), [], "mentor")).not.toContain("mentoring");
+    expect(groupTabs(perms(), ["session_booking"], "mentor")).not.toContain("mentoring");
+    expect(groupTabs(perms("mentoring.manage_session_booking"), ["session_booking"], "mentor")).toContain("mentoring");
+  });
 });

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   BookOpen,
+  CalendarClock,
   ClipboardList,
   FolderGit2,
   LineChart,
@@ -30,6 +31,7 @@ const TAB_ICONS: Record<GroupTabKey, LucideIcon> = {
   analytics: LineChart,
   tests: ClipboardList,
   chat: MessageSquare,
+  mentoring: CalendarClock,
   import: Upload,
   projects: FolderGit2,
 };
@@ -41,6 +43,7 @@ const TAB_LABELS: Record<GroupTabKey, string> = {
   analytics: "Analytics",
   tests: "Tests",
   chat: "Chat",
+  mentoring: "Mentoring",
   import: "Import",
   projects: "Projects",
 };

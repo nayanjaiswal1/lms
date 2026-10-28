@@ -4,7 +4,6 @@ import { GroupAvatar } from "@/components/groups/group-avatar";
 import { GroupBreadcrumb, type GroupTrailItem } from "@/app/(app)/groups/[groupId]/group-breadcrumb";
 import { GroupNameProvider } from "@/app/(app)/groups/[groupId]/group-name-context";
 import { GroupTabs } from "@/app/(app)/groups/[groupId]/group-tabs";
-import { ScheduleGroupSession } from "@/app/(app)/groups/[groupId]/schedule-group-session";
 import { getGroup, getGroups, type Group } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { getFeatureConfig } from "@/lib/server/features";
@@ -83,7 +82,6 @@ export default async function GroupLayout({ params, children }: Props) {
             )}
           </div>
         </div>
-        <ScheduleGroupSession groupId={groupId} />
       </div>
 
       <GroupTabs groupId={groupId} tabs={tabs} testsLabel={testsLabel} />

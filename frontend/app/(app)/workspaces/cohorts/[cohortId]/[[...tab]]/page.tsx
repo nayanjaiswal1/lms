@@ -1,8 +1,7 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import ROUTES from "@/lib/routes";
-import { BackendUnavailableError } from "@/lib/server/api";
-import { getProject, requireProjectsAccess } from "@/lib/workspace/project-server";
+import { getProjectOr404, requireProjectsAccess } from "@/lib/workspace/project-server";
 import { isAssignmentTab } from "@/components/workspace/project/assignment-tabs";
 
 interface PageProps {
@@ -10,17 +9,10 @@ interface PageProps {
 }
 
 // Legacy /workspaces/cohorts/<id>[/<tab>] links (bookmarks, emails): forward to the
-// project's group URL, or to the project list when the project has no group.
+// project's detail URL, under its group or the group-less space.
 export default async function LegacyCohortRedirect({ params }: PageProps) {
   await requireProjectsAccess();
   const { cohortId, tab: segments = [] } = await params;
-  let project: Awaited<ReturnType<typeof getProject>>;
-  try {
-    project = await getProject(cohortId);
-  } catch (err) {
-    if (err instanceof BackendUnavailableError) throw err;
-    notFound();
-  }
-  if (!project.group_id) redirect(ROUTES.GROUP_PROJECTS);
-  redirect(ROUTES.groupProjectTab(project.group_id, project.id, isAssignmentTab(segments[0]) ? segments[0] : "teams"));
+  const project = await getProjectOr404(cohortId);
+  redirect(ROUTES.projectTab(project.group_id, project.id, isAssignmentTab(segments[0]) ? segments[0] : "teams"));
 }

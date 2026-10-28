@@ -1,8 +1,8 @@
 import "server-only";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
-import { apiGet } from "@/lib/server/api";
+import { apiGet, BackendUnavailableError } from "@/lib/server/api";
 import { requireAccess } from "@/lib/server/features";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { FEATURES } from "@/lib/features";
@@ -30,6 +30,16 @@ export async function getProjects(groupId?: string): Promise<ProjectAssignment[]
 
 export async function getProject(projectId: string): Promise<ProjectAssignment> {
   return apiGet<ProjectAssignment>(`${BASE}/${projectId}`);
+}
+
+// Detail pages: only a missing/forbidden project is a 404; an outage must reach error.tsx.
+export async function getProjectOr404(projectId: string): Promise<ProjectAssignment> {
+  try {
+    return await getProject(projectId);
+  } catch (err) {
+    if (err instanceof BackendUnavailableError) throw err;
+    notFound();
+  }
 }
 
 export async function getProjectTeams(projectId: string): Promise<ProjectTeam[]> {

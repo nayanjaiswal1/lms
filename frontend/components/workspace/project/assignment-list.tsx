@@ -29,9 +29,7 @@ const STATUS_FILTER_LABEL: Record<(typeof STATUS_FILTERS)[number], string> = {
 export function AssignmentList({ assignments }: Props) {
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
 
-  // Workspace-origin projects have no group and no group-scoped detail route; they are not listed here.
-  const grouped = assignments.filter((a) => a.group_id !== null);
-  const filtered = status === "all" ? grouped : grouped.filter((a) => a.status === status);
+  const filtered = status === "all" ? assignments : assignments.filter((a) => a.status === status);
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,14 +54,14 @@ export function AssignmentList({ assignments }: Props) {
       ) : (
         <section className="card-grid">
           {filtered.map((a) => (
-            <Link className="card-interactive flex flex-col gap-3 p-6" href={ROUTES.groupProject(a.group_id ?? "", a.id)} key={a.id}>
+            <Link className="card-interactive flex flex-col gap-3 p-6" href={ROUTES.projectTab(a.group_id, a.id, "teams")} key={a.id}>
               <div className="flex items-start justify-between gap-2">
                 <span className="text-base font-semibold">{a.title}</span>
                 <Badge variant={STATUS_VARIANT[a.status] ?? "outline"}>{a.status}</Badge>
               </div>
               {a.description && <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>}
               <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span>{a.group_name ?? "Unknown group"}</span>
+                <span>{a.group_name ?? "No group"}</span>
                 <span className="capitalize">{a.visibility}</span>
                 <span>{a.required_approvals} approval{a.required_approvals === 1 ? "" : "s"}</span>
               </div>
