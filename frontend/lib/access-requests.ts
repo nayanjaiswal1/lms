@@ -8,3 +8,5 @@ export interface AccessRequest {
   created_at: string;
   reviewed_at: string | null;
 }
+
+export type SignupMode = "open" | "closed";

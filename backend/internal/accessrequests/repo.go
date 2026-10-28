@@ -23,6 +23,36 @@ var (
 	ErrApproverCannotGrant = errors.New("approver cannot invite into the default org")
 )
 
+const (
+	adminNoticeSubject = "New MindForge access request"
+	// PlatformQueuePath mirrors ROUTES.PLATFORM_ACCESS_REQUESTS in frontend/lib/routes.ts.
+	PlatformQueuePath = "/platform/access-requests"
+)
+
+// NotifyEnabled reports whether the admin gets the new-request email (default on).
+func (r *Repo) NotifyEnabled(ctx context.Context, userID string) (bool, error) {
+	enabled := true
+	err := r.pool.QueryRow(ctx,
+		`SELECT notify_access_requests FROM platform_admin_prefs WHERE user_id = $1`, userID,
+	).Scan(&enabled)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, fmt.Errorf("accessrequests: notify pref: %w", err)
+	}
+	return enabled, nil
+}
+
+// SetNotify saves the admin's new-request email preference.
+func (r *Repo) SetNotify(ctx context.Context, userID string, enabled bool) error {
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO platform_admin_prefs (user_id, notify_access_requests) VALUES ($1, $2)
+		 ON CONFLICT (user_id) DO UPDATE SET notify_access_requests = EXCLUDED.notify_access_requests, updated_at = now()`,
+		userID, enabled,
+	); err != nil {
+		return fmt.Errorf("accessrequests: set notify pref: %w", err)
+	}
+	return nil
+}
+
 // Request is one row of access_requests.
 type Request struct {
 	ID         string     `json:"id"`
@@ -40,18 +70,43 @@ type Repo struct {
 
 func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
-// Submit records a request. Asking again while one is pending refreshes it
-// rather than adding a second row (uq_access_requests_pending_email).
-func (r *Repo) Submit(ctx context.Context, email, name, reason string) error {
+// Submit records a request and, in the same statement, queues one email.send
+// notification per active super_admin so the queue gets looked at. Asking
+// again while one is pending refreshes it rather than adding a second row
+// (uq_access_requests_pending_email); the per-request, per-admin idempotency
+// key means a refresh does not email the admins again.
+func (r *Repo) Submit(ctx context.Context, frontendURL, email, name, reason string) error {
+	body := fmt.Sprintf("%s <%s> asked for access to MindForge.\n\nReason: %s\n\nReview it: %s%s",
+		name, email, reasonOrNone(reason), frontendURL, PlatformQueuePath)
 	if _, err := r.pool.Exec(ctx,
-		`INSERT INTO access_requests (email, name, reason) VALUES ($1, $2, $3)
-		 ON CONFLICT (email) WHERE status = 'pending'
-		 DO UPDATE SET name = EXCLUDED.name, reason = EXCLUDED.reason, created_at = now()`,
-		email, name, reason,
+		`WITH req AS (
+		     INSERT INTO access_requests (email, name, reason) VALUES ($1, $2, $3)
+		     ON CONFLICT (email) WHERE status = 'pending'
+		     DO UPDATE SET name = EXCLUDED.name, reason = EXCLUDED.reason, created_at = now()
+		     RETURNING id
+		 )
+		 INSERT INTO jobs (handler, status, priority, payload, idempotency_key)
+		 SELECT $4, 'queued', $5,
+		        jsonb_build_object('type', 'notification', 'to', u.email, 'to_name', u.name,
+		                           'template_data', jsonb_build_object('subject', $6::text, 'body', $7::text)),
+		        'access_request_admin:' || req.id || ':' || u.id
+		   FROM req, users u
+		   LEFT JOIN platform_admin_prefs p ON p.user_id = u.id
+		  WHERE u.platform_role = 'super_admin' AND u.status = 'active'
+		    AND COALESCE(p.notify_access_requests, true)
+		 ON CONFLICT (idempotency_key) DO NOTHING`,
+		email, name, reason, handlers.HandlerEmailSend, jobs.PriorityNormal, adminNoticeSubject, body,
 	); err != nil {
 		return fmt.Errorf("accessrequests: submit: %w", err)
 	}
 	return nil
+}
+
+func reasonOrNone(reason string) string {
+	if reason == "" {
+		return "(none given)"
+	}
+	return reason
 }
 
 // ListPending returns open requests, newest first.

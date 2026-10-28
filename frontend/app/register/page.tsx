@@ -4,15 +4,15 @@ import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 import { RequestAccessForm } from "@/components/auth/request-access-form";
 import ROUTES from "@/lib/routes";
-import { isSignupClosed } from "@/lib/server/signup";
+import { getSignupMode } from "@/lib/server/signup";
 
 export const metadata: Metadata = {
   title: "Create an account",
   description: "Create your MindForge account and start learning.",
 };
 
-export default function RegisterPage() {
-  if (isSignupClosed()) {
+export default async function RegisterPage() {
+  if ((await getSignupMode()) === "closed") {
     return (
       <AuthPageShell
         alternateHref={ROUTES.LOGIN}
