@@ -13,7 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (await getCurrentUser()) return { title: "Paths" };
   const { slug } = await params;
   const pub = await getPublicPathAnon(slug).catch(() => null);
-  return { title: pub?.path.name ?? "Paths" };
+  if (!pub) return { title: "Paths" };
+  const { name, description } = pub.path;
+  return { title: name, description: description ?? undefined, openGraph: { type: "website", title: name, description: description ?? undefined } };
 }
 
 const ORIGIN = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3002";

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -42,6 +43,7 @@ import { ModuleAssessment } from "@/components/courses/module-assessment";
 import { ModuleLab } from "@/components/courses/module-lab";
 import { ModuleSystemDesign } from "@/components/courses/module-system-design";
 import { LessonMoreMenu } from "@/components/courses/lesson-more-menu";
+import { plainSummary } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 
 interface Props {
@@ -62,9 +64,15 @@ async function getModuleContent(moduleId: string): Promise<ModuleContent | null>
   }
 }
 
-export async function generateMetadata({ params }: Props) {
-  const { slug } = await params;
-  return { title: `Learn ${slug}` };
+// A public lesson is what search engines index, so it gets its own title and summary; the lookup is the same
+// cached public-tree fetch the page makes. Signed-in visitors keep the plain title.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug, moduleId } = await params;
+  const tree = (await cookies()).get("access_token")?.value ? null : await getPublicCourseTree(slug);
+  const lesson = tree?.sections.flatMap((s) => s.modules).find((m) => m.id === moduleId);
+  if (!tree || !lesson) return { title: `Learn ${slug}` };
+  const description = plainSummary(lesson.content_body) || tree.description || undefined;
+  return { title: `${lesson.title} — ${tree.title}`, description, openGraph: { type: "article", title: lesson.title, description } };
 }
 
 export default async function ModuleLearnPage({ params, searchParams }: Props) {
