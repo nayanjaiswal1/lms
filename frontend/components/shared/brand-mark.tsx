@@ -12,14 +12,17 @@ interface BrandMarkProps {
   iconClassName?: string;
 }
 
-// The MindForge mark — not a lucide icon: an M with an ember in its notch
-// (the idea igniting inside the forge). Same shapes as
+// The MindForge mark — not a lucide icon: a lab flask holding liquid and rising
+// bubbles (learning by running things). Same shapes as
 // public/logo-mark.svg. Keep the two files in sync if the mark ever changes.
 function FlameGlyph({ className }: { className?: string }) {
   return (
     <svg aria-hidden className={className} viewBox="0 0 48 48">
-      <path d="M6 41V8H14L24 25L34 8H42V41H34V24L27.5 33.5H20.5L14 24V41Z" fill="currentColor" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="24" cy="14.8" r="3.3" fill="currentColor" />
+      <defs><clipPath id="mf-flask"><path d="M18 5.5H30Q31 5.5 31 6.5Q31 7.5 30 7.5H28.6V19.2L40.6 36.6Q43.2 41 38.4 42H9.6Q4.8 41 7.4 36.6L19.4 19.2V7.5H18Q17 7.5 17 6.5Q17 5.5 18 5.5Z" /></clipPath></defs>
+      <path d="M18 5.5H30Q31 5.5 31 6.5Q31 7.5 30 7.5H28.6V19.2L40.6 36.6Q43.2 41 38.4 42H9.6Q4.8 41 7.4 36.6L19.4 19.2V7.5H18Q17 7.5 17 6.5Q17 5.5 18 5.5Z" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" />
+      <path clipPath="url(#mf-flask)" d="M0 28.5Q6 25.5 12 28.5T24 28.5T36 28.5T48 28.5V48H0Z" fill="currentColor" />
+      <circle cx="24" cy="20.5" r="1.9" fill="currentColor" />
+      <circle cx="26.4" cy="14.2" r="1.4" fill="currentColor" />
     </svg>
   );
 }
