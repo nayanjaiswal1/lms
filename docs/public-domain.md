@@ -53,6 +53,10 @@ Limitation: one `public.host` per release. A second simultaneous domain means ma
 
 `config.ENV: production` (values-ideapad.yaml). That turns on secure cookies, real email (no dev allowlist), required Turnstile and SMTP, and stops dev fixtures from seeding. The backend's `BACKEND_URL` is set to the public URL for the backend container only, because OAuth redirect URIs and the MCP URL are built from it; the shared ConfigMap keeps the cluster-internal value for the frontend's server-side proxy.
 
+## Sign-ups
+
+Production runs `SIGNUP_MODE: closed` (values-ideapad.yaml). Only `SIGNUP_ALLOWED_EMAILS` and people holding a live org or batch invite can create an account, by password or social login; existing accounts sign in as normal. Everyone else gets a request-access form on `/register`. A super admin reviews requests at `/platform/access-requests`: approving one emails a learner invite into the default org. To reopen sign-ups, set `SIGNUP_MODE: open` and redeploy.
+
 ## Inbound mail
 
 Cloudflare Email Routing on the zone has one catch-all rule: every `*@sadhaklab.in` address forwards to the owner's verified Gmail. Seeded accounts (`admin@`, `student@`, `platform-author@` …) and the public contact addresses in `values-ideapad.yaml` (`support@`, `security@`, `privacy@`, `grievance@`) all land there, so no per-address rule is needed. Outbound mail stays on Brevo (`EMAIL_FROM=noreply@sadhaklab.in`).
