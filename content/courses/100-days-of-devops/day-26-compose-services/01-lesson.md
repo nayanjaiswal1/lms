@@ -296,7 +296,7 @@ lab:
       EOT
 ---
 
-This lab runs a real Docker daemon, so Compose really builds and starts what you describe. `docker compose config` still renders the resolved model, and `docker compose up -d`, `ps`, `exec`, `logs` and `down` work on the result. Only `alpine`, `busybox`, `nginx` and `python` images exist locally and there is no internet, so some services below are small stand-ins. Free the published ports (`docker compose down`) before the next task.
+Only `alpine`, `busybox`, `nginx` and `python` images exist locally and there is no internet, so some services below are small stand-ins. Free the published ports (`docker compose down`) before the next task.
 
 ## Services, ports and dependencies
 

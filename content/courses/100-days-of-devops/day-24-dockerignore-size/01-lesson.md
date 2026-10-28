@@ -171,7 +171,7 @@ lab:
       EOT
 ---
 
-This lab runs a real Docker daemon. You build with `docker build`, and the checks build your files again with the same builder and read what ends up in the image. Only a few base images are preloaded (`alpine:3.20`, `busybox:1.36`, `nginx:1.27-alpine`, `python:3.12-alpine`) and there is no internet, so the Dockerfiles in this lab cannot download anything.
+Only a few base images are preloaded (`alpine:3.20`, `busybox:1.36`, `nginx:1.27-alpine`, `python:3.12-alpine`) and there is no internet, so the Dockerfiles in this lab cannot download anything.
 
 ## The build context and .dockerignore
 
