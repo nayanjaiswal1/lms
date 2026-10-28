@@ -12,14 +12,12 @@ interface BrandMarkProps {
   iconClassName?: string;
 }
 
-// The MindForge mark — not a lucide icon: a lab flask holding liquid and rising
-// bubbles (learning by running things). Same shapes as
-// public/logo-mark.svg. Keep the two files in sync if the mark ever changes.
+// The MindForge mark — not a lucide icon: code brackets with a slash (</>),
+// the app's learn-to-code identity. Same path as public/logo-mark.svg. Keep the two files in sync if the mark ever changes.
 function FlameGlyph({ className }: { className?: string }) {
   return (
-    <svg aria-hidden className={className} viewBox="0 0 48 48">
-      <path d="M3 21C9 21 13 19.500 15 17H43Q45 17 45 19V24Q45 26 43 26H35C32 27 32 31 33 33C34 35 40 35 41 37V41Q41 43 39 43H15Q13 43 13 41V37C14 35 20 35 21 33C22 31 22 27 19 26C13 25.500 8 24 3 21Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M36 1.500C36.800 5 38 6.700 41.500 8C38 9.300 36.800 11 36 14.500C35.200 11 34 9.300 30.500 8C34 6.700 35.200 5 36 1.500Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+    <svg aria-hidden className={className} fill="none" viewBox="0 0 48 48">
+      <path d="M16 13L5 24L16 35M32 13L43 24L32 35M27.5 9L20.5 39" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
