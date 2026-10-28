@@ -4,12 +4,10 @@ import { ArrowRight, FlaskConical, GraduationCap, ListChecks } from "lucide-reac
 
 import { BrandMark } from "@/components/shared/brand-mark";
 import { Button } from "@/components/ui/button";
+import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 
-export const metadata: Metadata = {
-  title: "Live demo",
-  description: "Explore MindForge with realistic mock data — no account needed.",
-};
+export const metadata: Metadata = pageMeta("Live demo", "Explore MindForge with realistic mock data — no account needed.");
 
 const HIGHLIGHTS = [
   { icon: GraduationCap, label: "Courses & quizzes" },

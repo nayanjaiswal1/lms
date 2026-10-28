@@ -3,13 +3,11 @@ import type { Metadata } from "next";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 import { RequestAccessForm } from "@/components/auth/request-access-form";
+import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 import { isSignupClosed } from "@/lib/server/signup";
 
-export const metadata: Metadata = {
-  title: "Create an account",
-  description: "Create your MindForge account and start learning.",
-};
+export const metadata: Metadata = pageMeta("Create an account", "Create your MindForge account and start learning.");
 
 export default function RegisterPage() {
   if (isSignupClosed()) {
