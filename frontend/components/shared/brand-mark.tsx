@@ -12,19 +12,21 @@ interface BrandMarkProps {
   iconClassName?: string;
 }
 
-// The MindForge mark — not a lucide icon: a lab flask (the labs, where ideas
-// are mixed and tested) with bubbles. Same shapes as public/logo-mark.svg. Keep
+// The MindForge mark — not a lucide icon: a lab flask tilted 30° (the labs, where
+// ideas are mixed and tested) with bubbles. Same shapes as public/logo-mark.svg. Keep
 // the two files in sync if the mark ever changes.
 function FlameGlyph({ className }: { className?: string }) {
   return (
     <svg aria-hidden className={className} fill="none" viewBox="0 0 48 48">
-      <g stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 5H31" />
-        <path d="M20 5V19L8.5 38.5Q6 43 11 43H37Q42 43 39.5 38.5L28 19V5" />
-        <path d="M12.5 31Q18 28 24 31T35.5 31" />
+      <g transform="translate(24 24) rotate(30) scale(0.88) translate(-24 -24)">
+        <g stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 5H31" />
+          <path d="M20 5V19L8.5 38.5Q6 43 11 43H37Q42 43 39.5 38.5L28 19V5" />
+          <path d="M12.5 31Q18 28 24 31T35.5 31" />
+        </g>
+        <circle cx="20" cy="37" r="2.6" fill="currentColor" />
+        <circle cx="28.5" cy="36" r="2" fill="currentColor" />
       </g>
-      <circle cx="20" cy="37" r="2.6" fill="currentColor" />
-      <circle cx="28.5" cy="36" r="2" fill="currentColor" />
     </svg>
   );
 }
