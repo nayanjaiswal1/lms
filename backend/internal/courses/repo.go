@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -1638,70 +1637,46 @@ func (r *Repo) GetRecentReflections(ctx context.Context, orgID, userID string, l
 	return out, rows.Err()
 }
 
-// ─── Random topic discovery ───────────────────────────────────────────────────
+// ─── Next-topic discovery ─────────────────────────────────────────────────────
 
-// RandomTopicFilter narrows the candidate pool GetRandomPublishedCourse picks
-// from. A zero-value filter means "no filter" for that dimension.
-type RandomTopicFilter struct {
-	// Tags, when non-empty, requires case-insensitive overlap with the
-	// course's own tags. Course tags are freeform instructor-typed text while
-	// Tags here comes from the fixed topics_interest vocabulary, so this
-	// can't be a plain `&&` array-overlap (misses on casing, loses the
-	// courses_tags_gin index either way) — matched via unnest+lower instead.
-	Tags []string
-	// ExcludeCourseIDs, when non-empty, excludes those courses from the pool
-	// — used to keep a "surprise me" pick from resurfacing something the
-	// student is already enrolled in.
-	ExcludeCourseIDs []string
-}
+// maxNextTopicCandidates bounds the catalog slice ranked in Go per request.
+// ponytail: newest 200 free courses; push scoring into SQL if a catalog outgrows it.
+const maxNextTopicCandidates = 200
 
-// GetRandomPublishedCourse picks one published, free course at random from
-// orgID's own catalog (the same visibility rule ListCourses uses), narrowed
-// by filter. Paid courses are excluded — "surprise me" must never route an
-// unpurchased course into a checkout flow. Returns ErrNotFound when the
-// filtered pool is empty — callers decide whether/how to widen the filter
-// and retry.
-func (r *Repo) GetRandomPublishedCourse(ctx context.Context, orgID string, filter RandomTopicFilter) (Course, error) {
-	args := []any{orgID}
-	where := "WHERE c.org_id = $1 AND c.status = 'published' AND c.is_free = true"
-	n := 2
-	if len(filter.Tags) > 0 {
-		lowered := make([]string, len(filter.Tags))
-		for i, t := range filter.Tags {
-			lowered[i] = strings.ToLower(t)
-		}
-		where += fmt.Sprintf(" AND EXISTS (SELECT 1 FROM unnest(c.tags) AS ct WHERE lower(ct) = ANY($%d::text[]))", n)
-		args = append(args, lowered)
-		n++
-	}
-	if len(filter.ExcludeCourseIDs) > 0 {
-		where += fmt.Sprintf(" AND NOT (c.id = ANY($%d::uuid[]))", n)
-		args = append(args, filter.ExcludeCourseIDs)
-		n++
-	}
-
-	var c Course
-	err := r.pool.QueryRow(ctx,
+// ListNextTopicCandidates returns orgID's published, free courses (the same
+// visibility rule ListCourses uses) minus excludeCourseIDs, newest first with
+// id as tiebreak so the order is stable. Paid courses are excluded: a
+// suggestion must never route an unpurchased course into a checkout flow.
+func (r *Repo) ListNextTopicCandidates(ctx context.Context, orgID string, excludeCourseIDs []string) ([]Course, error) {
+	rows, err := r.pool.Query(ctx,
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url, c.difficulty, c.tags,
 		        c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public, c.estimated_hours, c.duration_days,
 		        u.name, cr.avg_rating, COALESCE(cr.review_count, 0), c.starts_at, c.ends_at,
 		        c.certificate_threshold_percent, c.created_at, c.updated_at
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
-		 `+where+`
-		 ORDER BY random() LIMIT 1`,
-		args...,
-	).Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
-		&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
-		&c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
-		&c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt)
+		 WHERE c.org_id = $1 AND c.status = 'published' AND c.is_free = true
+		   AND NOT (c.id = ANY($2::uuid[]))
+		 ORDER BY c.created_at DESC, c.id
+		 LIMIT $3`,
+		orgID, excludeCourseIDs, maxNextTopicCandidates)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return Course{}, ErrNotFound
-		}
-		return Course{}, fmt.Errorf("courses: get random published course: %w", err)
+		return nil, fmt.Errorf("courses: list next-topic candidates: %w", err)
 	}
-	return c, nil
+	defer rows.Close()
+
+	var out []Course
+	for rows.Next() {
+		var c Course
+		if err := rows.Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description, &c.CoverURL,
+			&c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents, &c.IsFree, &c.IsPublic,
+			&c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount, &c.StartsAt, &c.EndsAt,
+			&c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt); err != nil {
+			return nil, fmt.Errorf("courses: scan next-topic candidate: %w", err)
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
 
 // GetTopicsInterest returns the student's stated topic interests from

@@ -81,7 +81,7 @@ enforces; see "Permission gate" below):
 | `create_calendar_event` | `calendar:manage` | any active member | `calendar.Service.CreateEvent` |
 | `update_calendar_event` | `calendar:manage` | any active member | `calendar.Service.GetEvent` + `UpdateEvent` (merges patch onto the current row — a bare partial struct would silently wipe `batch_id`/`course_id`/`entity_type` etc., since `Repo.Update` overwrites every column it touches) |
 | `delete_calendar_event` | `calendar:manage` | any active member | `calendar.Service.DeleteEvent` |
-| `get_random_topic` | `courses:read` | any active member | `courses.Service.GetRandomTopic` — one published course the student hasn't tried yet, weighted toward `user_profiles.topics_interest` |
+| `get_next_topic` | `courses:read` | any active member | `courses.Service.GetNextTopic` — continue the latest unfinished course, else the best-ranked new course (interests, difficulty step, rating); optional `skip_course_ids` |
 | `get_learning_context` | `courses:read` | any active member | `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections, all in one call |
 | `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistake` (revert: `mistakes.Repo.Delete`) |
 | `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag filter |

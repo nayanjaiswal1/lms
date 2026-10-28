@@ -207,19 +207,20 @@ export async function getEnrollments(options: { archived?: boolean } = {}): Prom
   return data.enrollments ?? [];
 }
 
-export interface RandomTopic {
+export type NextTopicReason = "continue" | "interest" | "level";
+
+export interface NextTopic {
   course: Course;
-  matched_interest: boolean;
-  already_enrolled: boolean;
+  reason: NextTopicReason;
+  progress: EnrollmentProgress | null;
 }
 
-// "Surprise me" discovery card — one published course the student hasn't
-// tried yet. Returns null (not thrown) when the org catalog has no published
-// courses at all, since that's a normal empty state for a fresh org, not an
-// error the page should crash on.
-export async function getRandomTopic(): Promise<RandomTopic | null> {
+// "What to learn next" card: the course picked by rule (unfinished course
+// first, else best fit for the student's interests and level). Returns null
+// (not thrown) when there is nothing to suggest, a normal empty state.
+export async function getNextTopic(): Promise<NextTopic | null> {
   try {
-    return await apiGet<RandomTopic>("/api/courses/random-topic");
+    return await apiGet<NextTopic>("/api/courses/next-topic");
   } catch {
     return null;
   }
