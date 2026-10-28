@@ -7,19 +7,20 @@ import ROUTES from "@/lib/routes";
 
 interface DashboardReviewWidgetProps {
   dueCount: number;
+  problemsCount: number;
   strugglingCount: number;
 }
 
 // Launcher only: the one revision player lives at /review.
-export function DashboardReviewWidget({ dueCount, strugglingCount }: DashboardReviewWidgetProps) {
-  const parts =
-    dueCount > 0
-      ? [
-          `${dueCount} due`,
-          `~${Math.max(1, Math.round(dueCount * SRS_MINUTES_PER_CARD))} min`,
-          ...(strugglingCount > 0 ? [`${strugglingCount} struggling`] : []),
-        ]
-      : ["You're all caught up"];
+export function DashboardReviewWidget({ dueCount, problemsCount, strugglingCount }: DashboardReviewWidgetProps) {
+  const hasWork = dueCount > 0 || problemsCount > 0;
+  const parts = hasWork
+    ? [
+        ...(dueCount > 0 ? [`${dueCount} cards`, `~${Math.max(1, Math.round(dueCount * SRS_MINUTES_PER_CARD))} min`] : []),
+        ...(problemsCount > 0 ? [`${problemsCount} problems`] : []),
+        ...(strugglingCount > 0 ? [`${strugglingCount} struggling`] : []),
+      ]
+    : ["You're all caught up"];
 
   return (
     <section className="card-base flex items-center gap-4 p-5">
@@ -30,7 +31,7 @@ export function DashboardReviewWidget({ dueCount, strugglingCount }: DashboardRe
         <p className="text-sm font-semibold">Revision</p>
         <p className="text-xs text-muted-foreground">{parts.join(" · ")}</p>
       </div>
-      {dueCount > 0 && (
+      {hasWork && (
         <Button asChild size="sm">
           <Link href={ROUTES.REVIEW}>Start revision</Link>
         </Button>

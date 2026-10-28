@@ -8,10 +8,12 @@ import { Brain, RotateCcw, ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { submitReviewAction } from "@/app/(app)/review/actions";
+import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";
 import { SRS_MINUTES_PER_CARD, SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
 import { SRS_QUALITY, type SrsRating } from "@/lib/srs-quality";
 import type { SRSCard } from "@/lib/server/srs";
+import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/learner-data";
 import ROUTES from "@/lib/routes";
 
 type SessionState = "idle" | "revealed" | "complete";
@@ -21,9 +23,10 @@ type RatingCounts = Record<SrsRating, number>;
 interface ReviewSessionProps {
   cards: SRSCard[];
   struggling: SRSCard[];
+  problems: RevisionDue[];
 }
 
-export function ReviewSession({ cards, struggling }: ReviewSessionProps) {
+export function ReviewSession({ cards, struggling, problems }: ReviewSessionProps) {
   const [index, setIndex] = React.useState(0);
   const [sessionState, setSessionState] = React.useState<SessionState>("idle");
   const [submitting, setSubmitting] = React.useState(false);
@@ -95,7 +98,8 @@ export function ReviewSession({ cards, struggling }: ReviewSessionProps) {
             </Button>
           </div>
           <div className="mt-6">
-            <StrugglingList cards={struggling} />
+            <ProblemsDue revisions={problems} />
+<StrugglingList cards={struggling} />
           </div>
         </div>
       </main>
@@ -185,7 +189,8 @@ export function ReviewSession({ cards, struggling }: ReviewSessionProps) {
           )}
         </div>
         <div className="mt-6">
-          <StrugglingList cards={struggling} />
+          <ProblemsDue revisions={problems} />
+<StrugglingList cards={struggling} />
         </div>
       </div>
     </main>
