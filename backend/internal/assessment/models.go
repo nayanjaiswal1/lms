@@ -3,6 +3,8 @@ package assessment
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/mindforge/backend/internal/groups"
 )
 
 // ─── Enumerations (mirror the DB CHECK constraints) ──────────────────────────
@@ -36,7 +38,7 @@ const (
 	AttemptExpired    = "expired"
 
 	AssigneeStudent = "student"
-	AssigneeBatch   = "batch"
+	AssigneeGroup   = groups.AssigneeGroup
 
 	ParentStandalone = "standalone"
 	ParentHiring     = "hiring"
@@ -45,7 +47,7 @@ const (
 // ValidDifficulties / ValidParentTypes back validation without scattering literals.
 var (
 	ValidDifficulties = []string{"beginner", "intermediate", "advanced", "expert"}
-	ValidParentTypes  = []string{"standalone", "course", "module", "roadmap", "batch", "bootcamp", "hiring"}
+	ValidParentTypes  = []string{"standalone", "course", "module", "roadmap", groups.AssigneeGroup, "bootcamp", "hiring"}
 )
 
 // ─── Proctoring configuration ────────────────────────────────────────────────
@@ -199,54 +201,6 @@ type QuestionUsage struct {
 	AssessmentTitle string  `json:"assessment_title"`
 	CourseID        *string `json:"course_id"`
 	CourseTitle     *string `json:"course_title"`
-}
-
-type Batch struct {
-	ID          string  `json:"id"`
-	OrgID       string  `json:"org_id"`
-	Name        string  `json:"name"`
-	Slug        string  `json:"slug"`
-	Description *string `json:"description"`
-	MentorID    *string `json:"mentor_id"`
-	Status      string  `json:"status"`
-	MemberCount int     `json:"member_count"`
-	// UnresolvedCount is the count of open (unresolved, non-deleted, top-level)
-	// student questions posted to this batch's Q&A channel. Only populated by
-	// ListBatches — computed via a single aggregate subquery there so the batch
-	// list view (mentoring overview, batch list) never needs a per-batch N+1
-	// fan-out to the messaging domain just to show a badge count.
-	UnresolvedCount int        `json:"unresolved_count"`
-	CreatedBy       string     `json:"created_by"`
-	StartsAt        *time.Time `json:"starts_at"`
-	EndsAt          *time.Time `json:"ends_at"`
-	ImageURL        *string    `json:"image_url"`
-	CohortGroupID   *string    `json:"cohort_group_id"`
-	// CohortGroupName is denormalized in from cohort_groups only by
-	// ListBatchesForUser (the student-facing "/api/my/batches" query) — group
-	// CRUD/listing is staff-only, so a student's own dashboard has no other way
-	// to resolve a display name for their batch's group. Nil on the
-	// admin-listing queries (ListBatches/GetBatch), which have no such join.
-	CohortGroupName *string   `json:"cohort_group_name,omitempty"`
-	CreatedAt       time.Time `json:"created_at"`
-	UpdatedAt       time.Time `json:"updated_at"`
-}
-
-// CohortGroup is an optional grouping node above batches (e.g. Class/Section)
-// for orgs that need more than one level of cohort hierarchy. Self-referencing
-// via ParentID; LevelLabel is free text so each org names its own levels.
-type CohortGroup struct {
-	ID         string    `json:"id"`
-	OrgID      string    `json:"org_id"`
-	ParentID   *string   `json:"parent_id"`
-	Name       string    `json:"name"`
-	Slug       string    `json:"slug"`
-	LevelLabel *string   `json:"level_label"`
-	Status     string    `json:"status"`
-	BatchCount int       `json:"batch_count"`
-	ChildCount int       `json:"child_count"`
-	CreatedBy  string    `json:"created_by"`
-	CreatedAt  time.Time `json:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type Assessment struct {

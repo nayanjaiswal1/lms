@@ -56,6 +56,13 @@ var (
 	ErrOverrideNotAllowed = errors.New("gitlab: this organization does not allow per-project GitLab overrides")
 	// ErrAssigneeNotOnTeam — a task assignee must be a member of the task's team.
 	ErrAssigneeNotOnTeam = errors.New("gitlab: assignee is not a member of this team")
+	// ErrGroupNotFound — the group does not exist in the caller's organization.
+	ErrGroupNotFound = errors.New("gitlab: group not found in this organization")
+	// ErrNotGroupStudent — a new team member is not a student in the project
+	// group's subtree.
+	ErrNotGroupStudent = errors.New("gitlab: team members must be students of the project's group")
+	// ErrForbidden — the caller has no access to the project's group.
+	ErrForbidden = errors.New("gitlab: no access to this project's group")
 )
 
 // tx runs fn inside a transaction, committing on nil error and rolling back

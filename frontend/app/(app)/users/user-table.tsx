@@ -64,7 +64,7 @@ function orgRoleBadgeClass(role: string): string {
 
 // Search already narrows `users` server-side (see page.tsx); status/role stay
 // as client-side filters over that same result set, matching the pattern in
-// app/(app)/batches/[id]/people-list.tsx. The filter controls themselves live
+// app/(app)/groups/[groupId]/people-list.tsx. The filter controls themselves live
 // in UserFilters (same toolbar row as search) — both read the same `status`/
 // `role` URL params via nuqs, which keeps every subscriber in sync.
 export function UserTable({ users, orgId }: Props) {

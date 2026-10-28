@@ -14,14 +14,14 @@ const TABS: { value: CourseTab; label: string; href: (slug: string) => string }[
 interface CourseTabsProps {
   slug: string;
   active: CourseTab;
-  /** A batch the learner came from; carried along so "Ask a question" keeps working on the FAQ tab. */
-  batchId?: string;
+  /** A group the learner came from; carried along so "Ask a question" keeps working on the FAQ tab. */
+  groupId?: string;
   className?: string;
 }
 
 /** Content, Revision, FAQ and Reviews of an enrolled course: one page each, so a refresh or a shared link keeps the tab. */
-export function CourseTabs({ slug, active, batchId, className }: CourseTabsProps) {
-  const query = batchId ? `?batchId=${encodeURIComponent(batchId)}` : "";
+export function CourseTabs({ slug, active, groupId, className }: CourseTabsProps) {
+  const query = groupId ? `?groupId=${encodeURIComponent(groupId)}` : "";
   return (
     <nav aria-label="Course sections" className={cn("flex gap-6 border-b border-border", className)}>
       {TABS.map((t) => (

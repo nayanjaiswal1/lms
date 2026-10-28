@@ -146,7 +146,7 @@ func (s *Service) ListDefinitions(ctx context.Context) ([]RewardDefinition, erro
 	return s.repo.GetAllDefinitions(ctx)
 }
 
-// ScopeInOrg reports whether the batch/group/course scope id belongs to orgID.
+// ScopeInOrg reports whether the group/course scope id belongs to orgID.
 // Scopes keyed by org (org, feature, global) are always owned.
 func (s *Service) ScopeInOrg(ctx context.Context, scope, scopeID, orgID string) (bool, error) {
 	return s.repo.ScopeInOrg(ctx, scope, scopeID, orgID)

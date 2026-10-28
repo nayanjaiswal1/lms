@@ -17,12 +17,12 @@ import (
 // score row entered in one "Enter Scores" submission shares a generated
 // test_id so the set is addressable for viewing/editing later.
 // TestTemplate (below) is the reusable piece: a saved name + default max
-// score a teacher can pick from instead of retyping it per batch — it never
+// score a teacher can pick from instead of retyping it per group — it never
 // carries a rubric field because nothing in this flow has one to template.
 // ─────────────────────────────────────────────
 
 // TestTemplate is a saved offline-test name + default max score a teacher
-// can reuse across batches instead of retyping the same pair every time —
+// can reuse across groups instead of retyping the same pair every time —
 // see 007_offline_test_templates.sql.
 type TestTemplate struct {
 	ID        string    `json:"id"`
@@ -92,7 +92,7 @@ type OfflineTestScoreEntry struct {
 // explicitly, letting a teacher start from a template and still edit it for
 // this one entry).
 func (r *Repo) CreateOfflineTestScores(
-	ctx context.Context, orgID, batchID, testName string, testDate time.Time,
+	ctx context.Context, orgID, groupID, testName string, testDate time.Time,
 	maxScore float64, enteredBy string, entries []OfflineTestScoreEntry, templateID *string,
 ) (string, error) {
 	if len(entries) == 0 {
@@ -103,9 +103,9 @@ func (r *Repo) CreateOfflineTestScores(
 	err := r.tx(ctx, func(tx pgx.Tx) error {
 		var exists bool
 		if err := tx.QueryRow(ctx,
-			`SELECT EXISTS(SELECT 1 FROM batches WHERE id = $1 AND org_id = $2)`,
-			batchID, orgID).Scan(&exists); err != nil {
-			return fmt.Errorf("assessment: verify batch: %w", err)
+			`SELECT EXISTS(SELECT 1 FROM groups WHERE id = $1 AND org_id = $2)`,
+			groupID, orgID).Scan(&exists); err != nil {
+			return fmt.Errorf("assessment: verify group: %w", err)
 		}
 		if !exists {
 			return ErrNotFound
@@ -123,14 +123,14 @@ func (r *Repo) CreateOfflineTestScores(
 			}
 		}
 
-		// Find or create an offline assessment for this batch+testName
+		// Find or create an offline assessment for this group+testName
 		var aID string
 		err := tx.QueryRow(ctx,
 			`SELECT id FROM assessments
-			 WHERE org_id = $1 AND parent_type = 'batch' AND parent_id = $2
+			 WHERE org_id = $1 AND parent_type = 'group' AND parent_id = $2
 			   AND type = 'offline' AND title = $3
 			 LIMIT 1`,
-			orgID, batchID, testName).Scan(&aID)
+			orgID, groupID, testName).Scan(&aID)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("assessment: lookup offline assessment: %w", err)
 		}
@@ -138,9 +138,9 @@ func (r *Repo) CreateOfflineTestScores(
 			// Create a new offline assessment
 			err = tx.QueryRow(ctx,
 				`INSERT INTO assessments (id, org_id, title, slug, type, status, parent_type, parent_id, created_by, published_at, total_points, test_template_id)
-				 VALUES ($1, $2, $3, $4, 'offline', 'published', 'batch', $5, $6, now(), $7, $8)
+				 VALUES ($1, $2, $3, $4, 'offline', 'published', 'group', $5, $6, now(), $7, $8)
 				 RETURNING id`,
-				assessmentID, orgID, testName, slugify(testName), batchID, enteredBy, maxScore, templateID).Scan(&aID)
+				assessmentID, orgID, testName, slugify(testName), groupID, enteredBy, maxScore, templateID).Scan(&aID)
 			if err != nil {
 				return fmt.Errorf("assessment: create offline assessment: %w", err)
 			}
@@ -187,16 +187,16 @@ type OfflineTestSummary struct {
 	AvgScore     float64   `json:"avg_score"`
 }
 
-// ListOfflineTests returns one summary row per offline assessment entered for the batch.
-func (r *Repo) ListOfflineTests(ctx context.Context, orgID, batchID string) ([]OfflineTestSummary, error) {
+// ListOfflineTests returns one summary row per offline assessment entered for the group.
+func (r *Repo) ListOfflineTests(ctx context.Context, orgID, groupID string) ([]OfflineTestSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT a.id, a.title, COALESCE(MAX(aa.submitted_at), a.created_at),
 		        a.total_points, COUNT(DISTINCT aa.user_id), AVG(aa.score)
 		 FROM assessments a
 		 LEFT JOIN assessment_attempts aa ON aa.assessment_id = a.id
-		 WHERE a.org_id = $1 AND a.parent_type = 'batch' AND a.parent_id = $2 AND a.type = 'offline'
+		 WHERE a.org_id = $1 AND a.parent_type = 'group' AND a.parent_id = $2 AND a.type = 'offline'
 		 GROUP BY a.id, a.title, a.total_points
-		 ORDER BY COALESCE(MAX(aa.submitted_at), a.created_at) DESC`, orgID, batchID)
+		 ORDER BY COALESCE(MAX(aa.submitted_at), a.created_at) DESC`, orgID, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: list offline tests: %w", err)
 	}
@@ -232,7 +232,7 @@ type OfflineTestDetail struct {
 }
 
 // GetOfflineTestScores returns one test's metadata and per-student scores.
-func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, batchID, testID string) (OfflineTestDetail, error) {
+func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, groupID, testID string) (OfflineTestDetail, error) {
 	var out OfflineTestDetail
 	rows, err := r.pool.Query(ctx,
 		`SELECT a.id, a.title, COALESCE(MAX(aa.submitted_at), a.created_at), a.total_points,
@@ -240,10 +240,10 @@ func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, batchID, testID 
 		 FROM assessments a
 		 LEFT JOIN assessment_attempts aa ON aa.assessment_id = a.id
 		 LEFT JOIN users u ON u.id = aa.user_id
-		 WHERE a.id = $1 AND a.org_id = $2 AND a.parent_type = 'batch' AND a.parent_id = $3
+		 WHERE a.id = $1 AND a.org_id = $2 AND a.parent_type = 'group' AND a.parent_id = $3
 		   AND a.type = 'offline'
-		   AND EXISTS (SELECT 1 FROM batches b WHERE b.id = $3 AND b.org_id = $2)
-		 ORDER BY u.name`, testID, orgID, batchID)
+		   AND EXISTS (SELECT 1 FROM groups g WHERE g.id = $3 AND g.org_id = $2)
+		 ORDER BY u.name`, testID, orgID, groupID)
 	if err != nil {
 		return out, fmt.Errorf("assessment: get offline test scores: %w", err)
 	}
@@ -282,17 +282,17 @@ func (r *Repo) GetOfflineTestScores(ctx context.Context, orgID, batchID, testID 
 
 // UpdateOfflineTestScore edits a single student's score within a test.
 // The table's CHECK constraint rejects a score outside 0..max_score.
-func (r *Repo) UpdateOfflineTestScore(ctx context.Context, orgID, batchID, testID, userID string, score float64) error {
+func (r *Repo) UpdateOfflineTestScore(ctx context.Context, orgID, groupID, testID, userID string, score float64) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE assessment_attempts SET score = $1, updated_at = now()
 		 WHERE assessment_id = $2 AND user_id = $3
 		   AND EXISTS (
 		     SELECT 1 FROM assessments a
-		     WHERE a.id = $2 AND a.org_id = $4 AND a.parent_type = 'batch'
+		     WHERE a.id = $2 AND a.org_id = $4 AND a.parent_type = 'group'
 		       AND a.parent_id = $5 AND a.type = 'offline'
 		   )
-		   AND EXISTS (SELECT 1 FROM batches b WHERE b.id = $5 AND b.org_id = $4)`,
-		score, testID, userID, orgID, batchID)
+		   AND EXISTS (SELECT 1 FROM groups g WHERE g.id = $5 AND g.org_id = $4)`,
+		score, testID, userID, orgID, groupID)
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23514" {

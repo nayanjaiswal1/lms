@@ -5,10 +5,10 @@ import { Trophy } from "lucide-react";
 import { LeaderboardTable } from "@/components/rewards/leaderboard-table";
 import { ScopeTabs } from "@/components/rewards/scope-tabs";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
-import { LeaderboardGroupPicker } from "@/components/cohorts/leaderboard-group-picker";
+import { LeaderboardGroupPicker } from "@/components/groups/leaderboard-group-picker";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getLeaderboard, getMyRank } from "@/lib/server/rewards";
-import { getCohortGroups, buildCohortTree } from "@/lib/server/cohorts";
+import { getGroups, buildGroupTree } from "@/lib/server/groups";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = {
@@ -24,7 +24,7 @@ interface LeaderboardPageProps {
   }>;
 }
 
-const VALID_SCOPES = new Set<LeaderboardScope>(["global", "org", "batch", "group", "course", "feature"]);
+const VALID_SCOPES = new Set<LeaderboardScope>(["global", "org", "group", "course", "feature"]);
 
 function sanitizeScope(raw?: string): LeaderboardScope {
   if (raw && VALID_SCOPES.has(raw as LeaderboardScope)) return raw as LeaderboardScope;
@@ -40,26 +40,23 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
   const scopeId = params.scope_id;
   const featureType = params.feature_type;
 
-  const [leaderboardData, myRankData, cohortGroups] = await Promise.all([
+  const [leaderboardData, myRankData, groups] = await Promise.all([
     getLeaderboard(scope, scopeId, featureType, 50, 0),
     getMyRank(scope, scopeId, featureType),
-    // Staff-only endpoint (RequireOrgRole admin/instructor/mentor) — students
-    // get a 403, so the tree picker simply doesn't render for them below.
-    getCohortGroups().catch(() => []),
+    // Managers get every group, others their own, so the picker simply stays
+    // empty when the list cannot be loaded.
+    getGroups().catch(() => []),
   ]);
 
   const entries = leaderboardData?.entries ?? [];
-  const cohortTree = buildCohortTree(cohortGroups);
-  const activeGroup = scope === "group" ? cohortGroups.find((g) => g.id === scopeId) : undefined;
+  const groupTree = buildGroupTree(groups);
+  const activeGroup = scope === "group" ? groups.find((g) => g.id === scopeId) : undefined;
 
-  // Build the tab list — always show Global + Org; conditionally show Batch/Course/Feature
+  // Build the tab list — always show Global + Org; conditionally show Course/Feature
   // when scope_id is present in the URL (the user navigated here from a context page)
   const tabs = [
     { scope: "global" as LeaderboardScope, label: "Global" },
     { scope: "org" as LeaderboardScope, label: "My Org" },
-    ...(scopeId && scope === "batch"
-      ? [{ scope: "batch" as LeaderboardScope, label: "This Batch", scopeId }]
-      : []),
     ...(activeGroup
       ? [{ scope: "group" as LeaderboardScope, label: activeGroup.name, scopeId: activeGroup.id }]
       : []),
@@ -111,10 +108,10 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
         />
       </div>
 
-      {cohortTree.length > 0 && (
+      {groupTree.length > 0 && (
         <div className="card-base mb-6 p-4">
-          <h2 className="subsection-title mb-3">Browse by cohort group</h2>
-          <LeaderboardGroupPicker allGroups={cohortGroups} roots={cohortTree} selectedId={activeGroup?.id} />
+          <h2 className="subsection-title mb-3">Browse by group</h2>
+          <LeaderboardGroupPicker allGroups={groups} roots={groupTree} selectedId={activeGroup?.id} />
         </div>
       )}
 

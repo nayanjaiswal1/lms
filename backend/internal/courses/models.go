@@ -248,7 +248,7 @@ type Enrollment struct {
 	ID          string             `json:"id"`
 	UserID      string             `json:"user_id"`
 	CourseID    string             `json:"course_id"`
-	BatchID     *string            `json:"batch_id"`
+	GroupID     *string            `json:"group_id"`
 	EnrolledBy  *string            `json:"enrolled_by"`
 	EnrolledAt  time.Time          `json:"enrolled_at"`
 	CompletedAt *time.Time         `json:"completed_at"`

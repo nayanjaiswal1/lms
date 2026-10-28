@@ -12,7 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/notifications"
 )
 
-// seedCheckpointTest seeds an org/instructor/batch/assignment(requiredApprovals)/
+// seedCheckpointTest seeds an org/instructor/group/assignment(requiredApprovals)/
 // team/checkpoint(requires_ci_pass=false, so the CI gate never interferes
 // with this test's sole focus: the approvals arithmetic)/project_team_checkpoints
 // row (mr_iid set, approvals_count as given) — everything
@@ -29,10 +29,10 @@ func seedCheckpointTest(t *testing.T, pool *pgxpool.Pool, repo *Repo, requiredAp
 
 	orgID = seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Merge Gate Test Assignment", Slug: "merge-gate-test-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Merge Gate Test Assignment", Slug: "merge-gate-test-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: requiredApprovals, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

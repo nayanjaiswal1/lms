@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { PartyPopper } from "lucide-react";
 
-import { MEMBER_STATUS_BADGE } from "@/components/batches/member-status";
+import { MEMBER_STATUS_BADGE } from "@/components/groups/member-status";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatLastActive } from "@/lib/mentoring/format";
 import ROUTES from "@/lib/routes";
 import { DashboardEmptyState } from "../empty-state";
 import { DashboardSectionHeader } from "../section-header";
-import { atRiskStudents, loadBatchPulse } from "./mentor-data";
+import { atRiskStudents, loadGroupPulse } from "./mentor-data";
 
 const STUDENT_LIMIT = 6;
 
@@ -18,7 +18,7 @@ function initials(name: string): string {
 
 // Who to check in with: every not-on-track student, each with the reason and a direct way in.
 export async function MentorStudents({ canList }: { canList: boolean }) {
-  const pulse = await loadBatchPulse(canList, true);
+  const pulse = await loadGroupPulse(canList, true);
   const students = atRiskStudents(pulse);
   const more = students.length - STUDENT_LIMIT;
 
@@ -29,7 +29,7 @@ export async function MentorStudents({ canList }: { canList: boolean }) {
         <DashboardEmptyState
           compact
           icon={PartyPopper}
-          message={pulse.length === 0 ? "Student progress shows here once you mentor an active batch." : "Everyone is on track. Nice work."}
+          message={pulse.length === 0 ? "Student progress shows here once you mentor an active group." : "Everyone is on track. Nice work."}
         />
       ) : (
         <ul className="card-base divide-y divide-border p-0">
@@ -49,16 +49,16 @@ export async function MentorStudents({ canList }: { canList: boolean }) {
                     </span>
                     <span className="truncate text-sm">{s.reason}</span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {s.batch_name} · {lastActive ? `Last active ${lastActive}` : "Never signed in"}
+                      {s.group_name} · {lastActive ? `Last active ${lastActive}` : "Never signed in"}
                     </span>
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
                   <Button asChild size="sm" variant="outline">
-                    <Link href={`${ROUTES.batchProgress(s.batch_id)}?q=${encodeURIComponent(s.email)}`}>View progress</Link>
+                    <Link href={`${ROUTES.groupTab(s.group_id, "progress")}?q=${encodeURIComponent(s.email)}`}>View progress</Link>
                   </Button>
                   <Button asChild size="sm" variant="ghost">
-                    <Link href={ROUTES.batchChat(s.batch_id)}>Batch chat</Link>
+                    <Link href={ROUTES.groupTab(s.group_id, "chat")}>Group chat</Link>
                   </Button>
                 </div>
               </li>
@@ -66,7 +66,7 @@ export async function MentorStudents({ canList }: { canList: boolean }) {
           })}
           {more > 0 && (
             <li className="p-3 text-center text-sm text-muted-foreground">
-              {more} more across your batches. Open a batch&apos;s Progress tab to see them all.
+              {more} more across your groups. Open a group&apos;s Progress tab to see them all.
             </li>
           )}
         </ul>

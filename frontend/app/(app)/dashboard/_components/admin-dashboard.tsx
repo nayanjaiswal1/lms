@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
-import { getOrgMembersAll } from "@/lib/server/batches";
+import { getOrgMembersAll } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { getOrgInvites } from "@/lib/orgs/server";
 import { countPendingInvites } from "@/lib/orgs/pending-invites";

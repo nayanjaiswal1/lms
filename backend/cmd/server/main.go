@@ -199,8 +199,9 @@ func main() {
 
 	// A standalone assessment.Handler for the expire-attempts reaper — like
 	// coursesSvcForJobs above, constructed separately from api.NewRouter's own
-	// instance since it holds no in-process state beyond shared pointers.
-	assessmentHandlerForJobs := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvcForJobs, storageClient, labsRuntime)
+	// instance since it holds no in-process state beyond shared pointers. It has
+	// no groups.Service: the reaper never scopes by group.
+	assessmentHandlerForJobs := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvcForJobs, nil, labsRuntime)
 
 	// A standalone secrets.Vault + gitlab.Service for the token-refresh job —
 	// like assessmentHandlerForJobs above, built separately from
@@ -281,7 +282,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerAssessmentExpire, handlers.NewAssessmentExpireHandler(assessmentHandlerForJobs))
 	jobsRegistry.Register(handlers.HandlerMentorEscalate, handlers.NewMentorEscalationHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerCalendarReminder, handlers.NewCalendarReminderHandler(pool, cfg))
-	jobsRegistry.Register(handlers.HandlerBatchImport, handlers.NewBatchImportHandler(pool, cfg))
+	jobsRegistry.Register(handlers.HandlerGroupImport, handlers.NewGroupImportHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerGitlabTokenRefresh, handlers.NewGitlabTokenRefreshHandler(gitlabSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerGitlabProvisionTeam, handlers.NewGitlabProvisionTeamHandler(gitlabSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerGitlabSyncMembers, handlers.NewGitlabSyncMembersHandler(gitlabSvcForJobs))
@@ -466,4 +467,3 @@ func fatal(msg string, err error) {
 	slog.Error(msg, "error", err)
 	os.Exit(1)
 }
-

@@ -6,6 +6,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/secrets"
@@ -24,8 +25,9 @@ import (
 // generic notifications domain (internal/notifications), used by
 // service_checkpoint.go/service_webhook.go's peer-review and CI-alert flows.
 // aiProvider is Batch 8's AI MR reviewer dependency.
-func New(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault, jobsRegistry *jobs.Registry, notifSvc *notifications.Service, aiProvider ai.LLMProvider) *Handler {
+func New(pool *pgxpool.Pool, cfg *config.Config, vault *secrets.Vault, jobsRegistry *jobs.Registry, notifSvc *notifications.Service, aiProvider ai.LLMProvider, groupsSvc *groups.Service) *Handler {
 	service := NewService(pool, cfg, vault, jobsRegistry, notifSvc, aiProvider)
+	service.groups = groupsSvc
 	return NewHandler(service)
 }
 
@@ -69,60 +71,70 @@ func (h *Handler) RegisterRoutes(r chi.Router, perms *authz.Service) {
 	// real assigned work items instead of embedded fixtures (see
 	// workspace/handler_planning.go, workspace/routes.go).
 
+	// Project routes. Every route that names a project, team, checkpoint or
+	// proposal also checks the caller's access to the owning project's group
+	// (RequireProjectAccess): managers pass everywhere, mentors only on the
+	// groups they mentor, and group-less workspace-origin projects are
+	// manager-only.
+	svc := h.service
+	inGroup := svc.groups.RequireAccess(groups.LevelMentor)
+	onProject := func(param string) func(http.Handler) http.Handler {
+		return svc.RequireProjectAccess(param, groups.LevelMentor)
+	}
+
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequirePermission(perms, "projects.manage"))
 
-		r.Post("/api/workspace-cohorts", h.CreateAssignment)
-		r.Get("/api/workspace-cohorts", h.ListAssignments)
-		r.Get("/api/workspace-cohorts/{assignmentID}", h.GetAssignment)
-		r.Patch("/api/workspace-cohorts/{assignmentID}", h.UpdateAssignment)
-		r.Delete("/api/workspace-cohorts/{assignmentID}", h.DeleteAssignment)
-		r.Post("/api/workspace-cohorts/{assignmentID}/publish", h.PublishAssignment)
-		r.Put("/api/workspace-cohorts/{assignmentID}/installation", h.SetAssignmentInstallation)
+		r.With(inGroup).Post("/api/groups/{groupID}/projects", h.CreateAssignment)
 
-		// Batch 6: mid-project template updates + cross-team originality
-		// scan — instructor-triggered, per kind-herding-cookie.md §2's routes
-		// table ("Reports | POST/GET .../originality, POST .../handoff").
-		r.Post("/api/workspace-cohorts/{assignmentID}/template-sync", h.TemplateSync)
-		r.Post("/api/workspace-cohorts/{assignmentID}/originality", h.RequestOriginalityScan)
-		r.Get("/api/workspace-cohorts/{assignmentID}/originality", h.ListOriginalityReports)
+		r.With(onProject(paramProject)).Patch("/api/group-projects/{projectID}", h.UpdateAssignment)
+		r.With(onProject(paramProject)).Delete("/api/group-projects/{projectID}", h.DeleteAssignment)
+		r.With(onProject(paramProject)).Post("/api/group-projects/{projectID}/publish", h.PublishAssignment)
+		r.With(onProject(paramProject)).Put("/api/group-projects/{projectID}/installation", h.SetAssignmentInstallation)
 
-		r.Get("/api/workspace-cohorts/{assignmentID}/teams", h.ListTeams)
-		r.Post("/api/workspace-cohorts/teams/{teamID}/reprovision", h.ReprovisionTeam)
-		r.Post("/api/workspace-cohorts/teams/{teamID}/handoff", h.RequestHandoff)
+		// Mid-project template updates + cross-team originality scan —
+		// instructor-triggered.
+		r.With(onProject(paramProject)).Post("/api/group-projects/{projectID}/template-sync", h.TemplateSync)
+		r.With(onProject(paramProject)).Post("/api/group-projects/{projectID}/originality", h.RequestOriginalityScan)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/originality", h.ListOriginalityReports)
 
-		// Batch 5: checkpoints + peer-review submissions — staff, per
-		// kind-herding-cookie.md §2's routes table.
-		r.Post("/api/workspace-cohorts/{assignmentID}/checkpoints", h.CreateCheckpoint)
-		r.Get("/api/workspace-cohorts/{assignmentID}/checkpoints", h.ListCheckpoints)
-		r.Patch("/api/workspace-cohorts/checkpoints/{checkpointID}", h.UpdateCheckpoint)
-		r.Delete("/api/workspace-cohorts/checkpoints/{checkpointID}", h.DeleteCheckpoint)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/teams", h.ListTeams)
+		r.With(onProject(paramTeam)).Post("/api/group-projects/teams/{teamID}/reprovision", h.ReprovisionTeam)
+		r.With(onProject(paramTeam)).Post("/api/group-projects/teams/{teamID}/handoff", h.RequestHandoff)
 
-		r.Get("/api/workspace-cohorts/checkpoints/{checkpointID}/submissions", h.ListSubmissions)
-		r.Patch("/api/workspace-cohorts/checkpoints/{checkpointID}/submissions/{teamID}/grade", h.GradeSubmission)
-		r.Post("/api/workspace-cohorts/checkpoints/{checkpointID}/submissions/{teamID}/merge", h.MergeSubmission)
-		r.Post("/api/workspace-cohorts/checkpoints/{checkpointID}/submissions/{teamID}/comment", h.CommentOnSubmission)
+		// Checkpoints + peer-review submissions — staff.
+		r.With(onProject(paramProject)).Post("/api/group-projects/{projectID}/checkpoints", h.CreateCheckpoint)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/checkpoints", h.ListCheckpoints)
+		r.With(onProject(paramCheckpoint)).Patch("/api/group-projects/checkpoints/{checkpointID}", h.UpdateCheckpoint)
+		r.With(onProject(paramCheckpoint)).Delete("/api/group-projects/checkpoints/{checkpointID}", h.DeleteCheckpoint)
 
-		// Batch 7: settling a design/architecture review checkpoint — staff
-		// makes the final call, same split as grade/merge above. The
-		// cross-team proposal listing lives here too (not with the
-		// team-scoped one below) since staff are never project_team_members
-		// themselves.
-		r.Get("/api/workspace-cohorts/checkpoints/{checkpointID}/proposals", h.ListAllDesignProposals)
-		r.Post("/api/workspace-cohorts/proposals/{proposalID}/accept", h.AcceptDesignProposal)
+		r.With(onProject(paramCheckpoint)).Get("/api/group-projects/checkpoints/{checkpointID}/submissions", h.ListSubmissions)
+		r.With(onProject(paramCheckpoint)).Patch("/api/group-projects/checkpoints/{checkpointID}/submissions/{teamID}/grade", h.GradeSubmission)
+		r.With(onProject(paramCheckpoint)).Post("/api/group-projects/checkpoints/{checkpointID}/submissions/{teamID}/merge", h.MergeSubmission)
+		r.With(onProject(paramCheckpoint)).Post("/api/group-projects/checkpoints/{checkpointID}/submissions/{teamID}/comment", h.CommentOnSubmission)
+
+		// Settling a design/architecture review checkpoint — staff makes the
+		// final call, same split as grade/merge above. The cross-team proposal
+		// listing lives here too (not with the team-scoped one) since staff are
+		// never project_team_members themselves.
+		r.With(onProject(paramCheckpoint)).Get("/api/group-projects/checkpoints/{checkpointID}/proposals", h.ListAllDesignProposals)
+		r.With(onProject(paramProposal)).Post("/api/group-projects/proposals/{proposalID}/accept", h.AcceptDesignProposal)
 	})
 
-	// Batch 4: dashboards — staff+mentor, per kind-herding-cookie.md §2's
-	// routes table. Day-to-day teaching visibility (who's contributing, is
-	// anyone free-riding), not admin-only org configuration, so mentors get
-	// it too (mentoring.view_students).
+	// Reads for staff and mentors (mentoring.view_students): the project lists,
+	// one project, and its dashboards. Day-to-day teaching visibility, so
+	// mentors get it too, but only for the projects of groups they mentor.
 	r.Group(func(r chi.Router) {
 		r.Use(authz.RequireAnyPermission(perms, "projects.manage", "mentoring.view_students"))
 
-		r.Get("/api/workspace-cohorts/{assignmentID}/dashboard", h.GetAssignmentDashboard)
-		r.Get("/api/workspace-cohorts/{assignmentID}/burndown", h.GetAssignmentBurndown)
-		r.Get("/api/workspace-cohorts/{assignmentID}/leaderboard", h.GetAssignmentLeaderboard)
-		r.Get("/api/workspace-cohorts/{assignmentID}/ownership", h.GetAssignmentOwnership)
+		r.Get("/api/group-projects", h.ListAssignments)
+		r.With(inGroup).Get("/api/groups/{groupID}/projects", h.ListGroupAssignments)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}", h.GetAssignment)
+
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/dashboard", h.GetAssignmentDashboard)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/burndown", h.GetAssignmentBurndown)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/leaderboard", h.GetAssignmentLeaderboard)
+		r.With(onProject(paramProject)).Get("/api/group-projects/{projectID}/ownership", h.GetAssignmentOwnership)
 	})
 }
 

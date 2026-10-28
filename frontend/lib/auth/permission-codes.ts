@@ -19,6 +19,9 @@ export const PERMISSIONS = {
     MANAGE_QUESTIONS: "assessments.manage_questions",
     MANAGE_BATCHES:   "assessments.manage_batches",
   },
+  GROUPS: {
+    MANAGE: "groups.manage",
+  },
   PRACTICE: {
     USE: "practice.use",
   },

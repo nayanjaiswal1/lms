@@ -1,6 +1,6 @@
 # Project Workspace
 
-> **Status:** built. Workspace lifecycle, share link and interests, discover/apply, tracks, work items, team GitLab surfaces and cohorts are implemented. Sections 6–16 describe the full design; where the code differs, the code wins.
+> **Status:** built. Workspace lifecycle, share link and interests, discover/apply, tracks, work items, team GitLab surfaces and group projects are implemented. Sections 6–16 describe the full design; where the code differs, the code wins.
 >
 > **Implementation plans:** [project-workspace-plan/](project-workspace-plan/00-decisions.md). Where this doc and `00-decisions.md` differ, `00-decisions.md` wins (table name, routes, key prefix, schema additions, visibility, invite linking).
 
@@ -12,7 +12,7 @@ including GitLab activity, per-person roles and effort, with a manager-level vie
 
 Replaces the Projects UI and the marketplace ([project-marketplace.md](project-marketplace.md), superseded;
 `backend/internal/projectmarket` deleted). Builds on the GitLab project system (`backend/internal/gitlab`), which supplies
-cohort assignments and team provisioning. `/projects*` redirects to `/workspaces`.
+group-project assignments and team provisioning. `/projects*` redirects to `/workspaces`.
 
 ---
 
@@ -518,7 +518,7 @@ workspace_projects    id, org_id, title, requirement text, skills text[], team_s
                       deadline, key_prefix, created_by, share_token text unique, share_token_rotated_at,
                       accepting_interests bool, raw_requirement text, brief_wiki_page_id,
                       brief_status (raw|clarifying|agreed), project_status (draft|recruiting|active|paused|
-                      completed|cancelled|archived), wiki_space_id, team_id, cohort_id? (→ project_assignments, migration 070),
+                      completed|cancelled|archived), wiki_space_id, team_id, assignment_id? (→ project_assignments, migration 070; was `cohort_id` until 010),
                       gitlab_enabled bool default true, sprints_enabled bool default false,
                       wip_limit int default 3, item_seq int default 0,
                       health_thresholds jsonb (defaults in §16.7)
@@ -625,19 +625,19 @@ Phase 2 migration and the permission matrix get an Opus review before build (dat
 
 ---
 
-## 21. Shipped add-ons: cohorts, discover & apply, team GitLab
+## 21. Shipped add-ons: group projects, discover & apply, team GitLab
 
-### 21.1 Cohorts
+### 21.1 Projects (formerly cohorts)
 
-A **cohort** is a GitLab `project_assignments` row shared by several workspaces' teams. Each team workspace
-points at it through `workspace_projects.cohort_id` (migration 070). One cohort = one assignment, so the
-template, checkpoints, originality scans and dashboards are defined once and every team in the cohort reads them.
+A **project** is a GitLab `project_assignments` row shared by several workspaces' teams, and it hangs off a **group** (`project_assignments.group_id`; NULL for workspace-origin projects). It covers the group's whole subtree. Each team workspace
+points at it through `workspace_projects.assignment_id` (migration 070, renamed in 010). One project = one assignment, so the
+template, checkpoints, originality scans and dashboards are defined once and every team in the project reads them. "Cohort" is no longer an entity.
 
-- Staff UI: `/workspaces/cohorts`, `/workspaces/cohorts/new`, `/workspaces/cohorts/[cohortId]` (tabs: Teams, Checkpoints, Insights, Originality).
-- API prefix `/api/workspace-cohorts`: assignments (list/create/get), `publish`, `installation`, `template-sync`,
+- Staff UI: `/groups/projects`, `/groups/projects/new`, `/groups/[groupId]/projects/[projectId]` (tabs: Teams, Checkpoints, Insights, Originality). Old `/workspaces/cohorts` URLs redirect.
+- API prefix `/api/group-projects` (create is `POST /api/groups/{groupID}/projects`; mentors see only their groups' projects): assignments (list/get), `publish`, `installation`, `template-sync`,
   `originality`, `teams` (GET), `checkpoints`, `dashboard`, `burndown`, `leaderboard`, `ownership`,
-  `proposals/{id}/accept`, `teams/{id}/reprovision`, and `POST /{cohortID}/workspaces` `{title, member_user_ids}`,
-  which creates a team workspace in the cohort.
+  `proposals/{id}/accept`, `teams/{id}/reprovision`, and `POST /{projectID}/workspaces` `{title, member_user_ids}`,
+  which creates a team workspace in the project; every member must be a student in the project group's subtree.
 - Gating: UI requires `FEATURES.GITLAB_INTEGRATION` and `PERMISSIONS.PROJECTS.MANAGE`. Backend requires org role
   owner/admin/instructor; dashboard reads also allow mentor.
 
@@ -663,7 +663,7 @@ All under `/api/workspaces/{id}`:
 | Provision repo | `POST gitlab/provision` (optional `installation_id`) | owner |
 | Handoff | `POST gitlab/handoff` (completed workspaces only; unarchives the repo first) | owner |
 
-UI: the Checkpoints tab appears only when `cohort_id` is set; the dashboard has GitLab sections; settings has a
+UI: the Checkpoints tab appears only when `assignment_id` is set; the dashboard has GitLab sections; settings has a
 GitLab section with the handoff action; the home showcase has a stats card.
 
 Team GitLab membership is re-checked in the `gitlab` package, not only in the workspace route guard.

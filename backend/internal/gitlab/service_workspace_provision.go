@@ -17,27 +17,9 @@ import (
 // running provisionTeamSteps' fork-then-poll-import flow. ProvisionTeam /
 // provisionTeamSteps (course assignments) are untouched.
 
-// WorkspaceBatchName is the one hidden per-org batch every workspace project's
-// project_assignments row hangs off (project_assignments.batch_id is
-// NOT NULL, and workspaces have no real "batch" concept of their own).
-// 00-decisions D8: "revisit only if that batch shows up in batch UIs (filter
-// it by a kind flag then)" — batches has no such flag today (verified against
-// migration 001/008), so it is left as a plain active batch. It will appear
-// in ordinary batch listings until a future migration adds one; documented
-// as this decision's own follow-up rather than worked around here.
-const WorkspaceBatchName = "Project Workspaces"
-
-// workspaceBatchSlug is deterministic (not random) so EnsureWorkspaceBatch
-// can look it up again without a dedicated "kind" column.
-const workspaceBatchSlug = "project-workspaces"
-
-// EnsureWorkspaceBatch returns the org's hidden workspace batch id, creating
-// it on first use. A benign race (two concurrent first-ever calls) can create
-// two rows — acceptable for an internal, invisible-to-instructors batch
-// (ponytail: no advisory lock; add one if a duplicate is ever actually seen).
-func (s *Service) EnsureWorkspaceBatch(ctx context.Context, orgID, createdBy string) (string, error) {
-	return s.repo.EnsureWorkspaceBatch(ctx, orgID, createdBy, WorkspaceBatchName, workspaceBatchSlug)
-}
+// workspaceGitlabGroupName names the per-project GitLab subgroup a workspace
+// project is created in.
+const workspaceGitlabGroupName = "Project Workspaces"
 
 // WorkspaceTeamMember is one active project member to seed the freshly
 // provisioned GitLab project's roster with.
@@ -50,7 +32,7 @@ type WorkspaceTeamMember struct {
 
 // ProvisionWorkspaceProject creates a project_assignments + project_teams
 // pair for a Project Workspace, a brand-new (non-forked) private GitLab
-// repository under the org's installation, registers the Batch 3 activity
+// repository under the org's installation, registers the activity
 // webhook, and adds every given member to the roster. Returns the team id —
 // the caller (workspace.Service) persists it onto workspace_projects.team_id.
 // installationID optionally pins a non-default GitLab installation (nil = org default).
@@ -58,13 +40,9 @@ type WorkspaceTeamMember struct {
 // team_id is still nil); a second call would create a second team, which the
 // caller must not do.
 func (s *Service) ProvisionWorkspaceProject(ctx context.Context, orgID, userID, title, slug string, installationID *string, members []WorkspaceTeamMember) (*ProjectTeam, error) {
-	batchID, err := s.EnsureWorkspaceBatch(ctx, orgID, userID)
-	if err != nil {
-		return nil, fmt.Errorf("gitlab: provision workspace project: ensure batch: %w", err)
-	}
-
+	// A workspace-origin project has no group (GroupID nil).
 	assignment, err := s.repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: title, Slug: slug,
+		OrgID: orgID, Title: title, Slug: slug,
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, DefaultBranch: "main",
 		CreatedBy: userID, InstallationID: installationID,
 	})
@@ -106,7 +84,7 @@ func (s *Service) ProvisionWorkspaceProject(ctx context.Context, orgID, userID, 
 
 // provisionWorkspaceTeamSteps is provisionTeamSteps' workspace counterpart —
 // create the subgroup (once per org, mirroring "once per assignment" since
-// every workspace project gets its own hidden assignment) and a blank
+// every workspace project gets its own group-less assignment) and a blank
 // project, register the webhook. No fork, no import poll, no branch
 // protection (a workspace project isn't a graded submission with a merge
 // gate) — reprovisioning/reprovision-team's staff-facing retry flow doesn't
@@ -126,7 +104,7 @@ func (s *Service) provisionWorkspaceTeamSteps(ctx context.Context, team *Project
 	}
 
 	groupPath := "ws-" + assignment.ID
-	group, err := client.CreateGroup(ctx, WorkspaceBatchName, groupPath, *inst.RootGroupID, assignment.Visibility)
+	group, err := client.CreateGroup(ctx, workspaceGitlabGroupName, groupPath, *inst.RootGroupID, assignment.Visibility)
 	if err != nil {
 		return fmt.Errorf("create workspace subgroup: %w", err)
 	}

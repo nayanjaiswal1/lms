@@ -13,35 +13,35 @@ import (
 // so the display names attached to a session are identical whether it came
 // from a list, a detail fetch, or a mentee rollup.
 const sessionColumns = `
-	s.id, s.org_id, s.mentor_id, s.student_id, s.batch_id, s.title, s.agenda,
+	s.id, s.org_id, s.mentor_id, s.student_id, s.group_id, s.title, s.agenda,
 	s.starts_at, s.ends_at, s.status, s.booked_by, s.meeting_url, s.calendar_event_id,
 	s.cancelled_by, s.cancelled_at, s.cancel_reason, s.completed_at, s.created_at, s.updated_at,
-	mu.name, su.name, b.name`
+	mu.name, su.name, g.name`
 
 const sessionJoins = `
 	FROM mentor_sessions s
 	JOIN users mu ON mu.id = s.mentor_id
 	LEFT JOIN users su ON su.id = s.student_id
-	LEFT JOIN batches b ON b.id = s.batch_id`
+	LEFT JOIN groups g ON g.id = s.group_id`
 
 // visibilityPredicate is the one definition of "may this user see this
-// session": they are the mentor, the student, or a member of the batch it was
-// scheduled for. Every read path interpolates this same string, so a batch
+// session": they are the mentor, the student, or a member of the group it was
+// scheduled for. Every read path interpolates this same string, so a group
 // member can never be visible to a list query but invisible to the detail
 // query it links to. $2 is the caller's user id.
 const visibilityPredicate = `(
 	s.mentor_id = $2
 	OR s.student_id = $2
-	OR (s.batch_id IS NOT NULL AND EXISTS (
-	      SELECT 1 FROM batch_members bm WHERE bm.batch_id = s.batch_id AND bm.user_id = $2))
+	OR (s.group_id IS NOT NULL AND EXISTS (
+	      SELECT 1 FROM group_members gm WHERE gm.group_id = s.group_id AND gm.user_id = $2))
 )`
 
 func scanSession(row pgx.Row) (Session, error) {
 	var s Session
-	err := row.Scan(&s.ID, &s.OrgID, &s.MentorID, &s.StudentID, &s.BatchID, &s.Title, &s.Agenda,
+	err := row.Scan(&s.ID, &s.OrgID, &s.MentorID, &s.StudentID, &s.GroupID, &s.Title, &s.Agenda,
 		&s.StartsAt, &s.EndsAt, &s.Status, &s.BookedBy, &s.MeetingURL, &s.CalendarEventID,
 		&s.CancelledBy, &s.CancelledAt, &s.CancelReason, &s.CompletedAt, &s.CreatedAt, &s.UpdatedAt,
-		&s.MentorName, &s.StudentName, &s.BatchName)
+		&s.MentorName, &s.StudentName, &s.GroupName)
 	return s, err
 }
 
@@ -51,10 +51,10 @@ func scanSession(row pgx.Row) (Session, error) {
 func (r *Repo) CreateSessionTx(ctx context.Context, tx pgx.Tx, s Session) (Session, error) {
 	err := tx.QueryRow(ctx,
 		`INSERT INTO mentor_sessions
-		   (org_id, mentor_id, student_id, batch_id, title, agenda, starts_at, ends_at, booked_by, meeting_url)
+		   (org_id, mentor_id, student_id, group_id, title, agenda, starts_at, ends_at, booked_by, meeting_url)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		 RETURNING id, status, created_at, updated_at`,
-		s.OrgID, s.MentorID, s.StudentID, s.BatchID, s.Title, s.Agenda,
+		s.OrgID, s.MentorID, s.StudentID, s.GroupID, s.Title, s.Agenda,
 		s.StartsAt, s.EndsAt, s.BookedBy, s.MeetingURL,
 	).Scan(&s.ID, &s.Status, &s.CreatedAt, &s.UpdatedAt)
 	if exclusionViolation(err) {
@@ -409,18 +409,18 @@ func (r *Repo) MenteeProgress(ctx context.Context, orgID, mentorID, studentID st
 	return p, rows.Err()
 }
 
-// ListBatchMemberIDs returns every member of a batch — the attendee list a
-// whole-cohort session is projected onto everyone's calendar with.
-func (r *Repo) ListBatchMemberIDs(ctx context.Context, orgID, batchID string) ([]string, error) {
+// ListGroupMemberIDs returns every member of a group — the attendee list a
+// whole-group session is projected onto everyone's calendar with.
+func (r *Repo) ListGroupMemberIDs(ctx context.Context, orgID, groupID string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT bm.user_id
-		   FROM batch_members bm
-		   JOIN batches b ON b.id = bm.batch_id
-		  WHERE bm.batch_id = $1 AND b.org_id = $2`,
-		batchID, orgID,
+		`SELECT gm.user_id
+		   FROM group_members gm
+		   JOIN groups g ON g.id = gm.group_id
+		  WHERE gm.group_id = $1 AND g.org_id = $2`,
+		groupID, orgID,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("sessions: list batch members: %w", err)
+		return nil, fmt.Errorf("sessions: list group members: %w", err)
 	}
 	defer rows.Close()
 
@@ -428,7 +428,7 @@ func (r *Repo) ListBatchMemberIDs(ctx context.Context, orgID, batchID string) ([
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("sessions: scan batch member: %w", err)
+			return nil, fmt.Errorf("sessions: scan group member: %w", err)
 		}
 		out = append(out, id)
 	}

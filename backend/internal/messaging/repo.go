@@ -40,26 +40,25 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return nil
 }
 
-// ListMessages lists a batch's top-level messages for a batch member, or for
-// any caller with canModerate (messaging.moderate).
-func (r *Repo) ListMessages(ctx context.Context, orgID, batchID, userID string, canModerate bool, f ListMessagesFilter) ([]BatchMessage, error) {
+// ListMessages lists a group's top-level messages. The caller's access to the
+// group is checked by the handler; the org scope is enforced here.
+func (r *Repo) ListMessages(ctx context.Context, orgID, groupID, userID string, f ListMessagesFilter) ([]GroupMessage, error) {
 	limit := f.Limit
 	if limit <= 0 || limit > 100 {
 		limit = 20
 	}
 
 	conds := []string{
-		"m.batch_id = $1",
+		"m.group_id = $1",
 		"m.parent_id IS NULL",
 		"m.deleted_at IS NULL",
-		"EXISTS(SELECT 1 FROM batches b WHERE b.id = $1 AND b.org_id = $2)",
-		"($4::boolean OR EXISTS(SELECT 1 FROM batch_members bm WHERE bm.batch_id = $1 AND bm.user_id = $3))",
+		"EXISTS(SELECT 1 FROM groups g WHERE g.id = $1 AND g.org_id = $2)",
 	}
-	args := []any{batchID, orgID, userID, canModerate}
-	idx := 5
+	args := []any{groupID, orgID}
+	idx := 3
 
 	if f.Before != "" {
-		conds = append(conds, fmt.Sprintf("(m.created_at, m.id) < (SELECT created_at, id FROM batch_messages WHERE id = $%d)", idx))
+		conds = append(conds, fmt.Sprintf("(m.created_at, m.id) < (SELECT created_at, id FROM group_messages WHERE id = $%d)", idx))
 		args = append(args, f.Before)
 		idx++
 	}
@@ -75,12 +74,12 @@ func (r *Repo) ListMessages(ctx context.Context, orgID, batchID, userID string, 
 		conds = append(conds, "m.is_pinned = true")
 	}
 
-	query := `SELECT m.id, m.batch_id, m.sender_id, u.name,
+	query := `SELECT m.id, m.group_id, m.sender_id, u.name,
 		m.parent_id,
 		CASE WHEN m.deleted_at IS NOT NULL THEN '[deleted]' ELSE m.body END,
 		m.type, m.is_pinned, m.is_resolved, m.edited_at, m.created_at,
-		(SELECT COUNT(*) FROM batch_messages r WHERE r.parent_id = m.id AND r.deleted_at IS NULL)
-	FROM batch_messages m
+		(SELECT COUNT(*) FROM group_messages r WHERE r.parent_id = m.id AND r.deleted_at IS NULL)
+	FROM group_messages m
 	JOIN users u ON u.id = m.sender_id
 	WHERE ` + strings.Join(conds, " AND ") +
 		` ORDER BY m.created_at DESC, m.id DESC LIMIT $` + strconv.Itoa(idx)
@@ -92,11 +91,11 @@ func (r *Repo) ListMessages(ctx context.Context, orgID, batchID, userID string, 
 	}
 	defer rows.Close()
 
-	msgs := []BatchMessage{}
+	msgs := []GroupMessage{}
 	ids := []string{}
 	for rows.Next() {
-		var m BatchMessage
-		if err := rows.Scan(&m.ID, &m.BatchID, &m.SenderID, &m.SenderName,
+		var m GroupMessage
+		if err := rows.Scan(&m.ID, &m.GroupID, &m.SenderID, &m.SenderName,
 			&m.ParentID, &m.Body, &m.Type, &m.IsPinned, &m.IsResolved,
 			&m.EditedAt, &m.CreatedAt, &m.ReplyCount); err != nil {
 			return nil, fmt.Errorf("messaging: scan message: %w", err)
@@ -117,7 +116,7 @@ func (r *Repo) ListMessages(ctx context.Context, orgID, batchID, userID string, 
 		`SELECT target_id, reaction, COUNT(*) AS cnt,
 		        bool_or(user_id = $1) AS user_reacted
 		 FROM content_reactions
-		 WHERE target_type = 'batch_message' AND target_id = ANY($2::uuid[])
+		 WHERE target_type = 'group_message' AND target_id = ANY($2::uuid[])
 		 GROUP BY target_id, reaction`,
 		userID, ids)
 	if err != nil {
@@ -146,58 +145,58 @@ func (r *Repo) ListMessages(ctx context.Context, orgID, batchID, userID string, 
 	return msgs, nil
 }
 
-func (r *Repo) GetMessage(ctx context.Context, orgID, msgID string) (BatchMessage, error) {
-	var m BatchMessage
+func (r *Repo) GetMessage(ctx context.Context, orgID, msgID string) (GroupMessage, error) {
+	var m GroupMessage
 	err := r.pool.QueryRow(ctx,
-		`SELECT m.id, m.batch_id, m.sender_id, u.name, m.parent_id,
+		`SELECT m.id, m.group_id, m.sender_id, u.name, m.parent_id,
 		        CASE WHEN m.deleted_at IS NOT NULL THEN '[deleted]' ELSE m.body END,
 		        m.type, m.is_pinned, m.is_resolved, m.edited_at, m.created_at, 0
-		 FROM batch_messages m
+		 FROM group_messages m
 		 JOIN users u ON u.id = m.sender_id
 		 WHERE m.id = $1
-		   AND EXISTS(SELECT 1 FROM batches b WHERE b.id = m.batch_id AND b.org_id = $2)`,
+		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = m.group_id AND g.org_id = $2)`,
 		msgID, orgID,
-	).Scan(&m.ID, &m.BatchID, &m.SenderID, &m.SenderName, &m.ParentID,
+	).Scan(&m.ID, &m.GroupID, &m.SenderID, &m.SenderName, &m.ParentID,
 		&m.Body, &m.Type, &m.IsPinned, &m.IsResolved, &m.EditedAt, &m.CreatedAt, &m.ReplyCount)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return BatchMessage{}, ErrNotFound
+			return GroupMessage{}, ErrNotFound
 		}
-		return BatchMessage{}, fmt.Errorf("messaging: get message: %w", err)
+		return GroupMessage{}, fmt.Errorf("messaging: get message: %w", err)
 	}
 	m.Reactions = []ReactionCount{}
 	return m, nil
 }
 
-func (r *Repo) CreateMessage(ctx context.Context, orgID, batchID, senderID string, body string, msgType MessageType, parentID *string) (BatchMessage, error) {
-	var m BatchMessage
-	m.BatchID = batchID
+func (r *Repo) CreateMessage(ctx context.Context, orgID, groupID, senderID string, body string, msgType MessageType, parentID *string) (GroupMessage, error) {
+	var m GroupMessage
+	m.GroupID = groupID
 	m.SenderID = senderID
 	m.Body = body
 	m.Type = msgType
 	m.ParentID = parentID
 
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO batch_messages (batch_id, sender_id, parent_id, body, type)
+		`INSERT INTO group_messages (group_id, sender_id, parent_id, body, type)
 		 SELECT $1, $2, $3, $4, $5
-		 WHERE EXISTS (SELECT 1 FROM batches b WHERE b.id = $1 AND b.org_id = $6)
+		 WHERE EXISTS (SELECT 1 FROM groups g WHERE g.id = $1 AND g.org_id = $6)
 		 RETURNING id, created_at`,
-		batchID, senderID, parentID, body, msgType, orgID,
+		groupID, senderID, parentID, body, msgType, orgID,
 	).Scan(&m.ID, &m.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return BatchMessage{}, ErrNotFound
+			return GroupMessage{}, ErrNotFound
 		}
-		return BatchMessage{}, fmt.Errorf("messaging: create message: %w", err)
+		return GroupMessage{}, fmt.Errorf("messaging: create message: %w", err)
 	}
 	m.Reactions = []ReactionCount{}
 	return m, nil
 }
 
-func (r *Repo) UpdateMessage(ctx context.Context, orgID, msgID, senderID, body string) (BatchMessage, error) {
-	var m BatchMessage
+func (r *Repo) UpdateMessage(ctx context.Context, orgID, msgID, senderID, body string) (GroupMessage, error) {
+	var m GroupMessage
 	err := r.pool.QueryRow(ctx,
-		`UPDATE batch_messages m
+		`UPDATE group_messages m
 		 SET body = $1, edited_at = now()
 		 FROM users u
 		 WHERE m.id = $2
@@ -205,25 +204,25 @@ func (r *Repo) UpdateMessage(ctx context.Context, orgID, msgID, senderID, body s
 		   AND m.sender_id = u.id
 		   AND m.deleted_at IS NULL
 		   AND now() - m.created_at <= interval '15 minutes'
-		   AND EXISTS(SELECT 1 FROM batches b WHERE b.id = m.batch_id AND b.org_id = $4)
-		 RETURNING m.id, m.batch_id, m.sender_id, u.name, m.parent_id,
+		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = m.group_id AND g.org_id = $4)
+		 RETURNING m.id, m.group_id, m.sender_id, u.name, m.parent_id,
 		           m.body, m.type, m.is_pinned, m.is_resolved, m.edited_at, m.created_at`,
 		body, msgID, senderID, orgID,
-	).Scan(&m.ID, &m.BatchID, &m.SenderID, &m.SenderName, &m.ParentID,
+	).Scan(&m.ID, &m.GroupID, &m.SenderID, &m.SenderName, &m.ParentID,
 		&m.Body, &m.Type, &m.IsPinned, &m.IsResolved, &m.EditedAt, &m.CreatedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			// Could be not found, wrong sender, or edit window closed — check which
 			var exists bool
 			_ = r.pool.QueryRow(ctx,
-				`SELECT EXISTS(SELECT 1 FROM batch_messages WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL)`,
+				`SELECT EXISTS(SELECT 1 FROM group_messages WHERE id = $1 AND sender_id = $2 AND deleted_at IS NULL)`,
 				msgID, senderID).Scan(&exists)
 			if exists {
-				return BatchMessage{}, ErrEditWindowClosed
+				return GroupMessage{}, ErrEditWindowClosed
 			}
-			return BatchMessage{}, ErrNotFound
+			return GroupMessage{}, ErrNotFound
 		}
-		return BatchMessage{}, fmt.Errorf("messaging: update message: %w", err)
+		return GroupMessage{}, fmt.Errorf("messaging: update message: %w", err)
 	}
 	m.Reactions = []ReactionCount{}
 	return m, nil
@@ -233,9 +232,9 @@ func (r *Repo) SoftDeleteMessage(ctx context.Context, orgID, msgID, userID strin
 	var senderID string
 	var deletedAt *string
 	err := r.pool.QueryRow(ctx,
-		`SELECT sender_id, deleted_at::text FROM batch_messages m
+		`SELECT sender_id, deleted_at::text FROM group_messages m
 		 WHERE m.id = $1
-		   AND EXISTS(SELECT 1 FROM batches b WHERE b.id = m.batch_id AND b.org_id = $2)`,
+		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = m.group_id AND g.org_id = $2)`,
 		msgID, orgID).Scan(&senderID, &deletedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -250,16 +249,16 @@ func (r *Repo) SoftDeleteMessage(ctx context.Context, orgID, msgID, userID strin
 		return ErrForbidden
 	}
 	_, err = r.pool.Exec(ctx,
-		`UPDATE batch_messages SET deleted_at = now() WHERE id = $1`, msgID)
+		`UPDATE group_messages SET deleted_at = now() WHERE id = $1`, msgID)
 	return err
 }
 
 func (r *Repo) ToggleReaction(ctx context.Context, orgID, msgID, userID string, reaction Reaction) (bool, error) {
 	tag, err := r.pool.Exec(ctx,
 		`INSERT INTO content_reactions (target_type, target_id, user_id, reaction)
-		 SELECT 'batch_message', m.id, $2, $3 FROM batch_messages m
+		 SELECT 'group_message', m.id, $2, $3 FROM group_messages m
 		 WHERE m.id = $1
-		   AND EXISTS(SELECT 1 FROM batches b WHERE b.id = m.batch_id AND b.org_id = $4)
+		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = m.group_id AND g.org_id = $4)
 		 ON CONFLICT (target_type, target_id, user_id, reaction) DO NOTHING`,
 		msgID, userID, reaction, orgID)
 	if err != nil {
@@ -270,9 +269,9 @@ func (r *Repo) ToggleReaction(ctx context.Context, orgID, msgID, userID string, 
 	}
 	tag, err = r.pool.Exec(ctx,
 		`DELETE FROM content_reactions cr
-		 WHERE cr.target_type = 'batch_message' AND cr.target_id = $1 AND cr.user_id = $2 AND cr.reaction = $3
-		   AND EXISTS(SELECT 1 FROM batch_messages m JOIN batches b ON b.id = m.batch_id
-		              WHERE m.id = cr.target_id AND b.org_id = $4)`,
+		 WHERE cr.target_type = 'group_message' AND cr.target_id = $1 AND cr.user_id = $2 AND cr.reaction = $3
+		   AND EXISTS(SELECT 1 FROM group_messages m JOIN groups g ON g.id = m.group_id
+		              WHERE m.id = cr.target_id AND g.org_id = $4)`,
 		msgID, userID, reaction, orgID)
 	if err != nil {
 		return false, fmt.Errorf("messaging: remove reaction: %w", err)
@@ -285,9 +284,9 @@ func (r *Repo) ToggleReaction(ctx context.Context, orgID, msgID, userID string, 
 
 func (r *Repo) ResolveMessage(ctx context.Context, orgID, msgID string) error {
 	tag, err := r.pool.Exec(ctx,
-		`UPDATE batch_messages SET is_resolved = true
+		`UPDATE group_messages SET is_resolved = true
 		 WHERE id = $1
-		   AND EXISTS(SELECT 1 FROM batches b WHERE b.id = batch_id AND b.org_id = $2)`,
+		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = group_id AND g.org_id = $2)`,
 		msgID, orgID)
 	if err != nil {
 		return fmt.Errorf("messaging: resolve message: %w", err)
@@ -300,9 +299,9 @@ func (r *Repo) ResolveMessage(ctx context.Context, orgID, msgID string) error {
 
 func (r *Repo) TogglePinMessage(ctx context.Context, orgID, msgID string) error {
 	tag, err := r.pool.Exec(ctx,
-		`UPDATE batch_messages SET is_pinned = NOT is_pinned
+		`UPDATE group_messages SET is_pinned = NOT is_pinned
 		 WHERE id = $1
-		   AND EXISTS(SELECT 1 FROM batches b WHERE b.id = batch_id AND b.org_id = $2)`,
+		   AND EXISTS(SELECT 1 FROM groups g WHERE g.id = group_id AND g.org_id = $2)`,
 		msgID, orgID)
 	if err != nil {
 		return fmt.Errorf("messaging: toggle pin: %w", err)

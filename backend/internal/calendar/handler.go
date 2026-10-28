@@ -47,7 +47,7 @@ type eventRequest struct {
 	EndsAt          *string  `json:"ends_at"`
 	AllDay          *bool    `json:"all_day"`
 	Visibility      *string  `json:"visibility"`
-	BatchID         *string  `json:"batch_id"`
+	GroupID         *string  `json:"group_id"`
 	CourseID        *string  `json:"course_id"`
 	EntityType      *string  `json:"entity_type"`
 	EntityID        *string  `json:"entity_id"`
@@ -96,11 +96,11 @@ func (req eventRequest) applyTo(base Event) (Event, error) {
 	if req.Visibility != nil {
 		base.Visibility = *req.Visibility
 	}
-	if req.BatchID != nil {
-		if *req.BatchID == "" {
-			base.BatchID = nil
+	if req.GroupID != nil {
+		if *req.GroupID == "" {
+			base.GroupID = nil
 		} else {
-			base.BatchID = req.BatchID
+			base.GroupID = req.GroupID
 		}
 	}
 	if req.CourseID != nil {

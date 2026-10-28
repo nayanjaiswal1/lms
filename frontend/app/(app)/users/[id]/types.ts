@@ -21,7 +21,7 @@ export interface EnrollmentProgress {
 export interface Enrollment {
   id: string;
   course_id: string;
-  batch_id: string | null;
+  group_id: string | null;
   enrolled_at: string;
   completed_at: string | null;
   course: CourseSummary;

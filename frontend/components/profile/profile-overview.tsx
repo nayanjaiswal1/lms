@@ -1,24 +1,24 @@
 import { ProfileSummaryCard } from '@/components/profile/profile-summary-card'
 import { LanguageStatsCard } from '@/components/profile/language-stats-card'
 import { CoursesSummaryCard } from '@/components/profile/courses-summary-card'
-import { BatchesSummaryCard } from '@/components/profile/batches-summary-card'
+import { GroupsSummaryCard } from '@/components/profile/groups-summary-card'
 import { DifficultySolvedChart } from '@/components/profile/difficulty-solved-chart'
 import { BadgesPanel } from '@/components/profile/badges-panel'
 import { SubmissionActivityCalendar } from '@/components/profile/submission-activity-calendar'
 import { RecentSubmissionsList } from '@/components/profile/recent-submissions-list'
 import type { Profile, ProfileOverview as ProfileOverviewData } from '@/lib/profile/types'
 import type { MyRankResponse, UserRewardProfile } from '@/lib/server/rewards'
-import type { MyBatch } from '@/lib/server/batches'
+import type { Group } from '@/lib/server/groups'
 
 interface Props {
   profile: Profile
   overview: ProfileOverviewData | null
   rewardProfile: UserRewardProfile | null
   rank: MyRankResponse | null
-  batches: MyBatch[]
+  groups: Group[]
 }
 
-export function ProfileOverview({ profile, overview, rewardProfile, rank, batches }: Props) {
+export function ProfileOverview({ profile, overview, rewardProfile, rank, groups }: Props) {
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
       <aside className="w-full lg:w-[280px] flex-shrink-0 space-y-6">
@@ -39,7 +39,7 @@ export function ProfileOverview({ profile, overview, rewardProfile, rank, batche
             </div>
             <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2">
               <CoursesSummaryCard stats={profile.stats} />
-              <BatchesSummaryCard batches={batches} />
+              <GroupsSummaryCard groups={groups} />
             </div>
             <SubmissionActivityCalendar
               activeDays={overview.active_days}

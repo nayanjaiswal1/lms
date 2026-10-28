@@ -69,7 +69,7 @@ export default async function WorkspaceDashboardPage({ params, searchParams }: P
 
       <TeamSection people={dashboard.people} tracks={dashboard.tracks} />
 
-      {workspace.cohort_id && (workspace.gitlab_web_url || workspace.provision_status) && (
+      {workspace.assignment_id && (workspace.gitlab_web_url || workspace.provision_status) && (
         <WorkspaceGitlabSection workspaceId={id} workspaceTitle={workspace.title} />
       )}
 

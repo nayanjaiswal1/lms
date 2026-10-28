@@ -1,16 +1,18 @@
 package messaging
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/httputil"
 )
 
 // PermModerate gates moderation (resolve/pin/promote, FAQ management) and
-// lets its holders read and delete every message in the org's batches.
+// lets its holders read and delete every message in the org's groups.
 const PermModerate = "messaging.moderate"
 
 const (
@@ -22,6 +24,33 @@ type Handler struct {
 	service *Service
 	repo    *Repo
 	perms   *authz.Service
+	groups  *groups.Service
+}
+
+// authorizeGroup lets the caller into a group's message board when they are a
+// member or mentor (incl. ancestor mentors) or hold messaging.moderate. A group
+// outside the caller's org is a 404 for everyone, moderators included.
+func (h *Handler) authorizeGroup(w http.ResponseWriter, r *http.Request, claims *auth.Claims, groupID string) bool {
+	level, err := h.groups.Access(r.Context(), claims, groupID)
+	if err != nil {
+		if errors.Is(err, groups.ErrNotFound) {
+			writeDomainError(w, ErrNotFound)
+			return false
+		}
+		httputil.WriteError(w, http.StatusInternalServerError, "Group access check failed.")
+		return false
+	}
+	if level >= groups.LevelMember {
+		return true
+	}
+	moderate, ok := h.canModerate(w, r, claims)
+	if !ok {
+		return false
+	}
+	if !moderate {
+		writeDomainError(w, ErrForbidden)
+	}
+	return moderate
 }
 
 // canModerate reports whether the caller holds messaging.moderate, writing
@@ -48,7 +77,10 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, "groupID")
+	if !h.authorizeGroup(w, r, claims, groupID) {
+		return
+	}
 	f := ListMessagesFilter{
 		Before:     httputil.QueryStr(r, "before"),
 		Limit:      httputil.QueryIntPositive(r, "limit", 20),
@@ -56,11 +88,7 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		Unresolved: httputil.QueryBool(r, "unresolved"),
 		Pinned:     httputil.QueryBool(r, "pinned"),
 	}
-	moderate, ok := h.canModerate(w, r, claims)
-	if !ok {
-		return
-	}
-	msgs, err := h.repo.ListMessages(r.Context(), claims.OrgID, batchID, claims.UserID, moderate, f)
+	msgs, err := h.repo.ListMessages(r.Context(), claims.OrgID, groupID, claims.UserID, f)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -73,7 +101,10 @@ func (h *Handler) PostMessage(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, "groupID")
+	if !h.authorizeGroup(w, r, claims, groupID) {
+		return
+	}
 	var body struct {
 		Body     string      `json:"body"`
 		Type     MessageType `json:"type"`
@@ -82,7 +113,7 @@ func (h *Handler) PostMessage(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &body) {
 		return
 	}
-	msg, err := h.service.PostMessage(r.Context(), claims.OrgID, batchID, claims.UserID, body.Body, body.Type, body.ParentID)
+	msg, err := h.service.PostMessage(r.Context(), claims.OrgID, groupID, claims.UserID, body.Body, body.Type, body.ParentID)
 	if err != nil {
 		writeDomainError(w, err)
 		return

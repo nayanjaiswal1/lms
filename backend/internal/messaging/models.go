@@ -18,9 +18,9 @@ const (
 	ReactionHelpful Reaction = "helpful"
 )
 
-type BatchMessage struct {
+type GroupMessage struct {
 	ID         string          `json:"id"`
-	BatchID    string          `json:"batch_id"`
+	GroupID    string          `json:"group_id"`
 	SenderID   string          `json:"sender_id"`
 	SenderName string          `json:"sender_name"`
 	ParentID   *string         `json:"parent_id"`

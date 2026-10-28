@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter, usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-export type LeaderboardScope = "global" | "org" | "batch" | "group" | "course" | "feature";
+export type LeaderboardScope = "global" | "org" | "group" | "course" | "feature";
 
 interface ScopeTab {
   scope: LeaderboardScope;

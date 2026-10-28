@@ -6,23 +6,23 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { resolveMessageAction, promoteFAQAction } from "@/lib/messaging/actions";
 import { MessageCompose } from "@/components/messaging/message-compose";
-import type { BatchMessage } from "@/lib/server/messaging";
+import type { GroupMessage } from "@/lib/server/messaging";
 
 interface MessageItemProps {
-  message: BatchMessage;
-  batchId: string;
+  message: GroupMessage;
+  groupId: string;
   isStaff?: boolean;
   courseId?: string;
 }
 
-export function MessageItem({ message, batchId, isStaff, courseId }: MessageItemProps) {
+export function MessageItem({ message, groupId, isStaff, courseId }: MessageItemProps) {
   const [showReply, setShowReply] = useState(false);
 
   const upvote = message.reactions.find((r) => r.reaction === "upvote");
   const helpful = message.reactions.find((r) => r.reaction === "helpful");
 
   async function handleResolve() {
-    await resolveMessageAction(message.id, batchId);
+    await resolveMessageAction(message.id, groupId);
   }
 
   async function handlePromoteFAQ() {
@@ -105,7 +105,7 @@ export function MessageItem({ message, batchId, isStaff, courseId }: MessageItem
 
       {showReply && (
         <div className="border-t border-border pt-3">
-          <MessageCompose batchId={batchId} parentMessage={message} onCancel={() => setShowReply(false)} />
+          <MessageCompose groupId={groupId} parentMessage={message} onCancel={() => setShowReply(false)} />
         </div>
       )}
     </article>

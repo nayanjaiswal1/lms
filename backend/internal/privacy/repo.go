@@ -130,7 +130,7 @@ var retainedUserTables = map[string]string{
 	"attempt_events":           "org assessment record",
 	"enrollments":              "org enrolment record",
 	"module_progress":          "org progress record",
-	"batch_members":            "org cohort roster",
+	"group_members":            "org group roster",
 	"org_members":              "org membership roster",
 	"meeting_attendance":       "org attendance record",
 	"mentor_sessions":          "counterparty's session record",

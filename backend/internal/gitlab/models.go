@@ -229,14 +229,18 @@ const (
 	AccessLevelMaintainer = 40
 )
 
-// ProjectAssignment is an instructor-defined project spec for a batch: which
+// ProjectAssignment is an instructor-defined project spec for a group: which
 // template repo teams fork from, how big a subgroup/visibility/branch-
 // protection policy every team under it shares, and its publish lifecycle
 // (draft -> active triggers real GitLab provisioning; see service_provision.go).
 type ProjectAssignment struct {
-	ID                  string  `json:"id"`
-	OrgID               string  `json:"org_id"`
-	BatchID             string  `json:"batch_id"`
+	ID    string `json:"id"`
+	OrgID string `json:"org_id"`
+	// GroupID is the group whose subtree this project covers; nil for a
+	// workspace-origin project, which has no group. GroupName is the group's
+	// name, resolved on read.
+	GroupID             *string `json:"group_id"`
+	GroupName           *string `json:"group_name"`
 	CourseID            *string `json:"course_id,omitempty"`
 	LabID               *string `json:"lab_id,omitempty"`
 	Title               string  `json:"title"`
@@ -265,7 +269,7 @@ type ProjectAssignment struct {
 	UpdatedAt            time.Time  `json:"updated_at"`
 }
 
-// AssignmentPatch is PATCH /api/workspace-cohorts/{id}'s editable field
+// AssignmentPatch is PATCH /api/group-projects/{projectID}'s editable field
 // set — a nil field leaves the current value untouched.
 type AssignmentPatch struct {
 	Title                *string    `json:"title"`
@@ -564,7 +568,7 @@ type LeaderboardRow struct {
 	Deletions   int    `json:"deletions"`
 }
 
-// AssignmentLeaderboardView is GET /api/workspace-cohorts/{assignmentID}/leaderboard's response body.
+// AssignmentLeaderboardView is GET /api/group-projects/{projectID}/leaderboard's response body.
 type AssignmentLeaderboardView struct {
 	AssignmentID string           `json:"assignment_id"`
 	Leaderboard  []LeaderboardRow `json:"leaderboard"`
@@ -586,7 +590,7 @@ type BurndownCheckpoint struct {
 	ClosedIssues int        `json:"closed_issues"`
 }
 
-// AssignmentBurndownView is GET /api/workspace-cohorts/{assignmentID}/burndown's response body.
+// AssignmentBurndownView is GET /api/group-projects/{projectID}/burndown's response body.
 type AssignmentBurndownView struct {
 	AssignmentID string               `json:"assignment_id"`
 	Checkpoints  []BurndownCheckpoint `json:"checkpoints"`
@@ -617,7 +621,7 @@ type TeamDashboardSummary struct {
 	Activity             TeamActivityView    `json:"activity"`
 }
 
-// AssignmentDashboardView is GET /api/workspace-cohorts/{assignmentID}/dashboard's response body.
+// AssignmentDashboardView is GET /api/group-projects/{projectID}/dashboard's response body.
 type AssignmentDashboardView struct {
 	AssignmentID string                 `json:"assignment_id"`
 	Teams        []TeamDashboardSummary `json:"teams"`
@@ -744,7 +748,6 @@ type DesignProposalView struct {
 	MyVote    bool `json:"my_vote"`
 }
 
-
 // ─── Batch 8: AI MR review + feature ownership ─────────────────────────────
 // Phase C of docs/project-marketplace.md. AI review posts a comment
 // (Service.ReviewMergeRequest, triggered off the MR-opened webhook) — never
@@ -769,7 +772,7 @@ type TeamOwnershipView struct {
 	Files  []FileOwnershipRow `json:"files"`
 }
 
-// AssignmentOwnershipView is GET /api/workspace-cohorts/{assignmentID}/ownership's
+// AssignmentOwnershipView is GET /api/group-projects/{projectID}/ownership's
 // response body: one TeamOwnershipView per team under the assignment.
 type AssignmentOwnershipView struct {
 	AssignmentID string              `json:"assignment_id"`
@@ -948,7 +951,7 @@ type ProjectHandoff struct {
 	CompletedAt         *time.Time `json:"completed_at,omitempty"`
 }
 
-// HandoffRequest is the handoff request: staff POST /api/workspace-cohorts/teams/{teamID}/handoff body, or built from the owner route.
+// HandoffRequest is the handoff request: staff POST /api/group-projects/teams/{teamID}/handoff body, or built from the owner route.
 type HandoffRequest struct {
 	UserID              string `json:"user_id"`
 	Mode                string `json:"mode"`

@@ -37,7 +37,7 @@ var errSignupClosed = errors.New("signup closed")
 
 // CanCreateAccount reports whether email may create a new account: sign-ups
 // are open or the email is allowlisted (config.SignupAllowlisted), or someone has
-// invited it — a pending, unexpired org or batch invitation — so closing
+// invited it — a pending, unexpired org or group invitation — so closing
 // sign-ups never breaks the invite flow.
 func CanCreateAccount(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, email string) (bool, error) {
 	closed, err := platformsettings.SignupClosed(ctx, pool, cfg.SignupMode)
@@ -51,7 +51,7 @@ func CanCreateAccount(ctx context.Context, pool *pgxpool.Pool, cfg *config.Confi
 	if err := pool.QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM org_invites
 		                WHERE email = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now())
-		     OR EXISTS(SELECT 1 FROM batch_invitations
+		     OR EXISTS(SELECT 1 FROM group_invitations
 		                WHERE email = $1 AND accepted_at IS NULL AND declined_at IS NULL AND expires_at > now())`,
 		email,
 	).Scan(&invited); err != nil {

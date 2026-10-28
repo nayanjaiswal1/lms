@@ -8,11 +8,11 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/httputil"
 )
 
 type createAssignmentRequest struct {
-	BatchID             string  `json:"batch_id"`
 	CourseID            *string `json:"course_id"`
 	LabID               *string `json:"lab_id"`
 	Title               string  `json:"title"`
@@ -33,12 +33,15 @@ type createAssignmentRequest struct {
 	DueAt                *time.Time `json:"due_at"`
 }
 
-// CreateAssignment handles POST /api/workspace-cohorts.
+// CreateAssignment handles POST /api/groups/{groupID}/projects. The route's
+// RequireAccess(LevelMentor) guard has already proven the group is in the
+// caller's org and that they mentor it (or manage groups).
 func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 	var req createAssignmentRequest
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
@@ -49,9 +52,6 @@ func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fields := map[string]string{}
-	if strings.TrimSpace(req.BatchID) == "" {
-		fields["batch_id"] = "A batch is required."
-	}
 	if strings.TrimSpace(req.Title) == "" {
 		fields["title"] = "A title is required."
 	}
@@ -86,7 +86,7 @@ func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	assignment, err := h.service.CreateAssignment(r.Context(), claims.OrgID, claims.UserID, ProjectAssignment{
-		BatchID:              req.BatchID,
+		GroupID:              &groupID,
 		CourseID:             req.CourseID,
 		LabID:                req.LabID,
 		Title:                req.Title,
@@ -109,17 +109,18 @@ func (h *Handler) CreateAssignment(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, assignment)
 }
 
-// ListAssignments handles GET /api/workspace-cohorts?batch_id=...
+// ListAssignments handles GET /api/group-projects?group_id=... — the org-wide
+// list narrowed to what the caller may see (see Service.ListAssignments).
 func (h *Handler) ListAssignments(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	var batchID *string
-	if v := r.URL.Query().Get("batch_id"); v != "" {
-		batchID = &v
+	var groupID *string
+	if v := r.URL.Query().Get("group_id"); v != "" {
+		groupID = &v
 	}
-	assignments, err := h.service.ListAssignments(r.Context(), claims.OrgID, batchID)
+	assignments, err := h.service.ListAssignments(r.Context(), claims, groupID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -127,13 +128,30 @@ func (h *Handler) ListAssignments(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignments)
 }
 
-// GetAssignment handles GET /api/workspace-cohorts/{assignmentID}.
+// ListGroupAssignments handles GET /api/groups/{groupID}/projects — the
+// projects of the group and its subtree. The route's RequireAccess guard has
+// already checked the caller's access to the group.
+func (h *Handler) ListGroupAssignments(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	groupID := chi.URLParam(r, groups.URLParamGroup)
+	assignments, err := h.service.ListGroupAssignments(r.Context(), claims.OrgID, groupID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, assignments)
+}
+
+// GetAssignment handles GET /api/group-projects/{projectID}.
 func (h *Handler) GetAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	assignment, err := h.service.GetAssignment(r.Context(), claims.OrgID, chi.URLParam(r, "assignmentID"))
+	assignment, err := h.service.GetAssignment(r.Context(), claims.OrgID, chi.URLParam(r, "projectID"))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -141,13 +159,13 @@ func (h *Handler) GetAssignment(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignment)
 }
 
-// UpdateAssignment handles PATCH /api/workspace-cohorts/{assignmentID}.
+// UpdateAssignment handles PATCH /api/group-projects/{projectID}.
 func (h *Handler) UpdateAssignment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	assignmentID := chi.URLParam(r, "assignmentID")
+	assignmentID := chi.URLParam(r, "projectID")
 	var patch AssignmentPatch
 	if !httputil.DecodeJSON(w, r, &patch) {
 		return
@@ -168,7 +186,7 @@ type setAssignmentInstallationRequest struct {
 	InstallationID *string `json:"installation_id"`
 }
 
-// SetAssignmentInstallation handles PUT /api/workspace-cohorts/{assignmentID}/installation —
+// SetAssignmentInstallation handles PUT /api/group-projects/{projectID}/installation —
 // pins (installation_id set) or clears (installation_id omitted/null,
 // reverting to the org default) which GitLab pool entry this assignment's
 // teams provision against. A dedicated action rather than a field on the
@@ -183,7 +201,7 @@ func (h *Handler) SetAssignmentInstallation(w http.ResponseWriter, r *http.Reque
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	assignment, err := h.service.SetAssignmentInstallation(r.Context(), claims.OrgID, chi.URLParam(r, "assignmentID"), req.InstallationID)
+	assignment, err := h.service.SetAssignmentInstallation(r.Context(), claims.OrgID, chi.URLParam(r, "projectID"), req.InstallationID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -191,7 +209,7 @@ func (h *Handler) SetAssignmentInstallation(w http.ResponseWriter, r *http.Reque
 	httputil.WriteJSON(w, http.StatusOK, assignment)
 }
 
-// DeleteAssignment handles DELETE /api/workspace-cohorts/{assignmentID}.
+// DeleteAssignment handles DELETE /api/group-projects/{projectID}.
 // Only draft assignments can be deleted this way — see Repo.DeleteAssignment's
 // own doc comment for why a published one returns 409 instead.
 func (h *Handler) DeleteAssignment(w http.ResponseWriter, r *http.Request) {
@@ -199,14 +217,14 @@ func (h *Handler) DeleteAssignment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.service.DeleteAssignment(r.Context(), claims.OrgID, chi.URLParam(r, "assignmentID")); err != nil {
+	if err := h.service.DeleteAssignment(r.Context(), claims.OrgID, chi.URLParam(r, "projectID")); err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// PublishAssignment handles POST /api/workspace-cohorts/{assignmentID}/publish
+// PublishAssignment handles POST /api/group-projects/{projectID}/publish
 // — transitions draft -> active and kicks off real GitLab provisioning for
 // every team already created under it.
 func (h *Handler) PublishAssignment(w http.ResponseWriter, r *http.Request) {
@@ -214,7 +232,7 @@ func (h *Handler) PublishAssignment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	assignment, err := h.service.PublishAssignment(r.Context(), claims.OrgID, chi.URLParam(r, "assignmentID"))
+	assignment, err := h.service.PublishAssignment(r.Context(), claims.OrgID, chi.URLParam(r, "projectID"))
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -222,7 +240,7 @@ func (h *Handler) PublishAssignment(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, assignment)
 }
 
-// TemplateSync handles POST /api/workspace-cohorts/{assignmentID}/template-sync
+// TemplateSync handles POST /api/group-projects/{projectID}/template-sync
 // — instructor-triggered (Batch 6), opens a cross-fork merge request from
 // the template's default branch into every ready team's fork.
 func (h *Handler) TemplateSync(w http.ResponseWriter, r *http.Request) {
@@ -230,7 +248,7 @@ func (h *Handler) TemplateSync(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.service.RequestTemplateSync(r.Context(), claims.OrgID, chi.URLParam(r, "assignmentID")); err != nil {
+	if err := h.service.RequestTemplateSync(r.Context(), claims.OrgID, chi.URLParam(r, "projectID")); err != nil {
 		writeDomainError(w, err)
 		return
 	}

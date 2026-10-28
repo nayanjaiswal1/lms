@@ -463,12 +463,12 @@ func (r *Repo) CreateAssignments(ctx context.Context, orgID, assessmentID, assig
 func (r *Repo) ListAssignments(ctx context.Context, orgID, assessmentID string) ([]Assignment, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT ca.id, ca.content_id, ca.assignee_type, ca.assignee_id,
-		        COALESCE(u.name, b.name, '') AS assignee_name,
+		        COALESCE(u.name, g.name, '') AS assignee_name,
 		        ca.due_at::text, ca.assigned_by
 		 FROM content_assignments ca
 		 JOIN assessments a ON a.id = ca.content_id AND a.org_id = $1
 		 LEFT JOIN users u ON ca.assignee_type = 'user' AND u.id = ca.assignee_id
-		 LEFT JOIN batches b ON ca.assignee_type = 'batch' AND b.id = ca.assignee_id
+		 LEFT JOIN groups g ON ca.assignee_type = 'group' AND g.id = ca.assignee_id
 		 WHERE ca.content_type = 'assessment' AND ca.content_id = $2
 		 ORDER BY ca.assigned_at DESC`, orgID, assessmentID)
 	if err != nil {
@@ -506,7 +506,7 @@ func (r *Repo) DeleteAssignment(ctx context.Context, orgID, assessmentID, assign
 
 // IsUserAssigned reports whether the user may take the assessment.
 // Access is granted if any of these conditions hold:
-//  1. The user has a direct or batch assignment in content_assignments.
+//  1. The user has a direct or group assignment in content_assignments.
 //  2. The assessment is linked to a course module and the user is enrolled in that course.
 func (r *Repo) IsUserAssigned(ctx context.Context, assessmentID, userID string) (bool, error) {
 	var ok bool
@@ -516,8 +516,8 @@ func (r *Repo) IsUserAssigned(ctx context.Context, assessmentID, userID string) 
 		   WHERE ca.content_type = 'assessment' AND ca.content_id = $1
 		     AND (
 		       (ca.assignee_type = 'user' AND ca.assignee_id = $2)
-		       OR (ca.assignee_type = 'batch' AND ca.assignee_id IN (
-		             SELECT batch_id FROM batch_members WHERE user_id = $2))
+		       OR (ca.assignee_type = 'group' AND ca.assignee_id IN (
+		             SELECT group_id FROM group_members WHERE user_id = $2 AND role = 'student'))
 		     )
 		 )
 		 OR EXISTS(

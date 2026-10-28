@@ -10,7 +10,7 @@ import (
 )
 
 // ListAllDesignProposals handles GET
-// /api/workspace-cohorts/checkpoints/{checkpointID}/proposals — staff-only, every
+// /api/group-projects/checkpoints/{checkpointID}/proposals — staff-only, every
 // team's proposals against the checkpoint (the view AcceptDesignProposal
 // decides from).
 func (h *Handler) ListAllDesignProposals(w http.ResponseWriter, r *http.Request) {
@@ -27,7 +27,7 @@ func (h *Handler) ListAllDesignProposals(w http.ResponseWriter, r *http.Request)
 }
 
 // AcceptDesignProposal handles POST
-// /api/workspace-cohorts/proposals/{proposalID}/accept — staff-only.
+// /api/group-projects/proposals/{proposalID}/accept — staff-only.
 func (h *Handler) AcceptDesignProposal(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {

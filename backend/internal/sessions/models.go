@@ -53,7 +53,7 @@ const PermissionManageRefunds = "payments.manage_refunds"
 
 // PermissionManageBooking gates the org-admin surface of this package:
 // editing the booking policy, creating credit packs, granting credits, and
-// scheduling a whole-batch session. Seeded in 013_mentor_session_booking.sql
+// scheduling a whole-group session. Seeded in 013_mentor_session_booking.sql
 // via the same authz catalogue every other permission code lives in.
 const PermissionManageBooking = "mentoring.manage_session_booking"
 
@@ -140,13 +140,13 @@ type Slot struct {
 }
 
 // Session is one mentor_sessions row. Exactly one of StudentID (a 1:1
-// booking) or BatchID (a whole-cohort session) is set.
+// booking) or GroupID (a whole-group session) is set.
 type Session struct {
 	ID              string     `json:"id"`
 	OrgID           string     `json:"org_id"`
 	MentorID        string     `json:"mentor_id"`
 	StudentID       *string    `json:"student_id"`
-	BatchID         *string    `json:"batch_id"`
+	GroupID         *string    `json:"group_id"`
 	Title           string     `json:"title"`
 	Agenda          *string    `json:"agenda"`
 	StartsAt        time.Time  `json:"starts_at"`
@@ -165,7 +165,7 @@ type Session struct {
 	// Display fields joined on read — never columns on mentor_sessions.
 	MentorName  *string `json:"mentor_name,omitempty"`
 	StudentName *string `json:"student_name,omitempty"`
-	BatchName   *string `json:"batch_name,omitempty"`
+	GroupName   *string `json:"group_name,omitempty"`
 }
 
 type Feedback struct {

@@ -15,7 +15,7 @@ const (
 	HandlerPaymentReconcile    = "payments.reconcile"
 	HandlerMentorEscalate      = "mentoring.escalate_tickets"
 	HandlerCalendarReminder    = "calendar.reminder"
-	HandlerBatchImport         = "batch_import.students"
+	HandlerGroupImport         = "group_import.students"
 	HandlerGitlabTokenRefresh  = "gitlab.token_refresh"
 	HandlerGitlabProvisionTeam = "gitlab.provision_team"
 	HandlerGitlabSyncMembers   = "gitlab.sync_members"

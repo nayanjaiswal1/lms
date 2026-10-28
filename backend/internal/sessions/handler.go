@@ -221,9 +221,10 @@ func (h *Handler) Book(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, session)
 }
 
-// BookForBatch schedules one session for a whole cohort. Route-gated by
-// PermissionManageBooking — no credits are charged (see Book).
-func (h *Handler) BookForBatch(w http.ResponseWriter, r *http.Request) {
+// BookForGroup schedules one session for a whole group. Route-gated by
+// PermissionManageBooking plus mentor access to the group — no credits are
+// charged (see Book).
+func (h *Handler) BookForGroup(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
@@ -241,7 +242,7 @@ func (h *Handler) BookForBatch(w http.ResponseWriter, r *http.Request) {
 	}
 	session, err := h.service.Book(r.Context(), BookRequest{
 		OrgID: claims.OrgID, CallerID: claims.UserID, MentorID: req.MentorID,
-		BatchID: chi.URLParam(r, "batchID"), Title: req.Title, Agenda: req.Agenda,
+		GroupID: chi.URLParam(r, "groupID"), Title: req.Title, Agenda: req.Agenda,
 		MeetingURL: req.MeetingURL, StartsAt: req.StartsAt, EndsAt: req.EndsAt,
 	})
 	if err != nil {

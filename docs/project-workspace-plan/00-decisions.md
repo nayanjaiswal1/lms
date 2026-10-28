@@ -30,7 +30,7 @@ Where they disagree, **this file wins**. It also overrides [../project-workspace
 
 ## D2a. Cohorts share one GitLab assignment (added after the plan)
 
-A cohort is one `project_assignments` row shared by several workspaces' teams (`workspace_projects.cohort_id`, migration 070). Teams in a cohort use the same template, checkpoints, originality scans and dashboards. This supersedes the earlier assumption that each workspace team needs its own assignment (see D2 on `project_tasks`, which is unaffected). Current surfaces: [project-workspace.md](../project-workspace.md) §21.1.
+A project (formerly "cohort") is one `project_assignments` row shared by several workspaces' teams (`workspace_projects.assignment_id`, migration 070; renamed from `cohort_id` in 010). Teams in a cohort use the same template, checkpoints, originality scans and dashboards. This supersedes the earlier assumption that each workspace team needs its own assignment (see D2 on `project_tasks`, which is unaffected). Current surfaces: [project-workspace.md](../project-workspace.md) §21.1.
 
 ## D3. Routes
 
@@ -61,7 +61,7 @@ Never use a `{id}` URL param on these routes (`RequireOrgMember` reads `{id}` as
 
 ## D8. GitLab team for a workspace
 
-`workspace_projects.team_id` (nullable, unique). GitLab provisioning for workspaces needs a `project_assignments` row, which requires `batch_id NOT NULL`. **Decision:** the backend creates one hidden "workspace" batch per org on first GitLab-enabled workspace and hangs assignments off it — no schema change to `project_assignments`. Revisit only if that batch shows up in batch UIs (filter it by a `kind` flag then).
+`workspace_projects.team_id` (nullable, unique). GitLab provisioning for workspaces needs a `project_assignments` row. **Decision (superseded by migration 010):** `project_assignments.group_id` is nullable and workspace-origin projects have `group_id NULL`; the hidden per-org "Project Workspaces" batch no longer exists.
 
 ## D9. `work_item_gitlab`
 

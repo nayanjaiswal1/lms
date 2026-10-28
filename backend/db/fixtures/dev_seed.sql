@@ -156,7 +156,7 @@ ON CONFLICT (org_id) DO UPDATE SET labs = EXCLUDED.labs || org_settings.labs;
 
 -- ══════════════════════════════════════════════════════════════════════════
 -- Assessment fixture — "React Fundamentals" test (MCQ + coding)
--- Authored by the dev instructor, assigned to a batch that contains the dev
+-- Authored by the dev instructor, assigned to a group that contains the dev
 -- student, so logging in as student@sadhaklab.in surfaces it under /assessments.
 -- Dollar-quoted JSON ($json$…$json$) avoids escaping in the gradable content.
 -- ══════════════════════════════════════════════════════════════════════════
@@ -306,32 +306,30 @@ VALUES
    '00000000-0000-0000-0000-000000000114', '00000000-0000-0000-0000-000000000115', 2, 2)
 ON CONFLICT (id) DO NOTHING;
 
--- ─── Batch + membership (dev student) ───────────────────────────────────────
-INSERT INTO batches (id, org_id, name, slug, description, mentor_id, created_by)
+-- ─── Group + membership (dev student, lead mentor) ──────────────────────────
+INSERT INTO groups (id, org_id, name, slug, description, created_by)
 VALUES (
   '00000000-0000-0000-0000-000000000130',
   '00000000-0000-0000-0000-000000000001',
   'Frontend Cohort 2026', 'frontend-cohort-2026',
-  'Dev fixture batch for the React Fundamentals assessment.',
-  '00000000-0000-0000-0000-000000000013',
+  'Dev fixture group for the React Fundamentals assessment.',
   '00000000-0000-0000-0000-000000000012'
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO batch_members (batch_id, user_id)
-VALUES (
-  '00000000-0000-0000-0000-000000000130',
-  '00000000-0000-0000-0000-000000000014'
-)
-ON CONFLICT (batch_id, user_id) DO NOTHING;
+INSERT INTO group_members (group_id, user_id, role, is_lead)
+VALUES
+  ('00000000-0000-0000-0000-000000000130', '00000000-0000-0000-0000-000000000014', 'student', false),
+  ('00000000-0000-0000-0000-000000000130', '00000000-0000-0000-0000-000000000013', 'mentor', true)
+ON CONFLICT (group_id, user_id) DO NOTHING;
 
--- ─── Assignment (batch → assessment) ────────────────────────────────────────
+-- ─── Assignment (group → assessment) ────────────────────────────────────────
 INSERT INTO content_assignments (id, content_type, content_id, assignee_type, assignee_id, assigned_by)
 VALUES (
   '00000000-0000-0000-0000-000000000140',
   'assessment',
   '00000000-0000-0000-0000-000000000120',
-  'batch',
+  'group',
   '00000000-0000-0000-0000-000000000130',
   '00000000-0000-0000-0000-000000000012'
 )
@@ -340,7 +338,7 @@ ON CONFLICT (id) DO NOTHING;
 -- ══════════════════════════════════════════════════════════════════════════
 -- Extended React assessment — 20-question mix (MCQ + code snippets +
 -- subjective + coding), max_attempts = 100 (unlimited), assigned to
--- jaiswal2062@gmail.com via the Frontend Cohort 2026 batch.
+-- jaiswal2062@gmail.com via the Frontend Cohort 2026 group.
 -- ══════════════════════════════════════════════════════════════════════════
 
 -- ─── User: jaiswal2062@gmail.com ──────────────────────────────────────────────
@@ -360,10 +358,10 @@ SELECT gen_random_uuid(), '00000000-0000-0000-0000-000000000001', id, 'learner'
 FROM users WHERE email = 'jaiswal2062@gmail.com'
 ON CONFLICT (org_id, user_id) DO NOTHING;
 
-INSERT INTO batch_members (batch_id, user_id)
-SELECT '00000000-0000-0000-0000-000000000130', id
+INSERT INTO group_members (group_id, user_id, role)
+SELECT '00000000-0000-0000-0000-000000000130', id, 'student'
 FROM users WHERE email = 'jaiswal2062@gmail.com'
-ON CONFLICT (batch_id, user_id) DO NOTHING;
+ON CONFLICT (group_id, user_id) DO NOTHING;
 
 -- ─── Questions 4–8: additional MCQ ───────────────────────────────────────────
 
@@ -1771,33 +1769,33 @@ VALUES
   ('a1000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000003', 'learner')
 ON CONFLICT (org_id, user_id) DO NOTHING;
 
--- ─── Batch ───────────────────────────────────────────────────────────────────
+-- ─── Group ───────────────────────────────────────────────────────────────────
 
-INSERT INTO batches (id, org_id, name, slug, description, mentor_id, created_by)
+INSERT INTO groups (id, org_id, name, slug, description, created_by)
 VALUES (
   'a1000000-0000-0000-0000-000000000030',
   '00000000-0000-0000-0000-000000000001',
   'GitLab Projects Cohort 2026', 'gitlab-projects-cohort-2026',
-  'Dev fixture batch for the GitLab integration Batch 2 (project assignments/teams/provisioning) feature.',
-  '00000000-0000-0000-0000-000000000013',
+  'Dev fixture group for the GitLab integration Batch 2 (project assignments/teams/provisioning) feature.',
   '00000000-0000-0000-0000-000000000012'
 )
 ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO batch_members (batch_id, user_id)
+INSERT INTO group_members (group_id, user_id, role, is_lead)
 VALUES
-  ('a1000000-0000-0000-0000-000000000030', '00000000-0000-0000-0000-000000000014'),
-  ('a1000000-0000-0000-0000-000000000030', 'a1000000-0000-0000-0000-000000000001'),
-  ('a1000000-0000-0000-0000-000000000030', 'a1000000-0000-0000-0000-000000000002'),
-  ('a1000000-0000-0000-0000-000000000030', 'a1000000-0000-0000-0000-000000000003')
-ON CONFLICT (batch_id, user_id) DO NOTHING;
+  ('a1000000-0000-0000-0000-000000000030', '00000000-0000-0000-0000-000000000013', 'mentor', true),
+  ('a1000000-0000-0000-0000-000000000030', '00000000-0000-0000-0000-000000000014', 'student', false),
+  ('a1000000-0000-0000-0000-000000000030', 'a1000000-0000-0000-0000-000000000001', 'student', false),
+  ('a1000000-0000-0000-0000-000000000030', 'a1000000-0000-0000-0000-000000000002', 'student', false),
+  ('a1000000-0000-0000-0000-000000000030', 'a1000000-0000-0000-0000-000000000003', 'student', false)
+ON CONFLICT (group_id, user_id) DO NOTHING;
 
 -- ─── Project assignment (draft — publish for real through the UI) ─────────
 -- template_project_path is a placeholder; point it at a real template repo
 -- path your GitLab installation can see before publishing this assignment.
 
 INSERT INTO project_assignments (
-  id, org_id, batch_id, title, slug, description,
+  id, org_id, group_id, title, slug, description,
   template_project_path, visibility, required_approvals,
   protect_default_branch, default_branch, status, created_by
 )

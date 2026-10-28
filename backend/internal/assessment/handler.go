@@ -10,10 +10,10 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/rewards"
-	"github.com/mindforge/backend/internal/storage"
 )
 
 // Handler exposes the assessment domain over HTTP. It owns the service and repo.
@@ -24,24 +24,25 @@ type Handler struct {
 	jobRegistry *jobs.Registry
 	rewardsSvc  *rewards.Service
 	coursesSvc  *courses.Service
-	store       storage.StorageClient
+	groupsSvc   *groups.Service
 	// authzSvc is set by RegisterRoutes; it flushes cached permission sets
-	// when a batch invitation creates an org membership.
+	// when a group invitation creates an org membership.
 	authzSvc *authz.Service
 }
 
 // NewHandler builds the assessment HTTP handler and its dependency graph.
 // coursesSvc completes the course module wrapping a passed assessment (if any) —
-// see courses.Service.CompleteModuleForAssessment. store backs batch cover-image
-// uploads (see image_batch.go).
-func NewHandler(repo *Repo, service *Service, pool *pgxpool.Pool, jobRegistry *jobs.Registry, rewardsSvc *rewards.Service, coursesSvc *courses.Service, store storage.StorageClient) *Handler {
-	return &Handler{repo: repo, service: service, pool: pool, jobRegistry: jobRegistry, rewardsSvc: rewardsSvc, coursesSvc: coursesSvc, store: store}
+// see courses.Service.CompleteModuleForAssessment. groupsSvc scopes mentors to
+// their groups.
+func NewHandler(repo *Repo, service *Service, pool *pgxpool.Pool, jobRegistry *jobs.Registry, rewardsSvc *rewards.Service, coursesSvc *courses.Service, groupsSvc *groups.Service) *Handler {
+	return &Handler{repo: repo, service: service, pool: pool, jobRegistry: jobRegistry, rewardsSvc: rewardsSvc, coursesSvc: coursesSvc, groupsSvc: groupsSvc}
 }
 
 // ─── shared helpers ──────────────────────────────────────────────────────────
 
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:            {Status: http.StatusNotFound, Message: "Not found."},
+	groups.ErrNotFound:     {Status: http.StatusNotFound, Message: "Not found."},
 	ErrNotDraft:            {Status: http.StatusConflict, Message: "Only draft assessments can be edited."},
 	ErrConflict:            {Status: http.StatusConflict, Message: "This action conflicts with the current state."},
 	ErrInvalidScore:        {Status: http.StatusUnprocessableEntity, Message: "Score must be between 0 and the test's max score."},
@@ -56,8 +57,6 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotCodingQuestion:   {Status: http.StatusUnprocessableEntity, Message: "This question does not support running code."},
 	ErrExecutorUnavailable: {Status: http.StatusServiceUnavailable, Message: "Code execution is not available right now."},
 	ErrSessionSuperseded:   {Status: http.StatusConflict, Message: "Your session moved to another device or tab. This window is no longer active."},
-	ErrInvalidParent:       {Status: http.StatusUnprocessableEntity, Message: "Parent group not found in this organization."},
-	ErrCyclicParent:        {Status: http.StatusConflict, Message: "Cannot move a group under its own descendant."},
 }
 
 // writeDomainError maps domain/service errors to HTTP responses.
