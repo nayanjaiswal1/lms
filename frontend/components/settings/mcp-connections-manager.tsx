@@ -3,9 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bot, Copy, ClipboardList, MoreVertical, History } from "lucide-react";
+import { Bot, Copy, MoreVertical, History, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { revokeMcpConnectionAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
+import { buildMcpSetupPrompt } from "@/lib/settings/mcp-setup-prompt";
 import ROUTES from "@/lib/routes";
 
 export interface McpConnection {
@@ -50,36 +52,13 @@ export function McpConnectionsManager({ connections, connectorUrl, isLocalConnec
     toast.success("Connector URL copied.");
   }
 
-  // No client (Claude, ChatGPT) lets a pasted chat message silently add a
-  // connector on the user's behalf — that action is deliberately a manual,
-  // explicit step in the client's own Settings UI, since it's the moment the
-  // user grants account access. This copies the URL plus the manual steps so
-  // there's nothing to remember or mistype; pasting it into a chat also works
-  // fine as a way to have the assistant narrate the same steps back.
-  //
-  // isLocalConnector (from connectorUrl's host, resolved server-side in
-  // page.tsx) decides which guide copy applies: a loopback URL only a
-  // same-machine client (Desktop, Claude Code) can reach, with a note that
-  // Claude.ai/ChatGPT need a tunnel — vs. a real public BACKEND_URL, which
-  // cloud clients can already reach directly, so that caveat would be wrong.
-  async function copySetupGuide() {
-    const guide = isLocalConnector
-      ? `Connect MindForge to Claude Desktop:
-
-1. Open Claude Desktop -> Settings -> Connectors -> Add custom connector.
-2. Paste this URL: ${connectorUrl}
-3. Click Connect, sign in to MindForge if asked, then approve the requested access on the consent screen.
-4. Once connected, just ask things like "what are my enrolled courses?" or "save a note on this lesson" and Claude will call MindForge directly.
-
-Note: this URL only works from an app running on this same machine (Claude Desktop, Claude Code). Claude.ai and ChatGPT run in the cloud and can't reach a localhost address — connecting those needs a public tunnel in front of this server instead.`
-      : `Connect MindForge to Claude or ChatGPT:
-
-1. Open Claude (Desktop, Claude.ai, or Claude Code) or ChatGPT -> Settings -> Connectors -> Add custom connector.
-2. Paste this URL: ${connectorUrl}
-3. Click Connect, sign in to MindForge if asked, then approve the requested access on the consent screen.
-4. Once connected, just ask things like "what are my enrolled courses?" or "save a note on this lesson" and it will call MindForge directly.`;
-    await navigator.clipboard.writeText(guide);
-    toast.success("Setup guide copied.");
+  // No client lets a pasted message silently add a connector — granting
+  // account access stays a manual consent step. So the prompt tells the user's
+  // AI coding tool to register the server itself (CLI command or config entry),
+  // then hands the OAuth approval back to the user and verifies the connection.
+  async function copySetupPrompt() {
+    await navigator.clipboard.writeText(buildMcpSetupPrompt(connectorUrl, isLocalConnector));
+    toast.success("Setup prompt copied. Paste it into your AI tool.");
   }
 
   async function handleRevoke() {
@@ -127,10 +106,15 @@ Note: this URL only works from an app running on this same machine (Claude Deskt
         <p className="text-xs text-muted-foreground">
           Paste this into your client&apos;s connector settings (e.g. Claude.ai → Settings → Connectors → Add custom connector). You&apos;ll be asked to sign in and approve access here before it can connect.
         </p>
-        <Button className="w-full sm:w-auto" size="sm" variant="outline" onClick={copySetupGuide}>
-          <ClipboardList aria-hidden className="mr-2 h-3.5 w-3.5" />
-          Copy setup guide
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button className="w-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
+              <Sparkles aria-hidden className="mr-2 h-3.5 w-3.5" />
+              Onboard your AI tool to MindForge
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
+        </Tooltip>
       </div>
 
       {connections.length === 0 ? (
