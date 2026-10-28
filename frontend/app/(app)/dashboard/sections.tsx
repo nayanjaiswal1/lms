@@ -3,14 +3,14 @@ import { Calendar, ClipboardCheck } from "lucide-react";
 import { LeaderboardTable, MyRewardSummary } from "@/components/rewards/leaderboard-table";
 import { ScopeSelect } from "@/components/rewards/scope-select";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
-import { RandomTopicCard } from "@/components/courses/random-topic-card";
+import { NextTopicCard } from "@/components/courses/next-topic-card";
 import { AIConnectorNudge } from "@/components/settings/ai-connector-nudge";
 import { DashboardEmptyState } from "./_components/empty-state";
 import { assessmentHref, loadUpcoming } from "./_components/learner/learner-data";
 import { DashboardSectionHeader } from "./_components/section-header";
 import { DashboardUpcomingRow } from "./_components/upcoming-row";
 import ROUTES from "@/lib/routes";
-import { getRandomTopic } from "@/lib/server/courses";
+import { getNextTopic } from "@/lib/server/courses";
 import { getMyRewardProfile, getLeaderboard } from "@/lib/server/rewards";
 import { getMyBatches } from "@/lib/server/batches";
 import { apiGet } from "@/lib/server/api";
@@ -243,7 +243,7 @@ function AssessmentRow({ assessment }: AssessmentRowProps) {
   );
 }
 
-export async function RandomTopicSection() {
-  const topic = await getRandomTopic();
-  return <RandomTopicCard initialTopic={topic} />;
+export async function NextTopicSection() {
+  const topic = await getNextTopic();
+  return <NextTopicCard initialTopic={topic} />;
 }
