@@ -6,6 +6,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/jobs"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
 )
@@ -17,9 +18,9 @@ type Router struct {
 }
 
 // New builds the highlights Router with its full dependency graph.
-func New(pool *pgxpool.Pool, provider ai.LLMProvider) *Router {
+func New(pool *pgxpool.Pool, provider ai.LLMProvider, jobsRegistry *jobs.Registry) *Router {
 	repo := NewRepo(pool)
-	service := NewService(repo, provider)
+	service := NewService(repo, provider, jobsRegistry)
 	return &Router{handler: newHandler(service), pool: pool}
 }
 

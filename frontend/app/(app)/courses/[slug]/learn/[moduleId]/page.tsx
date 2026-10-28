@@ -86,7 +86,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
   const [tree, content, dueRevisions, translations] = await Promise.all([
     getCourseDetailBySlug(slug).catch(() => null),
     getModuleContent(moduleId),
-    getDueCards().catch(() => ({ cards: [], total: 0 })),
+    getDueCards().catch(() => ({ cards: [] })),
     getModuleTranslations(moduleId),
   ]);
   if (!tree) notFound();
@@ -201,11 +201,11 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
           <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Completed
         </Badge>
       )}
-      {dueRevisions.total > 0 && (
+      {dueRevisions.cards.length > 0 && (
         <Link href={ROUTES.REVIEW}>
           <Badge className="badge-warning gap-1.5 rounded-full px-2.5 py-1 font-mono text-sm" variant="outline">
             <Brain aria-hidden className="h-3.5 w-3.5" />
-            {dueRevisions.total} due for revision
+            {dueRevisions.cards.length} due for revision
           </Badge>
         </Link>
       )}

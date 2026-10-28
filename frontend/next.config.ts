@@ -71,6 +71,8 @@ const nextConfig: NextConfig = {
       { source: "/teach/debug-labs/:path*", destination: "/teach/labs/:path*", permanent: true },
       // The learning journal became the second view of /diary.
       { source: "/journal", destination: "/diary/journal", permanent: true },
+      // Mistakes became cards in the one revision queue.
+      { source: "/mistakes", destination: "/review", permanent: true },
     ];
   },
 

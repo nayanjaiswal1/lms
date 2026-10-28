@@ -52,12 +52,10 @@
     "content.paths",
     "content.srs",
     "content.system_design",
-    "content.wiki",
     "courses.enroll",
     "courses.view",
     "mentoring.chat",
-    "practice.use",
-    "projects.view"
+    "practice.use"
   ],
   "mentor": [
     "admin.view_members",

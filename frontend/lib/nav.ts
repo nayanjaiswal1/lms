@@ -1,7 +1,6 @@
 import {
   LayoutDashboard,
   BookOpen,
-  Brain,
   MessageSquare,
   FileText,
   ListChecks,
@@ -209,13 +208,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.REVIEW,
     icon:               RefreshCw,
     requiredPermission: PERMISSIONS.CONTENT.SRS,
-  },
-  mistakes: {
-    label:              "My Mistakes",
-    description:         "Track and fix recurring mistakes",
-    href:               ROUTES.MISTAKES,
-    icon:               Brain,
-    requiredPermission: PERMISSIONS.PRACTICE.USE,
   },
   algo_visualizer: {
     label:              "Algorithm Visualizer",
@@ -497,7 +489,6 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
     label: "Library",
     items: [
       ALL_NAV_ITEMS.review,
-      ALL_NAV_ITEMS.mistakes,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.diary,

@@ -41,6 +41,10 @@ const (
 	HandlerDigestNightly = "digest.nightly"
 	HandlerDigestUser    = "digest.user"
 
+	// Daily AI flashcards from recent study (internal/srs).
+	HandlerSRSDailyFanout = "srs.daily_cards"
+	HandlerSRSDailyUser   = "srs.daily_cards_user"
+
 	// Weekly recap email (internal/weeklyrecap).
 	HandlerWeeklyRecap     = "weekly_recap.fanout"
 	HandlerWeeklyRecapUser = "weekly_recap.user"

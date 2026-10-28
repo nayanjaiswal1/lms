@@ -4,18 +4,18 @@ import { RotateCcw } from "lucide-react";
 import { DashboardReviewWidget } from "@/components/review/dashboard-review-widget";
 import ROUTES from "@/lib/routes";
 import { DashboardSectionHeader } from "../section-header";
-import { loadDueCards, loadTracks } from "./learner-data";
+import { loadDueCards, loadStrugglingCards, loadTracks } from "./learner-data";
 
-// Flashcards due (reviewed inline) and solved problems whose spaced revision is due today.
+// Flashcards due (launcher into /review) and solved problems whose spaced revision is due today.
 export async function LearnerReviews() {
-  const [cards, tracks] = await Promise.all([loadDueCards(), loadTracks()]);
+  const [cards, struggling, tracks] = await Promise.all([loadDueCards(), loadStrugglingCards(), loadTracks()]);
   const revisions = tracks?.revisions ?? [];
   if (cards === null && revisions.length === 0) return null;
 
   return (
     <section aria-labelledby="learner-reviews" className="flex flex-col gap-3">
       <DashboardSectionHeader id="learner-reviews" link={{ href: ROUTES.REVIEW, label: "All reviews" }} title="Review" />
-      {cards !== null && <DashboardReviewWidget cards={cards.cards} />}
+      {cards !== null && <DashboardReviewWidget dueCount={cards.cards.length} strugglingCount={struggling.cards.length} />}
       {revisions.length > 0 && (
         <div className="card-base flex flex-col gap-2 p-4">
           <p className="flex items-center gap-2 text-sm font-medium">

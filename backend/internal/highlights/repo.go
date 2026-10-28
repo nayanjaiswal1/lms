@@ -5,13 +5,56 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/srs"
 )
+
+const (
+	// cardSourceType is the srs_cards.source_type of a highlight's revision card.
+	cardSourceType = "highlight"
+	// cardFrontPassageRunes caps how much of the passage the templated card
+	// front quotes.
+	cardFrontPassageRunes = 200
+)
+
+// highlightCardFront is the templated front of a highlight's card, shown until
+// the annotation_card_generate job replaces it with an AI-written question.
+func highlightCardFront(passage string) string {
+	p := strings.TrimSpace(passage)
+	if r := []rune(p); len(r) > cardFrontPassageRunes {
+		p = string(r[:cardFrontPassageRunes]) + "…"
+	}
+	return `Explain in your own words: "` + p + `"`
+}
+
+// ensureCardTx creates the highlight's revision card unless one already exists.
+// It reports whether a card was created.
+func ensureCardTx(ctx context.Context, tx pgx.Tx, userID, annotationID, passage string) (bool, error) {
+	var exists bool
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM srs_cards WHERE annotation_id = $1)`, annotationID,
+	).Scan(&exists); err != nil {
+		return false, fmt.Errorf("highlights: check card: %w", err)
+	}
+	if exists {
+		return false, nil
+	}
+	if _, err := srs.CreateCardTx(ctx, tx, userID, srs.CreateCardRequest{
+		AnnotationID: &annotationID,
+		Front:        highlightCardFront(passage),
+		Back:         passage,
+		SourceType:   cardSourceType,
+	}); err != nil {
+		return false, fmt.Errorf("highlights: create card: %w", err)
+	}
+	return true, nil
+}
 
 var (
 	ErrNotFound = errors.New("highlights: not found")
@@ -26,6 +69,8 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
+// Create inserts the highlight; when it is saved for revision, its card is
+// created in the same transaction.
 func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRequest) (Highlight, error) {
 	var h Highlight
 	var metaRaw []byte
@@ -35,7 +80,13 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 	}
 	metaBytes, _ := json.Marshal(meta)
 
-	err := r.pool.QueryRow(ctx,
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Highlight{}, fmt.Errorf("highlights: create: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
+
+	err = tx.QueryRow(ctx,
 		`INSERT INTO learning_annotations
 		   (user_id, source_type, source_id, annotation_type, text, meta, saved_for_revision)
 		 VALUES ($1, $2, $3, 'highlight', $4, $5::jsonb, $6)
@@ -46,6 +97,14 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 	)
 	if err != nil {
 		return Highlight{}, fmt.Errorf("highlights: create: %w", err)
+	}
+	if req.SaveForRevision {
+		if _, err := ensureCardTx(ctx, tx, userID, h.ID, h.SelectedText); err != nil {
+			return Highlight{}, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Highlight{}, fmt.Errorf("highlights: create: commit: %w", err)
 	}
 	h.TextHash = textHash
 	if len(metaRaw) > 0 {
@@ -126,50 +185,55 @@ func (r *Repo) InsertExplanation(ctx context.Context, textHash, selectedText, so
 	return e, nil
 }
 
-// ToggleRevision updates the saved_for_revision flag on a user-owned highlight,
-// and — when note is non-nil — replaces its note in the meta jsonb (nil means "leave note unchanged";
-// a non-nil pointer to an empty string still clears the note).
+// ToggleRevision updates the saved_for_revision flag on a user-owned highlight
+// and, in the same transaction, creates its revision card when turned on or
+// deletes the card (if never reviewed) when turned off. When note is non-nil it
+// replaces the note in the meta jsonb (nil leaves the note unchanged; a pointer
+// to an empty string clears it). Reports whether a card was newly created.
 // Returns ErrNotFound when the highlight does not exist or belongs to another user.
-func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, save bool, note *string) (Highlight, error) {
+func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, save bool, note *string) (Highlight, bool, error) {
 	var h Highlight
 	var metaRaw []byte
 	var textHash string
 
-	// When note is provided, update it in the meta jsonb
+	var metaJSON []byte
 	if note != nil {
-		metaJSON, _ := json.Marshal(map[string]interface{}{"note": *note})
-		err := r.pool.QueryRow(ctx,
-			`UPDATE learning_annotations
-			 SET saved_for_revision = $1, meta = $4::jsonb, updated_at = now()
-			 WHERE id = $2 AND user_id = $3 AND annotation_type = 'highlight'
-			 RETURNING id, user_id, source_type, source_id, text, saved_for_revision, meta, created_at, updated_at`,
-			save, highlightID, userID, metaJSON,
-		).Scan(
-			&h.ID, &h.UserID, &h.SourceType, &h.SourceID, &h.SelectedText, &h.SavedForRevision, &metaRaw, &h.CreatedAt, &h.UpdatedAt,
-		)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return Highlight{}, ErrNotFound
-			}
-			return Highlight{}, fmt.Errorf("highlights: toggle revision with note: %w", err)
+		metaJSON, _ = json.Marshal(map[string]interface{}{"note": *note})
+	}
+
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Highlight{}, false, fmt.Errorf("highlights: toggle revision: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
+
+	err = tx.QueryRow(ctx,
+		`UPDATE learning_annotations
+		 SET saved_for_revision = $1, meta = COALESCE($4::jsonb, meta), updated_at = now()
+		 WHERE id = $2 AND user_id = $3 AND annotation_type = 'highlight'
+		 RETURNING id, user_id, source_type, source_id, text, saved_for_revision, meta, created_at, updated_at`,
+		save, highlightID, userID, metaJSON,
+	).Scan(
+		&h.ID, &h.UserID, &h.SourceType, &h.SourceID, &h.SelectedText, &h.SavedForRevision, &metaRaw, &h.CreatedAt, &h.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Highlight{}, false, ErrNotFound
 		}
+		return Highlight{}, false, fmt.Errorf("highlights: toggle revision: %w", err)
+	}
+
+	created := false
+	if save {
+		created, err = ensureCardTx(ctx, tx, userID, h.ID, h.SelectedText)
 	} else {
-		// No note update, just toggle revision flag
-		err := r.pool.QueryRow(ctx,
-			`UPDATE learning_annotations
-			 SET saved_for_revision = $1, updated_at = now()
-			 WHERE id = $2 AND user_id = $3 AND annotation_type = 'highlight'
-			 RETURNING id, user_id, source_type, source_id, text, saved_for_revision, meta, created_at, updated_at`,
-			save, highlightID, userID,
-		).Scan(
-			&h.ID, &h.UserID, &h.SourceType, &h.SourceID, &h.SelectedText, &h.SavedForRevision, &metaRaw, &h.CreatedAt, &h.UpdatedAt,
-		)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return Highlight{}, ErrNotFound
-			}
-			return Highlight{}, fmt.Errorf("highlights: toggle revision: %w", err)
-		}
+		err = srs.DeleteUnreviewedByAnnotationTx(ctx, tx, h.ID)
+	}
+	if err != nil {
+		return Highlight{}, false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Highlight{}, false, fmt.Errorf("highlights: toggle revision: commit: %w", err)
 	}
 
 	// Extract note from meta
@@ -186,7 +250,7 @@ func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, s
 
 	// Note: text_hash is computed from selected_text, not stored in learning_annotations
 	h.TextHash = textHash
-	return h, nil
+	return h, created, nil
 }
 
 // List returns the caller's highlights, newest first, filtered by f, with the

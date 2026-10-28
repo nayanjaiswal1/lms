@@ -4,55 +4,35 @@ import { Brain } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ReviewSession } from "@/components/review/review-session";
-import { getDueCards } from "@/lib/server/srs";
+import { StrugglingList } from "@/components/review/struggling-list";
+import { getDueCards, getStrugglingCards, type SRSCard } from "@/lib/server/srs";
 import ROUTES from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Review Cards" };
 
-function formatNextReviewHint(cards: { due_date: string }[]): string | null {
-  if (cards.length === 0) return null;
-  const dates = cards.map((c) => new Date(c.due_date).getTime()).filter(Number.isFinite);
-  if (dates.length === 0) return null;
-  const soonest = new Date(Math.min(...dates));
-  const now = new Date();
-  const diffMs = soonest.getTime() - now.getTime();
-  const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
-  if (diffHours <= 1) return "next card due in less than an hour";
-  if (diffHours < 24) return `next card due in ${diffHours} hours`;
-  const diffDays = Math.ceil(diffHours / 24);
-  return `next card due in ${diffDays} day${diffDays !== 1 ? "s" : ""}`;
-}
-
 export default async function ReviewPage() {
-  let cards: Awaited<ReturnType<typeof getDueCards>>["cards"] = [];
-  let total = 0;
+  const [due, struggling] = await Promise.all([
+    // Render the empty state on error; the session can only show fetched cards.
+    getDueCards().catch(() => ({ cards: [] as SRSCard[] })),
+    getStrugglingCards(),
+  ]);
 
-  try {
-    const data = await getDueCards();
-    cards = data.cards;
-    total = data.total;
-  } catch {
-    // Render empty state on error; the session component can only show cards
-    // that were fetched — failing silently degrades gracefully here.
-  }
-
-  if (total === 0) {
-    const hint = formatNextReviewHint(cards);
+  if (due.cards.length === 0) {
     return (
       <main className="page-container">
-        <div className="empty-state">
-          <Brain aria-hidden className="h-10 w-10 text-muted-foreground" />
-          <p className="text-muted-foreground font-medium">You&apos;re all caught up!</p>
-          {hint && (
-            <p className="text-sm text-muted-foreground">{hint.charAt(0).toUpperCase() + hint.slice(1)}.</p>
-          )}
-          <Button asChild size="sm" variant="outline">
-            <Link href={ROUTES.DASHBOARD}>Back to Dashboard</Link>
-          </Button>
+        <div className="mx-auto flex max-w-2xl flex-col gap-6">
+          <div className="empty-state">
+            <Brain aria-hidden className="h-10 w-10 text-muted-foreground" />
+            <p className="text-muted-foreground font-medium">You&apos;re all caught up!</p>
+            <Button asChild size="sm" variant="outline">
+              <Link href={ROUTES.DASHBOARD}>Back to Dashboard</Link>
+            </Button>
+          </div>
+          <StrugglingList cards={struggling.cards} />
         </div>
       </main>
     );
   }
 
-  return <ReviewSession cards={cards} />;
+  return <ReviewSession cards={due.cards} struggling={struggling.cards} />;
 }
