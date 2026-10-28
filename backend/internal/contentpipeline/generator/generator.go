@@ -24,7 +24,7 @@ import (
 const (
 	seededOrgID        = "00000000-0000-0000-0000-000000000001"
 	seededInstructorID = "00000000-0000-0000-0000-000000000012" // course creator_id / created_by
-	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@mindforge.dev, auto-enrolled
+	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@sadhaklab.in, auto-enrolled
 )
 
 // Generate loads every canonical markdown file under canonicalDir, validates

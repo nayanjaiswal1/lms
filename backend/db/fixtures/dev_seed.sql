@@ -20,7 +20,7 @@
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000010',
-  'admin@mindforge.dev',
+  'admin@sadhaklab.in',
   'Platform Admin',
   crypt('Admin123!', gen_salt('bf', 12)),
   'super_admin',
@@ -31,7 +31,7 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000011',
-  'orgadmin@mindforge.dev',
+  'orgadmin@sadhaklab.in',
   'Org Admin',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -42,7 +42,7 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000012',
-  'instructor@mindforge.dev',
+  'instructor@sadhaklab.in',
   'Nayan Jaiswal',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -53,7 +53,7 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000013',
-  'mentor@mindforge.dev',
+  'mentor@sadhaklab.in',
   'Dev Mentor',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -64,7 +64,7 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000014',
-  'student@mindforge.dev',
+  'student@sadhaklab.in',
   'Dev Student',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -157,7 +157,7 @@ ON CONFLICT (org_id) DO UPDATE SET labs = EXCLUDED.labs || org_settings.labs;
 -- ══════════════════════════════════════════════════════════════════════════
 -- Assessment fixture — "React Fundamentals" test (MCQ + coding)
 -- Authored by the dev instructor, assigned to a batch that contains the dev
--- student, so logging in as student@mindforge.dev surfaces it under /assessments.
+-- student, so logging in as student@sadhaklab.in surfaces it under /assessments.
 -- Dollar-quoted JSON ($json$…$json$) avoids escaping in the gradable content.
 -- ══════════════════════════════════════════════════════════════════════════
 
@@ -1732,7 +1732,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   'a1000000-0000-0000-0000-000000000001',
-  'gitlab-student1@mindforge.dev',
+  'gitlab-student1@sadhaklab.in',
   'GitLab Test Student One',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -1743,7 +1743,7 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   'a1000000-0000-0000-0000-000000000002',
-  'gitlab-student2@mindforge.dev',
+  'gitlab-student2@sadhaklab.in',
   'GitLab Test Student Two',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',
@@ -1754,7 +1754,7 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   'a1000000-0000-0000-0000-000000000003',
-  'gitlab-student3@mindforge.dev',
+  'gitlab-student3@sadhaklab.in',
   'GitLab Test Student Three',
   crypt('Admin123!', gen_salt('bf', 12)),
   'user',

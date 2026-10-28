@@ -116,7 +116,7 @@ gives one stable HTTPS URL that only your own devices can use; both are fine.
 ### Dev accounts
 
 Seeded by `backend/db/fixtures/dev_seed.sql`; the password for all of them is in that file's header. Dev DB only.
-`student@`, `instructor@`, `mentor@mindforge.dev` have no MFA. `orgadmin@` and `admin@mindforge.dev` require MFA.
+`student@`, `instructor@`, `mentor@sadhaklab.in` have no MFA. `orgadmin@` and `admin@sadhaklab.in` require MFA.
 
 ### Reset MFA for the dev admin (dev DB only; check the target host first)
 
@@ -124,8 +124,8 @@ Seeded by `backend/db/fixtures/dev_seed.sql`; the password for all of them is in
 DB=$(grep -m1 '^DATABASE_URL=' backend/.env | cut -d= -f2-)
 echo "$DB" | sed -E 's#.*@([^/?]+)/([^?]+).*#target: \1 / \2#'      # expect 127.0.0.1:15432 / mindforge_dev
 psql "$DB" -v ON_ERROR_STOP=1 -c "
-delete from user_mfa_recovery_codes where user_id=(select id from users where email='admin@mindforge.dev');
-delete from user_mfa where user_id=(select id from users where email='admin@mindforge.dev');"
+delete from user_mfa_recovery_codes where user_id=(select id from users where email='admin@sadhaklab.in');
+delete from user_mfa where user_id=(select id from users where email='admin@sadhaklab.in');"
 ```
 
 ### Mark an account's email verified (dev DB only)
