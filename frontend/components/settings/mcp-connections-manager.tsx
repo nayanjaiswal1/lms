@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bot, Copy, MoreVertical, History, Sparkles } from "lucide-react";
+import { Bot, Code, Copy, MoreVertical, History, Sparkles, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -107,9 +107,13 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
         </p>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button className="w-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
-              <Sparkles aria-hidden className="mr-2 h-3.5 w-3.5" />
+            <Button className="h-auto w-full gap-3 rounded-full px-4 py-2 sm:w-auto" variant="outline" onClick={copySetupPrompt}>
               Onboard your AI tool to MindForge
+              <span aria-hidden className="flex items-center gap-1.5 text-ai">
+                <Sparkles className="h-4 w-4" />
+                <Terminal className="h-4 w-4" />
+                <Code className="h-4 w-4" />
+              </span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
