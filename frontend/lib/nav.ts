@@ -130,8 +130,8 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     mode:                "badge",
   },
   interview_prep: {
-    label:               "Interview Prep",
-    description:         "AI mock interviews and answer review",
+    label:               "Interview",
+    description:         "Mock interviews, answer review and real interview experiences",
     href:                ROUTES.INTERVIEW_PREP,
     icon:                ClipboardCheck,
     feature:             FEATURES.PRACTICE_AI,
@@ -258,6 +258,8 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                MessageSquare,
     feature:             FEATURES.INTERVIEW_EXP,
     requiredPermission:  PERMISSIONS.CONTENT.INTERVIEW_EXP,
+    // Reached through the Interview hub's Experiences tab for anyone who can practise.
+    hideForPermission:   PERMISSIONS.PRACTICE.USE,
     mode:                "badge",
   },
   // system_design / interview_board / load_test nav items removed: those

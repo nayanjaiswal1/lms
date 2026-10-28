@@ -617,8 +617,10 @@ html.dark[data-accent="amber"] {
     transition: color var(--duration-fast);
   }
   .segmented-item:hover,
-  .segmented-item[aria-pressed="true"] { @apply text-foreground; }
-  .segmented-item[aria-pressed="true"] { @apply text-primary; }
+  .segmented-item[aria-pressed="true"],
+  .segmented-item[aria-current="page"] { @apply text-foreground; }
+  .segmented-item[aria-pressed="true"],
+  .segmented-item[aria-current="page"] { @apply text-primary; }
   .progress-fill-ai      { @apply bg-ai; }
 
   /* ── Grids ──────────────────────────────────────────────────────── */

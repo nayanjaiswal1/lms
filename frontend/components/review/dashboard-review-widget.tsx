@@ -4,20 +4,24 @@ import { Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SRS_MINUTES_PER_CARD } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
+import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/learner-data";
 
 interface DashboardReviewWidgetProps {
   dueCount: number;
-  problemsCount: number;
+  problems: RevisionDue[];
   strugglingCount: number;
 }
 
 // Launcher only: the one revision player lives at /review.
-export function DashboardReviewWidget({ dueCount, problemsCount, strugglingCount }: DashboardReviewWidgetProps) {
+export function DashboardReviewWidget({ dueCount, problems, strugglingCount }: DashboardReviewWidgetProps) {
+  const problemsCount = problems.reduce((n, r) => n + r.count, 0);
   const hasWork = dueCount > 0 || problemsCount > 0;
+  const [first, ...rest] = problems;
+  const problemsLabel = `${problemsCount} ${problemsCount === 1 ? "problem" : "problems"} · ${first?.name}${rest.length > 0 ? ` +${rest.length} more` : ""}`;
   const parts = hasWork
     ? [
-        ...(dueCount > 0 ? [`${dueCount} cards`, `~${Math.max(1, Math.round(dueCount * SRS_MINUTES_PER_CARD))} min`] : []),
-        ...(problemsCount > 0 ? [`${problemsCount} problems`] : []),
+        ...(dueCount > 0 ? [`${dueCount} ${dueCount === 1 ? "card" : "cards"}`, `~${Math.max(1, Math.round(dueCount * SRS_MINUTES_PER_CARD))} min`] : []),
+        ...(problemsCount > 0 ? [problemsLabel] : []),
         ...(strugglingCount > 0 ? [`${strugglingCount} struggling`] : []),
       ]
     : ["You're all caught up"];
