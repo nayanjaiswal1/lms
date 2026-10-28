@@ -46,10 +46,9 @@ func New(pool *pgxpool.Pool, rdb *redis.Client, jwtSecret, jwtIssuer, pistonURL 
 // RegisterRoutes mounts all student-facing lab endpoints onto the given router.
 // The caller is responsible for applying RequireAuth and RequireCSRF middleware
 // before this; session ownership (IDOR) is enforced inside each handler.
-// Browsing the catalog and starting a session spend sandbox compute, so they
-// are gated on practice.use, or courses.edit so course authors (tenant_admin
-// holds no learner codes) can QA the labs they place in courses; lab content
-// reached through a course module is not.
+// Starting a session spends sandbox compute, so it is gated on practice.use,
+// or courses.edit so course authors (tenant_admin holds no learner codes) can
+// QA the labs they place in courses; the catalog is author-only.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	usePractice := authz.RequireAnyPermission(authzSvc, practice.PermUse, "courses.edit", "labauthor.compose")
 	r.Get("/api/labs/{labID}", h.HandleGetLab)
@@ -66,7 +65,9 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Post("/api/labs/run", h.HandleRunSnippet)
 
 	// Pluggable lab kinds (backend/internal/labkinds): generic across kinds.
-	r.With(usePractice).Get("/api/labs/catalog", h.HandleCatalog)
+	// The catalog is the authors' browse-all view; learners reach labs only
+	// through a course, path or assignment (see Repo.CanAccessLab).
+	r.With(authz.RequireAnyPermission(authzSvc, "courses.edit", "labauthor.compose")).Get("/api/labs/catalog", h.HandleCatalog)
 	r.Get("/api/labs/sessions/{sessionID}/debrief", h.HandleDebrief)
 	r.Post("/api/labs/sessions/{sessionID}/writeup-review", h.HandleWriteupReview)
 

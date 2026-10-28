@@ -12,6 +12,7 @@ import { FeedbackPrompt } from "@/components/feedback/feedback-prompt"
 import { apiGet } from "@/lib/server/api"
 import { getMyFeedback } from "@/lib/server/feedback"
 import ROUTES from "@/lib/routes"
+import { getResultOrigin } from "@/lib/labs/result-origin"
 import { DEBUG_UI_MODE } from "@/lib/constants"
 import type { ActivitySummary } from "@/lib/labs/kinds/debug-mission"
 import type { Lab, GetSessionResponse } from "@/lib/labs"
@@ -42,6 +43,7 @@ export default async function LabResultPage({ params }: PageProps) {
   // Kind labs (debug, ...) add a debrief once the session is completed.
   const Debrief = session.status === "completed" ? LAB_KIND_DEBRIEFS[lab.lab_type] : undefined
 
+  const origin = await getResultOrigin(session.module_id)
   const myFeedback = await getMyFeedback("lab", session.lab_id).catch(() => null)
   // Mission attempts (new debug UI) also show what was recorded about them.
   const activity =
@@ -51,7 +53,7 @@ export default async function LabResultPage({ params }: PageProps) {
 
   return (
     <main className="page-container flex max-w-4xl flex-col gap-6 pb-24">
-      <Breadcrumb items={[{ label: "Labs", href: ROUTES.LABS_CATALOG }, { label: "Result" }]} />
+      <Breadcrumb items={[{ label: origin.label, href: origin.href }, { label: "Result" }]} />
       <ClearActiveLabSession sessionId={sessionId} />
       <ResultHeader
         didPass={didPass}
@@ -69,7 +71,7 @@ export default async function LabResultPage({ params }: PageProps) {
       {activity && <ResultActivity summary={activity} />}
       {Debrief && <Debrief sessionId={sessionId} />}
       <FeedbackPrompt alreadyResponded={myFeedback !== null} subjectId={session.lab_id} subjectType="lab" />
-      <ResultNext labId={session.lab_id} />
+      <ResultNext labId={session.lab_id} origin={origin} />
     </main>
   )
 }

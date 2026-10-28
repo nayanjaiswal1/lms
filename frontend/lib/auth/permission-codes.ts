@@ -94,8 +94,8 @@ export const PERMISSIONS = {
 // Any-of permission sets shared by a nav item and the server guard on the page
 // it links to, so the two cannot disagree. Mirror the backend route gates.
 export const ACCESS = {
-  // Labs catalog/session routes accept practice.use OR courses.edit.
-  LABS:     [PERMISSIONS.PRACTICE.USE, PERMISSIONS.COURSES.EDIT, PERMISSIONS.LABAUTHOR.COMPOSE],
+  // Labs catalog is author-only; learners reach labs via courses/paths/assignments.
+  LABS:     [PERMISSIONS.COURSES.EDIT, PERMISSIONS.LABAUTHOR.COMPOSE],
   CALENDAR: [
     PERMISSIONS.PRACTICE.USE,
     PERMISSIONS.COURSES.CREATE,
