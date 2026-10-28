@@ -1,24 +1,29 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/shared/page-header";
-import { getPendingAccessRequests, isSignupClosed } from "@/lib/server/signup";
+import { getAccessRequestNotify, getPendingAccessRequests, getSignupMode } from "@/lib/server/signup";
+import { AccessSettingsPanel } from "./access-settings";
 import { RequestRow } from "./request-row";
 
 export const metadata: Metadata = { title: "Access requests" };
 
 export default async function PlatformAccessRequestsPage() {
-  const requests = await getPendingAccessRequests();
+  const [requests, mode, notify] = await Promise.all([
+    getPendingAccessRequests(),
+    getSignupMode(),
+    getAccessRequestNotify(),
+  ]);
 
   return (
     <div className="page-container">
       <PageHeader
-        description={
-          isSignupClosed()
-            ? "Sign-ups are closed (SIGNUP_MODE=closed). Approving a request emails an invite to join as a learner."
-            : "Sign-ups are open (SIGNUP_MODE=open), so new requests only arrive from links shared while they were closed."
-        }
+        description="Approving a request emails an invite to join as a learner."
         title="Access requests"
       />
+
+      <div className="mt-6">
+        <AccessSettingsPanel initial={{ mode, notify }} />
+      </div>
 
       {requests.length === 0 ? (
         <p className="empty-state mt-6">No pending requests.</p>
