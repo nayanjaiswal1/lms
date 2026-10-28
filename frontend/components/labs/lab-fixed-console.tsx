@@ -237,7 +237,7 @@ export function LabFixedConsole({
       )}
       <div
         className={cn(
-          "fixed z-sticky hidden bg-card md:flex",
+          "fixed z-sticky hidden bg-card overscroll-contain md:flex",
           isRight
             ? "inset-y-0 right-0 flex-row border-l border-border w-[var(--lab-console-size)]"
             : "inset-x-0 bottom-0 flex-col border-t border-border h-[var(--lab-console-size)] safe-bottom",

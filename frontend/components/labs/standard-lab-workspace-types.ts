@@ -15,6 +15,8 @@ export interface LabVerifyBridge {
   completions: TaskCompletion[]
   isVerifying: boolean
   selectedTaskId: string | null
+  /** Message from the last failed check of `selectedTaskId`, so hosts without the workspace's alert strip can show it. */
+  verifyError: string | null
   /** Selects the task (so the workspace panel targets it too) and verifies it. */
   checkTask: (taskId: string) => void
 }

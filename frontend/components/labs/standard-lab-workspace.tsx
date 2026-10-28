@@ -117,12 +117,13 @@ export function StandardLabWorkspace({
       completions,
       isVerifying,
       selectedTaskId,
+      verifyError,
       checkTask: (taskId: string) => {
         handleTaskSelect(taskId)
         verify(taskId)
       },
     })
-  }, [completions, isVerifying, selectedTaskId, onVerifyStateChange, handleTaskSelect, verify])
+  }, [completions, isVerifying, selectedTaskId, verifyError, onVerifyStateChange, handleTaskSelect, verify])
 
   // Sandbox/playground labs get the CodeSandbox-style IDE instead of the
   // task-checklist layout — no per-task Check; grading (if the lab has tasks)

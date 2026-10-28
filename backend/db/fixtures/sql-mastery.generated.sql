@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-27T12:19:45Z
+-- Generated at: 2026-10-28T17:43:01Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -23,7 +23,7 @@ ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position,
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('2cad97e4-5913-5521-a963-b8500d72e23c', 'a4531b49-7973-5e3f-8659-8fcae686dbdd', 'c434f6cd-5752-5f3a-aee2-e74459bdadb2', 'What SQL Is, and Your First Queries', 'notes', 0, $md$SQL (Structured Query Language) is how you talk to a relational database — a database that stores data in **tables**, where each table is a grid of **rows** (records) and **columns** (fields). Every example in this course runs against the same small database: a library with five tables — `genres`, `authors`, `books`, `members`, and `loans` — so once you understand the shape of that data, every new SQL concept just becomes a new way of asking questions about it.
 
-Every query box in this course is live. Edit the SQL, hit **Run SQL**, and you'll see real results instantly — there's no server round-trip, it's running in your browser against a real (tiny) SQLite database seeded just for these examples.
+Every query box in this course is live. Edit the SQL, hit **Run SQL**, and you'll see real results instantly.
 
 ## The library schema
 
@@ -879,7 +879,7 @@ ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position,
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('8cb03e01-4ff9-5863-b252-6d60abdd18ee', 'a4531b49-7973-5e3f-8659-8fcae686dbdd', '066ead5e-d8f9-53e1-a7d0-071183473236', 'INSERT, UPDATE, DELETE — Changing the Data', 'notes', 0, $md$Every lesson so far has only *read* data with `SELECT`. Real applications also need to write it — adding new rows, correcting existing ones, and removing rows that shouldn't be there anymore. That's `INSERT`, `UPDATE`, and `DELETE`, together known as **DML** (Data Manipulation Language).
 
-These statements change the actual data, so every example below pairs the mutation with a `SELECT` right after it, so you can see the effect immediately. Remember: this is a sandboxed copy of the library database, and the **Reset** button on any query box restores the original seed data — so experiment freely.
+These statements change the actual data, so every example below pairs the mutation with a `SELECT` right after it, so you can see the effect immediately.
 
 ## INSERT: adding rows
 

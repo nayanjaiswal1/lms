@@ -422,7 +422,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// CSRF; rate-limited per IP/email/project inside the handler.
 	workspaceRouter.RegisterPublicRoutes(r)
 
-	// Request-access form shown on /register while SIGNUP_MODE=closed.
+	// Request-access form and the sign-up mode read shown on /register.
 	accessRequestsRouter.RegisterPublicRoutes(r)
 
 	// Public roadmap Discover gallery — anonymous browse of roadmaps (paths of kind

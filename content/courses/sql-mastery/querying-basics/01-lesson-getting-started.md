@@ -12,7 +12,7 @@ source: [sql-mastery-curriculum.md]
 ---
 SQL (Structured Query Language) is how you talk to a relational database — a database that stores data in **tables**, where each table is a grid of **rows** (records) and **columns** (fields). Every example in this course runs against the same small database: a library with five tables — `genres`, `authors`, `books`, `members`, and `loans` — so once you understand the shape of that data, every new SQL concept just becomes a new way of asking questions about it.
 
-Every query box in this course is live. Edit the SQL, hit **Run SQL**, and you'll see real results instantly — there's no server round-trip, it's running in your browser against a real (tiny) SQLite database seeded just for these examples.
+Every query box in this course is live. Edit the SQL, hit **Run SQL**, and you'll see real results instantly.
 
 ## The library schema
 

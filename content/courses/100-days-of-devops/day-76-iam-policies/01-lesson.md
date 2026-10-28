@@ -310,8 +310,6 @@ A role has two documents. The **trust policy** (the assume-role policy) names wh
 
 How does AWS decide a request? It evaluates all applicable policies together: if any statement **explicitly denies** the request the answer is no, whatever else allows it. Otherwise, if some statement allows it, the answer is yes. If nothing mentions it, the request is **implicitly denied**. So "everything in the lake except `private/`" is one Allow on `data-lake/*` and one Deny on `data-lake/private/*`.
 
-Real AWS offers `aws iam simulate-principal-policy` to test this; the moto mock does not implement it, so the check in this lab runs the same evaluation rules itself on the policies stored in the API.
-
 [[lab-task:3]]
 
 ```knowledge-check

@@ -270,7 +270,7 @@ lab:
       EOT
 ---
 
-This lab runs a real Docker daemon, so volumes are created, networks are built and containers run. `docker compose config` still renders the model, and `docker compose up -d`, `exec`, `ps` and `down` show what the daemon did with it. `lab-db:1` is a small stand-in database already built in this lab; the other images are `nginx`, `busybox` and `python` (there is no internet). Run `docker compose down` when you finish a task, so the published ports are free for the next one.
+Run `docker compose down` when you finish a task, so the published ports are free for the next one.
 
 ## Volumes: where state lives
 
