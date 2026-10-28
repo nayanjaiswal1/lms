@@ -242,6 +242,7 @@ func main() {
 	// of a separate cron job polling for the same condition after the fact —
 	// see Registry.OnDead / DeadLetterHook.
 	jobsRegistry.OnDead(handlers.HandlerEvalSubjective, handlers.NewEvalDeadHook(pool))
+	mailer.SetLogoURL(cfg.FrontendURL)
 	var emailSender mailer.Sender
 	if cfg.BrevoAPIKey != "" {
 		emailSender = mailer.NewBrevoAPISender(cfg.BrevoAPIKey, cfg.EmailFrom, cfg.EmailFromName)
