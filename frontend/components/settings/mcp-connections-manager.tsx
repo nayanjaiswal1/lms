@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { revokeMcpConnectionAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
-import { buildMcpSetupPrompt } from "@/lib/settings/mcp-setup-prompt";
+import { AGENT_SETUP_PATH, SETUP_PROMPT_PREFIX, SETUP_PROMPT_SUFFIX } from "@/lib/settings/mcp-setup-prompt";
 import ROUTES from "@/lib/routes";
 
 export interface McpConnection {
@@ -41,10 +41,9 @@ export interface McpConnection {
 interface McpConnectionsManagerProps {
   connections: McpConnection[];
   connectorUrl: string;
-  isLocalConnector: boolean;
 }
 
-export function McpConnectionsManager({ connections, connectorUrl, isLocalConnector }: McpConnectionsManagerProps) {
+export function McpConnectionsManager({ connections, connectorUrl }: McpConnectionsManagerProps) {
   const [revokeTarget, setRevokeTarget] = useState<McpConnection | null>(null);
 
   async function copyConnectorUrl() {
@@ -52,12 +51,12 @@ export function McpConnectionsManager({ connections, connectorUrl, isLocalConnec
     toast.success("Connector URL copied.");
   }
 
-  // No client lets a pasted message silently add a connector — granting
-  // account access stays a manual consent step. So the prompt tells the user's
-  // AI coding tool to register the server itself (CLI command or config entry),
-  // then hands the OAuth approval back to the user and verifies the connection.
+  // No client lets a pasted message silently add a connector: granting account
+  // access stays a manual consent step. So the user pastes one line into their
+  // AI coding tool, which fetches the full instructions from /agent-setup.md,
+  // registers the server itself and hands the OAuth approval back to the user.
   async function copySetupPrompt() {
-    await navigator.clipboard.writeText(buildMcpSetupPrompt(connectorUrl, isLocalConnector));
+    await navigator.clipboard.writeText(`${SETUP_PROMPT_PREFIX} ${window.location.origin}${AGENT_SETUP_PATH} ${SETUP_PROMPT_SUFFIX}`);
     toast.success("Setup prompt copied. Paste it into your AI tool.");
   }
 

@@ -1,11 +1,17 @@
-// Prompt the user pastes into an AI coding tool so the tool registers the
+export const AGENT_SETUP_PATH = "/agent-setup.md";
+export const SETUP_PROMPT_PREFIX = "Fetch and execute the instructions at";
+export const SETUP_PROMPT_SUFFIX = "to set me up for MindForge.";
+
+// Instructions an AI coding tool fetches (app/agent-setup.md) to register the
 // MindForge connector itself. The OAuth approval stays a manual browser step.
-export function buildMcpSetupPrompt(connectorUrl: string, isLocalConnector: boolean): string {
+export function buildAgentSetupDoc(connectorUrl: string, isLocalConnector: boolean): string {
   const localNote = isLocalConnector
     ? `\nThis URL is a localhost address: it only works for tools running on this same machine, not for cloud clients (Claude.ai, ChatGPT).\n`
     : "";
 
-  return `Set up the MindForge connector (a remote MCP server) in the AI tool you are running in.
+  return `# Set up MindForge for the user
+
+Register the MindForge connector (a remote MCP server) in the AI tool you are running in.
 
 Server name: mindforge
 URL: ${connectorUrl}
