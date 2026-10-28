@@ -123,7 +123,7 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
             </p>
           </PopoverContent>
         </Popover>
-        <Button asChild size="sm" variant="outline">
+        <Button asChild className="sm:ml-auto" size="sm" variant="outline">
           <Link href={ROUTES.SETTINGS_INTEGRATIONS_ACTIVITY}>
             <History aria-hidden className="mr-1.5 h-3.5 w-3.5" />
             Activity log
