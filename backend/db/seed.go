@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-//go:embed fixtures/dev_seed.sql fixtures/path_icons.sql fixtures/*.generated.sql
+//go:embed fixtures/dev_seed.sql fixtures/path_icons.sql fixtures/leetcode-150-roadmap.sql fixtures/*.generated.sql
 var devSeedFS embed.FS
 
 // seedRank buckets a fixture filename into its load-order group. Lower loads

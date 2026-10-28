@@ -83,6 +83,42 @@ spec:
           resources:
             requests: { cpu: "250m", memory: "512Mi" }
             limits: { cpu: "2", memory: "2Gi" }
+        # Installs the runtimes in .Values.piston.languages. Piston crashes on a failed package
+        # download (GitHub CDN timeouts), so this retries every minute and waits out the restart.
+        - name: runtime-installer
+          image: {{ .Values.piston.image }}
+          command: ["node", "-e"]
+          args:
+            - |
+              const fetch = require('/piston_api/node_modules/node-fetch');
+              const base = 'http://localhost:2000/api/v2';
+              const langs = process.env.LANGUAGES.split(',');
+              const call = async (path, opts) => {
+                const r = await fetch(base + path, opts);
+                if (!r.ok) throw new Error(path + ' ' + r.status);
+                return r.json();
+              };
+              (async () => {
+                for (;;) {
+                  try {
+                    const index = await call('/packages');
+                    const have = new Set((await call('/runtimes')).map((r) => r.language));
+                    for (const lang of langs.filter((l) => !have.has(l))) {
+                      const version = index.filter((p) => p.language === lang).map((p) => p.language_version)
+                        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
+                      console.log('installing', lang, version);
+                      await call('/packages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: lang, version }) });
+                    }
+                  } catch (e) { console.log(e.message); }
+                  await new Promise((r) => setTimeout(r, 60000));
+                }
+              })();
+          env:
+            - name: LANGUAGES
+              value: {{ join "," .Values.piston.languages | quote }}
+          resources:
+            requests: { cpu: "10m", memory: "64Mi" }
+            limits: { memory: "128Mi" }
       volumes:
         - name: data
           persistentVolumeClaim:
