@@ -478,7 +478,7 @@ func Load() *Config {
 		SMTPPort:           getEnvDefault("SMTP_PORT", "1025"),
 		SMTPUser:           os.Getenv("SMTP_USER"),
 		SMTPPass:           os.Getenv("SMTP_PASS"),
-		EmailFrom:          getEnvDefault("EMAIL_FROM", "noreply@mindforge.dev"),
+		EmailFrom:          getEnvDefault("EMAIL_FROM", "noreply@sadhaklab.in"),
 		EmailFromName:      getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
 		BrevoAPIKey:        os.Getenv("BREVO_API_KEY"),
 		DevEmailAllowlist:  getEnvList("DEV_EMAIL_ALLOWLIST"),

@@ -19,7 +19,7 @@ step() { printf '\n== %s\n' "$*"; }
 step "login"
 rm -f "$JAR"
 curl -s -c "$JAR" -H 'Content-Type: application/json' -X POST $API/api/auth/login \
-  -d "$(python3 -c 'import json,sys;print(json.dumps({"email":sys.argv[2],"password":sys.argv[1]}))' "$SEED_PW" "${E2E_EMAIL:-student@mindforge.dev}")" -o /dev/null -w 'HTTP %{http_code}'; echo
+  -d "$(python3 -c 'import json,sys;print(json.dumps({"email":sys.argv[2],"password":sys.argv[1]}))' "$SEED_PW" "${E2E_EMAIL:-student@sadhaklab.in}")" -o /dev/null -w 'HTTP %{http_code}'; echo
 
 step "find lab: $LABTITLE"
 LAB=$(psql "$DB" -Atc "select id from lab_definitions where is_published and title ilike '%${LABTITLE}%' limit 1")
