@@ -24,3 +24,13 @@ func TestBuildMessageStripsHeaderInjection(t *testing.T) {
 		t.Fatalf("expected sanitized Message-Id header collapsed onto one line, got:\n%s", msg)
 	}
 }
+
+func TestHTMLBodyEscapesAndLinks(t *testing.T) {
+	logoURL = "https://x.test/email-logo.png"
+	got := htmlBody("MindForge", "a <b>\nhttps://x.test/verify?t=1&u=2")
+	for _, want := range []string{"a &lt;b&gt;<br>", `href="https://x.test/verify?t=1&amp;u=2"`, "email-logo.png"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+}
