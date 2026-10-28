@@ -9,12 +9,10 @@ import {
   securityContactEmail,
   supportContactEmail,
 } from "@/lib/legal-constants";
+import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: "How to reach MindForge for help, security reports and privacy requests.",
-};
+export const metadata: Metadata = pageMeta("Contact", "How to reach MindForge for help, security reports and privacy requests.");
 
 export default function ContactPage() {
   const support = supportContactEmail();
