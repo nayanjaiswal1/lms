@@ -12,7 +12,7 @@ source: [sql-mastery-curriculum.md]
 ---
 Every lesson so far has only *read* data with `SELECT`. Real applications also need to write it — adding new rows, correcting existing ones, and removing rows that shouldn't be there anymore. That's `INSERT`, `UPDATE`, and `DELETE`, together known as **DML** (Data Manipulation Language).
 
-These statements change the actual data, so every example below pairs the mutation with a `SELECT` right after it, so you can see the effect immediately. Remember: this is a sandboxed copy of the library database, and the **Reset** button on any query box restores the original seed data — so experiment freely.
+These statements change the actual data, so every example below pairs the mutation with a `SELECT` right after it, so you can see the effect immediately.
 
 ## INSERT: adding rows
 
