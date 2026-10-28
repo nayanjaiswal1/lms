@@ -26,7 +26,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { revokeMcpConnectionAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
-import { AGENT_SETUP_PATH, SETUP_PROMPT_PREFIX, SETUP_PROMPT_SUFFIX } from "@/lib/settings/mcp-setup-prompt";
+import { useBranding } from "@/lib/branding-context";
+import { buildSetupPrompt } from "@/lib/settings/mcp-setup-prompt";
 import ROUTES from "@/lib/routes";
 
 export interface McpConnection {
@@ -45,6 +46,7 @@ interface McpConnectionsManagerProps {
 }
 
 export function McpConnectionsManager({ connections, connectorUrl }: McpConnectionsManagerProps) {
+  const brand = useBranding();
   const [revokeTarget, setRevokeTarget] = useState<McpConnection | null>(null);
 
   async function copyConnectorUrl() {
@@ -57,7 +59,7 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
   // AI coding tool, which fetches the full instructions from /agent-setup.md,
   // registers the server itself and hands the OAuth approval back to the user.
   async function copySetupPrompt() {
-    await navigator.clipboard.writeText(`${SETUP_PROMPT_PREFIX} ${window.location.origin}${AGENT_SETUP_PATH} ${SETUP_PROMPT_SUFFIX}`);
+    await navigator.clipboard.writeText(buildSetupPrompt(window.location.origin, brand.name));
     toast.success("Setup prompt copied. Paste it into your AI tool.");
   }
 
@@ -81,7 +83,7 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
             Connect your own Claude or ChatGPT
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add MindForge as a connector in your own Claude or ChatGPT account. It can read your
+            Add {brand.name} as a connector in your own Claude or ChatGPT account. It can read your
             enrolled courses and lesson content, save notes and log what you understood, and — if
             you allow it — view, create, update, and delete events on your calendar, all with your
             approval below.
@@ -95,19 +97,12 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
         </Button>
       </div>
 
-      <div className="ai-surface rounded-lg p-4 space-y-2">
-        <p className="text-xs font-semibold text-ai">Connector URL</p>
-        <div className="flex items-center gap-2">
-          <code className="flex-1 truncate rounded-md bg-background px-3 py-2 text-xs">{connectorUrl}</code>
-          <Button aria-label="Copy connector URL" className="touch-target" size="icon" variant="outline" onClick={copyConnectorUrl}>
-            <Copy aria-hidden className="h-4 w-4" />
-          </Button>
-        </div>
+      <div className="ai-surface rounded-lg p-4">
         <div className="flex flex-wrap items-center gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button className="w-full gap-2 rounded-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
-                Onboard your AI tool to MindForge
+                Onboard your AI tool to {brand.name}
                 <span aria-hidden className="flex items-center gap-1.5 text-ai">
                   <Sparkles className="h-3.5 w-3.5" />
                   <Terminal className="h-3.5 w-3.5" />
@@ -124,8 +119,17 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
                 Manual steps
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-80 text-xs text-muted-foreground">
-              Paste the connector URL into your client&apos;s connector settings (e.g. Claude.ai → Settings → Connectors → Add custom connector). You&apos;ll be asked to sign in and approve access here before it can connect.
+            <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] space-y-2">
+              <p className="text-xs font-semibold text-ai">Connector URL</p>
+              <div className="flex items-center gap-2">
+                <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-3 py-2 text-xs">{connectorUrl}</code>
+                <Button aria-label="Copy connector URL" className="touch-target" size="icon" variant="outline" onClick={copyConnectorUrl}>
+                  <Copy aria-hidden className="h-4 w-4" />
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Paste this into your client&apos;s connector settings (e.g. Claude.ai → Settings → Connectors → Add custom connector). You&apos;ll be asked to sign in and approve access here before it can connect.
+              </p>
             </PopoverContent>
           </Popover>
         </div>
