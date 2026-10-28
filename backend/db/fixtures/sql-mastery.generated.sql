@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-27T12:19:45Z
+-- Generated at: 2026-10-28T17:43:01Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -879,7 +879,7 @@ ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position,
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('8cb03e01-4ff9-5863-b252-6d60abdd18ee', 'a4531b49-7973-5e3f-8659-8fcae686dbdd', '066ead5e-d8f9-53e1-a7d0-071183473236', 'INSERT, UPDATE, DELETE — Changing the Data', 'notes', 0, $md$Every lesson so far has only *read* data with `SELECT`. Real applications also need to write it — adding new rows, correcting existing ones, and removing rows that shouldn't be there anymore. That's `INSERT`, `UPDATE`, and `DELETE`, together known as **DML** (Data Manipulation Language).
 
-These statements change the actual data, so every example below pairs the mutation with a `SELECT` right after it, so you can see the effect immediately. Remember: this is a sandboxed copy of the library database, and the **Reset** button on any query box restores the original seed data — so experiment freely.
+These statements change the actual data, so every example below pairs the mutation with a `SELECT` right after it, so you can see the effect immediately.
 
 ## INSERT: adding rows
 

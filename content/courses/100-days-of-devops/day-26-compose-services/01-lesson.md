@@ -296,7 +296,7 @@ lab:
       EOT
 ---
 
-Only `alpine`, `busybox`, `nginx` and `python` images exist locally and there is no internet, so some services below are small stand-ins. Free the published ports (`docker compose down`) before the next task.
+Free the published ports (`docker compose down`) before the next task.
 
 ## Services, ports and dependencies
 
