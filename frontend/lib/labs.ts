@@ -143,6 +143,8 @@ export interface LabSession {
   provision_error?: string | null
   // Set only for composed lab kinds (e.g. debug) once a scenario variant is picked.
   variant_key?: string | null
+  // The course module that launched the session; absent for a standalone start.
+  module_id?: string | null
   // Set once every required task passed but the session awaits Finish
   // (kinds with the 'finish' completion policy).
   required_passed_at?: string | null

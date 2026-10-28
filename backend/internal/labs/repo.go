@@ -965,8 +965,10 @@ func (r *Repo) GetModuleCourseID(ctx context.Context, moduleID string) (string, 
 // through a course placement (moduleID set) or scoped to a course/module
 // follow the course rule used by courses.GetModuleContent: the caller must be
 // enrolled, the placement must be a free preview, or the caller must hold
-// courses.edit (authors QA the labs they place). Standalone labs with no
-// placement stay open to every org member, as before.
+// courses.edit (authors QA the labs they place). A standalone lab with no
+// module is never open to everyone: it needs an author permission, enrollment
+// in a course that places it, a subscribed path that lists it, or a project
+// assignment that uses it — the catalog is not a way in.
 func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabDefinition, moduleID *string) (bool, error) {
 	var courseID *string
 	freePreview := false
@@ -988,7 +990,7 @@ func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabD
 	case lab.Scope != ScopeStandalone:
 		courseID = lab.CourseID
 	default:
-		return true, nil
+		return r.canAccessStandaloneLab(ctx, userID, orgID, lab.ID)
 	}
 	if freePreview {
 		return true, nil
@@ -1000,6 +1002,26 @@ func (r *Repo) CanAccessLab(ctx context.Context, userID, orgID string, lab *LabD
 		orgID, userID, courseID).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("labs.Repo.CanAccessLab: %w", err)
+	}
+	return ok, nil
+}
+
+// canAccessStandaloneLab is CanAccessLab's rule for a lab opened without a
+// module: lab authors, or a learner reaching it through an enrolled course
+// placement, a subscribed path item, or a project assignment team.
+func (r *Repo) canAccessStandaloneLab(ctx context.Context, userID, orgID, labID string) (bool, error) {
+	var ok bool
+	err := r.pool.QueryRow(ctx, `
+		SELECT EXISTS(SELECT 1 FROM effective_permissions WHERE org_id=$1 AND user_id=$2 AND code IN ('courses.edit','labauthor.compose'))
+		    OR EXISTS(SELECT 1 FROM course_modules cm JOIN enrollments e ON e.course_id = cm.course_id
+		              WHERE cm.lab_id=$3 AND cm.deleted_at IS NULL AND e.user_id=$2)
+		    OR EXISTS(SELECT 1 FROM path_items pi JOIN user_paths up ON up.path_id = pi.path_id
+		              WHERE pi.resource_type='lab' AND pi.resource_id=$3 AND up.user_id=$2)
+		    OR EXISTS(SELECT 1 FROM project_assignments pa JOIN project_team_members tm ON tm.assignment_id = pa.id
+		              WHERE pa.lab_id=$3 AND tm.user_id=$2)`,
+		orgID, userID, labID).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("labs.Repo.canAccessStandaloneLab: %w", err)
 	}
 	return ok, nil
 }
