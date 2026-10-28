@@ -8,3 +8,12 @@
   background-size: 22px 22px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 40%, transparent 100%);
 }
+
+/* Quiet product backdrop for the hero stage and the closing CTA: warm ink with one
+   amber glow (the brand's --ring), replacing the busy orb photography. */
+.stageGlow {
+  background-image:
+    radial-gradient(ellipse 60% 70% at 50% 0%, hsl(var(--ring) / 0.22), transparent 70%),
+    linear-gradient(180deg, hsl(var(--card)), hsl(var(--background)));
+  box-shadow: inset 0 0 0 1px hsl(var(--border));
+}

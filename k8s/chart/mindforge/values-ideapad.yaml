@@ -28,5 +28,3 @@ config:
   # Fixed single node, no autoscaler: a lab that cannot be scheduled fails in seconds with a clear message
   # instead of waiting out the 3-minute provisioning deadline.
   LABS_SESSION_UNSCHEDULABLE_GRACE: 15s
-  SMTP_HOST: smtp.gmail.com
-  EMAIL_FROM: nayan.jaiswal.dev@gmail.com

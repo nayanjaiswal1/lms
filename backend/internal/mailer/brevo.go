@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
+	"strings"
 )
 
 // brevoAPIURL is Brevo's transactional email endpoint. Reached over HTTPS
@@ -59,6 +61,7 @@ func SendViaBrevoAPI(ctx context.Context, apiKey, fromEmail, fromName, to, subje
 		To:          []brevoContact{{Email: to}},
 		Subject:     subject,
 		TextContent: body,
+		HTMLContent: htmlBody(fromName, body),
 	})
 	if err != nil {
 		return fmt.Errorf("mailer: encode brevo request: %w", err)
@@ -103,4 +106,32 @@ type brevoSendRequest struct {
 	To          []brevoContact `json:"to"`
 	Subject     string         `json:"subject"`
 	TextContent string         `json:"textContent"`
+	HTMLContent string         `json:"htmlContent,omitempty"`
+}
+
+// logoURL is the public address of the brand mark shown in every email header
+// (empty = text-only header). Set once at startup from FRONTEND_URL.
+var logoURL string
+
+// SetLogoURL points the email header at <frontendURL>/email-logo.png. Called
+// once from main before any send; mail clients block inline SVG, hence a PNG.
+func SetLogoURL(frontendURL string) {
+	logoURL = strings.TrimRight(frontendURL, "/") + "/email-logo.png"
+}
+
+var linkRE = regexp.MustCompile(`https?://[^\s<>"]+`)
+
+// htmlBody wraps the plain-text body in a branded HTML layout. The text part
+// stays the source of truth (and the fallback for clients that skip HTML).
+func htmlBody(brand, body string) string {
+	esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(body)
+	esc = linkRE.ReplaceAllString(esc, `<a href="$0" style="color:#9D3F02">$0</a>`)
+	esc = strings.ReplaceAll(esc, "\n", "<br>")
+	header := `<span style="font-size:20px;font-weight:700;color:#9D3F02">` + brand + `</span>`
+	if logoURL != "" {
+		header = `<img src="` + logoURL + `" width="40" height="40" alt="" style="vertical-align:middle;margin-right:10px">` + header
+	}
+	return `<!doctype html><html><body style="margin:0;background:#FFF7EC;font-family:Arial,Helvetica,sans-serif">` +
+		`<div style="max-width:560px;margin:0 auto;padding:24px"><div style="padding-bottom:16px;border-bottom:2px solid #F6DFC3">` + header + `</div>` +
+		`<div style="padding:20px 0;font-size:15px;line-height:1.6;color:#2A1A10">` + esc + `</div></div></body></html>`
 }
