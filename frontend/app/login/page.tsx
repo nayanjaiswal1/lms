@@ -6,14 +6,12 @@ import { CheckCircle2 } from "lucide-react";
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { IconMessage } from "@/components/shared/icon-message";
+import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
 import { getCurrentUser } from "@/lib/server/auth";
 import { safeNextPath } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Sign in",
-  description: "Sign in to your MindForge account to continue learning.",
-};
+export const metadata: Metadata = pageMeta("Sign in", "Sign in to your MindForge account to continue learning.");
 
 interface LoginPageProps {
   searchParams: Promise<{ verified?: string; reset?: string; error?: string; next?: string }>;
