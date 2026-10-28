@@ -672,7 +672,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_next_topic",
-		Description: "Suggest what the student should learn next, chosen by rule rather than at random. First the unfinished course they touched most recently (reason \"continue\", with progress); otherwise a course they haven't enrolled in, ranked by their stated topic interests, then fit to their next difficulty step, then rating. Pass skip_course_ids with courses already suggested to get the next-best one.",
+		Description: "Suggest what the student should learn next, chosen by rule rather than at random. First the started, unfinished course they touched most recently (reason \"continue\", with progress); then an enrolled course they have not opened yet (reason \"start\"); otherwise a course they haven't enrolled in, ranked by their stated topic interests, then fit to their next difficulty step, then rating. Pass skip_course_ids with courses already suggested to get the next-best one.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
