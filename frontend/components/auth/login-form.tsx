@@ -13,7 +13,7 @@ import { SocialLoginButtons } from "@/components/auth/social-login-buttons";
 import { PasskeyAutofill } from "@/components/auth/passkey-autofill";
 import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-widget";
 import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
-import { loginSchema, type LoginInput } from "@/lib/validation/auth";
+import { AUTH_COPY, loginSchema, type LoginInput } from "@/lib/validation/auth";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
@@ -38,6 +38,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   missing_token: "Session token missing. Please try again.",
   age_required: "No MindForge account is linked to that login yet. Use \"Create an account\" below to sign up first.",
   mfa_expired: "Your sign-in expired. Please sign in again.",
+  signup_closed: AUTH_COPY.signupClosed,
   config: "Authentication is not configured. Contact support.",
 };
 

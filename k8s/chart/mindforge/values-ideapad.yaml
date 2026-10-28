@@ -35,3 +35,8 @@ config:
   DPA_CONTACT_EMAIL: privacy@sadhaklab.in
   GRIEVANCE_OFFICER_NAME: Nayan Jaiswal
   GRIEVANCE_OFFICER_EMAIL: grievance@sadhaklab.in
+  # Personal learning project: only the owner and invited people can create an account; everyone
+  # else can request access (reviewed at /platform/access-requests). Set SIGNUP_MODE to "open" to
+  # let anyone sign up again. Existing accounts sign in either way.
+  SIGNUP_MODE: closed
+  SIGNUP_ALLOWED_EMAILS: jaiswal2062@gmail.com,nayan.jaiswal.dev@gmail.com

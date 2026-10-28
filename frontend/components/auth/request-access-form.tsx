@@ -1,0 +1,96 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle2, Loader2 } from "lucide-react";
+
+import { requestAccessAction } from "@/app/register/request-access-actions";
+import { AuthFormError } from "@/components/auth/auth-form-error";
+import { TurnstileWidget, takeCaptchaToken } from "@/components/auth/turnstile-widget";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { FormInputField } from "@/components/ui/form-input-field";
+import { FormTextareaField } from "@/components/ui/form-textarea-field";
+import { CAPTCHA_FORM_FIELD } from "@/lib/captcha";
+import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
+import type { ActionResult } from "@/lib/server/api";
+import { AUTH_COPY, requestAccessSchema, type RequestAccessInput } from "@/lib/validation/auth";
+
+// While sign-ups are closed, a visitor without an invite asks for one here;
+// a platform admin reviews it at /platform/access-requests.
+export function RequestAccessForm() {
+  const [result, setResult] = useState<ActionResult<{ message: string }> | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const form = useForm<RequestAccessInput>({
+    resolver: zodResolver(requestAccessSchema),
+    defaultValues: { name: "", email: "", reason: "" },
+    mode: "onTouched",
+  });
+
+  const onSubmit = form.handleSubmit((values, event) => {
+    const data = new FormData();
+    data.set("name", values.name);
+    data.set("email", values.email);
+    data.set("reason", values.reason);
+    data.set(CAPTCHA_FORM_FIELD, takeCaptchaToken(event?.target));
+    startTransition(async () => setResult(await requestAccessAction(data)));
+  });
+
+  if (result?.ok) {
+    return (
+      <output className="flex items-start gap-2 text-sm text-foreground">
+        <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+        {AUTH_COPY.accessRequested}
+      </output>
+    );
+  }
+
+  return (
+    <Form {...form}>
+      <form noValidate className="form-stack" onSubmit={onSubmit}>
+        <AuthFormError message={result?.fieldErrors ? undefined : result?.error} />
+        <FormInputField
+          autoComplete="name"
+          control={form.control}
+          disabled={isPending}
+          label="Full name"
+          name="name"
+          placeholder="Alex Morgan"
+          serverError={result?.fieldErrors?.name}
+        />
+        <FormInputField
+          autoComplete="email"
+          control={form.control}
+          disabled={isPending}
+          inputMode="email"
+          label="Email"
+          name="email"
+          placeholder={`you@${PLACEHOLDER_DOMAIN}`}
+          serverError={result?.fieldErrors?.email}
+          type="email"
+        />
+        <FormTextareaField
+          control={form.control}
+          description="Optional. What would you like to use MindForge for?"
+          disabled={isPending}
+          label="Why you'd like access"
+          name="reason"
+          rows={3}
+        />
+        <TurnstileWidget />
+        <Button className="w-full" disabled={isPending} size="lg" type="submit">
+          {isPending ? (
+            <>
+              <Loader2 aria-hidden className="animate-spin" />
+              Sending…
+            </>
+          ) : (
+            "Request access"
+          )}
+        </Button>
+      </form>
+    </Form>
+  );
+}

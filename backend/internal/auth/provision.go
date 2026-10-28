@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/authz/sysrole"
+	"github.com/mindforge/backend/internal/config"
 )
 
 // FindOrCreateUserByEmail returns the ID of the user with the given email,
@@ -26,6 +27,34 @@ import (
 // findOrCreateSocialUser: that one's primary lookup key is
 // (provider, provider_uid), this one's is email; forcing a shared signature
 // would cost more in cs than it saves in duplicated lines.
+// SignupClosedMessage is shown when SIGNUP_MODE=closed turns a new email away.
+const SignupClosedMessage = "MindForge is a private learning project and new sign-ups are by invitation only. You can request access instead."
+
+// errSignupClosed stops a first-time sign-in (password or social) for an email
+// that SignupOpenTo rejects and that holds no pending invite.
+var errSignupClosed = errors.New("signup closed")
+
+// CanCreateAccount reports whether email may create a new account: sign-ups
+// are open or the email is allowlisted (config.SignupOpenTo), or someone has
+// invited it — a pending, unexpired org or batch invitation — so closing
+// sign-ups never breaks the invite flow.
+func CanCreateAccount(ctx context.Context, pool *pgxpool.Pool, cfg *config.Config, email string) (bool, error) {
+	if cfg.SignupOpenTo(email) {
+		return true, nil
+	}
+	var invited bool
+	if err := pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM org_invites
+		                WHERE email = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now())
+		     OR EXISTS(SELECT 1 FROM batch_invitations
+		                WHERE email = $1 AND accepted_at IS NULL AND declined_at IS NULL AND expires_at > now())`,
+		email,
+	).Scan(&invited); err != nil {
+		return false, fmt.Errorf("auth: check pending invite: %w", err)
+	}
+	return invited, nil
+}
+
 func FindOrCreateUserByEmail(ctx context.Context, pool *pgxpool.Pool, orgID, email, name string) (userID string, err error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {

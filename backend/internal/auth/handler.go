@@ -46,6 +46,9 @@ const (
 
 var emailRE = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 
+// IsValidEmail is the address format every sign-up path accepts.
+func IsValidEmail(email string) bool { return emailRE.MatchString(email) }
+
 // dummyBcryptHash is a syntactically valid cost-12 bcrypt hash used to equalize
 // response timing when no real password hash is available (unknown email, or an
 // account without a password). It must parse so that CompareHashAndPassword runs
@@ -336,7 +339,7 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	if len(req.Name) < 2 || len(req.Name) > 80 {
 		fields["name"] = "Name must be between 2 and 80 characters."
 	}
-	if !emailRE.MatchString(req.Email) {
+	if !IsValidEmail(req.Email) {
 		fields["email"] = "Invalid email address."
 	}
 	if len(req.Password) < 8 || len(req.Password) > 72 {
@@ -354,6 +357,19 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if h.limitByAccount(w, r, "register", req.Email) {
+		return
+	}
+
+	// Before the duplicate check, so a closed deployment answers the same for
+	// registered and unregistered emails (no enumeration oracle).
+	allowed, err := CanCreateAccount(r.Context(), h.pool, h.cfg, req.Email)
+	if err != nil {
+		slog.Error("auth: register signup gate", "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Registration failed.")
+		return
+	}
+	if !allowed {
+		httputil.WriteError(w, http.StatusForbidden, SignupClosedMessage)
 		return
 	}
 

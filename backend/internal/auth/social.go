@@ -176,6 +176,10 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			errRedirect("age_required")
 			return
 		}
+		if errors.Is(err, errSignupClosed) {
+			errRedirect("signup_closed")
+			return
+		}
 		if err != nil {
 			slog.Error("auth: oauth callback find/create user", "provider", provider, "error", err)
 			errRedirect("account_error")
@@ -520,7 +524,18 @@ func (h *Handler) findOrCreateSocialUser(ctx context.Context, provider string, p
 		}
 	}
 
-	// No existing user → create account, but only once 18+ was declared.
+	// No existing user → create account, but only when sign-ups admit this
+	// email and once 18+ was declared. With sign-ups closed, an allowlist or
+	// invite match counts only for a provider-verified address.
+	allowed := !h.cfg.SignupClosed()
+	if !allowed && p.EmailVerified {
+		if allowed, err = CanCreateAccount(ctx, h.pool, h.cfg, p.Email); err != nil {
+			return "", false, err
+		}
+	}
+	if !allowed {
+		return "", false, errSignupClosed
+	}
 	if !ageDeclared {
 		return "", false, errAgeDeclarationRequired
 	}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/mindforge/backend/internal/accessrequests"
 	"log/slog"
 	"net/http"
 	"os"
@@ -252,6 +253,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	featuresRouter := features.New(pool, entitlementsRouter.Service, rdb)
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
+	accessRequestsRouter := accessrequests.New(pool, cfg)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
 
 	// Legal — Terms/Privacy consent tracking, no permission gating (every
@@ -416,6 +418,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// Project Workspace share page + anonymous interest form — no auth, no
 	// CSRF; rate-limited per IP/email/project inside the handler.
 	workspaceRouter.RegisterPublicRoutes(r)
+
+	// Request-access form shown on /register while SIGNUP_MODE=closed.
+	accessRequestsRouter.RegisterPublicRoutes(r)
 
 	// Public roadmap Discover gallery — anonymous browse of roadmaps (paths of kind
 	// 'roadmap') their owners marked is_public, same pattern as the public course catalog.
@@ -589,6 +594,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// platform admin's (super_admin) entry editor at /platform/whats-new.
 		whatsNewRouter.RegisterRoutes(r)
 		whatsNewRouter.RegisterPlatformRoutes(r)
+
+		// Access requests — platform admin (super_admin) approves (queues an
+		// org invite) or declines requests made while sign-ups are closed.
+		accessRequestsRouter.RegisterPlatformRoutes(r)
 
 		// RBAC — permission catalogue, role CRUD, user-role assignment, audit log.
 		authzHandler.RegisterRoutes(r)
