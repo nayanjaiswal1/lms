@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BrandMark } from "@/components/shared/brand-mark";
+import { PROJECT_DISCLAIMER } from "@/lib/legal-constants";
 import ROUTES from "@/lib/routes";
 
 interface FooterColumn {
@@ -30,6 +31,7 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
   {
     title: "Trust",
     links: [
+      { label: "Contact", href: ROUTES.CONTACT },
       { label: "Security", href: ROUTES.LEGAL_SECURITY },
       { label: "Data processing", href: ROUTES.LEGAL_DPA },
       { label: "Grievance", href: ROUTES.LEGAL_GRIEVANCE },
@@ -70,8 +72,9 @@ export function LandingFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
-          © MindForge
+        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground">
+          <p className="max-w-3xl">{PROJECT_DISCLAIMER}</p>
+          <p>© MindForge</p>
         </div>
       </div>
     </footer>
