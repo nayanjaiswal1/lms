@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AccessGate } from "@/components/shared/access-gate";
 import { FEATURES } from "@/lib/features";
-import ROUTES from "@/lib/routes";
+import { McpOnboardButton } from "@/components/settings/mcp-onboard-button";
+import { useBranding } from "@/lib/branding-context";
 
 interface AIConnectorNudgeProps {
   hasConnection: boolean;
@@ -20,6 +20,7 @@ interface AIConnectorNudgeProps {
 // localStorage-backed "never show again" would need a client-only read that
 // mismatches server-rendered HTML on first paint, not worth it for a nudge.
 export function AIConnectorNudge({ hasConnection }: AIConnectorNudgeProps) {
+  const brand = useBranding();
   const [dismissed, setDismissed] = useState(false);
 
   if (hasConnection || dismissed) return null;
@@ -40,10 +41,8 @@ export function AIConnectorNudge({ hasConnection }: AIConnectorNudgeProps) {
           <Sparkles aria-hidden className="h-4 w-4 shrink-0 text-ai" />
           Connect with Claude
         </p>
-        <p className="text-xs text-muted-foreground">Use your own Claude or ChatGPT with your MindForge progress.</p>
-        <Button asChild className="h-auto self-start p-0 text-xs" size="sm" variant="link">
-          <Link href={ROUTES.SETTINGS_INTEGRATIONS}>Connect</Link>
-        </Button>
+        <p className="text-xs text-muted-foreground">Use your own Claude or ChatGPT with your {brand.name} progress.</p>
+        <McpOnboardButton className="mt-1 self-start" />
       </div>
     </AccessGate>
   );
