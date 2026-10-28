@@ -28,10 +28,10 @@ func TestFlagLateCommits_MarksLateAfterSnapshot(t *testing.T) {
 
 	orgID := seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Deadline Snapshot Test Assignment", Slug: "deadline-snapshot-test-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Deadline Snapshot Test Assignment", Slug: "deadline-snapshot-test-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

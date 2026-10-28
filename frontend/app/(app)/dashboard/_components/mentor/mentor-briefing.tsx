@@ -9,9 +9,9 @@ import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
   atRiskStudents,
-  loadBatchPulse,
+  loadGroupPulse,
   loadGradingQueue,
-  loadMentorBatches,
+  loadMentorGroups,
   loadMentorSessions,
   loadMentorTickets,
 } from "./mentor-data";
@@ -70,7 +70,7 @@ function NextSession({ session }: { session: MentorSession }) {
           {session.title}
         </Link>
         <p className="truncate text-sm text-muted-foreground">
-          {session.student_name ?? session.batch_name ?? "Student"} · {formatSessionTimeSpan(session.starts_at, session.ends_at)}
+          {session.student_name ?? session.group_name ?? "Student"} · {formatSessionTimeSpan(session.starts_at, session.ends_at)}
         </p>
       </div>
       {session.meeting_url && (
@@ -97,10 +97,10 @@ export async function MentorBriefing({ scope }: { scope: MentorScope }) {
     loadMentorSessions(scope.userId),
     loadMentorTickets(scope.userId, scope.canTickets),
     loadGradingQueue(scope.canGrade),
-    loadBatchPulse(scope.canListBatches, scope.canResults),
+    loadGroupPulse(scope.canListGroups, scope.canResults),
   ]);
-  const batches = await loadMentorBatches(scope.canListBatches);
-  const unresolved = batches.reduce((n, b) => n + b.unresolved_count, 0);
+  const groups = await loadMentorGroups(scope.canListGroups);
+  const unresolved = groups.reduce((n, b) => n + b.unresolved_count, 0);
 
   const counters: Counter[] = [
     tickets && { key: "reply", label: "questions", one: "question", value: tickets.mine.length + tickets.unclaimed.length + unresolved, icon: MessageCircleQuestion, anchor: "#inbox" },

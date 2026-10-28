@@ -85,7 +85,7 @@ export interface MentorSession {
   org_id: string;
   mentor_id: string;
   student_id: string | null;
-  batch_id: string | null;
+  group_id: string | null;
   title: string;
   agenda: string | null;
   starts_at: string;
@@ -100,7 +100,7 @@ export interface MentorSession {
   completed_at: string | null;
   mentor_name?: string;
   student_name?: string;
-  batch_name?: string;
+  group_name?: string;
 }
 
 export interface SessionFeedback {
@@ -277,11 +277,11 @@ export async function bookSessionAction(
   return result;
 }
 
-export async function bookBatchSessionAction(
-  batchId: string,
+export async function bookGroupSessionAction(
+  groupId: string,
   payload: Omit<BookSessionInput, "student_id">,
 ): Promise<ActionResult<MentorSession>> {
-  const result = await apiAction<MentorSession>("POST", `/api/batches/${batchId}/sessions`, payload);
+  const result = await apiAction<MentorSession>("POST", `/api/groups/${groupId}/sessions`, payload);
   if (result.ok) {
     revalidatePath(ROUTES.CALENDAR);
     revalidatePath(ROUTES.CALENDAR);

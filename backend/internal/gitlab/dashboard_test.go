@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// seedDashboardTestTeam creates an org/instructor/batch/assignment/team via
+// seedDashboardTestTeam creates an org/instructor/group/assignment/team via
 // the existing team_test.go helpers (seedTeamTestOrg/seedTeamTestUser/
-// seedTeamTestBatch, same package) and adds three student members to the
+// seedTeamTestGroup, same package) and adds three student members to the
 // team, so a contribution/free-rider test has a real roster to aggregate
 // against.
 func seedDashboardTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo) (teamID string, students [3]string) {
@@ -20,10 +20,10 @@ func seedDashboardTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo) (teamID
 
 	orgID := seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Dashboard Test Assignment", Slug: fmt.Sprintf("dashboard-test-assignment-%d", time.Now().UnixNano()),
+		OrgID: orgID, GroupID: &groupID, Title: "Dashboard Test Assignment", Slug: fmt.Sprintf("dashboard-test-assignment-%d", time.Now().UnixNano()),
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

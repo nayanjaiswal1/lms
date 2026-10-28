@@ -354,18 +354,6 @@ export interface AttemptRow {
   flags: number;
 }
 
-export interface Batch {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  mentor_id: string | null;
-  status: string;
-  member_count: number;
-  image_url: string | null;
-  cohort_group_id: string | null;
-}
-
 // GradingQueueItem mirrors GET /api/assessments/grading-queue items (oldest first).
 export interface GradingQueueItem {
   attempt_id: string;

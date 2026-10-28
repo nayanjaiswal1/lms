@@ -594,7 +594,7 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			// UpdateEvent overwrites every column Repo.Update touches (including
-			// batch_id/course_id/entity_type/entity_id/meeting_url/all_day), so
+			// group_id/course_id/entity_type/entity_id/meeting_url/all_day), so
 			// the patch must start from the current row — the same merge the
 			// HTTP handler's eventRequest.applyTo does — rather than a bare
 			// struct literal, which would silently wipe fields this tool never

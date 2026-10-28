@@ -78,7 +78,7 @@ export function SchedulePage({
           status: "scheduled",
           notes: notes || null,
           meeting_url: null,
-          batch_id: null,
+          group_id: null,
           course_id: null,
           recurrence_rule: null,
           visibility: "private",

@@ -80,6 +80,15 @@ const nextConfig: NextConfig = {
       { source: "/journal", destination: "/diary/journal", permanent: true },
       // Mistakes became cards in the one revision queue.
       { source: "/mistakes", destination: "/review", permanent: true },
+      // Batches, cohort groups and cohorts became one Groups area (the roster page is the group's root).
+      { source: "/batches/:id/people", destination: "/groups/:id", permanent: true },
+      { source: "/batches/:id/:path*", destination: "/groups/:id/:path*", permanent: true },
+      { source: "/batches", destination: "/groups", permanent: true },
+      { source: "/cohort-groups/:path*", destination: "/groups", permanent: true },
+      { source: "/cohort-groups", destination: "/groups", permanent: true },
+      { source: "/mentoring/batches", destination: "/groups", permanent: true },
+      { source: "/workspaces/cohorts", destination: "/groups/projects", permanent: true },
+      { source: "/workspaces/cohorts/new", destination: "/groups/projects/new", permanent: true },
     ];
   },
 

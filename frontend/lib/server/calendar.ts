@@ -65,7 +65,7 @@ export interface CalendarEvent {
   ends_at: string | null; // UTC ISO 8601 — null for an open-ended/all-day event
   all_day: boolean;
   visibility: CalendarVisibility;
-  batch_id: string | null;
+  group_id: string | null;
   course_id: string | null;
   recurrence_rule: string | null;
   status: CalendarEventStatus;
@@ -92,7 +92,7 @@ export interface CreateCalendarEventInput {
   ends_at?: string;
   all_day?: boolean;
   visibility: CalendarVisibility;
-  batch_id?: string;
+  group_id?: string;
   course_id?: string;
   recurrence_rule?: string;
   // Only meaningful when event_type is "task".

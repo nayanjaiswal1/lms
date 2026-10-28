@@ -94,13 +94,10 @@ func (h *Handler) OrgAnalytics(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ids, scoped, err := mentorScopeIDs(r.Context(), h.pool, h.authzSvc, claims)
+	ids, _, err := h.groupsSvc.MentoredIDs(r.Context(), claims)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not verify access.")
 		return
-	}
-	if !scoped {
-		ids = nil
 	}
 	stats, err := h.repo.OrgAnalytics(r.Context(), claims.OrgID, ids)
 	if err != nil {

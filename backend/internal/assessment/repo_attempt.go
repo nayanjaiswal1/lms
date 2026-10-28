@@ -23,7 +23,7 @@ type AssignedAssessment struct {
 }
 
 // ListAssignedForUser returns assessments the user must take (assigned directly or
-// via batch) that are in a takeable state, with the user's attempt summary.
+// via group) that are in a takeable state, with the user's attempt summary.
 func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string) ([]AssignedAssessment, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT a.id, a.org_id, a.title, a.slug, a.description, a.type, a.status,
@@ -53,8 +53,8 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string) ([
 		     SELECT 1 FROM content_assignments ca
 		     WHERE ca.content_type = 'assessment' AND ca.content_id = a.id
 		       AND ((ca.assignee_type = 'user' AND ca.assignee_id = $2)
-		         OR (ca.assignee_type = 'batch' AND ca.assignee_id IN
-		             (SELECT batch_id FROM batch_members WHERE user_id = $2)))
+		         OR (ca.assignee_type = 'group' AND ca.assignee_id IN
+		             (SELECT group_id FROM group_members WHERE user_id = $2 AND role = 'student')))
 		   )
 		 ORDER BY a.updated_at DESC`, orgID, userID)
 	if err != nil {

@@ -11,14 +11,15 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+
+	"github.com/mindforge/backend/internal/groups"
 )
 
 // ─── Redis key schema ─────────────────────────────────────────────────────────
 //
 //	leaderboard:global                          — platform-wide
 //	leaderboard:org:{org_id}                    — org-scoped
-//	leaderboard:batch:{batch_id}                — batch/bootcamp-scoped
-//	leaderboard:group:{cohort_group_id}         — cohort-group-scoped (rolls up every batch in its subtree)
+//	leaderboard:group:{group_id}                — group-scoped (total XP of the students in its subtree, DB-computed)
 //	leaderboard:course:{course_id}              — course-scoped
 //	leaderboard:feature:org:{org_id}:problems   — problems only
 //	leaderboard:feature:org:{org_id}:quizzes    — quizzes only
@@ -48,10 +49,7 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 	}
 	defer tx.Rollback(ctx)
 
-	var batchID, courseID, refID, refType *string
-	if req.BatchID != nil && *req.BatchID != "" {
-		batchID = req.BatchID
-	}
+	var courseID, refID, refType *string
 	if req.CourseID != nil && *req.CourseID != "" {
 		courseID = req.CourseID
 	}
@@ -68,9 +66,9 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 
 	if _, execErr := tx.Exec(ctx, `
 		INSERT INTO xp_events
-		  (user_id, org_id, batch_id, course_id, xp_amount, reason, reference_id, reference_type)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		req.UserID, orgID, batchID, courseID, req.XP, req.Reason, refID, refType,
+		  (user_id, org_id, course_id, xp_amount, reason, reference_id, reference_type)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		req.UserID, orgID, courseID, req.XP, req.Reason, refID, refType,
 	); execErr != nil {
 		return 0, 0, fmt.Errorf("rewards: insert xp_event: %w", execErr)
 	}
@@ -413,9 +411,6 @@ func (r *Repo) IncrementSortedSets(ctx context.Context, req AwardXPRequest, xp i
 			pipe.ZIncrBy(ctx, "leaderboard:feature:org:"+req.OrgID+":quizzes", float64(xp), req.UserID)
 		}
 	}
-	if req.BatchID != nil && *req.BatchID != "" {
-		pipe.ZIncrBy(ctx, "leaderboard:batch:"+*req.BatchID, float64(xp), req.UserID)
-	}
 	if req.CourseID != nil && *req.CourseID != "" {
 		pipe.ZIncrBy(ctx, "leaderboard:course:"+*req.CourseID, float64(xp), req.UserID)
 	}
@@ -537,9 +532,9 @@ func (r *Repo) GetUserRank(ctx context.Context, key, userID string) (rank int64,
 	rank, err = r.rdb.ZRevRank(ctx, key, userID).Result()
 	if err == redis.Nil {
 		// "group" scope has no real-time ZIncrBy write path (IncrementSortedSets
-		// only touches global/org/batch/course/feature on XP award — a single XP
-		// event doesn't know which cohort_groups a batch rolls up into), so its
-		// Redis key is never populated. Compute directly from Postgres instead of
+		// only touches global/org/course/feature on XP award — membership of a
+		// subtree is not known to a single XP event), so its Redis key is never
+		// populated. Compute directly from Postgres instead of
 		// silently reporting "not ranked".
 		if scope, scopeID, _ := parseLBKey(key); scope == "group" {
 			return r.groupUserRankFromDB(ctx, scopeID, userID)
@@ -556,25 +551,20 @@ func (r *Repo) GetUserRank(ctx context.Context, key, userID string) (rank int64,
 	return rank, xp, nil
 }
 
-// groupUserRankFromDB computes a user's 0-based rank and total XP within a
-// cohort_groups subtree directly from Postgres — the DB-fallback counterpart
-// to leaderboardFromDB's "group" case, needed because group scope has no
-// Redis sorted set to rank against (see GetUserRank).
+// groupUserRankFromDB computes a user's 0-based rank and total XP among the
+// students of a group's subtree directly from Postgres — the DB-fallback
+// counterpart to leaderboardFromDB's "group" case, needed because group scope
+// has no Redis sorted set to rank against (see GetUserRank).
 func (r *Repo) groupUserRankFromDB(ctx context.Context, groupID, userID string) (rank int64, xp float64, err error) {
 	var rnk int64
 	var total int
 	err = r.pool.QueryRow(ctx, `
-		WITH RECURSIVE subtree AS (
-			SELECT id FROM cohort_groups WHERE id = $1
-			UNION ALL
-			SELECT cg.id FROM cohort_groups cg JOIN subtree s ON cg.parent_id = s.id
-		),
+		WITH RECURSIVE `+groups.SubtreeCTE("sub", "$1")+`,
 		totals AS (
-			SELECT bm.user_id, COALESCE(SUM(xe.xp_amount), 0)::int AS total_xp
-			FROM batch_members bm
-			JOIN batches b ON b.id = bm.batch_id AND b.cohort_group_id IN (SELECT id FROM subtree)
-			LEFT JOIN xp_events xe ON xe.user_id = bm.user_id AND xe.batch_id = bm.batch_id
-			GROUP BY bm.user_id
+			SELECT u.id AS user_id, COALESCE(us.total_xp, 0) AS total_xp
+			FROM users u
+			LEFT JOIN user_stats us ON us.user_id = u.id
+			WHERE u.id::text IN (`+groupStudentIDsSQL+`)
 		),
 		ranked AS (
 			SELECT user_id, total_xp, RANK() OVER (ORDER BY total_xp DESC) - 1 AS rnk
@@ -591,6 +581,11 @@ func (r *Repo) groupUserRankFromDB(ctx context.Context, groupID, userID string) 
 	}
 	return rnk, float64(total), nil
 }
+
+// groupStudentIDsSQL selects the text user ids of the students of every group in
+// the "sub" subtree CTE (callers prepend groups.SubtreeCTE("sub", ...)).
+const groupStudentIDsSQL = `SELECT gm.user_id::text FROM group_members gm
+			JOIN sub ON gm.group_id = sub.id WHERE gm.role = 'student'`
 
 // ─── PostgreSQL: fallback leaderboard ────────────────────────────────────────
 
@@ -623,41 +618,18 @@ func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset 
 			ORDER BY us.total_xp DESC NULLS LAST
 			LIMIT $2 OFFSET $3`
 		args = []any{scopeID, limit, offset}
-	case "batch":
-		query = `
-			SELECT u.id, u.name, u.avatar_url,
-			       COALESCE(SUM(xe.xp_amount), 0)::int AS total_xp,
-			       COALESCE(us.xp_level, 1), COALESCE(us.xp_level_name, 'Apprentice')
-			FROM batch_members bm
-			JOIN users u ON u.id = bm.user_id
-			LEFT JOIN xp_events xe ON xe.user_id = u.id AND xe.batch_id = bm.batch_id
-			LEFT JOIN user_stats us ON us.user_id = u.id
-			WHERE bm.batch_id = $1
-			GROUP BY u.id, u.name, u.avatar_url, us.xp_level, us.xp_level_name
-			ORDER BY total_xp DESC
-			LIMIT $2 OFFSET $3`
-		args = []any{scopeID, limit, offset}
 	case "group":
-		// Rolls up every batch under a cohort_groups subtree (Class/Section
-		// hierarchy above batches). rewards doesn't import internal/assessment,
-		// so this CTE is duplicated from Repo.DescendantBatchIDs there — it's
-		// the same query, just inlined to avoid a cross-package dependency.
+		// Member-based subtree total: every student of the group or any
+		// descendant, scored by their total XP.
 		query = `
-			WITH RECURSIVE subtree AS (
-				SELECT id FROM cohort_groups WHERE id = $1
-				UNION ALL
-				SELECT cg.id FROM cohort_groups cg JOIN subtree s ON cg.parent_id = s.id
-			)
+			WITH RECURSIVE ` + groups.SubtreeCTE("sub", "$1") + `
 			SELECT u.id, u.name, u.avatar_url,
-			       COALESCE(SUM(xe.xp_amount), 0)::int AS total_xp,
+			       COALESCE(us.total_xp, 0),
 			       COALESCE(us.xp_level, 1), COALESCE(us.xp_level_name, 'Apprentice')
-			FROM batch_members bm
-			JOIN batches b ON b.id = bm.batch_id AND b.cohort_group_id IN (SELECT id FROM subtree)
-			JOIN users u ON u.id = bm.user_id
-			LEFT JOIN xp_events xe ON xe.user_id = u.id AND xe.batch_id = bm.batch_id
+			FROM users u
 			LEFT JOIN user_stats us ON us.user_id = u.id
-			GROUP BY u.id, u.name, u.avatar_url, us.xp_level, us.xp_level_name
-			ORDER BY total_xp DESC
+			WHERE u.id::text IN (` + groupStudentIDsSQL + `)
+			ORDER BY COALESCE(us.total_xp, 0) DESC, u.id
 			LIMIT $2 OFFSET $3`
 		args = []any{scopeID, limit, offset}
 	case "course":
@@ -735,8 +707,8 @@ func (r *Repo) leaderboardFromDB(ctx context.Context, key string, limit, offset 
 
 // ─── Leaderboard warm-up ─────────────────────────────────────────────────────
 
-// warmupPageSize bounds how many org/batch ids WarmLeaderboards loads per
-// round-trip, so startup doesn't spike memory pulling every active org/batch
+// warmupPageSize bounds how many org ids WarmLeaderboards loads per
+// round-trip, so startup doesn't spike memory pulling every active org
 // into one slice at once on a large deployment.
 const warmupPageSize = 500
 
@@ -782,31 +754,6 @@ func (r *Repo) WarmLeaderboards(ctx context.Context) {
 		afterID = orgIDs[len(orgIDs)-1]
 	}
 
-	// Per-batch, paginated the same way.
-	afterID = ""
-	for {
-		select {
-		case <-ctx.Done():
-			slog.Warn("rewards: warm-up cancelled", "err", ctx.Err())
-			return
-		default:
-		}
-		batchIDs, err := r.listActiveBatchIDs(ctx, afterID, warmupPageSize)
-		if err != nil {
-			slog.Error("rewards: warm batch leaderboards: list batches", "err", err)
-			return
-		}
-		for _, id := range batchIDs {
-			if err := r.rebuildScope(ctx, "leaderboard:batch:"+id, "batch", id, ""); err != nil {
-				slog.Error("rewards: warm batch leaderboard", "batch", id, "err", err)
-			}
-		}
-		if len(batchIDs) < warmupPageSize {
-			break
-		}
-		afterID = batchIDs[len(batchIDs)-1]
-	}
-
 	slog.Info("rewards: leaderboard warm-up complete")
 }
 
@@ -830,18 +777,10 @@ func (r *Repo) rebuildGlobal(ctx context.Context) error {
 }
 
 func (r *Repo) rebuildScope(ctx context.Context, key, scope, scopeID, _ string) error {
-	// "group" spans multiple batches (a cohort_groups subtree), so it can't use
-	// the single-column WHERE shortcut below — resolve the subtree first.
-	if scope == "group" {
-		return r.rebuildGroupScope(ctx, key, scopeID)
-	}
-
 	var col string
 	switch scope {
 	case "org":
 		col = "org_id"
-	case "batch":
-		col = "batch_id"
 	case "course":
 		col = "course_id"
 	default:
@@ -866,61 +805,11 @@ func (r *Repo) rebuildScope(ctx context.Context, key, scope, scopeID, _ string) 
 	return err
 }
 
-// rebuildGroupScope rebuilds a cohort-group leaderboard by resolving its
-// subtree's batches and summing xp_events across all of them per user — the
-// Redis-rebuild counterpart to leaderboardFromDB's "group" case.
-func (r *Repo) rebuildGroupScope(ctx context.Context, key, groupID string) error {
-	rows, err := r.pool.Query(ctx, `
-		WITH RECURSIVE subtree AS (
-			SELECT id FROM cohort_groups WHERE id = $1
-			UNION ALL
-			SELECT cg.id FROM cohort_groups cg JOIN subtree s ON cg.parent_id = s.id
-		)
-		SELECT xe.user_id, SUM(xe.xp_amount)::int
-		FROM xp_events xe
-		JOIN batches b ON b.id = xe.batch_id AND b.cohort_group_id IN (SELECT id FROM subtree)
-		GROUP BY xe.user_id`, groupID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	pipe := r.rdb.Pipeline()
-	for rows.Next() {
-		var userID string
-		var xp int
-		if err := rows.Scan(&userID, &xp); err != nil {
-			return err
-		}
-		pipe.ZAdd(ctx, key, redis.Z{Score: float64(xp), Member: userID})
-	}
-	_, err = pipe.Exec(ctx)
-	return err
-}
-
 // listActiveOrgIDs returns up to limit active org ids with id::text > afterID
 // (afterID = "" for the first page), ordered by id::text — a keyset page for
 // WarmLeaderboards' paginated startup sweep.
 func (r *Repo) listActiveOrgIDs(ctx context.Context, afterID string, limit int) ([]string, error) {
 	rows, err := r.pool.Query(ctx, `SELECT id FROM organizations WHERE status = 'active' AND id::text > $1 ORDER BY id::text LIMIT $2`, afterID, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
-}
-
-// listActiveBatchIDs is listActiveOrgIDs' batches counterpart — same keyset
-// pagination contract.
-func (r *Repo) listActiveBatchIDs(ctx context.Context, afterID string, limit int) ([]string, error) {
-	rows, err := r.pool.Query(ctx, `SELECT id FROM batches WHERE status = 'active' AND id::text > $1 ORDER BY id::text LIMIT $2`, afterID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -988,7 +877,6 @@ func parseLBKey(key string) (scope, scopeID, featureType string) {
 	const (
 		pfxGlobal  = "leaderboard:global"
 		pfxOrg     = "leaderboard:org:"         // 16 chars
-		pfxBatch   = "leaderboard:batch:"       // 18 chars
 		pfxGroup   = "leaderboard:group:"       // 18 chars
 		pfxCourse  = "leaderboard:course:"      // 19 chars
 		pfxFeature = "leaderboard:feature:org:" // 24 chars
@@ -998,8 +886,6 @@ func parseLBKey(key string) (scope, scopeID, featureType string) {
 		return "global", "", ""
 	case len(key) > len(pfxOrg) && key[:len(pfxOrg)] == pfxOrg:
 		return "org", key[len(pfxOrg):], ""
-	case len(key) > len(pfxBatch) && key[:len(pfxBatch)] == pfxBatch:
-		return "batch", key[len(pfxBatch):], ""
 	case len(key) > len(pfxGroup) && key[:len(pfxGroup)] == pfxGroup:
 		return "group", key[len(pfxGroup):], ""
 	case len(key) > len(pfxCourse) && key[:len(pfxCourse)] == pfxCourse:
@@ -1017,12 +903,11 @@ func parseLBKey(key string) (scope, scopeID, featureType string) {
 
 // scopeTables maps a leaderboard scope to the table whose rows carry org_id.
 var scopeTables = map[string]string{
-	"batch":  "batches",
-	"group":  "cohort_groups",
+	"group":  "groups",
 	"course": "courses",
 }
 
-// ScopeInOrg reports whether a batch/group/course id belongs to orgID.
+// ScopeInOrg reports whether a group/course id belongs to orgID.
 // Other scopes are keyed by the caller's own org and need no lookup.
 func (r *Repo) ScopeInOrg(ctx context.Context, scope, scopeID, orgID string) (bool, error) {
 	table, ok := scopeTables[scope]

@@ -114,7 +114,6 @@ type AwardResult struct {
 type AwardXPRequest struct {
 	UserID   string
 	OrgID    string
-	BatchID  *string // non-nil when the event happens inside a batch
 	CourseID *string // non-nil when the event happens inside a course
 	Reason   string
 	RefID    *string

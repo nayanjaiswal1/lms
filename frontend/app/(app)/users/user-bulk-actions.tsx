@@ -84,7 +84,7 @@ export function UserBulkActions({ orgId, memberIds, count, onDone }: Props) {
       <ConfirmDialog
         destructive
         confirmLabel="Remove"
-        description={`${count} ${count === 1 ? "user" : "users"} will lose all access to this organization's courses, batches, and content. This can't be undone.`}
+        description={`${count} ${count === 1 ? "user" : "users"} will lose all access to this organization's courses, groups, and content. This can't be undone.`}
         open={confirmAction === "remove"}
         pending={isPending}
         title={`Remove ${count} ${count === 1 ? "user" : "users"} from organization?`}

@@ -9,7 +9,7 @@ import (
 )
 
 // Archiving hides an enrollment from the default list but keeps it (and its progress); unenrolling is
-// only for free, non-batch courses and deletes the progress with the enrollment.
+// only for free, non-group courses and deletes the progress with the enrollment.
 func TestEnrollmentArchiveAndUnenroll(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()

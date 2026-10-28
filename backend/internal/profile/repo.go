@@ -44,11 +44,11 @@ func (r *Repo) tx(ctx context.Context, fn func(pgx.Tx) error) error {
 }
 
 // GetLockedFields returns the union of locked_fields set by bulk-import
-// admins across every batch_member_details row for userID. A student who
-// belongs to multiple batches gets the most restrictive combination.
+// admins across every group_member_details row for userID. A student who
+// belongs to multiple groups gets the most restrictive combination.
 func (r *Repo) GetLockedFields(ctx context.Context, userID string) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT unnest(locked_fields) FROM batch_member_details WHERE user_id = $1`,
+		`SELECT DISTINCT unnest(locked_fields) FROM group_member_details WHERE user_id = $1`,
 		userID)
 	if err != nil {
 		return nil, fmt.Errorf("profile: get locked fields: %w", err)

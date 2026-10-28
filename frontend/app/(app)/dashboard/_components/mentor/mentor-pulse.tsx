@@ -6,8 +6,8 @@ import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DashboardEmptyState } from "../empty-state";
 import { DashboardSectionHeader } from "../section-header";
-import { loadBatchPulse, loadMentorBatches } from "./mentor-data";
-import type { BatchPulse, MentorBatch } from "./mentor-data";
+import { loadGroupPulse, loadMentorGroups } from "./mentor-data";
+import type { GroupPulse, MentorGroup } from "./mentor-data";
 
 const STUCK_LIMIT = 5;
 
@@ -17,7 +17,7 @@ const SEGMENTS = [
   { key: "not_engaged_pct", label: "Not engaged", className: "bg-destructive" },
 ] as const;
 
-function HealthBar({ pulse }: { pulse: BatchPulse }) {
+function HealthBar({ pulse }: { pulse: GroupPulse }) {
   const { health } = pulse.analytics;
   const summary = SEGMENTS.map((s) => `${Math.round(health[s.key])}% ${s.label.toLowerCase()}`).join(", ");
   return (
@@ -35,15 +35,15 @@ function HealthBar({ pulse }: { pulse: BatchPulse }) {
   );
 }
 
-function BatchRow({ batch, pulse }: { batch: MentorBatch; pulse?: BatchPulse }) {
+function GroupRow({ group, pulse }: { group: MentorGroup; pulse?: GroupPulse }) {
   const onTrack = pulse ? Math.round(pulse.analytics.health.on_track_pct) : null;
   return (
     <li>
-      <Link className="flex flex-col gap-2 rounded-lg p-3 transition-colors duration-fast ease-smooth hover:bg-accent" href={ROUTES.batch(batch.id)}>
+      <Link className="flex flex-col gap-2 rounded-lg p-3 transition-colors duration-fast ease-smooth hover:bg-accent" href={ROUTES.group(group.id)}>
         <span className="flex min-w-0 items-baseline justify-between gap-3">
-          <span className="truncate font-medium">{batch.name}</span>
+          <span className="truncate font-medium">{group.name}</span>
           <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {batch.member_count} {batch.member_count === 1 ? "student" : "students"}
+            {group.member_count} {group.member_count === 1 ? "student" : "students"}
           </span>
         </span>
         {pulse && pulse.analytics.health.total_students > 0 ? (
@@ -52,19 +52,19 @@ function BatchRow({ batch, pulse }: { batch: MentorBatch; pulse?: BatchPulse }) 
             <span className="text-xs text-muted-foreground">{onTrack}% on track</span>
           </>
         ) : (
-          <span className="text-xs text-muted-foreground">{batch.status === "active" ? "No progress yet" : batch.status}</span>
+          <span className="text-xs text-muted-foreground">{group.status === "active" ? "No progress yet" : group.status}</span>
         )}
       </Link>
     </li>
   );
 }
 
-// Right rail: one health bar per batch, then the chapters that cost students the most hints.
+// Right rail: one health bar per group, then the chapters that cost students the most hints.
 export async function MentorPulse({ canList, canResults }: { canList: boolean; canResults: boolean }) {
-  const [batches, pulse] = await Promise.all([loadMentorBatches(canList), loadBatchPulse(canList, canResults)]);
-  const byId = new Map(pulse.map((p) => [p.batch.id, p]));
+  const [groups, pulse] = await Promise.all([loadMentorGroups(canList), loadGroupPulse(canList, canResults)]);
+  const byId = new Map(pulse.map((p) => [p.group.id, p]));
   const stuck = pulse
-    .flatMap(({ batch, analytics }) => analytics.chapter_hint_ranking.map((c) => ({ ...c, batch })))
+    .flatMap(({ group, analytics }) => analytics.chapter_hint_ranking.map((c) => ({ ...c, group })))
     .filter((c) => c.avg_hints > 0)
     .sort((a, b) => b.avg_hints - a.avg_hints)
     .slice(0, STUCK_LIMIT);
@@ -73,14 +73,14 @@ export async function MentorPulse({ canList, canResults }: { canList: boolean; c
   return (
     <>
       <section aria-labelledby="mentor-pulse">
-        <DashboardSectionHeader id="mentor-pulse" link={{ href: ROUTES.COHORT_GROUPS, label: "All batches" }} title="Batch pulse" />
-        {batches.length === 0 ? (
-          <DashboardEmptyState icon={Users} message="No batches yet. An admin assigns you as a batch's mentor." />
+        <DashboardSectionHeader id="mentor-pulse" link={{ href: ROUTES.GROUPS, label: "All groups" }} title="Group pulse" />
+        {groups.length === 0 ? (
+          <DashboardEmptyState icon={Users} message="No groups yet. An admin assigns you as a group's mentor." />
         ) : (
           <div className="card-base flex flex-col gap-3 p-2">
             <ul className="flex flex-col">
-              {batches.map((b) => (
-                <BatchRow batch={b} key={b.id} pulse={byId.get(b.id)} />
+              {groups.map((b) => (
+                <GroupRow group={b} key={b.id} pulse={byId.get(b.id)} />
               ))}
             </ul>
             {pulse.length > 0 && (
@@ -101,8 +101,8 @@ export async function MentorPulse({ canList, canResults }: { canList: boolean; c
           <DashboardSectionHeader id="mentor-stuck" title="Where students get stuck" />
           <ol className="card-base flex flex-col gap-4 p-5">
             {stuck.map((c) => (
-              <li key={`${c.batch.id}-${c.section_id}`}>
-                <Link className="group flex flex-col gap-1.5" href={ROUTES.batchAnalytics(c.batch.id)}>
+              <li key={`${c.group.id}-${c.section_id}`}>
+                <Link className="group flex flex-col gap-1.5" href={ROUTES.groupTab(c.group.id, "analytics")}>
                   <span className="flex min-w-0 items-baseline justify-between gap-3 text-sm">
                     <span className="truncate font-medium group-hover:underline">{c.section_title}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{c.avg_hints.toFixed(1)} hints</span>
@@ -111,7 +111,7 @@ export async function MentorPulse({ canList, canResults }: { canList: boolean; c
                     <span className="progress-fill block" style={{ "--progress": `${(c.avg_hints / maxHints) * 100}%` } as CSSProperties} />
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {c.batch.name} · {c.student_count} {c.student_count === 1 ? "student" : "students"}
+                    {c.group.name} · {c.student_count} {c.student_count === 1 ? "student" : "students"}
                   </span>
                 </Link>
               </li>

@@ -883,11 +883,11 @@ func (r *Repo) ReorderModules(ctx context.Context, orgID, sectionID string, modu
 // CreateEnrollment enrolls a user in a course. Ignores duplicate (ON CONFLICT DO NOTHING).
 func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, error) {
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO enrollments (user_id, course_id, batch_id, enrolled_by)
+		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
 		 VALUES ($1,$2,$3,$4)
 		 ON CONFLICT (user_id, course_id) DO NOTHING
 		 RETURNING id, enrolled_at`,
-		e.UserID, e.CourseID, e.BatchID, e.EnrolledBy,
+		e.UserID, e.CourseID, e.GroupID, e.EnrolledBy,
 	).Scan(&e.ID, &e.EnrolledAt)
 	if err != nil {
 		return Enrollment{}, fmt.Errorf("courses: create enrollment: %w", err)
@@ -901,11 +901,11 @@ func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, 
 // instead of being duplicated in another package.
 func (r *Repo) CreateEnrollmentTx(ctx context.Context, tx pgx.Tx, e Enrollment) (Enrollment, error) {
 	err := tx.QueryRow(ctx,
-		`INSERT INTO enrollments (user_id, course_id, batch_id, enrolled_by)
+		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
 		 VALUES ($1,$2,$3,$4)
 		 ON CONFLICT (user_id, course_id) DO NOTHING
 		 RETURNING id, enrolled_at`,
-		e.UserID, e.CourseID, e.BatchID, e.EnrolledBy,
+		e.UserID, e.CourseID, e.GroupID, e.EnrolledBy,
 	).Scan(&e.ID, &e.EnrolledAt)
 	if err != nil {
 		return Enrollment{}, fmt.Errorf("courses: create enrollment (tx): %w", err)
@@ -1123,7 +1123,7 @@ func (r *Repo) DeleteLessonNote(ctx context.Context, orgID, userID, moduleID str
 // one round trip instead of one GetCourseProgress call per enrollment.
 func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archived bool) ([]Enrollment, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT e.id, e.user_id, e.course_id, e.batch_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
+		`SELECT e.id, e.user_id, e.course_id, e.group_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
 		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
@@ -1152,7 +1152,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 	for rows.Next() {
 		var e Enrollment
 		if err := rows.Scan(
-			&e.ID, &e.UserID, &e.CourseID, &e.BatchID, &e.EnrolledBy, &e.EnrolledAt, &e.CompletedAt, &e.ArchivedAt,
+			&e.ID, &e.UserID, &e.CourseID, &e.GroupID, &e.EnrolledBy, &e.EnrolledAt, &e.CompletedAt, &e.ArchivedAt,
 			&e.Course.ID, &e.Course.OrgID, &e.Course.CreatorID, &e.Course.Title, &e.Course.Slug,
 			&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
 			&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
@@ -1197,7 +1197,7 @@ func (r *Repo) SetEnrollmentArchived(ctx context.Context, orgID, userID, courseI
 
 // Unenroll removes a learner's own enrollment in a free course and deletes their module
 // progress, in one transaction. ErrNotFound when not enrolled; ErrConflict for a paid course
-// (a refund is the only way out) or an enrollment assigned through a batch.
+// (a refund is the only way out) or an enrollment assigned through a group.
 func (r *Repo) Unenroll(ctx context.Context, orgID, userID, courseID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -1205,19 +1205,19 @@ func (r *Repo) Unenroll(ctx context.Context, orgID, userID, courseID string) err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var isFree bool
-	var batchID *string
+	var groupID *string
 	err = tx.QueryRow(ctx,
-		`SELECT c.is_free, e.batch_id
+		`SELECT c.is_free, e.group_id
 		 FROM enrollments e JOIN courses c ON c.id = e.course_id
 		 WHERE c.org_id = $1 AND e.user_id = $2 AND e.course_id = $3
-		 FOR UPDATE OF e`, orgID, userID, courseID).Scan(&isFree, &batchID)
+		 FOR UPDATE OF e`, orgID, userID, courseID).Scan(&isFree, &groupID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("courses: unenroll lookup: %w", err)
 	}
-	if !isFree || batchID != nil {
+	if !isFree || groupID != nil {
 		return ErrConflict
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM module_progress WHERE user_id = $1 AND course_id = $2`, userID, courseID); err != nil {

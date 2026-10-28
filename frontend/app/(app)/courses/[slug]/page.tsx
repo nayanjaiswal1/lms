@@ -16,7 +16,7 @@ import { PublicOverview } from "./public-overview";
 
 interface Props {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ batchId?: string }>;
+  searchParams: Promise<{ groupId?: string }>;
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CourseDetailPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { batchId } = await searchParams;
+  const { groupId } = await searchParams;
 
   const course = await getCourseDetailBySlug(slug).catch(() => null);
   if (!course) notFound();
@@ -85,7 +85,7 @@ export default async function CourseDetailPage({ params, searchParams }: Props) 
         progress={progress}
         sections={sections}
         slug={course.slug}
-        tabs={<CourseTabs active="content" batchId={batchId} slug={course.slug} />}
+        tabs={<CourseTabs active="content" groupId={groupId} slug={course.slug} />}
       />
       <CourseExtras
         certificateUuid={myCertificate?.cert_uuid ?? null}

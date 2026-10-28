@@ -11,7 +11,7 @@ import (
 // template repo methods end to end: creating a template, listing it back for
 // the org, and confirming it stays org-scoped.
 func TestTestTemplate_CreateAndList(t *testing.T) {
-	repo, orgID := seedCohortOrg(t)
+	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
 	creator := seedUser(t, repo.pool, orgID)
 
@@ -38,8 +38,8 @@ func TestTestTemplate_CreateAndList(t *testing.T) {
 	}
 
 	// A second, unrelated org must never see the first org's templates.
-	otherRepo, otherOrgID := seedCohortOrg(t)
-	otherTemplates, err := otherRepo.ListTestTemplates(ctx, otherOrgID)
+	otherOrgID := seedOrg(t, repo.pool)
+	otherTemplates, err := repo.ListTestTemplates(ctx, otherOrgID)
 	if err != nil {
 		t.Fatalf("list test templates (other org): %v", err)
 	}
@@ -53,7 +53,7 @@ func TestTestTemplate_CreateAndList(t *testing.T) {
 // TestTestTemplate_InvalidMaxScoreRejected proves the max_score > 0 CHECK
 // constraint (007_offline_test_templates.sql) surfaces as ErrInvalidScore.
 func TestTestTemplate_InvalidMaxScoreRejected(t *testing.T) {
-	repo, orgID := seedCohortOrg(t)
+	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
 	creator := seedUser(t, repo.pool, orgID)
 
@@ -67,11 +67,11 @@ func TestTestTemplate_InvalidMaxScoreRejected(t *testing.T) {
 // from another org is rejected rather than silently ignored or cross-tenant
 // leaked.
 func TestCreateOfflineTestScores_WithTemplateID(t *testing.T) {
-	repo, orgID := seedCohortOrg(t)
+	repo, orgID := seedGroupOrg(t)
 	ctx := context.Background()
 	creator := seedUser(t, repo.pool, orgID)
 	student := seedUser(t, repo.pool, orgID)
-	batch := seedBatch(t, repo, orgID, creator)
+	group := seedGroup(t, repo.pool, orgID, creator, nil, "offline-group")
 
 	tmpl, err := repo.CreateTestTemplate(ctx, orgID, "Midterm", 100, creator)
 	if err != nil {
@@ -82,7 +82,7 @@ func TestCreateOfflineTestScores_WithTemplateID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse test date: %v", err)
 	}
-	testID, err := repo.CreateOfflineTestScores(ctx, orgID, batch.ID, "Midterm", testDate, 100, creator,
+	testID, err := repo.CreateOfflineTestScores(ctx, orgID, group, "Midterm", testDate, 100, creator,
 		[]OfflineTestScoreEntry{{UserID: student, Score: 88}}, &tmpl.ID)
 	if err != nil {
 		t.Fatalf("create offline test scores: %v", err)
@@ -97,13 +97,13 @@ func TestCreateOfflineTestScores_WithTemplateID(t *testing.T) {
 	}
 
 	// A template from a different org must be rejected, not silently linked.
-	otherRepo, otherOrgID := seedCohortOrg(t)
-	otherCreator := seedUser(t, otherRepo.pool, otherOrgID)
-	otherTmpl, err := otherRepo.CreateTestTemplate(ctx, otherOrgID, "Other Org Template", 100, otherCreator)
+	otherOrgID := seedOrg(t, repo.pool)
+	otherCreator := seedUser(t, repo.pool, otherOrgID)
+	otherTmpl, err := repo.CreateTestTemplate(ctx, otherOrgID, "Other Org Template", 100, otherCreator)
 	if err != nil {
 		t.Fatalf("create test template (other org): %v", err)
 	}
-	if _, err := repo.CreateOfflineTestScores(ctx, orgID, batch.ID, "Cross-Org Test", testDate, 100, creator,
+	if _, err := repo.CreateOfflineTestScores(ctx, orgID, group, "Cross-Org Test", testDate, 100, creator,
 		[]OfflineTestScoreEntry{{UserID: student, Score: 50}}, &otherTmpl.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("expected ErrNotFound for cross-org template, got %v", err)
 	}

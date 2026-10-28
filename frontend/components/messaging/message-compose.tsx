@@ -4,20 +4,20 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { postMessageAction } from "@/lib/messaging/actions";
-import type { BatchMessage } from "@/lib/server/messaging";
+import type { GroupMessage } from "@/lib/server/messaging";
 
 interface MessageComposeProps {
-  batchId: string;
-  parentMessage?: BatchMessage;
+  groupId: string;
+  parentMessage?: GroupMessage;
   onCancel?: () => void;
 }
 
-export function MessageCompose({ batchId, parentMessage, onCancel }: MessageComposeProps) {
+export function MessageCompose({ groupId, parentMessage, onCancel }: MessageComposeProps) {
   const [state, formAction, pending] = useActionState(
     async (_prev: { error?: string } | null, fd: FormData) => {
       const body = (fd.get("body") as string).trim();
       if (!body) return { error: "Message cannot be empty." };
-      const result = await postMessageAction(batchId, {
+      const result = await postMessageAction(groupId, {
         body,
         type: "question",
         parent_id: parentMessage?.id,

@@ -37,7 +37,7 @@ with a matching `.down.sql`.
   aligned, the four-systems consolidation was never done and isn't tracked here
   unless a real bug surfaces from it.
 - **#23 — `jobs.idempotency_key` uniqueness.** `jobs_idempotency_key_key UNIQUE` exists.
-- **#27 — Email → citext.** `batch_invitations`, `batch_member_details`,
+- **#27 — Email → citext.** `group_invitations`, `group_member_details`,
   `calendar_event_invites`, `org_invites`, `public_attempts` all use `citext` now.
   Leftover: `social_accounts.email` is still plain `text` — low value, pick up
   opportunistically.
@@ -72,9 +72,9 @@ with a matching `.down.sql`.
       sub-table to `assessment_attempts`. Rename `public_attempts` →
       `public_attempts_archive`, backfill, update Go call sites in
       `internal/assessment` (repo + handlers).
-- [ ] **#6 — Invite table triplication.** `batch_invitations`, `org_invites`,
+- [ ] **#6 — Invite table triplication.** `group_invitations` (renamed from `batch_invitations` in 010), `org_invites`,
       `calendar_event_invites` are all still separate, still with inconsistent
-      columns (`invited_by` vs `invited_by_user_id`; only `batch_invitations`
+      columns (`invited_by` vs `invited_by_user_id`; only `group_invitations`
       has `resent_at`). Consolidate into one `invitations(target_type, target_id, ...)`
       table per the original design in the (now-deleted) schema review.
 
@@ -96,12 +96,11 @@ work. Check `git diff`/current branch state there before editing.
       read model stays.
 - [ ] **#11 — Drop `assessments.total_points`.** Still a stored column
       (`DEFAULT 0`), still divergeable from `SUM(assessment_questions.points)`.
-- [ ] **#17 — Drop `batches.mentor_id`.** Still present with its own FK + index
-      (`idx_batches_mentor`), still duplicated by `batch_mentors`. Single source
-      of truth becomes `batch_mentors` + `is_lead boolean`.
+- [x] **#17 — Drop `batches.mentor_id`.** Done in 010: `group_members(role='mentor', is_lead)`
+      is the single source; at most one lead per group (partial unique index).
 - [ ] **#20 — Replace unenforced arrays with join tables.**
       `whatnow_tasks.depends_on uuid[]` and `paths.source_path_ids text[]`
-      both still raw arrays, no FK enforcement. Leave `batch_member_details.locked_fields`,
+      both still raw arrays, no FK enforcement. Leave `group_member_details.locked_fields`,
       `user_profiles.topics_interest`, `organizations.allowed_domains` alone —
       still lower value, still deferred.
 - [ ] **#33 — Refactor `org_auth_config` boolean explosion.** Still one row per
@@ -154,13 +153,14 @@ Needs care (logic or naming touches Go):
       leave true polymorphism (`audit_logs`, `xp_events`) as-is.
 - [ ] **#36 (remainder)** — `courses.creator_id` → `created_by`, to match every
       other table. Do last, touches the most call sites for least functional value.
-- [ ] **#40** — `enrollments.batch_id` still present alongside `batch_members` +
-      `batch_courses` — three tables can still disagree on batch membership.
+- [x] **#40** — Done in 010: `enrollments.group_id` sits next to `group_members` and course
+      `content_assignments`; assigning a course, adding a member and moving a group
+      enroll in the same transaction, so the three no longer drift.
 
 Deferred (documented, not migrating now — unchanged from original review, not reverified this pass):
 - #12 (`coding_submissions` dual test counts — defensible denormalization)
 - #14 (`users.email_verified` vs `email_verifications.verified_at` — acceptable with discipline)
-- #15 (`batch_member_details.status` vs `batch_invitations` timestamps)
+- #15 (`group_member_details.status` vs `group_invitations` timestamps)
 - #26 (transitive `org_id` on attempts/scores — needed for RLS/partitioning)
 - #30, #31 (`created_at` nullability chaos, missing `updated_at` — low impact)
 - #34 (`user_profiles.show_*` / assessment toggle booleans — tolerable today)

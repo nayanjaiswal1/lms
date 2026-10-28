@@ -158,7 +158,7 @@ export function UserActionsMenu({ userId, memberId, name, email, status, account
       <ConfirmDialog
         destructive
         confirmLabel="Remove"
-        description={`${name} will lose all access to this organization's courses, batches, and content. This can't be undone.`}
+        description={`${name} will lose all access to this organization's courses, groups, and content. This can't be undone.`}
         open={confirmAction === "remove"}
         pending={isPending}
         title={`Remove ${name} from organization?`}

@@ -192,7 +192,7 @@ func (s *Service) CreateProject(ctx context.Context, orgID, userID string, req C
 }
 
 // insertProjectTx writes the project row, its owner membership, requirement
-// v1 and wiki space inside tx — shared by CreateProject and CreateCohortWorkspace.
+// v1 and wiki space inside tx — shared by CreateProject and CreateAssignmentWorkspace.
 func (s *Service) insertProjectTx(ctx context.Context, tx pgx.Tx, userID string, in Project, wikiSlug string) (*Project, error) {
 	taken, err := s.repo.KeyPrefixTaken(ctx, tx, in.OrgID, in.KeyPrefix, "")
 	if err != nil {
@@ -224,7 +224,7 @@ func (s *Service) insertProjectTx(ctx context.Context, tx pgx.Tx, userID string,
 
 // ListProjects returns every project the caller is an active member of, or
 // (with projects.oversee) every project in the org.
-func (s *Service) ListProjects(ctx context.Context, orgID, userID, cohortID, cursor string, limit int) (Page[ProjectSummary], error) {
+func (s *Service) ListProjects(ctx context.Context, orgID, userID, assignmentID, cursor string, limit int) (Page[ProjectSummary], error) {
 	limit = clampLimit(limit)
 	cursorAt, cursorID, err := pagination.DecodeCursor(cursor, "workspace")
 	if err != nil {
@@ -234,7 +234,7 @@ func (s *Service) ListProjects(ctx context.Context, orgID, userID, cohortID, cur
 	if err != nil {
 		return Page[ProjectSummary]{}, fmt.Errorf("workspace: list projects: check overseer: %w", err)
 	}
-	items, err := s.repo.ListProjects(ctx, orgID, userID, overseer, cohortID, cursorAt, cursorID, limit+1)
+	items, err := s.repo.ListProjects(ctx, orgID, userID, overseer, assignmentID, cursorAt, cursorID, limit+1)
 	if err != nil {
 		return Page[ProjectSummary]{}, err
 	}

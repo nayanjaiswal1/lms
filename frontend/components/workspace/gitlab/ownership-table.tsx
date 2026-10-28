@@ -1,5 +1,5 @@
 import { FileCode2 } from "lucide-react";
-import type { FileOwnershipRow } from "@/lib/workspace/cohort-types";
+import type { FileOwnershipRow } from "@/lib/workspace/project-types";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
 interface OwnershipTableProps {

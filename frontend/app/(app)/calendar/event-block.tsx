@@ -15,8 +15,8 @@ export function primaryLayerFor(event: CalendarEvent, currentUserId: string): Ca
   if (event.event_type === "mentor_session") return "mentor";
   if (event.is_virtual) return "assessment";
   if (event.course_id) return "course";
-  if (event.batch_id) return "batch";
-  return event.created_by === currentUserId ? "mine" : "batch";
+  if (event.group_id) return "group";
+  return event.created_by === currentUserId ? "mine" : "group";
 }
 
 export function layerMetaFor(layer: CalendarLayer) {

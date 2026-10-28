@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
-import type { HandoffMode, ProjectDesignProposal, ProjectHandoff } from "@/lib/workspace/cohort-types";
+import type { HandoffMode, ProjectDesignProposal, ProjectHandoff } from "@/lib/workspace/project-types";
 
 const base = (workspaceId: string) => `/api/workspaces/${workspaceId}`;
 const refresh = (workspaceId: string) => revalidatePath(ROUTES.workspace(workspaceId));

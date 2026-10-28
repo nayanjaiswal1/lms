@@ -1,3 +1,5 @@
+> **Historical.** Batches and cohort groups were merged into `groups` in migration 010; read `batches` here as `groups` and `batch_id` as `group_id`.
+
 # Entity schedules & calendar sync (batches, courses, lessons)
 
 ## What this is

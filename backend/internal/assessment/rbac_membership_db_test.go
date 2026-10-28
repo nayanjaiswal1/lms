@@ -14,13 +14,13 @@ func TestAcceptInvitation_AssignsMemberRole(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
 
-	var orgID, inviter, learner, batchID string
+	var orgID, inviter, learner, groupID string
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO organizations (slug, name) VALUES ('batch-rbac', 'Batch RBAC') RETURNING id`,
+		`INSERT INTO organizations (slug, name) VALUES ('group-rbac', 'Group RBAC') RETURNING id`,
 	).Scan(&orgID); err != nil {
 		t.Fatalf("seed org: %v", err)
 	}
-	for local, id := range map[string]*string{"batch-inviter": &inviter, "batch-learner": &learner} {
+	for local, id := range map[string]*string{"group-inviter": &inviter, "group-learner": &learner} {
 		if err := pool.QueryRow(ctx,
 			`INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`, local+"@"+testdomain.Domain, local,
 		).Scan(id); err != nil {
@@ -28,16 +28,16 @@ func TestAcceptInvitation_AssignsMemberRole(t *testing.T) {
 		}
 	}
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO batches (org_id, name, slug, created_by) VALUES ($1, 'B', 'b', $2) RETURNING id`, orgID, inviter,
-	).Scan(&batchID); err != nil {
-		t.Fatalf("seed batch: %v", err)
+		`INSERT INTO groups (org_id, name, slug, created_by) VALUES ($1, 'G', 'g', $2) RETURNING id`, orgID, inviter,
+	).Scan(&groupID); err != nil {
+		t.Fatalf("seed group: %v", err)
 	}
-	const raw = "batch-rbac-token"
-	email := "batch-learner@" + testdomain.Domain
+	const raw = "group-rbac-token"
+	email := "group-learner@" + testdomain.Domain
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO batch_invitations (batch_id, org_id, email, invited_by, token_hash, expires_at)
+		`INSERT INTO group_invitations (group_id, org_id, email, invited_by, token_hash, expires_at)
 		 VALUES ($1, $2, $3, $4, $5, $6)`,
-		batchID, orgID, email, inviter, hashToken(raw), time.Now().Add(time.Hour),
+		groupID, orgID, email, inviter, hashToken(raw), time.Now().Add(time.Hour),
 	); err != nil {
 		t.Fatalf("seed invitation: %v", err)
 	}

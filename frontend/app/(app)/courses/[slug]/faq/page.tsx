@@ -9,7 +9,7 @@ import ROUTES from "@/lib/routes";
 
 interface Props {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ batchId?: string }>;
+  searchParams: Promise<{ groupId?: string }>;
 }
 
 export async function generateMetadata({ params }: Props) {
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CourseFaqPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { batchId } = await searchParams;
+  const { groupId } = await searchParams;
   const course = await getCourseDetailBySlug(slug).catch(() => null);
   if (!course) notFound();
   if (!course.is_enrolled) redirect(ROUTES.course(slug));
@@ -27,8 +27,8 @@ export default async function CourseFaqPage({ params, searchParams }: Props) {
   const [faqs, currency] = await Promise.all([getCourseFAQs(course.id).catch(() => []), getPaymentsCurrency()]);
 
   return (
-    <CourseTabPage active="faq" batchId={batchId} course={course} currency={currency}>
-      {batchId && <AskQuestion batchId={batchId} courseId={course.id} />}
+    <CourseTabPage active="faq" groupId={groupId} course={course} currency={currency}>
+      {groupId && <AskQuestion groupId={groupId} courseId={course.id} />}
       <FAQPanel faqs={faqs} />
     </CourseTabPage>
   );

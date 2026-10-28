@@ -10,12 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { AssessmentCardMenu } from "@/app/(app)/assessments/assessment-card-menu";
 import { ASSESSMENT_PARENT_TYPE, ASSESSMENT_STATUS_OPTIONS } from "@/lib/constants";
-import type { Assessment, Batch } from "@/lib/assessments/types";
+import type { Assessment } from "@/lib/assessments/types";
+import type { Group } from "@/lib/server/groups";
 import ROUTES from "@/lib/routes";
 
 interface Props {
   assessments: Assessment[];
-  batches: Batch[];
+  targetGroups: Group[];
 }
 
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -42,7 +43,7 @@ const GROUP_MODE_LABEL: Record<(typeof GROUP_MODES)[number], string> = {
 const STANDALONE_GROUP = "__standalone";
 const HIRING_GROUP = "__hiring";
 
-export function AssessmentList({ assessments, batches }: Props) {
+export function AssessmentList({ assessments, targetGroups }: Props) {
   const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
   const [group, setGroup] = useQueryState("group", parseAsStringLiteral(GROUP_MODES).withDefault("course"));
 
@@ -96,7 +97,7 @@ export function AssessmentList({ assessments, batches }: Props) {
         </div>
         <section className="card-grid">
           {filtered.map((a) => (
-            <AssessmentCard assessment={a} batches={batches} key={a.id} />
+            <AssessmentCard assessment={a} groups={targetGroups} key={a.id} />
           ))}
         </section>
       </div>
@@ -141,7 +142,7 @@ export function AssessmentList({ assessments, batches }: Props) {
               <AccordionContent>
                 <section className="card-grid">
                   {items.map((a) => (
-                    <AssessmentCard assessment={a} batches={batches} key={a.id} />
+                    <AssessmentCard assessment={a} groups={targetGroups} key={a.id} />
                   ))}
                 </section>
               </AccordionContent>
@@ -153,7 +154,7 @@ export function AssessmentList({ assessments, batches }: Props) {
   );
 }
 
-function AssessmentCard({ assessment: a, batches }: { assessment: Assessment; batches: Batch[] }) {
+function AssessmentCard({ assessment: a, groups }: { assessment: Assessment; groups: Group[] }) {
   return (
     <article className="card-interactive flex flex-col gap-3 p-6">
       <div className="flex items-start justify-between gap-2">
@@ -167,7 +168,7 @@ function AssessmentCard({ assessment: a, batches }: { assessment: Assessment; ba
             </Badge>
           )}
           <Badge variant={STATUS_VARIANT[a.status] ?? "outline"}>{a.status}</Badge>
-          <AssessmentCardMenu assessment={a} batches={batches} />
+          <AssessmentCardMenu assessment={a} groups={groups} />
         </div>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">

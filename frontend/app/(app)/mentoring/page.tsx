@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import ROUTES from "@/lib/routes";
 
-// Mentor overview and batch list merged into the Batches page; keep old links working.
+// Mentor overview and group list merged into the Groups page; keep old links working.
 export default function Page() {
-  redirect(ROUTES.COHORT_GROUPS);
+  redirect(ROUTES.GROUPS);
 }

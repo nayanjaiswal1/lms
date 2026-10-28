@@ -15,7 +15,7 @@ export function AssessmentTabsNav({ assessmentId }: Props) {
   const pathname = usePathname();
 
   const TABS = [
-    { href: ROUTES.assessmentEditBatches(assessmentId), label: "Assign", Icon: UsersRound, exact: false },
+    { href: ROUTES.assessmentEditGroups(assessmentId), label: "Assign", Icon: UsersRound, exact: false },
     { href: ROUTES.assessmentEdit(assessmentId), label: "Questions", Icon: ClipboardList, exact: true },
     { href: ROUTES.assessmentEditSettings(assessmentId), label: "Test configuration", Icon: Settings, exact: false },
   ] as const;

@@ -26,7 +26,7 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/workspaces\/[^/]+\/(board|list)$/, { placeholder: "Search items…", param: "q" }],
   [/^\/wiki(\/[^/]+)?$/, { placeholder: "Search the wiki…", param: "q" }],
   [/^\/calendar$/, { placeholder: "Search events…", param: "q" }],
-  [/^\/batches\/[^/]+$/, { placeholder: "Search people or courses…", param: "q" }],
+  [/^\/groups\/[^/]+$/, { placeholder: "Search people or courses…", param: "q" }],
   [/^\/platform\/features$/, { placeholder: "Search organisations…", param: "search" }],
   [/^\/library$/, { placeholder: "Search labs, quizzes, notes…", param: "q" }],
 ];

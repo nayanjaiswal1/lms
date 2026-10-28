@@ -16,7 +16,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { requestWorkspaceHandoffAction } from "@/lib/workspace/gitlab-actions";
 import { HANDOFF_MODE_OPTIONS, HANDOFF_STATUS_LABEL, HANDOFF_STATUS_VARIANT } from "@/lib/constants";
-import type { ProjectHandoff } from "@/lib/workspace/cohort-types";
+import type { ProjectHandoff } from "@/lib/workspace/project-types";
 
 const Schema = z.object({
   mode: z.enum(["fork", "transfer"]),

@@ -54,7 +54,7 @@ var (
 	ErrNotFound    = errors.New("profile: not found")
 	ErrConflict    = errors.New("profile: display name or slug already taken")
 	ErrForbidden   = errors.New("profile: access denied")
-	ErrFieldLocked = errors.New("profile: field is locked by your batch administrator")
+	ErrFieldLocked = errors.New("profile: field is locked by your group administrator")
 )
 
 // ─── Domain types ──────────────────────────────────────────────────────────────

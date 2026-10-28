@@ -60,6 +60,16 @@ func (s *Service) AddTeamMember(ctx context.Context, orgID, teamID, userID, role
 	if err != nil {
 		return nil, fmt.Errorf("gitlab.AddTeamMember: %w", err)
 	}
+	groupID, err := s.repo.projectGroup(ctx, paramTeam, teamID, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("gitlab.AddTeamMember: %w", err)
+	}
+	// Leads are the project's staff, not roster students.
+	if groupID != nil && role != MemberRoleLead {
+		if err := requireGroupStudents(ctx, s.pool, *groupID, []string{userID}); err != nil {
+			return nil, fmt.Errorf("gitlab.AddTeamMember: %w", err)
+		}
+	}
 	added := addedBy
 	member, err := s.repo.AddTeamMember(ctx, ProjectTeamMember{
 		TeamID:            teamID,

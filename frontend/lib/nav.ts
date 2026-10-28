@@ -18,7 +18,6 @@ import {
   BookmarkCheck,
   Calendar,
   FolderTree,
-  FolderGit2,
   Briefcase,
   Bot,
   TicketPercent,
@@ -284,23 +283,15 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     requiredPermission:  PERMISSIONS.ASSESSMENTS.MANAGE_QUESTIONS,
     mode:                "badge",
   },
-  cohort_groups: {
-    label:               "Batches",
-    description:         "Rosters and batch management",
-    href:                ROUTES.COHORT_GROUPS,
+  // One entry for the whole Groups area (rosters, courses, assessments,
+  // projects). Mentors reach the same page as managers, scoped to the groups
+  // they mentor; the Projects half is a switcher inside the area, not a nav item.
+  groups: {
+    label:               "Groups",
+    description:         "Rosters, courses and projects",
+    href:                ROUTES.GROUPS,
     icon:                FolderTree,
-    feature:             FEATURES.ASSESSMENTS,
-    requiredPermission:  PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES,
-    mode:                "badge",
-  },
-  cohorts: {
-    label:               "Cohorts",
-    description:         "Cohort schedules and delivery",
-    href:                ROUTES.WORKSPACES_COHORTS,
-    icon:                FolderGit2,
-    feature:             FEATURES.GITLAB_INTEGRATION,
-    requiredPermission:  PERMISSIONS.PROJECTS.MANAGE,
-    mode:                "hide",
+    requiredPermission:  [PERMISSIONS.GROUPS.MANAGE, PERMISSIONS.MENTORING.MANAGE_BATCHES],
   },
   // Gated on projects.view, not projects.create: creating a workspace needs
   // create, but anyone who can view can be invited into someone else's
@@ -311,16 +302,6 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.WORKSPACES,
     icon:               Briefcase,
     requiredPermission: PERMISSIONS.PROJECTS.VIEW,
-  },
-  // Mentors (mentoring.manage_batches) reach the same Batches page as
-  // instructors, scoped to their assigned batches.
-  mentor_batches: {
-    label:               "Batches",
-    description:         "Mentoring groups you run",
-    href:                ROUTES.COHORT_GROUPS,
-    icon:                FolderTree,
-    requiredPermission:  PERMISSIONS.MENTORING.MANAGE_BATCHES,
-    hideForPermission:   [PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES],
   },
   // One inbox for mentorship questions and support tickets; /tickets shows
   // the kinds the viewer's permissions allow.
@@ -413,17 +394,17 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
 // so permission filtering lives in exactly one place.
 // ─────────────────────────────────────────────
 
-// Nav items whose label carries the word "Batch"/"Batches" — the org-flavored
+// Nav items whose label carries the word "Group"/"Groups" — the org-flavored
 // noun (Class/Cohort/Team depending on org type). A word-boundary replace
-// (not a full label swap) so prefixed labels like "My Batches" keep their
-// "My " and become "My Classes". Scoped to the batch/instructor items only:
+// (not a full label swap) so prefixed labels like "My Groups" keep their
+// "My " and become "My Classes". Scoped to the groups item only:
 // the separate 1:1 mentoring-ticket system (ROUTES.MENTORS directory, and the
 // per-ticket chat reached from a mentor's profile) is a distinct support
 // feature, not the class-teacher concept, so it keeps its own wording.
-const BATCH_LABEL_HREFS = new Set<string>([ROUTES.COHORT_GROUPS]);
+const BATCH_LABEL_HREFS = new Set<string>([ROUTES.GROUPS]);
 
 function applyTerminology(label: string, t: Terminology): string {
-  return label.replace(/\bBatches\b/g, t.classPlural).replace(/\bBatch\b/g, t.class_);
+  return label.replace(/\bGroups\b/g, t.classPlural).replace(/\bGroup\b/g, t.class_);
 }
 
 // Pure: permission + hub + terminology filtering, then drops empty groups.
@@ -508,7 +489,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
 // ─────────────────────────────────────────────
 // TEACH HUB — course/lab/assessment authoring, question bank, mentoring and
 // delivery for the /teach page, reached via the "Instructor" sidebar entry
-// (ALL_NAV_ITEMS.teach_hub). Batches (cohort_groups) is also a direct sidebar
+// (ALL_NAV_ITEMS.teach_hub). Groups is also a direct sidebar
 // link — a roster tool used constantly. Rendered as cards on /teach via
 // useVisibleNavGroups (frontend/app/(app)/teach/page.tsx).
 // ─────────────────────────────────────────────
@@ -531,16 +512,9 @@ export const TEACHING_HUB_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "Mentoring",
+    label: "Groups",
     items: [
-      ALL_NAV_ITEMS.mentor_batches,
-    ],
-  },
-  {
-    label: "Delivery",
-    items: [
-      ALL_NAV_ITEMS.cohort_groups,
-      ALL_NAV_ITEMS.cohorts,
+      ALL_NAV_ITEMS.groups,
     ],
   },
 ];
@@ -565,13 +539,7 @@ export const MAIN_NAV_GROUPS: NavGroup[] = [
     label: "Teach",
     items: [
       ALL_NAV_ITEMS.teach_hub,
-      ALL_NAV_ITEMS.cohort_groups,
-    ],
-  },
-  {
-    label: "Mentoring",
-    items: [
-      ALL_NAV_ITEMS.mentor_batches,
+      ALL_NAV_ITEMS.groups,
     ],
   },
   {

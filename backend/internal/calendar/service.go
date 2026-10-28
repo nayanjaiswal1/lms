@@ -259,7 +259,7 @@ func (s *Service) detachOccurrence(ctx context.Context, orgID string, base Event
 			EndsAt:             patch.EndsAt,
 			AllDay:             patch.AllDay,
 			Visibility:         patch.Visibility,
-			BatchID:            patch.BatchID,
+			GroupID:            patch.GroupID,
 			CourseID:           patch.CourseID,
 			EntityType:         patch.EntityType,
 			EntityID:           patch.EntityID,

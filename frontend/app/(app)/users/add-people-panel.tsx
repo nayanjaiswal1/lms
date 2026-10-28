@@ -14,9 +14,9 @@ interface Props {
   orgId: string;
 }
 
-// Same trigger/dialog/view-switching pattern as AddPeoplePanel on the batch
-// roster page (app/(app)/batches/[id]/add-people-panel.tsx). That panel also
-// lets you pick from existing org members since a batch is a subset of the
+// Same trigger/dialog/view-switching pattern as AddPeoplePanel on the group
+// roster page (app/(app)/groups/[groupId]/add-people-panel.tsx). That panel also
+// lets you pick from existing org members since a group is a subset of the
 // org — but every org member already lives on this page, so here it's just
 // invite plus a history view over everything ever sent. One email or fifty
 // go through the same bulk-capable form (see bulk-invite-form.tsx) — no
