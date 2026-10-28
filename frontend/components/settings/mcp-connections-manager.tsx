@@ -77,62 +77,58 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
 
   return (
     <section aria-labelledby="mcp-connections-heading" className="card-base p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground" id="mcp-connections-heading">
-            Connect your own Claude or ChatGPT
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Add {brand.name} as a connector in your own Claude or ChatGPT account. It can read your
-            enrolled courses and lesson content, save notes and log what you understood, and — if
-            you allow it — view, create, update, and delete events on your calendar, all with your
-            approval below.
-          </p>
-        </div>
+      <div>
+        <h2 className="text-lg font-semibold text-foreground" id="mcp-connections-heading">
+          Connect your own Claude or ChatGPT
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add {brand.name} as a connector in your own Claude or ChatGPT account. It can read your
+          enrolled courses and lesson content, save notes and log what you understood, and — if
+          you allow it — view, create, update, and delete events on your calendar, all with your
+          approval below.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button className="w-full gap-2 rounded-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
+              Onboard your AI tool to {brand.name}
+              <span aria-hidden className="flex items-center gap-1.5 text-ai">
+                <Sparkles className="h-3.5 w-3.5" />
+                <Terminal className="h-3.5 w-3.5" />
+                <Code className="h-3.5 w-3.5" />
+              </span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
+        </Tooltip>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button className="w-full sm:w-auto" size="sm" variant="ghost">
+              <ClipboardList aria-hidden className="mr-2 h-3.5 w-3.5" />
+              Manual steps
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] space-y-2">
+            <p className="text-xs font-semibold text-ai">Connector URL</p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-3 py-2 text-xs">{connectorUrl}</code>
+              <Button aria-label="Copy connector URL" className="touch-target" size="icon" variant="outline" onClick={copyConnectorUrl}>
+                <Copy aria-hidden className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Paste this into your client&apos;s connector settings (e.g. Claude.ai → Settings → Connectors → Add custom connector). You&apos;ll be asked to sign in and approve access here before it can connect.
+            </p>
+          </PopoverContent>
+        </Popover>
         <Button asChild size="sm" variant="outline">
           <Link href={ROUTES.SETTINGS_INTEGRATIONS_ACTIVITY}>
             <History aria-hidden className="mr-1.5 h-3.5 w-3.5" />
             Activity log
           </Link>
         </Button>
-      </div>
-
-      <div className="ai-surface rounded-lg p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button className="w-full gap-2 rounded-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
-                Onboard your AI tool to {brand.name}
-                <span aria-hidden className="flex items-center gap-1.5 text-ai">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <Terminal className="h-3.5 w-3.5" />
-                  <Code className="h-3.5 w-3.5" />
-                </span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
-          </Tooltip>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button className="w-full sm:w-auto" size="sm" variant="ghost">
-                <ClipboardList aria-hidden className="mr-2 h-3.5 w-3.5" />
-                Manual steps
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] space-y-2">
-              <p className="text-xs font-semibold text-ai">Connector URL</p>
-              <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-3 py-2 text-xs">{connectorUrl}</code>
-                <Button aria-label="Copy connector URL" className="touch-target" size="icon" variant="outline" onClick={copyConnectorUrl}>
-                  <Copy aria-hidden className="h-4 w-4" />
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Paste this into your client&apos;s connector settings (e.g. Claude.ai → Settings → Connectors → Add custom connector). You&apos;ll be asked to sign in and approve access here before it can connect.
-              </p>
-            </PopoverContent>
-          </Popover>
-        </div>
       </div>
 
       {connections.length === 0 ? (
