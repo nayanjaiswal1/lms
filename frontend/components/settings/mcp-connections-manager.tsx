@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bot, Code, MoreVertical, History, Sparkles, Terminal } from "lucide-react";
+import { Bot, MoreVertical, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,8 +24,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { revokeMcpConnectionAction } from "@/app/(app)/settings/integrations/actions";
 import { formatOptionalDate } from "@/components/settings/format-optional-date";
+import { McpOnboardButton } from "@/components/settings/mcp-onboard-button";
 import { useBranding } from "@/lib/branding-context";
-import { buildSetupPrompt } from "@/lib/settings/mcp-setup-prompt";
 import ROUTES from "@/lib/routes";
 
 export interface McpConnection {
@@ -46,15 +45,6 @@ interface McpConnectionsManagerProps {
 export function McpConnectionsManager({ connections }: McpConnectionsManagerProps) {
   const brand = useBranding();
   const [revokeTarget, setRevokeTarget] = useState<McpConnection | null>(null);
-
-  // No client lets a pasted message silently add a connector: granting account
-  // access stays a manual consent step. So the user pastes one line into their
-  // AI coding tool, which fetches the full instructions from /agent-setup.md,
-  // registers the server itself and hands the OAuth approval back to the user.
-  async function copySetupPrompt() {
-    await navigator.clipboard.writeText(buildSetupPrompt(window.location.origin, brand.name));
-    toast.success("Setup prompt copied. Paste it into your AI tool.");
-  }
 
   async function handleRevoke() {
     if (!revokeTarget) return;
@@ -83,19 +73,7 @@ export function McpConnectionsManager({ connections }: McpConnectionsManagerProp
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button className="w-full gap-2 rounded-full sm:w-auto" size="sm" variant="outline" onClick={copySetupPrompt}>
-              Onboard your AI tool to {brand.name}
-              <span aria-hidden className="flex items-center gap-1.5 text-ai">
-                <Sparkles className="h-3.5 w-3.5" />
-                <Terminal className="h-3.5 w-3.5" />
-                <Code className="h-3.5 w-3.5" />
-              </span>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
-        </Tooltip>
+        <McpOnboardButton className="w-full sm:w-auto" />
         <Button asChild className="sm:ml-auto" size="sm" variant="outline">
           <Link href={ROUTES.SETTINGS_INTEGRATIONS_ACTIVITY}>
             <History aria-hidden className="mr-1.5 h-3.5 w-3.5" />
