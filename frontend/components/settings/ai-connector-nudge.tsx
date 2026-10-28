@@ -25,9 +25,9 @@ export function AIConnectorNudge({ hasConnection }: AIConnectorNudgeProps) {
 
   return (
     <AccessGate feature={FEATURES.AI_CONNECTOR} mode="hide">
-      <div className="flex items-center gap-2">
-        <McpOnboardButton />
-        <Button aria-label="Dismiss" className="h-8 w-8 rounded-full" size="icon" variant="outline" onClick={() => setDismissed(true)}>
+      <div className="inline-flex items-center rounded-full border border-input bg-background">
+        <McpOnboardButton className="border-0 bg-transparent" />
+        <Button aria-label="Dismiss" className="h-8 w-8 rounded-full" size="icon" variant="ghost" onClick={() => setDismissed(true)}>
           <X aria-hidden className="h-3.5 w-3.5" />
         </Button>
       </div>
