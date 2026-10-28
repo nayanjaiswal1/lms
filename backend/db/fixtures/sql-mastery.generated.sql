@@ -23,7 +23,7 @@ ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position,
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
 VALUES ('2cad97e4-5913-5521-a963-b8500d72e23c', 'a4531b49-7973-5e3f-8659-8fcae686dbdd', 'c434f6cd-5752-5f3a-aee2-e74459bdadb2', 'What SQL Is, and Your First Queries', 'notes', 0, $md$SQL (Structured Query Language) is how you talk to a relational database — a database that stores data in **tables**, where each table is a grid of **rows** (records) and **columns** (fields). Every example in this course runs against the same small database: a library with five tables — `genres`, `authors`, `books`, `members`, and `loans` — so once you understand the shape of that data, every new SQL concept just becomes a new way of asking questions about it.
 
-Every query box in this course is live. Edit the SQL, hit **Run SQL**, and you'll see real results instantly — there's no server round-trip, it's running in your browser against a real (tiny) SQLite database seeded just for these examples.
+Every query box in this course is live. Edit the SQL, hit **Run SQL**, and you'll see real results instantly.
 
 ## The library schema
 
