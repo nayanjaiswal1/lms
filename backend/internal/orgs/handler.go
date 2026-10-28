@@ -438,15 +438,16 @@ func (h *Handler) handleUpdateAuthConfig(w http.ResponseWriter, r *http.Request)
 
 	_, err := h.pool.Exec(r.Context(),
 		`INSERT INTO org_auth_config (org_id, sso_enabled, sso_provider, allowed_domains)
-		 VALUES ($1, COALESCE($2, false), $3, COALESCE($4, '{}'))
+		 VALUES ($1, COALESCE($2::boolean, false), $3::text, COALESCE($4::text[], '{}'))
 		 ON CONFLICT (org_id) DO UPDATE
-		   SET sso_enabled    = COALESCE(EXCLUDED.sso_enabled, org_auth_config.sso_enabled),
-		       sso_provider   = COALESCE(EXCLUDED.sso_provider, org_auth_config.sso_provider),
-		       allowed_domains = COALESCE(EXCLUDED.allowed_domains, org_auth_config.allowed_domains),
+		   SET sso_enabled    = COALESCE($2::boolean, org_auth_config.sso_enabled),
+		       sso_provider   = COALESCE($3::text, org_auth_config.sso_provider),
+		       allowed_domains = COALESCE($4::text[], org_auth_config.allowed_domains),
 		       updated_at     = now()`,
 		orgCtx.OrgID, req.SSOEnabled, req.SSOProvider, req.AllowedDomains,
 	)
 	if err != nil {
+		slog.ErrorContext(r.Context(), "update org auth config", "org_id", orgCtx.OrgID, "error", err)
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to update auth configuration.")
 		return
 	}
