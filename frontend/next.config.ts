@@ -22,6 +22,9 @@ function buildSecurityHeaders() {
   ];
 }
 
+const NOINDEX_SOURCE =
+  "/:path(forgot-password|reset-password|verify-email|org-select|onboarding|invitations|last-visited|certificates|join|hire|calendar|auth)/:rest*";
+
 function buildMediaRemotePattern(): RemotePattern[] {
   const mediaUrl = process.env.NEXT_PUBLIC_MEDIA_URL;
   if (!mediaUrl) return [];
@@ -54,7 +57,11 @@ const nextConfig: NextConfig = {
   turbopack: { root: projectRoot },
 
   async headers() {
-    return [{ source: "/(.*)", headers: buildSecurityHeaders() }];
+    return [
+      { source: "/(.*)", headers: buildSecurityHeaders() },
+      // Flow steps and token links: reachable, never worth a search result.
+      { source: NOINDEX_SOURCE, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
 
   // Legacy /projects UI was replaced by Workspaces.

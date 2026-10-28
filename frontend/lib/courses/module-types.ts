@@ -17,3 +17,6 @@ export const MODULE_TYPE_LABEL: Record<string, string> = {
   lab: "Lab",
   system_design: "System Design",
 };
+
+// Module types an anonymous visitor can read on a public course (docs/anonymous.md); the rest need an account.
+export const ANON_READABLE_TYPES = new Set(["notes", "system_design"]);
