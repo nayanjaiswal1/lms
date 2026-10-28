@@ -1,13 +1,15 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import ROUTES from "@/lib/routes"
+import type { ResultOrigin } from "@/lib/labs/result-origin"
 
 interface ResultNextProps {
   labId: string
+  origin: ResultOrigin
 }
 
-/** Where to go from here: back to the catalog or another attempt. */
-export function ResultNext({ labId }: ResultNextProps) {
+/** Where to go from here: back to where the lab was opened from, or another attempt. */
+export function ResultNext({ labId, origin }: ResultNextProps) {
   return (
     <section aria-labelledby="result-next" className="flex flex-col gap-3">
       <h2 className="subsection-title" id="result-next">
@@ -18,7 +20,7 @@ export function ResultNext({ labId }: ResultNextProps) {
           <Link href={ROUTES.lab(labId)}>Try again</Link>
         </Button>
         <Button asChild className="min-h-11" variant="outline">
-          <Link href={ROUTES.LABS_CATALOG}>Back to Labs</Link>
+          <Link href={origin.href}>Back to {origin.label}</Link>
         </Button>
       </div>
     </section>
