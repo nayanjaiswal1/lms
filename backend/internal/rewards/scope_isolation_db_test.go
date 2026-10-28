@@ -9,7 +9,7 @@ import (
 )
 
 // Leaderboard scope ids come from the client; ScopeInOrg is the tenancy gate.
-// A cohort group owned by org A must not be accepted as an org B scope.
+// A group owned by org A must not be accepted as an org B scope.
 // (XP/achievement tables are per-user with no by-id read/update API, so the
 // scope owner check is the cross-tenant read boundary in this repo.)
 func TestScopeInOrg_RejectsOtherTenantsGroup(t *testing.T) {
@@ -27,7 +27,7 @@ func TestScopeInOrg_RejectsOtherTenantsGroup(t *testing.T) {
 		t.Fatalf("seed user: %v", err)
 	}
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO cohort_groups (org_id, name, slug, created_by) VALUES ($1, 'G', 'g', $2) RETURNING id`,
+		`INSERT INTO groups (org_id, name, slug, created_by) VALUES ($1, 'G', 'g', $2) RETURNING id`,
 		orgA, userID).Scan(&groupID); err != nil {
 		t.Fatalf("seed group: %v", err)
 	}

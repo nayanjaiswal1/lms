@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { DesignProposalPanel } from "@/components/workspace/cohort/design-proposal-panel";
+import { DesignProposalPanel } from "@/components/workspace/project/design-proposal-panel";
 import { MyCheckpointList } from "@/components/workspace/gitlab/my-checkpoint-list";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getWorkspace } from "@/lib/workspace/server";
@@ -17,7 +17,7 @@ interface PageProps {
 export default async function WorkspaceCheckpointsPage({ params }: PageProps) {
   const { id } = await params;
   const [workspace, currentUser] = await Promise.all([getWorkspace(id), getCurrentUser()]);
-  if (!workspace.cohort_id) notFound();
+  if (!workspace.assignment_id) notFound();
   if (!currentUser) redirect(ROUTES.LOGIN);
 
   const { checkpoints } = await getWorkspaceCheckpoints(id);

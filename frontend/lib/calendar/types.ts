@@ -74,7 +74,7 @@ export const CALENDAR_VIEW_OPTIONS = [
 
 export const CALENDAR_LAYER = {
   MINE:       "mine",
-  BATCH:      "batch",
+  GROUP:      "group",
   COURSE:     "course",
   MENTOR:     "mentor",
   ASSESSMENT: "assessment",
@@ -93,7 +93,7 @@ export const CALENDAR_LAYER_OPTIONS: {
   badgeClassName: string;
 }[] = [
   { label: "My events",       value: CALENDAR_LAYER.MINE,       swatchClassName: "bg-primary",          badgeClassName: "badge-info" },
-  { label: "Batch",           value: CALENDAR_LAYER.BATCH,       swatchClassName: "bg-success",         badgeClassName: "badge-success" },
+  { label: "Group",           value: CALENDAR_LAYER.GROUP,       swatchClassName: "bg-success",         badgeClassName: "badge-success" },
   { label: "Course",          value: CALENDAR_LAYER.COURSE,      swatchClassName: "bg-muted-foreground", badgeClassName: "badge-muted" },
   { label: "Mentor sessions", value: CALENDAR_LAYER.MENTOR,      swatchClassName: "bg-destructive",     badgeClassName: "badge-destructive" },
   { label: "Assessments",     value: CALENDAR_LAYER.ASSESSMENT,  swatchClassName: "bg-warning",         badgeClassName: "badge-warning" },

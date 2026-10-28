@@ -156,15 +156,15 @@ func (s *Service) Slots(ctx context.Context, orgID, mentorID string, from, to ti
 
 // ─── booking ───────────────────────────────────────────────────────────────
 
-// BookRequest is one booking attempt. Exactly one of StudentID or BatchID is
+// BookRequest is one booking attempt. Exactly one of StudentID or GroupID is
 // set; the caller (student booking themselves, mentor booking a mentee, or
-// staff scheduling a cohort) is CallerID.
+// staff scheduling a group) is CallerID.
 type BookRequest struct {
 	OrgID      string
 	CallerID   string
 	MentorID   string
 	StudentID  string
-	BatchID    string
+	GroupID    string
 	Title      string
 	Agenda     string
 	MeetingURL string
@@ -189,8 +189,8 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		return Session{}, ErrBookingDisabled
 	}
 
-	if (req.StudentID == "") == (req.BatchID == "") {
-		return Session{}, fmt.Errorf("%w: a session is booked for either one student or one batch", ErrInvalid)
+	if (req.StudentID == "") == (req.GroupID == "") {
+		return Session{}, fmt.Errorf("%w: a session is booked for either one student or one group", ErrInvalid)
 	}
 	if !validate.ValidRange(req.StartsAt, req.EndsAt) {
 		return Session{}, fmt.Errorf("%w: the session must end after it starts", ErrInvalid)
@@ -219,8 +219,8 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 	}
 
 	// Authorization: a student books only for themselves; a mentor books only
-	// against their own calendar. Batch scheduling is permission-gated at the
-	// route, so reaching here with a BatchID is already authorized.
+	// against their own calendar. Group scheduling is permission-gated at the
+	// route, so reaching here with a GroupID is already authorized.
 	if req.StudentID != "" && req.CallerID != req.StudentID && req.CallerID != req.MentorID {
 		return Session{}, ErrForbidden
 	}
@@ -237,7 +237,7 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 	var created Session
 	err = s.repo.tx(ctx, func(tx pgx.Tx) error {
 		// Credits and the upcoming-session cap apply to 1:1 bookings only.
-		// A whole-batch session is scheduled by staff for a cohort — charging
+		// A whole-group session is scheduled by staff for a group — charging
 		// every member a credit for a class they did not individually request
 		// would be a silent mass debit.
 		if req.StudentID != "" {
@@ -270,8 +270,8 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 		if req.StudentID != "" {
 			session.StudentID = &req.StudentID
 		}
-		if req.BatchID != "" {
-			session.BatchID = &req.BatchID
+		if req.GroupID != "" {
+			session.GroupID = &req.GroupID
 		}
 		if req.Agenda != "" {
 			session.Agenda = &req.Agenda
@@ -322,7 +322,7 @@ func (s *Service) Book(ctx context.Context, req BookRequest) (Session, error) {
 }
 
 // projectToCalendar creates the calendar_events row a session shows up as.
-// Attendees are the other party (or every batch member), so the session lands
+// Attendees are the other party (or every group member), so the session lands
 // on their calendar and in their ICS feed without this package knowing how
 // either works.
 func (s *Service) projectToCalendar(ctx context.Context, sess Session) (string, error) {
@@ -330,8 +330,8 @@ func (s *Service) projectToCalendar(ctx context.Context, sess Session) (string, 
 	if sess.StudentID != nil {
 		attendees = append(attendees, *sess.StudentID)
 	}
-	if sess.BatchID != nil {
-		members, err := s.repo.ListBatchMemberIDs(ctx, sess.OrgID, *sess.BatchID)
+	if sess.GroupID != nil {
+		members, err := s.repo.ListGroupMemberIDs(ctx, sess.OrgID, *sess.GroupID)
 		if err != nil {
 			return "", err
 		}
@@ -350,7 +350,7 @@ func (s *Service) projectToCalendar(ctx context.Context, sess Session) (string, 
 		StartsAt:   sess.StartsAt,
 		EndsAt:     &endsAt,
 		Visibility: calendar.VisibilityShared,
-		BatchID:    sess.BatchID,
+		GroupID:    sess.GroupID,
 		EntityType: &entityType,
 		EntityID:   &sess.ID,
 	}
@@ -645,7 +645,7 @@ func (s *Service) Reschedule(ctx context.Context, orgID, sessionID, callerID str
 			EventType: calendar.EventTypeMentorSession, Title: moved.Title,
 			Notes: moved.Agenda, MeetingURL: moved.MeetingURL,
 			StartsAt: startsAt, EndsAt: &endsAt, Visibility: calendar.VisibilityShared,
-			BatchID: moved.BatchID,
+			GroupID: moved.GroupID,
 		}
 		if _, err := s.calendar.UpdateEvent(ctx, orgID, *moved.CalendarEventID, callerID, calendar.ScopeSingle, nil, patch); err != nil {
 			slog.Error("sessions: session moved but calendar event still shows the old time",

@@ -9,7 +9,7 @@ import { RequestMentorDialog } from "@/components/mentoring/request-mentor-dialo
 import { getMentors, type MentorDirectoryEntry } from "@/lib/server/mentoring";
 import { getMyTickets, type Ticket } from "@/lib/server/tickets";
 import { getEnrollments } from "@/lib/server/courses";
-import { getMyBatches } from "@/lib/server/batches";
+import { getMyGroups } from "@/lib/server/groups";
 import { TICKET_KIND } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@/components/shared/page-header";
@@ -32,7 +32,7 @@ const TICKET_STATUS_COPY: Record<string, string> = {
 const PERSONAL_ROW = "card-base flex flex-col gap-3 p-4 border-l-4 border-l-primary sm:flex-row sm:items-center";
 
 // A mentor only has a chat thread once they're the *assigned* mentor on one
-// of the student's tickets — batch/directory listings have no ticket of
+// of the student's tickets — group/directory listings have no ticket of
 // their own, so this is the only way to know whether "Chat" is offered.
 function ticketIdByMentor(tickets: Ticket[]): Map<string, string> {
   return new Map(
@@ -92,13 +92,13 @@ function MentorTicketCard({
   );
 }
 
-function BatchMentorCard({
-  batchName,
+function GroupMentorCard({
+  groupName,
   mentorId,
   mentor,
   ticketId,
 }: {
-  batchName: string;
+  groupName: string;
   mentorId: string;
   mentor: MentorDirectoryEntry | undefined;
   ticketId: string | undefined;
@@ -108,8 +108,8 @@ function BatchMentorCard({
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <ProfileAvatar avatarUrl={mentor?.avatar_url ?? null} name={mentor?.name ?? "Mentor"} size="sm" />
         <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold text-foreground">{mentor?.name ?? "Cohort mentor"}</h3>
-          <p className="truncate text-sm text-muted-foreground">Cohort mentor · {batchName}</p>
+          <h3 className="truncate text-base font-semibold text-foreground">{mentor?.name ?? "Group mentor"}</h3>
+          <p className="truncate text-sm text-muted-foreground">Group mentor · {groupName}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -142,15 +142,15 @@ async function MentorDirectorySection({ mentors }: { mentors: MentorDirectoryEnt
   );
 }
 
-async function YourBatchMentorsSection() {
-  const [batches, mentors, tickets] = await Promise.all([
-    getMyBatches().catch(() => []),
+async function YourGroupMentorsSection() {
+  const [groups, mentors, tickets] = await Promise.all([
+    getMyGroups().catch(() => []),
     getMentors().catch(() => []),
     getMyTickets(TICKET_KIND.MENTORSHIP).catch(() => []),
   ]);
-  const mentored = batches
-    .filter((b) => b.mentor_id !== null)
-    .map((b) => ({ ...b, mentor_id: b.mentor_id as string }));
+  const mentored = groups
+    .filter((b) => b.lead_mentor_id !== null)
+    .map((b) => ({ ...b, lead_mentor_id: b.lead_mentor_id as string }));
   if (mentored.length === 0) return null;
 
   const mentorFor = (mentorId: string) => mentors.find((m) => m.user_id === mentorId);
@@ -158,15 +158,15 @@ async function YourBatchMentorsSection() {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="subsection-title">{mentored.length > 1 ? "Your cohort mentors" : "Your cohort mentor"}</h2>
+      <h2 className="subsection-title">{mentored.length > 1 ? "Your group mentors" : "Your group mentor"}</h2>
       <ul className="flex flex-col gap-3">
         {mentored.map((b) => (
-          <BatchMentorCard
-            batchName={b.name}
+          <GroupMentorCard
+            groupName={b.name}
             key={b.id}
-            mentor={mentorFor(b.mentor_id)}
-            mentorId={b.mentor_id}
-            ticketId={ticketByMentor.get(b.mentor_id)}
+            mentor={mentorFor(b.lead_mentor_id)}
+            mentorId={b.lead_mentor_id}
+            ticketId={ticketByMentor.get(b.lead_mentor_id)}
           />
         ))}
       </ul>
@@ -245,7 +245,7 @@ export default async function MentorsDirectoryPage() {
 
       <div className="flex flex-col gap-10">
         <div className="flex flex-col gap-6">
-          <YourBatchMentorsSection />
+          <YourGroupMentorsSection />
           <YourMentorsSection />
         </div>
         <MentorDirectorySection mentors={mentors} />

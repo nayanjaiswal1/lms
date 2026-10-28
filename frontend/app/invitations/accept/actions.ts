@@ -5,13 +5,13 @@ import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 
-/** Accepts a batch invitation, then lets the user pick the (possibly new) org. */
-export async function acceptBatchInvitationAction(token: string): Promise<ActionResult> {
+/** Accepts a group invitation, then lets the user pick the (possibly new) org. */
+export async function acceptGroupInvitationAction(token: string): Promise<ActionResult> {
   const result = await apiAction("POST", "/api/invitations/accept", { token });
   if (result.error) return result;
   redirect(ROUTES.ORG_SELECT);
 }
 
-export async function declineBatchInvitationAction(token: string): Promise<ActionResult> {
+export async function declineGroupInvitationAction(token: string): Promise<ActionResult> {
   return apiAction("POST", "/api/invitations/decline", { token });
 }

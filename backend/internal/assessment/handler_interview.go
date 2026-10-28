@@ -134,8 +134,8 @@ func (h *Handler) HandleSkillTrends(w http.ResponseWriter, r *http.Request) {
 }
 
 // HandleReviewQueue returns the paginated list of flagged attempts for staff
-// (assessments.view_results). Callers without assessments.manage_batches see
-// only attempts by members of batches they mentor.
+// (assessments.view_results). Callers without groups.manage see
+// only attempts by students of groups they mentor.
 func (h *Handler) HandleReviewQueue(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
@@ -146,15 +146,12 @@ func (h *Handler) HandleReviewQueue(w http.ResponseWriter, r *http.Request) {
 	if limit > 200 {
 		limit = 200
 	}
-	batchIDs, scoped, err := mentorScopeIDs(r.Context(), h.pool, h.authzSvc, claims)
+	groupIDs, _, err := h.groupsSvc.MentoredIDs(r.Context(), claims)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not verify access.")
 		return
 	}
-	if !scoped {
-		batchIDs = nil
-	}
-	items, err := h.repo.GetReviewQueue(r.Context(), claims.OrgID, batchIDs, limit, offset)
+	items, err := h.repo.GetReviewQueue(r.Context(), claims.OrgID, groupIDs, limit, offset)
 	if err != nil {
 		writeDomainError(w, err)
 		return

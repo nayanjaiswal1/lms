@@ -16,19 +16,19 @@ func NewService(repo *Repo) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) PostMessage(ctx context.Context, orgID, batchID, senderID, body string, msgType MessageType, parentID *string) (BatchMessage, error) {
+func (s *Service) PostMessage(ctx context.Context, orgID, groupID, senderID, body string, msgType MessageType, parentID *string) (GroupMessage, error) {
 	if len(body) == 0 || len(body) > 5000 {
-		return BatchMessage{}, fmt.Errorf("%w: body must be 1–5000 characters", ErrForbidden)
+		return GroupMessage{}, fmt.Errorf("%w: body must be 1–5000 characters", ErrForbidden)
 	}
 	if msgType == "" {
 		msgType = TypeQuestion
 	}
-	return s.repo.CreateMessage(ctx, orgID, batchID, senderID, body, msgType, parentID)
+	return s.repo.CreateMessage(ctx, orgID, groupID, senderID, body, msgType, parentID)
 }
 
-func (s *Service) EditMessage(ctx context.Context, orgID, msgID, senderID, body string) (BatchMessage, error) {
+func (s *Service) EditMessage(ctx context.Context, orgID, msgID, senderID, body string) (GroupMessage, error) {
 	if len(body) == 0 || len(body) > 5000 {
-		return BatchMessage{}, fmt.Errorf("%w: body must be 1–5000 characters", ErrForbidden)
+		return GroupMessage{}, fmt.Errorf("%w: body must be 1–5000 characters", ErrForbidden)
 	}
 	return s.repo.UpdateMessage(ctx, orgID, msgID, senderID, body)
 }

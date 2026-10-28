@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/httputil"
 )
 
@@ -17,7 +18,7 @@ func (h *Handler) CreateOfflineTestScores(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 
 	var body struct {
 		TestName   string  `json:"test_name"`
@@ -52,7 +53,7 @@ func (h *Handler) CreateOfflineTestScores(w http.ResponseWriter, r *http.Request
 	}
 
 	testID, err := h.repo.CreateOfflineTestScores(
-		r.Context(), claims.OrgID, batchID, body.TestName, testDate, body.MaxScore, claims.UserID, entries, body.TemplateID,
+		r.Context(), claims.OrgID, groupID, body.TestName, testDate, body.MaxScore, claims.UserID, entries, body.TemplateID,
 	)
 	if err != nil {
 		writeDomainError(w, err)
@@ -105,14 +106,14 @@ func (h *Handler) ListTestTemplates(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"templates": templates})
 }
 
-// ListOfflineTests returns every classroom test entered for this batch.
+// ListOfflineTests returns every classroom test entered for this group.
 func (h *Handler) ListOfflineTests(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
-	tests, err := h.repo.ListOfflineTests(r.Context(), claims.OrgID, batchID)
+	groupID := chi.URLParam(r, groups.URLParamGroup)
+	tests, err := h.repo.ListOfflineTests(r.Context(), claims.OrgID, groupID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -126,9 +127,9 @@ func (h *Handler) GetOfflineTest(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 	testID := chi.URLParam(r, "testID")
-	detail, err := h.repo.GetOfflineTestScores(r.Context(), claims.OrgID, batchID, testID)
+	detail, err := h.repo.GetOfflineTestScores(r.Context(), claims.OrgID, groupID, testID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -142,7 +143,7 @@ func (h *Handler) UpdateOfflineTestScore(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 	testID := chi.URLParam(r, "testID")
 	userID := chi.URLParam(r, "userID")
 
@@ -153,7 +154,7 @@ func (h *Handler) UpdateOfflineTestScore(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if err := h.repo.UpdateOfflineTestScore(r.Context(), claims.OrgID, batchID, testID, userID, body.Score); err != nil {
+	if err := h.repo.UpdateOfflineTestScore(r.Context(), claims.OrgID, groupID, testID, userID, body.Score); err != nil {
 		writeDomainError(w, err)
 		return
 	}

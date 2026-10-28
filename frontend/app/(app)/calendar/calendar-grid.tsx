@@ -120,8 +120,8 @@ function layerMatches(layer: CalendarLayer, event: CalendarEvent, currentUserId:
   switch (layer) {
     case "mine":
       return event.created_by === currentUserId;
-    case "batch":
-      return event.batch_id !== null;
+    case "group":
+      return event.group_id !== null;
     case "course":
       return event.course_id !== null;
     case "mentor":

@@ -3,13 +3,13 @@ import { GraduationCap } from "lucide-react";
 import { InvitationResponseForm } from "@/app/invitations/accept/invitation-response-form";
 import { apiAction } from "@/lib/server/api";
 
-export const metadata: Metadata = { title: "Batch invitation" };
+export const metadata: Metadata = { title: "Group invitation" };
 
 type InvitationStatus = "pending" | "accepted" | "declined" | "expired";
 
 interface InvitationPreview {
   email: string;
-  batch_name: string;
+  group_name: string;
   org_name: string;
   expires_at: string;
   status: InvitationStatus;
@@ -21,13 +21,13 @@ const CLOSED_MESSAGE: Record<Exclude<InvitationStatus, "pending">, string> = {
   expired: "This invitation has expired. Ask your instructor to send a new one.",
 };
 
-interface BatchInvitationPageProps {
+interface GroupInvitationPageProps {
   searchParams: Promise<{ token?: string }>;
 }
 
-/** Landing page for batch-import invite emails (/invitations/accept?token=…).
+/** Landing page for group-import invite emails (/invitations/accept?token=…).
  *  Not public: signed-out visitors go through /login?next=… and return here. */
-export default async function BatchInvitationPage({ searchParams }: BatchInvitationPageProps) {
+export default async function GroupInvitationPage({ searchParams }: GroupInvitationPageProps) {
   const { token } = await searchParams;
   const preview = token
     ? await apiAction<InvitationPreview>("GET", `/api/invitations/preview/${encodeURIComponent(token)}`)
@@ -47,7 +47,7 @@ export default async function BatchInvitationPage({ searchParams }: BatchInvitat
         ) : (
           <>
             <div className="text-center">
-              <h1 className="page-title">Join {invitation.batch_name}</h1>
+              <h1 className="page-title">Join {invitation.group_name}</h1>
               <p className="mt-2 text-muted-foreground">
                 {invitation.org_name} invited <span className="font-medium text-foreground">{invitation.email}</span>.
                 You must be signed in with that email to accept.

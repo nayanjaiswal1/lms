@@ -26,7 +26,7 @@ export async function MentorSessions({ userId }: { userId: string }) {
             <div className="min-w-0">
               <Link className="block truncate font-medium hover:underline" href={ROUTES.session(s.id)}>{s.title}</Link>
               <p className="truncate text-sm text-muted-foreground">
-                {s.student_name ?? s.batch_name ?? "Student"} · {formatSessionRange(s.starts_at, s.ends_at)} · how did it go?
+                {s.student_name ?? s.group_name ?? "Student"} · {formatSessionRange(s.starts_at, s.ends_at)} · how did it go?
               </p>
             </div>
             <SessionOutcomeControl sessionId={s.id} startsAt={s.starts_at} status={s.status} />

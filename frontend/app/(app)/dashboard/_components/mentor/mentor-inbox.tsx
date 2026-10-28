@@ -9,7 +9,7 @@ import ROUTES from "@/lib/routes";
 import { AgeChip } from "../age-chip";
 import { DashboardEmptyState } from "../empty-state";
 import { DashboardSectionHeader } from "../section-header";
-import { loadBatchPulse, loadMentorBatches, loadMentorTickets } from "./mentor-data";
+import { loadGroupPulse, loadMentorGroups, loadMentorTickets } from "./mentor-data";
 import type { MentorScope } from "./mentor-data";
 
 const ROW_LIMIT = 6;
@@ -36,19 +36,19 @@ function InboxRow({ title, detail, since, action }: InboxRowProps) {
   );
 }
 
-// Everything a student is waiting on a reply for, oldest first: own tickets, unclaimed tickets, batch questions.
+// Everything a student is waiting on a reply for, oldest first: own tickets, unclaimed tickets, group questions.
 export async function MentorInbox({ scope }: { scope: MentorScope }) {
-  const [tickets, batches, pulse] = await Promise.all([
+  const [tickets, groups, pulse] = await Promise.all([
     loadMentorTickets(scope.userId, scope.canTickets),
-    loadMentorBatches(scope.canListBatches),
-    loadBatchPulse(scope.canListBatches, scope.canResults),
+    loadMentorGroups(scope.canListGroups),
+    loadGroupPulse(scope.canListGroups, scope.canResults),
   ]);
-  if (!tickets && !scope.canListBatches) return null;
+  if (!tickets && !scope.canListGroups) return null;
 
-  // Tickets carry only requester ids; the batch rosters already loaded for the pulse name most of them.
+  // Tickets carry only requester ids; the group rosters already loaded for the pulse name most of them.
   const names = new Map(pulse.flatMap(({ analytics }) => analytics.roster.map((m) => [m.user_id, m.name] as const)));
   const who = (id: string) => names.get(id) ?? "A student";
-  const questions = batches.filter((b) => b.unresolved_count > 0);
+  const questions = groups.filter((b) => b.unresolved_count > 0);
   const mine = tickets?.mine ?? [];
   const unclaimed = tickets?.unclaimed ?? [];
   const total = mine.length + unclaimed.length + questions.length;
@@ -93,7 +93,7 @@ export async function MentorInbox({ scope }: { scope: MentorScope }) {
             <InboxRow
               action={
                 <Button asChild size="sm" variant="outline">
-                  <Link href={ROUTES.batchChat(b.id)}>Answer</Link>
+                  <Link href={ROUTES.groupTab(b.id, "chat")}>Answer</Link>
                 </Button>
               }
               detail={<span>{b.name}</span>}

@@ -4,7 +4,7 @@ import { NextPageLink } from "@/components/shared/next-page-link";
 import { ArrowLeft, History } from 'lucide-react'
 import { fetchMyOverview, fetchMyProfile } from '@/lib/profile/server'
 import { getMyRank, getMyRewardProfile } from '@/lib/server/rewards'
-import { getMyBatches } from '@/lib/server/batches'
+import { getMyGroups } from '@/lib/server/groups'
 import { getActivity } from '@/lib/server/activity'
 import { ActivityTimeline } from '@/components/activity/activity-timeline'
 import ROUTES from '@/lib/routes'
@@ -58,8 +58,8 @@ export default async function SettingsProfilePage({
 
   const rewardProfile = await getMyRewardProfile()
 
-  const [overview, rank, batches] = activeTab === 'overview'
-    ? await Promise.all([fetchMyOverview(), getMyRank('global'), getMyBatches()])
+  const [overview, rank, groups] = activeTab === 'overview'
+    ? await Promise.all([fetchMyOverview(), getMyRank('global'), getMyGroups()])
     : [null, null, []]
 
   const activityPage = activeTab === 'activity' ? await getActivity({ cursor }) : null
@@ -80,7 +80,7 @@ export default async function SettingsProfilePage({
   if (activeTab === 'overview') {
     return (
       <ProfileOverview
-        batches={batches}
+        groups={groups}
         overview={overview}
         profile={profile}
         rank={rank}

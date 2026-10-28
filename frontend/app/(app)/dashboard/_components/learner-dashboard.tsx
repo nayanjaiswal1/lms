@@ -57,7 +57,7 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
               <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
                 <LearnerReviews />
               </Suspense>
-              {/* Your standing: XP, level and leaderboard rank, scoped by batch or group. */}
+              {/* Your standing: XP, level and leaderboard rank, scoped by group or group. */}
               <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
                 <StandingSection scope={scope} scopeId={scopeId} userId={userId} />
               </Suspense>

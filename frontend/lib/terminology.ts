@@ -17,8 +17,8 @@ export interface Terminology {
 const DEFAULT_TERMINOLOGY: Terminology = {
   teacher:       "Mentor",
   teacherPlural: "Mentors",
-  class_:        "Batch",
-  classPlural:   "Batches",
+  class_:        "Group",
+  classPlural:   "Groups",
   student:       "Student",
   studentPlural: "Students",
 };

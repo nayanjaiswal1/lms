@@ -7,14 +7,14 @@ import (
 )
 
 // ─────────────────────────────────────────────
-// Teacher dashboard analytics — class health, roster (via GetBatchProgress),
+// Teacher dashboard analytics — class health, roster (via GetGroupProgress),
 // chapter mastery heatmap, weakest/strongest chapter ranking, an estimated
 // blockers breakdown, and a progress-vs-engagement scatter. All scoped to a
-// batch's assigned courses (content_assignments) so numbers only reflect what this
+// group's assigned courses (content_assignments) so numbers only reflect what this
 // class is actually working through.
 // ─────────────────────────────────────────────
 
-// ClassHealth summarises a batch's roster into the three engagement buckets.
+// ClassHealth summarises a group's roster into the three engagement buckets.
 type ClassHealth struct {
 	TotalStudents   int     `json:"total_students"`
 	OnTrackPct      float64 `json:"on_track_pct"`
@@ -23,7 +23,7 @@ type ClassHealth struct {
 }
 
 // computeClassHealth buckets an already-fetched roster — no separate query,
-// it reuses the same Status field GetBatchProgress already computes per row.
+// it reuses the same Status field GetGroupProgress already computes per row.
 func computeClassHealth(roster []MemberProgress) ClassHealth {
 	total := len(roster)
 	if total == 0 {
@@ -87,27 +87,25 @@ type ChapterMasteryCell struct {
 }
 
 // ChapterMastery returns one row per (student, chapter) pair across every
-// section of every course assigned to the batch, so the frontend can render
+// section of every course assigned to the group, so the frontend can render
 // a dense grid without reshaping a sparse list itself.
-func (r *Repo) ChapterMastery(ctx context.Context, orgID, batchID string) ([]ChapterMasteryCell, error) {
+func (r *Repo) ChapterMastery(ctx context.Context, orgID, groupID string) ([]ChapterMasteryCell, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name, sec.id, sec.title, AVG(ltc.hints_used)
-		 FROM batch_members bm
-		 JOIN users u ON u.id = bm.user_id
+		 FROM users u
 		 CROSS JOIN (
 		   SELECT DISTINCT cs.id, cs.title, cs."position"
-		   FROM content_assignments ca
-		   JOIN course_sections cs ON cs.course_id = ca.content_id
-		   WHERE ca.content_type = 'course' AND ca.assignee_type = 'batch' AND ca.assignee_id = $1
+		   FROM course_sections cs
+		   WHERE cs.course_id IN `+groupCourseIDsSQL+`
 		 ) sec
 		 LEFT JOIN course_modules cm ON cm.section_id = sec.id AND cm.type = 'lab'
 		 LEFT JOIN lab_definitions ld ON ld.module_id = cm.id
 		 LEFT JOIN lab_sessions ls ON ls.lab_id = ld.id AND ls.user_id = u.id
 		 LEFT JOIN lab_task_completions ltc ON ltc.session_id = ls.id
-		 WHERE bm.batch_id = $1
-		   AND EXISTS (SELECT 1 FROM batches b WHERE b.id = $1 AND b.org_id = $2)
+		 WHERE u.id::text IN `+groupStudentIDsSQL+`
+		   AND `+groupInOrgSQL+`
 		 GROUP BY u.id, u.name, sec.id, sec.title, sec."position"
-		 ORDER BY u.name, sec."position"`, batchID, orgID)
+		 ORDER BY u.name, sec."position"`, groupID, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: chapter mastery: %w", err)
 	}
@@ -134,22 +132,21 @@ type ChapterHintStat struct {
 	StudentCount int     `json:"student_count"`
 }
 
-// ChapterHintRanking returns every chapter in the batch's assigned courses,
+// ChapterHintRanking returns every chapter in the group's assigned courses,
 // ordered weakest (highest avg hints) first.
-func (r *Repo) ChapterHintRanking(ctx context.Context, orgID, batchID string) ([]ChapterHintStat, error) {
+func (r *Repo) ChapterHintRanking(ctx context.Context, orgID, groupID string) ([]ChapterHintStat, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT sec.id, sec.title, COALESCE(AVG(ltc.hints_used), 0), COUNT(DISTINCT ls.user_id)
-		 FROM content_assignments ca
-		 JOIN course_sections sec ON sec.course_id = ca.content_id
+		 FROM course_sections sec
 		 LEFT JOIN course_modules cm ON cm.section_id = sec.id AND cm.type = 'lab'
 		 LEFT JOIN lab_definitions ld ON ld.module_id = cm.id
 		 LEFT JOIN lab_sessions ls ON ls.lab_id = ld.id
-		   AND ls.user_id IN (SELECT user_id FROM batch_members WHERE batch_id = $1)
+		   AND ls.user_id::text IN `+groupStudentIDsSQL+`
 		 LEFT JOIN lab_task_completions ltc ON ltc.session_id = ls.id
-		 WHERE ca.content_type = 'course' AND ca.assignee_type = 'batch' AND ca.assignee_id = $1
-		   AND EXISTS (SELECT 1 FROM batches b WHERE b.id = $1 AND b.org_id = $2)
+		 WHERE sec.course_id IN `+groupCourseIDsSQL+`
+		   AND `+groupInOrgSQL+`
 		 GROUP BY sec.id, sec.title
-		 ORDER BY AVG(ltc.hints_used) DESC NULLS LAST, sec.title`, batchID, orgID)
+		 ORDER BY AVG(ltc.hints_used) DESC NULLS LAST, sec.title`, groupID, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: chapter hint ranking: %w", err)
 	}
@@ -182,9 +179,9 @@ type BlockersBreakdown struct {
 }
 
 // BlockersBreakdown counts hint interactions by escalation level for the
-// batch's students: level 1 → Question Understanding, 2 → Concept
+// group's students: level 1 → Question Understanding, 2 → Concept
 // Application, 3+ → Calculation Errors.
-func (r *Repo) BlockersBreakdown(ctx context.Context, orgID, batchID string) (BlockersBreakdown, error) {
+func (r *Repo) BlockersBreakdown(ctx context.Context, orgID, groupID string) (BlockersBreakdown, error) {
 	var l1, l2, l3 int
 	err := r.pool.QueryRow(ctx,
 		`SELECT
@@ -194,9 +191,9 @@ func (r *Repo) BlockersBreakdown(ctx context.Context, orgID, batchID string) (Bl
 		 FROM lab_ai_interactions lai
 		 JOIN lab_sessions ls ON ls.id = lai.session_id
 		 WHERE lai.interaction_type = 'hint'
-		   AND ls.user_id IN (SELECT user_id FROM batch_members WHERE batch_id = $1)
-		   AND EXISTS (SELECT 1 FROM batches b WHERE b.id = $1 AND b.org_id = $2)`,
-		batchID, orgID).Scan(&l1, &l2, &l3)
+		   AND ls.user_id::text IN `+groupStudentIDsSQL+`
+		   AND `+groupInOrgSQL,
+		groupID, orgID).Scan(&l1, &l2, &l3)
 	if err != nil {
 		return BlockersBreakdown{}, fmt.Errorf("assessment: blockers breakdown: %w", err)
 	}
@@ -220,17 +217,16 @@ type EngagementPoint struct {
 }
 
 // EngagementScatter returns one point per student: how many distinct days
-// they showed activity (any xp_event on this batch) against how many
-// problems they've solved (passed lab tasks in the batch's courses + passed
-// assessment attempts, mirroring GetBatchProgress's tests_passed scoping).
-func (r *Repo) EngagementScatter(ctx context.Context, orgID, batchID string) ([]EngagementPoint, error) {
+// they showed activity (any xp_event on this group) against how many
+// problems they've solved (passed lab tasks in the group's courses + passed
+// assessment attempts, mirroring GetGroupProgress's tests_passed scoping).
+func (r *Repo) EngagementScatter(ctx context.Context, orgID, groupID string) ([]EngagementPoint, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT u.id, u.name,
 		        COUNT(DISTINCT date(xe.created_at)) AS days_active,
 		        COALESCE(lab_passed.cnt, 0) + COALESCE(tests_passed.cnt, 0) AS problems_solved
-		 FROM batch_members bm
-		 JOIN users u ON u.id = bm.user_id
-		 LEFT JOIN xp_events xe ON xe.user_id = u.id AND xe.batch_id = $1
+		 FROM users u
+		 LEFT JOIN xp_events xe ON xe.user_id = u.id AND xe.group_id IN `+groupSubtreeIDsSQL+`
 		 LEFT JOIN LATERAL (
 		   SELECT COUNT(*) AS cnt
 		   FROM lab_task_completions ltc
@@ -239,18 +235,17 @@ func (r *Repo) EngagementScatter(ctx context.Context, orgID, batchID string) ([]
 		     AND ls.lab_id IN (
 		       SELECT ld.id FROM lab_definitions ld
 		       JOIN course_modules cm ON cm.id = ld.module_id
-		       JOIN content_assignments ca ON ca.content_type = 'course' AND ca.content_id = cm.course_id
-		         AND ca.assignee_type = 'batch' AND ca.assignee_id = $1
+		       WHERE cm.course_id IN `+groupCourseIDsSQL+`
 		     )
 		 ) lab_passed ON true
 		 LEFT JOIN LATERAL (
 		   SELECT COUNT(*) AS cnt FROM assessment_attempts aa
 		   WHERE aa.user_id = u.id AND aa.status = 'evaluated' AND aa.passed = true
 		 ) tests_passed ON true
-		 WHERE bm.batch_id = $1
-		   AND EXISTS (SELECT 1 FROM batches b WHERE b.id = $1 AND b.org_id = $2)
+		 WHERE u.id::text IN `+groupStudentIDsSQL+`
+		   AND `+groupInOrgSQL+`
 		 GROUP BY u.id, u.name, lab_passed.cnt, tests_passed.cnt
-		 ORDER BY u.name`, batchID, orgID)
+		 ORDER BY u.name`, groupID, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: engagement scatter: %w", err)
 	}
@@ -267,9 +262,9 @@ func (r *Repo) EngagementScatter(ctx context.Context, orgID, batchID string) ([]
 	return out, rows.Err()
 }
 
-// BatchAnalytics is the single composite payload behind the batch's
+// GroupAnalytics is the single composite payload behind the group's
 // Progress and Analytics tabs — one fetch instead of five.
-type BatchAnalytics struct {
+type GroupAnalytics struct {
 	Health             ClassHealth          `json:"health"`
 	Roster             []MemberProgress     `json:"roster"`
 	ChapterMastery     []ChapterMasteryCell `json:"chapter_mastery"`
@@ -278,29 +273,29 @@ type BatchAnalytics struct {
 	Engagement         []EngagementPoint    `json:"engagement"`
 }
 
-// BatchAnalytics assembles the full teacher-dashboard payload for one batch.
-func (r *Repo) BatchAnalytics(ctx context.Context, orgID, batchID string) (BatchAnalytics, error) {
-	roster, err := r.GetBatchProgress(ctx, orgID, batchID)
+// GroupAnalytics assembles the full teacher-dashboard payload for one group.
+func (r *Repo) GroupAnalytics(ctx context.Context, orgID, groupID string) (GroupAnalytics, error) {
+	roster, err := r.GetGroupProgress(ctx, orgID, groupID)
 	if err != nil {
-		return BatchAnalytics{}, fmt.Errorf("assessment.BatchAnalytics: %w", err)
+		return GroupAnalytics{}, fmt.Errorf("assessment.GroupAnalytics: %w", err)
 	}
-	mastery, err := r.ChapterMastery(ctx, orgID, batchID)
+	mastery, err := r.ChapterMastery(ctx, orgID, groupID)
 	if err != nil {
-		return BatchAnalytics{}, fmt.Errorf("assessment.BatchAnalytics: %w", err)
+		return GroupAnalytics{}, fmt.Errorf("assessment.GroupAnalytics: %w", err)
 	}
-	ranking, err := r.ChapterHintRanking(ctx, orgID, batchID)
+	ranking, err := r.ChapterHintRanking(ctx, orgID, groupID)
 	if err != nil {
-		return BatchAnalytics{}, fmt.Errorf("assessment.BatchAnalytics: %w", err)
+		return GroupAnalytics{}, fmt.Errorf("assessment.GroupAnalytics: %w", err)
 	}
-	blockers, err := r.BlockersBreakdown(ctx, orgID, batchID)
+	blockers, err := r.BlockersBreakdown(ctx, orgID, groupID)
 	if err != nil {
-		return BatchAnalytics{}, fmt.Errorf("assessment.BatchAnalytics: %w", err)
+		return GroupAnalytics{}, fmt.Errorf("assessment.GroupAnalytics: %w", err)
 	}
-	engagement, err := r.EngagementScatter(ctx, orgID, batchID)
+	engagement, err := r.EngagementScatter(ctx, orgID, groupID)
 	if err != nil {
-		return BatchAnalytics{}, fmt.Errorf("assessment.BatchAnalytics: %w", err)
+		return GroupAnalytics{}, fmt.Errorf("assessment.GroupAnalytics: %w", err)
 	}
-	return BatchAnalytics{
+	return GroupAnalytics{
 		Health:             computeClassHealth(roster),
 		Roster:             roster,
 		ChapterMastery:     mastery,

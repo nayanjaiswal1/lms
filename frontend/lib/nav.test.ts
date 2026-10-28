@@ -54,6 +54,7 @@ const ROLES = {
     "courses.publish",
     "courses.view",
     "courses.view_analytics",
+    "groups.manage",
     "labauthor.compose",
     "labauthor.manage_blocks",
     "mentoring.assign_tickets",
@@ -123,6 +124,7 @@ const ROLES = {
     "courses.publish",
     "courses.view",
     "courses.view_analytics",
+    "groups.manage",
     "labauthor.compose",
     "labauthor.manage_blocks",
     "mentoring.assign_tickets",
@@ -170,9 +172,9 @@ describe("sidebar per role", () => {
     expect(l).toEqual(expect.arrayContaining(["Labs", "Paths", "Revision", "Saved Highlights", "Workspaces"]));
   });
 
-  it("instructor: Instructor hub + Batches, no Mentors directory, ticket inbox in sidebar", () => {
+  it("instructor: Instructor hub + Groups, no Mentors directory, ticket inbox in sidebar", () => {
     const l = labels(sidebar("instructor"));
-    expect(l).toEqual(expect.arrayContaining(["Instructor", "Batches", "Learn"]));
+    expect(l).toEqual(expect.arrayContaining(["Instructor", "Groups", "Learn"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Overview");
     expect(l).not.toContain("Roles & Permissions");
@@ -181,11 +183,9 @@ describe("sidebar per role", () => {
     );
   });
 
-  it("mentor: Mentoring group, no Mentors directory, no Instructor hub", () => {
-    const groups = sidebar("mentor");
-    const l = labels(groups);
-    expect(groups.map((g) => g.label)).toContain("Mentoring");
-    expect(l).toEqual(expect.arrayContaining(["Batches", "Tickets", "Calendar"]));
+  it("mentor: Groups item, no Mentors directory, no Instructor hub", () => {
+    const l = labels(sidebar("mentor"));
+    expect(l).toEqual(expect.arrayContaining(["Groups", "Tickets", "Calendar"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Instructor");
   });
@@ -194,7 +194,7 @@ describe("sidebar per role", () => {
     const l = labels(sidebar("tenant_admin"));
     expect(l).toEqual(
       expect.arrayContaining([
-        "Calendar", "Instructor", "Batches", "Tickets",
+        "Calendar", "Instructor", "Groups", "Tickets",
         "Roles & Permissions", "Users", "Coupons", "Content Reports", "Organization Settings",
       ]),
     );
@@ -225,10 +225,15 @@ describe("filterNavGroups", () => {
       .toHaveLength(1);
   });
 
-  it("applies org terminology to Batches", () => {
+  it("applies org terminology to Groups", () => {
     const school = resolveTerminology("school");
     expect(labels(sidebar("instructor", school))).toContain(school.classPlural);
-    expect(school.classPlural).not.toBe("Batches");
+    expect(school.classPlural).not.toBe("Groups");
+  });
+
+  it("bootcamp shows one Cohorts entry, never two", () => {
+    const bootcamp = resolveTerminology("bootcamp");
+    expect(labels(sidebar("tenant_admin", bootcamp)).filter((x) => x === "Cohorts")).toHaveLength(1);
   });
 });
 
@@ -236,7 +241,7 @@ describe("no duplicate hrefs within a surface", () => {
   const surfaces = { sidebar: MAIN_NAV_GROUPS, learn: LEARN_HUB_GROUPS, teach: TEACHING_HUB_GROUPS };
   for (const [name, groups] of Object.entries(surfaces)) {
     it(name, () => {
-      // Items with hideForPermission are mutually exclusive with their twin (e.g. mentor vs instructor Batches).
+      // Items with hideForPermission are mutually exclusive with their twin (none today).
       const hrefs = groups.flatMap((g) => g.items.filter((i) => !i.hideForPermission).map((i) => i.href));
       expect(hrefs.filter((h, i) => hrefs.indexOf(h) !== i)).toEqual([]);
     });

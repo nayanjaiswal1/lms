@@ -96,7 +96,7 @@ func (h *Handler) HandleUpdateProfile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, ErrFieldLocked) {
-			httputil.WriteError(w, http.StatusForbidden, "Your name is locked by your batch administrator.")
+			httputil.WriteError(w, http.StatusForbidden, "Your name is locked by your group administrator.")
 			return
 		}
 		httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())

@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 )
 
@@ -45,6 +47,15 @@ func (s *Service) markTeamProvisionFailed(ctx context.Context, teamID string, ca
 func (s *Service) CreateAssignment(ctx context.Context, orgID, userID string, a ProjectAssignment) (*ProjectAssignment, error) {
 	if err := s.validateInstallationOverride(ctx, orgID, a.InstallationID); err != nil {
 		return nil, fmt.Errorf("gitlab.CreateAssignment: %w", err)
+	}
+	if a.GroupID != nil {
+		inOrg, err := s.repo.groupInOrg(ctx, *a.GroupID, orgID)
+		if err != nil {
+			return nil, fmt.Errorf("gitlab.CreateAssignment: %w", err)
+		}
+		if !inOrg {
+			return nil, ErrGroupNotFound
+		}
 	}
 	a.OrgID = orgID
 	a.CreatedBy = userID
@@ -95,9 +106,34 @@ func (s *Service) GetAssignment(ctx context.Context, orgID, id string) (*Project
 	return s.repo.GetAssignment(ctx, orgID, id)
 }
 
-// ListAssignments lists an org's assignments, optionally filtered to one batch.
-func (s *Service) ListAssignments(ctx context.Context, orgID string, batchID *string) ([]ProjectAssignment, error) {
-	return s.repo.ListAssignments(ctx, orgID, batchID)
+// ListAssignments lists the projects the caller may see: managers see every
+// project in the org (including group-less workspace-origin ones); mentors see
+// only projects whose group is in their mentored subtree. groupID, when set,
+// narrows to that group and its subtree and requires mentor access to it.
+func (s *Service) ListAssignments(ctx context.Context, claims *auth.Claims, groupID *string) ([]ProjectAssignment, error) {
+	if groupID != nil {
+		level, err := s.groups.Access(ctx, claims, *groupID)
+		if errors.Is(err, groups.ErrNotFound) {
+			return nil, ErrGroupNotFound
+		}
+		if err != nil {
+			return nil, fmt.Errorf("gitlab.ListAssignments: %w", err)
+		}
+		if level < groups.LevelMentor {
+			return nil, ErrForbidden
+		}
+	}
+	ids, scoped, err := s.groups.MentoredIDs(ctx, claims)
+	if err != nil {
+		return nil, fmt.Errorf("gitlab.ListAssignments: %w", err)
+	}
+	return s.repo.ListAssignments(ctx, claims.OrgID, AssignmentScope{RootGroupID: groupID, Scoped: scoped, GroupIDs: ids})
+}
+
+// ListGroupAssignments lists the projects of a group and its subtree. The
+// caller has already been authorized on the group.
+func (s *Service) ListGroupAssignments(ctx context.Context, orgID, groupID string) ([]ProjectAssignment, error) {
+	return s.repo.ListAssignments(ctx, orgID, AssignmentScope{RootGroupID: &groupID})
 }
 
 // UpdateAssignment applies a partial patch to an assignment's editable fields.
@@ -162,9 +198,10 @@ func (s *Service) CreateTeamWithMembers(ctx context.Context, orgID, userID, assi
 // EnqueueNewTeamProvision after commit.
 func (s *Service) CreateTeamWithMembersTx(ctx context.Context, tx pgx.Tx, orgID, userID, assignmentID, name, slug string, memberUserIDs []string) (*ProjectTeam, bool, error) {
 	var status string
+	var groupID *string
 	err := tx.QueryRow(ctx,
-		`SELECT status FROM project_assignments WHERE id = $1 AND org_id = $2 FOR SHARE`,
-		assignmentID, orgID).Scan(&status)
+		`SELECT status, group_id::text FROM project_assignments WHERE id = $1 AND org_id = $2 FOR SHARE`,
+		assignmentID, orgID).Scan(&status, &groupID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, ErrNotFound
 	}
@@ -173,6 +210,11 @@ func (s *Service) CreateTeamWithMembersTx(ctx context.Context, tx pgx.Tx, orgID,
 	}
 	if status != AssignmentStatusDraft && status != AssignmentStatusActive {
 		return nil, false, fmt.Errorf("%w: assignment is %s", ErrConflict, status)
+	}
+	if groupID != nil {
+		if err := requireGroupStudents(ctx, tx, *groupID, memberUserIDs); err != nil {
+			return nil, false, err
+		}
 	}
 	createdBy := userID
 	members := make([]ProjectTeamMember, 0, len(memberUserIDs))

@@ -75,8 +75,8 @@ SELECT
 	      SELECT 1 FROM content_assignments ca
 	      WHERE ca.content_type = 'assessment' AND ca.content_id = a.id
 	        AND ((ca.assignee_type = 'user' AND ca.assignee_id = $1)
-	          OR (ca.assignee_type = 'batch' AND ca.assignee_id IN
-	              (SELECT batch_id FROM batch_members WHERE user_id = $1)))
+	          OR (ca.assignee_type = 'group' AND ca.assignee_id IN
+	              (SELECT group_id FROM group_members WHERE user_id = $1)))
 	    )
 	    AND NOT (
 	      (SELECT COUNT(*) FROM assessment_attempts at

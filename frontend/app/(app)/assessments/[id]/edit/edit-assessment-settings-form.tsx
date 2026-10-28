@@ -33,7 +33,7 @@ interface EditAssessmentSettingsFormProps {
   assessment: Assessment;
 }
 
-// The real course/roadmap/batch link is course_modules.assessment_id (see the
+// The real course/roadmap/group link is course_modules.assessment_id (see the
 // courseLinkJoin comment in repo_assessment.go) — parent_type/parent_id on the
 // assessment row are cosmetic and the backend nulls parent_id automatically
 // for standalone/hiring, so switching scope here is safe for any assessment.

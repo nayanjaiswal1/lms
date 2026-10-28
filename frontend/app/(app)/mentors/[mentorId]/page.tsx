@@ -41,7 +41,7 @@ export default async function MentorProfilePage({ params }: Props) {
 
   if (!mentor) notFound();
 
-  // A student can be enrolled in several courses/batches at once, each with
+  // A student can be enrolled in several courses/groups at once, each with
   // its own mentor ticket — this mentor may be assigned on one of several.
   const assignedTicket = myTickets.find(
     (t) => t.status === "assigned" && t.assigned_to === mentorId,

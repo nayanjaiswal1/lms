@@ -296,23 +296,23 @@ func (r *Repo) HistExpectedStartsByImage(ctx context.Context) (map[string]float6
 }
 
 // CountScheduledStartsByImage returns, per image, how many students are on a
-// schedule that opens a lab using that image within the next hour: batch
-// cohorts whose batch starts_at falls in the window, plus module-level unlock
+// schedule that opens a lab using that image within the next hour: group
+// assignments whose group starts_at falls in the window, plus module-level unlock
 // times (course_modules.starts_at) counted against uncompleted enrollments.
 //
-// This is the one signal that must not be averaged away — a batch of 40
+// This is the one signal that must not be averaged away — a group of 40
 // students starting at 09:00 is a known, dated spike, and it is exactly what a
 // demand-driven pool exists to absorb.
 func (r *Repo) CountScheduledStartsByImage(ctx context.Context, window time.Duration) (map[string]int, error) {
 	horizon := time.Now().Add(window)
-	batch, err := r.imageCountQuery(ctx, `
-		SELECT l.environment, count(DISTINCT bm.user_id)::int
+	groupStarts, err := r.imageCountQuery(ctx, `
+		SELECT l.environment, count(DISTINCT gm.user_id)::int
 		FROM lab_definitions l
 		JOIN course_modules m ON m.id = l.module_id
-		JOIN content_assignments ca ON ca.content_type = 'course' AND ca.content_id = m.course_id AND ca.assignee_type = 'batch'
-		JOIN batches b ON b.id = ca.assignee_id AND b.status = 'active'
-		  AND b.starts_at BETWEEN now() AND $1
-		JOIN batch_members bm ON bm.batch_id = b.id
+		JOIN content_assignments ca ON ca.content_type = 'course' AND ca.content_id = m.course_id AND ca.assignee_type = 'group'
+		JOIN groups g ON g.id = ca.assignee_id AND g.status = 'active'
+		  AND g.starts_at BETWEEN now() AND $1
+		JOIN group_members gm ON gm.group_id = g.id AND gm.role = 'student'
 		WHERE l.is_published = true
 		GROUP BY l.environment`, horizon)
 	if err != nil {
@@ -330,11 +330,11 @@ func (r *Repo) CountScheduledStartsByImage(ctx context.Context, window time.Dura
 		return nil, fmt.Errorf("labs.CountScheduledStartsByImage: %w", err)
 	}
 	for image, n := range module {
-		if n > batch[image] {
-			batch[image] = n
+		if n > groupStarts[image] {
+			groupStarts[image] = n
 		}
 	}
-	return batch, nil
+	return groupStarts, nil
 }
 
 func (r *Repo) imageCountQuery(ctx context.Context, sql string, args ...any) (map[string]int, error) {

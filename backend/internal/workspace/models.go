@@ -4,7 +4,7 @@
 // doc-first gate, GitLab linking and a manager dashboard.
 //
 // It owns its own tables (workspace_projects and children, migrations
-// 036–040, cohort_id in 070) and never writes the legacy project_requirements,
+// 036–040) and never writes the legacy project_requirements,
 // project_applications or project_tasks tables, which are unused orphans.
 package workspace
 
@@ -195,7 +195,7 @@ type Project struct {
 	AcceptingInterests  bool            `json:"accepting_interests"`
 	BriefWikiPageID     *string         `json:"brief_wiki_page_id"`
 	TeamID              *string         `json:"team_id"`
-	CohortID            *string         `json:"cohort_id"`
+	AssignmentID        *string         `json:"assignment_id"`
 	GitlabEnabled       bool            `json:"gitlab_enabled"`
 	SprintsEnabled      bool            `json:"sprints_enabled"`
 	WipLimit            int             `json:"wip_limit"`

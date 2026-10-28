@@ -5,6 +5,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/payments"
 )
 
@@ -15,15 +16,16 @@ import (
 type Router struct {
 	handler *Handler
 	Service *Service
+	groups  *groups.Service
 }
 
 // New wires the sessions package. cal is the shared *calendar.Service, so a
 // booked session is projected onto the org calendar through exactly the code
 // path a hand-created event uses — including its ICS feed and attendee RSVP.
-func New(pool *pgxpool.Pool, cal CalendarProjector, providers *payments.Registry, cfg *config.Config) *Router {
+func New(pool *pgxpool.Pool, cal CalendarProjector, providers *payments.Registry, cfg *config.Config, groupsSvc *groups.Service) *Router {
 	repo := NewRepo(pool)
 	service := NewService(repo, cal, providers, cfg)
-	return &Router{handler: &Handler{service: service}, Service: service}
+	return &Router{handler: &Handler{service: service}, Service: service, groups: groupsSvc}
 }
 
 // RegisterRoutes mounts the session-booking API. Caller has already applied
@@ -81,6 +83,6 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/session-booking/packs", rt.handler.SavePack)
 		r.Patch("/api/session-booking/packs/{packID}", rt.handler.SavePack)
 		r.Post("/api/session-booking/credits/grant", rt.handler.GrantCredits)
-		r.Post("/api/batches/{batchID}/sessions", rt.handler.BookForBatch)
+		r.With(rt.groups.RequireAccess(groups.LevelMentor)).Post("/api/groups/{groupID}/sessions", rt.handler.BookForGroup)
 	})
 }

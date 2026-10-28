@@ -9,7 +9,7 @@ import (
 
 // The grading queue holds submitted/eval_failed attempts with an answer no
 // grader has scored; an unscoped caller sees the whole org's, a mentor only
-// attempts by members of batches they mentor.
+// attempts by students of groups they mentor.
 func TestGradingQueue_Scoping(t *testing.T) {
 	f := newMentorFixture(t)
 	ctx := context.Background()
@@ -32,11 +32,11 @@ func TestGradingQueue_Scoping(t *testing.T) {
 	one(&ver, `INSERT INTO question_versions (question_id, version, content, created_by) VALUES ($1, 1, '{}', $2) RETURNING id`, q, f.instructor)
 	one(&aq, `INSERT INTO assessment_questions (assessment_id, question_id, version_id, position) VALUES ($1, $2, $3, 0) RETURNING id`, asmt, q, ver)
 
-	// attempt seeds a learner in batchID with one attempt in status whose
+	// attempt seeds a learner in groupID with one attempt in status whose
 	// single answer is graded or not.
-	attempt := func(tag, batchID, status string, graded bool) string {
+	attempt := func(tag, groupID, status string, graded bool) string {
 		uid := mentorSeedUser(t, f.pool, f.orgID, "learner", tag)
-		exec(`INSERT INTO batch_members (batch_id, user_id, role) VALUES ($1, $2, 'student')`, batchID, uid)
+		exec(`INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'student')`, groupID, uid)
 		var att string
 		one(&att, `INSERT INTO assessment_attempts (assessment_id, user_id, org_id, status, submitted_at) VALUES ($1, $2, $3, $4, now()) RETURNING id`,
 			asmt, uid, f.orgID, status)
@@ -44,11 +44,11 @@ func TestGradingQueue_Scoping(t *testing.T) {
 		      VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END)`, att, aq, q, graded)
 		return att
 	}
-	inA := attempt("sa", f.batchA, AttemptSubmitted, false)
-	inB := attempt("sb", f.batchB, AttemptEvalFailed, false)
-	attempt("sc", f.batchA, AttemptSubmitted, true)  // fully graded: not pending
-	attempt("sd", f.batchA, AttemptEvaluated, false) // evaluated: not pending
-	attempt("se", f.batchA, "evaluating", false)     // AI still owns it
+	inA := attempt("sa", f.groupA, AttemptSubmitted, false)
+	inB := attempt("sb", f.groupB, AttemptEvalFailed, false)
+	attempt("sc", f.groupA, AttemptSubmitted, true)  // fully graded: not pending
+	attempt("sd", f.groupA, AttemptEvaluated, false) // evaluated: not pending
+	attempt("se", f.groupA, "evaluating", false)     // AI still owns it
 
 	all, total, err := NewRepo(f.pool).GradingQueue(ctx, f.orgID, nil, 10)
 	if err != nil {
@@ -66,27 +66,27 @@ func TestGradingQueue_Scoping(t *testing.T) {
 		t.Fatalf("limit=1: len=%d total=%d err=%v, want 1/2", len(page), total, err)
 	}
 
-	ids, scoped, err := mentorScopeIDs(ctx, f.pool, f.perms, &auth.Claims{UserID: f.mentorA, OrgID: f.orgID})
+	ids, scoped, err := f.groups.MentoredIDs(ctx, &auth.Claims{UserID: f.mentorA, OrgID: f.orgID})
 	if err != nil || !scoped {
-		t.Fatalf("mentorScopeIDs: scoped=%v err=%v", scoped, err)
+		t.Fatalf("MentoredIDs: scoped=%v err=%v", scoped, err)
 	}
 	mine, total, err := NewRepo(f.pool).GradingQueue(ctx, f.orgID, ids, 10)
 	if err != nil || total != 1 || len(mine) != 1 || mine[0].AttemptID != inA {
 		t.Fatalf("mentorA: total=%d items=%+v err=%v, want only %s", total, mine, err, inA)
 	}
 
-	if _, scoped, err := mentorScopeIDs(ctx, f.pool, f.perms, &auth.Claims{UserID: f.instructor, OrgID: f.orgID}); err != nil || scoped {
+	if _, scoped, err := f.groups.MentoredIDs(ctx, &auth.Claims{UserID: f.instructor, OrgID: f.orgID}); err != nil || scoped {
 		t.Fatalf("instructor must be unscoped: scoped=%v err=%v", scoped, err)
 	}
 
 	none, total, err := NewRepo(f.pool).GradingQueue(ctx, f.orgID, []string{}, 10)
 	if err != nil || total != 0 || len(none) != 0 {
-		t.Fatalf("mentor with no batches: total=%d len=%d err=%v, want empty", total, len(none), err)
+		t.Fatalf("mentor with no groups: total=%d len=%d err=%v, want empty", total, len(none), err)
 	}
 }
 
 // The interview review queue (review_required evaluations) follows the same
-// mentor scope: unscoped sees the org, a mentor only their batches' members.
+// mentor scope: unscoped sees the org, a mentor only their groups' students.
 func TestReviewQueue_Scoping(t *testing.T) {
 	f := newMentorFixture(t)
 	ctx := context.Background()
@@ -95,10 +95,10 @@ func TestReviewQueue_Scoping(t *testing.T) {
 		f.orgID, f.instructor).Scan(&asmt); err != nil {
 		t.Fatalf("seed assessment: %v", err)
 	}
-	flagged := func(tag, batchID string) string {
+	flagged := func(tag, groupID string) string {
 		uid := mentorSeedUser(t, f.pool, f.orgID, "learner", tag)
 		var att string
-		if _, err := f.pool.Exec(ctx, `INSERT INTO batch_members (batch_id, user_id, role) VALUES ($1, $2, 'student')`, batchID, uid); err != nil {
+		if _, err := f.pool.Exec(ctx, `INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'student')`, groupID, uid); err != nil {
 			t.Fatalf("seed member: %v", err)
 		}
 		if err := f.pool.QueryRow(ctx, `INSERT INTO assessment_attempts (assessment_id, user_id, org_id, status, submitted_at) VALUES ($1, $2, $3, 'evaluated', now()) RETURNING id`,
@@ -110,8 +110,8 @@ func TestReviewQueue_Scoping(t *testing.T) {
 		}
 		return att
 	}
-	inA := flagged("ra", f.batchA)
-	flagged("rb", f.batchB)
+	inA := flagged("ra", f.groupA)
+	flagged("rb", f.groupB)
 
 	repo := NewRepo(f.pool)
 	all, err := repo.GetReviewQueue(ctx, f.orgID, nil, 50, 0)
@@ -119,9 +119,9 @@ func TestReviewQueue_Scoping(t *testing.T) {
 		t.Fatalf("unscoped: len=%d err=%v, want 2", len(all), err)
 	}
 
-	ids, scoped, err := mentorScopeIDs(ctx, f.pool, f.perms, &auth.Claims{UserID: f.mentorA, OrgID: f.orgID})
+	ids, scoped, err := f.groups.MentoredIDs(ctx, &auth.Claims{UserID: f.mentorA, OrgID: f.orgID})
 	if err != nil || !scoped {
-		t.Fatalf("mentorScopeIDs: scoped=%v err=%v", scoped, err)
+		t.Fatalf("MentoredIDs: scoped=%v err=%v", scoped, err)
 	}
 	mine, err := repo.GetReviewQueue(ctx, f.orgID, ids, 50, 0)
 	if err != nil || len(mine) != 1 || mine[0].AttemptID != inA {
@@ -130,6 +130,6 @@ func TestReviewQueue_Scoping(t *testing.T) {
 
 	none, err := repo.GetReviewQueue(ctx, f.orgID, []string{}, 50, 0)
 	if err != nil || len(none) != 0 {
-		t.Fatalf("mentor with no batches: len=%d err=%v, want 0", len(none), err)
+		t.Fatalf("mentor with no groups: len=%d err=%v, want 0", len(none), err)
 	}
 }

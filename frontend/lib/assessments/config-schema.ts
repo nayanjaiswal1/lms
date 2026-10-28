@@ -7,13 +7,13 @@ import type { ProctoringConfig } from "@/lib/assessments/types";
 const numeric = z.string().refine((v) => v !== "" && !Number.isNaN(Number(v)), "Enter a number.");
 
 // Only the two parent types a user picks directly when creating a test from
-// this generic form. course/module/roadmap/batch (see ValidParentTypes on the
+// this generic form. course/module/roadmap/group (see ValidParentTypes on the
 // backend) are set programmatically by their own builders — never chosen here.
 export const ASSESSMENT_SCOPE_OPTIONS = [
   {
     value: ASSESSMENT_PARENT_TYPE.STANDALONE,
     label: "Standalone",
-    description: "A regular test — assign it to batches or individual students once published.",
+    description: "A regular test — assign it to groups or individual students once published.",
   },
   {
     value: ASSESSMENT_PARENT_TYPE.HIRING,

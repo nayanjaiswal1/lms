@@ -10,10 +10,10 @@ import { useProjectRole } from "@/components/workspace/project-role-provider";
 interface WorkspaceTabsProps {
   workspaceId: string;
   sprintsEnabled: boolean;
-  hasCohort: boolean;
+  hasProject: boolean;
 }
 
-export function WorkspaceTabs({ workspaceId, sprintsEnabled, hasCohort }: WorkspaceTabsProps) {
+export function WorkspaceTabs({ workspaceId, sprintsEnabled, hasProject }: WorkspaceTabsProps) {
   const pathname = usePathname();
   const { atLeast, isOwner } = useProjectRole();
   const base = ROUTES.workspace(workspaceId);
@@ -36,7 +36,7 @@ export function WorkspaceTabs({ workspaceId, sprintsEnabled, hasCohort }: Worksp
     { href: ROUTES.workspaceBugs(workspaceId), label: "Bugs", Icon: Bug, exact: false, show: true },
     { href: ROUTES.workspaceMeetings(workspaceId), label: "Meetings", Icon: CalendarDays, exact: false, show: true },
     { href: ROUTES.workspaceFeedback(workspaceId), label: "Feedback", Icon: Star, exact: false, show: true },
-    { href: ROUTES.workspaceCheckpoints(workspaceId), label: "Checkpoints", Icon: FolderGit2, exact: false, show: hasCohort },
+    { href: ROUTES.workspaceCheckpoints(workspaceId), label: "Checkpoints", Icon: FolderGit2, exact: false, show: hasProject },
     { href: ROUTES.workspaceSettings(workspaceId), label: "Settings", Icon: Settings, exact: false, show: isOwner },
   ].filter((tab) => tab.show);
 

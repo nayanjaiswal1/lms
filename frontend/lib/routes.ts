@@ -29,7 +29,7 @@ const ROUTES = {
   AUTH_CALLBACK:       "/auth/callback",
   // Invite-email landing pages (links built by backend jobs/handlers).
   ORG_JOIN:            "/orgs/join",
-  BATCH_INVITATION:    "/invitations/accept",
+  GROUP_INVITATION:    "/invitations/accept",
 
   // Onboarding
   ONBOARDING:          "/onboarding",
@@ -92,17 +92,16 @@ const ROUTES = {
   // Question bank
   QUESTION_BANK:           "/question-bank",
 
-  // Batches (assessment delivery)
-  BATCHES:                 "/batches",
-  COHORT_GROUPS:           "/cohort-groups",
+  // Groups (rosters, courses, assessments, projects)
+  GROUPS:                  "/groups",
+  GROUP_PROJECTS:          "/groups/projects",
+  GROUP_PROJECTS_NEW:      "/groups/projects/new",
 
   // Project Workspace — corporate-style project lifecycle (distinct from the
   // GitLab-assignment PROJECTS_* routes above and the marketplace PROJECTS_*
   // routes below them).
   WORKSPACES:     "/workspaces",
   WORKSPACES_NEW: "/workspaces/new",
-  WORKSPACES_COHORTS:     "/workspaces/cohorts",
-  WORKSPACES_COHORTS_NEW: "/workspaces/cohorts/new",
   WORKSPACES_DISCOVER:    "/workspaces/discover",
 
   // Assessments — student
@@ -213,15 +212,19 @@ const ROUTES = {
   courseEditAnalytics:      (slug: string)                      => `/courses/${slug}/edit/analytics`,
   bundle:                   (slug: string)                      => `/bundles/${slug}`,
   bundleEdit:               (slug: string)                      => `/bundles/${slug}/edit`,
-  batch:                    (id: string)                        => `/batches/${id}`,
-  batchImport:              (id: string)                        => `/batches/${id}/import`,
-  batchTests:               (id: string)                        => `/batches/${id}/tests`,
-  batchChat:                (id: string)                        => `/batches/${id}/chat`,
-  batchProgress:            (id: string)                        => `/batches/${id}/progress`,
-  batchAnalytics:           (id: string)                        => `/batches/${id}/analytics`,
-  cohortGroup:              (id: string)                        => `/cohort-groups/${id}`,
+  group:                    (id: string)                        => `/groups/${id}`,
+  groupTab:                 (id: string, tab: string)           => (tab === "members" ? `/groups/${id}` : `/groups/${id}/${tab}`),
+  groupProjects:            (id: string)                        => `/groups/${id}/projects`,
+  groupProjectsNew:         (id: string)                        => `/groups/${id}/projects/new`,
+  groupProject:             (id: string, projectId: string)     => `/groups/${id}/projects/${projectId}`,
+  groupProjectTab:          (id: string, projectId: string, tab: string) => (tab === "teams" ? `/groups/${id}/projects/${projectId}` : `/groups/${id}/projects/${projectId}/${tab}`),
+  // Group-less (workspace-origin) projects live under /groups/projects/<id>; a null group id picks that space.
+  projectTab:               (groupId: string | null, projectId: string, tab: string): string => {
+    const base = groupId ? `/groups/${groupId}/projects/${projectId}` : `/groups/projects/${projectId}`;
+    return tab === "teams" ? base : `${base}/${tab}`;
+  },
   assessmentEdit:           (id: string)                        => `/assessments/${id}/edit`,
-  assessmentEditBatches:    (id: string)                        => `/assessments/${id}/edit/batches`,
+  assessmentEditGroups:     (id: string)                        => `/assessments/${id}/edit/groups`,
   assessmentEditSettings:   (id: string)                        => `/assessments/${id}/edit/settings`,
   assessmentResults:        (id: string)                        => `/assessments/${id}/results`,
   assessmentReview:         (id: string)                        => `/assessments/${id}/review`,
@@ -278,8 +281,6 @@ const ROUTES = {
 
   // Project Workspace
   workspace:              (id: string) => `/workspaces/${id}`,
-  workspaceCohort:        (id: string) => `/workspaces/cohorts/${id}`,
-  workspaceCohortTab:     (id: string, tab: string) => (tab === "teams" ? `/workspaces/cohorts/${id}` : `/workspaces/cohorts/${id}/${tab}`),
   workspaceCheckpoints:   (id: string) => `/workspaces/${id}/checkpoints`,
   workspaceInterests:     (id: string) => `/workspaces/${id}/interests`,
   workspaceMembers:       (id: string) => `/workspaces/${id}/members`,

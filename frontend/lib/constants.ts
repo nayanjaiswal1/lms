@@ -298,7 +298,7 @@ export const ASSESSMENT_PARENT_TYPE = {
   COURSE:     "course",
   MODULE:     "module",
   ROADMAP:    "roadmap",
-  BATCH:      "batch",
+  GROUP:      "group",
   BOOTCAMP:   "bootcamp",
   HIRING:     "hiring",
 } as const;
@@ -611,7 +611,7 @@ export const PROVISION_STATUS_LABEL: Record<string, string> = {
 };
 
 // Badge variant per ProjectTeam.provision_status — shared by every surface
-// that renders a team's provisioning state (cohort workspace list)
+// that renders a team's provisioning state (project workspace list)
 // so the color mapping only needs to be right in one place.
 export const PROVISION_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   pending:      "outline",

@@ -5,7 +5,8 @@ import { ClipboardCheck, Clock, Loader2, Plus, Target, Trophy } from "lucide-rea
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getMyAssessments, getMyAnalytics, getAssessments, getOrgAnalytics, getBatches } from "@/lib/assessments/server";
+import { getMyAssessments, getMyAnalytics, getAssessments, getOrgAnalytics } from "@/lib/assessments/server";
+import { getGroups } from "@/lib/server/groups";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { AssessmentList } from "@/app/(app)/assessments/assessment-list";
@@ -42,11 +43,11 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
 
   const permissions = await getMyPermissions();
   const has = (...codes: string[]) => codes.some((c) => permissions.includes(c));
-  // Analytics need view_results; the batch list needs view_results or manage_batches. Authors without them still get the list.
-  const [assessments, org, batches] = await Promise.all([
+  // Analytics need view_results; the group list needs view_results or manage_batches. Authors without them still get the list.
+  const [assessments, org, groups] = await Promise.all([
     getAssessments(`?limit=200${qs}`),
     has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS) ? getOrgAnalytics() : null,
-    has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS, PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES) ? getBatches() : [],
+    has(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS, PERMISSIONS.ASSESSMENTS.MANAGE_BATCHES) ? getGroups() : [],
   ]);
 
   return (
@@ -73,7 +74,7 @@ async function StaffAssessmentsView({ searchParams }: AssessmentsPageProps) {
         </div>
       ) : (
         <div className="mt-8">
-          <AssessmentList assessments={assessments} batches={batches} />
+          <AssessmentList assessments={assessments} targetGroups={groups} />
         </div>
       )}
     </main>
@@ -99,7 +100,7 @@ async function StudentAssessmentsView() {
 
   return (
     <main className="page-container">
-      <PageHeader title="Assessments" description="Tests assigned to you across your courses and batches." />
+      <PageHeader title="Assessments" description="Tests assigned to you across your courses and groups." />
 
       <section className="grid-stats mt-4 grid gap-4">
         <Stat icon={<ClipboardCheck className="h-5 w-5 text-primary" />} label="Completed" value={String(analytics.completed)} />

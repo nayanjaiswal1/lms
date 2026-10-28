@@ -318,7 +318,7 @@ func (h *Handler) ArchiveEnrollment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Unenroll leaves a free course and deletes the caller's progress in it; a paid or batch-assigned
+// Unenroll leaves a free course and deletes the caller's progress in it; a paid or group-assigned
 // enrollment is rejected with 409.
 func (h *Handler) Unenroll(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)

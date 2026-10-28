@@ -27,6 +27,7 @@ import (
 	"github.com/mindforge/backend/internal/feedback"
 	"github.com/mindforge/backend/internal/focuswall"
 	"github.com/mindforge/backend/internal/gitlab"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/highlights"
 	"github.com/mindforge/backend/internal/httputil"
@@ -164,6 +165,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// authz is built before mentoring so its *authz.Service can back the
 	// mentoring.assign_tickets / mentoring.manage_reports permission guards.
 	authzHandler := authz.New(pool, rdb, cache)
+	groupsSvc := groups.NewService(pool, authzHandler.Service())
 
 	// coupons is a leaf package (no dependency on courses or mentoring) —
 	// built before both so its *coupons.Service can be handed to each
@@ -186,7 +188,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// payment-webhook endpoint and fans a delivery out to whichever product it
 	// belongs to. The dependency is one-way — sessions imports calendar,
 	// payments, and authz, never mentoring.
-	sessionsRouter := sessions.New(pool, calendarRouter.Service, paymentProviders, cfg)
+	sessionsRouter := sessions.New(pool, calendarRouter.Service, paymentProviders, cfg, groupsSvc)
 
 	// tickets owns the shared conversations/messages CRUD backing both
 	// general support tickets (kind=support) and mentor-assignment tickets
@@ -204,9 +206,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	coursesRouter := courses.NewHandler(coursesRepo, coursesSvc, mentoringRouter.Service, couponsRouter.Service, rdb, cfg, authzHandler.Service())
 
-	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, store, labsRuntime)
+	groupsHandler := groups.NewHandler(groupsSvc, store)
+	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, groupsSvc, labsRuntime)
 	rewardsHandler := rewards.New(pool, rdb)
-	messagingRouter := messaging.New(pool, authzHandler.Service())
+	messagingRouter := messaging.New(pool, authzHandler.Service(), groupsSvc)
 	feedbackRouter := feedback.New(pool, mentoringRouter.Service)
 	practiceRouter := practice.New(pool, aiProvider)
 	interviewPrepRouter := interviewprep.New(pool, cfg, aiProvider, practiceRouter.Service)
@@ -288,7 +291,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// GitLab integration — org-level installation (PAT or OAuth service
 	// account) plus per-user OAuth+PKCE connections (Batch 1). Uses the same
 	// secrets vault created above for orgs.
-	gitlabRouter := gitlab.New(pool, cfg, secretsVault, jobsRegistry, notificationsRouter.Service, aiProvider)
+	gitlabRouter := gitlab.New(pool, cfg, secretsVault, jobsRegistry, notificationsRouter.Service, aiProvider, groupsSvc)
 
 	// Project Workspaces (docs/project-workspace.md) — vague requirement →
 	// share link → interests → team → work items. Its own orgs.InviteService
@@ -466,6 +469,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		r.Post("/api/user/onboarding", onboardingHandler.HandleSave)
 		r.Get("/api/user/onboarding", onboardingHandler.HandleGet)
+
+		// Groups — the org's group tree, members and mentors. Core structure,
+		// so deliberately outside the Assessments and GitLab feature flags;
+		// modules mount their own /api/groups/{groupID}/… routes.
+		groupsHandler.Mount(r, authzHandler.Service())
 
 		// Assessment & Evaluation Management System — question bank, assessments,
 		// batches, assignment, attempts, anti-cheat, and analytics. Role guards are
@@ -700,6 +708,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("gitlab_integration"))
 			gitlabRouter.RegisterRoutes(r, authzHandler.Service())
+			workspaceRouter.RegisterGroupProjectRoutes(r, authzHandler.Service())
 		})
 
 		// Project Workspaces — every route resolves the caller's project role
