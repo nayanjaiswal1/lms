@@ -1,5 +1,4 @@
 import { apiGet } from "@/lib/server/api";
-import { getConnectorUrl } from "@/lib/server/mcp-connector";
 import { AccessGate } from "@/components/shared/access-gate";
 import { FEATURES } from "@/lib/features";
 import { McpConnectionsManager, type McpConnection } from "@/components/settings/mcp-connections-manager";
@@ -26,14 +25,11 @@ export default async function SettingsIntegrationsPage() {
     apiGet<GitlabStatusResponse>("/api/gitlab/status"),
     canTrackPaths ? apiGet<{ account: LeetcodeAccount | null }>("/api/leetcode") : null,
   ]);
-  const connectorUrl = getConnectorUrl();
-
   return (
     <div className="space-y-6">
       <AccessGate feature={FEATURES.AI_CONNECTOR} mode="hide">
         <McpConnectionsManager
           connections={connections}
-          connectorUrl={connectorUrl}
         />
       </AccessGate>
       {leetcode && (

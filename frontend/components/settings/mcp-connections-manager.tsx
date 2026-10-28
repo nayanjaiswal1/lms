@@ -3,10 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bot, ClipboardList, Code, Copy, MoreVertical, History, Sparkles, Terminal } from "lucide-react";
+import { Bot, Code, MoreVertical, History, Sparkles, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
@@ -42,17 +41,11 @@ export interface McpConnection {
 
 interface McpConnectionsManagerProps {
   connections: McpConnection[];
-  connectorUrl: string;
 }
 
-export function McpConnectionsManager({ connections, connectorUrl }: McpConnectionsManagerProps) {
+export function McpConnectionsManager({ connections }: McpConnectionsManagerProps) {
   const brand = useBranding();
   const [revokeTarget, setRevokeTarget] = useState<McpConnection | null>(null);
-
-  async function copyConnectorUrl() {
-    await navigator.clipboard.writeText(connectorUrl);
-    toast.success("Connector URL copied.");
-  }
 
   // No client lets a pasted message silently add a connector: granting account
   // access stays a manual consent step. So the user pastes one line into their
@@ -103,26 +96,6 @@ export function McpConnectionsManager({ connections, connectorUrl }: McpConnecti
           </TooltipTrigger>
           <TooltipContent>Copies a setup prompt for your AI coding tool</TooltipContent>
         </Tooltip>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button className="w-full sm:w-auto" size="sm" variant="ghost">
-              <ClipboardList aria-hidden className="mr-2 h-3.5 w-3.5" />
-              Manual steps
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] space-y-2">
-            <p className="text-xs font-semibold text-ai">Connector URL</p>
-            <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-3 py-2 text-xs">{connectorUrl}</code>
-              <Button aria-label="Copy connector URL" className="touch-target" size="icon" variant="outline" onClick={copyConnectorUrl}>
-                <Copy aria-hidden className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Paste this into your client&apos;s connector settings (e.g. Claude.ai → Settings → Connectors → Add custom connector). You&apos;ll be asked to sign in and approve access here before it can connect.
-            </p>
-          </PopoverContent>
-        </Popover>
         <Button asChild className="sm:ml-auto" size="sm" variant="outline">
           <Link href={ROUTES.SETTINGS_INTEGRATIONS_ACTIVITY}>
             <History aria-hidden className="mr-1.5 h-3.5 w-3.5" />
