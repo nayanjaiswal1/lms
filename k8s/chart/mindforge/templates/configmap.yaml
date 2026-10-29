@@ -3,6 +3,7 @@
 {{- $ws := ternary "wss" "ws" (eq .Values.publicScheme "https") -}}
 {{- $c := dict
   "PORT" "8080"
+  "APP_VERSION" (.Values.image.tag | toString)
   "BACKEND_URL" "http://backend:8080"
   "DOMAIN" $d
   "FRONTEND_URL" $url

@@ -18,6 +18,8 @@ type Config struct {
 	// Server
 	Port string
 	Env  string
+	// AppVersion is the release (or commit) the running image was built from; the chart sets it from image.tag.
+	AppVersion string
 
 	// TrustedProxyCIDRs lists the networks whose X-Forwarded-For / X-Real-IP
 	// headers may be believed. Any other peer's forwarding headers are ignored
@@ -473,7 +475,8 @@ func Load() *Config {
 	cfg := &Config{
 		Port:                getEnvDefault("PORT", "8080"),
 		Env:                 getEnvDefault("ENV", "development"),
-		DatabaseURL:         os.Getenv("DATABASE_URL"),
+		AppVersion:          getEnvDefault("APP_VERSION", "dev"),
+		DatabaseURL:        os.Getenv("DATABASE_URL"),
 		RedisURL:            os.Getenv("REDIS_URL"),
 		JWTSecret:           os.Getenv("JWT_SECRET"),
 		LabTokenSecret:      os.Getenv("LAB_TOKEN_SECRET"),

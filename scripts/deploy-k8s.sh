@@ -63,6 +63,11 @@ if [[ -z "${DOMAIN:-}" ]] && grep -q "yourdomain.com" "$VALUES"; then
   error "Refusing to deploy: $VALUES still has the placeholder domain. Edit it or pass DOMAIN=..."
 fi
 
+# Deployed environments run a pinned image (release tag or commit sha), never whatever "latest" points at.
+if [[ "$ENV_NAME" != dev && ( -z "${IMAGE_TAG:-}" || "$IMAGE_TAG" == latest ) ]]; then
+  error "Refusing to deploy $ENV_NAME without a pinned IMAGE_TAG (a vX.Y.Z release tag or a commit sha)."
+fi
+
 IMAGE_ARGS=()
 if [[ -n "${IMAGE_TAG:-}" ]]; then IMAGE_ARGS+=(--set "image.tag=${IMAGE_TAG}"); fi
 if [[ -n "${IMAGE_REGISTRY:-}" ]]; then IMAGE_ARGS+=(--set "image.registry=${IMAGE_REGISTRY}"); fi
@@ -73,11 +78,16 @@ kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n "$NS" create secret generic mindforge-secrets --from-env-file="$SECRETS" --dry-run=client -o yaml | kubectl apply -f -
 SECRET_SUM="$(sha256sum "$SECRETS" | cut -d' ' -f1)"
 
+# An upgrade that fails (migration Job, readiness) rolls back to the previous revision by itself. Not on first
+# install: --atomic would uninstall the release and delete the PVCs it just created.
+ATOMIC=()
+if helm status mindforge -n "$NS" &>/dev/null; then ATOMIC=(--atomic); fi
+
 info "helm upgrade --install (${ENV_NAME})..."
 helm upgrade --install mindforge "$CHART" -n "$NS" -f "$VALUES" \
   --set "secret.checksum=${SECRET_SUM}" \
   ${DOMAIN_ARG[@]+"${DOMAIN_ARG[@]}"} ${IMAGE_ARGS[@]+"${IMAGE_ARGS[@]}"} "$@" \
-  --wait --timeout 5m
+  ${ATOMIC[@]+"${ATOMIC[@]}"} --wait --timeout 10m
 success "Deployed."
 
 DOMAIN_VALUE="$(helm get values mindforge -n "$NS" -a -o json | sed -E 's/.*"domain":"([^"]*)".*/\1/')"

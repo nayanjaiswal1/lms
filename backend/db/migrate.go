@@ -17,6 +17,9 @@ import (
 //go:embed migrations/*.sql
 var migrationFS embed.FS
 
+// migrationLockID is the Postgres advisory-lock key serialising RunMigrations ("MFMIGRAT" in hex).
+const migrationLockID int64 = 0x4D464D4947524154 // = 5568222966414721364, repeated in migrate_lock_db_test.go
+
 // MigrationsHash returns a hex digest of every embedded migration's path and
 // contents, so callers can key caches (e.g. test templates) on the schema.
 func MigrationsHash() string {
@@ -41,7 +44,19 @@ func MigrationsHash() string {
 // exist, then applies every *.sql file in db/migrations/ that has not yet been
 // recorded, in alphabetical order. Down migrations (*down.sql) are skipped.
 func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
-	_, err := pool.Exec(ctx, `
+	// One runner at a time: the pre-upgrade migrate Job and replicas booting together would otherwise race
+	// on the same pending file. The session lock lives on this connection and is released with it.
+	lock, err := pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("migrate: acquire lock connection: %w", err)
+	}
+	defer lock.Release()
+	if _, err := lock.Exec(ctx, `SELECT pg_advisory_lock($1)`, migrationLockID); err != nil {
+		return fmt.Errorf("migrate: take advisory lock: %w", err)
+	}
+	defer func() { _, _ = lock.Exec(context.Background(), `SELECT pg_advisory_unlock($1)`, migrationLockID) }()
+
+	_, err = pool.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS schema_migrations (
 			version    TEXT PRIMARY KEY,
 			applied_at TIMESTAMPTZ DEFAULT now()
