@@ -64,7 +64,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"member", "learner", []string{"member"}},
 		{"instructor", "instructor", []string{"instructor"}},
 		{"mentor", "mentor", []string{"mentor"}},
-		{"tenant_admin/owner", "owner", []string{"tenant_admin"}},
+		{"tenant_admin/owner", "owner", []string{"tenant_admin", "org_owner"}},
 		{"tenant_admin/admin", "admin", []string{"tenant_admin"}},
 		{"support_agent", "learner", []string{"support_agent"}},
 	}
@@ -116,6 +116,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	const missing = "00000000-0000-0000-0000-00000000dead"
 	org := "/api/orgs/" + orgID
 	ownerAdmin := []string{"owner", "admin"}
+	ownerOnly := []string{"owner"}
 	authors := []string{"owner", "admin", "instructor"}
 	staff := []string{"owner", "admin", "instructor", "mentor"}
 
@@ -125,11 +126,12 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	}{
 		{"features member flags: admin.manage_org", http.MethodGet, org + "/user-features/" + missing, "", ownerAdmin},
 		{"org update: admin.manage_org", http.MethodPatch, org, "{}", ownerAdmin},
-		{"org auth-config: admin.manage_org", http.MethodGet, org + "/auth-config", "", ownerAdmin},
-		{"org domains: admin.manage_org", http.MethodGet, org + "/domains", "", ownerAdmin},
+		{"org auth-config: admin.manage_security (owner only)", http.MethodGet, org + "/auth-config", "", ownerOnly},
+		{"org domains: admin.manage_security (owner only)", http.MethodGet, org + "/domains", "", ownerOnly},
+		{"org activate: admin.manage_security (owner only)", http.MethodPost, org + "/activate", "", ownerOnly},
 		{"org members: admin.manage_members|admin.view_members", http.MethodGet, org + "/members", "", staff},
 		{"org invites: admin.manage_members", http.MethodGet, org + "/invites", "", ownerAdmin},
-		{"gitlab installations: admin.manage_org", http.MethodGet, "/api/gitlab/installations", "", ownerAdmin},
+		{"gitlab installations: admin.manage_security (owner only)", http.MethodGet, "/api/gitlab/installations", "", ownerOnly},
 		{"group projects: projects.manage (mentors list their subtree)", http.MethodGet, "/api/group-projects", "", staff},
 		{"gitlab dashboard: projects.manage|mentoring.view_students", http.MethodGet, "/api/group-projects/" + missing + "/dashboard", "", staff},
 		{"org jobs: admin.manage_org|courses.edit", http.MethodGet, org + "/jobs/stats", "", authors},

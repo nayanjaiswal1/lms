@@ -28,7 +28,7 @@ async function fetchGitlabOrgConfig(): Promise<GitlabOrgConfig> {
 
 export default async function OrgIntegrationsPage() {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) {
     notFound();
   }
 

@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { getMyPermissions } from "@/lib/server/permissions"
 import { apiGet } from "@/lib/server/api"
 import { getOrgMembers, getOrgInvites } from "@/lib/orgs/server";
-import type { Member } from "@/lib/orgs/types";
+import type { Member, OrgRole } from "@/lib/orgs/types";
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import ROUTES from "@/lib/routes"
 import { UserFilters } from "@/app/(app)/users/user-filters"
@@ -35,6 +35,7 @@ function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
       status: u.status,
       accountStatus: u.account_status,
       joinedAt: member?.joined_at ?? u.joined_at,
+      manageable: u.manageable,
     }
   })
 
@@ -51,6 +52,7 @@ function mergeUsers(members: Member[], users: UserSummary[]): MergedUser[] {
       status: m.status,
       accountStatus: null,
       joinedAt: m.joined_at,
+      manageable: false,
     }))
 
   return [...fromUsers, ...fromMembersOnly]
@@ -64,9 +66,9 @@ export default async function UsersPage({
 }) {
   const myPerms = await getMyPermissions()
   const canViewMembers = myPerms.includes(PERMISSIONS.ADMIN.VIEW_MEMBERS)
-  // Members and invites are fetched from /api/orgs/{id}/members|invites, which need manage_members (invites) on top of manage_org
-  const canManageOrg = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG) && myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)
-  if (!canViewMembers && !canManageOrg) notFound()
+  // Invites and member writes are gated on manage_members alone by the API.
+  const canManageMembers = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)
+  if (!canViewMembers && !canManageMembers) notFound()
 
   const orgId = await getCurrentOrgId()
   if (!orgId) redirect(ROUTES.ORG_SELECT)
@@ -78,14 +80,15 @@ export default async function UsersPage({
   const [usersData, orgData] = await Promise.all([
     canViewMembers
       ? Promise.all([
-          apiGet<{ users: UserSummary[]; total: number }>(`/api/admin/rbac/users?limit=100${qs}`),
+          apiGet<{ users: UserSummary[]; total: number; grantable_org_roles: OrgRole[] }>(`/api/admin/rbac/users?limit=100${qs}`),
           apiGet<{ roles: RoleOption[] }>(`/api/admin/rbac/roles?limit=100&active=true`),
         ])
       : null,
-    canManageOrg ? Promise.all([getOrgMembers(orgId), getOrgInvites(orgId)]) : null,
+    canManageMembers ? Promise.all([getOrgMembers(orgId), getOrgInvites(orgId)]) : null,
   ])
 
   const users = usersData?.[0].users ?? []
+  const grantableOrgRoles = usersData?.[0].grantable_org_roles ?? []
   const roles = usersData?.[1].roles ?? []
   const memberPage = orgData?.[0]
   const invitePage = orgData?.[1]
@@ -98,7 +101,7 @@ export default async function UsersPage({
     <div className="page-container">
       <PageHeader title="Users" description="Members of your org, their org role, and the RBAC roles they hold." />
 
-      {canManageOrg && pendingCount > 0 && (
+      {canManageMembers && pendingCount > 0 && (
         <section className="mt-6 card-base p-6">
           <div className="flex items-center gap-2 mb-4">
             <h2 className="subsection-title text-foreground">Pending Invites</h2>
@@ -108,7 +111,7 @@ export default async function UsersPage({
         </section>
       )}
 
-      {(canViewMembers || canManageOrg) && (
+      {(canViewMembers || canManageMembers) && (
         <div className="mt-8">
           {/* One bordered bar instead of loose floating controls — search +
               filters are one filtering system, so they read as one grouped
@@ -117,7 +120,7 @@ export default async function UsersPage({
               itself — that's where the icons needing decoding actually live. */}
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-2.5">
             <UserFilters roleOptions={roles} />
-            {canManageOrg && (
+            {canManageMembers && (
               <div className="ml-auto">
                 <AddPeoplePanel orgId={orgId} />
               </div>
@@ -130,7 +133,7 @@ export default async function UsersPage({
                 <p className="text-muted-foreground">No users found.</p>
               </div>
             ) : (
-              <UserTable orgId={orgId} users={mergedUsers} />
+              <UserTable grantableOrgRoles={grantableOrgRoles} orgId={orgId} users={mergedUsers} />
             )}
           </section>
         </div>

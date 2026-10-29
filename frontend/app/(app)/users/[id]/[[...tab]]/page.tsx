@@ -7,9 +7,7 @@ import { getCurrentOrgId } from "@/lib/server/claims"
 import { PERMISSIONS } from "@/lib/auth/permission-codes"
 import ROUTES from "@/lib/routes"
 import { RoleBadges } from "@/app/(app)/users/role-badges"
-import { UserActionsMenu } from "@/app/(app)/users/user-actions-menu"
-import { ManageRolesDialog } from "@/app/(app)/users/manage-roles-dialog"
-import { ManageFeaturesDialog } from "@/app/(app)/users/manage-features-dialog"
+import { UserRowControls } from "@/app/(app)/users/user-row-controls"
 import { UserDetailTabs, TAB_VALUES, type TabValue } from "@/app/(app)/users/[id]/user-detail-tabs"
 import { OverviewTab } from "@/app/(app)/users/[id]/overview-tab"
 import { CoursesTab } from "@/app/(app)/users/[id]/courses-tab"
@@ -29,6 +27,8 @@ interface UserDetail {
   status: string
   account_status: string
   joined_at: string
+  manageable: boolean
+  grantable_org_roles?: OrgRole[]
 }
 
 function orgRoleBadgeClass(role: string): string {
@@ -107,22 +107,17 @@ export default async function UserDetailPage({ params }: PageProps) {
         </div>
 
         <div className="flex items-center gap-1">
-          <ManageFeaturesDialog orgId={orgId} userId={user.id} userName={user.name} />
-          <UserActionsMenu
+          <UserRowControls
             accountStatus={user.account_status}
             email={user.email}
+            grantableOrgRoles={user.grantable_org_roles ?? []}
+            manageable={user.manageable}
             memberId={user.member_id}
             name={user.name}
             orgId={orgId}
+            orgRole={user.org_role}
             status={user.status}
             userId={user.id}
-          />
-          <ManageRolesDialog
-            memberId={user.member_id}
-            orgId={orgId}
-            orgRole={user.org_role}
-            userId={user.id}
-            userName={user.name}
           />
         </div>
       </div>

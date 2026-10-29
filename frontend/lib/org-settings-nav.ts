@@ -15,13 +15,15 @@ export interface OrgSettingsNavItem {
   exact?: boolean;
 }
 
-const { MANAGE_ORG, VIEW_AUDIT_LOG } = PERMISSIONS.ADMIN;
+const { MANAGE_ORG, MANAGE_SECURITY, VIEW_AUDIT_LOG } = PERMISSIONS.ADMIN;
 
+// Domains, Authentication and Integrations decide who gets in and which
+// credentials the org holds, so only owners (MANAGE_SECURITY) see them.
 export const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Overview",       href: ROUTES.ORG_SETTINGS,              icon: LayoutDashboard, requiredPermission: MANAGE_ORG, exact: true },
-  { label: "Domains",        href: ROUTES.ORG_SETTINGS_DOMAINS,      icon: Globe,           requiredPermission: MANAGE_ORG },
-  { label: "Authentication", href: ROUTES.ORG_SETTINGS_AUTH,         icon: Shield,          requiredPermission: MANAGE_ORG },
-  { label: "Integrations",   href: ROUTES.ORG_SETTINGS_INTEGRATIONS, icon: GitBranch,       requiredPermission: MANAGE_ORG },
+  { label: "Domains",        href: ROUTES.ORG_SETTINGS_DOMAINS,      icon: Globe,           requiredPermission: MANAGE_SECURITY },
+  { label: "Authentication", href: ROUTES.ORG_SETTINGS_AUTH,         icon: Shield,          requiredPermission: MANAGE_SECURITY },
+  { label: "Integrations",   href: ROUTES.ORG_SETTINGS_INTEGRATIONS, icon: GitBranch,       requiredPermission: MANAGE_SECURITY },
   { label: "Labs",           href: ROUTES.ORG_SETTINGS_LABS,         icon: FlaskConical,    requiredPermission: MANAGE_ORG },
   { label: "Audit Log",      href: ROUTES.ORG_SETTINGS_AUDIT,        icon: ScrollText,      requiredPermission: VIEW_AUDIT_LOG },
   { label: "Jobs",           href: ROUTES.ORG_SETTINGS_JOBS,         icon: Cpu,             requiredPermission: MANAGE_ORG },

@@ -67,28 +67,32 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		// which is the org these handlers act on, not the JWT org.
 		manageOrg := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_org")
 		manageMembers := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_members")
+		// Domains, sign-in and the AI connector decide who can get into the org
+		// and how, so they are owner-only (the org_owner system role), not
+		// every tenant_admin.
+		manageSecurity := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_security")
 
 		// Listing members is read-only: view_members (mentors, instructors) is enough; edits stay manage_members.
 		r.With(authz.RequireAnyPermission(authzSvc, "admin.manage_members", "admin.view_members")).Get("/members", h.handleListMembers)
 
 		r.Get("/", h.handleGet)
 		r.With(manageOrg).Patch("/", h.handleUpdate)
-		r.Post("/activate", h.handleActivate)
+		r.With(manageSecurity).Post("/activate", h.handleActivate)
 
 		r.Get("/onboarding", h.handleGetOnboarding)
 		r.With(manageOrg).Patch("/onboarding", h.handleSaveOnboarding)
 
-		r.With(manageOrg).Get("/auth-config", h.handleGetAuthConfig)
-		r.With(manageOrg).Patch("/auth-config", h.handleUpdateAuthConfig)
+		r.With(manageSecurity).Get("/auth-config", h.handleGetAuthConfig)
+		r.With(manageSecurity).Patch("/auth-config", h.handleUpdateAuthConfig)
 
-		r.With(manageOrg).Get("/ai-connector-config", h.handleGetAIConnectorConfig)
-		r.With(manageOrg).Patch("/ai-connector-config", h.handleUpdateAIConnectorConfig)
+		r.With(manageSecurity).Get("/ai-connector-config", h.handleGetAIConnectorConfig)
+		r.With(manageSecurity).Patch("/ai-connector-config", h.handleUpdateAIConnectorConfig)
 
-		r.With(manageOrg).Get("/domains", h.handleListDomains)
-		r.With(manageOrg, idem).Post("/domains", h.handleAddDomain)
-		r.With(manageOrg).Post("/domains/verify", h.handleVerifyDomain)
-		r.With(manageOrg).Post("/domains/{domainID}/auto-join", h.handleSetAutoJoin)
-		r.With(manageOrg).Delete("/domains/{domainID}", h.handleRemoveDomain)
+		r.With(manageSecurity).Get("/domains", h.handleListDomains)
+		r.With(manageSecurity, idem).Post("/domains", h.handleAddDomain)
+		r.With(manageSecurity).Post("/domains/verify", h.handleVerifyDomain)
+		r.With(manageSecurity).Post("/domains/{domainID}/auto-join", h.handleSetAutoJoin)
+		r.With(manageSecurity).Delete("/domains/{domainID}", h.handleRemoveDomain)
 
 		r.Group(func(r chi.Router) {
 			r.Use(manageMembers)
@@ -231,11 +235,6 @@ func (h *Handler) handleActivate(w http.ResponseWriter, r *http.Request) {
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusForbidden, "Org context missing.")
-		return
-	}
-
-	if orgCtx.CallerRole != RoleOwner {
-		httputil.WriteError(w, http.StatusForbidden, "Only the org owner can activate the organization.")
 		return
 	}
 

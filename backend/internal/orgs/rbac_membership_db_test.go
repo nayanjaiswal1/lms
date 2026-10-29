@@ -93,7 +93,7 @@ func TestMembershipRBAC_CreateJoinUpdateRemove(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create org: %v", err)
 	}
-	assertRBACRoles(t, pool, org.ID, owner, "tenant_admin")
+	assertRBACRoles(t, pool, org.ID, owner, "org_owner", "tenant_admin")
 
 	// Invite acceptance by a new member grants the invite's mapped role.
 	invites := NewInviteService(pool, nil)

@@ -43,14 +43,15 @@ func (h *Handler) Service() *Service {
 
 // RegisterRoutes mounts the authenticated gitlab API onto the given router.
 // The caller is responsible for applying RequireAuth + RequireCSRF before
-// this. Installation management is admin-only; connect/status/disconnect is
+// this. Installation management holds instance tokens, so it is owner-only
+// (admin.manage_security); connect/status/disconnect is
 // any authenticated org member managing their own personal connection;
 // the projects/teams provisioning surface (Batch 2) is staff (admin or
 // instructor) — these are day-to-day teaching operations, not admin-only
 // org configuration, per kind-herding-cookie.md §2's routes table.
 func (h *Handler) RegisterRoutes(r chi.Router, perms *authz.Service) {
 	r.Group(func(r chi.Router) {
-		r.Use(authz.RequirePermission(perms, "admin.manage_org"))
+		r.Use(authz.RequirePermission(perms, "admin.manage_security"))
 
 		r.Get("/api/gitlab/installations", h.InstallationsList)
 		r.Post("/api/gitlab/installations", h.InstallationsCreate)
