@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "75cebb14405e1fe45e64c52273d65d90985fc864",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": true,
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "json", "path": "frontend/package.json", "jsonpath": "$.version" },
+        { "type": "yaml", "path": "k8s/chart/mindforge/Chart.yaml", "jsonpath": "$.version" },
+        { "type": "yaml", "path": "k8s/chart/mindforge/Chart.yaml", "jsonpath": "$.appVersion" }
+      ]
+    }
+  }
+}

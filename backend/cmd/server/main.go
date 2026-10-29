@@ -60,6 +60,11 @@ func main() {
 	}
 	slog.Info("migrations up to date")
 
+	// `server migrate`: the Helm pre-upgrade Job applies schema changes before any new pod serves traffic.
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		return
+	}
+
 	if cfg.ShouldSeedDev() {
 		if err := db.SeedDev(ctx, pool); err != nil {
 			slog.Warn("dev seed failed (non-fatal)", "error", err)

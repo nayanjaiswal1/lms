@@ -1,0 +1,23 @@
+name: release
+
+# Keeps one "release PR" open that bumps the version and writes CHANGELOG.md from the Conventional Commit
+# titles merged to master. Merging it tags vX.Y.Z and creates the GitHub Release; Jenkins deploys that tag
+# (docs/release.md).
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      # A PAT (or app token) is needed so CI runs on the release PR; the default GITHUB_TOKEN never triggers workflows.
+      - uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
