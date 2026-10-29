@@ -9,7 +9,8 @@
 #          [REPO_URL=...] [BRANCH=master] bash scripts/setup-jenkins.sh
 #   SECRETS_FILE  Filled-in copy of k8s/secrets.dev.env. Imported
 #                 into Jenkins as the "mindforge-secrets-env" credential.
-#   GIT_TOKEN     GitHub PAT, only if the repo is private (Contents: read).
+#   GIT_TOKEN     GitHub PAT: needed if the repo is private (Contents: read); also used by the pipeline to open/close the
+#                 "ci-failure" tracking issue, so give it Issues: read/write too.
 #   GHCR_TOKEN    GitHub PAT with write:packages; imported as the "ghcr-token"
 #                 credential the Jenkinsfile logs in to ghcr.io with.
 # Writes the generated admin password to /var/lib/jenkins/admin-password.txt.
