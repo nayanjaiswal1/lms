@@ -64,9 +64,9 @@ export function NotificationsPanel({ notifications, onChange }: NotificationsPan
           <AccessGate feature={FEATURES.REVISION_DIGEST} mode="hide">
             <Toggle
               checked={notifications.revision_digest !== false}
-              description="Each night, the cards and problems due for revision."
+              description={NOTIFICATION_LABELS.dailyRecapDescription}
               id="pref-digest"
-              label="Nightly revision digest"
+              label={NOTIFICATION_LABELS.dailyRecap}
               onCheckedChange={set("revision_digest")}
             />
           </AccessGate>

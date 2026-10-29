@@ -18,6 +18,10 @@ import (
 // fully done studying for the night.
 const digestSendHourLocal = 21
 
+// digestQuietLookbackDays is how far back a student's activity counts as
+// "recently active" when deciding to send a recap on a quiet day.
+const digestQuietLookbackDays = 7
+
 // DigestNightlyHandler implements jobs.Handler for HandlerDigestNightly —
 // the fan-out half of the nightly AI revision digest (see internal/digest's
 // package doc). Registered on an hourly cron (cmd/server/main.go), so every
@@ -99,7 +103,18 @@ func (h *DigestNightlyHandler) Handle(ctx context.Context, _ jobs.Job) error {
 		if err != nil {
 			return fmt.Errorf("handlers.digest_nightly: anchor date (user %s): %w", u.UserID, err)
 		}
-		cadences := digest.MergeCadences(hasActivityToday || hasDueCards, digest.DueCadences(anchor, local))
+		due := digest.DueCadences(anchor, local)
+		// A quiet day (no activity, nothing due) still earns the recap when
+		// tomorrow has a plan and the student has been active this week;
+		// otherwise it is noise.
+		worthSending := hasActivityToday || hasDueCards
+		if !worthSending {
+			worthSending, err = h.quietDayWorthSending(ctx, u, dayStart, local)
+			if err != nil {
+				return err
+			}
+		}
+		cadences := digest.MergeCadences(worthSending, due)
 		if !digest.ShouldSend(cadences) {
 			continue
 		}
@@ -116,6 +131,24 @@ func (h *DigestNightlyHandler) Handle(ctx context.Context, _ jobs.Job) error {
 	return nil
 }
 
+// quietDayWorthSending reports whether a day with no activity and no due
+// cards still warrants a digest: something is planned for tomorrow and the
+// student did something in the last digestQuietLookbackDays days.
+func (h *DigestNightlyHandler) quietDayWorthSending(ctx context.Context, u features.EntitledUser, dayStart, local time.Time) (bool, error) {
+	recent, err := h.digest.HasActivity(ctx, u.UserID, u.OrgID, dayStart.AddDate(0, 0, -digestQuietLookbackDays), local)
+	if err != nil {
+		return false, fmt.Errorf("handlers.digest_nightly: recent activity check (user %s): %w", u.UserID, err)
+	}
+	if !recent {
+		return false, nil
+	}
+	planned, err := h.digest.HasPlanTomorrow(ctx, u.UserID, u.OrgID, local, local.Location())
+	if err != nil {
+		return false, fmt.Errorf("handlers.digest_nightly: plan check (user %s): %w", u.UserID, err)
+	}
+	return planned, nil
+}
+
 // enqueue inserts one digest.user job, deduped on
 // "revision_digest:{localDate}:{userID}" so a redelivered/re-run nightly
 // fan-out never double-enqueues the same user's same night.
@@ -125,7 +158,7 @@ func (h *DigestNightlyHandler) enqueue(ctx context.Context, u features.EntitledU
 		cadenceStrs[i] = string(c)
 	}
 	payload, err := json.Marshal(DigestUserPayload{
-		UserID: u.UserID, OrgID: u.OrgID, DigestDate: localDate, Cadences: cadenceStrs,
+		UserID: u.UserID, OrgID: u.OrgID, DigestDate: localDate, Cadences: cadenceStrs, Timezone: u.Timezone,
 	})
 	if err != nil {
 		return 0, fmt.Errorf("marshal payload for user %s: %w", u.UserID, err)

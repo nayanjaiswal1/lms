@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/diary"
+	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/feedback"
@@ -415,6 +416,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// authenticated by its own signature scheme (see mentoring/handler_webhook.go),
 	// never a session cookie.
 	mentoringRouter.RegisterPublicRoutes(r)
+
+	// One-click digest unsubscribe — the signed token in the link is the
+	// credential (mail clients POST it with no session).
+	digest.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
 
 	// Payments config — the currency every *_cents amount is denominated in.
 	// Public: the anonymous catalog renders prices before any session exists.

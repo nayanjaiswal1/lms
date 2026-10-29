@@ -55,6 +55,8 @@ services:
         sync: false
       - key: PRESENCE_ID_SECRET
         sync: false
+      - key: DIGEST_UNSUBSCRIBE_SECRET
+        sync: false
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS
