@@ -130,25 +130,14 @@ export async function saveStep4Action(
     return { error: `Some invites could not be sent: ${errors.join("; ")}` };
   }
 
-  // Mark onboarding step 4 complete
+  // Mark onboarding step 4 complete, then go live. Activation is owner-only
+  // (admin.manage_security); the setup flow is only offered to owners.
   const result = await patchOnboarding(orgId, { step: 4 });
   if (!result.ok) return { error: result.error };
 
-  redirect(ROUTES.ORG_SETTINGS);
-}
-
-// ─── Activate org ─────────────────────────────────────────────────────────────
-
-export async function activateOrgAction(
-  _prev: SaveStepState,
-  formData: FormData,
-): Promise<SaveStepState> {
-  const orgId = (formData.get("org_id") ?? "").toString().trim();
-  if (!orgId) return { error: "Organization ID is missing." };
-
-  const result = await apiAction("POST", `/api/orgs/${orgId}/activate`, {});
-  if (!result.ok) {
-    return { error: result.error ?? "Could not activate the organization. Please try again." };
+  const activated = await apiAction("POST", `/api/orgs/${orgId}/activate`, {});
+  if (!activated.ok) {
+    return { error: activated.error ?? "Could not activate the organization. Please try again." };
   }
 
   redirect(ROUTES.ORG_SETTINGS);

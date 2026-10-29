@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/middleware"
 )
 
 // ─── Permissions ──────────────────────────────────────────────────────────────
@@ -297,9 +298,15 @@ func (h *Handler) HandleListUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	actorRole, _ := middleware.LiveOrgRole(r.Context(), h.adminRepo.pool, claims.UserID, claims.OrgID)
+	for i := range users {
+		users[i].Manageable = users[i].ID != claims.UserID && outranks(actorRole, users[i].OrgRole)
+	}
+
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
-		"users": users,
-		"total": total,
+		"users":               users,
+		"total":               total,
+		"grantable_org_roles": grantableOrgRoles(actorRole),
 	})
 }
 
@@ -323,6 +330,10 @@ func (h *Handler) HandleGetUser(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to load user.")
 		return
 	}
+
+	actorRole, _ := middleware.LiveOrgRole(r.Context(), h.adminRepo.pool, claims.UserID, claims.OrgID)
+	user.Manageable = user.ID != claims.UserID && outranks(actorRole, user.OrgRole)
+	user.GrantableOrgRoles = grantableOrgRoles(actorRole)
 
 	httputil.WriteJSON(w, http.StatusOK, user)
 }
@@ -636,7 +647,7 @@ func isForbidden(err error) bool {
 		return false
 	}
 	msg := err.Error()
-	return errors.Is(err, ErrOutranked) || errors.Is(err, ErrNotHeld) || errors.Is(err, ErrLastOwner) ||
+	return errors.Is(err, ErrOutranked) || errors.Is(err, ErrNotHeld) || errors.Is(err, ErrLastOwner) || errors.Is(err, ErrOwnerOnly) ||
 		strings.HasPrefix(msg, "forbidden:") ||
 		strings.Contains(msg, "cannot modify") ||
 		strings.Contains(msg, "cannot disable") ||

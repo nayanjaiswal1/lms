@@ -595,6 +595,17 @@ func (r *AdminRepo) RevokeRole(ctx context.Context, userID, roleID, orgID string
 	return nil
 }
 
+// AnyOwnerOnly reports whether any of codes is flagged permissions.owner_only.
+func (r *AdminRepo) AnyOwnerOnly(ctx context.Context, codes []string) (bool, error) {
+	var found bool
+	if err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM permissions WHERE code = ANY($1) AND owner_only)`, codes,
+	).Scan(&found); err != nil {
+		return false, fmt.Errorf("admin: any owner-only permission: %w", err)
+	}
+	return found, nil
+}
+
 // CountOtherOwnersWithRole counts active owners of orgID, other than
 // excludeUserID, who hold roleID.
 func (r *AdminRepo) CountOtherOwnersWithRole(ctx context.Context, orgID, roleID, excludeUserID string) (int, error) {

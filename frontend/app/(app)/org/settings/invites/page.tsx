@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
+import { getCurrentOrgId } from "@/lib/server/claims";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -13,7 +14,6 @@ export const metadata: Metadata = { title: "Invite Members" };
 interface OrgRef {
   id: string;
   name: string;
-  role: string;
 }
 
 interface MeResponse {
@@ -44,43 +44,21 @@ interface SearchParams { status?: string; cursor?: string }
 interface Props { searchParams: Promise<SearchParams> }
 
 export default async function OrgInvitesPage({ searchParams }: Props) {
+  // The invite routes need manage_members, so that is the page's gate.
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_MEMBERS)) {
     notFound();
   }
+
+  const orgId = await getCurrentOrgId();
+  if (!orgId) redirect(ROUTES.ORG_SELECT);
 
   const params = await searchParams;
   const status = params.status ?? "pending";
 
   const me = await apiGet<MeResponse>("/api/auth/me");
-
-  if (me.orgs.length === 0) {
-    return (
-      <main className="page-container">
-        <div className="empty-state py-16">
-          <p className="font-medium">No organization found</p>
-          <p className="text-sm text-muted-foreground">
-            You are not a member of any organization.
-          </p>
-        </div>
-      </main>
-    );
-  }
-
-  const activeOrg = me.orgs[0];
-
-  if (activeOrg.role !== "admin" && activeOrg.role !== "owner") {
-    return (
-      <main className="page-container">
-        <div className="empty-state py-16">
-          <p className="font-medium">Access denied</p>
-          <p className="text-sm text-muted-foreground">
-            You need admin or owner access to manage invites.
-          </p>
-        </div>
-      </main>
-    );
-  }
+  const activeOrg = me.orgs.find((o) => o.id === orgId);
+  if (!activeOrg) notFound();
 
   const invitePage = await apiGet<InvitePage>(
     `/api/orgs/${activeOrg.id}/invites?status=${status}&limit=50`,

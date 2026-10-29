@@ -13,8 +13,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { useHasPermission } from "@/lib/auth/permissions";
-import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import {
   removeUserAction,
   resetUserPasswordAction,
@@ -32,14 +30,16 @@ interface Props {
   /** Platform account status — governs whether they can sign in at all. */
   accountStatus: string;
   orgId: string;
+  canManageFeatures: boolean;
 }
 
 type ConfirmAction = "reset" | "toggle" | "remove" | "lock";
 
-export function UserActionsMenu({ userId, memberId, name, email, status, accountStatus, orgId }: Props) {
+// Rendered only through UserRowControls, which already checked manage_members
+// and that the caller outranks this member.
+export function UserActionsMenu({ userId, memberId, name, email, status, accountStatus, orgId, canManageFeatures }: Props) {
   const [, setManageRolesId] = useQueryState("manageRoles");
   const [, setManageFeaturesId] = useQueryState("manageFeatures");
-  const canManageMembers = useHasPermission(PERMISSIONS.ADMIN.MANAGE_MEMBERS);
   const [isPending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const willSuspend = status !== "suspended";
@@ -91,30 +91,28 @@ export function UserActionsMenu({ userId, memberId, name, email, status, account
           <DropdownMenuItem onSelect={() => void setManageRolesId(userId)}>
             Manage roles
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => void setManageFeaturesId(userId)}>
-            Manage features
-          </DropdownMenuItem>
+          {canManageFeatures && (
+            <DropdownMenuItem onSelect={() => void setManageFeaturesId(userId)}>
+              Manage features
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem disabled={isPending} onSelect={() => setConfirmAction("reset")}>
             Reset password
           </DropdownMenuItem>
-          {canManageMembers && (
-            <>
-              <DropdownMenuItem disabled={isPending} onSelect={() => setConfirmAction("toggle")}>
-                {status === "suspended" ? "Activate in org" : "Suspend from org"}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={isPending} onSelect={() => setConfirmAction("lock")}>
-                {willLock ? "Lock account" : "Unlock account"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                disabled={isPending}
-                onSelect={() => setConfirmAction("remove")}
-              >
-                Remove from organization
-              </DropdownMenuItem>
-            </>
-          )}
+          <DropdownMenuItem disabled={isPending} onSelect={() => setConfirmAction("toggle")}>
+            {status === "suspended" ? "Activate in org" : "Suspend from org"}
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={isPending} onSelect={() => setConfirmAction("lock")}>
+            {willLock ? "Lock account" : "Unlock account"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className="text-destructive focus:text-destructive"
+            disabled={isPending}
+            onSelect={() => setConfirmAction("remove")}
+          >
+            Remove from organization
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

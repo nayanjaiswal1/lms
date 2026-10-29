@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/session"
 )
@@ -19,7 +20,43 @@ var ErrNotHeld = errors.New("forbidden: you cannot grant a permission you do not
 // organization's only remaining owner.
 var ErrLastOwner = errors.New("forbidden: cannot revoke tenant_admin from the last owner")
 
+// ErrOwnerOnly is returned when a non-owner tries to hand out administrative
+// power (any admin.manage_* permission, or the org_owner role). It mirrors the
+// member-label rule that only an owner can make another admin.
+var ErrOwnerOnly = errors.New("forbidden: only an organization owner can grant administrative permissions")
+
 const tenantAdminRole = "tenant_admin"
+
+// requireOwnerForAdminGrant refuses unless the actor is an owner when any of
+// codes is flagged permissions.owner_only. Without it an admin could assign
+// tenant_admin (or a custom role/override carrying those codes) to a lower
+// member and mint a peer admin, which the member-label path forbids.
+func (s *AdminService) requireOwnerForAdminGrant(ctx context.Context, actorID, tenantID string, codes []string) error {
+	ownerOnly, err := s.adminRepo.AnyOwnerOnly(ctx, codes)
+	if err != nil {
+		return err
+	}
+	if !ownerOnly {
+		return nil
+	}
+	if role, ok := middleware.LiveOrgRole(ctx, s.adminRepo.pool, actorID, tenantID); !ok || role != middleware.RoleOwner {
+		return ErrOwnerOnly
+	}
+	return nil
+}
+
+// requireNotOwnerRole refuses RBAC writes on the org_owner system role: it
+// follows the member label (authz/sysrole) and nothing else.
+func (s *AdminService) requireNotOwnerRole(ctx context.Context, roleID string) error {
+	role, err := s.adminRepo.GetRole(ctx, roleID)
+	if err != nil {
+		return err
+	}
+	if role != nil && role.IsSystem && role.Name == sysrole.OwnerRole {
+		return fmt.Errorf("%w: %s follows the member's owner label", ErrOwnerOnly, sysrole.OwnerRole)
+	}
+	return nil
+}
 
 // requireOutranks mirrors orgs.outranks for RBAC writes: owners may act on
 // anyone, everyone else only on members strictly below their own org role.
@@ -36,10 +73,29 @@ func (s *AdminService) requireOutranks(ctx context.Context, actorID, tenantID, t
 	if !ok {
 		return nil // not an active member: the repo reports "user not found"
 	}
-	if middleware.OrgRoleRank[actorRole] <= middleware.OrgRoleRank[targetRole] {
+	if !outranks(actorRole, targetRole) {
 		return ErrOutranked
 	}
 	return nil
+}
+
+// outranks reports whether an actor with actorRole may manage a member holding
+// targetRole: owners manage anyone, everyone else only strictly lower ranks.
+func outranks(actorRole, targetRole string) bool {
+	return actorRole == middleware.RoleOwner || middleware.OrgRoleRank[actorRole] > middleware.OrgRoleRank[targetRole]
+}
+
+// grantableOrgRoles lists the org_members.role labels an actor may assign:
+// every label for an owner, otherwise only labels strictly below their own.
+func grantableOrgRoles(actorRole string) []string {
+	var out []string
+	for label := range middleware.OrgRoleRank {
+		if outranks(actorRole, label) {
+			out = append(out, label)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // requireHolds refuses unless the actor's effective permissions include every
@@ -212,6 +268,9 @@ func (s *AdminService) SetRolePermissions(ctx context.Context, actorID, tenantID
 	if err := s.requireHolds(ctx, actorID, tenantID, permissionCodes(requested)); err != nil {
 		return nil, fmt.Errorf("admin svc: set role permissions: %w", err)
 	}
+	if err := s.requireOwnerForAdminGrant(ctx, actorID, tenantID, permissionCodes(requested)); err != nil {
+		return nil, fmt.Errorf("admin svc: set role permissions: %w", err)
+	}
 
 	before, err := s.adminRepo.GetRolePermissions(ctx, roleID)
 	if err != nil {
@@ -241,11 +300,17 @@ func (s *AdminService) AssignRole(ctx context.Context, actorID, tenantID, target
 	if err := s.requireOutranks(ctx, actorID, tenantID, targetUserID); err != nil {
 		return fmt.Errorf("admin svc: assign role: %w", err)
 	}
+	if err := s.requireNotOwnerRole(ctx, roleID); err != nil {
+		return fmt.Errorf("admin svc: assign role: %w", err)
+	}
 	granted, err := s.adminRepo.GetRolePermissions(ctx, roleID)
 	if err != nil {
 		return fmt.Errorf("admin svc: assign role: %w", err)
 	}
 	if err := s.requireHolds(ctx, actorID, tenantID, permissionCodes(granted)); err != nil {
+		return fmt.Errorf("admin svc: assign role: %w", err)
+	}
+	if err := s.requireOwnerForAdminGrant(ctx, actorID, tenantID, permissionCodes(granted)); err != nil {
 		return fmt.Errorf("admin svc: assign role: %w", err)
 	}
 	if err := s.adminRepo.AssignRole(ctx, targetUserID, roleID, tenantID); err != nil {
@@ -266,6 +331,9 @@ func (s *AdminService) AssignRole(ctx context.Context, actorID, tenantID, target
 // the user's permission cache.
 func (s *AdminService) RevokeRole(ctx context.Context, actorID, tenantID, targetUserID, roleID string) error {
 	if err := s.requireOutranks(ctx, actorID, tenantID, targetUserID); err != nil {
+		return fmt.Errorf("admin svc: revoke role: %w", err)
+	}
+	if err := s.requireNotOwnerRole(ctx, roleID); err != nil {
 		return fmt.Errorf("admin svc: revoke role: %w", err)
 	}
 	if err := s.requireNotLastOwnerAdmin(ctx, tenantID, targetUserID, roleID); err != nil {
@@ -302,6 +370,9 @@ func (s *AdminService) GrantUserPermission(ctx context.Context, actorID, tenantI
 		return fmt.Errorf("admin svc: grant user permission: permission not found")
 	}
 	if err := s.requireHolds(ctx, actorID, tenantID, permissionCodes(perms)); err != nil {
+		return fmt.Errorf("admin svc: grant user permission: %w", err)
+	}
+	if err := s.requireOwnerForAdminGrant(ctx, actorID, tenantID, permissionCodes(perms)); err != nil {
 		return fmt.Errorf("admin svc: grant user permission: %w", err)
 	}
 	if err := s.adminRepo.GrantUserPermission(ctx, targetUserID, tenantID, permissionID, actorID); err != nil {

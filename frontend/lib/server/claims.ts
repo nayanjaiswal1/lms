@@ -43,8 +43,3 @@ export async function getUnverifiedClaims(): Promise<UnverifiedAccessClaims | nu
 export async function getCurrentOrgId(): Promise<string | null> {
   return (await getUnverifiedClaims())?.org_id ?? null;
 }
-
-/** The user's role in the active org, for UI gating only. */
-export async function getCurrentOrgRole(): Promise<string | null> {
-  return (await getUnverifiedClaims())?.org_role ?? null;
-}

@@ -9,7 +9,7 @@ import { OrgTypeCard } from "@/app/(app)/org/settings/org-type-card";
 import { OrgBrandingCard } from "@/app/(app)/org/settings/org-branding-card";
 import { apiGet } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
-import { getCurrentOrgId, getCurrentOrgRole } from "@/lib/server/claims";
+import { getCurrentOrgId } from "@/lib/server/claims";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
@@ -56,8 +56,9 @@ export default async function OrgSettingsPage() {
     notFound();
   }
 
-  const [org, role] = await Promise.all([fetchOrg(orgId), getCurrentOrgRole()]);
+  const org = await fetchOrg(orgId);
   if (!org) notFound();
+  const canManageSecurity = myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY);
 
   const seatPct =
     org.seat_limit !== null && org.seat_limit > 0
@@ -114,7 +115,7 @@ export default async function OrgSettingsPage() {
           )}
         </div>
 
-        {org.status === "onboarding" && role === "owner" && (
+        {org.status === "onboarding" && canManageSecurity && (
           <div className="mt-5 p-4 rounded-lg bg-muted border border-border">
             <p className="text-sm text-muted-foreground mb-3">
               Your organisation setup is almost complete. Activate to make it live for your members.
@@ -126,12 +127,8 @@ export default async function OrgSettingsPage() {
         )}
       </div>
 
-      {(role === "owner" || role === "admin") && (
-        <>
-          <OrgBrandingCard logoUrl={org.logo_url} orgId={org.id} orgName={org.name} />
-          <OrgTypeCard orgId={org.id} orgType={org.org_type} />
-        </>
-      )}
+      <OrgBrandingCard logoUrl={org.logo_url} orgId={org.id} orgName={org.name} />
+      <OrgTypeCard orgId={org.id} orgType={org.org_type} />
 
       <div className="grid-responsive-2 gap-4">
         <Link
@@ -147,31 +144,35 @@ export default async function OrgSettingsPage() {
           </div>
         </Link>
 
-        <Link
-          className="card-interactive p-5 flex items-center gap-4"
-          href={ROUTES.ORG_SETTINGS_DOMAINS}
-        >
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Globe aria-hidden className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <p className="font-medium text-foreground">Domains</p>
-            <p className="text-sm text-muted-foreground">Configure verified domains</p>
-          </div>
-        </Link>
+        {canManageSecurity && (
+          <>
+            <Link
+              className="card-interactive p-5 flex items-center gap-4"
+              href={ROUTES.ORG_SETTINGS_DOMAINS}
+            >
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Globe aria-hidden className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Domains</p>
+                <p className="text-sm text-muted-foreground">Configure verified domains</p>
+              </div>
+            </Link>
 
-        <Link
-          className="card-interactive p-5 flex items-center gap-4"
-          href={ROUTES.ORG_SETTINGS_AUTH}
-        >
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Shield aria-hidden className="h-5 w-5 text-primary" />
-          </div>
-          <div>
-            <p className="font-medium text-foreground">Authentication</p>
-            <p className="text-sm text-muted-foreground">SSO and login policies</p>
-          </div>
-        </Link>
+            <Link
+              className="card-interactive p-5 flex items-center gap-4"
+              href={ROUTES.ORG_SETTINGS_AUTH}
+            >
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Shield aria-hidden className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Authentication</p>
+                <p className="text-sm text-muted-foreground">SSO and login policies</p>
+              </div>
+            </Link>
+          </>
+        )}
       </div>
     </div>
   );

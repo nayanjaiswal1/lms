@@ -48,6 +48,34 @@ func TestAdminService_RBACWritesOutrankAndLastOwner(t *testing.T) {
 	}
 }
 
+// An admin must not mint another admin through RBAC: assigning tenant_admin,
+// a custom role carrying owner-only permissions, or org_owner needs an owner.
+func TestAdminService_AdminGrantsAreOwnerOnly(t *testing.T) {
+	pool := testdb.New(t)
+	svc := newDBService(pool)
+	s := NewAdminService(NewAdminRepo(pool), NewAuditRepo(pool), svc, nil)
+	ctx := context.Background()
+
+	org, owner := seedOrgAndUser(t, pool, "rbac-ownergrant")
+	_, admin := seedOrgAndUser(t, pool, "rbac-ownergrant-admin")
+	_, learner := seedOrgAndUser(t, pool, "rbac-ownergrant-learner")
+	seedMember(t, pool, org, owner, "owner", "active", "tenant_admin")
+	seedMember(t, pool, org, admin, "admin", "active", "tenant_admin")
+	seedMember(t, pool, org, learner, "learner", "active", "member")
+	tenantAdmin := roleIDByName(t, s, "tenant_admin")
+	orgOwner := roleIDByName(t, s, "org_owner")
+
+	if err := s.AssignRole(ctx, admin, org, learner, tenantAdmin); !errors.Is(err, ErrOwnerOnly) {
+		t.Fatalf("admin assigning tenant_admin: err=%v, want ErrOwnerOnly", err)
+	}
+	if err := s.AssignRole(ctx, owner, org, learner, orgOwner); !errors.Is(err, ErrOwnerOnly) {
+		t.Fatalf("owner assigning org_owner via RBAC: err=%v, want ErrOwnerOnly", err)
+	}
+	if err := s.AssignRole(ctx, owner, org, learner, tenantAdmin); err != nil {
+		t.Fatalf("owner assigning tenant_admin: %v", err)
+	}
+}
+
 // A grantor must hold every permission it hands out.
 func TestAdminService_GrantRequiresHeldPermission(t *testing.T) {
 	pool := testdb.New(t)

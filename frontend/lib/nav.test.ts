@@ -146,6 +146,9 @@ const ROLES = {
     "wiki.create_spaces",
     "wiki.manage_spaces",
   ],
+  org_owner: [
+    "admin.manage_security",
+  ],
   support_agent: [
     "support.manage",
   ],
@@ -255,8 +258,13 @@ describe("no duplicate hrefs within a surface", () => {
 describe("org settings nav", () => {
   const visible = (role: Role) => visibleOrgSettingsNav(new Set(ROLES[role])).map((i) => i.label);
 
-  it("tenant_admin sees every entry", () => {
-    expect(visible("tenant_admin")).toEqual([
+  it("tenant_admin does not see the owner-only security entries", () => {
+    expect(visible("tenant_admin")).toEqual(["Overview", "Labs", "Audit Log", "Jobs"]);
+  });
+
+  it("an owner (tenant_admin + org_owner) sees every entry", () => {
+    const owner = new Set<string>([...ROLES.tenant_admin, ...ROLES.org_owner]);
+    expect(visibleOrgSettingsNav(owner).map((i) => i.label)).toEqual([
       "Overview", "Domains", "Authentication", "Integrations", "Labs", "Audit Log", "Jobs",
     ]);
   });

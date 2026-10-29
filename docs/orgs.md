@@ -19,11 +19,11 @@ POST   /api/orgs                    (super_admin) create org
 GET    /api/orgs/:slug              org detail
 
 PATCH  /api/orgs/:id                       (admin.manage_org) update org
-POST   /api/orgs/:id/activate              (owner label) activate org
+POST   /api/orgs/:id/activate              (admin.manage_security, owner only) activate org
 PATCH  /api/orgs/:id/onboarding            (admin.manage_org)
-GET|PATCH /api/orgs/:id/auth-config        (admin.manage_org)
-GET|PATCH /api/orgs/:id/ai-connector-config (admin.manage_org)
-*      /api/orgs/:id/domains/...           (admin.manage_org)
+GET|PATCH /api/orgs/:id/auth-config        (admin.manage_security, owner only)
+GET|PATCH /api/orgs/:id/ai-connector-config (admin.manage_security, owner only)
+*      /api/orgs/:id/domains/...           (admin.manage_security, owner only)
 *      /api/orgs/:id/invites/...           (admin.manage_members) → see auth.md for invite flow
 GET    /api/orgs/:id/members               (admin.manage_members)
 DELETE /api/orgs/:id/members/:memberID     (admin.manage_members) remove member
