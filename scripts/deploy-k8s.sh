@@ -74,6 +74,7 @@ if [[ -n "${IMAGE_REGISTRY:-}" ]]; then IMAGE_ARGS+=(--set "image.registry=${IMA
 # Jenkins exports both; --set-string keeps a numeric build number a string.
 if [[ -n "${APP_VERSION:-}" ]]; then IMAGE_ARGS+=(--set-string "build.version=${APP_VERSION}"); fi
 if [[ -n "${GIT_COMMIT:-}" ]]; then IMAGE_ARGS+=(--set-string "build.commit=${GIT_COMMIT:0:8}"); fi
+IMAGE_ARGS+=(--set-string "build.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
 if [[ -n "${BUILD_NUMBER:-}" ]]; then IMAGE_ARGS+=(--set-string "build.number=${BUILD_NUMBER}"); fi
 
 # Namespace + Secret first: pods read the Secret via envFrom the moment they start.

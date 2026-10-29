@@ -56,7 +56,9 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
 This is SemVer 2.0: `-dev.57` is a pre-release (sorts after `v0.2.0-dev.56`, before `v0.2.0`'s next release) and `+sha` is build metadata (identifies the code, ignored when ordering). Testers quote the **build number** (`#57`); developers use the **sha** to find the PR and diff.
 
 Where it shows:
-- `GET /version` returns `{"version":"v0.2.0-dev.57+75cebb14","commit":"75cebb14","build":"57"}`. The chart sets them from `build.version`, `build.commit`, `build.number`, which `deploy-k8s.sh` fills from Jenkins' `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
+- `GET /version` returns `{"version":"v0.2.0-dev.57+75cebb14","commit":"75cebb14","build":"57","built_at":"2026-10-29T09:13:42Z"}`. The chart sets them from `build.version`, `build.commit`, `build.number`, which `deploy-k8s.sh` fills from Jenkins' `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
+- Settings (bottom of every settings page) shows `Build v0.2.0-dev.57+75cebb14`, selectable so testers can copy it into a bug report. It is baked into the frontend image as `NEXT_PUBLIC_APP_VERSION` and hidden in local dev.
+- Every image carries it as OCI labels (`org.opencontainers.image.version` / `.revision`, so `docker inspect` shows it) and every pod has `app.kubernetes.io/version` (with `+` written as `_`, which label values require).
 - The Jenkins build list shows `#57 v0.2.0-dev.57+75cebb14`.
 - Image tags are the sha (and `vX.Y.Z` for releases); they are immutable and never reused. Docker tags cannot contain `+`, which is why the full name lives in `APP_VERSION`, not in the tag.
 

@@ -23,6 +23,8 @@ type Config struct {
 	// AppCommit and AppBuild identify the CI build (short sha, Jenkins build number); empty outside CI.
 	AppCommit string
 	AppBuild  string
+	// AppBuiltAt is the UTC time of the deploy that built this release (RFC 3339).
+	AppBuiltAt string
 
 	// TrustedProxyCIDRs lists the networks whose X-Forwarded-For / X-Real-IP
 	// headers may be believed. Any other peer's forwarding headers are ignored
@@ -481,7 +483,8 @@ func Load() *Config {
 		AppVersion:          getEnvDefault("APP_VERSION", "dev"),
 		AppCommit:           os.Getenv("APP_COMMIT"),
 		AppBuild:            os.Getenv("APP_BUILD"),
-		DatabaseURL:        os.Getenv("DATABASE_URL"),
+		AppBuiltAt:          os.Getenv("APP_BUILT_AT"),
+		DatabaseURL:         os.Getenv("DATABASE_URL"),
 		RedisURL:            os.Getenv("REDIS_URL"),
 		JWTSecret:           os.Getenv("JWT_SECRET"),
 		LabTokenSecret:      os.Getenv("LAB_TOKEN_SECRET"),

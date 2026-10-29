@@ -16,6 +16,7 @@ build:
   version: ""   # full build name, e.g. v0.2.0-dev.57+75cebb14; empty = image.tag
   commit: ""
   number: ""
+  date: ""      # UTC build/deploy time, RFC 3339
 
 public:
   host: ""

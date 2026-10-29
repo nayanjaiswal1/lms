@@ -1,3 +1,4 @@
+import { BuildVersion } from '@/components/shared/build-version'
 import { SettingsMobileNav, SettingsDesktopNav } from './_components/settings-nav'
 
 export default function SettingsLayout({
@@ -23,6 +24,8 @@ export default function SettingsLayout({
           {/* Not <main>: the app shell already renders one around every page. */}
           <div className="min-w-0 flex-1">{children}</div>
         </div>
+
+        <BuildVersion />
       </div>
     </div>
   )

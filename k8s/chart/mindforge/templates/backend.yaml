@@ -67,6 +67,7 @@ spec:
         {{- include "mindforge.rollAnnotations" $ | nindent 8 }}
       labels:
         app: backend
+        app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
       serviceAccountName: mindforge-backend
       containers:

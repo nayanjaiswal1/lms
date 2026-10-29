@@ -38,20 +38,24 @@ TARGET="${1:-all}"
 case "$TARGET" in backend|frontend|all) ;; *) error "usage: $0 [backend|frontend|all]" ;; esac
 IMAGES=()
 
+# Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from Jenkins, empty locally.
+LABELS=(--label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
+
 if [[ "$TARGET" != frontend ]]; then
   IMAGES+=(mindforge-backend mindforge-labproxy)
   info "Building backend..."
-  docker build -t mindforge-backend:local -f backend/Dockerfile backend/
+  docker build "${LABELS[@]}" -t mindforge-backend:local -f backend/Dockerfile backend/
 
   info "Building labproxy..."
-  docker build -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
+  docker build "${LABELS[@]}" -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
 fi
 
 if [[ "$TARGET" != backend ]]; then
   IMAGES+=(mindforge-frontend)
 
   info "Building frontend (NEXT_PUBLIC_* baked in for https://${DOMAIN})..."
-  docker build -t mindforge-frontend:local -f frontend/Dockerfile \
+  docker build "${LABELS[@]}" -t mindforge-frontend:local -f frontend/Dockerfile \
+    --build-arg NEXT_PUBLIC_APP_VERSION="${APP_VERSION:-}" \
     --build-arg NEXT_PUBLIC_API_URL="" \
     --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
     --build-arg NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}" \
