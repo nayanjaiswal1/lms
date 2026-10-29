@@ -90,6 +90,7 @@ func TestPlatformTierGuards(t *testing.T) {
 		"/api/admin/ops-alert-rules",
 		"/api/admin/signup-mode",
 		"/api/admin/platform/staff",
+		"/api/admin/platform/staff/lookup?email=nobody%40example.com",
 		"/api/admin/access-requests/" + orgID + "/approve",
 	}
 	// Org-scoped routes behind a membership or permission check: no tier opens them.
