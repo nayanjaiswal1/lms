@@ -62,7 +62,7 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
   2. Release N+1: switch reads to the new shape, backfill.
   3. Release N+2: drop the old column/table.
   Never rename or drop a column in the same release that stops using it.
-- Dev and the deployed database must be different databases. A migration tested against a throwaway copy first is the only safe way to rehearse a risky change.
+- Dev (Neon, `backend/.env`) and the deployed database (in-cluster Postgres) are different databases. A migration tested against a throwaway copy first is the only safe way to rehearse a risky change.
 
 ## 5. Rollback and hotfix
 
@@ -76,10 +76,11 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 
 ## 6. One-time setup (needs you, cannot be done from the repo)
 
-- [ ] GitHub repo: Settings → Actions → General → allow Actions to create pull requests (or add secret `RELEASE_PLEASE_TOKEN`, a PAT with `contents` + `pull_requests` write, so CI also runs on the release PR; with the default token it does not).
-- [ ] GitHub repo: Settings → Branches → protect `master`: require a PR, require the checks `backend`, `frontend`, `deploy-config`, `secrets`, `conventional-title`, no force-push. Squash merge only.
-- [ ] Make sure the deployed database is not the one in `backend/.env` that development uses (give each its own Neon project/branch, or in-cluster Postgres for the deployed one) and confirm the `mindforge-secrets-env` Jenkins credential points at the right one.
-- [ ] Confirm the Jenkins job checks out `master` (tags are fetched explicitly by the pipeline).
+- [x] Actions may create pull requests (done 2026-10-29). Still open: add secret `RELEASE_PLEASE_TOKEN` (a PAT with `contents` + `pull_requests` write) so CI also runs on the release PR; with the default token it does not.
+- [x] Squash-merge only, branches auto-deleted after merge (done 2026-10-29).
+- [ ] Branch protection on `master` (require a PR and the checks `backend`, `frontend`, `deploy-config`, `secrets`, `conventional-title`): GitHub refuses it on a private repo on the free plan (HTTP 403). Needs GitHub Pro or a public repo; until then the discipline is PR-only by habit.
+- [x] Deployed DB is separate from dev: checked 2026-10-29, the live `DATABASE_URL` is the in-cluster `postgres:5432` (a direct connection, so the advisory lock works), while `backend/.env` points at Neon. Re-check if the Jenkins credential `mindforge-secrets-env` is ever changed.
+- [ ] Confirm the Jenkins job checks out `master` (tags are fetched explicitly by the pipeline); it first runs these changes after PR #153 merges.
 - [ ] Optional later: a real staging environment (own namespace/cluster, own database, own domain) that auto-deploys every `master` commit before the release PR is merged; the `values-stage.yaml` file is the starting point.
 
 ## 7. Known trade-offs
@@ -87,7 +88,7 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 - **No staging yet.** CI plus the release PR is the gate. Risky changes should be tried on a throwaway database first.
 - **Frontend bakes `NEXT_PUBLIC_*` at build time** (domain, Turnstile key), so the frontend image is tied to one environment. Fine with a single deployed environment; a second one needs its own frontend build.
 - **Lab cache between releases:** newly verified lab artifacts are merged into the Jenkins cache only on a release build, so recipes changed since the last release are re-verified on each `master` build until then.
-- **Advisory locks** need a direct Postgres connection; a transaction-pooling endpoint (pgbouncer / Neon pooled URL) does not hold session locks. Use the direct connection string for the deployed database.
+- **Advisory locks** need a direct Postgres connection; a transaction-pooling endpoint (pgbouncer / Neon pooled URL) does not hold session locks. The deployed database is a direct in-cluster connection, so this holds.
 
 ## 8. Files
 
