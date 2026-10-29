@@ -4,6 +4,8 @@
 // Setup: scripts/setup-jenkins.sh. Secrets file lives in the Jenkins credential
 // "mindforge-secrets-env" (never in git).
 //
+// Notifications: failed / unstable / recovered builds post to the "mindforge-alert-webhook" credential (scripts/ci-notify.sh).
+//
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host
 //   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
@@ -33,6 +35,20 @@ def registrySh(String cmd) {
 @NonCPS
 def touchedPath(String prefix) {
   currentBuild.changeSets.any { cs -> cs.items.any { it.affectedPaths.any { p -> p.startsWith(prefix) } } }
+}
+
+// Posts the build result to the chat webhook (credential "mindforge-alert-webhook"; optional). A missing credential
+// or a failing post is logged and never changes the build result.
+def notify(String status) {
+  try {
+    withCredentials([string(credentialsId: 'mindforge-alert-webhook', variable: 'ALERT_WEBHOOK')]) {
+      withEnv(["NOTIFY_STATUS=${status}", "NOTIFY_DURATION=${currentBuild.durationString.replace(' and counting', '')}"]) {
+        sh 'bash scripts/ci-notify.sh'
+      }
+    }
+  } catch (err) {
+    echo "Notification skipped: ${err.message}"
+  }
 }
 
 // True when this build deploys to the machine running Jenkins (every stage that touches the local cluster).
@@ -218,5 +234,8 @@ pipeline {
   post {
     always { sh 'rm -f "k8s/secrets.${DEPLOY_ENV}.env"' }
     success { echo "Deployed: https://${env.APP_DOMAIN}" }
+    failure { script { notify('FAILED') } }
+    unstable { script { notify('UNSTABLE') } }
+    fixed { script { notify('RECOVERED') } } // first green build after a failed/unstable one; routine successes stay quiet
   }
 }
