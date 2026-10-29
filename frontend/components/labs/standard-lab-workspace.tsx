@@ -162,7 +162,8 @@ export function StandardLabWorkspace({
       isVerifying={isVerifying}
       previewPort={lab.preview_port}
       sessionId={session.id}
-      taskId={selectedTaskId ?? undefined}
+      // Hosts that list tasks inline (hideTaskChecklist) carry the Check button there.
+      taskId={hideTaskChecklist ? undefined : (selectedTaskId ?? undefined)}
       onCheck={verify}
     />
   )
