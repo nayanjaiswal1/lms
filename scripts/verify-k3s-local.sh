@@ -40,7 +40,7 @@ PF_PID=$!
 trap 'kill $PF_PID 2>/dev/null || true; rm -f "$pf_log"' EXIT
 health_ok=false
 for i in $(seq 1 15); do
-  pf_port="$(sed -n 's/.*127\.0\.0\.1:\([0-9]*\) ->.*//p' "$pf_log" | head -1)"
+  pf_port="$(sed -n 's/.*127\.0\.0\.1:\([0-9]*\) ->.*/\1/p' "$pf_log" | head -1)"
   if [[ -n "$pf_port" ]] && curl -sf "http://127.0.0.1:${pf_port}/health" &>/dev/null; then health_ok=true; break; fi
   sleep 1
 done
