@@ -19,33 +19,48 @@ import {
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
-import { setPlatformStaffRoleAction } from "./actions";
+import { lookupStaffCandidateAction, setPlatformStaffRoleAction, type StaffCandidate } from "./actions";
 
-const addStaffSchema = z.object({ userId: z.string().trim().uuid("Enter the person's user ID (a UUID).") });
+const addStaffSchema = z.object({ email: z.string().trim().email("Enter the person's email address.") });
 type AddStaffInput = z.infer<typeof addStaffSchema>;
 
 /** Promotes an existing account to platform staff, after a confirmation. */
 export function AddStaffForm() {
-  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [candidate, setCandidate] = useState<StaffCandidate | null>(null);
   const [isPending, startTransition] = useTransition();
   const form = useForm<AddStaffInput>({
     resolver: zodResolver(addStaffSchema),
-    defaultValues: { userId: "" },
+    defaultValues: { email: "" },
     mode: "onTouched",
   });
 
-  function promote() {
-    const userId = pendingId;
-    if (!userId) return;
+  function lookup({ email }: AddStaffInput) {
     startTransition(async () => {
-      const result = await setPlatformStaffRoleAction(userId, "platform_admin");
+      const result = await lookupStaffCandidateAction(email);
+      if (!result.ok || !result.data) {
+        form.setError("email", { message: result.fieldErrors?.email ?? result.error ?? "No account with that email." });
+        return;
+      }
+      if (result.data.platform_role !== "user") {
+        form.setError("email", { message: "That person is already platform staff." });
+        return;
+      }
+      setCandidate(result.data);
+    });
+  }
+
+  function promote() {
+    const target = candidate;
+    if (!target) return;
+    startTransition(async () => {
+      const result = await setPlatformStaffRoleAction(target.id, "platform_admin");
       if (result.ok) {
         toast.success("Added to platform staff.");
         form.reset();
       } else {
         toast.error(result.error ?? "Couldn't add this person to staff.");
       }
-      setPendingId(null);
+      setCandidate(null);
     });
   }
 
@@ -55,30 +70,31 @@ export function AddStaffForm() {
         <form
           noValidate
           className="card-base flex flex-col gap-3 p-5 sm:flex-row sm:items-end"
-          onSubmit={form.handleSubmit((v) => setPendingId(v.userId))}
+          onSubmit={form.handleSubmit(lookup)}
         >
           <div className="min-w-0 flex-1">
             <FormInputField
               control={form.control}
-              description="The account must already exist. Copy the ID from the person's user profile."
-              label="User ID"
-              name="userId"
-              placeholder="00000000-0000-0000-0000-000000000000"
+              description="The account must already exist and have a verified email."
+              label="Email"
+              name="email"
+              placeholder="name@example.com"
               spellCheck={false}
+              type="email"
             />
           </div>
           <Button disabled={isPending} type="submit">
-            Add to staff
+            Find person
           </Button>
         </form>
       </Form>
 
-      <AlertDialog open={pendingId !== null} onOpenChange={(open) => !open && setPendingId(null)}>
+      <AlertDialog open={candidate !== null} onOpenChange={(open) => !open && setCandidate(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Give this account platform staff access?</AlertDialogTitle>
+            <AlertDialogTitle>Give {candidate?.name} platform staff access?</AlertDialogTitle>
             <AlertDialogDescription>
-              Staff can approve or reject organisation change requests and manage access requests, pricing and features across every organisation.
+              {candidate?.email}. Staff can approve or reject organisation change requests and manage access requests, pricing and features across every organisation.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

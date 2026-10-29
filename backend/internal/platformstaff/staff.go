@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/mail"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -60,6 +62,7 @@ func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/platform/staff", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
 		r.Get("/", rt.list)
+		r.Get("/lookup", rt.lookup)
 		r.Put("/{userID}", rt.setRole)
 	})
 }
@@ -79,6 +82,30 @@ func (rt *Router) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"items": staff})
+}
+
+// lookup resolves one exact (case-insensitive) email to an account, so the
+// owner can pick a person to appoint without copying a user ID. Exact match
+// only: it must not turn into a way to browse accounts.
+func (rt *Router) lookup(w http.ResponseWriter, r *http.Request) {
+	email := strings.TrimSpace(r.URL.Query().Get("email"))
+	if _, err := mail.ParseAddress(email); err != nil || len(email) > 254 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"email": "Enter a valid email address."})
+		return
+	}
+	var m Member
+	err := rt.pool.QueryRow(r.Context(),
+		`SELECT id, name, email, platform_role FROM users WHERE lower(email) = lower($1)`, email,
+	).Scan(&m.ID, &m.Name, &m.Email, &m.PlatformRole)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeDomainError(w, ErrNotFound)
+		return
+	}
+	if err != nil {
+		writeDomainError(w, fmt.Errorf("platformstaff: lookup: %w", err))
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, m)
 }
 
 func (rt *Router) setRole(w http.ResponseWriter, r *http.Request) {
