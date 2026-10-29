@@ -132,8 +132,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, "ok")
 	})
-	// Which release is live; public like /health, carries no secrets.
-	r.Get("/version", func(w http.ResponseWriter, r *http.Request) {
+	// Which build is live. Under /api because the gateway only forwards /api, /oauth, /.well-known and /mcp to the
+	// backend; public like /health and carries no secrets.
+	r.Get("/api/version", func(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild, "built_at": cfg.AppBuiltAt})
 	})
 
