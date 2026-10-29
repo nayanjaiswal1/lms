@@ -40,7 +40,8 @@ import { FEATURES, type Feature } from "@/lib/features";
 import { ACCESS, PERMISSIONS } from "@/lib/auth/permission-codes";
 import { usePermissions } from "@/lib/auth/permissions";
 import { isPermitted } from "@/lib/auth/permission-filter";
-import { PLATFORM_NAV_GROUPS } from "@/lib/platform-nav";
+import { platformGroupsFor } from "@/lib/platform-nav";
+import { isPlatformStaff } from "@/lib/platform";
 import { useTerminology } from "@/lib/terminology-context";
 import { type Terminology } from "@/lib/terminology";
 
@@ -426,13 +427,14 @@ export function filterNavGroups(
     .filter((group) => group.items.length > 0);
 }
 
-// Platform (super_admin) groups sit on a separate axis from org RBAC, so they
-// are appended after filtering. Used by the sidebar, mobile nav and tests.
+// Platform groups (owner: all, staff: non-owner-only) sit on a separate axis
+// from org RBAC, so they are appended after filtering. Used by the sidebar,
+// mobile nav and tests.
 export function withPlatformGroups(
   groups: NavGroup[],
   user: { platform_role?: string | null } | null | undefined,
 ): NavGroup[] {
-  return user?.platform_role === "super_admin" ? [...groups, ...PLATFORM_NAV_GROUPS] : groups;
+  return isPlatformStaff(user) && user ? [...groups, ...platformGroupsFor(user)] : groups;
 }
 
 export function useVisibleNavGroups(groups: NavGroup[] = MAIN_NAV_GROUPS): NavGroup[] {

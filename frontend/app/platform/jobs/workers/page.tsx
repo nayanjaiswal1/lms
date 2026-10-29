@@ -1,10 +1,12 @@
 import { Breadcrumb } from "@/components/shared/breadcrumb";
+import { requirePlatformOwner } from "@/lib/server/auth";
 import { fetchWorkerHealth } from "@/lib/jobs/admin-server";
 import { WorkersClient } from "@/app/platform/jobs/workers/workers-client";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@/components/shared/page-header";
 
 export default async function PlatformWorkersPage() {
+  await requirePlatformOwner();
   const data = await fetchWorkerHealth();
 
   return (

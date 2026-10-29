@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { Shield } from "lucide-react";
 import { getOrgAuthConfig } from "@/lib/orgs/server";
+import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { AuthConfigForm } from "@/app/(app)/org/settings/authentication/auth-config-form";
 import { SectionHeader } from "@/components/shared/section-header";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -27,6 +28,7 @@ export default async function AuthenticationPage() {
 
   return (
     <div className="space-y-6">
+      <OrgChangeRequests kinds={["auth_config"]} orgId={orgId} />
       <div className="card-base p-6">
         <SectionHeader
           description="Configure how your organisation members sign in."

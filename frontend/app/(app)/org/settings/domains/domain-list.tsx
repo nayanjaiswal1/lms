@@ -12,6 +12,7 @@ import {
   removeDomainAction,
   type DomainActionState,
 } from "@/app/(app)/org/settings/domains/actions";
+import { useGatedForm } from "@/hooks/use-gated-form";
 
 interface DomainCardProps {
   domain: Domain;
@@ -23,14 +24,8 @@ function DomainCard({ domain, orgId }: DomainCardProps) {
     verifyDomainAction,
     {},
   );
-  const [toggleState, toggleAction] = useActionState<DomainActionState, FormData>(
-    toggleAutoJoinAction,
-    {},
-  );
-  const [removeState, removeAction, removePending] = useActionState<DomainActionState, FormData>(
-    removeDomainAction,
-    {},
-  );
+  const [toggleState, toggleAction] = useGatedForm(toggleAutoJoinAction);
+  const [removeState, removeAction, removePending] = useGatedForm(removeDomainAction);
 
   const error = verifyState.error ?? toggleState.error ?? removeState.error;
 

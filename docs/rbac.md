@@ -414,6 +414,19 @@ All routes require the standard `RequireAuth` + `RequireCSRF` middlewares applie
 { "data": { "permissions": ["courses.view", "practice.use", "..."] } }
 ```
 
+### Platform tiers
+
+`users.platform_role` sits above org roles. It never grants tenant content access: platform staff are not org members, so their `effective_permissions` in every org are empty and every org-scoped route denies them.
+
+| Tier | DB value | Can do |
+|---|---|---|
+| Platform owner | `super_admin` | Everything below, plus plans/tiers (entitlements), jobs, ops alerts, lab authoring/build, sign-up mode, and appointing platform admins (`/api/admin/platform/staff`) |
+| Platform admin | `platform_admin` | Staff routes only: org picker, access requests, per-org feature flags, pricing, what's new, highlights analytics, lab economics and warm pools, and approving org change requests. MFA is mandatory |
+| Org owner | `org_members.role = 'owner'` (`org_owner` system role) | Org security (`admin.manage_security`): sign-in config, AI connector, domains, activation. Changes are queued as change requests unless the owner is also platform staff |
+| Org admin | `org_members.role = 'admin'` (`tenant_admin`) | Everything else in the org; no `admin.manage_security` |
+
+Guards: `RequirePlatformStaff(pool)` (admin or owner) and `RequirePlatformRole(pool, PlatformRoleSuperAdmin)` (owner only), in `internal/middleware/role.go`.
+
 ### Admin RBAC
 
 Base path: `/api/admin/rbac/`
@@ -422,7 +435,7 @@ Base path: `/api/admin/rbac/`
 
 | Method | Path | Required permission (any) |
 |---|---|---|
-| GET | `/api/admin/rbac/permissions` | `admin.manage_roles` OR `admin.manage_permissions` OR `admin.view_audit_log` OR `admin.view_members` |
+| GET | `/api/admin/rbac/permissions` | `admin.manage_roles` OR `admin.manage_permissions` OR `admin.view_audit_log` (`admin.view_members` does not open the catalogue) |
 
 Query params: `module`, `active` (bool), `limit`, `offset`
 
@@ -430,7 +443,7 @@ Query params: `module`, `active` (bool), `limit`, `offset`
 
 | Method | Path | Required permission |
 |---|---|---|
-| GET | `/api/admin/rbac/roles` | `admin.manage_roles` OR `admin.manage_permissions` |
+| GET | `/api/admin/rbac/roles` | `admin.manage_roles` OR `admin.manage_permissions` for full records; `admin.view_members` alone gets `{id, name}` only (Users page role filter) |
 | POST | `/api/admin/rbac/roles` | `admin.manage_roles` (all) |
 | GET | `/api/admin/rbac/roles/{roleID}` | `admin.manage_roles` OR `admin.manage_permissions` |
 | PUT | `/api/admin/rbac/roles/{roleID}` | `admin.manage_roles` (all) |

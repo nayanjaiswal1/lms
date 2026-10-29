@@ -13,19 +13,19 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	// of the admin permission codes via per-route RequirePermission/
 	// RequireAnyPermission middleware.
 	r.Route("/api/admin/rbac", func(r chi.Router) {
-		// Permission catalogue — read-only, visible to any admin role.
+		// Permission catalogue — read-only, visible to roles/permissions/audit
+		// admins; view_members (mentor, instructor) does not expose it.
 		r.With(RequireAnyPermission(h.svc,
 			"admin.manage_roles",
 			"admin.manage_permissions",
 			"admin.view_audit_log",
-			"admin.view_members",
 		)).Get("/permissions", h.HandleListPermissions)
 
 		// ── Roles ────────────────────────────────────────────────────────────
 		r.With(RequireAnyPermission(h.svc,
 			"admin.manage_roles",
 			"admin.manage_permissions",
-			"admin.view_members", // Users page role filter
+			"admin.view_members", // Users page role filter: names/ids only, see HandleListRoles
 		)).Get("/roles", h.HandleListRoles)
 
 		r.With(RequirePermission(h.svc, "admin.manage_roles")).

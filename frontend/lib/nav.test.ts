@@ -284,10 +284,21 @@ describe("org settings nav", () => {
 
 describe("withPlatformGroups", () => {
   const base = sidebar("tenant_admin");
-  it("super_admin gets the Platform group appended", () => {
+  const platformLabels = (role: string) =>
+    withPlatformGroups(base, { platform_role: role }).find((g) => g.label === "Platform")?.items.map((i) => i.label) ?? [];
+
+  it("the Platform owner gets every platform item", () => {
     const out = withPlatformGroups(base, { platform_role: "super_admin" });
-    expect(out.map((g) => g.label)).toContain("Platform");
     expect(out).toHaveLength(base.length + 1);
+    expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Jobs", "Staff", "Change requests"]));
+  });
+  it("platform staff get the Platform group without owner-only items", () => {
+    const labels = platformLabels("platform_admin");
+    expect(labels).toContain("Change requests");
+    expect(labels).not.toContain("Jobs");
+    expect(labels).not.toContain("Staff");
+    const labs = withPlatformGroups(base, { platform_role: "platform_admin" }).flatMap((g) => g.items).find((i) => i.label === "Labs");
+    expect(labs?.href).toBe("/platform/lab-economics");
   });
   it("other users and anonymous get the groups unchanged", () => {
     for (const u of [{ platform_role: null }, { platform_role: "user" }, {}, null, undefined]) {

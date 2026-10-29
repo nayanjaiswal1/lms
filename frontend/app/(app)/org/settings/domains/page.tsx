@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { getOrgDomains } from "@/lib/orgs/server";
+import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { DomainList } from "@/app/(app)/org/settings/domains/domain-list";
 import { AddDomainForm } from "@/app/(app)/org/settings/domains/add-domain-form";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -26,6 +27,7 @@ export default async function DomainsPage() {
 
   return (
     <div className="space-y-8">
+      <OrgChangeRequests kinds={["domain_add", "domain_auto_join", "domain_remove"]} orgId={orgId} />
       <div className="card-base p-6">
         <h2 className="subsection-title text-foreground mb-1">Add a Domain</h2>
         <p className="text-sm text-muted-foreground mb-4">
