@@ -41,6 +41,11 @@ type Config struct {
 	// a guessable key would let anyone mint ids and inflate community stats.
 	PresenceIDSecret string
 
+	// DigestUnsubscribeSecret signs the one-click unsubscribe links in digest
+	// emails (internal/digest). Must stay stable: rotating it kills every link
+	// already sent.
+	DigestUnsubscribeSecret string
+
 	// Password policy. The breach check is a k-anonymity lookup against the
 	// Pwned Passwords range API (see auth.checkBreachCorpus) — the password
 	// never leaves the process. It fails open, so disabling it only removes a
@@ -518,6 +523,8 @@ func Load() *Config {
 	requireSecret("COOKIE_SECRET", cfg.CookieSecret)
 	requireSecret("ENCRYPTION_KEY", cfg.EncryptionKey)
 	requireSecret("PRESENCE_ID_SECRET", cfg.PresenceIDSecret)
+	cfg.DigestUnsubscribeSecret = os.Getenv("DIGEST_UNSUBSCRIBE_SECRET")
+	requireSecret("DIGEST_UNSUBSCRIBE_SECRET", cfg.DigestUnsubscribeSecret)
 
 	// WebAuthn RP identity derives from FrontendURL: RPID is the bare hostname
 	// (no scheme/port — the spec calls this the "effective domain"), RPOrigin

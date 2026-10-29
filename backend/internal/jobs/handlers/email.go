@@ -243,16 +243,25 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 				"to", p.To)
 			return nil
 		}
-		var headers map[string]string
-		if p.MessageID != "" || p.InReplyTo != "" {
-			headers = map[string]string{}
-			if p.MessageID != "" {
-				headers["Message-Id"] = p.MessageID
+		headers := map[string]string{}
+		// template_data.headers: extra headers from the enqueuer (digest's
+		// List-Unsubscribe pair). Threading headers below win on conflict.
+		if extra, ok := p.TemplateData["headers"].(map[string]any); ok {
+			for k, v := range extra {
+				if s, ok := v.(string); ok {
+					headers[k] = s
+				}
 			}
-			if p.InReplyTo != "" {
-				headers["In-Reply-To"] = p.InReplyTo
-				headers["References"] = p.InReplyTo
-			}
+		}
+		if p.MessageID != "" {
+			headers["Message-Id"] = p.MessageID
+		}
+		if p.InReplyTo != "" {
+			headers["In-Reply-To"] = p.InReplyTo
+			headers["References"] = p.InReplyTo
+		}
+		if len(headers) == 0 {
+			headers = nil
 		}
 		if err := h.sender.Send(ctx, p.To, subject, body, headers); err != nil {
 			return classifyErr(err, fmt.Errorf("handlers.email: send notification (to=%s): %w", p.To, err))

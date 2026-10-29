@@ -90,6 +90,12 @@ if (-not $env:PRESENCE_ID_SECRET) {
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
     $env:PRESENCE_ID_SECRET = -join ($bytes | ForEach-Object { $_.ToString("x2") })
 }
+if (-not $env:DIGEST_UNSUBSCRIBE_SECRET) {
+    # Signs the recap unsubscribe links; random per run is fine for dev (old dev links just stop working).
+    $bytes = New-Object byte[] 32
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $env:DIGEST_UNSUBSCRIBE_SECRET = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+}
 $env:PISTON_URL = "http://127.0.0.1:12000"
 $env:KUBECONFIG = $kubeconfig
 $env:PORT = "$backendPort"

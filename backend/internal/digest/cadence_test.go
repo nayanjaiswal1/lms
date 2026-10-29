@@ -87,14 +87,21 @@ func TestMergeCadences_EverythingAtOnce(t *testing.T) {
 	}
 }
 
-func TestWindowFor_WidestCadenceWins(t *testing.T) {
-	now := day(100)
-	start, end := WindowFor([]Cadence{CadenceDaily, CadenceWeekly, CadenceD3}, now)
-	if !end.Equal(now) {
-		t.Fatalf("expected end == now, got %v", end)
+func TestWindowFor_LocalMidnight(t *testing.T) {
+	ist := time.FixedZone("IST", 5*3600+1800)
+	// 21:00 IST on Jan 10 is 15:30 UTC the same day; local midnight is the
+	// previous 18:30 UTC, not UTC midnight.
+	now := time.Date(2026, 1, 10, 21, 0, 0, 0, ist)
+	midnight := time.Date(2026, 1, 10, 0, 0, 0, 0, ist)
+
+	start, end := WindowFor([]Cadence{CadenceDaily}, now, ist)
+	if !end.Equal(now) || !start.Equal(midnight) {
+		t.Fatalf("daily: got [%v, %v), want [%v, %v)", start, end, midnight, now)
 	}
-	wantStart := now.AddDate(0, 0, -7)
-	if !start.Equal(wantStart) {
-		t.Fatalf("expected start = now-7d (weekly is the widest), got %v want %v", start, wantStart)
+
+	// Weekly is the widest: 7 local days including today.
+	start, _ = WindowFor([]Cadence{CadenceDaily, CadenceWeekly, CadenceD3}, now, ist)
+	if want := midnight.AddDate(0, 0, -6); !start.Equal(want) {
+		t.Fatalf("weekly: got start %v, want %v", start, want)
 	}
 }

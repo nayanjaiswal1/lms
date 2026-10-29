@@ -63,6 +63,11 @@ must additionally differ from the dev values. `ENCRYPTION_KEY` must be exactly
 
 `PRESENCE_ID_SECRET` signs the anonymous ids handed to guests of public pages
 (community stats). It has no default and the server exits at boot without it.
+
+`DIGEST_UNSUBSCRIBE_SECRET` (>= 32 bytes, no default, required at boot; scripts/deploy-k8s.sh generates it on the first deploy and keeps the live value after) signs the one-click
+unsubscribe links in daily learning digest emails. The link is built on `BACKEND_URL`, which
+must be the publicly reachable backend address. Keep the value stable: rotating it invalidates
+every link already emailed.
 `PUBLIC_MCP_RATE_LIMIT_MAX` (default 600 per `PUBLIC_RATE_LIMIT_WINDOW`) is the
 per-IP budget of the no-sign-in `/mcp/public` endpoint.
 

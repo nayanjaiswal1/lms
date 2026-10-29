@@ -14,8 +14,11 @@ import (
 	"time"
 
 	"github.com/mindforge/backend/internal/activity"
+	"github.com/mindforge/backend/internal/calendar"
+	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
+	"github.com/mindforge/backend/internal/whatnow"
 )
 
 // Cadence identifies which revision window a digest is covering. A single
@@ -74,15 +77,72 @@ type Digest struct {
 	Body         string
 }
 
+// HabitDay is one of the user's habits plus whether it has a completion
+// recorded for the digest's local day.
+type HabitDay struct {
+	habit.Habit
+	DoneToday bool
+}
+
 // Sources bundles everything gathered for one digest — the only data the AI
 // prompt (PromptContext) and the deterministic fallback (Render) are allowed
 // to draw from, mirroring internal/revisionplan's CourseSignals rule that
 // the generator never reasons beyond what was actually gathered.
 type Sources struct {
-	Activity    []activity.Entry
-	NextTasks   []paths.PathItem
-	DueCards    []srs.Card
+	Activity  []activity.Entry
+	NextTasks []paths.PathItem
+	DueCards  []srs.Card
+	// RecallCard is the one due card quoted (Front only) in the recall
+	// section; nil when nothing is due.
+	RecallCard       *srs.Card
+	CalendarTomorrow []calendar.Event
+	TasksTomorrow    []whatnow.Task
+	Habits           []HabitDay
+	StreakDays       int
+	// Mistakes are the student's top recurring mistake patterns (see
+	// groupMistakes); the only categories the AI may build mistake_fix on.
+	Mistakes []MistakePattern
+	// Loc is the user's timezone; "today" and "tomorrow" are its calendar days.
+	Loc         *time.Location
 	Cadences    []Cadence
 	WindowStart time.Time
 	WindowEnd   time.Time
+}
+
+// MistakeExample is one logged mistake: what the student wrote and the fix.
+// Corrected is prompt-only context; Render never prints it.
+type MistakeExample struct {
+	Original  string
+	Corrected string
+}
+
+// MistakePattern is one mistake category worth a student's attention tonight.
+type MistakePattern struct {
+	Category   string
+	CountToday int
+	Count30d   int
+	Trend      string           // mistakes.Trend*
+	Examples   []MistakeExample // newest first, at most maxMistakeExamples
+	ModuleID   *string
+	// CourseSlug is the slug of ModuleID's course, for the lesson deep link.
+	CourseSlug *string
+	CardID     *string // the flashcard made from the newest example, if any
+
+	entryIDs []string // annotation ids of Examples, used to attach CardID
+}
+
+// MistakeFix is the AI's suggested fix for one of Sources.Mistakes.
+type MistakeFix struct {
+	Category string `json:"category"`
+	Pattern  string `json:"pattern"`
+	Drill    string `json:"drill"`
+}
+
+// AISections is the structured reply of the AI recap call, already grounded
+// against the gathered sources (see ParseAISections). The zero value means
+// "no AI": Render then falls back to deterministic copy.
+type AISections struct {
+	Headline   string      `json:"headline"`
+	Learned    []string    `json:"learned"`
+	MistakeFix *MistakeFix `json:"mistake_fix"`
 }

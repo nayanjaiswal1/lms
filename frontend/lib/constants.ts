@@ -957,6 +957,8 @@ export const LANGUAGE_OPTIONS = [
 
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",
+  dailyRecap: "Daily learning recap",
+  dailyRecapDescription: "Every evening: a recall question, what you learned, your recurring mistake and tomorrow's plan.",
 } as const;
 
 // ─────────────────────────────────────────────
