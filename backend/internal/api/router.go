@@ -134,7 +134,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	})
 	// Which release is live; public like /health, carries no secrets.
 	r.Get("/version", func(w http.ResponseWriter, r *http.Request) {
-		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion})
+		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild})
 	})
 
 	// ─── Metrics ──────────────────────────────────────────────────────────────

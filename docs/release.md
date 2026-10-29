@@ -47,7 +47,7 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
 
 - **Every merge to `master` is built and tested but not deployed.** Production changes only when you merge the release PR.
 - **Version** lives in `.release-please-manifest.json` and is mirrored into `frontend/package.json` and `k8s/chart/mindforge/Chart.yaml` (`version`, `appVersion`). `CHANGELOG.md` is generated, never hand-edited.
-- **Which release is live:** `GET /version` returns `{"version":"v0.2.0"}` (from the image tag via the ConfigMap's `APP_VERSION`); `helm list -n mindforge` shows the chart revision.
+- **Which release/build is live:** `GET /version` returns `{"version":"v0.2.0","commit":"75cebb14","build":"57"}`: the image tag, the short commit sha and the Jenkins build number (the chart sets them from `image.tag`, `build.commit`, `build.number`; `deploy-k8s.sh` fills the last two from Jenkins' `GIT_COMMIT` and `BUILD_NUMBER`). A dev or test deploy of an untagged commit shows `version` = the sha, so testers can always quote a build number. `helm list -n mindforge` shows the chart revision.
 
 ## 3. Day-to-day
 

@@ -20,6 +20,9 @@ type Config struct {
 	Env  string
 	// AppVersion is the release (or commit) the running image was built from; the chart sets it from image.tag.
 	AppVersion string
+	// AppCommit and AppBuild identify the CI build (short sha, Jenkins build number); empty outside CI.
+	AppCommit string
+	AppBuild  string
 
 	// TrustedProxyCIDRs lists the networks whose X-Forwarded-For / X-Real-IP
 	// headers may be believed. Any other peer's forwarding headers are ignored
@@ -476,6 +479,8 @@ func Load() *Config {
 		Port:                getEnvDefault("PORT", "8080"),
 		Env:                 getEnvDefault("ENV", "development"),
 		AppVersion:          getEnvDefault("APP_VERSION", "dev"),
+		AppCommit:           os.Getenv("APP_COMMIT"),
+		AppBuild:            os.Getenv("APP_BUILD"),
 		DatabaseURL:        os.Getenv("DATABASE_URL"),
 		RedisURL:            os.Getenv("REDIS_URL"),
 		JWTSecret:           os.Getenv("JWT_SECRET"),
