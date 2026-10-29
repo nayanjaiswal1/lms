@@ -3,6 +3,7 @@
 // user@host deploys to another k3s box over SSH (scripts/deploy-remote-k3s.sh).
 // Setup: scripts/setup-jenkins.sh. Secrets file lives in the Jenkins credential
 // "mindforge-secrets-env" (never in git).
+
 // Runs cmd; when IMAGE_REGISTRY is ghcr.io/..., logged in first with a throwaway docker config
 def registrySh(String cmd) {
   if (params.IMAGE_REGISTRY.startsWith('ghcr.io')) {
@@ -150,12 +151,9 @@ pipeline {
         unstash 'lab-cache-new'
         sh '''
           set -eu
-          cache="$JENKINS_HOME/mindforge-lab-verify-cache"
-          mkdir -p "$cache"
-          if [ -d lab-cache-new ]; then cp -a lab-cache-new/. "$cache/"; fi
-          rm -rf labset lab-cache-new
-          trap 'rm -rf labset' EXIT
-          bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$cache" --assemble-only labset
+          rm -rf labset
+          trap 'rm -rf labset lab-cache-new' EXIT
+          bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$JENKINS_HOME/mindforge-lab-verify-cache" --merge-cache lab-cache-new --assemble-only labset
         '''
       }
     }
@@ -191,16 +189,10 @@ pipeline {
         unstash 'lab-cache-new'
         sh '''
           set -eu
-          cache="$JENKINS_HOME/mindforge-lab-verify-cache"
-          mkdir -p "$cache"
-          if [ -d lab-cache-new ]; then cp -a lab-cache-new/. "$cache/"; fi
-          rm -rf labset lab-cache-new
-          trap 'rm -rf labset' EXIT
-          if [ "$DEPLOY_TARGET" = "local" ]; then
-            bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$cache" labset
-          else
-            bash scripts/import-lab-artifacts.sh --target k8s --ssh "$DEPLOY_TARGET" --from-cache "$cache" labset
-          fi
+          rm -rf labset
+          trap 'rm -rf labset lab-cache-new' EXIT
+          ssh_args=""; [ "$DEPLOY_TARGET" = "local" ] || ssh_args="--ssh $DEPLOY_TARGET"
+          bash scripts/import-lab-artifacts.sh --target k8s $ssh_args --from-cache "$JENKINS_HOME/mindforge-lab-verify-cache" --merge-cache lab-cache-new labset
         '''
       }
     }
@@ -215,7 +207,7 @@ pipeline {
     }
   }
   post {
-    always { sh 'rm -f k8s/secrets.dev.env' }
+    always { sh 'rm -f "k8s/secrets.${DEPLOY_ENV}.env"' }
     success { echo "Deployed: https://${env.APP_DOMAIN}" }
   }
 }

@@ -12,6 +12,8 @@
 #                     scripts/deploy-remote-k3s.sh built here (localhost:5000/mindforge/lab-debug:1)
 #   ... [--assemble-only]   with --from-cache: assemble + validate DIR, then stop before importing
 #                     (Jenkins "Check labs" gate, runs before Deploy)
+#   ... [--merge-cache DIR]   with --from-cache: first copy DIR (the new verify-cache entries a build
+#                     produced) into the cache
 #   ... [--partial]   import only DIR's recipes (authoring one recipe; never on a deploy)
 #   ... [--from-cache CACHE]   first assemble DIR (new/empty) from a verify cache
 #                     with `coursegen blocks verify --artifact DIR --cached-only`
@@ -42,7 +44,7 @@ NAMESPACE="${NAMESPACE:-mindforge}"
 die() { echo "import-lab-artifacts: $*" >&2; exit 1; }
 usage() { die "usage: $0 --target k8s|local [--partial] [--from-cache CACHE] LABSET_DIR"; }
 
-target="" partial="" dir="" from_cache="" assemble_only="" ssh_host=""
+target="" partial="" dir="" from_cache="" merge_cache="" assemble_only="" ssh_host=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target) target="${2:-}"; shift 2 ;;
@@ -50,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --assemble-only) assemble_only=1; shift ;;
     --ssh) ssh_host="${2:-}"; shift 2 ;;
     --from-cache) from_cache="${2:-}"; shift 2 ;;
+    --merge-cache) merge_cache="${2:-}"; shift 2 ;;
     -*) usage ;;
     *) [[ -z "$dir" ]] || usage; dir="$1"; shift ;;
   esac
@@ -67,6 +70,11 @@ kc() {
   fi
 }
 [[ -z "$assemble_only" || -n "$from_cache" ]] || die "--assemble-only needs --from-cache"
+[[ -z "$merge_cache" || -n "$from_cache" ]] || die "--merge-cache needs --from-cache"
+if [[ -n "$merge_cache" ]]; then
+  mkdir -p "$from_cache"
+  if [[ -d "$merge_cache" ]]; then cp -a "$merge_cache/." "$from_cache/"; fi
+fi
 [[ -z "$from_cache" || -d "$from_cache" ]] || die "--from-cache $from_cache is not a directory"
 command -v docker >/dev/null || die "docker is required to read the lab image's runtime stamp"
 

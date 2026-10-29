@@ -75,38 +75,11 @@ if [[ "$USING_LOCAL_DEFAULT" == true ]]; then
   fi
 fi
 
-# name:tag as already referenced by LABS_IMAGE_PROFILES / course content
-# frontmatter (backend/.env, content/courses/**, docs/labs.md) — this script
-# is the one place that list is kept in sync with what actually gets built.
-declare -A IMAGES=(
-  ["lab-images/lab-docker/Dockerfile"]="mindforge/lab-docker:27"
-  ["lab-images/lab-docker/Dockerfile.sysbox"]="mindforge/lab-docker-sysbox:27"
-  ["lab-images/lab-k8s/Dockerfile"]="mindforge/lab-k8s:1.31"
-  ["lab-images/lab-node-web/Dockerfile"]="mindforge/lab-node-web:22"
-  ["lab-images/lab-python-web/Dockerfile"]="mindforge/lab-python-web:3.12"
-  ["lab-images/lab-debug/Dockerfile"]="mindforge/lab-debug:1"
-  ["lab-images/lab-linux/Dockerfile"]="mindforge/lab-linux:24.04"
-  ["lab-images/lab-iac/Dockerfile"]="mindforge/lab-iac:1"
-  ["lab-images/lab-obs/Dockerfile"]="mindforge/lab-obs:1"
-  ["lab-images/lab-cloud/Dockerfile"]="mindforge/lab-cloud:1"
-  ["lab-images/lab-sec/Dockerfile"]="mindforge/lab-sec:1"
-  ["lab-images/lab-docker-static/Dockerfile"]="mindforge/lab-docker-static:1"
-  ["lab-images/lab-ci/Dockerfile"]="mindforge/lab-ci:1"
-  ["lab-images/lab-sre/Dockerfile"]="mindforge/lab-sre:1"
-)
+# shellcheck source=lib-lab-images.sh
+source "${SCRIPT_DIR}/lib-lab-images.sh"
 
-for dockerfile in "${!IMAGES[@]}"; do
-  name="${IMAGES[$dockerfile]}"
-  # lab-node-web and lab-python-web COPY their entrypoint.sh/app-runner.sh
-  # from lab-images/shared/ (deduped — the two were byte-identical copies),
-  # so those two need the wider lab-images/ context; every other image's
-  # Dockerfile still only COPYs from its own directory.
-  case "$dockerfile" in
-    lab-images/lab-node-web/Dockerfile|lab-images/lab-python-web/Dockerfile|lab-images/lab-debug/Dockerfile|lab-images/lab-linux/Dockerfile|lab-images/lab-iac/Dockerfile|lab-images/lab-obs/Dockerfile|lab-images/lab-cloud/Dockerfile|lab-images/lab-sec/Dockerfile|lab-images/lab-docker-static/Dockerfile|lab-images/lab-ci/Dockerfile|lab-images/lab-sre/Dockerfile)
-      context="lab-images" ;;
-    *)
-      context="$(dirname "$dockerfile")" ;;
-  esac
+for spec in "${LAB_IMAGE_SPECS[@]}"; do
+  IFS='|' read -r dockerfile name context <<<"$spec"
   target="${REGISTRY}/${name}"
   # Already in the registry -> nothing to do. FORCE_LAB_REBUILD=1 rebuilds anyway
   # (needed after editing a lab Dockerfile, since the tag doesn't change).

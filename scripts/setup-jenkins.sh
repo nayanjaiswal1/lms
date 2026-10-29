@@ -21,9 +21,10 @@ BRANCH="${BRANCH:-master}"
 SECRETS_FILE="${SECRETS_FILE:-}"
 GIT_TOKEN="${GIT_TOKEN:-}"
 GHCR_TOKEN="${GHCR_TOKEN:-}"
-PLUGINS="workflow-aggregator git credentials-binding plain-credentials"
+PLUGINS="workflow-aggregator git credentials-binding plain-credentials timestamper"
 JENKINS_HOME=/var/lib/jenkins
 PM_VERSION=2.13.2
+PM_SHA256=98cdd261c64a4f51fbbf161287be77c9dbd0acb0c58b1916fdbc9dce03b47f9c   # matches the .sha256 asset on the release
 
 [[ $EUID -eq 0 ]] || { echo "Run with sudo." >&2; exit 1; }
 [[ -f "$SECRETS_FILE" ]] || { echo "SECRETS_FILE must point to an existing secrets.env." >&2; exit 1; }
@@ -52,6 +53,7 @@ install -o jenkins -g jenkins -m 600 /etc/rancher/k3s/k3s.yaml "$JENKINS_HOME/.k
 # Plugins, pre-installed so the setup wizard is not needed.
 curl -fsSL -o /tmp/jpm.jar \
   "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/${PM_VERSION}/jenkins-plugin-manager-${PM_VERSION}.jar"
+echo "$PM_SHA256  /tmp/jpm.jar" | sha256sum -c - || { echo "jenkins-plugin-manager checksum mismatch" >&2; exit 1; }
 sudo -u jenkins java -jar /tmp/jpm.jar --war /usr/share/java/jenkins.war \
   --plugin-download-directory "$JENKINS_HOME/plugins" --plugins $PLUGINS
 
