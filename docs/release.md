@@ -2,6 +2,12 @@
 
 How a change goes from a PR to sadhaklab.in, how it is versioned, and how to undo it. The first half is the standard practice we follow; the second half is how this repo implements it.
 
+## Beta policy (current)
+
+The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: tag-gated deploys, pinned images, automatic rollback, backups before each deploy, and backward-compatible migrations.
+
+Exit criteria for beta (then cut `1.0.0` with `release-as` in `release-please-config.json`): stable API, a staging environment, and an agreed backup-restore drill.
+
 ## 1. Standard practices (what and why)
 
 | Area | Practice |
