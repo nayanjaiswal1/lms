@@ -56,7 +56,7 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
 This is SemVer 2.0: `-dev.57` is a pre-release (sorts after `v0.2.0-dev.56`, before `v0.2.0`'s next release) and `+sha` is build metadata (identifies the code, ignored when ordering). Testers quote the **build number** (`#57`); developers use the **sha** to find the PR and diff.
 
 Where it shows:
-- `GET /version` returns `{"version":"v0.2.0-dev.57+75cebb14","commit":"75cebb14","build":"57","built_at":"2026-10-29T09:13:42Z"}`. The chart sets them from `build.version`, `build.commit`, `build.number`, which `deploy-k8s.sh` fills from Jenkins' `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
+- `GET /api/version` returns `{"version":"v0.2.0-dev.57+75cebb14","commit":"75cebb14","build":"57","built_at":"2026-10-29T09:13:42Z"}`. The chart sets them from `build.version`, `build.commit`, `build.number`, which `deploy-k8s.sh` fills from Jenkins' `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
 - Settings (bottom of every settings page) shows `Build v0.2.0-dev.57+75cebb14`, selectable so testers can copy it into a bug report. It is baked into the frontend image as `NEXT_PUBLIC_APP_VERSION` and hidden in local dev.
 - Every image carries it as OCI labels (`org.opencontainers.image.version` / `.revision`, so `docker inspect` shows it) and every pod has `app.kubernetes.io/version` (with `+` written as `_`, which label values require).
 - The Jenkins build list shows `#57 v0.2.0-dev.57+75cebb14`.
@@ -68,7 +68,7 @@ Where it shows:
 2. Squash-merge. release-please updates (or opens) the release PR, listing what will ship.
 3. Jenkins deploys the merge within about 2 minutes plus build time, as `vX.Y.Z-dev.<build>+<sha>`.
 4. To cut a named release: review the release PR (version and changelog) and merge it. The same pipeline deploys it as plain `vX.Y.Z`.
-5. Check `https://sadhaklab.in/version` and the Jenkins "Public smoke"/"Verify" stages.
+5. Check `https://sadhaklab.in/api/version` and the Jenkins "Public smoke"/"Verify" stages.
 
 Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BREAKING CHANGE:` footer → major (minor while pre-1.0). `docs:`, `chore:`, `test:`, `ci:`, `refactor:` do not trigger a release by themselves.
 
@@ -123,4 +123,4 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | `k8s/chart/mindforge/templates/migrate-job.yaml` | Pre-upgrade migration Job |
 | `backend/db/migrate.go` | Migrations with an advisory lock |
 | `backend/cmd/server/main.go` | `server migrate` subcommand |
-| `GET /version` | Running version, commit and build number |
+| `GET /api/version` | Running version, commit and build number |
