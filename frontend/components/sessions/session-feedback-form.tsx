@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,9 +36,12 @@ export function SessionFeedbackForm({ sessionId, status, endsAt, myFeedback }: S
 
   // Defensive guard — the parent already decides whether to render this
   // form, but a session that hasn't ended yet or was cancelled never takes
-  // feedback even if a caller forgets the check.
-  const hasEnded = new Date(endsAt).getTime() <= Date.now();
-  if (status === "cancelled" || !hasEnded) return null;
+  // feedback even if a caller forgets the check. Computed in a lazy
+  // initializer: Date.now is not pure, so it must not run during render; the
+  // session record is refetched server-side, so a lazy snapshot at mount
+  // matches the fresh data.
+  const [canTakeFeedback] = useState(() => status !== "cancelled" && new Date(endsAt).getTime() <= Date.now());
+  if (!canTakeFeedback) return null;
 
   async function onSubmit(data: FeedbackFormData) {
     const result = await submitSessionFeedbackAction(sessionId, Number(data.rating), data.comment ?? "");
@@ -59,10 +63,12 @@ export function SessionFeedbackForm({ sessionId, status, endsAt, myFeedback }: S
               <FormLabel>Rating</FormLabel>
               <div aria-label="Star rating" className="flex items-center gap-1" role="radiogroup">
                 {(["1", "2", "3", "4", "5"] as const).map((n) => (
-                  <Button aria-checked={field.value === n}
+                  <Button
+                    aria-checked={field.value === n}
                     aria-label={`${n} star${n === "1" ? "" : "s"}`}
                     className="touch-target"
                     key={n}
+                    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- custom star radio-cards carry lucide-filled visuals; a native radio input cannot host them
                     role="radio"
                     type="button"
                     variant="unstyled"

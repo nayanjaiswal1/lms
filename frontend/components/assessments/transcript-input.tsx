@@ -34,13 +34,17 @@ function getSpeechRecognition(): (new () => SpeechRec) | null {
 }
 
 // All mutable UI state in one object so the component stays within the 2-useState
-// rule. hasSpeech starts false (SSR-safe) and is set after mount so the mic
-// button only appears after hydration — avoiding a server/client mismatch.
+// rule. Speech support is not part of that object: it is read through
+// useSyncExternalStore instead, so it is SSR-safe (server snapshot false) and
+// only turns true after hydration — the mic button never mismatches.
 interface TranscriptUIState {
   listening: boolean;
-  hasSpeech: boolean;
   saved: boolean;
 }
+
+const speechSupportSubscribe = () => () => {};
+const speechSupportSnapshot = () => getSpeechRecognition() !== null;
+const speechSupportServerSnapshot = () => false;
 
 function useTranscriptInput(
   value: string,
@@ -49,19 +53,19 @@ function useTranscriptInput(
 ) {
   const [ui, setUI] = React.useState<TranscriptUIState>({
     listening: false,
-    hasSpeech: false,
     saved: false,
   });
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = React.useRef<SpeechRec | null>(null);
+  const hasSpeech = React.useSyncExternalStore(speechSupportSubscribe, speechSupportSnapshot, speechSupportServerSnapshot);
 
-  React.useEffect(() => {
-    setUI((s) => ({ ...s, hasSpeech: getSpeechRecognition() !== null }));
-    return () => {
+  React.useEffect(
+    () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       recognitionRef.current?.stop();
-    };
-  }, []);
+    },
+    [],
+  );
 
   const handleChange = (text: string) => {
     if (text.length > MAX_CHARS) return;
@@ -101,14 +105,14 @@ function useTranscriptInput(
     setUI((s) => ({ ...s, listening: true }));
   };
 
-  return { ui, handleChange, toggleMic };
+  return { ui, hasSpeech, handleChange, toggleMic };
 }
 
 // TranscriptInput is the answer area for subjective questions. The prompt is
 // rendered prominently above the textarea. The caller owns the value and the
 // autosave side-effect; debouncing and mic state live inside the hook.
 export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptInputProps) {
-  const { ui, handleChange, toggleMic } = useTranscriptInput(value, onChange, onSave);
+  const { ui, hasSpeech, handleChange, toggleMic } = useTranscriptInput(value, onChange, onSave);
   const remaining = MAX_CHARS - value.length;
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
@@ -132,7 +136,7 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 px-4 py-2.5">
           <div className="flex items-center gap-3">
             {/* Mic button — only mounted after hydration confirms browser support */}
-            {ui.hasSpeech && (
+            {hasSpeech && (
               <Button
                 aria-label={ui.listening ? "Stop recording" : "Start voice input"}
                 className={cn(

@@ -154,7 +154,7 @@ export function pySlice<T extends PyValue[] | string>(
       out.push((seq as unknown as PyValue[])[i]);
     }
   }
-  return (isStr ? out.join("") : out) as T;
+  return (isStr ? out.map((v) => pyStr(v)).join("") : out) as T;
 }
 
 function cloneValue(v: PyValue): unknown {

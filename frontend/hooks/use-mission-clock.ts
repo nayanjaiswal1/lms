@@ -36,7 +36,10 @@ export function useMissionClock({ expiresAt, active, onAutoSubmit }: UseMissionC
   )
   const fired = useRef(false)
   const onAutoSubmitRef = useRef(onAutoSubmit)
-  onAutoSubmitRef.current = onAutoSubmit
+
+  useEffect(() => {
+    onAutoSubmitRef.current = onAutoSubmit
+  })
 
   useEffect(() => {
     if (!active || fired.current) return

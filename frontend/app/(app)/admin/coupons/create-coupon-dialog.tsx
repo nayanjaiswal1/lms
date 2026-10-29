@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQueryState, parseAsBoolean } from "nuqs";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -68,7 +68,7 @@ export function CreateCouponDialog({ courseOptions }: CreateCouponDialogProps) {
     void setOpen(false);
   };
 
-  const discountType = form.watch("discount_type");
+  const discountType = useWatch({ control: form.control, name: "discount_type" });
 
   return (
     <Dialog open={open} onOpenChange={(next) => void setOpen(next || null)}>

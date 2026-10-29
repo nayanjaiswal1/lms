@@ -1,5 +1,6 @@
 "use client"
 
+import { createElement } from "react"
 import { KindEmbedNotice } from "@/components/labs/kinds/kind-embed-notice"
 import { pickKindWorkspace } from "@/components/labs/kinds/workspace-registry"
 import {
@@ -27,19 +28,17 @@ export function LabWorkspaceContent(props: LabWorkspaceContentProps) {
   // Embeds (course notes) don't carry the kind block and can't fit an IDE.
   if (!kindBlock) return <KindEmbedNotice sessionId={session.id} />
 
-  return (
-    <KindWorkspace
-      initialCompletions={props.initialCompletions}
-      isResetting={props.isResetting}
-      kindBlock={kindBlock}
-      lab={lab}
-      resetNonce={props.resetNonce ?? 0}
-      resetsLeft={props.resetsLeft}
-      session={session}
-      onAuthExpiredChange={props.onAuthExpiredChange}
-      onLogin={props.onLogin}
-      onReset={props.onReset}
-      onScoreChange={props.onScoreChange}
-    />
-  )
+  return createElement(KindWorkspace, {
+    initialCompletions: props.initialCompletions,
+    isResetting: props.isResetting,
+    kindBlock,
+    lab,
+    resetNonce: props.resetNonce ?? 0,
+    resetsLeft: props.resetsLeft,
+    session,
+    onAuthExpiredChange: props.onAuthExpiredChange,
+    onLogin: props.onLogin,
+    onReset: props.onReset,
+    onScoreChange: props.onScoreChange,
+  })
 }

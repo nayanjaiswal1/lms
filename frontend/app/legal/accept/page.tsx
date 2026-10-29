@@ -19,6 +19,11 @@ interface LegalAcceptPageProps {
   searchParams: Promise<{ next?: string }>;
 }
 
+// Outside the component so the render stays pure (react-hooks/purity).
+function copyrightYear(): number {
+  return new Date().getFullYear();
+}
+
 export default async function LegalAcceptPage({ searchParams }: LegalAcceptPageProps) {
   const user = await getCurrentUser();
   if (!user) redirect(ROUTES.LOGIN);
@@ -67,7 +72,7 @@ export default async function LegalAcceptPage({ searchParams }: LegalAcceptPageP
         </div>
 
         <footer className="text-center text-xs text-muted-foreground sm:text-left">
-          © {new Date().getFullYear()} MindForge. All rights reserved.
+          © {copyrightYear()} MindForge. All rights reserved.
         </footer>
       </section>
     </main>

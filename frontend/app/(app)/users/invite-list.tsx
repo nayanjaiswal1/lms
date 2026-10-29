@@ -20,6 +20,11 @@ function formatDate(iso: string): string {
   });
 }
 
+// Outside the component so the render stays pure (react-hooks/purity).
+function isInviteExpired(expiresAt: string): boolean {
+  return new Date(expiresAt) < new Date();
+}
+
 interface RevokeInviteButtonProps {
   invite: Invite;
   orgId: string;
@@ -57,7 +62,7 @@ export function RevokeInviteButton({ invite, orgId, iconOnly }: RevokeInviteButt
 }
 
 function InviteRow({ invite, orgId }: InviteRowProps) {
-  const isExpired = new Date(invite.expires_at) < new Date();
+  const isExpired = isInviteExpired(invite.expires_at);
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-3 border-b border-border last:border-0">

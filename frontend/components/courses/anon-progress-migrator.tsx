@@ -22,7 +22,7 @@ export function AnonProgressMigrator({ user }: AnonProgressMigratorProps) {
     if (!user || ranRef.current) return;
     ranRef.current = true;
     for (const { courseId, progress } of listAnonProgress()) {
-      migrateAnonProgressAction(courseId, {
+      void migrateAnonProgressAction(courseId, {
         completed_module_ids: progress.completedModuleIds,
         notes: progress.notes,
         reflections: progress.reflections,

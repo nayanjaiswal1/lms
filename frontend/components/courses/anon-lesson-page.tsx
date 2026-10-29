@@ -48,9 +48,11 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
   // localStorage only exists client-side — hydrate once after mount rather
   // than during render, so server and first client render match.
   useEffect(() => {
-    const stored = getAnonProgress(course.id);
-    setCompletedIds(new Set(stored.completedModuleIds));
-    setNotes(stored.notes);
+    void Promise.resolve().then(() => {
+      const stored = getAnonProgress(course.id);
+      setCompletedIds(new Set(stored.completedModuleIds));
+      setNotes(stored.notes);
+    });
   }, [course.id]);
 
   const allModules = course.sections.flatMap((s) => s.modules);

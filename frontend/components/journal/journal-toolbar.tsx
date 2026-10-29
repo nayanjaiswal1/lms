@@ -205,6 +205,7 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
           aria-label="Add a journal entry"
           className={cn(FLOATING_BOX_CLASS, open && FLOATING_BOX_OPEN_CLASS)}
           ref={boxRef}
+          // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline fixed panel with drag/resize transform state; native <dialog> hides without an open attribute and hijacks focus/layout, breaking the mouse-drag box
           role="dialog"
           // eslint-disable-next-line no-restricted-syntax -- floating panel position/size comes from live drag state, impossible as a static token
           style={{
@@ -217,6 +218,7 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
               {...dragHandleProps}
               aria-label="Drag to move"
               className="flex h-4 shrink-0 cursor-grab touch-none items-center justify-center bg-muted/40 active:cursor-grabbing"
+              // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- pointer-only drag affordance deliberately out of tab order; a native <button> would be invalid HTML here (it wraps the Hide <Button>) and imply click activation
               role="button"
               tabIndex={-1}
             >
@@ -265,6 +267,7 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
                   {...resizeHandleProps}
                   aria-label="Resize"
                   className="absolute bottom-0 right-0 size-4 cursor-nwse-resize touch-none text-muted-foreground/50"
+                  // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- pointer-only resize grab handle (drag, not click) kept out of tab order; a native <button> would announce a click action that doesn't exist
                   role="button"
                   tabIndex={-1}
                 >

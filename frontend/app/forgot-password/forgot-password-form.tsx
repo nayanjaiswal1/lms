@@ -35,13 +35,12 @@ export function ForgotPasswordForm() {
 
   if (state.sent) {
     return (
-      <div
+      <output
         className="flex items-start gap-3 rounded-lg border border-border bg-muted p-4"
-        role="status"
       >
         <MailCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
         <p className="text-sm text-muted-foreground">{AUTH_COPY.resetLinkSent}</p>
-      </div>
+      </output>
     );
   }
 

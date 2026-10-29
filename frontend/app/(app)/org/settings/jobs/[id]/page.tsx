@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchJob } from "@/lib/jobs/server";
-import type { JobStatus, JobPriority } from "@/lib/jobs/types";
+import type { JobPriority } from "@/lib/jobs/types";
 import { cancelJobAction, retryJobAction, pauseJobAction } from "@/app/(app)/org/settings/jobs/[id]/actions";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
@@ -15,7 +15,7 @@ import { ResponsiveTable } from "@/components/ui/responsive-table";
 export const metadata: Metadata = { title: "Job Detail — Organisation Settings" };
 
 
-function statusClass(s: JobStatus | string): string {
+function statusClass(s: string): string {
   if (s === "running") return "bg-primary/10 text-primary";
   if (s === "failed" || s === "dead") return "bg-destructive/10 text-destructive";
   if (s === "success") return "bg-success/10 text-success";

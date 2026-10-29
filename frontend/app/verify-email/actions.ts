@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import ROUTES from "@/lib/routes";
 import { baseURL } from "@/lib/server/api";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
+import { formString } from "@/lib/form-data";
 
 export interface VerifyEmailState {
   error?: string;
@@ -13,7 +14,7 @@ export async function verifyEmailAction(
   _prev: VerifyEmailState,
   formData: FormData,
 ): Promise<VerifyEmailState> {
-  const token = (formData.get("token") ?? "").toString().trim();
+  const token = formString(formData, "token").trim();
   if (!token) return { error: "Enter the verification code from your email." };
 
   try {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useGroupExpandSignal } from "@/components/paths/group-expand-context";
 import { GroupCount } from "@/components/paths/group-count";
@@ -31,9 +31,9 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
   // during render (rather than in a useEffect) is React's documented
   // effect-free pattern for "adjusting state when an external value changes".
   const { signal } = useGroupExpandSignal();
-  const lastSignalId = useRef(0);
-  if (signal && signal.id !== lastSignalId.current) {
-    lastSignalId.current = signal.id;
+  const [handledSignalId, setHandledSignalId] = useState(0);
+  if (signal && signal.id !== handledSignalId) {
+    setHandledSignalId(signal.id);
     setOpenGroups(signal.type === "expand" ? allLabels : []);
   }
 

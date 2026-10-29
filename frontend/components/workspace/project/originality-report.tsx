@@ -99,7 +99,7 @@ export function OriginalityReport({ assignmentId, reports, teamsById }: Original
               </div>
 
               {(report.status === "pending" || report.status === "running") && (
-                <p aria-live="polite" className="text-sm text-muted-foreground" role="status">Scan running — this page refreshes automatically, check back shortly.</p>
+                <output aria-live="polite" className="text-sm text-muted-foreground">Scan running — this page refreshes automatically, check back shortly.</output>
               )}
 
               {report.status === "failed" && report.error && <p className="text-sm text-destructive">{report.error}</p>}

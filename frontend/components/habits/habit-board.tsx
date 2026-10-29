@@ -167,7 +167,7 @@ export function HabitBoard({ month, initialHabits, initialCompletions }: HabitBo
     selectedTags.length === 0 ? habits : habits.filter((h) => h.tags.some((t) => selectedTags.includes(t)));
 
   function toggleTag(tag: string) {
-    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+    void setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
   }
 
   return (

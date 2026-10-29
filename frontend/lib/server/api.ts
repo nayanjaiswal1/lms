@@ -97,12 +97,11 @@ async function fetchData<T>(method: "GET" | "POST", path: string, payload?: unkn
   // baseURL(): that throws when BACKEND_URL is unset, and a throw ahead of the dynamic
   // signal fails `next build` prerendering instead of deferring to request time.
   const headers = await authHeaders();
-  const res = await fetch(`${baseURL()}${path}`, {
-    method,
-    headers,
-    body: jsonBody(payload),
-    cache: "no-store",
-  }).catch((err: unknown) => {
+  const init: RequestInit =
+    method === "GET"
+      ? { method, headers, cache: "no-store" }
+      : { method, headers, body: jsonBody(payload), cache: "no-store" };
+  const res = await fetch(`${baseURL()}${path}`, init).catch((err: unknown) => {
     throw new BackendUnavailableError(`${method} ${path}: ${err instanceof Error ? err.message : "network error"}`);
   });
   if (UNAVAILABLE_STATUSES.has(res.status)) throw new BackendUnavailableError(`${method} ${path}: ${res.status}`);

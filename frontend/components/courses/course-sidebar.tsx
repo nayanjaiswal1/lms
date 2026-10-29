@@ -66,14 +66,13 @@ export function CourseSidebar({ course, currentModuleId, progress, isEnrolled, o
       return (
         <Tooltip>
           <TooltipTrigger asChild>
-            <div
+            <button
+              type="button"
               aria-disabled="true"
-              className="flex cursor-not-allowed items-center gap-3 border-l-2 border-transparent py-2.5 pl-4 pr-3 text-sm text-muted-foreground"
-              role="button"
-              tabIndex={0}
+              className="flex cursor-not-allowed items-center gap-3 border-l-2 border-transparent py-2.5 pl-4 pr-3 text-left text-sm text-muted-foreground"
             >
               {row}
-            </div>
+            </button>
           </TooltipTrigger>
           <TooltipContent side="right">{LOCKED_MODULE_HINT}</TooltipContent>
         </Tooltip>

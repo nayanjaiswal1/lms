@@ -62,13 +62,15 @@ export function useProctor(options: ProctorOptions): ProctorState {
   // causing the effect to re-subscribe every time the pause state changes.
   const pausedRef = React.useRef(false);
   const onAutoSubmitRef = React.useRef(onAutoSubmit ?? (() => undefined));
-  onAutoSubmitRef.current = onAutoSubmit ?? (() => undefined);
 
   // Stable refs so the effect can read latest callbacks without re-subscribing.
   const onEventRef = React.useRef(onEvent);
-  onEventRef.current = onEvent;
   const onTimeUpRef = React.useRef(onTimeUp);
-  onTimeUpRef.current = onTimeUp;
+  React.useEffect(() => {
+    onAutoSubmitRef.current = onAutoSubmit ?? (() => undefined);
+    onEventRef.current = onEvent;
+    onTimeUpRef.current = onTimeUp;
+  }, [onAutoSubmit, onEvent, onTimeUp]);
 
   // Guard against calling setState or invoking callbacks after unmount. The
   // effect's cleanup sets this to false; every async path checks it first.
@@ -204,9 +206,11 @@ export function useProctor(options: ProctorOptions): ProctorState {
   // can record it; does not re-fire while DevTools stays open.
   const devToolsOpen = useDevToolsDetector(enabled && config.block_devtools);
   React.useEffect(() => {
-    if (devToolsOpen && enabled && config.block_devtools) {
-      emit("devtools_open", "warning", { method: "size_detection" });
-    }
+    if (!devToolsOpen || !enabled || !config.block_devtools) return;
+    const timer = window.setTimeout(() => emit("devtools_open", "warning", { method: "size_detection" }), 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [devToolsOpen, enabled, config.block_devtools, emit]);
 
   return {

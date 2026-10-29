@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -70,7 +70,7 @@ export function JournalEntryForm({
       content: entry?.content ?? draft?.content ?? "",
     },
   });
-  const selectedCategory = form.watch("category");
+  const selectedCategory = useWatch({ control: form.control, name: "category" });
   const subcategoryOptions =
     categories.find((c) => c.category.toLowerCase() === selectedCategory.trim().toLowerCase())
       ?.subcategories ?? [];

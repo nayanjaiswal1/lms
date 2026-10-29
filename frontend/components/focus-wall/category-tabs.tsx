@@ -124,6 +124,7 @@ export function CategoryTabs({
               <span
                 aria-label={`Delete category ${c.name}`}
                 className="-mr-1.5 rounded-full p-0.5 hover:bg-foreground/15"
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- delete affordance nests inside a native <Button>; swapping for a real button would produce <button><button> invalid HTML
                 role="button"
                 tabIndex={-1}
                 onClick={(e) => {
