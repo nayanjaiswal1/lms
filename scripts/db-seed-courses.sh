@@ -24,16 +24,10 @@ info()    { echo -e "${BLUE}[seed-courses]${NC}   $*"; }
 success() { echo -e "${GREEN}[seed-courses]${NC}   $*"; }
 error()   { echo -e "${RED}[seed-courses]${NC}   $*" >&2; exit 1; }
 
-# Load .env from project root if available
-if [[ -f "${PROJECT_ROOT}/.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "${PROJECT_ROOT}/.env"
-  set +a
-fi
-
-POSTGRES_USER="${POSTGRES_USER:-mindforge}"
-POSTGRES_DB="${POSTGRES_DB:-mindforge_dev}"
+# Read the two DB settings from the project-root .env with grep, never `source` it: an unquoted '&' in a value would background the line.
+env_get() { grep -m1 "^$1=" "${PROJECT_ROOT}/.env" 2>/dev/null | cut -d= -f2- || true; }
+POSTGRES_USER="${POSTGRES_USER:-$(env_get POSTGRES_USER)}"; POSTGRES_USER="${POSTGRES_USER:-mindforge}"
+POSTGRES_DB="${POSTGRES_DB:-$(env_get POSTGRES_DB)}"; POSTGRES_DB="${POSTGRES_DB:-mindforge_dev}"
 
 # psql_load applies one SQL file: in the dev container, or in the cluster's postgres
 # pod when SEED_TARGET=k8s (current kubectl context). The pod path copies the file in

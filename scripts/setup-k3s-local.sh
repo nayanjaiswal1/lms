@@ -28,8 +28,6 @@ success() { echo -e "${GREEN}[OK]${NC}    $*"; }
 warn()    { echo -e "${YELLOW}[WARN]${NC}  $*"; }
 error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
-[[ "$(uname -r)" == *microsoft* ]] || warn "This doesn't look like WSL — the script should still work on any bare-metal Linux box, but it was only tested under WSL2."
-
 # ─── 1. docker group (needed to build images later without sudo) ─────────────
 if ! groups | grep -q '\bdocker\b'; then
   info "Adding $USER to the docker group (needs sudo password)..."
@@ -41,19 +39,19 @@ fi
 # k3s bundles Traefik but its Gateway API provider is off by default. This
 # HelmChartConfig must exist before (or be present when re-triggering) the
 # bundled Traefik chart install — k3s's helm-controller watches this directory.
+# Copied only when it differs, so a re-run (every Jenkins build) doesn't touch the mtime k3s's helm-controller watches.
+TRAEFIK_CFG=/var/lib/rancher/k3s/server/manifests/k3s-traefik-config.yaml
+ensure_traefik_cfg() {
+  sudo mkdir -p "$(dirname "$TRAEFIK_CFG")"
+  sudo cmp -s k8s/local-cluster-setup/traefik-gateway-helmchartconfig.yaml "$TRAEFIK_CFG" \
+    || sudo cp k8s/local-cluster-setup/traefik-gateway-helmchartconfig.yaml "$TRAEFIK_CFG"
+}
+ensure_traefik_cfg
 if ! command -v k3s &>/dev/null; then
   info "Installing k3s..."
-  sudo mkdir -p /var/lib/rancher/k3s/server/manifests
-  sudo cp k8s/local-cluster-setup/traefik-gateway-helmchartconfig.yaml \
-    /var/lib/rancher/k3s/server/manifests/k3s-traefik-config.yaml
   curl -sfL https://get.k3s.io -o /tmp/k3s-install.sh
   sudo INSTALL_K3S_EXEC="--write-kubeconfig-mode 644" sh /tmp/k3s-install.sh
   success "k3s installed."
-else
-  info "k3s already installed — ensuring the Traefik Gateway HelmChartConfig is in place..."
-  sudo mkdir -p /var/lib/rancher/k3s/server/manifests
-  sudo cp k8s/local-cluster-setup/traefik-gateway-helmchartconfig.yaml \
-    /var/lib/rancher/k3s/server/manifests/k3s-traefik-config.yaml
 fi
 
 mkdir -p ~/.kube
@@ -67,10 +65,10 @@ fi
 
 info "Waiting for the node to be Ready..."
 for i in $(seq 1 30); do
-  kubectl get nodes --no-headers 2>/dev/null | grep -q " Ready " && break
+  [[ "$(kubectl get nodes --no-headers 2>/dev/null)" == *" Ready "* ]] && break
   sleep 2
 done
-kubectl get nodes --no-headers | grep -q " Ready " || error "Node never became Ready — check: sudo systemctl status k3s"
+[[ "$(kubectl get nodes --no-headers 2>/dev/null)" == *" Ready "* ]] || error "Node never became Ready — check: sudo systemctl status k3s"
 success "k3s node Ready."
 
 # Do NOT install the standalone Gateway API CRDs yourself — Traefik's own
@@ -110,10 +108,10 @@ EOF
   sudo systemctl restart k3s
   info "Waiting for the node to be Ready again..."
   for i in $(seq 1 30); do
-    kubectl get nodes --no-headers 2>/dev/null | grep -q " Ready " && break
+    [[ "$(kubectl get nodes --no-headers 2>/dev/null)" == *" Ready "* ]] && break
     sleep 2
   done
-  kubectl get nodes --no-headers | grep -q " Ready " || error "Node never became Ready after restart — check: sudo systemctl status k3s"
+  [[ "$(kubectl get nodes --no-headers 2>/dev/null)" == *" Ready "* ]] || error "Node never became Ready after restart — check: sudo systemctl status k3s"
   success "k3s trusts localhost:5000."
 else
   info "k3s already trusts localhost:5000 — skipping."
@@ -145,9 +143,9 @@ fi
 # ─── 3. Helm ──────────────────────────────────────────────────────────────────
 if ! command -v helm &>/dev/null; then
   info "Installing Helm..."
-  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 -o /tmp/get_helm.sh
+  curl -fsSL https://raw.githubusercontent.com/helm/helm/v3.16.4/scripts/get-helm-3 -o /tmp/get_helm.sh
   chmod +x /tmp/get_helm.sh
-  sudo /tmp/get_helm.sh
+  sudo env DESIRED_VERSION=v3.16.4 /tmp/get_helm.sh
   success "Helm installed."
 fi
 
