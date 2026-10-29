@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, Check, CheckCircle2, Loader2, Lock } from "lucide-react"
+import { AlertCircle, Check, Loader2, Lock } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useLessonLab } from "@/components/courses/lesson-lab-provider"
@@ -44,12 +44,7 @@ export function LessonLabTaskCard({ position }: LessonLabTaskCardProps) {
           )}
         </div>
         <p className="text-xs text-muted-foreground">{task.description}</p>
-        {isPassed ? (
-          <div className="mt-1 flex h-9 w-fit items-center gap-1.5 rounded-md border border-success/20 bg-success/10 px-3">
-            <CheckCircle2 aria-hidden className="h-3.5 w-3.5 text-success shrink-0" />
-            <span className="text-xs font-medium text-success whitespace-nowrap">Passed</span>
-          </div>
-        ) : (
+        {!isPassed && (
           <Button
             aria-label={isChecking ? "Checking progress…" : isRunning ? "Check my progress" : "Check my progress, start the lab first"}
             className="mt-1 w-fit gap-1.5"

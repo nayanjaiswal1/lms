@@ -77,7 +77,8 @@ export function LabContainerWorkspace({
 
   function selectPanel(panel: Panel) {
     setActivePanel(panel)
-    if (panel === "files" && filesState.files.length === 0) filesState.loadFiles()
+    // Re-list on every visit: the terminal writes files behind the tree's back.
+    if (panel === "files") filesState.loadFiles()
     if (panel === "resources" && !resourcesState.hasLoaded) resourcesState.refresh()
   }
 
