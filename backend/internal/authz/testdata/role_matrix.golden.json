@@ -85,6 +85,9 @@
     "projects.view",
     "wiki.manage_spaces"
   ],
+  "org_owner": [
+    "admin.manage_security"
+  ],
   "support_agent": [
     "support.manage"
   ],

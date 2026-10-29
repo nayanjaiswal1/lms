@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default async function AuthenticationPage() {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) {
     notFound();
   }
 

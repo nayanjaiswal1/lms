@@ -140,6 +140,12 @@ type UserSummary struct {
 	Status        string    `json:"status"`
 	AccountStatus string    `json:"account_status"`
 	JoinedAt      time.Time `json:"joined_at"`
+	// Manageable is set per request for the caller: true when they outrank this
+	// member (never themselves), so the UI offers only actions that will pass.
+	Manageable bool `json:"manageable"`
+	// GrantableOrgRoles is filled by the single-user endpoint only; the list
+	// endpoint returns it once at the top level.
+	GrantableOrgRoles []string `json:"grantable_org_roles,omitempty"`
 }
 
 // ListAuditParams filters the audit_logs list.

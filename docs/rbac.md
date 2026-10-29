@@ -221,6 +221,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.manage_permissions` | Manage Permissions |
 | admin | `admin.view_audit_log` | View Audit Log |
 | admin | `admin.manage_org` | Manage Organisation |
+| admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |
 | payments | `payments.manage_refunds` | Issue Refunds |
 | calendar | `calendar.events.manage` | Manage Calendar Events |
@@ -245,6 +246,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | `11111111-1111-1111-1111-000000000003` | `instructor` | Course and assessment author |
 | `11111111-1111-1111-1111-000000000004` | `mentor` | Mentoring and group supervision |
 | `11111111-1111-1111-1111-000000000005` | `tenant_admin` | Full organisation administration |
+| (generated, migration 011) | `org_owner` | Owner-only: `admin.manage_security`. Granted by the `owner` member label on top of `tenant_admin` (`authz/sysrole`), never assignable through the RBAC admin |
 | `11111111-1111-1111-1111-000000000006` | `support_agent` | Support ticket queue — view, reply, triage, and get notified |
 
 ### System Role → Permissions
@@ -589,7 +591,11 @@ All under route group `app/(app)/` — transparent to URL routing, so URLs are `
 | `/admin/rbac/roles` | `app/(app)/admin/rbac/roles/page.tsx` (role creation via `create-role-dialog.tsx`) | `admin.manage_roles` |
 | `/admin/rbac/roles/[id]` | `app/(app)/admin/rbac/roles/[id]/page.tsx` (client-gated) + a sibling `layout.tsx` doing the real server-side `notFound()` check | `admin.manage_permissions` |
 | `/users` | `app/(app)/users/page.tsx` | `admin.view_members` |
-| `/org/settings/**` (members, domains, authentication, integrations, jobs, invites) | `app/org/settings/**/page.tsx` | `admin.manage_org` |
+| `/org/settings` (overview), `labs`, `jobs` | `app/org/settings/**/page.tsx` | `admin.manage_org` |
+| `/org/settings/domains`, `authentication`, `integrations` | `app/org/settings/**/page.tsx` | `admin.manage_security` (owner only) |
+| `/org/settings/invites` | `app/org/settings/invites/page.tsx` | `admin.manage_members` |
+
+**Owner vs admin.** Both labels hold `tenant_admin`; the owner additionally holds `org_owner`. Permissions flagged `permissions.owner_only` (the `admin.manage_*` codes) can only be handed out by an owner, as a role, a custom role or a per-user override, so an admin cannot mint a peer admin. `GET /api/admin/rbac/users[/{id}]` returns `manageable` per row and `grantable_org_roles` so the UI shows only actions the caller outranks.
 | `/org/settings/audit-log` | `app/org/settings/audit-log/page.tsx` — the single audit-log UI (offset pagination, actor name) over `GET /api/admin/rbac/audit` | `admin.view_audit_log` |
 
 `app/(app)/users/[userId]/page.tsx` and `app/(app)/admin/rbac/roles/new/page.tsx`, previously listed here, do not exist in the current tree — role creation happens inline on `/admin/rbac/roles` via `create-role-dialog.tsx`, and there is no dedicated per-user admin page today.

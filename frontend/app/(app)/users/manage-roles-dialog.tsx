@@ -29,6 +29,9 @@ const ORG_ROLE_OPTIONS: { value: OrgRole; label: string }[] = [
   { value: "learner", label: "Learner" },
 ];
 
+// Follows the member's owner label, never assigned by hand (backend refuses it).
+const OWNER_SYSTEM_ROLE = "org_owner";
+
 interface Role {
   id: string;
   name: string;
@@ -58,19 +61,21 @@ interface Props {
   userName: string;
   orgId: string;
   memberId: string;
-  /** null when the caller can't see org-membership data (no MANAGE_ORG/VIEW_MEMBERS for this row). */
+  /** null when the caller can't see org-membership data for this row. */
   orgRole: OrgRole | null;
+  /** Org roles the caller may assign (server-computed from their own rank). */
+  grantableOrgRoles: OrgRole[];
 }
 
 // Opened via the `manageRoles` URL param (set by UserActionsMenu), so only
 // one instance needs to be mounted per users table. Covers both role systems
 // in one place: the coarse org membership role (owner/admin/instructor/
 // mentor/learner) and the granular RBAC roles/permissions below it.
-export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole }: Props) {
+export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole, grantableOrgRoles }: Props) {
   const [openId, setOpenId] = useQueryState("manageRoles");
   const open = openId === userId;
+  // PATCH /orgs/{id}/members/{id} and the RBAC role routes both need manage_members.
   const canManage = useHasPermission(PERMISSIONS.ADMIN.MANAGE_MEMBERS);
-  const canManageOrg = useHasPermission(PERMISSIONS.ADMIN.MANAGE_ORG);
   // Direct permission overrides skip the curation a role provides, so they
   // need both codes — a stricter bar than plain role assignment. Mirrors the
   // backend guard on POST/DELETE .../permission-overrides (routes.go).
@@ -212,7 +217,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole }
             {currentOrgRole && (
               <section>
                 <h3 className="text-sm font-semibold mb-2">Organization role</h3>
-                {canManageOrg ? (
+                {canManage ? (
                   <Select
                     disabled={isPending}
                     value={currentOrgRole}
@@ -225,7 +230,7 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole }
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {ORG_ROLE_OPTIONS.map((opt) => (
+                      {ORG_ROLE_OPTIONS.filter((opt) => grantableOrgRoles.includes(opt.value)).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value}>
                           {opt.label}
                         </SelectItem>
@@ -242,7 +247,9 @@ export function ManageRolesDialog({ userId, userName, orgId, memberId, orgRole }
               <h3 className="text-sm font-semibold mb-2">RBAC roles</h3>
               <MultiSelectDropdown
                 disabled={!canManage || isPending}
-                options={data.allRoles.map((r) => ({ id: r.id, label: r.name }))}
+                options={data.allRoles
+                  .filter((r) => !(r.is_system && r.name === OWNER_SYSTEM_ROLE))
+                  .map((r) => ({ id: r.id, label: r.name }))}
                 placeholder="Search roles…"
                 selected={new Set(data.assignedRoles.map((r) => r.id))}
                 onToggle={toggleRole}
