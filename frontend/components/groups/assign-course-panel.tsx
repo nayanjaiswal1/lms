@@ -59,6 +59,7 @@ function AssignCourseForm({ groupId, courses, assignedCourseIds, onClose }: Assi
       ) : filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground">No courses match your search.</p>
       ) : (
+        /* eslint-disable jsx-a11y/prefer-tag-over-role -- each row keeps an inline Assign button, so a native select can't deliver this UI */
         <ul
           aria-label="Courses available to assign"
           className="max-h-64 overflow-y-auto divide-y divide-border rounded-md border border-border"
@@ -77,6 +78,7 @@ function AssignCourseForm({ groupId, courses, assignedCourseIds, onClose }: Assi
             </li>
           ))}
         </ul>
+        /* eslint-enable jsx-a11y/prefer-tag-over-role */
       )}
     </div>
   );

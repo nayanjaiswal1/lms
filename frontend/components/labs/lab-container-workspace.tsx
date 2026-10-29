@@ -126,13 +126,13 @@ export function LabContainerWorkspace({
   ) : null
 
   const statusControl = (
-    <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+    <output className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <span
         aria-hidden
         className={cn("h-1.5 w-1.5 rounded-full", isConnected ? "bg-success animate-pulse" : "bg-destructive")}
       />
       {isConnected ? "Connected" : "Disconnected"}
-    </span>
+    </output>
   )
 
   const tabBar = (

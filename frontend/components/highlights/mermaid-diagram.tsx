@@ -77,12 +77,13 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
 
   useEffect(() => {
     let cancelled = false
-    setSvg(null)
-    setFailed(false)
 
     async function run() {
       try {
         const { default: mermaid } = await import("mermaid")
+        if (cancelled) return
+        setSvg(null)
+        setFailed(false)
         mermaid.initialize({
           startOnLoad: false,
           theme: "base",
@@ -109,7 +110,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
       }
     }
 
-    run()
+    void run()
     return () => {
       cancelled = true
     }

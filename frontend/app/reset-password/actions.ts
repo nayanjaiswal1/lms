@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { resetPasswordSchema, AUTH_COPY } from "@/lib/validation/auth";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
+import { formString } from "@/lib/form-data";
 
 export interface ResetPasswordState {
   error?: string;
@@ -15,12 +16,12 @@ export async function resetPasswordAction(
   _prev: ResetPasswordState,
   formData: FormData,
 ): Promise<ResetPasswordState> {
-  const token = (formData.get("token") ?? "").toString();
+  const token = formString(formData, "token");
   if (!token) return { error: AUTH_COPY.invalidResetToken };
 
   const parsed = resetPasswordSchema.safeParse({
-    newPassword: (formData.get("newPassword") ?? "").toString(),
-    confirmPassword: (formData.get("confirmPassword") ?? "").toString(),
+    newPassword: formString(formData, "newPassword"),
+    confirmPassword: formString(formData, "confirmPassword"),
   });
 
   if (!parsed.success) {

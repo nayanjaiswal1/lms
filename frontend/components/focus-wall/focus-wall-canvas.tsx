@@ -55,7 +55,7 @@ export function FocusWallCanvas({ initialNotes, initialCategories }: FocusWallCa
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(wallRef);
 
   async function handleRemoveCategory(target: FocusCategory) {
-    if (category === target.name) setCategory(NOTE_CATEGORY.ALL);
+    if (category === target.name) await setCategory(NOTE_CATEGORY.ALL);
     await removeCategory(target.id);
   }
 

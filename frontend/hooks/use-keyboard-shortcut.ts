@@ -13,9 +13,12 @@ export function useKeyboardShortcut(
   onTrigger: () => void,
 ) {
   const matchesRef = useRef(matches)
-  matchesRef.current = matches
   const onTriggerRef = useRef(onTrigger)
-  onTriggerRef.current = onTrigger
+
+  useEffect(() => {
+    matchesRef.current = matches
+    onTriggerRef.current = onTrigger
+  })
 
   useEffect(() => {
     if (!enabled) return

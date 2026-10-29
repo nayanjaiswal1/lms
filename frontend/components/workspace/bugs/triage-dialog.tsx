@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -64,7 +64,7 @@ export function TriageDialog({ workspaceId, bug, members, open, onOpenChange, on
     resolver: zodResolver(Schema),
     defaultValues: { decision: "confirmed", is_regression: false },
   });
-  const decision = form.watch("decision");
+  const decision = useWatch({ control: form.control, name: "decision" });
   const activeMembers = members.filter((m) => m.status === "active");
 
   function reset() {

@@ -14,6 +14,7 @@ export function ProgressRing({ pct, size = 22, className }: ProgressRingProps) {
   const offset = circumference * (1 - Math.min(100, Math.max(0, pct)) / 100);
 
   return (
+    /* eslint-disable jsx-a11y/prefer-tag-over-role -- inline SVG ring: a native <img> can't express the stroke-dasharray progress, and img role keeps the alt semantics */
     <svg
       aria-label={`${pct}% complete`}
       className="-rotate-90 shrink-0"
@@ -35,5 +36,6 @@ export function ProgressRing({ pct, size = 22, className }: ProgressRingProps) {
         strokeWidth={STROKE_WIDTH}
       />
     </svg>
+    /* eslint-enable jsx-a11y/prefer-tag-over-role */
   );
 }

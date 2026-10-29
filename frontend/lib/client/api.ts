@@ -15,6 +15,13 @@ export function csrfToken(): string {
 // fetch straight to NEXT_PUBLIC_API_URL is cross-site and never carries it —
 // SameSite=Lax silently drops it, producing a 401 with no Cookie header at
 // all (see backend/internal/auth/handler.go's cookie config).
+function headersToRecord(headers: HeadersInit | undefined): Record<string, string> {
+  if (headers === undefined) return {};
+  if (Array.isArray(headers)) return Object.fromEntries(headers);
+  if (headers instanceof Headers) return Object.fromEntries(headers);
+  return headers;
+}
+
 export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T | null> {
   try {
     const res = await fetch(`/api${path}`, {
@@ -23,7 +30,7 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
       headers: {
         "Content-Type": "application/json",
         "X-CSRF-Token": csrfToken(),
-        ...(options?.headers ?? {}),
+        ...headersToRecord(options?.headers),
       },
     })
     if (!res.ok) return null

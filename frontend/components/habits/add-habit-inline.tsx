@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarDays, CalendarRange, Plus, Sun, Trash2 } from "lucide-react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,10 +96,10 @@ export function AddHabitInline({ onAdd }: AddHabitInlineProps) {
     resolver: zodResolver(Schema),
     defaultValues: DEFAULT_VALUES,
   });
-  const cadence = form.watch("cadence");
-  const weeklyMode = form.watch("weeklyMode");
-  const weekdays = form.watch("weekdays");
-  const type = form.watch("type");
+  const [cadence, weeklyMode, weekdays, type] = useWatch({
+    control: form.control,
+    name: ["cadence", "weeklyMode", "weekdays", "type"],
+  });
   const customFieldsArray = useFieldArray({ control: form.control, name: "customFields" });
 
   function handleOpenChange(next: boolean) {

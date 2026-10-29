@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsString, useQueryState } from "nuqs";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -54,7 +54,7 @@ export function EditPricingTierDialog({ tier }: EditPricingTierDialogProps) {
     resolver: zodResolver(Schema),
     defaultValues: toFormValues(tier),
   });
-  const ctaEnabled = !form.watch("cta_disabled");
+  const ctaEnabled = !useWatch({ control: form.control, name: "cta_disabled" });
 
   const onSubmit = async (data: FormData) => {
     const res = await updatePricingTierAction(tier.id, {

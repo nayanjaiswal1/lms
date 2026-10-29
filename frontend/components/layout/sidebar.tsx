@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -20,25 +20,43 @@ interface Props {
 
 const STORAGE_KEY = "mf-sidebar-collapsed";
 
+// Collapsed is a persisted layout preference read from localStorage as an
+// external store (useSyncExternalStore) rather than state + a mount effect, so
+// SSR and the first client render match (no hydration mismatch), cross-tab
+// storage events stay in sync, and the render never carries impure logic.
+const collapseListeners = new Set<() => void>();
+
+function notifyCollapseListeners() {
+  collapseListeners.forEach((listener) => listener());
+}
+
+function onStorageChange(event: StorageEvent) {
+  if (event.key === STORAGE_KEY) notifyCollapseListeners();
+}
+
+function subscribeCollapseListeners(listener: () => void): () => void {
+  collapseListeners.add(listener);
+  window.addEventListener("storage", onStorageChange);
+  return () => {
+    collapseListeners.delete(listener);
+    window.removeEventListener("storage", onStorageChange);
+  };
+}
+
+function getCollapsedSnapshot(): boolean {
+  return localStorage.getItem(STORAGE_KEY) === "true";
+}
+
 export function Sidebar({ user }: Props) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-
-  // Sidebar collapse is a persisted layout preference, not page state — it
-  // must be read from localStorage after mount so SSR and first client
-  // render match (no hydration mismatch), then take over for the session.
-  useEffect(() => {
-    setCollapsed(localStorage.getItem(STORAGE_KEY) === "true");
-  }, []);
+  const collapsed = useSyncExternalStore(subscribeCollapseListeners, getCollapsedSnapshot, () => false);
 
   if (isCourseLearnRoute(pathname)) return null;
 
   function toggleCollapsed() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem(STORAGE_KEY, String(next));
-      return next;
-    });
+    const next = !collapsed;
+    localStorage.setItem(STORAGE_KEY, String(next));
+    notifyCollapseListeners();
   }
 
   return (

@@ -71,6 +71,7 @@ export function MonthView({
             return (
               <Popover key={day.toISOString()} open={isCreatingHere} onOpenChange={(open) => !open && onCreateCancel()}>
                 <PopoverAnchor asChild>
+                  {/* eslint-disable jsx-a11y/prefer-tag-over-role -- the day cell hosts nested interactive EventBlocks and dnd handlers; a native <button> cannot contain interactive elements */}
                   <div
                     aria-label={`${day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}, ${
                       dayEvents.length === 1 ? "1 event" : `${dayEvents.length} events`
@@ -137,6 +138,7 @@ export function MonthView({
                       {hidden > 0 && <span className="px-1.5 text-xs font-medium text-muted-foreground">+{hidden} more</span>}
                     </div>
                   </div>
+                  {/* eslint-enable jsx-a11y/prefer-tag-over-role */}
                 </PopoverAnchor>
                 {isCreatingHere && (
                   <PopoverContent

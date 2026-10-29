@@ -185,20 +185,20 @@ export function callStringMethod(s: string, method: string, args: PyValue[], lin
     case "trim":
       return s.trim();
     case "split":
-      return args.length ? s.split(String(args[0])) : s.split(/\s+/).filter(Boolean);
+      return args.length ? s.split(pyStr(args[0])) : s.split(/\s+/).filter(Boolean);
     case "join":
       return asArray(args[0], line).map(pyStr).join(s);
     case "replace":
-      return s.split(String(args[0])).join(String(args[1]));
+      return s.split(pyStr(args[0])).join(pyStr(args[1]));
     case "startswith":
     case "startsWith":
-      return s.startsWith(String(args[0]));
+      return s.startsWith(pyStr(args[0]));
     case "endswith":
     case "endsWith":
-      return s.endsWith(String(args[0]));
+      return s.endsWith(pyStr(args[0]));
     case "find":
     case "indexOf":
-      return s.indexOf(String(args[0]));
+      return s.indexOf(pyStr(args[0]));
     case "slice":
     case "substring":
       return pySlice(s, args[0] === undefined ? 0 : num(args[0], line), args[1] === undefined ? s.length : num(args[1], line), 1);

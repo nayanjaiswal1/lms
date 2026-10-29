@@ -11,7 +11,12 @@ export function BlockLibraryFilters() {
   const [filters, setFilters] = useQueryStates(blockLibraryParsers, { shallow: false, startTransition });
 
   return (
-    <div aria-label="Block filters" className="flex gap-2" role="group">
+    <div
+      aria-label="Block filters"
+      className="flex gap-2"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- pair of selects with their own field labels and no legend, not a fieldset form group
+      role="group"
+    >
       <FilterSelect
         allLabel="All kinds"
         allValue={BLOCKS_ALL}

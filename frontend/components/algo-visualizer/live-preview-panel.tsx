@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { classifyStructure, type StructureKind } from "@/lib/algo-visualizer/core/narrate";
 import { arrayLocals, detectPointers, type PointerInfo, type PrimitiveArrayValue } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { Step } from "@/lib/algo-visualizer/core/types";
@@ -26,7 +26,13 @@ export function LivePreviewPanel({
   phase,
   caption,
 }: LivePreviewPanelProps) {
-  const colorMapRef = useRef(new Map<string, PointerInfo["color"]>());
+  const colorMap = useMemo(() => {
+    const map = new Map<string, PointerInfo["color"]>();
+    for (let i = 0; i < stepIndex; i++) {
+      detectPointers(steps[i]?.locals ?? {}, pointerNames, map);
+    }
+    return map;
+  }, [steps, stepIndex, pointerNames]);
   const arrays = arrayLocals(locals);
 
   // Classification looks at the whole run, so it scans every step for array
@@ -53,7 +59,7 @@ export function LivePreviewPanel({
     );
   }
 
-  const pointers = detectPointers(locals, pointerNames, colorMapRef.current);
+  const pointers = detectPointers(locals, pointerNames, new Map(colorMap));
   const prevArrays = prevLocals ? new Map(arrayLocals(prevLocals)) : new Map<string, PrimitiveArrayValue[]>();
 
   return (

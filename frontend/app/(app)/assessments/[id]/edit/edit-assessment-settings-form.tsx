@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { FileText, Timer, SlidersHorizontal, ShieldAlert, Gauge, Lock } from "lucide-react";
@@ -73,8 +73,8 @@ export function EditAssessmentSettingsForm({ assessment }: EditAssessmentSetting
       allow_secondary_camera: p.allow_secondary_camera,
     },
   });
-  const mode = form.watch("mode");
-  const requireFullscreen = form.watch("require_fullscreen");
+  const mode = useWatch({ control: form.control, name: "mode" });
+  const requireFullscreen = useWatch({ control: form.control, name: "require_fullscreen" });
   const isProctored = mode === "proctored";
   // The backend only accepts this PATCH while status = 'draft' (see
   // repo_assessment.go UpdateAssessment) — changing timing/proctoring on a

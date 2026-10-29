@@ -140,7 +140,13 @@ export function HighlightProvider({
   }
 
   return (
-    <div role="button" tabIndex={0} onKeyDown={handleKeyDown} onMouseUp={handleMouseUp}>
+    <div
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- wrapper exists to host free text selection (onMouseUp) over arbitrary lesson content that nests interactive panels/textarea; a native <button> would block text selection and nest interactive elements (invalid HTML)
+      role="button"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      onMouseUp={handleMouseUp}
+    >
       {children}
 
       {selection && !response && !lessonPanel && (

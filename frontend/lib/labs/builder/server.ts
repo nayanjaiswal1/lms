@@ -38,9 +38,9 @@ export async function requireBlockManager(): Promise<void> {
   if (!(await canManageBlocks())) notFound();
 }
 
-/** Platform super_admins may yank block versions. */
+/** Only the Platform owner (not staff) may yank block versions and import labsets. */
 export async function isPlatformAdmin(): Promise<boolean> {
-  return (await getCurrentUser())?.platform_role === "super_admin";
+  return isCurrentUserPlatformOwner();
 }
 
 export async function getRecipes(): Promise<Recipe[]> {

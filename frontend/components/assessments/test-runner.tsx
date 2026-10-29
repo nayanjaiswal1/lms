@@ -60,6 +60,14 @@ interface TestRunnerProps {
 type Stage = "camera" | "active";
 type Confirming = "none" | "submit" | "exit" | "rules" | "superseded";
 
+// Proctor window duration: seconds left to expires_at (min 1), else the
+// attempt's minutes. Stands at module scope so the impure Date.now()/new
+// Date() calls never run in render (React Compiler purity rule).
+function proctorDurationSeconds(expiresAt: string | null, fallbackMinutes: number): number {
+  if (!expiresAt) return fallbackMinutes * 60;
+  return Math.max(1, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000));
+}
+
 // All UI state lives in two useState calls; answer/nav/timing state in hooks.
 export function TestRunner({ payload }: TestRunnerProps) {
   const { attempt, questions: rawQuestions, proctoring, meta, session_token: sessionToken } = payload;
@@ -167,12 +175,7 @@ export function TestRunner({ payload }: TestRunnerProps) {
   const proctor = useProctor({
     config: proctoring,
     enabled: stage === "active",
-    durationSeconds: Math.max(
-      1,
-      attempt.expires_at
-        ? Math.floor((new Date(attempt.expires_at).getTime() - Date.now()) / 1000)
-        : meta.duration_minutes * 60,
-    ),
+    durationSeconds: proctorDurationSeconds(attempt.expires_at, meta.duration_minutes),
     onEvent: async (event) => {
       const res = await recordEventAction(
         attempt.id,

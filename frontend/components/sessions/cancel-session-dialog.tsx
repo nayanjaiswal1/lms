@@ -37,8 +37,13 @@ export function CancelSessionDialog({ sessionId, cancelCutoffHours, startsAt }: 
     defaultValues: { reason: "" },
   });
 
-  const hoursUntilStart = (new Date(startsAt).getTime() - Date.now()) / (1000 * 60 * 60);
-  const withinCutoff = hoursUntilStart < cancelCutoffHours;
+  // Computed in a lazy initializer: Date.now is not pure, so it must not run
+  // during render; the session record is refetched server-side, so a lazy
+  // snapshot at mount matches the fresh data.
+  const [withinCutoff] = useState(() => {
+    const hoursUntilStart = (new Date(startsAt).getTime() - Date.now()) / (1000 * 60 * 60);
+    return hoursUntilStart < cancelCutoffHours;
+  });
 
   async function onSubmit(data: CancelFormData) {
     const result = await cancelSessionAction(sessionId, data.reason ?? "");

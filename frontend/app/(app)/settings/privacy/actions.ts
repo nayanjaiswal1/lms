@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { apiAction, type ActionResult } from "@/lib/server/api";
+import { formString } from "@/lib/form-data";
 import { revalidatePath } from "next/cache";
 import ROUTES from "@/lib/routes";
 
@@ -56,7 +57,7 @@ export async function setAiConsentAction(consent: boolean): Promise<ActionResult
 }
 
 export async function saveNomineeAction(_previous: NomineeState, formData: FormData): Promise<NomineeState> {
-  const field = (key: string) => (formData.get(key) ?? "").toString().trim();
+  const field = (key: string) => formString(formData, key).trim();
   const nominee = { name: field("name"), relationship: field("relationship"), contact: field("contact") };
   const result = await apiAction<PrivacySettingsData>("PUT", "/api/privacy/nominee", { nominee });
   if (result.error) return { error: result.error };

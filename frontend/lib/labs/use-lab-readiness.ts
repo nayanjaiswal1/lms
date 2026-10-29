@@ -21,8 +21,10 @@ const PROVISION_SAFETY_TIMEOUT_MS = 200_000
 export function useLabReadiness(sessionId: string, { onReady, onFailed }: UseLabReadinessOptions) {
   const onReadyRef = useRef(onReady)
   const onFailedRef = useRef(onFailed)
-  onReadyRef.current = onReady
-  onFailedRef.current = onFailed
+  useEffect(() => {
+    onReadyRef.current = onReady
+    onFailedRef.current = onFailed
+  }, [onReady, onFailed])
 
   useEffect(() => {
     // Relative same-origin URL, proxied to the backend by next.config.ts's

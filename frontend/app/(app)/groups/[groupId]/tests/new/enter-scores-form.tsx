@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -39,6 +39,11 @@ const Schema = z.object({
 type FormInput = z.input<typeof Schema>;
 type FormData = z.output<typeof Schema>;
 
+// Outside the component so the render stays pure (react-hooks/purity).
+function todayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 interface EnterScoresFormProps {
   groupId: string;
   roster: MemberProgress[];
@@ -52,13 +57,14 @@ export function EnterScoresForm({ groupId, roster, templates, t }: EnterScoresFo
     resolver: zodResolver(Schema),
     defaultValues: {
       test_name: "",
-      test_date: new Date().toISOString().slice(0, 10),
+      test_date: todayIsoDate(),
       max_score: 100,
       template_id: "",
       save_as_template: false,
       scores: roster.map((s) => ({ user_id: s.user_id, name: s.name, score: 0 })),
     },
   });
+  const templateId = useWatch({ control: form.control, name: "template_id" });
 
   const handleTemplateChange = (value: string) => {
     if (value === CREATE_NEW_VALUE) {
@@ -73,8 +79,7 @@ export function EnterScoresForm({ groupId, roster, templates, t }: EnterScoresFo
     }
   };
 
-  const onSubmit = async (data: FormData) => {
-    let templateId = data.template_id || undefined;
+  const onSubmit = async (data: FormData) => {    let templateId = data.template_id || undefined;
     if (!templateId && data.save_as_template) {
       const templateRes = await createTestTemplateAction({ name: data.test_name, max_score: data.max_score });
       if (templateRes.error) {
@@ -146,7 +151,7 @@ export function EnterScoresForm({ groupId, roster, templates, t }: EnterScoresFo
             )}
           />
           <FormInputField control={form.control} label="Max score" min={1} name="max_score" step="0.5" type="number" />
-          {!form.watch("template_id") && (
+          {!templateId && (
             <FormCheckboxField
               control={form.control}
               label="Save this test name and max score as a reusable template"

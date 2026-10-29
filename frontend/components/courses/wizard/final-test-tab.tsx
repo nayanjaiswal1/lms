@@ -161,6 +161,7 @@ export function FinalTestTab({ courseId, initial, certificateRule }: FinalTestTa
 
             <Textarea placeholder="Question prompt…" {...form.register(`questions.${qi}.prompt`)} />
 
+            {/* eslint-disable-next-line react-hooks/incompatible-library -- react-hook-form watch() is the sanctioned subscription API here; the value is consumed by an un-memoized consumer and cannot be a stable useWatch (called per mapped question) */}
             {form.watch(`questions.${qi}.type`) === "mcq" ? (
               <MCQEditor form={form} qi={qi} />
             ) : (

@@ -37,6 +37,7 @@ export function CatalogFilters({ count }: CatalogFiltersProps) {
       aria-busy={isPending}
       aria-label="Catalog filters"
       className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- mixed selects + reset button + live count, named by aria-label, not a fieldset form group
       role="group"
     >
       <FilterSelect

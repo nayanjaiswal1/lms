@@ -3,6 +3,7 @@
 import { forgotPasswordSchema, AUTH_COPY } from "@/lib/validation/auth";
 import { captchaHeaders } from "@/lib/server/captcha";
 import { apiAction } from "@/lib/server/api";
+import { formString } from "@/lib/form-data";
 
 export interface ForgotPasswordState {
   sent?: boolean;
@@ -15,7 +16,7 @@ export async function forgotPasswordAction(
   formData: FormData,
 ): Promise<ForgotPasswordState> {
   const parsed = forgotPasswordSchema.safeParse({
-    email: (formData.get("email") ?? "").toString(),
+    email: formString(formData, "email"),
   });
 
   if (!parsed.success) {

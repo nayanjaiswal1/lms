@@ -56,9 +56,7 @@ export function NomineeCard({ nominee }: NomineeCardProps) {
           </p>
         ) : null}
         {state.saved ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            Nominee saved.
-          </p>
+          <output className="text-sm text-muted-foreground">Nominee saved.</output>
         ) : null}
         <Button disabled={pending} size="sm" type="submit">
           Save nominee

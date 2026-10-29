@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -80,7 +80,7 @@ export function CreateQuestionForm({ categories, onCreated }: CreateQuestionForm
   });
   const options = useFieldArray({ control: form.control, name: "options" });
   const cases = useFieldArray({ control: form.control, name: "test_cases" });
-  const type = form.watch("type");
+  const type = useWatch({ control: form.control, name: "type" });
 
   const onSubmit = async (data: FormData) => {
     const res = await createQuestionAction({

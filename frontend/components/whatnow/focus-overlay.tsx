@@ -3,7 +3,7 @@
 // Focus — the world extinguishes. Fixed overlay above the app shell:
 // one task, a soft timer, and three honest exits (Done / Pause / Stuck).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { whatnowApi } from "@/lib/whatnow/client";
@@ -19,14 +19,13 @@ const STUCK_OPTIONS: { reason: StuckReason; label: string }[] = [
 ];
 
 function useElapsed(): string {
-  const start = useRef(Date.now());
-  const [, tick] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 1000);
+    const start = Date.now();
+    const id = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
     return () => clearInterval(id);
   }, []);
-  const s = Math.floor((Date.now() - start.current) / 1000);
-  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 export function FocusOverlay({
@@ -104,7 +103,13 @@ export function FocusOverlay({
   };
 
   return (
-    <div aria-label="Focus mode" aria-modal="true" className="wn-focus" role="dialog">
+    <div
+      aria-label="Focus mode"
+      aria-modal="true"
+      className="wn-focus"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- fixed full-screen aria-modal overlay rendered inline by the parent (no portal); native <dialog> is initially hidden and its modal focus semantics would change the Done/Pause/Stuck exit flow
+      role="dialog"
+    >
       <div aria-hidden="true" className="wn-focus-halo" />
       <div className="wn-focus-inner">
         <p className="wn-focus-timer">{elapsed}</p>

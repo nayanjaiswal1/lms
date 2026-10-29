@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { withoutBodies } from "./slim-tree.ts";
 
-test("withoutBodies nulls every content_body and keeps other fields", () => {
+void test("withoutBodies nulls every content_body and keeps other fields", () => {
   const tree = {
     id: "c1",
     sections: [{ id: "s1", modules: [{ id: "m1", title: "T", content_body: "# big" }] }],

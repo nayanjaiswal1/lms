@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { parseAsBoolean, useQueryState } from "nuqs";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -33,7 +33,7 @@ export function CreateTeamWorkspaceDialog({ projectId, availableStudents }: Crea
     resolver: zodResolver(Schema),
     defaultValues: { title: "", member_user_ids: [] },
   });
-  const selected = form.watch("member_user_ids");
+  const selected = useWatch({ control: form.control, name: "member_user_ids" });
 
   const toggle = (userId: string, checked: boolean) =>
     form.setValue("member_user_ids", checked ? [...selected, userId] : selected.filter((id) => id !== userId), {

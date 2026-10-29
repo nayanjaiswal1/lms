@@ -24,6 +24,7 @@ const OPTIONS: { value: IndexView; label: string; icon: LucideIcon }[] = [
 export function IndexViewToggle({ view, saved, basePath = ROUTES.PATHS }: IndexViewToggleProps) {
   const activeIndex = OPTIONS.findIndex((o) => o.value === view);
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- segmented view switch over links; not a form fieldset, so native tags would change the look
     <div aria-label="Layout" className="segmented" role="group">
       <span aria-hidden className="segmented-pill" style={{ "--i": activeIndex } as React.CSSProperties} />
       {OPTIONS.map((o) => {

@@ -37,9 +37,7 @@ export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCa
             </div>
             <div className="flex flex-col text-right">
               <span className="text-xs uppercase tracking-widest text-primary">Duration</span>
-              <span className="text-sm">
-                {stringField(entry.duration_minutes) ? `${entry.duration_minutes} Minutes` : "—"}
-              </span>
+              <span className="text-sm">{durationCell(entry.duration_minutes)}</span>
             </div>
           </div>
           {typeof entry.intensity === "number" && (
@@ -69,4 +67,9 @@ export function GymPerformanceCard({ habits, month, metadata }: GymPerformanceCa
 
 function stringField(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : typeof value === "number" ? String(value) : null;
+}
+
+function durationCell(value: unknown): string {
+  const formatted = stringField(value);
+  return formatted ? `${formatted} Minutes` : "—";
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { parseAsString, useQueryState } from "nuqs";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -68,7 +68,8 @@ function PackFormDialog({ open, onOpenChange, pack, orgCurrency }: PackFormDialo
     onOpenChange(false);
   };
 
-  const priceMajor = Number(form.watch("price_major")) || 0;
+  const watchedPriceMajor = useWatch({ control: form.control, name: "price_major" });
+  const priceMajor = Number(watchedPriceMajor) || 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

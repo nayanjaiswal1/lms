@@ -124,6 +124,7 @@ export function StepCard({ step, index }: StepCardProps) {
                   <li key={s.id}>
                     <Button aria-checked={isChecked}
                       className="flex w-full select-none items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-1.5 text-left transition hover:border-border/60 hover:bg-accent"
+                      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- full-width check-in row built on the shadcn Button primitive (chrome, hover, meta badges); a native checkbox input can't host this layout
                       role="checkbox"
                       type="button"
                       variant="unstyled"
