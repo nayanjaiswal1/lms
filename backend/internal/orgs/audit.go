@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type auditEntry struct {
@@ -19,7 +17,8 @@ type auditEntry struct {
 	IPAddress   *string
 }
 
-func writeAuditLog(ctx context.Context, pool *pgxpool.Pool, e auditEntry) {
+// writeAuditLog is best-effort; db may be a pool or the caller's transaction.
+func writeAuditLog(ctx context.Context, db dbx, e auditEntry) {
 	var before, after []byte
 	if e.BeforeState != nil {
 		before, _ = json.Marshal(e.BeforeState)
@@ -27,7 +26,7 @@ func writeAuditLog(ctx context.Context, pool *pgxpool.Pool, e auditEntry) {
 	if e.AfterState != nil {
 		after, _ = json.Marshal(e.AfterState)
 	}
-	if _, err := pool.Exec(ctx,
+	if _, err := db.Exec(ctx,
 		`INSERT INTO audit_logs (org_id, actor_user_id, action, target_type, target_id, before_state, after_state, ip_address)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		e.OrgID, e.ActorUserID, e.Action, e.TargetType, e.TargetID,

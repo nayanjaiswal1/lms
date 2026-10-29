@@ -45,9 +45,10 @@ func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 // queue. Caller must already be inside an authenticated group.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/access-requests", func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 		r.Get("/", rt.list)
-		r.Post("/{id}/approve", rt.approve)
+		// Approving invites into the default org, which only the owner administers.
+		r.With(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin)).Post("/{id}/approve", rt.approve)
 		r.Post("/{id}/decline", rt.decline)
 		r.Get("/notifications", rt.getNotify)
 		r.Put("/notifications", rt.putNotify)

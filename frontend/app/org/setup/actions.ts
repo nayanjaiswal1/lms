@@ -135,8 +135,10 @@ export async function saveStep4Action(
   const result = await patchOnboarding(orgId, { step: 4 });
   if (!result.ok) return { error: result.error };
 
+  // An owner's activation is queued for platform approval (202) and an identical
+  // pending one answers 409; both land on settings, where the pending request shows.
   const activated = await apiAction("POST", `/api/orgs/${orgId}/activate`, {});
-  if (!activated.ok) {
+  if (!activated.ok && activated.status !== 409) {
     return { error: activated.error ?? "Could not activate the organization. Please try again." };
   }
 

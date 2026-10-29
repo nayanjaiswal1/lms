@@ -1,13 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import type { OrgAIConnectorConfig } from "@/lib/orgs/types";
-import {
-  saveAIConnectorConfigAction,
-  type AIConnectorConfigActionState,
-} from "@/app/(app)/org/settings/integrations/actions";
+import { saveAIConnectorConfigAction } from "@/app/(app)/org/settings/integrations/actions";
+import { useGatedForm } from "@/hooks/use-gated-form";
 
 interface AIConnectorToggleFormProps {
   orgId: string;
@@ -17,10 +15,7 @@ interface AIConnectorToggleFormProps {
 export function AIConnectorToggleForm({ orgId, config }: AIConnectorToggleFormProps) {
   const [enabled, setEnabled] = useState(config.enabled);
 
-  const [state, action, isPending] = useActionState<AIConnectorConfigActionState, FormData>(
-    saveAIConnectorConfigAction,
-    {},
-  );
+  const [state, action, isPending] = useGatedForm(saveAIConnectorConfigAction);
 
   return (
     <form action={action} className="space-y-4">
@@ -59,7 +54,7 @@ export function AIConnectorToggleForm({ orgId, config }: AIConnectorToggleFormPr
         </Button>
       </div>
 
-      {state.error && (
+      {state.outcome === "error" && (
         <p className="text-sm text-destructive" role="alert">{state.error}</p>
       )}
 

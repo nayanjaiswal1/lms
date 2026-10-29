@@ -13,9 +13,10 @@ function formatDate(iso: string): string {
 
 interface RequestRowProps {
   request: AccessRequest;
+  canApprove: boolean;
 }
 
-export function RequestRow({ request }: RequestRowProps) {
+export function RequestRow({ request, canApprove }: RequestRowProps) {
   const [isPending, startTransition] = useTransition();
 
   function review(decision: "approve" | "decline") {
@@ -41,9 +42,11 @@ export function RequestRow({ request }: RequestRowProps) {
         <Button disabled={isPending} onClick={() => review("decline")} size="sm" variant="ghost">
           Decline
         </Button>
-        <Button disabled={isPending} onClick={() => review("approve")} size="sm">
-          Approve and invite
-        </Button>
+        {canApprove && (
+          <Button disabled={isPending} onClick={() => review("approve")} size="sm">
+            Approve and invite
+          </Button>
+        )}
       </div>
     </div>
   );

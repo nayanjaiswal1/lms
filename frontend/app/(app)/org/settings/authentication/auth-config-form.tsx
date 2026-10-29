@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -12,18 +12,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { OrgAuthConfig } from "@/lib/orgs/types";
-import {
-  saveAuthConfigAction,
-  type AuthConfigActionState,
-} from "@/app/(app)/org/settings/authentication/actions";
-
-const SSO_PROVIDERS: { value: string; label: string }[] = [
-  { value: "google",   label: "Google Workspace" },
-  { value: "azure_ad", label: "Microsoft Azure AD" },
-  { value: "okta",     label: "Okta" },
-  { value: "saml",     label: "SAML 2.0" },
-  { value: "oidc",     label: "OpenID Connect" },
-];
+import { saveAuthConfigAction } from "@/app/(app)/org/settings/authentication/actions";
+import { useGatedForm } from "@/hooks/use-gated-form";
+import { SSO_PROVIDERS } from "@/lib/orgs/sso-providers";
 
 interface AuthConfigFormProps {
   orgId: string;
@@ -34,10 +25,7 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
   const [ssoEnabled, setSsoEnabled] = useState(config.sso_enabled);
   const [ssoProvider, setSsoProvider] = useState(config.sso_provider ?? "");
 
-  const [state, action, isPending] = useActionState<AuthConfigActionState, FormData>(
-    saveAuthConfigAction,
-    {},
-  );
+  const [state, action, isPending] = useGatedForm(saveAuthConfigAction);
 
   return (
     <form action={action} className="space-y-6">
@@ -125,7 +113,7 @@ export function AuthConfigForm({ orgId, config }: AuthConfigFormProps) {
         </div>
       )}
 
-      {state.error && (
+      {state.outcome === "error" && (
         <p className="text-sm text-destructive" role="alert">{state.error}</p>
       )}
 

@@ -122,7 +122,7 @@ func (r *Repo) PlatformEconomics(ctx context.Context, hostMonthlyCostPaise int64
 // Platform-wide (cross-org) data, so it is gated on the platform role like
 // every other platform-economics route, not an org permission.
 func (h *Handler) RegisterPlatformRoutes(r chi.Router, hostMonthlyCostPaise int64, freePoolMax int) {
-	r.With(middleware.RequirePlatformRole(h.pool, middleware.PlatformRoleSuperAdmin)).
+	r.With(middleware.RequirePlatformStaff(h.pool)).
 		Get("/api/admin/platform/lab-economics", func(w http.ResponseWriter, req *http.Request) {
 			e, err := h.repo.PlatformEconomics(req.Context(), hostMonthlyCostPaise, freePoolMax)
 			if err != nil {

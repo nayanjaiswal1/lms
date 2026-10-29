@@ -25,7 +25,9 @@ GET|PATCH /api/orgs/:id/auth-config        (admin.manage_security, owner only)
 GET|PATCH /api/orgs/:id/ai-connector-config (admin.manage_security, owner only)
 *      /api/orgs/:id/domains/...           (admin.manage_security, owner only)
 *      /api/orgs/:id/invites/...           (admin.manage_members) → see auth.md for invite flow
-GET    /api/orgs/:id/members               (admin.manage_members)
+GET    /api/orgs/:id/members               (admin.manage_members → full rows; admin.view_members alone → id, user_id, name, avatar_url, role only)
+GET    /api/orgs/:id/change-requests       (admin.manage_security) ?status=&limit=&cursor= — this org's requests, newest first
+DELETE /api/orgs/:id/change-requests/:rid  (admin.manage_security) cancel a pending request of this org
 DELETE /api/orgs/:id/members/:memberID     (admin.manage_members) remove member
 PATCH  /api/orgs/:id/members/:memberID     (admin.manage_members) body: {role} — change member role
                                            → bumps session_version for the affected user on demotion/removal
@@ -37,6 +39,29 @@ Every permission above is checked in the `:id` org (`authz.RequireOrgCtxPermissi
 Every membership insert or role change also assigns the RBAC system role mapped from the label (`owner`/`admin` → `tenant_admin`, `instructor`, `mentor`, `learner` → `member`) in the same transaction via `sysrole.Sync`; removal revokes all of the member's roles in the org. Permissions come only from `user_roles` — see `rbac.md` §`user_roles`.
 
 Auth config endpoints are in `auth.md`.
+
+---
+
+## Change requests (owner security changes need platform approval)
+
+The six owner-only changes (`PATCH auth-config`, `PATCH ai-connector-config`, `POST domains`, `POST domains/:id/auto-join`, `DELETE domains/:id`, `POST activate`) go through one gate (`orgs/changerequest.go`):
+
+- Caller is platform staff (`platform_admin` or `super_admin`): applied immediately, same status and body as always.
+- Anyone else holding `admin.manage_security`: input is validated, a `pending` row is written to `org_change_requests`, and the response is `202 {"data":{"pending":true,"change_request":{...}}}`. An identical pending request (same org, kind, `payload.target`) is `409`. Domain verify stays immediate.
+
+Both paths run the same `apply…` function. Staff are e-mailed on a new request (`email.send` jobs); the requester is e-mailed on the decision.
+
+Request kinds: `auth_config`, `ai_connector_config`, `domain_add`, `domain_auto_join`, `domain_remove`, `org_activate`. `payload.target` is the domain id for auto-join/remove and the lower-cased domain for add.
+
+```
+GET  /api/admin/change-requests              (platform staff) ?status=pending|all|approved|rejected|cancelled &org_id= &limit= &cursor=
+POST /api/admin/change-requests/:id/approve  (platform staff) body {note?} — one transaction: lock row, require pending, apply, mark approved, audit
+POST /api/admin/change-requests/:id/reject   (platform staff) body {note} — required, trimmed, <= 500 chars
+```
+
+Approval returns 409 if the request is no longer pending, 403 if the approver created it, and the apply error (404, 422, 409) when a precondition no longer holds; the request then stays pending. Decisions and cancellations are written to `audit_logs`.
+
+Platform admin management (owner only): `GET /api/admin/platform/staff`, `PUT /api/admin/platform/staff/:userID` body `{role: "platform_admin"|"user"}`. Cannot change yourself or the platform owner; the target must be active, and verified to be promoted. Every change bumps `session_version` and writes `platform_audit_logs`.
 
 ---
 

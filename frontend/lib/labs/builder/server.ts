@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { apiGet } from "@/lib/server/api";
-import { getCurrentUser } from "@/lib/server/auth";
+import { isCurrentUserPlatformOwner } from "@/lib/server/auth";
 import { getMyPermissions } from "@/lib/server/permissions";
 import type {
   BlockDetail,
@@ -38,9 +38,9 @@ export async function requireBlockManager(): Promise<void> {
   if (!(await canManageBlocks())) notFound();
 }
 
-/** Platform super_admins may yank block versions. */
+/** Only the Platform owner (not staff) may yank block versions and import labsets. */
 export async function isPlatformAdmin(): Promise<boolean> {
-  return (await getCurrentUser())?.platform_role === "super_admin";
+  return isCurrentUserPlatformOwner();
 }
 
 export async function getRecipes(): Promise<Recipe[]> {

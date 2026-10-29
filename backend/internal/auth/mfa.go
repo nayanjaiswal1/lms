@@ -51,13 +51,13 @@ type mfaChallenge struct {
 func challengeKey(token string) string { return "mfa:ch:" + HashToken(token) }
 
 // isPrivileged reports whether MFA is mandatory for the account: a platform
-// super_admin, or a holder of admin.manage_org or admin.manage_roles in any
+// super_admin or platform_admin, or a holder of admin.manage_org or admin.manage_roles in any
 // org (effective_permissions view — auth cannot import authz, which imports
 // auth).
 func (h *Handler) isPrivileged(ctx context.Context, userID string) (bool, error) {
 	var p bool
 	err := h.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM users WHERE id = $1 AND platform_role = 'super_admin')
+		`SELECT EXISTS(SELECT 1 FROM users WHERE id = $1 AND platform_role IN ('super_admin', 'platform_admin'))
 		     OR EXISTS(SELECT 1 FROM effective_permissions
 		               WHERE user_id = $1 AND code IN ('admin.manage_org', 'admin.manage_roles'))`,
 		userID).Scan(&p)

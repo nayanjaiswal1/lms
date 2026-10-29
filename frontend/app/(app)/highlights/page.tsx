@@ -9,6 +9,7 @@ import { getSavedHighlights } from "@/lib/server/highlights"
 import type { Highlight } from "@/lib/server/highlights"
 import { getCurrentUser } from "@/lib/server/auth"
 import ROUTES from "@/lib/routes"
+import { isPlatformStaff } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "@/components/shared/page-header";
 
@@ -152,7 +153,7 @@ export default async function SavedHighlightsPage({ searchParams }: SavedHighlig
     getSavedHighlights(cursor),
     getCurrentUser(),
   ])
-  const isSuperAdmin = user?.platform_role === "super_admin"
+  const isStaff = isPlatformStaff(user)
 
   return (
     <main className="page-container-sm">
@@ -163,7 +164,7 @@ export default async function SavedHighlightsPage({ searchParams }: SavedHighlig
         </span>
       </PageHeader>
 
-      {isSuperAdmin && (
+      {isStaff && (
         <div aria-label="Highlights view" className="flex gap-1 border-b border-border mb-6" role="tablist">
           <span
             aria-selected="true"
