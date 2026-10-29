@@ -29,13 +29,19 @@ def touchedPath(String prefix) {
   currentBuild.changeSets.any { cs -> cs.items.any { it.affectedPaths.any { p -> p.startsWith(prefix) } } }
 }
 
+// True when this build deploys to the machine running Jenkins (every stage that touches the local cluster).
+def isLocal() { params.DEPLOY_TARGET == 'local' }
+
 pipeline {
   agent { label 'built-in' } // must run on the k3s host (docker, kubectl, helm, rsync), not a container agent
   // 180 min: the first run after the lab-debug image changes verifies every platform recipe in 'Lab artifacts';
   // later runs only verify recipes whose hash changed (cache hits are free).
   options { disableConcurrentBuilds(); timeout(time: 180, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
   triggers { pollSCM('H/2 * * * *') } // LAN-only host: no GitHub webhook can reach it
-  environment { KUBECONFIG = "${JENKINS_HOME}/.kube/config" }
+  environment {
+    KUBECONFIG = "${JENKINS_HOME}/.kube/config"
+    LAB_VERIFY_CACHE = "${JENKINS_HOME}/mindforge-lab-verify-cache" // the built-in agent's copy of the verified lab artifacts
+  }
   parameters {
     string(name: 'DEPLOY_TARGET', defaultValue: 'local', description: 'local, or user@host of another k3s machine')
     string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
@@ -62,40 +68,51 @@ pipeline {
         }
       }
     }
-    // Tests, cluster setup and image builds are independent of each other; only Deploy needs all of them.
-    stage('Test & Build') {
+    // One branch per component, all running at once. failFast: the first failure stops the rest, so a broken
+    // frontend does not wait behind a long lab verification. Inside a branch the steps are ordered: an image
+    // is only built once that component's checks have passed.
+    stage('Build & Test') {
+      failFast true
       parallel {
         stage('Backend') {
-          steps { sh 'cd backend && go vet ./... && go test ./...' } // host go: internal/testdb needs the host Docker daemon
+          stages {
+            stage('Test') {
+              steps { sh 'cd backend && go vet ./... && go test ./...' } // host go: internal/testdb needs the host Docker daemon
+            }
+            stage('Image') {
+              when { expression { isLocal() } }
+              agent { label params.BUILD_AGENT }
+              steps { script { registrySh('bash scripts/build-k3s-local-images.sh backend') } }
+            }
+          }
         }
         stage('Frontend') {
-          agent { label params.BUILD_AGENT }
-          steps {
-            // host dir (user-owned, unlike a named volume) keeps bun's package cache between runs (the container itself is throwaway)
-            sh '''
-              mkdir -p "$HOME/.cache/mindforge-bun-cache"
-              docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/frontend:/app" -v "$HOME/.cache/mindforge-bun-cache:/bun-cache" -w /app -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache oven/bun:1.3.14 sh -c "bun install --frozen-lockfile && { bun run type-check & t=\\$!; bun run lint & l=\\$!; wait \\$t && wait \\$l; }"
-            '''
+          stages {
+            stage('Check') {
+              agent { label params.BUILD_AGENT }
+              steps {
+                // host dir (user-owned, unlike a named volume) keeps bun's package cache between runs (the container itself is throwaway)
+                sh '''
+                  mkdir -p "$HOME/.cache/mindforge-bun-cache"
+                  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/frontend:/app" -v "$HOME/.cache/mindforge-bun-cache:/bun-cache" -w /app -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache oven/bun:1.3.14 sh -c "bun install --frozen-lockfile && { bun run type-check & t=\\$!; bun run lint & l=\\$!; wait \\$t && wait \\$l; }"
+                '''
+              }
+            }
+            stage('Image') {
+              when { expression { isLocal() } }
+              agent { label params.BUILD_AGENT }
+              steps { script { registrySh('bash scripts/build-k3s-local-images.sh frontend') } }
+            }
           }
         }
         stage('Cluster setup') {
-          when { expression { params.DEPLOY_TARGET == 'local' } }
+          when { expression { isLocal() } }
           steps {
             sh '''
               bash scripts/setup-k3s-local.sh
               if command -v sysbox-runc >/dev/null; then bash scripts/setup-sysbox-local.sh; fi
             '''
           }
-        }
-        stage('Backend image') {
-          when { expression { params.DEPLOY_TARGET == 'local' } }
-          agent { label params.BUILD_AGENT }
-          steps { script { registrySh('bash scripts/build-k3s-local-images.sh backend') } }
-        }
-        stage('Frontend image') {
-          when { expression { params.DEPLOY_TARGET == 'local' } }
-          agent { label params.BUILD_AGENT }
-          steps { script { registrySh('bash scripts/build-k3s-local-images.sh frontend') } }
         }
         // Platform labs are rendered + verified HERE, not in the app (docs/debug-labs.md B5).
         // Only recipes not already in the agent's verify cache (<recipe_hash>-<runtime_id>) run;
@@ -131,7 +148,7 @@ pipeline {
           }
         }
         stage('Lab images') {
-          when { expression { params.DEPLOY_TARGET == 'local' } }
+          when { expression { isLocal() } }
           steps {
             script {
               // images already in the registry are skipped; rebuild only when this build touched lab-images/
@@ -142,68 +159,79 @@ pipeline {
         }
       }
     }
-    // Gate BEFORE Deploy (local target only): merge the new verify-cache entries into the built-in agent's cache and prove every
-    // platform recipe has a verified artifact for this environment's lab runtime. A missing or stale artifact
-    // fails here, so a backend is never rolled out while its labs cannot be published (no in-app fallback).
-    stage('Check labs') {
-      when { expression { params.DEPLOY_TARGET == 'local' } }
-      steps {
-        unstash 'lab-cache-new'
-        sh '''
-          set -eu
-          rm -rf labset
-          trap 'rm -rf labset lab-cache-new' EXIT
-          bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$JENKINS_HOME/mindforge-lab-verify-cache" --merge-cache lab-cache-new --assemble-only labset
-        '''
+    // Roll out: the gate proves every lab has a verified artifact BEFORE the backend is replaced, then deploy,
+    // content seed and lab import in order.
+    stage('Release') {
+      stages {
+        // Gate BEFORE Deploy (local target only): merge the new verify-cache entries into the built-in agent's cache and prove every
+        // platform recipe has a verified artifact for this environment's lab runtime. A missing or stale artifact
+        // fails here, so a backend is never rolled out while its labs cannot be published (no in-app fallback).
+        stage('Check labs') {
+          when { expression { isLocal() } }
+          steps {
+            unstash 'lab-cache-new'
+            sh '''
+              set -eu
+              rm -rf labset
+              trap 'rm -rf labset lab-cache-new' EXIT
+              bash scripts/import-lab-artifacts.sh --target k8s --from-cache "$LAB_VERIFY_CACHE" --merge-cache lab-cache-new --assemble-only labset
+            '''
+          }
+        }
+        stage('Deploy') {
+          steps {
+            // restore point before migrations run; skipped for a remote target (its cluster is not reachable from here)
+            sh 'if [ "$DEPLOY_TARGET" = "local" ]; then bash scripts/backup-db.sh; fi'
+            sh '''
+              if [ "$DEPLOY_TARGET" = "local" ]; then
+                # a published host leaves `domain` (the LAN name) to the values file and sets public.host instead
+                IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$IMAGE_REGISTRY" PUBLIC_HOST="$PUBLIC_HOST" \\
+                  DOMAIN="$([ -n "$PUBLIC_HOST" ] || echo "$APP_DOMAIN")" bash scripts/deploy-k8s.sh "$DEPLOY_ENV"
+              else
+                bash scripts/deploy-remote-k3s.sh "$DEPLOY_TARGET" "$APP_DOMAIN"
+              fi
+            '''
+          }
+        }
+        // Publish the CI-verified platform labs into the deployed backend, local or over SSH (DEPLOY_TARGET=user@host).
+        // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
+        // (its lab image is only built inside deploy-remote-k3s.sh), so a missing artifact fails here, after the rollout.
+        // The labset import only updates recipes that already exist as platform recipes, so a fresh or reset
+        // database needs the generated course fixtures first. They are idempotent (ON CONFLICT upserts).
+        stage('Seed content') {
+          when { expression { isLocal() } }
+          steps {
+            // a broken course fixture marks the build unstable but must not block importing the other labs
+            catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') { sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh' }
+          }
+        }
+        stage('Import labs') {
+          steps {
+            unstash 'lab-cache-new'
+            sh '''
+              set -eu
+              rm -rf labset
+              trap 'rm -rf labset lab-cache-new' EXIT
+              ssh_args=""; [ "$DEPLOY_TARGET" = "local" ] || ssh_args="--ssh $DEPLOY_TARGET"
+              bash scripts/import-lab-artifacts.sh --target k8s $ssh_args --from-cache "$LAB_VERIFY_CACHE" --merge-cache lab-cache-new labset
+            '''
+          }
+        }
       }
     }
-    stage('Deploy') {
-      steps {
-        // restore point before migrations run; skipped for a remote target (its cluster is not reachable from here)
-        sh 'if [ "$DEPLOY_TARGET" = "local" ]; then bash scripts/backup-db.sh; fi'
-        sh '''
-          if [ "$DEPLOY_TARGET" = "local" ]; then
-            # a published host leaves `domain` (the LAN name) to the values file and sets public.host instead
-            IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$IMAGE_REGISTRY" PUBLIC_HOST="$PUBLIC_HOST" \\
-              DOMAIN="$([ -n "$PUBLIC_HOST" ] || echo "$APP_DOMAIN")" bash scripts/deploy-k8s.sh "$DEPLOY_ENV"
-          else
-            bash scripts/deploy-remote-k3s.sh "$DEPLOY_TARGET" "$APP_DOMAIN"
-          fi
-        '''
+    // Independent of each other (one hits the public host, one the cluster), so they run side by side.
+    stage('Post-deploy checks') {
+      parallel {
+        // What a visitor and a student hit on the published host: pages, redirects, Google redirect_uri, content, labs.
+        stage('Public smoke') {
+          when { expression { isLocal() && params.PUBLIC_HOST?.trim() } }
+          steps { sh 'bash scripts/verify-public.sh "$PUBLIC_HOST"' }
+        }
+        stage('Verify') {
+          when { expression { isLocal() } }
+          steps { sh 'bash scripts/verify-k3s-local.sh' }
+        }
       }
-    }
-    // Publish the CI-verified platform labs into the deployed backend, local or over SSH (DEPLOY_TARGET=user@host).
-    // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
-    // (its lab image is only built inside deploy-remote-k3s.sh), so a missing artifact fails here, after the rollout.
-    // The labset import only updates recipes that already exist as platform recipes, so a fresh or reset
-    // database needs the generated course fixtures first. They are idempotent (ON CONFLICT upserts).
-    stage('Seed content') {
-      when { expression { params.DEPLOY_TARGET == 'local' } }
-      steps {
-        // a broken course fixture marks the build unstable but must not block importing the other labs
-        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') { sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh' }
-      }
-    }
-    stage('Import labs') {
-      steps {
-        unstash 'lab-cache-new'
-        sh '''
-          set -eu
-          rm -rf labset
-          trap 'rm -rf labset lab-cache-new' EXIT
-          ssh_args=""; [ "$DEPLOY_TARGET" = "local" ] || ssh_args="--ssh $DEPLOY_TARGET"
-          bash scripts/import-lab-artifacts.sh --target k8s $ssh_args --from-cache "$JENKINS_HOME/mindforge-lab-verify-cache" --merge-cache lab-cache-new labset
-        '''
-      }
-    }
-    // What a visitor and a student hit on the published host: pages, redirects, Google redirect_uri, content, labs.
-    stage('Public smoke') {
-      when { expression { params.DEPLOY_TARGET == 'local' && params.PUBLIC_HOST?.trim() } }
-      steps { sh 'bash scripts/verify-public.sh "$PUBLIC_HOST"' }
-    }
-    stage('Verify') {
-      when { expression { params.DEPLOY_TARGET == 'local' } }
-      steps { sh 'bash scripts/verify-k3s-local.sh' }
     }
   }
   post {
