@@ -13,6 +13,7 @@ publicScheme: https
 # Onboard a new domain with scripts/add-domain.sh.
 # Which CI build produced this deploy; shown by GET /version. deploy-k8s.sh fills it from GIT_COMMIT / BUILD_NUMBER.
 build:
+  version: ""   # full build name, e.g. v0.2.0-dev.57+75cebb14; empty = image.tag
   commit: ""
   number: ""
 

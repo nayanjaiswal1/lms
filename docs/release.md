@@ -4,7 +4,7 @@ How a change goes from a PR to sadhaklab.in, how it is versioned, and how to und
 
 ## Beta policy (current)
 
-The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: tag-gated deploys, pinned images, automatic rollback, backups before each deploy, and backward-compatible migrations.
+The project is in **beta**. That means: versions stay `0.x` (no `1.0.0` until beta ends and people depend on the API), breaking changes are allowed with a `feat!:` title and a changelog line, and the heavy practices are deliberately skipped until there is real traffic: no staging environment, no canary/blue-green, no SBOM or image signing. What stays, because it is cheap and protects data: pinned images, automatic rollback, backups before each deploy, and backward-compatible migrations.
 
 Exit criteria for beta (then cut `1.0.0` with `release-as` in `release-please-config.json`): stable API, a staging environment, and an agreed backup-restore drill.
 
@@ -33,28 +33,40 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
                       ┌──────────────────────────────────────────────┤
                       ▼                                              ▼
         release.yml (release-please)                 Jenkins (polls master every 2 min)
-        keeps a "release PR" open:                   every commit: test, build images :<sha>,
-        bumps version, writes CHANGELOG.md           verify labs  → nothing is deployed
-                      │
+        keeps a "release PR" open:                   every commit: name the build, test, build images :<sha>,
+        bumps version, writes CHANGELOG.md           verify labs, backup DB, migrate Job, helm upgrade --atomic,
+                      │                              smoke tests  → deployed as v0.2.0-dev.57+75cebb14
         you merge the release PR
                       ▼
         tag vX.Y.Z + GitHub Release on that commit
                       ▼
-        Jenkins sees the tag on HEAD ("Resolve release")
-        → retags the already-built images :<sha> → :vX.Y.Z
-        → backup DB → helm upgrade --atomic (migrate Job first) → seed/import labs → smoke tests
+        Jenkins deploys it as exactly "v0.2.0" (the images built for that commit are retagged :v0.2.0, not rebuilt)
 ```
 
-- **Every merge to `master` is built and tested but not deployed.** Production changes only when you merge the release PR.
+- **Every master merge is deployed** (beta policy). A release is a named checkpoint: the point you can roll back to and talk about. When a staging environment exists, switch to deploying only tagged releases to production (section 7).
 - **Version** lives in `.release-please-manifest.json` and is mirrored into `frontend/package.json` and `k8s/chart/mindforge/Chart.yaml` (`version`, `appVersion`). `CHANGELOG.md` is generated, never hand-edited.
-- **Which release/build is live:** `GET /version` returns `{"version":"v0.2.0","commit":"75cebb14","build":"57"}`: the image tag, the short commit sha and the Jenkins build number (the chart sets them from `image.tag`, `build.commit`, `build.number`; `deploy-k8s.sh` fills the last two from Jenkins' `GIT_COMMIT` and `BUILD_NUMBER`). A dev or test deploy of an untagged commit shows `version` = the sha, so testers can always quote a build number. `helm list -n mindforge` shows the chart revision.
+
+### How a build is named (so testers can say which one they are on)
+
+| Commit | Build name | Parts |
+|---|---|---|
+| A tagged release | `v0.2.0` | the release |
+| Any other master commit | `v0.2.0-dev.57+75cebb14` | last release, `-dev.`, Jenkins build number, `+`, commit sha |
+
+This is SemVer 2.0: `-dev.57` is a pre-release (sorts after `v0.2.0-dev.56`, before `v0.2.0`'s next release) and `+sha` is build metadata (identifies the code, ignored when ordering). Testers quote the **build number** (`#57`); developers use the **sha** to find the PR and diff.
+
+Where it shows:
+- `GET /version` returns `{"version":"v0.2.0-dev.57+75cebb14","commit":"75cebb14","build":"57"}`. The chart sets them from `build.version`, `build.commit`, `build.number`, which `deploy-k8s.sh` fills from Jenkins' `APP_VERSION`, `GIT_COMMIT`, `BUILD_NUMBER`.
+- The Jenkins build list shows `#57 v0.2.0-dev.57+75cebb14`.
+- Image tags are the sha (and `vX.Y.Z` for releases); they are immutable and never reused. Docker tags cannot contain `+`, which is why the full name lives in `APP_VERSION`, not in the tag.
 
 ## 3. Day-to-day
 
 1. Work on a branch; open a PR titled like a Conventional Commit, e.g. `feat(labs): add retry button`. `pr-title.yml` rejects other titles.
 2. Squash-merge. release-please updates (or opens) the release PR, listing what will ship.
-3. To ship: review the release PR (version and changelog), merge it. Jenkins deploys within about 2 minutes plus build time.
-4. Check `https://sadhaklab.in/version` and the Jenkins "Public smoke"/"Verify" stages.
+3. Jenkins deploys the merge within about 2 minutes plus build time, as `vX.Y.Z-dev.<build>+<sha>`.
+4. To cut a named release: review the release PR (version and changelog) and merge it. The same pipeline deploys it as plain `vX.Y.Z`.
+5. Check `https://sadhaklab.in/version` and the Jenkins "Public smoke"/"Verify" stages.
 
 Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BREAKING CHANGE:` footer → major (minor while pre-1.0). `docs:`, `chore:`, `test:`, `ci:`, `refactor:` do not trigger a release by themselves.
 
@@ -75,10 +87,10 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | Situation | Action |
 |---|---|
 | Upgrade fails (migration Job, pods not ready) | Nothing: `helm upgrade --atomic` rolls back to the previous revision by itself. Old version keeps serving. |
-| Release deployed, bug found | Fastest: `helm rollback mindforge -n mindforge` (previous revision, previous image tag). Then fix forward with a `fix:` PR and a new release. A rolled-back release's migrations stay applied, which is why they must be backward compatible (section 4). |
+| Bug found in a deployed build | Fastest: `helm rollback mindforge -n mindforge` (previous revision, previous image tag). Then fix forward with a `fix:` PR and a new release. A rolled-back build's migrations stay applied, which is why they must be backward compatible (section 4). |
 | Bad data or destructive migration | Restore the backup taken at the start of the deploy: `scripts/restore-prod.sh` (backups from `scripts/backup-db.sh`, run by the Jenkins Deploy stage). |
 | Urgent fix | Same path: `fix:` PR, merge, merge the release PR. There is no separate hotfix branch because `master` always builds and tests. |
-| Release PR merged but no tag | The "Resolve release" stage waits about 2 minutes for the tag, then fails the build loudly. Re-run the release workflow or tag the commit by hand. |
+| Release PR merged but no tag | The "Resolve version" stage waits about 2 minutes for the tag, then fails the build loudly. Re-run the release workflow or tag the commit by hand. |
 
 ## 6. One-time setup (needs you, cannot be done from the repo)
 
@@ -93,7 +105,7 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 
 - **No staging yet.** CI plus the release PR is the gate. Risky changes should be tried on a throwaway database first.
 - **Frontend bakes `NEXT_PUBLIC_*` at build time** (domain, Turnstile key), so the frontend image is tied to one environment. Fine with a single deployed environment; a second one needs its own frontend build.
-- **Lab cache between releases:** newly verified lab artifacts are merged into the Jenkins cache only on a release build, so recipes changed since the last release are re-verified on each `master` build until then.
+- **Production gets every merge.** There is no test environment between a merged PR and sadhaklab.in, so rely on CI, migrations that are backward compatible, and `helm rollback`. Once a staging environment exists, change the Jenkinsfile to deploy only commits with a `v*` tag to production (the `RELEASE_VERSION` variable already marks them) and let staging take every merge.
 - **Advisory locks** need a direct Postgres connection; a transaction-pooling endpoint (pgbouncer / Neon pooled URL) does not hold session locks. The deployed database is a direct in-cluster connection, so this holds.
 
 ## 8. Files
@@ -103,10 +115,10 @@ Version bump cheat sheet: `fix:` → patch, `feat:` → minor, `feat!:` or a `BR
 | `.github/workflows/release.yml`, `release-please-config.json`, `.release-please-manifest.json` | Version bump, changelog, tag, GitHub Release |
 | `.github/workflows/pr-title.yml` | Enforces Conventional Commit PR titles |
 | `.github/dependabot.yml` | Weekly dependency PRs |
-| `Jenkinsfile` | Build/test every commit; deploy only tagged commits |
+| `Jenkinsfile` | Name, build, test and deploy every commit; retag images on a release |
 | `scripts/promote-release-images.sh` | `:<sha>` → `:vX.Y.Z` without rebuilding |
 | `scripts/deploy-k8s.sh` | Refuses unpinned tags; `--atomic` on upgrades |
 | `k8s/chart/mindforge/templates/migrate-job.yaml` | Pre-upgrade migration Job |
 | `backend/db/migrate.go` | Migrations with an advisory lock |
 | `backend/cmd/server/main.go` | `server migrate` subcommand |
-| `GET /version` | Running release |
+| `GET /version` | Running version, commit and build number |

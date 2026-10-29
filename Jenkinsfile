@@ -9,9 +9,9 @@
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host
 //   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
-//   Resolve release    the vX.Y.Z tag on this commit, if any (no tag = build + test only, no deploy)
-//   Release            (tagged commits only) Tag images > Check labs (gate) > Deploy (backup + migrate Job + helm) > Seed content > Import labs
-//   Post-deploy checks (tagged commits only) parallel: Public smoke | Verify
+//   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
+//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate Job + helm) > Seed content > Import labs
+//   Post-deploy checks parallel: Public smoke | Verify
 
 // Runs cmd; when IMAGE_REGISTRY is ghcr.io/..., logged in first with a throwaway docker config
 def registrySh(String cmd) {
@@ -98,6 +98,36 @@ pipeline {
         }
       }
     }
+    // Names this build. A commit carrying a vX.Y.Z tag (made by release-please when its release PR is merged,
+    // docs/release.md) is that release; any other commit is "<last release>-dev.<build>+<sha>". The tag appears
+    // seconds after the merge, so a release commit waits for it; one that never gets a tag fails the build.
+    stage('Resolve version') {
+      steps {
+        script {
+          def subject = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
+          withEnv(["WAIT_FOR_TAG=${subject ==~ /^chore(\(.*\))?: release .*/ ? 1 : 0}"]) {
+            env.RELEASE_VERSION = sh(returnStdout: true, script: '''
+              for i in 1 2 3 4 5 6 7 8; do
+                git fetch --tags --force origin >&2
+                tag="$(git tag --points-at HEAD 'v*' | sort -V | tail -1)"
+                if [ -n "$tag" ] || [ "$WAIT_FOR_TAG" = 0 ]; then echo "$tag"; exit 0; fi
+                sleep 15
+              done
+              echo "release commit has no v* tag" >&2; exit 1
+            ''').trim()
+          }
+          def sha = env.IMAGE_TAG
+          def lastRelease = sh(script: "git describe --tags --abbrev=0 --match 'v*' || echo v0.0.0", returnStdout: true).trim()
+          env.APP_VERSION = env.RELEASE_VERSION ?: "${lastRelease}-dev.${env.BUILD_NUMBER}+${sha}"
+          if (env.RELEASE_VERSION) {
+            env.BUILT_TAG = sha // the commit sha the images are pushed under
+            if (params.IMAGE_REGISTRY?.trim()) { env.IMAGE_TAG = env.RELEASE_VERSION }
+          }
+          currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.APP_VERSION}"
+          echo "Deploying ${env.APP_VERSION}"
+        }
+      }
+    }
     // One branch per component, all running at once. failFast: the first failure stops the rest, so a broken
     // frontend does not wait behind a long lab verification. Inside a branch the steps are ordered: an image
     // is only built once that component's checks have passed.
@@ -164,41 +194,13 @@ pipeline {
         }
       }
     }
-    // Every master commit is built and tested; only a commit carrying a vX.Y.Z tag (made by release-please when its
-    // release PR is merged, docs/release.md) is deployed. The tag is created seconds after the merge, so a release
-    // commit waits for it; a release commit that never gets one fails the build.
-    stage('Resolve release') {
-      steps {
-        script {
-          def subject = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
-          withEnv(["WAIT_FOR_TAG=${subject ==~ /^chore(\(.*\))?: release .*/ ? 1 : 0}"]) {
-            env.RELEASE_VERSION = sh(returnStdout: true, script: '''
-              for i in 1 2 3 4 5 6 7 8; do
-                git fetch --tags --force origin >&2
-                tag="$(git tag --points-at HEAD 'v*' | sort -V | tail -1)"
-                if [ -n "$tag" ] || [ "$WAIT_FOR_TAG" = 0 ]; then echo "$tag"; exit 0; fi
-                sleep 15
-              done
-              echo "release commit has no v* tag" >&2; exit 1
-            ''').trim()
-          }
-          if (env.RELEASE_VERSION) {
-            env.BUILT_TAG = env.IMAGE_TAG // the commit sha the images were pushed under
-            if (params.IMAGE_REGISTRY?.trim()) { env.IMAGE_TAG = env.RELEASE_VERSION }
-            echo "Release ${env.RELEASE_VERSION}: deploying"
-          } else {
-            echo 'Not a release commit: built and tested only, nothing deployed'
-          }
-        }
-      }
-    }
     // Roll out: the gate proves every lab has a verified artifact BEFORE the backend is replaced, then deploy,
     // content seed and lab import in order.
     stage('Release') {
-      when { expression { env.RELEASE_VERSION } }
       stages {
+        // Release commits only: the image already built for this commit gets its vX.Y.Z tag, nothing is rebuilt.
         stage('Tag images') {
-          when { expression { isLocal() && params.IMAGE_REGISTRY?.trim() } }
+          when { expression { env.RELEASE_VERSION && isLocal() && params.IMAGE_REGISTRY?.trim() } }
           steps { script { registrySh('bash scripts/promote-release-images.sh "$BUILT_TAG" "$RELEASE_VERSION"') } }
         }
         // Gate BEFORE Deploy (local target only): merge the new verify-cache entries into the built-in agent's cache and prove every
@@ -259,7 +261,6 @@ pipeline {
     }
     // Independent of each other (one hits the public host, one the cluster), so they run side by side.
     stage('Post-deploy checks') {
-      when { expression { env.RELEASE_VERSION } }
       parallel {
         // What a visitor and a student hit on the published host: pages, redirects, Google redirect_uri, content, labs.
         stage('Public smoke') {
@@ -274,7 +275,7 @@ pipeline {
     }
   }
   post {
-    success { echo env.RELEASE_VERSION ? "Deployed ${env.RELEASE_VERSION}: https://${env.APP_DOMAIN}" : 'Built and tested; no release tag on this commit, so nothing was deployed' }
+    success { echo "Deployed ${env.APP_VERSION}: https://${env.APP_DOMAIN}" }
     failure { script { notify('FAILED') } }
     unstable { script { notify('UNSTABLE') } }
     fixed { script { notify('RECOVERED') } } // first green build after a failed/unstable one; routine successes stay quiet

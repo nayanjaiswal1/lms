@@ -72,6 +72,7 @@ IMAGE_ARGS=()
 if [[ -n "${IMAGE_TAG:-}" ]]; then IMAGE_ARGS+=(--set "image.tag=${IMAGE_TAG}"); fi
 if [[ -n "${IMAGE_REGISTRY:-}" ]]; then IMAGE_ARGS+=(--set "image.registry=${IMAGE_REGISTRY}"); fi
 # Jenkins exports both; --set-string keeps a numeric build number a string.
+if [[ -n "${APP_VERSION:-}" ]]; then IMAGE_ARGS+=(--set-string "build.version=${APP_VERSION}"); fi
 if [[ -n "${GIT_COMMIT:-}" ]]; then IMAGE_ARGS+=(--set-string "build.commit=${GIT_COMMIT:0:8}"); fi
 if [[ -n "${BUILD_NUMBER:-}" ]]; then IMAGE_ARGS+=(--set-string "build.number=${BUILD_NUMBER}"); fi
 
