@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/mindforge/backend/internal/testdb"
@@ -67,5 +70,29 @@ func TestSetRole_Rules(t *testing.T) {
 	var audits int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM platform_audit_logs WHERE target_user_id = $1`, learner).Scan(&audits); err != nil || audits != 2 {
 		t.Errorf("audit rows = %d err=%v, want 2", audits, err)
+	}
+}
+
+func TestLookup_ExactEmailOnly(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	email := "ps-lookup@" + testdomain.Domain
+	if _, err := pool.Exec(ctx, `INSERT INTO users (email, name, email_verified) VALUES ($1, 'Lookup Person', true)`, email); err != nil {
+		t.Fatal(err)
+	}
+	rt := New(pool)
+	for name, tc := range map[string]struct {
+		email string
+		want  int
+	}{
+		"case-insensitive hit": {"PS-Lookup@" + testdomain.Domain, http.StatusOK},
+		"no such account":      {"nobody@" + testdomain.Domain, http.StatusNotFound},
+		"partial is not a hit": {"ps-lookup", http.StatusUnprocessableEntity},
+	} {
+		rec := httptest.NewRecorder()
+		rt.lookup(rec, httptest.NewRequest(http.MethodGet, "/lookup?email="+url.QueryEscape(tc.email), nil))
+		if rec.Code != tc.want {
+			t.Errorf("%s: status %d, want %d", name, rec.Code, tc.want)
+		}
 	}
 }
