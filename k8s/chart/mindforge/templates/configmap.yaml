@@ -3,6 +3,7 @@
 {{- $ws := ternary "wss" "ws" (eq .Values.publicScheme "https") -}}
 {{- $c := dict
   "PORT" "8080"
+  "APP_VERSION" (.Values.build.version | default .Values.image.tag | toString)
   "BACKEND_URL" "http://backend:8080"
   "DOMAIN" $d
   "FRONTEND_URL" $url
@@ -23,6 +24,9 @@
   "LABPROXY_PREVIEW_DOMAIN" (include "mindforge.previewDomain" .) -}}
 {{- /* No wildcard preview DNS: labproxy serves the IDE on the app origin under /lab-ws (frontend is built with NEXT_PUBLIC_LAB_IDE_PATH_MODE=1). */ -}}
 {{- if not .Values.preview.enabled }}{{ $_ := set $c "LABPROXY_IDE_PATH_MODE" "true" }}{{ $_ := set $c "LABPROXY_PUBLIC_PATH_PREFIX" "/lab-ws" }}{{ end -}}
+{{- if .Values.build.commit }}{{ $_ := set $c "APP_COMMIT" .Values.build.commit }}{{ end -}}
+{{- if .Values.build.date }}{{ $_ := set $c "APP_BUILT_AT" .Values.build.date }}{{ end -}}
+{{- if .Values.build.number }}{{ $_ := set $c "APP_BUILD" (.Values.build.number | toString) }}{{ end -}}
 {{- range $k, $v := .Values.config }}{{ $_ := set $c $k $v }}{{ end -}}
 apiVersion: v1
 kind: ConfigMap
