@@ -3,6 +3,12 @@
 // user@host deploys to another k3s box over SSH (scripts/deploy-remote-k3s.sh).
 // Setup: scripts/setup-jenkins.sh. Secrets file lives in the Jenkins credential
 // "mindforge-secrets-env" (never in git).
+//
+// Stages (shell lives in scripts/, this file only describes the flow):
+//   Prepare            secrets file, image tag, public host
+//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
+//   Release            Check labs (gate) > Deploy (backup + helm) > Seed content > Import labs
+//   Post-deploy checks parallel: Public smoke | Verify
 
 // Runs cmd; when IMAGE_REGISTRY is ghcr.io/..., logged in first with a throwaway docker config
 def registrySh(String cmd) {
@@ -90,13 +96,7 @@ pipeline {
           stages {
             stage('Check') {
               agent { label params.BUILD_AGENT }
-              steps {
-                // host dir (user-owned, unlike a named volume) keeps bun's package cache between runs (the container itself is throwaway)
-                sh '''
-                  mkdir -p "$HOME/.cache/mindforge-bun-cache"
-                  docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/frontend:/app" -v "$HOME/.cache/mindforge-bun-cache:/bun-cache" -w /app -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache oven/bun:1.3.14 sh -c "bun install --frozen-lockfile && { bun run type-check & t=\\$!; bun run lint & l=\\$!; wait \\$t && wait \\$l; }"
-                '''
-              }
+              steps { sh 'bash scripts/ci-frontend-check.sh' } // type-check + lint in a throwaway bun container
             }
             stage('Image') {
               when { expression { isLocal() } }
@@ -122,26 +122,7 @@ pipeline {
           agent { label params.BUILD_AGENT } // needs docker (Go is fetched on demand); BUILD_AGENT=built-in verifies one sandbox at a time
           environment { LAB_VERIFY_PARALLEL = "${params.BUILD_AGENT == 'built-in' ? '1' : '2'}" }
           steps {
-            sh '''
-              set -eu
-              command -v docker >/dev/null || { echo "Lab artifacts: 'docker' is not installed on agent $NODE_NAME (BUILD_AGENT=${BUILD_AGENT}); install it or set BUILD_AGENT=built-in" >&2; exit 1; }
-              # the agent only needs Docker: Go is fetched (sha256-checked) into ~/.cache/mindforge-go when the one on PATH is older than backend/go.mod
-              export PATH="$(bash scripts/ensure-go.sh):$PATH"
-              docker info >/dev/null 2>&1 || { echo "Lab artifacts: the docker daemon is not reachable by the jenkins user on $NODE_NAME" >&2; exit 1; }
-              docker network inspect mindforge-labs >/dev/null 2>&1 || docker network create mindforge-labs >/dev/null
-              docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images
-              rid="$(docker run --rm --entrypoint cat mindforge/lab-debug:1 /opt/mindforge/RUNTIME_ID | tr -d '[:space:]')"
-              cache="$HOME/.cache/mindforge-lab-verify"
-              mkdir -p "$cache"
-              rm -rf labset lab-cache-new lab-reports && mkdir -p lab-cache-new lab-reports
-              (cd backend && go run ./cmd/coursegen blocks verify --parallel "$LAB_VERIFY_PARALLEL" --artifact ../labset \
-                --cache "$cache" --prune --runtime-id "$rid" --report ../lab-reports/verify.json --git-sha "$GIT_COMMIT" --ci-build "$BUILD_NUMBER")
-              # every live entry, not just new ones: --prune leaves only this runtime's recipes, and entries written by an earlier
-              # (failed) build are cache hits now but never reached the built-in agent's cache that Check labs reads
-              ls "$cache" | grep -v '[.]tmp-' | while read -r e; do cp -a "$cache/$e" lab-cache-new/; done
-              echo "$rid" > lab-reports/runtime-id
-              rm -rf labset
-            '''
+            sh 'bash scripts/ci-lab-artifacts.sh'
             stash name: 'lab-cache-new', includes: 'lab-cache-new/**', allowEmpty: true
             archiveArtifacts artifacts: 'lab-reports/**', allowEmptyArchive: true // reports only; NEVER labset/ or the cache
             sh 'rm -rf lab-cache-new'
