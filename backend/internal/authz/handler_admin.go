@@ -38,8 +38,16 @@ func (h *Handler) HandleListPermissions(w http.ResponseWriter, r *http.Request) 
 
 // ─── Roles ────────────────────────────────────────────────────────────────────
 
+// roleChoice is what a view_members-only caller gets for a role: enough for
+// the Users page role filter, without descriptions or editability flags.
+type roleChoice struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // HandleListRoles returns roles visible to the caller's tenant (own roles +
-// all system roles).
+// all system roles). Callers holding only admin.view_members get role ids and
+// names; the full role records need manage_roles or manage_permissions.
 //
 // GET /api/admin/rbac/roles?search=admin&active=true&limit=20&offset=0
 func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
@@ -61,6 +69,21 @@ func (h *Handler) HandleListRoles(w http.ResponseWriter, r *http.Request) {
 	roles, total, err := h.adminRepo.ListRoles(r.Context(), params)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to list roles.")
+		return
+	}
+
+	full, err := h.svc.HasAnyPermission(r.Context(), claims.UserID, claims.OrgID,
+		"admin.manage_roles", "admin.manage_permissions")
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to verify permissions.")
+		return
+	}
+	if !full {
+		choices := make([]roleChoice, 0, len(roles))
+		for _, role := range roles {
+			choices = append(choices, roleChoice{ID: role.ID, Name: role.Name})
+		}
+		httputil.WriteJSON(w, http.StatusOK, map[string]any{"roles": choices, "total": total})
 		return
 	}
 

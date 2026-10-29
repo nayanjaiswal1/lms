@@ -36,9 +36,9 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Patch("/api/highlights/{highlightID}/revision", rt.handler.ToggleRevision)
 	})
 
-	// Analytics — super_admin only (platform-level role, requires a DB lookup).
+	// Analytics — platform staff only (platform-level role, requires a DB lookup).
 	r.Group(func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 		r.Get("/api/admin/highlights/analytics", rt.handler.Analytics)
 	})
 }

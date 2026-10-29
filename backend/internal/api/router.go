@@ -55,6 +55,7 @@ import (
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
 	"github.com/mindforge/backend/internal/pricing"
@@ -257,6 +258,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
 	accessRequestsRouter := accessrequests.New(pool, cfg)
+	platformStaffRouter := platformstaff.New(pool)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
 
 	// Legal — Terms/Privacy consent tracking, no permission gating (every
@@ -606,6 +608,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// Access requests — platform admin (super_admin) approves (queues an
 		// org invite) or declines requests made while sign-ups are closed.
 		accessRequestsRouter.RegisterPlatformRoutes(r)
+
+		// Platform staff — the platform owner (super_admin) appoints and
+		// removes platform admins.
+		platformStaffRouter.RegisterPlatformRoutes(r)
 
 		// RBAC — permission catalogue, role CRUD, user-role assignment, audit log.
 		authzHandler.RegisterRoutes(r)

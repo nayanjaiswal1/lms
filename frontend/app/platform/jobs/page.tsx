@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchAdminJobs, fetchPlatformStats } from "@/lib/jobs/admin-server";
@@ -17,6 +18,7 @@ interface PageProps {
 }
 
 export default async function PlatformJobsPage({ searchParams }: PageProps) {
+  await requirePlatformOwner();
   const params = await searchParams;
 
   const [statsData, jobsData] = await Promise.all([

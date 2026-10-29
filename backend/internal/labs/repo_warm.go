@@ -121,9 +121,7 @@ type WarmPoolImage struct {
 	WarmupSamples int64   `json:"warmup_samples"`
 }
 
-// warmPoolImagesQuery is shared by ListWarmPoolImages (planner, platform-wide)
-// and ListWarmPoolImagesForOrg (admin API, org-scoped) — identical column list
-// and joins, differing only in whether an org_id filter is appended.
+// warmPoolImagesQuery is the platform-wide image listing behind ListWarmPoolImages.
 //
 // Note what is NOT here versus the per-lab predecessor: no published_version_id
 // correlation on the occupancy counts. A warm container no longer pins a task
@@ -168,9 +166,8 @@ func scanWarmPoolImageRows(rows pgx.Rows) ([]WarmPoolImage, error) {
 
 // ListWarmPoolImages returns every pool-eligible image across ALL orgs — the
 // planner's view, since warm containers are shared infrastructure the
-// reconciler sizes platform-wide. NOT org-scoped: only call this from
-// WarmPoolPlanner.Tick (internal, no HTTP caller). Any endpoint reachable by an
-// org admin must use ListWarmPoolImagesForOrg instead.
+// reconciler sizes platform-wide. NOT org-scoped: reachable over HTTP only
+// through the platform-staff-guarded warm-pools route.
 func (r *Repo) ListWarmPoolImages(ctx context.Context) ([]WarmPoolImage, error) {
 	rows, err := r.pool.Query(ctx, warmPoolImagesQuery+warmPoolImagesGroupBy, LabTypeCode)
 	if err != nil {
@@ -179,23 +176,6 @@ func (r *Repo) ListWarmPoolImages(ctx context.Context) ([]WarmPoolImage, error) 
 	out, err := scanWarmPoolImageRows(rows)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Repo.ListWarmPoolImages: %w", err)
-	}
-	return out, nil
-}
-
-// ListWarmPoolImagesForOrg is ListWarmPoolImages restricted to images the given
-// org actually uses — the admin-API view. The pool itself is platform-wide, so
-// the occupancy numbers are the real shared ones; the org filter only decides
-// which image rows a given admin is shown, keeping another org's exclusive
-// images out of the response.
-func (r *Repo) ListWarmPoolImagesForOrg(ctx context.Context, orgID string) ([]WarmPoolImage, error) {
-	rows, err := r.pool.Query(ctx, warmPoolImagesQuery+" AND l.org_id = $2"+warmPoolImagesGroupBy, LabTypeCode, orgID)
-	if err != nil {
-		return nil, fmt.Errorf("labs.Repo.ListWarmPoolImagesForOrg: %w", err)
-	}
-	out, err := scanWarmPoolImageRows(rows)
-	if err != nil {
-		return nil, fmt.Errorf("labs.Repo.ListWarmPoolImagesForOrg: %w", err)
 	}
 	return out, nil
 }

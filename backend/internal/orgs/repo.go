@@ -245,14 +245,14 @@ func (r *Repo) GetAIConnectorSettings(ctx context.Context, orgID string) (*AICon
 	return &settings, nil
 }
 
-// UpsertAIConnectorSettings writes the ai_connector namespace.
-func (r *Repo) UpsertAIConnectorSettings(ctx context.Context, orgID string, settings *AIConnectorSettings) error {
+// upsertAIConnectorSettings writes the ai_connector namespace.
+func upsertAIConnectorSettings(ctx context.Context, db dbx, orgID string, settings *AIConnectorSettings) error {
 	raw, err := json.Marshal(settings)
 	if err != nil {
 		return fmt.Errorf("orgs: marshal ai connector settings: %w", err)
 	}
 
-	_, err = r.pool.Exec(ctx,
+	_, err = db.Exec(ctx,
 		`INSERT INTO org_settings (org_id, ai_connector, updated_at)
 		 VALUES ($1, $2::jsonb, now())
 		 ON CONFLICT (org_id) DO UPDATE SET ai_connector = EXCLUDED.ai_connector, updated_at = now()`,

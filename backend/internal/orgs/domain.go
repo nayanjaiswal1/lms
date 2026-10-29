@@ -60,17 +60,26 @@ func (s *DomainService) dnsProvesOwnership(ctx context.Context, domain, token st
 	return false, nil
 }
 
-// Add creates a new domain entry with a verification token.
-// Rejects domains in the public email domain blocklist.
-func (s *DomainService) Add(ctx context.Context, orgID, actorUserID string, req AddDomainRequest) (*Domain, error) {
+// validateAddDomain is the boundary check shared by the direct add and the
+// change-request path, so a request is never queued for an input Add rejects.
+func validateAddDomain(req AddDomainRequest) error {
 	if req.Domain == "" {
-		return nil, fmt.Errorf("invalid_domain")
+		return fmt.Errorf("invalid_domain")
 	}
 	if IsPublicEmailDomain(req.Domain) {
-		return nil, fmt.Errorf("public_email_domain")
+		return fmt.Errorf("public_email_domain")
 	}
 	if req.VerificationMethod != verificationMethodDNS {
-		return nil, fmt.Errorf("invalid_verification_method")
+		return fmt.Errorf("invalid_verification_method")
+	}
+	return nil
+}
+
+// Add creates a new domain entry with a verification token.
+// Rejects domains in the public email domain blocklist.
+func (s *DomainService) Add(ctx context.Context, db dbx, orgID, actorUserID string, req AddDomainRequest) (*Domain, error) {
+	if err := validateAddDomain(req); err != nil {
+		return nil, err
 	}
 
 	token, err := generateVerificationToken()
@@ -79,7 +88,7 @@ func (s *DomainService) Add(ctx context.Context, orgID, actorUserID string, req 
 	}
 
 	var d Domain
-	err = s.pool.QueryRow(ctx,
+	err = db.QueryRow(ctx,
 		`INSERT INTO org_domains (org_id, domain, verification_method, verification_token)
 		 VALUES ($1, $2, $3, $4)
 		 RETURNING id, org_id, domain, verified, verification_method, verification_token, verified_at, auto_join_enabled, created_at`,
@@ -92,7 +101,7 @@ func (s *DomainService) Add(ctx context.Context, orgID, actorUserID string, req 
 		return nil, fmt.Errorf("orgs: add domain: insert: %w", err)
 	}
 
-	writeAuditLog(ctx, s.pool, auditEntry{
+	writeAuditLog(ctx, db, auditEntry{
 		OrgID:       orgID,
 		ActorUserID: &actorUserID,
 		Action:      "domain.added",
@@ -194,9 +203,9 @@ func (s *DomainService) Verify(ctx context.Context, orgID, domainID string) (*Do
 }
 
 // SetAutoJoin enables or disables auto-join on a verified domain.
-func (s *DomainService) SetAutoJoin(ctx context.Context, orgID, domainID string, enabled bool) (*Domain, error) {
+func (s *DomainService) SetAutoJoin(ctx context.Context, db dbx, orgID, domainID string, enabled bool) (*Domain, error) {
 	var d Domain
-	err := s.pool.QueryRow(ctx,
+	err := db.QueryRow(ctx,
 		`UPDATE org_domains
 		 SET auto_join_enabled = $1, updated_at = now()
 		 WHERE id = $2 AND org_id = $3 AND verified = true
@@ -217,8 +226,8 @@ func (s *DomainService) SetAutoJoin(ctx context.Context, orgID, domainID string,
 }
 
 // Remove deletes a domain entry.
-func (s *DomainService) Remove(ctx context.Context, orgID, domainID string) error {
-	tag, err := s.pool.Exec(ctx,
+func (s *DomainService) Remove(ctx context.Context, db dbx, orgID, domainID string) error {
+	tag, err := db.Exec(ctx,
 		`DELETE FROM org_domains WHERE id = $1 AND org_id = $2`,
 		domainID, orgID,
 	)

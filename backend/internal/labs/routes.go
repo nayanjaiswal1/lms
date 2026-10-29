@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/notifications"
@@ -100,6 +101,9 @@ const permManageOrg = "admin.manage_org"
 // observability are org-scoped operational reads, not a distinct permission
 // domain.
 //
+// Warm-pool observability is platform-wide infrastructure (one pool shared by
+// every tenant), so it is platform-staff only; usage and settings stay org-scoped.
+//
 // Warm-pool sizing has no write endpoint: the pool is keyed by image and shared
 // across every tenant, so a per-org write would let one org's admin resize
 // infrastructure the others depend on. Sizing is automatic, with
@@ -107,10 +111,10 @@ const permManageOrg = "admin.manage_org"
 // HandleListWarmPools.
 func (h *Handler) RegisterAdminRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, permManageOrg)).Group(func(r chi.Router) {
-		r.Get("/api/admin/labs/warm-pools", h.HandleListWarmPools)
 		r.Get("/api/admin/labs/usage", h.HandleGetLabUsage)
 		r.Get("/api/admin/labs/settings", h.HandleGetLabSettings)
 		r.Patch("/api/admin/labs/settings", h.HandleSetLabSettings)
 		r.Get("/api/admin/labs/sessions/{sessionID}/activity", h.HandleAdminActivity)
 	})
+	r.With(middleware.RequirePlatformStaff(h.pool)).Get("/api/admin/labs/warm-pools", h.HandleListWarmPools)
 }

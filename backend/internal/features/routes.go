@@ -58,7 +58,7 @@ func (rt *Router) RegisterOrgAdminRoutes(r chi.Router, perms *authz.Service) {
 // feature-flags surface.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/orgs/{id}/feature-flags", func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 
 		r.Get("/", rt.handler.AdminListOrgFeatureFlags)
 		r.Patch("/{key}", rt.handler.AdminSetOrgFeatureFlag)

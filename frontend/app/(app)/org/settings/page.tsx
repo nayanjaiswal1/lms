@@ -12,6 +12,7 @@ import ROUTES from "@/lib/routes";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 
 export const metadata: Metadata = {
   title: "Overview — Organisation Settings",
@@ -67,6 +68,7 @@ export default async function OrgSettingsPage() {
 
   return (
     <div className="space-y-6">
+      {canManageSecurity && <OrgChangeRequests kinds={["org_activate"]} orgId={orgId} />}
       <div className="card-base p-6">
         <div className="flex items-start gap-4">
           <div className="h-14 w-14 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">

@@ -1,11 +1,16 @@
-import { Briefcase, FlaskConical, Sparkles, Tag, ToggleLeft, UserPlus, type LucideIcon } from "lucide-react";
+import { Briefcase, FlaskConical, GitPullRequest, ShieldCheck, Sparkles, Tag, ToggleLeft, UserPlus, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
+import { isPlatformOwner } from "@/lib/platform";
 
 interface PlatformNavItem {
   label: string;
   href:  string;
   icon:  LucideIcon;
   exact?: boolean;
+  /** Hidden from platform staff; only the Platform owner sees it. */
+  ownerOnly?: boolean;
+  /** Where staff land instead of `href` for an item that is owner-only at `href` but has a staff-visible part. */
+  staffHref?: string;
 }
 
 interface PlatformNavGroup {
@@ -13,25 +18,40 @@ interface PlatformNavGroup {
   items: PlatformNavItem[];
 }
 
-// Static — every super_admin sees every item. Unlike the tenant sidebar
-// (lib/nav.ts), there is no per-item RBAC/feature axis here: the whole
-// /platform namespace is gated once at app/platform/layout.tsx.
+// Static — the owner sees every item, staff only the non-`ownerOnly` ones.
+// Unlike the tenant sidebar (lib/nav.ts), there is no per-item RBAC/feature
+// axis here: the /platform namespace is gated at app/platform/layout.tsx and
+// each owner-only page repeats its own owner guard.
 //
 // Highlights (ROUTES.PLATFORM_HIGHLIGHTS) has no row here — it's reached via
-// the "Confusing Content" tab on the tenant /highlights page (super_admin
+// the "Confusing Content" tab on the tenant /highlights page (platform staff
 // only), merged with Saved Highlights into one sidebar entry instead of two.
 export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   {
     label: "Platform",
     items: [
+      { label: "Change requests", href: ROUTES.PLATFORM_CHANGE_REQUESTS, icon: GitPullRequest },
       // Jobs + Worker health share one entry; tabs live in app/platform/jobs/layout.tsx.
-      { label: "Jobs",          href: ROUTES.PLATFORM_JOBS,         icon: Briefcase },
+      { label: "Jobs",          href: ROUTES.PLATFORM_JOBS,         icon: Briefcase, ownerOnly: true },
       { label: "Features",      href: ROUTES.PLATFORM_FEATURES,     icon: ToggleLeft },
       { label: "Pricing",       href: ROUTES.PLATFORM_PRICING,      icon: Tag },
-      // Platform labs + Lab economics share one entry; tabs in components/layout/labs-tabs.tsx.
-      { label: "Labs",          href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical },
+      // Platform labs + Lab economics share one entry for the owner (tabs in
+      // components/layout/labs-tabs.tsx); staff only get Lab economics.
+      { label: "Labs",          href: ROUTES.ADMIN_LABS_PLATFORM,   icon: FlaskConical, staffHref: ROUTES.PLATFORM_LAB_ECONOMICS },
       { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
       { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
+      { label: "Staff",         href: ROUTES.PLATFORM_STAFF,        icon: ShieldCheck, ownerOnly: true },
     ],
   },
 ];
+
+/** The platform groups a user may see: the owner gets everything, staff the non-owner-only items. */
+export function platformGroupsFor(user: { platform_role?: string | null }): PlatformNavGroup[] {
+  if (isPlatformOwner(user)) return PLATFORM_NAV_GROUPS;
+  return PLATFORM_NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((i) => !i.ownerOnly)
+      .map((i) => (i.staffHref ? { ...i, href: i.staffHref } : i)),
+  }));
+}

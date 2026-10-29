@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { requirePlatformOwner } from "@/lib/server/auth";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { fetchPlatformStats } from "@/lib/jobs/admin-server";
 import { QuotaForm } from "@/app/platform/orgs/[id]/quotas/quota-form";
@@ -11,6 +12,7 @@ interface PageProps {
 }
 
 export default async function PlatformOrgQuotasPage({ params }: PageProps) {
+  await requirePlatformOwner();
   const { id: orgID } = await params;
   const statsData = await fetchPlatformStats();
   const orgStats: OrgJobStats | undefined = statsData.per_org.find(

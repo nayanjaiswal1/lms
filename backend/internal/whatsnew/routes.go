@@ -29,7 +29,7 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 // every other RegisterPlatformRoutes in this repo.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/whats-new", func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 
 		r.Get("/", rt.handler.AdminList)
 		r.Post("/", rt.handler.AdminCreate)

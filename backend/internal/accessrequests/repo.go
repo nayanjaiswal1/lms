@@ -92,7 +92,7 @@ func (r *Repo) Submit(ctx context.Context, frontendURL, email, name, reason stri
 		        'access_request_admin:' || req.id || ':' || u.id
 		   FROM req, users u
 		   LEFT JOIN platform_admin_prefs p ON p.user_id = u.id
-		  WHERE u.platform_role = 'super_admin' AND u.status = 'active'
+		  WHERE u.platform_role IN ('super_admin', 'platform_admin') AND u.status = 'active'
 		    AND COALESCE(p.notify_access_requests, true)
 		 ON CONFLICT (idempotency_key) DO NOTHING`,
 		email, name, reason, handlers.HandlerEmailSend, jobs.PriorityNormal, adminNoticeSubject, body,
