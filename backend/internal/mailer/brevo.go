@@ -34,14 +34,7 @@ func NewBrevoAPISender(apiKey, fromEmail, fromName string) *BrevoAPISender {
 }
 
 func (s *BrevoAPISender) Send(ctx context.Context, to, subject, body string, headers map[string]string) error {
-	// headers (Message-Id/In-Reply-To/References for reply threading) has no
-	// equivalent in Brevo's structured API payload — the same gap SMTPSender
-	// doesn't have since it writes raw RFC 5322 headers directly. No caller
-	// wires a mailer.Sender through email threading today (only the direct
-	// SendViaBrevoAPI callers in internal/auth and invite.go build their own
-	// message, and neither uses this parameter either), so this is a known,
-	// currently-inert limitation rather than a silent behavior change.
-	return SendViaBrevoAPI(ctx, s.apiKey, s.fromEmail, s.fromName, to, subject, body)
+	return sendBrevo(ctx, s.apiKey, s.fromEmail, s.fromName, to, subject, body, headers)
 }
 
 // SendViaBrevoAPI delivers one plain-text email through Brevo's transactional
@@ -50,6 +43,12 @@ func (s *BrevoAPISender) Send(ctx context.Context, to, subject, body string, hea
 // rejected — retrying unchanged won't help); a network error or 5xx is left
 // as-is so normal retry/backoff applies.
 func SendViaBrevoAPI(ctx context.Context, apiKey, fromEmail, fromName, to, subject, body string) error {
+	return sendBrevo(ctx, apiKey, fromEmail, fromName, to, subject, body, nil)
+}
+
+// sendBrevo is SendViaBrevoAPI plus optional custom message headers
+// (List-Unsubscribe, threading), which Brevo accepts as a "headers" object.
+func sendBrevo(ctx context.Context, apiKey, fromEmail, fromName, to, subject, body string, headers map[string]string) error {
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, defaultTimeout)
@@ -62,6 +61,7 @@ func SendViaBrevoAPI(ctx context.Context, apiKey, fromEmail, fromName, to, subje
 		Subject:     subject,
 		TextContent: body,
 		HTMLContent: htmlBody(fromName, body),
+		Headers:     headers,
 	})
 	if err != nil {
 		return fmt.Errorf("mailer: encode brevo request: %w", err)
@@ -107,6 +107,9 @@ type brevoSendRequest struct {
 	Subject     string         `json:"subject"`
 	TextContent string         `json:"textContent"`
 	HTMLContent string         `json:"htmlContent,omitempty"`
+	// Headers are extra RFC 5322 headers; the SMTP path writes them raw, here
+	// Brevo does.
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 // logoURL is the public address of the brand mark shown in every email header
@@ -118,6 +121,9 @@ var logoURL string
 func SetLogoURL(frontendURL string) {
 	logoURL = strings.TrimRight(frontendURL, "/") + "/email-logo.png"
 }
+
+// headingPrefix marks a plain-text line that htmlBody renders as a heading.
+const headingPrefix = "## "
 
 var linkRE = regexp.MustCompile(`https?://[^\s<>"]+`)
 

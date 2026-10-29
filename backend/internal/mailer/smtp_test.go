@@ -1,6 +1,7 @@
 package mailer
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -32,5 +33,16 @@ func TestHTMLBodyEscapesAndLinks(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in %s", want, got)
 		}
+	}
+}
+
+func TestBrevoRequestCarriesHeaders(t *testing.T) {
+	b, err := json.Marshal(brevoSendRequest{Headers: map[string]string{"List-Unsubscribe": "<https://x.test/u>"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Headers map[string]string }
+	if err := json.Unmarshal(b, &got); err != nil || got.Headers["List-Unsubscribe"] != "<https://x.test/u>" {
+		t.Fatalf("headers missing from brevo payload: %s (%v)", b, err)
 	}
 }

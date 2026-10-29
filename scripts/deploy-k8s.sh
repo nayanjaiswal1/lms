@@ -39,7 +39,7 @@ if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
   error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
 # Stateless random secrets nothing else has to match, so a fresh cluster can mint them itself.
-GENERATED_KEYS="PRESENCE_ID_SECRET"
+GENERATED_KEYS="PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET"
 # Keys a secrets file does not carry yet (a new required secret, or one generated on the cluster)
 # keep the value already live in the cluster instead of blocking the deploy or being dropped.
 for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | tr -d = | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | tr -d = | sort -u)); do
