@@ -4,7 +4,7 @@
 // Setup: scripts/setup-jenkins.sh. Secrets file lives in the Jenkins credential
 // "mindforge-secrets-env" (never in git).
 //
-// Notifications: failed / unstable / recovered builds post to the "mindforge-alert-webhook" credential (scripts/ci-notify.sh).
+// Notifications: failed / unstable / recovered builds are emailed to ALERT_EMAIL through the app's SMTP account and tracked as a "ci-failure" GitHub issue (scripts/ci-notify.sh, scripts/ci-github-issue.sh).
 //
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host
@@ -37,17 +37,23 @@ def touchedPath(String prefix) {
   currentBuild.changeSets.any { cs -> cs.items.any { it.affectedPaths.any { p -> p.startsWith(prefix) } } }
 }
 
-// Posts the build result to the chat webhook (credential "mindforge-alert-webhook"; optional). A missing credential
-// or a failing post is logged and never changes the build result.
+// Reports the build result two ways, each independent and best-effort (a missing config or a failing call is logged and
+// never changes the build result): an email (scripts/ci-notify.sh) and a tracking GitHub issue (scripts/ci-github-issue.sh,
+// token = the "mindforge-github" credential, which needs Issues read/write on the repo).
 def notify(String status) {
-  try {
-    withCredentials([string(credentialsId: 'mindforge-alert-webhook', variable: 'ALERT_WEBHOOK')]) {
-      withEnv(["NOTIFY_STATUS=${status}", "NOTIFY_DURATION=${currentBuild.durationString.replace(' and counting', '')}"]) {
-        sh 'bash scripts/ci-notify.sh'
-      }
+  withEnv(["NOTIFY_STATUS=${status}", "NOTIFY_DURATION=${currentBuild.durationString.replace(' and counting', '')}"]) {
+    try {
+      sh 'bash scripts/ci-notify.sh'
+    } catch (err) {
+      echo "Email notification skipped: ${err.message}"
     }
-  } catch (err) {
-    echo "Notification skipped: ${err.message}"
+    try {
+      withCredentials([usernamePassword(credentialsId: 'mindforge-github', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
+        sh 'bash scripts/ci-github-issue.sh'
+      }
+    } catch (err) {
+      echo "GitHub issue update skipped: ${err.message}"
+    }
   }
 }
 
@@ -73,6 +79,7 @@ pipeline {
     string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
     string(name: 'PUBLIC_HOST', defaultValue: 'sadhaklab.in', description: 'Internet hostname published through the Cloudflare Tunnel (chart value public.host); baked into the frontend image. Blank = LAN only. See docs/public-domain.md')
     string(name: 'TURNSTILE_SITE_KEY', defaultValue: '0x4AAAAAAFQ4eyVYHDUAahGd', description: 'Public Cloudflare Turnstile site key baked into the frontend image (the backend rejects forms without a token)')
+    string(name: 'ALERT_EMAIL', defaultValue: 'nayan.jaiswal.dev@gmail.com', description: 'Recipient of failed / unstable / recovered build emails (sent with the app SMTP account); blank = no email')
     booleanParam(name: 'GOOGLE_OAUTH_ENABLED', defaultValue: true, description: 'Show Google sign-in (needs the host registered in the Google OAuth client)')
   }
   stages {
@@ -232,10 +239,10 @@ pipeline {
     }
   }
   post {
-    always { sh 'rm -f "k8s/secrets.${DEPLOY_ENV}.env"' }
     success { echo "Deployed: https://${env.APP_DOMAIN}" }
     failure { script { notify('FAILED') } }
     unstable { script { notify('UNSTABLE') } }
     fixed { script { notify('RECOVERED') } } // first green build after a failed/unstable one; routine successes stay quiet
+    cleanup { sh 'rm -f "k8s/secrets.${DEPLOY_ENV}.env"' } // last: the notification above reads this file
   }
 }

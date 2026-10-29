@@ -9,9 +9,8 @@
 #          [REPO_URL=...] [BRANCH=master] bash scripts/setup-jenkins.sh
 #   SECRETS_FILE  Filled-in copy of k8s/secrets.dev.env. Imported
 #                 into Jenkins as the "mindforge-secrets-env" credential.
-#   GIT_TOKEN     GitHub PAT, only if the repo is private (Contents: read).
-#   ALERT_WEBHOOK  Optional chat webhook URL (Slack/Discord-slack/generic); imported as the
-#                 "mindforge-alert-webhook" credential the Jenkinsfile posts build failures to.
+#   GIT_TOKEN     GitHub PAT: needed if the repo is private (Contents: read); also used by the pipeline to open/close the
+#                 "ci-failure" tracking issue, so give it Issues: read/write too.
 #   GHCR_TOKEN    GitHub PAT with write:packages; imported as the "ghcr-token"
 #                 credential the Jenkinsfile logs in to ghcr.io with.
 # Writes the generated admin password to /var/lib/jenkins/admin-password.txt.
@@ -23,7 +22,6 @@ BRANCH="${BRANCH:-master}"
 SECRETS_FILE="${SECRETS_FILE:-}"
 GIT_TOKEN="${GIT_TOKEN:-}"
 GHCR_TOKEN="${GHCR_TOKEN:-}"
-ALERT_WEBHOOK="${ALERT_WEBHOOK:-}"
 PLUGINS="workflow-aggregator git credentials-binding plain-credentials timestamper"
 JENKINS_HOME=/var/lib/jenkins
 PM_VERSION=2.13.2
@@ -68,7 +66,6 @@ install -o jenkins -g jenkins -m 600 "$SECRETS_FILE" "$JENKINS_HOME/secrets.env.
 chown jenkins:jenkins "$ADMIN_PW_FILE"; chmod 600 "$ADMIN_PW_FILE"
 echo "$GIT_TOKEN" > "$JENKINS_HOME/git-token.import"; chown jenkins:jenkins "$JENKINS_HOME/git-token.import"; chmod 600 "$JENKINS_HOME/git-token.import"
 echo "$GHCR_TOKEN" > "$JENKINS_HOME/ghcr-token.import"; chown jenkins:jenkins "$JENKINS_HOME/ghcr-token.import"; chmod 600 "$JENKINS_HOME/ghcr-token.import"
-echo "$ALERT_WEBHOOK" > "$JENKINS_HOME/alert-webhook.import"; chown jenkins:jenkins "$JENKINS_HOME/alert-webhook.import"; chmod 600 "$JENKINS_HOME/alert-webhook.import"
 
 cat > "$JENKINS_HOME/init.groovy.d/mindforge.groovy" <<GROOVY
 import jenkins.model.*
@@ -77,8 +74,6 @@ import com.cloudbees.plugins.credentials.*
 import com.cloudbees.plugins.credentials.domains.Domain
 import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl
 import org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl
-import org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl
-import hudson.util.Secret
 import org.jenkinsci.plugins.workflow.job.WorkflowJob
 import org.jenkinsci.plugins.workflow.cps.CpsScmFlowDefinition
 import hudson.plugins.git.*
@@ -111,11 +106,6 @@ if (token) {
 def ghcr = new File(home, 'ghcr-token.import').text.trim()
 if (ghcr && CredentialsProvider.lookupCredentials(UsernamePasswordCredentialsImpl, j, null, null).every { it.id != 'ghcr-token' }) {
   store.addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, 'ghcr-token', 'GitHub Container Registry', '${GHCR_USER:-nayanjaiswal1}', ghcr))
-}
-
-def alertHook = new File(home, 'alert-webhook.import').text.trim()
-if (alertHook && CredentialsProvider.lookupCredentials(StringCredentialsImpl, j, null, null).every { it.id != 'mindforge-alert-webhook' }) {
-  store.addCredentials(Domain.global(), new StringCredentialsImpl(CredentialsScope.GLOBAL, 'mindforge-alert-webhook', 'Build alert webhook', Secret.fromString(alertHook)))
 }
 
 if (j.getItem('mindforge') == null) {
