@@ -8,6 +8,8 @@ import ROUTES from "@/lib/routes";
 import { getSignupMode } from "@/lib/server/signup";
 
 export const metadata: Metadata = pageMeta("Create an account", "Create your MindForge account and start learning.");
+// The form depends on the live sign-up mode; the image build has no backend to prerender against.
+export const dynamic = "force-dynamic";
 
 export default async function RegisterPage() {
   if ((await getSignupMode()) === "closed") {
