@@ -6,6 +6,8 @@ import { AccessSettingsPanel } from "./access-settings";
 import { RequestRow } from "./request-row";
 
 export const metadata: Metadata = { title: "Access requests" };
+// Reads the backend per request (apiGetPublic runs before any cookie access), so it must never be prerendered at build time.
+export const dynamic = "force-dynamic";
 
 export default async function PlatformAccessRequestsPage() {
   const [requests, mode, notify] = await Promise.all([
