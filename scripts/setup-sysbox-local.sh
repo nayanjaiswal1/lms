@@ -80,10 +80,10 @@ EOF
   sudo systemctl restart k3s
   info "Waiting for the node to be Ready again..."
   for i in $(seq 1 30); do
-    kubectl get nodes --no-headers 2>/dev/null | grep -q " Ready " && break
+    [[ "$(kubectl get nodes --no-headers 2>/dev/null)" == *" Ready "* ]] && break
     sleep 2
   done
-  kubectl get nodes --no-headers | grep -q " Ready " || error "Node never came back Ready after restart — check: sudo systemctl status k3s; sudo journalctl -u k3s -n 100"
+  [[ "$(kubectl get nodes --no-headers 2>/dev/null)" == *" Ready "* ]] || error "Node never came back Ready after restart — check: sudo systemctl status k3s; sudo journalctl -u k3s -n 100"
   success "k3s node Ready."
 fi
 
@@ -165,7 +165,7 @@ done
 
 if [[ "$ok" == true ]]; then
   success "Smoke test Pod reached $phase — sysbox-runc works in this cluster."
-  kubectl logs sysbox-smoketest -n mindforge-labs 2>&1 | grep -q sysbox-ok && success "Container output confirmed."
+  [[ "$(kubectl logs sysbox-smoketest -n mindforge-labs 2>&1)" == *sysbox-ok* ]] && success "Container output confirmed."
 else
   kubectl describe pod sysbox-smoketest -n mindforge-labs || true
   kubectl delete pod sysbox-smoketest -n mindforge-labs --ignore-not-found --now &>/dev/null

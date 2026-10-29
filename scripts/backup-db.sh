@@ -8,11 +8,14 @@ dir="${BACKUP_DIR:-${JENKINS_HOME:-$HOME}/mindforge-db-backups}"
 keep="${BACKUP_KEEP:-7}"
 mkdir -p "$dir"
 out="$dir/pg-$(date +%Y%m%d-%H%M%S).sql.gz"
+tmp="$out.partial"
+trap 'rm -f "$tmp"' EXIT   # a failed dump never leaves a file that counts as a backup
 if ! kubectl -n mindforge get pod postgres-0 >/dev/null 2>&1; then
   echo "no in-cluster postgres-0 (first deploy or external database); nothing to back up"
   exit 0
 fi
-kubectl -n mindforge exec postgres-0 -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip > "$out"
-[[ -s "$out" ]] || { rm -f "$out"; echo "backup is empty" >&2; exit 1; }
+kubectl -n mindforge exec postgres-0 -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip > "$tmp"
+[[ -s "$tmp" ]] || { echo "backup is empty" >&2; exit 1; }
+mv "$tmp" "$out"
 ls -1t "$dir"/pg-*.sql.gz | tail -n +$((keep + 1)) | xargs -r rm -f
 echo "database backup: $out ($(du -h "$out" | cut -f1))"
