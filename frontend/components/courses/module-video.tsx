@@ -21,7 +21,7 @@ export function ModuleVideo({ moduleId, presignedUrl, initialPositionSeconds = 0
     const pct = video.currentTime / video.duration;
     if (!reported && pct >= 0.9) {
       setReported(true);
-      updateProgressAction({ moduleID: moduleId, status: "completed" }).then((res) => {
+      void updateProgressAction({ moduleID: moduleId, status: "completed" }).then((res) => {
         if (res.ok && res.data?.rewards) showRewardToasts(res.data.rewards);
       });
     }

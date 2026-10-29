@@ -26,7 +26,6 @@ export function WhatNowApp() {
 
   const loadNow = useCallback(
     async (e: Energy) => {
-      setLoading(true);
       try {
         setNow(await whatnowApi.getNow(e));
       } catch (err) {
@@ -39,7 +38,8 @@ export function WhatNowApp() {
   );
 
   useEffect(() => {
-    void loadNow(energy);
+    const t = setTimeout(() => void loadNow(energy), 0);
+    return () => clearTimeout(t);
   }, [energy, loadNow]);
 
   useEffect(() => {
@@ -49,6 +49,7 @@ export function WhatNowApp() {
   }, [toast]);
 
   function switchEnergy(e: Energy) {
+    setLoading(true);
     setEnergy(e);
     whatnowApi.putEnergy(e).catch(() => setToast("Could not save your energy level."));
   }
@@ -56,12 +57,16 @@ export function WhatNowApp() {
   function onCaptured(task: Task) {
     const chipText = task.chips?.map((c) => c.label).join(" · ");
     setToast(chipText ? `Caught — ${chipText}` : "Caught.");
-    if (!now?.primary) void loadNow(energy);
+    if (!now?.primary) {
+      setLoading(true);
+      void loadNow(energy);
+    }
   }
 
   function onFocusExit(message: string | null) {
     setFocusTask(null);
     if (message) setToast(message);
+    setLoading(true);
     void loadNow(energy);
   }
 
@@ -77,6 +82,7 @@ export function WhatNowApp() {
             <div aria-label="Energy" className="wn-energy" role="radiogroup">
               <Button
                 aria-checked={energy === "sharp"}
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- energy picker uses shadcn Button primitives (variant chrome + size); a native radio input can't carry the styled button look
                 role="radio"
                 size="sm"
                 variant={energy === "sharp" ? "default" : "ghost"}
@@ -86,6 +92,7 @@ export function WhatNowApp() {
               </Button>
               <Button
                 aria-checked={energy === "tired"}
+                // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- energy picker uses shadcn Button primitives (variant chrome + size); a native radio input can't carry the styled button look
                 role="radio"
                 size="sm"
                 variant={energy === "tired" ? "default" : "ghost"}
@@ -110,9 +117,7 @@ export function WhatNowApp() {
         <Shelf onChanged={() => void loadNow(energy)} onClose={() => setShelfOpen(false)} />
       )}
       {toast && (
-        <div className="wn-toast" role="status">
-          {toast}
-        </div>
+        <output className="wn-toast">{toast}</output>
       )}
     </div>
   );

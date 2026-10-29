@@ -47,7 +47,9 @@ export function axisValues(schema: ParamSchema): (string | number | boolean)[] {
 export function toFieldString(field: ParamField, value: unknown): string {
   if (value === undefined || value === null) return "";
   if (field.control === "json") return JSON.stringify(value, null, 2);
-  return String(value);
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return JSON.stringify(value, null, 2);
 }
 
 /** Form string -> stored value (undefined clears it). Throws on invalid input. */

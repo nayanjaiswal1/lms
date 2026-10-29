@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -42,22 +42,25 @@ export default function RoleDetailPage() {
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    const [roleData, allData, assignedData] = await Promise.all([
-      apiFetch<{ role: Role }>(`/admin/rbac/roles/${id}`),
-      apiFetch<{ permissions: Permission[] }>(`/admin/rbac/permissions?limit=100`),
-      apiFetch<{ permissions: Permission[] }>(`/admin/rbac/roles/${id}/permissions`),
-    ])
-    if (roleData) setRole(roleData.role)
-    if (allData) setAllPerms(allData.permissions)
-    if (assignedData) setAssigned(new Set(assignedData.permissions.map((p) => p.id)))
-    setLoading(false)
-  }, [id])
-
   useEffect(() => {
-    void load()
-  }, [load])
+    let cancelled = false
+    const fetchDetails = async () => {
+      const [roleData, allData, assignedData] = await Promise.all([
+        apiFetch<{ role: Role }>(`/admin/rbac/roles/${id}`),
+        apiFetch<{ permissions: Permission[] }>(`/admin/rbac/permissions?limit=100`),
+        apiFetch<{ permissions: Permission[] }>(`/admin/rbac/roles/${id}/permissions`),
+      ])
+      if (cancelled) return
+      if (roleData) setRole(roleData.role)
+      if (allData) setAllPerms(allData.permissions)
+      if (assignedData) setAssigned(new Set(assignedData.permissions.map((p) => p.id)))
+      setLoading(false)
+    }
+    void fetchDetails()
+    return () => {
+      cancelled = true
+    }
+  }, [id])
 
   function setAssignedIfEditable(next: Set<string>) {
     if (!canEdit || role?.is_system) return

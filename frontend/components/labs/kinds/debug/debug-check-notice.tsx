@@ -21,7 +21,12 @@ export function DebugCheckNotice({ problem, message, onRetry }: DebugCheckNotice
     )
 
   return problem === "busy" ? (
-    <IconMessage icon={AlertCircle} role="status" variant="strip">
+    <IconMessage
+      icon={AlertCircle}
+      variant="strip"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- aria-live strip is rendered by the shared IconMessage host element, which cannot become <output>
+      role="status"
+    >
       The grader is busy right now. Try again in a few seconds.
       {retry}
     </IconMessage>

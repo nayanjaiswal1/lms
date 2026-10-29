@@ -49,15 +49,25 @@ function toFormState(capture: Capture): FormState {
 export function CapturePromoteDialog({ capture, open, onOpenChange }: CapturePromoteDialogProps) {
   const [detail, setDetail] = useState<CaptureDetail | null>(null);
   const [form, setForm] = useState<FormState>(() => toFormState(capture));
+  const [resetFor, setResetFor] = useState({ open, capture });
+  if (resetFor.open !== open || resetFor.capture !== capture) {
+    setResetFor({ open, capture });
+    setForm(toFormState(capture));
+    setDetail(null);
+  }
   const [isPending, startTransition] = useTransition();
   const isQuestion = capture.kind === "question";
 
   useEffect(() => {
     if (!open) return;
-    setForm(toFormState(capture));
-    setDetail(null);
-    apiFetch<CaptureDetail>(`/captures/${capture.id}`).then(setDetail);
-  }, [open, capture]);
+    let cancelled = false;
+    void apiFetch<CaptureDetail>(`/captures/${capture.id}`).then((d) => {
+      if (!cancelled) setDetail(d);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, capture.id]);
 
   function submit() {
     startTransition(async () => {

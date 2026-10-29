@@ -24,7 +24,14 @@ const Excalidraw = dynamic(
       import("@/lib/design-library"),
     ]);
     return function BoundExcalidraw(props: React.ComponentProps<typeof Comp>) {
-      return <Comp {...props} initialData={{ ...props.initialData, libraryItems: SYSTEM_DESIGN_LIBRARY }} />;
+      const { initialData } = props;
+      if (initialData === undefined || initialData === null || typeof initialData === "function") {
+        return <Comp {...props} initialData={{ libraryItems: SYSTEM_DESIGN_LIBRARY }} />;
+      }
+      if (initialData instanceof Promise) {
+        return <Comp {...props} initialData={initialData.then((data) => ({ ...data, libraryItems: SYSTEM_DESIGN_LIBRARY }))} />;
+      }
+      return <Comp {...props} initialData={{ ...initialData, libraryItems: SYSTEM_DESIGN_LIBRARY }} />;
     };
   },
   { ssr: false, loading: () => <Skeleton className="h-full w-full" /> },

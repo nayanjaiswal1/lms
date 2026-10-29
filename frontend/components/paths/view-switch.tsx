@@ -21,6 +21,7 @@ interface ViewSwitchProps {
 /** The icon switcher between a path's layouts; the active one is a sliding pill. */
 export function ViewSwitch({ views, view, onChange }: ViewSwitchProps) {
   return (
+    // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- segmented view switch over buttons; not a form fieldset, so native tags would change the look
     <div aria-label="View" className="segmented" role="group">
       <span aria-hidden className="segmented-pill" style={{ "--i": views.indexOf(view) } as React.CSSProperties} />
       {views.map((value) => {

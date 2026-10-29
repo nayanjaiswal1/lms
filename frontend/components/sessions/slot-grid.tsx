@@ -43,7 +43,12 @@ export function SlotGrid({ slots, selected, loading, onSelect }: SlotGridProps) 
   }
 
   return (
-    <div aria-label="Available times" className="grid-responsive-4" role="group">
+    <div
+      aria-label="Available times"
+      className="grid-responsive-4"
+      // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- grid of toggle buttons with aria-pressed, not a form field group with a legend
+      role="group"
+    >
       {slots.map((slot) => {
         const time = formatTime(slot.starts_at);
         const isSelected = selected === slot.starts_at;

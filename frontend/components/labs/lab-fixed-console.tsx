@@ -251,13 +251,12 @@ export function LabFixedConsole({
         }
       >
         {!layout.collapsed && (
-          <div
+          <hr
             aria-label={isRight ? "Resize panel" : "Resize console"}
             className={cn(
-              "shrink-0 touch-none bg-transparent transition-colors duration-fast hover:bg-primary/30",
+              "shrink-0 touch-none bg-transparent border-0 transition-colors duration-fast hover:bg-primary/30",
               isRight ? "h-full w-1 cursor-ew-resize" : "h-1 w-full cursor-ns-resize",
             )}
-            role="separator"
             onPointerDown={onDragStart}
             onPointerMove={onDragMove}
             onPointerUp={onDragEnd}

@@ -62,7 +62,7 @@ interface SlotPickerProps {
  * only needs the resulting slot.
  */
 export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
-  const days = React.useMemo(buildDayOptions, []);
+  const days = React.useMemo(() => buildDayOptions(), []);
 
   // One state object: picking a day clears the old slots and the selection,
   // so they always move together.
@@ -101,7 +101,7 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
       const { slots } = result.data;
       setView((v) => ({ ...v, loading: false, slots }));
     },
-    [mentorId],
+    [mentorId, setView],
   );
 
   // Fetch kicked off from the first render rather than useEffect,
@@ -109,10 +109,14 @@ export function SlotPicker({ mentorId, onSelect }: SlotPickerProps) {
   // dialog, so "on mount" is the correct trigger, and the ref guard keeps it
   // to once per mentor.
   const loadedFor = React.useRef<string | null>(null);
-  if (loadedFor.current !== mentorId) {
+  React.useEffect(() => {
+    if (loadedFor.current === mentorId) return;
     loadedFor.current = mentorId;
-    void loadDay(view.day);
-  }
+    // Deferred to a task so the day/state reset inside loadDay never applies
+    // synchronously during the effect.
+    const kickoff = setTimeout(() => void loadDay(days[0].key), 0);
+    return () => clearTimeout(kickoff);
+  }, [loadDay, days, mentorId]);
 
   return (
     <>

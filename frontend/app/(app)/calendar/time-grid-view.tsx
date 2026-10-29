@@ -164,6 +164,7 @@ export function TimeGridView({
             const dayEvents = timedEvents.filter((ev) => isSameDay(new Date(ev.starts_at), day));
 
             return (
+              // eslint-disable jsx-a11y/prefer-tag-over-role -- the day column hosts nested interactive EventBlocks and dnd handlers; a native <button> cannot contain interactive elements
               <div
                 aria-label={`Create an event on ${day.toDateString()}`}
                 className={cn("relative cursor-pointer border-r border-border last:border-r-0", isToday(day) && "bg-primary/5")}
@@ -247,6 +248,7 @@ export function TimeGridView({
                   </div>
                 )}
               </div>
+              // eslint-enable jsx-a11y/prefer-tag-over-role
             );
           })}
 

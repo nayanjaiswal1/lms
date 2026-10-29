@@ -55,10 +55,9 @@ export function DebugIdeFrame({ ide, sessionId, labId, reloaded }: DebugIdeFrame
               />
             )}
             {!isLoaded && (
-              <div
+              <output
                 aria-live="polite"
                 className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background"
-                role="status"
               >
                 {gaveUp ? (
                   <>
@@ -74,7 +73,7 @@ export function DebugIdeFrame({ ide, sessionId, labId, reloaded }: DebugIdeFrame
                     <p className="text-sm text-muted-foreground">Starting your IDE…</p>
                   </>
                 )}
-              </div>
+              </output>
             )}
           </>
         )}

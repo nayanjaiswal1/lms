@@ -7,6 +7,7 @@ import ROUTES from "@/lib/routes";
 import { baseURL } from "@/lib/server/api";
 import { captchaBypassHeaders } from "@/lib/server/captcha";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
+import { formString } from "@/lib/form-data";
 
 function getField(source: unknown, key: string): unknown {
   return source && typeof source === "object"
@@ -20,8 +21,8 @@ function orgCount(body: unknown): number {
 }
 
 export async function demoLoginAction(formData: FormData): Promise<void> {
-  const email = (formData.get("email") ?? "").toString();
-  const password = (formData.get("password") ?? "").toString();
+  const email = formString(formData, "email");
+  const password = formString(formData, "password");
 
   if (!email || !password) {
     redirect(`${ROUTES.DEMO}?error=1`);

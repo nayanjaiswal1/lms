@@ -92,9 +92,9 @@ export function QuotaForm({ orgID, current }: Props) {
         </p>
       )}
       {state.ok && (
-        <p className="text-sm text-foreground" role="status">
+        <output className="block text-sm text-foreground">
           Quota updated successfully.
-        </p>
+        </output>
       )}
 
       <Button className="w-full sm:w-auto" disabled={pending} type="submit">

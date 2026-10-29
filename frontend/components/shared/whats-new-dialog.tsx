@@ -58,22 +58,16 @@ function formatDate(iso: string): string {
 
 export function WhatsNewDialog() {
   const list = React.useSyncExternalStore(subscribeList, getListSnapshot, () => sharedList);
-  const [hasUnseen, setHasUnseen] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string>();
   const latestId = list.entries[0]?.id;
-
-  // Read after mount, same reason as sidebar.tsx's collapsed-state effect:
-  // localStorage isn't available during SSR, so comparing on the server
-  // would mismatch the client's first render.
-  React.useEffect(() => {
-    if (latestId) setHasUnseen(localStorage.getItem(SEEN_KEY) !== latestId);
-  }, [latestId]);
+  // Derived, not stored: the dot is only shown once entries have loaded (an
+  // idle list has no latestId), and by then the render is client-only, so
+  // localStorage can be read fresh on every render.
+  const hasUnseen = latestId !== undefined && localStorage.getItem(SEEN_KEY) !== latestId;
 
   function handleOpenChange(open: boolean) {
     if (!open || !latestId) return;
     localStorage.setItem(SEEN_KEY, latestId);
-    setHasUnseen(false);
-    setSelectedId(latestId);
   }
 
   if (list.status === "loaded" && list.entries.length === 0) return null;

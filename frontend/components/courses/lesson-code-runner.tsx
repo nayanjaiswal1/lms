@@ -155,6 +155,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
 
       {(error ?? result) && (
         <>
+          {/* eslint-disable jsx-a11y/prefer-tag-over-role -- drag-to-resize handle needs pointer capture; native <hr> is a non-interactive separator and can't keep the panel layout */}
           <div
             aria-label="Resize output panel"
             className="h-1.5 shrink-0 cursor-ns-resize touch-none bg-transparent transition-colors duration-fast hover:bg-primary/30"
@@ -163,6 +164,7 @@ export function LessonCodeRunner({ language, initialCode, minLines = 4, fill = f
             onPointerMove={onOutputDragMove}
             onPointerUp={onOutputDragEnd}
           />
+          {/* eslint-enable jsx-a11y/prefer-tag-over-role */}
           <div
             className="flex shrink-0 flex-col border-t border-border"
             // eslint-disable-next-line no-restricted-syntax -- dynamic drag-resized output height

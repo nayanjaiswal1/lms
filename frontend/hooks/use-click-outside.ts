@@ -9,7 +9,10 @@ import { useEffect, useRef } from "react"
 export function useClickOutside<T extends HTMLElement>(onOutsideClick: () => void) {
   const ref = useRef<T>(null)
   const onOutsideClickRef = useRef(onOutsideClick)
-  onOutsideClickRef.current = onOutsideClick
+
+  useEffect(() => {
+    onOutsideClickRef.current = onOutsideClick
+  })
 
   useEffect(() => {
     function onPointerDown(e: PointerEvent) {

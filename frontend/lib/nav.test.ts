@@ -172,7 +172,8 @@ describe("sidebar per role", () => {
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
     expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
-    expect(l).toEqual(expect.arrayContaining(["Labs", "Paths", "Revision", "Saved Highlights", "Workspaces"]));
+    // Labs is author-only (ACCESS.LABS) and intentionally absent for members.
+    expect(l).toEqual(expect.arrayContaining(["Paths", "Revision", "Saved Highlights", "Workspaces"]));
   });
 
   it("instructor: Instructor hub + Groups, no Mentors directory, ticket inbox in sidebar", () => {

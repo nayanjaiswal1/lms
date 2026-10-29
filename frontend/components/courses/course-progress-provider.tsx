@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { ProgressSyncProvider } from "@/components/paths/progress-sync-context";
 import { RevisionScheduleProvider } from "@/components/paths/revision-schedule-context";
 import { showRewardToasts } from "@/components/shared/reward-toast";
@@ -19,7 +19,10 @@ const NO_INTERVALS: number[] = [];
 export function CourseProgressProvider({ courseId, slug, children }: { courseId: string; slug: string; children: ReactNode }) {
   // read at send time so a changed preference does not rebuild the queue (and drop what it still holds)
   const skipChecks = useRef(false);
-  skipChecks.current = useHideKnowledgeChecks();
+  const answeredSkipChecks = useHideKnowledgeChecks();
+  useEffect(() => {
+    skipChecks.current = answeredSkipChecks;
+  }, [answeredSkipChecks]);
 
   const send = useCallback<SendBatch>(
     async (updates) => {

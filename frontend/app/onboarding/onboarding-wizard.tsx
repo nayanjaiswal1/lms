@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -44,8 +44,8 @@ export function OnboardingWizard() {
 
   const form = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const watchedGoal = form.watch("learning_goal");
-  const watchedSkill = form.watch("skill_level");
+  const watchedGoal = useWatch({ control: form.control, name: "learning_goal" });
+  const watchedSkill = useWatch({ control: form.control, name: "skill_level" });
 
   function handleFinish(data: FormData) {
     startTransition(async () => {

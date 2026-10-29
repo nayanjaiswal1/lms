@@ -108,6 +108,7 @@ export default async function OrgSettingsPage() {
             </span>
           </div>
           {seatPct !== null && (
+            /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- styled track+fill (.progress-track) driven by a CSS var; a native <progress> can't express that fill */
             <div aria-valuemax={100} aria-valuemin={0} aria-valuenow={seatPct} className="progress-track" role="progressbar">
               { }
               <div className="progress-fill" style={{ "--progress": `${seatPct}%` } as React.CSSProperties} />

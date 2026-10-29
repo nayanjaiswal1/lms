@@ -33,10 +33,9 @@ export function DebugDiffView({ rows, label, emptyMessage }: DebugDiffViewProps)
   }
 
   return (
-    <div
+    <section
       aria-label={label}
       className="overflow-hidden rounded-md border border-border bg-card py-1 font-mono text-xs leading-5"
-      role="region"
     >
       {rows.map((row, i) => (
         <div
@@ -53,6 +52,6 @@ export function DebugDiffView({ rows, label, emptyMessage }: DebugDiffViewProps)
           </span>
         </div>
       ))}
-    </div>
+    </section>
   )
 }

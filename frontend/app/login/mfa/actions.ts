@@ -8,6 +8,7 @@ import { asString, getField, resolveLoginDestination } from "@/lib/server/login-
 import { clearMfaChallenge, readMfaChallenge } from "@/lib/server/mfa-challenge";
 import ROUTES from "@/lib/routes";
 import { safeNextPath } from "@/lib/utils";
+import { formString } from "@/lib/form-data";
 
 export interface MfaVerifyState {
   error?: string;
@@ -30,7 +31,7 @@ export async function verifyMfaAction(
   _prev: MfaVerifyState,
   formData: FormData,
 ): Promise<MfaVerifyState> {
-  const parsed = mfaCodeSchema.safeParse({ code: (formData.get("code") ?? "").toString() });
+  const parsed = mfaCodeSchema.safeParse({ code: formString(formData, "code") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
 
   const challenge = await readMfaChallenge();

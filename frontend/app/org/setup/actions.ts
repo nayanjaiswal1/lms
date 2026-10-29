@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { apiAction } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
+import { formString } from "@/lib/form-data";
 
 export interface SaveStepState {
   error?: string;
@@ -26,10 +27,10 @@ export async function saveStep1Action(
   _prev: SaveStepState,
   formData: FormData,
 ): Promise<SaveStepState> {
-  const orgId = (formData.get("org_id") ?? "").toString().trim();
-  const name = (formData.get("name") ?? "").toString().trim();
-  const slug = (formData.get("slug") ?? "").toString().trim();
-  const description = (formData.get("description") ?? "").toString().trim();
+  const orgId = formString(formData, "org_id").trim();
+  const name = formString(formData, "name").trim();
+  const slug = formString(formData, "slug").trim();
+  const description = formString(formData, "description").trim();
 
   if (!orgId) return { error: "Organization ID is missing." };
   if (name.length < 2 || name.length > 100) {
@@ -53,9 +54,8 @@ export async function saveStep2Action(
   _prev: SaveStepState,
   formData: FormData,
 ): Promise<SaveStepState> {
-  const orgId = (formData.get("org_id") ?? "").toString().trim();
-  const allowedDomains = (formData.get("allowed_domains") ?? "")
-    .toString()
+  const orgId = formString(formData, "org_id").trim();
+  const allowedDomains = formString(formData, "allowed_domains")
     .split(",")
     .map((d) => d.trim())
     .filter(Boolean);
@@ -79,8 +79,8 @@ export async function saveStep3Action(
   _prev: SaveStepState,
   formData: FormData,
 ): Promise<SaveStepState> {
-  const orgId = (formData.get("org_id") ?? "").toString().trim();
-  const seatLimitRaw = (formData.get("seat_limit") ?? "").toString().trim();
+  const orgId = formString(formData, "org_id").trim();
+  const seatLimitRaw = formString(formData, "seat_limit").trim();
 
   if (!orgId) return { error: "Organization ID is missing." };
 
@@ -104,15 +104,15 @@ export async function saveStep4Action(
   _prev: SaveStepState,
   formData: FormData,
 ): Promise<SaveStepState> {
-  const orgId = (formData.get("org_id") ?? "").toString().trim();
+  const orgId = formString(formData, "org_id").trim();
   if (!orgId) return { error: "Organization ID is missing." };
 
   // Collect invite rows: invite_email_0, invite_role_0, invite_email_1, …
   const invites: { email: string; role: string }[] = [];
   let i = 0;
   while (formData.has(`invite_email_${i}`)) {
-    const email = (formData.get(`invite_email_${i}`) ?? "").toString().trim();
-    const role = (formData.get(`invite_role_${i}`) ?? "learner").toString();
+    const email = formString(formData, `invite_email_${i}`).trim();
+    const role = formString(formData, `invite_role_${i}`) || "learner";
     if (email) invites.push({ email, role });
     i++;
   }

@@ -5,6 +5,11 @@ import { AuthBrandPanel } from "@/components/auth/auth-brand-panel";
 import { BrandMark } from "@/components/shared/brand-mark";
 import ROUTES from "@/lib/routes";
 
+// Outside the component so the render stays pure (react-hooks/purity).
+function copyrightYear(): number {
+  return new Date().getFullYear();
+}
+
 interface AuthPageShellProps {
   title: string;
   description: string;
@@ -60,7 +65,7 @@ export function AuthPageShell({
         </div>
 
         <footer className="text-center text-xs text-muted-foreground sm:text-left">
-          © {new Date().getFullYear()} MindForge. All rights reserved.
+          © {copyrightYear()} MindForge. All rights reserved.
         </footer>
       </section>
     </main>

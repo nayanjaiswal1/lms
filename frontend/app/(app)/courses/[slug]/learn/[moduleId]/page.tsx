@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import type { GetSessionResponse, Lab } from "@/lib/labs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -62,6 +62,19 @@ async function getModuleContent(moduleId: string): Promise<ModuleContent | null>
   } catch {
     return null;
   }
+}
+
+// LessonLabProvider needs a non-null lab, so it can't wrap unconditionally —
+// the no-lab branch is a Fragment stand-in with the same `{children}` shape
+// for modules with no attached lab, letting the JSX below wrap once instead of
+// duplicating the whole article+rail block per branch.
+function LabProviderWrapper({ children, lab, initialSession }: { children: React.ReactNode; lab: Lab | null; initialSession: GetSessionResponse | null }) {
+  if (!lab) return <>{children}</>;
+  return (
+    <LessonLabProvider initialSession={initialSession} lab={lab}>
+      {children}
+    </LessonLabProvider>
+  );
 }
 
 // A public lesson is what search engines index, so it gets its own title and summary; the lookup is the same
@@ -233,20 +246,6 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
     </>
   );
 
-  // LessonLabProvider needs a non-null lab, so it can't wrap unconditionally
-  // — Fragment is a drop-in stand-in with the same `{children}` shape for
-  // modules with no attached lab, letting the JSX below wrap once instead of
-  // duplicating the whole article+rail block per branch.
-  const LabProviderWrapper = moduleLab?.lab
-    ? function LabProviderWrapper({ children }: { children: React.ReactNode }) {
-        return (
-          <LessonLabProvider initialSession={moduleLab.initialSession ?? null} lab={moduleLab.lab}>
-            {children}
-          </LessonLabProvider>
-        );
-      }
-    : Fragment;
-
   return (
     <CourseProgressProvider courseId={tree.id} slug={slug}>
     <ModuleGateProvider
@@ -295,7 +294,7 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
             padding, so adding a second edge gutter here would just push the
             rail further from the page edge for no reason. */}
         <div className="mx-auto flex max-w-7xl flex-col gap-8 py-6 lg:py-8 xl:flex-row xl:items-start xl:gap-0">
-        <LabProviderWrapper>
+        <LabProviderWrapper initialSession={moduleLab?.initialSession ?? null} lab={moduleLab?.lab ?? null}>
           <article className={cn("w-full min-w-0 flex-1", !isWideLayout && "mx-auto max-w-3xl")}>
             {!isWideLayout && (
               <div className="mb-2 flex items-start justify-between gap-3">

@@ -97,9 +97,9 @@ export async function ProjectDetail({ project, activeTab }: ProjectDetailProps) 
       </PageHeader>
 
       {project.status === "draft" && (
-        <p className="mt-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground" role="status">
+        <output className="mt-6 block rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
           Draft: teams have no GitLab repos yet. Publish this project to provision them; submissions, originality scans and the leaderboard fill in after that.
-        </p>
+        </output>
       )}
 
       <AssignmentTabs

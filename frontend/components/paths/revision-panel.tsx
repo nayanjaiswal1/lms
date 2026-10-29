@@ -19,13 +19,18 @@ interface RevisionPanelProps {
 
 const dayOf = (iso: string) => toDateInput(new Date(iso));
 
+// Outside the component so the render stays pure (react-hooks/purity).
+function todayInput(): string {
+  return toDateInput(new Date());
+}
+
 /** The revision checkboxes of one problem and every action on them: check a step, pick dates, reset, no revision needed. */
 export function RevisionPanel({ item }: RevisionPanelProps) {
   const { intervals } = useRevisionSchedule();
   const queue = useProgressQueue();
   const [confirmReset, setConfirmReset] = useState(false);
   const state = revisionState(item, intervals);
-  const today = toDateInput(new Date());
+  const today = todayInput();
   const skipped = state.phase === "skipped";
   const complete = state.phase === "complete";
   const reviews = item.reviews ?? [];

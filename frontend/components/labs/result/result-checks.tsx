@@ -20,9 +20,19 @@ export function ResultChecks({ tasks, completions }: ResultChecksProps) {
           return (
             <li className="flex items-center gap-3 px-4 py-2.5 text-sm" key={task.task_id}>
               {passed ? (
-                <CheckCircle2 aria-label="Passed" className="h-4 w-4 shrink-0 text-success" role="img" />
+                <CheckCircle2
+                  aria-label="Passed"
+                  className="h-4 w-4 shrink-0 text-success"
+                  // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline SVG icon illustration; a native <img> cannot host inline SVG, img role supplies its alt-text semantics
+                  role="img"
+                />
               ) : (
-                <Circle aria-label="Not passed" className="h-4 w-4 shrink-0 text-muted-foreground" role="img" />
+                <Circle
+                  aria-label="Not passed"
+                  className="h-4 w-4 shrink-0 text-muted-foreground"
+                  // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- inline SVG icon illustration; a native <img> cannot host inline SVG, img role supplies its alt-text semantics
+                  role="img"
+                />
               )}
               <span className="min-w-0 flex-1 truncate">
                 {task.title}

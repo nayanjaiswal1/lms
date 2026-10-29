@@ -6,6 +6,7 @@ import { forwardSetCookies } from "@/lib/server/set-cookie";
 import { baseURL } from "@/lib/server/api";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
 import ROUTES from "@/lib/routes";
+import { formString } from "@/lib/form-data";
 
 export interface CreateOrgState {
   error?: string;
@@ -50,11 +51,11 @@ export async function createOrgAction(
   _prev: CreateOrgState,
   formData: FormData,
 ): Promise<CreateOrgState> {
-  const name = (formData.get("name") ?? "").toString().trim();
-  const slug = (formData.get("slug") ?? "").toString().trim();
-  const description = (formData.get("description") ?? "").toString().trim();
+  const name = formString(formData, "name").trim();
+  const slug = formString(formData, "slug").trim();
+  const description = formString(formData, "description").trim();
   const idempotencyKey =
-    (formData.get("idempotency_key") ?? "").toString() ||
+    formString(formData, "idempotency_key") ||
     `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
   const fieldErrors = validateFields(name, slug);
