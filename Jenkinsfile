@@ -105,16 +105,20 @@ pipeline {
       steps {
         script {
           def subject = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
+          // The checkout already fetched every tag that existed then. Only a release commit can be ahead of its
+          // tag, so only it re-fetches (with the checkout credential; the repo is private) until the tag shows up.
           withEnv(["WAIT_FOR_TAG=${subject ==~ /^chore(\(.*\))?: release .*/ ? 1 : 0}"]) {
-            env.RELEASE_VERSION = sh(returnStdout: true, script: '''
-              for i in 1 2 3 4 5 6 7 8; do
-                git fetch --tags --force origin >&2
-                tag="$(git tag --points-at HEAD 'v*' | sort -V | tail -1)"
-                if [ -n "$tag" ] || [ "$WAIT_FOR_TAG" = 0 ]; then echo "$tag"; exit 0; fi
-                sleep 15
-              done
-              echo "release commit has no v* tag" >&2; exit 1
-            ''').trim()
+            withCredentials([gitUsernamePassword(credentialsId: 'github-repo')]) {
+              env.RELEASE_VERSION = sh(returnStdout: true, script: '''
+                for i in 1 2 3 4 5 6 7 8; do
+                  tag="$(git tag --points-at HEAD 'v*' | sort -V | tail -1)"
+                  if [ -n "$tag" ] || [ "$WAIT_FOR_TAG" = 0 ]; then echo "$tag"; exit 0; fi
+                  sleep 15
+                  git fetch --tags --force origin >&2
+                done
+                echo "release commit has no v* tag" >&2; exit 1
+              ''').trim()
+            }
           }
           def sha = env.IMAGE_TAG
           def lastRelease = sh(script: "git describe --tags --abbrev=0 --match 'v*' || echo v0.0.0", returnStdout: true).trim()
