@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   env-gated-tests:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux]
     # The service container is ephemeral and reachable only on the runner, so it
     # uses trust auth: no password is set and none appears in any connection string.
     services:
