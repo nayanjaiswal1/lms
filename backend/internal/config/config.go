@@ -449,7 +449,7 @@ type Config struct {
 	// moment its secret key is set (enforced below) since a checkout that
 	// can charge but never confirm is worse than one that's simply absent.
 	// TurnstileSecretKey enables the Cloudflare Turnstile CAPTCHA on signup,
-	// login and forgot-password. Required outside development (Load enforces it).
+	// login and forgot-password. Required outside development unless CAPTCHA_DISABLED=true (Load enforces it).
 	// CaptchaBypassSecret is the optional shared secret the Next.js server sends
 	// for its own server-to-server calls (demo login, admin password reset).
 	TurnstileSecretKey    string
@@ -711,7 +711,11 @@ func Load() *Config {
 
 	cfg.TurnstileSecretKey = os.Getenv("TURNSTILE_SECRET_KEY")
 	cfg.CaptchaBypassSecret = os.Getenv("CAPTCHA_BYPASS_SECRET")
-	if cfg.IsProd() && cfg.TurnstileSecretKey == "" {
+	captchaDisabled := getEnvDefault("CAPTCHA_DISABLED", "false") == "true"
+	if captchaDisabled {
+		cfg.TurnstileSecretKey = "" // an empty key makes RequireCaptcha a no-op
+	}
+	if cfg.IsProd() && !captchaDisabled && cfg.TurnstileSecretKey == "" {
 		slog.Error("TURNSTILE_SECRET_KEY is required outside development (signup/login/forgot-password CAPTCHA)")
 		os.Exit(1)
 	}
