@@ -65,6 +65,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # The action unpacks into /tmp and refuses to overwrite a leftover from the previous run;
+      # a persistent self-hosted runner keeps it, so clear it first.
+      - run: rm -rf /tmp/gitleaks.tmp /tmp/gitleaks-*
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
