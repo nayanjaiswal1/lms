@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getCaptures } from "@/lib/server/captures";
+import { filterCaptures, getCaptures } from "@/lib/server/captures";
 import { CaptureUploadForm } from "@/components/captures/capture-upload-form";
 import { CaptureList } from "@/components/captures/capture-list";
 import { RefreshPoller } from "@/components/shared/refresh-poller";
@@ -8,9 +8,15 @@ import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Captures" };
 
-export default async function CapturesPage() {
-  const captures = await getCaptures();
-  const hasInFlight = captures.some((c) => c.status === "pending" || c.status === "processing");
+export default async function CapturesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q = "" } = await searchParams;
+  const all = await getCaptures();
+  const captures = filterCaptures(all, q);
+  const hasInFlight = all.some((c) => c.status === "pending" || c.status === "processing");
 
   return (
     <main className="page-container">
@@ -23,7 +29,7 @@ export default async function CapturesPage() {
 
       <CaptureUploadForm />
       <div className="mt-6">
-        <CaptureList captures={captures} />
+        <CaptureList captures={captures} searching={Boolean(q.trim())} />
       </div>
 
       <RefreshPoller active={hasInFlight} />

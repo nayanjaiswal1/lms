@@ -113,7 +113,7 @@ export const SCENES: readonly {
 ];
 
 export const PRACTICE_TILES: FeatureShowcaseItem[] = [
-  { icon: TerminalSquare, label: "Coding problems", description: "Write code in the browser and run it against hidden test cases." },
+  { icon: TerminalSquare, label: "Coding problems", description: "Write code in the browser and run it against hidden test cases.", href: ROUTES.LABS_CATALOG },
   { icon: ClipboardCheck, label: "AI quizzes", description: "Each module gets a quiz generated from its own content." },
   { icon: ListChecks, label: "Paths", description: "Track popular problem lists and AI roadmaps, and see where they overlap.", href: ROUTES.PATHS },
   { icon: Workflow, label: "System design canvas", description: "Drag boxes and arrows to sketch an architecture, then save it." },
@@ -129,12 +129,12 @@ export const PRACTICE_TILES: FeatureShowcaseItem[] = [
 ];
 
 export const NOTEBOOK_TILES: FeatureShowcaseItem[] = [
-  { icon: NotebookPen, label: "Learning journal", description: "Log what you learned each day, filed by topic. It tells you when an entry repeats an older one." },
-  { icon: Inbox, label: "Captures", description: "Drop in a screenshot, PDF or link. Keep it as a note or turn it into a flashcard." },
-  { icon: BookText, label: "Diary", description: "Write about your day. It spots habits you did and tasks you finished, and you confirm before anything is ticked." },
-  { icon: Highlighter, label: "Highlights", description: "Select text in a lesson and get a plain explanation, saved for later." },
+  { icon: NotebookPen, label: "Learning journal", description: "Log what you learned each day, filed by topic. It tells you when an entry repeats an older one.", href: ROUTES.JOURNAL },
+  { icon: Inbox, label: "Captures", description: "Drop in a screenshot, PDF or link. Keep it as a note or turn it into a flashcard.", href: ROUTES.CAPTURES },
+  { icon: BookText, label: "Diary", description: "Write about your day. It spots habits you did and tasks you finished, and you confirm before anything is ticked.", href: ROUTES.DIARY },
+  { icon: Highlighter, label: "Highlights", description: "Select text in a lesson and get a plain explanation, saved for later.", href: ROUTES.HIGHLIGHTS },
   { icon: TriangleAlert, label: "Mistake log", description: "Write down what you got wrong. It comes back on a schedule until you get it right." },
-  { icon: BookOpen, label: "Wiki", description: "Shared pages for your batch or organization, linked to each other." },
+  { icon: BookOpen, label: "Wiki", description: "Shared pages for your batch or organization, linked to each other.", href: ROUTES.WIKI },
 ];
 
 export const FAQS: FaqItem[] = [

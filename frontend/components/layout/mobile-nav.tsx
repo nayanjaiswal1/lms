@@ -46,13 +46,6 @@ export function MobileNav({ user }: Props) {
   return (
     <>
       <header className="app-header lg:hidden">
-        <Button aria-label="Open menu"
-          className="touch-target -ml-2 flex items-center justify-center rounded-md hover:bg-accent/60 transition-colors duration-fast"
-          variant="unstyled"
-          onClick={() => setOpen(true)}
-        >
-          <Menu aria-hidden className="h-5 w-5" />
-        </Button>
         <Link aria-label="Go to your home page" href={homeHref(user?.default_landing_page)}>
           <BrandMark />
         </Link>
