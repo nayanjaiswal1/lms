@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,6 +21,18 @@ import (
 // annotationCardAIKey is the learning_annotations.meta flag set once the
 // annotation's card has been rewritten by the AI.
 const annotationCardAIKey = "card_ai"
+
+// failureWriteTimeout bounds the write that records a failed generation.
+const failureWriteTimeout = 10 * time.Second
+
+// markGenerationFailed records a failed generation on a context detached from the job's. After an AI
+// timeout the job context has usually hit its own deadline, and a MarkFailed on it would fail too and
+// leave the row stuck in "generating".
+func markGenerationFailed(ctx context.Context, mark func(context.Context, string, string) error, id, reason string) error {
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), failureWriteTimeout)
+	defer cancel()
+	return mark(wctx, id, reason)
+}
 
 // LLMPayload is the JSON payload for llm.task jobs.
 type LLMPayload struct {
@@ -388,7 +401,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 	}
 
 	if !h.ai.Available() {
-		if err := repo.MarkFailed(ctx, rm.ID, "AI provider not available"); err != nil {
+		if err := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, "AI provider not available"); err != nil {
 			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, err)
 		}
 		return nil
@@ -408,7 +421,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			reason = "AI generation timed out. Please try regenerating."
 		}
-		if markErr := repo.MarkFailed(ctx, rm.ID, reason); markErr != nil {
+		if markErr := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, reason); markErr != nil {
 			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
 		}
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
@@ -419,7 +432,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 
 	tree, err := paths.ParseAndMatchGenerated(ctx, h.pool, rm.OrgID, []byte(resp.Content))
 	if err != nil {
-		if markErr := repo.MarkFailed(ctx, rm.ID, "Could not parse the generated roadmap. Please try regenerating."); markErr != nil {
+		if markErr := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, "Could not parse the generated roadmap. Please try regenerating."); markErr != nil {
 			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
 		}
 		return fmt.Errorf("handlers.llm: roadmap_generate: %w", err)
@@ -466,7 +479,7 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 	}
 
 	if !h.ai.Available() {
-		if err := repo.MarkFailed(ctx, plan.ID, "AI provider not available"); err != nil {
+		if err := markGenerationFailed(ctx, repo.MarkFailed, plan.ID, "AI provider not available"); err != nil {
 			return fmt.Errorf("handlers.llm: revision_plan_generate: mark failed (plan %s): %w", p.EntityID, err)
 		}
 		return nil
@@ -495,7 +508,7 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			reason = "AI generation timed out. Please try again."
 		}
-		if markErr := repo.MarkFailed(ctx, plan.ID, reason); markErr != nil {
+		if markErr := markGenerationFailed(ctx, repo.MarkFailed, plan.ID, reason); markErr != nil {
 			return fmt.Errorf("handlers.llm: revision_plan_generate: mark failed (plan %s): %w", p.EntityID, markErr)
 		}
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
@@ -506,7 +519,7 @@ func (h *LLMHandler) handleRevisionPlanGenerate(ctx context.Context, job jobs.Jo
 
 	topics, err := revisionplan.ParseTopics(resp.Content, validModuleIDs)
 	if err != nil {
-		if markErr := repo.MarkFailed(ctx, plan.ID, "Could not parse the generated plan. Please try again."); markErr != nil {
+		if markErr := markGenerationFailed(ctx, repo.MarkFailed, plan.ID, "Could not parse the generated plan. Please try again."); markErr != nil {
 			return fmt.Errorf("handlers.llm: revision_plan_generate: mark failed (plan %s): %w", p.EntityID, markErr)
 		}
 		return fmt.Errorf("handlers.llm: revision_plan_generate: %w", err)

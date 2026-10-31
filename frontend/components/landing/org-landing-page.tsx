@@ -49,7 +49,7 @@ export function OrgLandingPage({ tiers }: OrgLandingPageProps) {
           chip="4 roles, scoped to your organization"
           footline="4 roles per organization · Roles and data stay inside your organization"
           heading="Teach it. Track it. Prove it."
-          primaryCta={{ label: "Set up your organization", href: ROUTES.ORG_CREATE }}
+          primaryCta={{ label: "Sign in to set up your organization", href: ROUTES.ORG_CREATE }}
           secondaryCta={{ label: "See pricing", href: "#pricing" }}
           stage={<OrgMembersMock />}
         />
@@ -81,7 +81,7 @@ export function OrgLandingPage({ tiers }: OrgLandingPageProps) {
         <LandingCta
           description="Starter is free for up to 10 members."
           heading="Set up your organization."
-          primaryCta={{ label: "Set up your organization", href: ROUTES.ORG_CREATE }}
+          primaryCta={{ label: "Sign in to set up your organization", href: ROUTES.ORG_CREATE }}
           secondaryCta={{ label: "Learning on your own instead?", href: ROUTES.HOME }}
         />
       </main>

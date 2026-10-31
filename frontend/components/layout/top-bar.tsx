@@ -29,6 +29,7 @@ const PAGE_SEARCH: [RegExp, PageSearch][] = [
   [/^\/groups\/[^/]+$/, { placeholder: "Search people or courses…", param: "q" }],
   [/^\/platform\/features$/, { placeholder: "Search organisations…", param: "search" }],
   [/^\/library$/, { placeholder: "Search labs, quizzes, notes…", param: "q" }],
+  [/^\/captures$/, { placeholder: "Search captures…", param: "q" }],
 ];
 export const findPageSearch = (pathname: string) => PAGE_SEARCH.find(([re]) => re.test(pathname))?.[1];
 
@@ -77,7 +78,7 @@ function SearchBar({ pathname }: { pathname: string }) {
   const showResults = !pageSearch && focused && value.trim() !== "";
 
   return (
-    <search className="relative block w-72">
+    <search className="relative block w-72 shrink-0">
       <Command className="overflow-visible bg-transparent" shouldFilter={false}>
         <label className="sr-only" htmlFor="top-search">
           {placeholder}
@@ -147,8 +148,8 @@ export function TopBar() {
   return (
     <div className="sticky top-0 z-sticky hidden lg:flex items-center gap-4 border-b border-border bg-background px-6 lg:px-8 py-2.5">
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex items-center gap-1 text-sm text-muted-foreground">
-          <li>
+        <ol className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-sm text-muted-foreground">
+          <li className="shrink-0">
             <Link className="hover:text-foreground" href="/">
               Home
             </Link>
