@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux]
     defaults:
       run:
         working-directory: backend
@@ -32,7 +32,7 @@ jobs:
       - run: govulncheck ./...
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux]
     defaults:
       run:
         working-directory: frontend
@@ -51,13 +51,13 @@ jobs:
 
   # Deploy path: chart renders for every environment, scripts parse and point at real files, no kustomize.
   deploy-config:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux]
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/check-deploy-config.sh
 
   secrets:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux]
     permissions:
       contents: read
       pull-requests: read
