@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   release-please:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux]
     steps:
       # A PAT (or app token) is needed so CI runs on the release PR; the default GITHUB_TOKEN never triggers workflows.
       - uses: googleapis/release-please-action@v4
