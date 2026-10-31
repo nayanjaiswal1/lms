@@ -342,6 +342,7 @@ revert both URLs to `localhost` when done.
 | `PUBLIC_RATE_LIMIT_MAX` / `_WINDOW` | 120 / 1m | Per-IP budget on public routes |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` | 10 / 1h | Per-IP budget on `/oauth/register` |
 | `TURNSTILE_SECRET_KEY` | – (required outside `ENV=development`) | Cloudflare Turnstile secret; gates register/login/forgot-password (`X-Captcha-Token`). Unset in dev disables the check. Operator creates keys in the Cloudflare dashboard |
+| `CAPTCHA_DISABLED` | `false` | `true` turns the CAPTCHA off and lifts the prod requirement for `TURNSTILE_SECRET_KEY`; pair with a blank frontend site key |
 | `CAPTCHA_BYPASS_SECRET` | – | Shared with the frontend server (same var) so demo login and admin password reset can skip the widget; empty = no bypass |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (frontend) | – | Turnstile site key; widget renders only when set |
 | `USER_RATE_LIMIT_MAX` / `_WINDOW` | 600 / 1m | Per-user budget, authenticated routes |
