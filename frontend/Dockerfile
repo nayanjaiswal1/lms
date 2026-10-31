@@ -51,7 +51,7 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
 ENV NEXT_TELEMETRY_DISABLED=1
 # Cache mount persists Next's compile cache (.next/cache) so unchanged modules
 # aren't recompiled on every build; it stays out of the image layers.
-RUN --mount=type=cache,id=next-cache,target=/app/.next/cache \
+RUN --mount=type=cache,id=next-cache-v2,target=/app/.next/cache \
     bun run build
 
 # ─── Stage 3: Production runtime ─────────────────────────────────────────────
