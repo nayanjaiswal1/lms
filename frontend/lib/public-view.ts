@@ -11,6 +11,8 @@ interface PublicViewRoute {
 }
 
 export const PUBLIC_VIEW_ROUTES: readonly PublicViewRoute[] = [
+  { pattern: "/courses" },
+  { pattern: "/courses/browse" },
   { pattern: "/paths" },
   { pattern: "/paths/:slug", except: ["discover", "new", "join"] },
 ];

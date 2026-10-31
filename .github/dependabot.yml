@@ -13,9 +13,15 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly }
+    groups:
+      docker-backend: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /frontend
     schedule: { interval: weekly }
+    groups:
+      docker-frontend: { patterns: ["*"] }

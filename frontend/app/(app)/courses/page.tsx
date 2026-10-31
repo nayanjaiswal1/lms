@@ -6,6 +6,8 @@ import { CatalogPage } from "@/components/courses/catalog-page";
 import { CourseFilters, filterAndSortCourses, hasActiveFilters, parseCourseFilters } from "@/components/courses/course-filters";
 import { BrowseMoreCard } from "@/components/courses/browse-more-card";
 import { CourseCard } from "@/components/courses/course-card";
+import { GuestCatalog } from "@/components/courses/guest-catalog";
+import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import { PageHeader } from "@/components/shared/page-header";
 import { getCourses, getEnrollments } from "@/lib/server/courses";
 import { getMyPermissions } from "@/lib/server/permissions";
@@ -20,7 +22,16 @@ type SearchParams = Promise<Record<string, string | undefined>>;
 // Instructors/admins manage the full catalog here. Students see only their
 // enrolled courses, with a way out to the catalog; none enrolled -> straight
 // to the catalog.
-export default async function CoursesPage({ searchParams }: { searchParams: SearchParams }) {
+export default function CoursesPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <ViewerSwitch
+      anonymous={<GuestCatalog basePath={ROUTES.COURSES} searchParams={searchParams} title="Courses" />}
+      member={<MemberCoursesPage searchParams={searchParams} />}
+    />
+  );
+}
+
+async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams }) {
   const permissions = await getMyPermissions();
   if (permissions.includes(PERMISSIONS.COURSES.CREATE)) {
     return <CatalogPage basePath={ROUTES.COURSES} searchParams={searchParams} />;

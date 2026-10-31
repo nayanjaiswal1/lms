@@ -45,6 +45,17 @@ export interface PromoteCaptureInput {
   merge_into_id?: string;
 }
 
+/** Case-insensitive match of `q` against what a capture shows or stores as text. */
+export function filterCaptures(captures: Capture[], q: string): Capture[] {
+  const needle = q.trim().toLowerCase();
+  if (!needle) return captures;
+  return captures.filter((c) =>
+    [c.title, c.content, c.extracted_text, c.source_url, c.category, c.subcategory].some((v) =>
+      v?.toLowerCase().includes(needle),
+    ),
+  );
+}
+
 export async function getCaptures(status?: CaptureStatus): Promise<Capture[]> {
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   return apiGet<Capture[]>(`/api/captures${query}`);

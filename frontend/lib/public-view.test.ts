@@ -5,10 +5,12 @@ describe("isPublicViewRoute", () => {
   it("opens the listed routes and their one-segment params", () => {
     expect(isPublicViewRoute("/paths")).toBe(true);
     expect(isPublicViewRoute("/paths/blind-75")).toBe(true);
+    expect(isPublicViewRoute("/courses")).toBe(true);
+    expect(isPublicViewRoute("/courses/browse")).toBe(true);
   });
 
   it("keeps signed-in-only siblings, deeper routes and other sections closed", () => {
-    for (const p of ["/paths/new", "/paths/discover", "/paths/join/blind-75", "/paths/blind-75/extra", "/paths/", "/courses", "/pathsx"]) {
+    for (const p of ["/paths/new", "/paths/discover", "/paths/join/blind-75", "/paths/blind-75/extra", "/paths/", "/courses/new", "/courses/some-course", "/pathsx"]) {
       expect(isPublicViewRoute(p), p).toBe(false);
     }
   });
