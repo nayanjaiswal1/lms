@@ -25,6 +25,9 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+// Not asked: the browser already knows it, and every local-hour feature (nightly digest, reminders, streaks) needs it.
+const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 // ─── StatusPill ───────────────────────────────────────────────────────────────
 
 function StatusPill({ label, done }: { label: string; done: boolean }) {
@@ -49,14 +52,14 @@ export function OnboardingWizard() {
 
   function handleFinish(data: FormData) {
     startTransition(async () => {
-      const result = await saveOnboardingAction({ ...data, completed: true });
+      const result = await saveOnboardingAction({ ...data, timezone: deviceTimezone(), completed: true });
       if (result?.error) toast.error(result.error);
     });
   }
 
   function handleSkip() {
     startTransition(async () => {
-      const result = await saveOnboardingAction({ completed: true });
+      const result = await saveOnboardingAction({ timezone: deviceTimezone(), completed: true });
       if (result?.error) toast.error(result.error);
     });
   }

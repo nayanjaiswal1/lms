@@ -541,6 +541,17 @@ export const SUGGESTED_SKILLS = [
 
 // ─────────────────────────────────────────────
 
+// Copy for the one-time recap-email prompt shown after a first enrollment (components/layout/recap-opt-in-dialog.tsx).
+export const RECAP_PROMPT_COPY = {
+  title: "Stay on track with email recaps?",
+  description: "Choose which summaries to get. You can change this anytime in Settings.",
+  weeklyDescription: "A Monday summary of last week and what is due.",
+  save: "Save choices",
+  later: "Not now",
+  saved: "Email preferences saved.",
+  error: "Could not save your choices. Please try again.",
+} as const;
+
 // Path revision schedule: an ordered list of step lengths in days (after the solve, then after
 // each revision). Mirrors backend/internal/paths/schedule.go — keep both in sync.
 export const REVISION_MAX_STEPS = 10;
