@@ -1,0 +1,27 @@
+name: prune-images
+
+# Every commit pushes a sha-tagged image per package (Jenkinsfile), so GHCR grows
+# without bound. Keep release-version and latest tags plus the 2 newest other versions.
+
+on:
+  schedule:
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+
+permissions:
+  packages: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [mindforge-frontend, mindforge-backend, mindforge-labproxy]
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ matrix.package }}
+          package-type: container
+          min-versions-to-keep: 2
+          ignore-versions: '^(v?\d+\.\d+\.\d+.*|latest)$'
