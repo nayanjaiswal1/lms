@@ -13,6 +13,7 @@ export interface AuthUser {
   platform_role: PlatformRole;
   default_landing_page: string | null;
   last_page: string | null;
+  timezone: string | null;
 }
 
 export interface AuthMeResponse {
