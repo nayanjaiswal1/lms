@@ -116,6 +116,15 @@ func (h *Handler) HandleSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Timezone != nil {
+		if _, err := time.LoadLocation(*req.Timezone); err != nil || *req.Timezone == "" {
+			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+				"timezone": "Must be an IANA time zone such as Asia/Kolkata.",
+			})
+			return
+		}
+	}
+
 	if req.WeeklyGoalHrs != nil && (*req.WeeklyGoalHrs < 1 || *req.WeeklyGoalHrs > 168) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
 			"weekly_goal_hrs": "Must be between 1 and 168.",

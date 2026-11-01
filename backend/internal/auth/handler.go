@@ -315,6 +315,8 @@ type userResponse struct {
 	PlatformRole       string  `json:"platform_role"`
 	DefaultLandingPage *string `json:"default_landing_page"`
 	LastPage           *string `json:"last_page"`
+	// Timezone is null until the student (or their device, via the app shell) sets it.
+	Timezone *string `json:"timezone"`
 }
 
 type orgResponse struct {
@@ -1253,15 +1255,16 @@ func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 		PlatformRole       string
 		DefaultLandingPage *string
 		LastPage           *string
+		Timezone           *string
 	}
 	var u userRow
 	if err := h.pool.QueryRow(r.Context(),
-		`SELECT u.id, u.name, u.email, u.avatar_url, u.platform_role, p.default_landing_page, p.last_page
+		`SELECT u.id, u.name, u.email, u.avatar_url, u.platform_role, p.default_landing_page, p.last_page, p.timezone
 		 FROM users u
 		 LEFT JOIN user_profiles p ON p.user_id = u.id
 		 WHERE u.id = $1`,
 		claims.UserID,
-	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.PlatformRole, &u.DefaultLandingPage, &u.LastPage); err != nil {
+	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.PlatformRole, &u.DefaultLandingPage, &u.LastPage, &u.Timezone); err != nil {
 		httputil.WriteError(w, http.StatusUnauthorized, "User not found.")
 		return
 	}
@@ -1289,6 +1292,7 @@ func (h *Handler) HandleMe(w http.ResponseWriter, r *http.Request) {
 			PlatformRole:       u.PlatformRole,
 			DefaultLandingPage: u.DefaultLandingPage,
 			LastPage:           u.LastPage,
+			Timezone:           u.Timezone,
 		},
 		"orgs":                 orgs,
 		"onboarding_completed": onboardingCompleted,

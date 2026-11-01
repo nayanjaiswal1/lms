@@ -36,6 +36,8 @@ func (rt *Router) RequireFeature(key string) func(http.Handler) http.Handler {
 // The caller must have already applied requireAuth + requireCSRF middleware.
 func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/me/features", rt.handler.GetMyFeatures)
+	r.Get("/api/me/recap-prompt", rt.handler.GetRecapPrompt)
+	r.Put("/api/me/recap", rt.handler.SetRecap)
 }
 
 // RegisterOrgAdminRoutes mounts the org admin's per-member feature-flags

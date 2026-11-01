@@ -652,6 +652,11 @@ func validateProfileInput(input UpdateProfileInput) error {
 	if input.WeeklyGoalHrs != nil && (*input.WeeklyGoalHrs < 1 || *input.WeeklyGoalHrs > 168) {
 		return fmt.Errorf("profile: weekly_goal_hrs must be between 1 and 168")
 	}
+	if input.Timezone != nil {
+		if _, err := time.LoadLocation(*input.Timezone); err != nil || *input.Timezone == "" {
+			return fmt.Errorf("profile: timezone must be an IANA time zone such as Asia/Kolkata")
+		}
+	}
 	if input.DefaultLandingPage != nil && !slices.Contains(ValidDefaultLandingPages, *input.DefaultLandingPage) {
 		return fmt.Errorf("profile: default_landing_page must be one of: %s", strings.Join(ValidDefaultLandingPages, ", "))
 	}
