@@ -229,7 +229,11 @@ func (h *Handler) ListVersions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	versions, err := h.service.ListVersions(r.Context(), claims.OrgID, claims.UserID, acc, chi.URLParam(r, "id"))
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	versions, err := h.service.ListVersions(r.Context(), claims.OrgID, claims.UserID, acc, chi.URLParam(r, "id"), p)
 	if err != nil {
 		writeDomainError(w, err)
 		return

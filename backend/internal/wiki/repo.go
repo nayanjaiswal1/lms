@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 var (
@@ -427,12 +430,19 @@ func (r *Repo) DeletePage(ctx context.Context, orgID, id string) error {
 
 // ─── Version history ─────────────────────────────────────────────────────────
 
-func (r *Repo) ListVersions(ctx context.Context, pageID string) ([]PageVersionSummary, error) {
+func (r *Repo) ListVersions(ctx context.Context, pageID string, p pagination.Params) (pagination.Page[PageVersionSummary], error) {
+	// AfterID carries the last version number: versions rise with created_at, so (created_at, version) is a stable keyset.
+	var afterVersion *string
+	if p.After != nil {
+		afterVersion = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT version, title, created_by, created_at FROM content_versions
-		 WHERE content_type = 'wiki_page' AND content_id = $1 ORDER BY version DESC`, pageID)
+		 WHERE content_type = 'wiki_page' AND content_id = $1
+		   AND ($2::timestamptz IS NULL OR (created_at, version) < ($2::timestamptz, $3::int))
+		 ORDER BY created_at DESC, version DESC LIMIT $4`, pageID, p.After, afterVersion, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("wiki: list versions: %w", err)
+		return pagination.Page[PageVersionSummary]{}, fmt.Errorf("wiki: list versions: %w", err)
 	}
 	defer rows.Close()
 
@@ -440,11 +450,16 @@ func (r *Repo) ListVersions(ctx context.Context, pageID string) ([]PageVersionSu
 	for rows.Next() {
 		var v PageVersionSummary
 		if err := rows.Scan(&v.Version, &v.Title, &v.SavedBy, &v.SavedAt); err != nil {
-			return nil, fmt.Errorf("wiki: scan version: %w", err)
+			return pagination.Page[PageVersionSummary]{}, fmt.Errorf("wiki: scan version: %w", err)
 		}
 		out = append(out, v)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[PageVersionSummary]{}, fmt.Errorf("wiki: list versions rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(v PageVersionSummary) (time.Time, string) {
+		return v.SavedAt, strconv.Itoa(v.Version)
+	}), nil
 }
 
 func (r *Repo) GetVersion(ctx context.Context, pageID string, version int) (PageVersionDetail, error) {
