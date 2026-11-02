@@ -11,7 +11,7 @@
 //                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests)
 //   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
 //   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
-//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate Job + helm) > Seed content > Import labs
+//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) > Seed content > Import labs
 //   Post-deploy checks parallel: Public smoke | Verify
 
 // Runs cmd with IMAGE_REGISTRY = this build's PUSH_REGISTRY (blank = import into local k3s, nothing leaves the LAN);
@@ -246,7 +246,7 @@ pipeline {
         }
         stage('Deploy') {
           steps {
-            // restore point before migrations run; skipped for a remote target (its cluster is not reachable from here)
+            // restore point before migrations run; a remote target backs itself up inside deploy-remote-k3s.sh
             sh 'if [ "$DEPLOY_TARGET" = "local" ]; then bash scripts/backup-db.sh; fi'
             sh '''
               if [ "$DEPLOY_TARGET" = "local" ]; then

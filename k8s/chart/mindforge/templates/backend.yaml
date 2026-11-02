@@ -70,6 +70,27 @@ spec:
         app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
       serviceAccountName: mindforge-backend
+      initContainers:
+        # Applies pending schema migrations before this pod serves. RunMigrations is idempotent and
+        # advisory-locked, so replicas starting together serialize and the rest find nothing to do. A failed
+        # migration keeps the pod unready: old pods keep serving and `helm --atomic` rolls the upgrade back.
+        # Works on first install too (the pod just waits for Postgres), so no install/upgrade branching.
+        - name: migrate
+          image: {{ include "mindforge.image" (dict "root" . "name" "backend") }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["migrate"]
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          envFrom:
+            - configMapRef:
+                name: mindforge-config
+            - secretRef:
+                name: {{ .Values.secret.name }}
       containers:
         - name: backend
           image: {{ include "mindforge.image" (dict "root" . "name" "backend") }}

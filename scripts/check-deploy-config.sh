@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 fail=0
 bad() { echo "FAIL: $*" >&2; fail=1; }
 
-for f in Jenkinsfile release-please-config.json .release-please-manifest.json scripts/promote-release-images.sh k8s/chart/mindforge/templates/migrate-job.yaml k8s/chart/mindforge/Chart.yaml k8s/secrets.env.example scripts/deploy-k8s.sh scripts/db-seed-courses.sh backend/db/fixtures/platform-author.sql; do
+for f in Jenkinsfile release-please-config.json .release-please-manifest.json scripts/promote-release-images.sh k8s/chart/mindforge/Chart.yaml k8s/secrets.env.example scripts/deploy-k8s.sh scripts/db-seed-courses.sh backend/db/fixtures/platform-author.sql; do
   [[ -f "$f" ]] || bad "$f is missing"
 done
 
