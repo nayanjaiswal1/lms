@@ -27,11 +27,6 @@ image:
   pullPolicy: IfNotPresent
   overrides: {}         # full image ref per service, e.g. labproxy: localhost:5000/mindforge-labproxy:ide1
 
-# Hard cap on the pre-upgrade migrate Job. Raise it for a heavy release and pass a larger
-# helm --timeout too (deploy-k8s.sh uses 10m); better still, keep backfills out of migrations.
-migrate:
-  deadlineSeconds: 600
-
 replicas:
   backend: 2
   frontend: 2

@@ -91,9 +91,6 @@ spec:
         - podSelector:
             matchLabels:
               app: labproxy
-        - podSelector:
-            matchLabels:
-              app: migrate
       ports:
         - { protocol: TCP, port: 5432 }
 {{- end }}

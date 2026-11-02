@@ -66,10 +66,20 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 		return fmt.Errorf("migrate: create tracking table: %w", err)
 	}
 
-	names, err := migrationNames()
+	entries, err := fs.ReadDir(migrationFS, "migrations")
 	if err != nil {
-		return err
+		return fmt.Errorf("migrate: read migration dir: %w", err)
 	}
+
+	var names []string
+	for _, e := range entries {
+		name := e.Name()
+		if strings.HasSuffix(name, ".down.sql") || !strings.HasSuffix(name, ".sql") {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
 
 	if err := checkChainMatches(ctx, pool, names); err != nil {
 		return err
@@ -118,93 +128,26 @@ func divergedMigrations(applied, known []string) []string {
 	return diverged
 }
 
-// migrationNames lists the embedded up migrations in apply order (down migrations are skipped).
-func migrationNames() ([]string, error) {
-	entries, err := fs.ReadDir(migrationFS, "migrations")
-	if err != nil {
-		return nil, fmt.Errorf("migrate: read migration dir: %w", err)
-	}
-	var names []string
-	for _, e := range entries {
-		name := e.Name()
-		if strings.HasSuffix(name, ".down.sql") || !strings.HasSuffix(name, ".sql") {
-			continue
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names, nil
-}
-
-// appliedMigrations returns every version recorded in schema_migrations.
-func appliedMigrations(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
+// checkChainMatches fails startup when the database was built from a different migration chain.
+func checkChainMatches(ctx context.Context, pool *pgxpool.Pool, known []string) error {
 	rows, err := pool.Query(ctx, `SELECT version FROM schema_migrations`)
 	if err != nil {
-		return nil, fmt.Errorf("migrate: list applied: %w", err)
+		return fmt.Errorf("migrate: list applied: %w", err)
 	}
 	defer rows.Close()
 	var applied []string
 	for rows.Next() {
 		var v string
 		if err := rows.Scan(&v); err != nil {
-			return nil, fmt.Errorf("migrate: scan applied: %w", err)
+			return fmt.Errorf("migrate: scan applied: %w", err)
 		}
 		applied = append(applied, v)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("migrate: list applied: %w", err)
+		return fmt.Errorf("migrate: list applied: %w", err)
 	}
-	return applied, nil
-}
-
-// checkChainMatches fails startup when the database was built from a different migration chain.
-func checkChainMatches(ctx context.Context, pool *pgxpool.Pool, known []string) error {
-	applied, err := appliedMigrations(ctx, pool)
-	if err != nil {
-		return err
-	}
-	return chainError(applied, known)
-}
-
-func chainError(applied, known []string) error {
 	if d := divergedMigrations(applied, known); len(d) > 0 {
 		return fmt.Errorf("migrate: database has migrations this release does not ship (%s): it was built from a different migration chain; deploy the matching release or recreate the database", strings.Join(d, ", "))
-	}
-	return nil
-}
-
-// pendingMigrations returns the known migrations not yet recorded as applied.
-func pendingMigrations(applied, known []string) []string {
-	done := make(map[string]bool, len(applied))
-	for _, a := range applied {
-		done[a] = true
-	}
-	var pending []string
-	for _, k := range known {
-		if !done[k] {
-			pending = append(pending, k)
-		}
-	}
-	return pending
-}
-
-// VerifyMigrations applies nothing: it fails when the database is behind this release or was built
-// from a different chain. Pods use it when the pre-upgrade migrate Job owns schema changes
-// (MIGRATE_ON_BOOT=false), so a pod never serves, or races to migrate, against a stale schema.
-func VerifyMigrations(ctx context.Context, pool *pgxpool.Pool) error {
-	names, err := migrationNames()
-	if err != nil {
-		return err
-	}
-	applied, err := appliedMigrations(ctx, pool)
-	if err != nil {
-		return err
-	}
-	if err := chainError(applied, names); err != nil {
-		return err
-	}
-	if p := pendingMigrations(applied, names); len(p) > 0 {
-		return fmt.Errorf("migrate: database is behind this release, pending: %s; the migrate Job must run first", strings.Join(p, ", "))
 	}
 	return nil
 }

@@ -55,17 +55,13 @@ func main() {
 	defer pool.Close()
 	slog.Info("database connected")
 
-	// `server migrate`: the Helm pre-upgrade Job applies schema changes before any new pod serves traffic.
-	migrateOnly := len(os.Args) > 1 && os.Args[1] == "migrate"
-	if migrateOnly || cfg.MigrateOnBoot {
-		if err := db.RunMigrations(ctx, pool); err != nil {
-			fatal("migrations failed", err)
-		}
-	} else if err := db.VerifyMigrations(ctx, pool); err != nil {
-		fatal("schema check failed", err)
+	if err := db.RunMigrations(ctx, pool); err != nil {
+		fatal("migrations failed", err)
 	}
 	slog.Info("migrations up to date")
-	if migrateOnly {
+
+	// `server migrate`: the backend pod's migrate initContainer applies schema changes before the pod serves traffic.
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
 		return
 	}
 
