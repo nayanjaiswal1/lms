@@ -44,7 +44,7 @@ def touchedPath(String prefix) {
 
 // Reports the build result two ways, each independent and best-effort (a missing config or a failing call is logged and
 // never changes the build result): an email (scripts/ci-notify.sh) and a tracking GitHub issue (scripts/ci-github-issue.sh,
-// token = the "mindforge-github" credential, which needs Issues read/write on the repo).
+// token = the "github-repo" credential, which needs Issues read/write on the repo).
 def notify(String status) {
   withEnv(["NOTIFY_STATUS=${status}", "NOTIFY_DURATION=${currentBuild.durationString.replace(' and counting', '')}"]) {
     try {
@@ -53,7 +53,7 @@ def notify(String status) {
       echo "Email notification skipped: ${err.message}"
     }
     try {
-      withCredentials([usernamePassword(credentialsId: 'mindforge-github', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
+      withCredentials([usernamePassword(credentialsId: 'github-repo', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
         sh 'bash scripts/ci-github-issue.sh'
       }
     } catch (err) {

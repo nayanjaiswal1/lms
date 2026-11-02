@@ -16,7 +16,7 @@ What it takes to stand the ideapad deployment up again (new box, wiped cluster o
 ## Order
 
 1. **k3s + cluster add-ons**: `scripts/setup-k3s-local.sh` (Traefik Gateway API, cert-manager, sysbox, local registry).
-2. **Jenkins**: `sudo SECRETS_FILE=secrets.env GIT_TOKEN=... GHCR_TOKEN=... bash scripts/setup-jenkins.sh`. Creates the `mindforge-secrets-env`, `mindforge-github`, `ghcr-token` credentials and the `mindforge` job with 2-minute polling. Add the build agent node `laptop` (the box cannot build the frontend: `next/font` fails there).
+2. **Jenkins**: `sudo SECRETS_FILE=secrets.env GIT_TOKEN=... GHCR_TOKEN=... bash scripts/setup-jenkins.sh`. Creates the `mindforge-secrets-env`, `github-repo`, `ghcr-token` credentials and the `mindforge` job with 2-minute polling. Add the build agent node `laptop` (the box cannot build the frontend: `next/font` fails there).
 3. **Domain**: `scripts/add-domain.py <domain>` (Cloudflare side), then the registrar and Google steps above.
 4. **Deploy**: the first Jenkins build runs by itself, or push to `master`. Parameters default to this box (`DEPLOY_ENV=ideapad`, `PUBLIC_HOST=sadhaklab.in`).
 
