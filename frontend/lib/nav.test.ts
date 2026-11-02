@@ -54,6 +54,7 @@ const ROLES = {
     "courses.publish",
     "courses.view",
     "courses.view_analytics",
+    "groups.manage",
     "labauthor.compose",
     "labauthor.manage_blocks",
     "mentoring.assign_tickets",
@@ -123,6 +124,7 @@ const ROLES = {
     "courses.publish",
     "courses.view",
     "courses.view_analytics",
+    "groups.manage",
     "labauthor.compose",
     "labauthor.manage_blocks",
     "mentoring.assign_tickets",
@@ -143,6 +145,9 @@ const ROLES = {
     "support.manage",
     "wiki.create_spaces",
     "wiki.manage_spaces",
+  ],
+  org_owner: [
+    "admin.manage_security",
   ],
   support_agent: [
     "support.manage",
@@ -167,12 +172,13 @@ describe("sidebar per role", () => {
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {
     expect(labels(sidebar("member"))).toEqual(["Dashboard", "Calendar", "Learn", "Paths", "Mentors"]);
     const l = hub("member", LEARN_HUB_GROUPS);
-    expect(l).toEqual(expect.arrayContaining(["Labs", "Paths", "Revision", "Saved Highlights", "Workspaces"]));
+    // Labs is author-only (ACCESS.LABS) and intentionally absent for members.
+    expect(l).toEqual(expect.arrayContaining(["Paths", "Revision", "Saved Highlights", "Workspaces"]));
   });
 
-  it("instructor: Instructor hub + Batches, no Mentors directory, ticket inbox in sidebar", () => {
+  it("instructor: Instructor hub + Groups, no Mentors directory, ticket inbox in sidebar", () => {
     const l = labels(sidebar("instructor"));
-    expect(l).toEqual(expect.arrayContaining(["Instructor", "Batches", "Learn"]));
+    expect(l).toEqual(expect.arrayContaining(["Instructor", "Groups", "Learn"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Overview");
     expect(l).not.toContain("Roles & Permissions");
@@ -181,11 +187,9 @@ describe("sidebar per role", () => {
     );
   });
 
-  it("mentor: Mentoring group, no Mentors directory, no Instructor hub", () => {
-    const groups = sidebar("mentor");
-    const l = labels(groups);
-    expect(groups.map((g) => g.label)).toContain("Mentoring");
-    expect(l).toEqual(expect.arrayContaining(["Batches", "Tickets", "Calendar"]));
+  it("mentor: Groups item, no Mentors directory, no Instructor hub", () => {
+    const l = labels(sidebar("mentor"));
+    expect(l).toEqual(expect.arrayContaining(["Groups", "Tickets", "Calendar"]));
     expect(l).not.toContain("Mentors");
     expect(l).not.toContain("Instructor");
   });
@@ -194,7 +198,7 @@ describe("sidebar per role", () => {
     const l = labels(sidebar("tenant_admin"));
     expect(l).toEqual(
       expect.arrayContaining([
-        "Calendar", "Instructor", "Batches", "Tickets",
+        "Calendar", "Instructor", "Groups", "Tickets",
         "Roles & Permissions", "Users", "Coupons", "Content Reports", "Organization Settings",
       ]),
     );
@@ -225,10 +229,15 @@ describe("filterNavGroups", () => {
       .toHaveLength(1);
   });
 
-  it("applies org terminology to Batches", () => {
+  it("applies org terminology to Groups", () => {
     const school = resolveTerminology("school");
     expect(labels(sidebar("instructor", school))).toContain(school.classPlural);
-    expect(school.classPlural).not.toBe("Batches");
+    expect(school.classPlural).not.toBe("Groups");
+  });
+
+  it("bootcamp shows one Cohorts entry, never two", () => {
+    const bootcamp = resolveTerminology("bootcamp");
+    expect(labels(sidebar("tenant_admin", bootcamp)).filter((x) => x === "Cohorts")).toHaveLength(1);
   });
 });
 
@@ -236,7 +245,7 @@ describe("no duplicate hrefs within a surface", () => {
   const surfaces = { sidebar: MAIN_NAV_GROUPS, learn: LEARN_HUB_GROUPS, teach: TEACHING_HUB_GROUPS };
   for (const [name, groups] of Object.entries(surfaces)) {
     it(name, () => {
-      // Items with hideForPermission are mutually exclusive with their twin (e.g. mentor vs instructor Batches).
+      // Items with hideForPermission are mutually exclusive with their twin (none today).
       const hrefs = groups.flatMap((g) => g.items.filter((i) => !i.hideForPermission).map((i) => i.href));
       expect(hrefs.filter((h, i) => hrefs.indexOf(h) !== i)).toEqual([]);
     });
@@ -250,8 +259,13 @@ describe("no duplicate hrefs within a surface", () => {
 describe("org settings nav", () => {
   const visible = (role: Role) => visibleOrgSettingsNav(new Set(ROLES[role])).map((i) => i.label);
 
-  it("tenant_admin sees every entry", () => {
-    expect(visible("tenant_admin")).toEqual([
+  it("tenant_admin does not see the owner-only security entries", () => {
+    expect(visible("tenant_admin")).toEqual(["Overview", "Labs", "Audit Log", "Jobs"]);
+  });
+
+  it("an owner (tenant_admin + org_owner) sees every entry", () => {
+    const owner = new Set<string>([...ROLES.tenant_admin, ...ROLES.org_owner]);
+    expect(visibleOrgSettingsNav(owner).map((i) => i.label)).toEqual([
       "Overview", "Domains", "Authentication", "Integrations", "Labs", "Audit Log", "Jobs",
     ]);
   });
@@ -270,10 +284,21 @@ describe("org settings nav", () => {
 
 describe("withPlatformGroups", () => {
   const base = sidebar("tenant_admin");
-  it("super_admin gets the Platform group appended", () => {
+  const platformLabels = (role: string) =>
+    withPlatformGroups(base, { platform_role: role }).find((g) => g.label === "Platform")?.items.map((i) => i.label) ?? [];
+
+  it("the Platform owner gets every platform item", () => {
     const out = withPlatformGroups(base, { platform_role: "super_admin" });
-    expect(out.map((g) => g.label)).toContain("Platform");
     expect(out).toHaveLength(base.length + 1);
+    expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Jobs", "Staff", "Change requests"]));
+  });
+  it("platform staff get the Platform group without owner-only items", () => {
+    const labels = platformLabels("platform_admin");
+    expect(labels).toContain("Change requests");
+    expect(labels).not.toContain("Jobs");
+    expect(labels).not.toContain("Staff");
+    const labs = withPlatformGroups(base, { platform_role: "platform_admin" }).flatMap((g) => g.items).find((i) => i.label === "Labs");
+    expect(labs?.href).toBe("/platform/lab-economics");
   });
   it("other users and anonymous get the groups unchanged", () => {
     for (const u of [{ platform_role: null }, { platform_role: "user" }, {}, null, undefined]) {

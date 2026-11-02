@@ -9,13 +9,13 @@ import type { SimilarFAQ } from "@/lib/server/messaging";
 
 interface AskQuestionProps {
   courseId: string;
-  batchId: string;
+  groupId: string;
 }
 
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 8;
 
-export function AskQuestion({ courseId, batchId }: AskQuestionProps) {
+export function AskQuestion({ courseId, groupId }: AskQuestionProps) {
   const [body, setBody] = useState("");
   const [similar, setSimilar] = useState<SimilarFAQ[]>([]);
   const [isSubmitting, startSubmitTransition] = useTransition();
@@ -46,7 +46,7 @@ export function AskQuestion({ courseId, batchId }: AskQuestionProps) {
     if (!trimmed) return;
 
     startSubmitTransition(async () => {
-      const result = await askQuestionAction(batchId, trimmed);
+      const result = await askQuestionAction(groupId, trimmed);
       if (result.ok) {
         toast.success("Question posted", { description: "Your mentor will be notified." });
         setBody("");

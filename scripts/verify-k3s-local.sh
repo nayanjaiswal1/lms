@@ -21,10 +21,9 @@ SYSBOX_READY=false
 command -v sysbox-runc &>/dev/null && SYSBOX_READY=true
 LABS_IMAGE_REGISTRY="${REGISTRY:-localhost:5000}"
 
-# ─── 5. Verify — this is the step that was missing ──────────────────────────
-info "── Step 6/6: verifying the deploy actually works ──"
+info "── Verifying the deploy actually works ──"
 
-# 5a. Rollouts genuinely Available, not just "deploy-k8s.sh didn't error"
+# Rollouts genuinely Available, not just "deploy-k8s.sh didn't error"
 # (deploy-k8s.sh itself only warns on a rollout timeout, so re-check as a
 # hard gate here).
 for deploy in backend labproxy frontend; do
@@ -33,29 +32,32 @@ for deploy in backend labproxy frontend; do
 done
 success "backend/labproxy/frontend deployments are Available."
 
-# 5b. A real request through the backend, not just a passing readiness probe.
+# A real request through the backend, not just a passing readiness probe.
 info "Checking backend /health via port-forward..."
-kubectl port-forward -n mindforge svc/backend 18080:8080 &>/tmp/bootstrap-pf-health.log &
+pf_log="$(mktemp)"
+kubectl port-forward -n mindforge svc/backend :8080 &>"$pf_log" &   # ephemeral local port: nothing else on the agent can collide
 PF_PID=$!
-trap 'kill $PF_PID 2>/dev/null || true' EXIT
+trap 'kill $PF_PID 2>/dev/null || true; rm -f "$pf_log"' EXIT
 health_ok=false
 for i in $(seq 1 15); do
-  if curl -sf http://127.0.0.1:18080/health &>/dev/null; then health_ok=true; break; fi
+  pf_port="$(sed -n 's/.*127\.0\.0\.1:\([0-9]*\) ->.*/\1/p' "$pf_log" | head -1)"
+  if [[ -n "$pf_port" ]] && curl -sf "http://127.0.0.1:${pf_port}/health" &>/dev/null; then health_ok=true; break; fi
   sleep 1
 done
 kill "$PF_PID" 2>/dev/null || true
+rm -f "$pf_log"
 trap - EXIT
 [[ "$health_ok" == true ]] || error "Backend /health did not respond — check: kubectl logs -n mindforge -l app=backend"
 success "Backend /health responded."
 
-# 5c. Gateway/HTTPRoute actually programmed, not just applied.
+# Gateway/HTTPRoute actually programmed, not just applied.
 gw_ok="$(kubectl get gateway mindforge -n mindforge -o jsonpath='{.status.conditions[?(@.type=="Programmed")].status}' 2>/dev/null || true)"
 [[ "$gw_ok" == "True" ]] || warn "Gateway 'mindforge' is not Programmed yet — check: kubectl describe gateway mindforge -n mindforge (Traefik can take a few seconds after a fresh apply)."
 route_ok="$(kubectl get httproute mindforge -n mindforge -o jsonpath='{.status.parents[0].conditions[?(@.type=="Accepted")].status}' 2>/dev/null || true)"
 [[ "$route_ok" == "True" ]] || warn "HTTPRoute 'mindforge' is not Accepted yet — check: kubectl describe httproute mindforge -n mindforge"
 [[ "$gw_ok" == "True" && "$route_ok" == "True" ]] && success "Gateway + HTTPRoute programmed."
 
-# 5c2. The API server must advertise only node addresses. A leftover one (an old DHCP lease) makes a share of
+# The API server must advertise only node addresses. A leftover one (an old DHCP lease) makes a share of
 # in-cluster calls to the Kubernetes API time out, which broke lab pod creation (docs/local-k3s-dev.md).
 api_ips="$(kubectl get endpointslice kubernetes -o jsonpath='{.endpoints[*].addresses[*]}' 2>/dev/null || true)"
 node_ips="$(kubectl get nodes -o jsonpath='{.items[*].status.addresses[?(@.type=="InternalIP")].address}' 2>/dev/null || true)"
@@ -64,7 +66,7 @@ for ip in $api_ips; do
 done
 success "The Kubernetes API advertises only node addresses."
 
-# 5d. The actual thing that broke twice: a real nested-docker lab pod, using
+# The actual thing that broke twice: a real nested-docker lab pod, using
 # the real course image and the real Pod shape the backend constructs (see
 # backend/internal/labs/runtime_kubernetes.go, backend/internal/labs/models.go
 # NestedContainerCPU/MemoryMB/DiskGB) — not a busybox stand-in. This is what

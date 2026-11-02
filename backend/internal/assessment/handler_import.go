@@ -7,20 +7,21 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
 )
 
 const maxImportBytes = 10 << 20 // 10MB
 
-// HandleImportParse handles POST /api/batches/{batchID}/import/parse — a
+// HandleImportParse handles POST /api/groups/{groupID}/import/parse — a
 // multipart Excel upload. Parses and validates only; nothing is persisted.
 func (h *Handler) HandleImportParse(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxImportBytes+1)
 	if err := r.ParseMultipartForm(32 << 20); err != nil {
@@ -40,7 +41,7 @@ func (h *Handler) HandleImportParse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err = h.repo.ValidateAndStatusRows(r.Context(), claims.OrgID, batchID, rows)
+	rows, err = h.repo.ValidateAndStatusRows(r.Context(), claims.OrgID, groupID, rows)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -48,14 +49,14 @@ func (h *Handler) HandleImportParse(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
 }
 
-// HandleImportValidate handles POST /api/batches/{batchID}/import/validate —
+// HandleImportValidate handles POST /api/groups/{groupID}/import/validate —
 // re-runs validation/status-detection on admin-edited rows (JSON body).
 func (h *Handler) HandleImportValidate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 
 	var body struct {
 		Rows []MemberDetailRow `json:"rows"`
@@ -64,7 +65,7 @@ func (h *Handler) HandleImportValidate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := h.repo.ValidateAndStatusRows(r.Context(), claims.OrgID, batchID, body.Rows)
+	rows, err := h.repo.ValidateAndStatusRows(r.Context(), claims.OrgID, groupID, body.Rows)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -72,16 +73,16 @@ func (h *Handler) HandleImportValidate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"rows": rows})
 }
 
-// batchImportConfirmRequest is the body for POST /import/confirm.
-type batchImportConfirmRequest struct {
+// groupImportConfirmRequest is the body for POST /import/confirm.
+type groupImportConfirmRequest struct {
 	Rows         []MemberDetailRow `json:"rows"`
 	CourseIDs    []string          `json:"course_ids"`
 	MentorIDs    []string          `json:"mentor_ids"`
 	LockedFields []string          `json:"locked_fields"`
 }
 
-// HandleImportConfirm handles POST /api/batches/{batchID}/import/confirm.
-// Assigns the batch-level courses/mentors synchronously, queues the reviewed
+// HandleImportConfirm handles POST /api/groups/{groupID}/import/confirm.
+// Assigns the group-level courses/mentors synchronously, queues the reviewed
 // rows as pending import work, and enqueues the background job that creates
 // invitations / adds existing members.
 func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
@@ -89,9 +90,9 @@ func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 
-	var body batchImportConfirmRequest
+	var body groupImportConfirmRequest
 	if !httputil.DecodeJSON(w, r, &body) {
 		return
 	}
@@ -100,7 +101,7 @@ func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := h.repo.ValidateAndStatusRows(r.Context(), claims.OrgID, batchID, body.Rows)
+	rows, err := h.repo.ValidateAndStatusRows(r.Context(), claims.OrgID, groupID, body.Rows)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -113,19 +114,19 @@ func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, courseID := range body.CourseIDs {
-		if err := h.repo.AssignBatchCourse(r.Context(), claims.OrgID, batchID, courseID, claims.UserID); err != nil {
-			writeBatchExtError(w, err)
+		if err := h.repo.AssignGroupCourse(r.Context(), claims.OrgID, groupID, courseID, claims.UserID); err != nil {
+			writeGroupError(w, err)
 			return
 		}
 	}
 	for _, mentorID := range body.MentorIDs {
-		if err := h.repo.AddBatchMentor(r.Context(), claims.OrgID, batchID, mentorID, claims.UserID); err != nil {
-			writeBatchExtError(w, err)
+		if err := h.groupsSvc.AddMentor(r.Context(), claims.OrgID, groupID, mentorID, claims.UserID, false); err != nil {
+			writeGroupError(w, err)
 			return
 		}
 	}
 
-	if err := h.repo.UpsertBatchMemberDetails(r.Context(), batchID, rows, body.LockedFields); err != nil {
+	if err := h.repo.UpsertGroupMemberDetails(r.Context(), groupID, rows, body.LockedFields); err != nil {
 		if errors.Is(err, ErrConflict) {
 			httputil.WriteError(w, http.StatusConflict, err.Error())
 			return
@@ -134,9 +135,9 @@ func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	payload := map[string]string{"batch_id": batchID, "invited_by": claims.UserID}
+	payload := map[string]string{"group_id": groupID, "invited_by": claims.UserID}
 	job, err := jobs.Enqueue(r.Context(), h.pool, h.jobRegistry, jobs.EnqueueParams{
-		Handler:   "batch_import.students",
+		Handler:   "group_import.students",
 		Priority:  jobs.PriorityLow,
 		Payload:   payload,
 		OrgID:     &claims.OrgID,
@@ -150,15 +151,15 @@ func (h *Handler) HandleImportConfirm(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusAccepted, map[string]string{"job_id": job.ID})
 }
 
-// HandleImportReport handles GET /api/batches/{batchID}/import/report.
+// HandleImportReport handles GET /api/groups/{groupID}/import/report.
 func (h *Handler) HandleImportReport(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	batchID := chi.URLParam(r, "batchID")
+	groupID := chi.URLParam(r, groups.URLParamGroup)
 
-	report, err := h.repo.GetImportReport(r.Context(), claims.OrgID, batchID)
+	report, err := h.repo.GetImportReport(r.Context(), claims.OrgID, groupID)
 	if err != nil {
 		writeDomainError(w, err)
 		return

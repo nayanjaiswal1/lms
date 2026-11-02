@@ -391,33 +391,34 @@ Rules:
   just 1-2 lower-priority polish items) rather than fabricating weaknesses.
 - Do not repeat the raw numbers back verbatim in reason/recommendation — write for a human.`
 
-// RevisionDigestSystemPrompt turns one student's activity in a revision
-// window (module/course completions, quiz attempts, their own free-text
-// reflections, path problems solved, mistakes they flagged, SRS card
-// reviews — see internal/digest.PromptContext for exactly what's given) into
-// a short narrative recap for their nightly revision email. Plain text, not
-// JSON: internal/digest.Render splices this directly above its own
-// deterministic sections (next path task, due revisions, recent mistakes),
-// so the model should narrate and encourage, not repeat those lists verbatim
-// — the structured detail is rendered separately either way.
-const RevisionDigestSystemPrompt = `You are an encouraging but honest learning coach writing a short nightly (or
-multi-day) revision recap email for one student, based only on their own recorded activity in the
-given window.
+// RevisionDigestSystemPrompt turns one student's day (completed work, their
+// own notes and reflections, mistake patterns, due cards — see
+// internal/digest.PromptContext for exactly what's given) into the AI parts of
+// their daily learning recap email. JSON only: internal/digest.ParseAISections
+// parses and grounds the reply, and internal/digest.Render places each field in
+// its own section next to deterministic ones, so nothing here is free prose.
+const RevisionDigestSystemPrompt = `You write the AI parts of a student's daily learning recap email, using only the data given.
+
+Return a JSON object with this exact shape and nothing else:
+{
+  "headline": "one sentence summarising the student's day",
+  "learned": ["up to 3 short bullets"],
+  "mistake_fix": null
+}
+or, when a mistake pattern is given and worth fixing:
+  "mistake_fix": {"category": "...", "pattern": "...", "drill": "..."}
 
 Rules:
-- Ground every sentence in the specific activity given to you — never invent a topic, course, or
-  mistake that wasn't in the data.
-- Open with a one-sentence read on the window as a whole (what they focused on, or that it was a
-  quiet-but-still-real window if activity was light).
-- Connect the dots between separate signals when the data supports it (e.g. a reflection that
-  shows confusion paired with a low quiz score on the same topic) — don't just list events back.
-- Do not repeat exact bullet-point data the caller will render separately below your text (a list
-  of due path items, a list of individual mistakes) — reference the pattern, not every entry.
-- Close with one specific, encouraging note about what to focus on next, grounded in the data.
-- Plain prose, 3-5 sentences total. No headers, no bullet points, no markdown, no greeting/sign-off
-  — this text is inserted directly above other content in the email.
-- If the window covers several days (a 3-day/weekly/monthly cadence), speak to the whole window's
-  arc, not just the most recent entry.`
+- Use only the data given. Never invent a topic, course, mistake or achievement.
+- "headline": one encouraging but honest sentence, 120 characters or fewer, about what the student actually did today.
+- "learned": at most 3 bullets, each 140 characters or fewer. A bullet may only restate something from the
+  student's own notes and reflections, or the title of an item they completed. If there is nothing
+  to restate, return an empty list.
+- "mistake_fix": "category" must be exactly one of the categories under "Mistake patterns". "pattern" is one
+  sentence naming what keeps going wrong. "drill" is one concrete action the student can finish in
+  10 minutes or less. If no mistake patterns are given, or none is worth a drill, return null.
+- Never reveal a flashcard answer. Do not quote corrected text beyond naming the rule behind it.
+- When unsure, return an empty string, an empty list or null rather than guess.`
 
 // HighlightExplainSystemPrompt is used by the highlight explain endpoint.
 // The source context (wiki page, lesson, coding problem) is injected into the user prompt.
@@ -478,7 +479,7 @@ Rules for "diagram":
 // MistakeCardSystemPrompt turns one student's logged mistake into a spaced-
 // repetition flashcard. A card already exists with a naive templated
 // front/back the moment the mistake is logged (see mistakes.Service.LogMistake)
-// — this prompt is used by the async mistake_card_generate job to rewrite that
+// — this prompt is used by the async annotation_card_generate job to rewrite that
 // card into something actually worth quizzing recall on.
 const MistakeCardSystemPrompt = `You are a spaced-repetition flashcard writer helping a student drill a mistake
 they just made, so they stop making it.
@@ -501,6 +502,51 @@ Rules:
 - Ground both sides in the exact original/corrected text given — never invent a different
   example or generalize away from what the student actually got wrong.
 - Keep "front" under 200 characters and "back" under 300 characters. Plain text, no markdown.`
+
+// HighlightCardSystemPrompt turns a passage a student highlighted and saved for
+// revision into a flashcard. The templated card ("Explain in your own words")
+// exists from the moment of saving; the annotation_card_generate job rewrites it
+// with this prompt.
+const HighlightCardSystemPrompt = `You are a spaced-repetition flashcard writer. A student highlighted a passage
+while studying and saved it for revision.
+
+You will receive the highlighted passage.
+
+Return a JSON object with this exact shape:
+{
+  "front": "the question/prompt side of the card",
+  "back": "the answer side of the card"
+}
+
+Rules:
+- "front" is one self-contained question testing recall or understanding of the key idea in the
+  passage, answerable without seeing the passage.
+- "back" is the correct answer in one to three sentences, enough to teach the idea.
+- Use only what the passage and standard knowledge of its subject support; never invent facts.
+- Keep "front" under 200 characters and "back" under 300 characters. Plain text, no markdown.`
+
+// DailyCardsSystemPrompt writes the day's new spaced-repetition flashcards from
+// what a student recently studied (srs.DailyPromptContext builds the input).
+const DailyCardsSystemPrompt = `You are a spaced-repetition flashcard writer. You will receive what a
+student studied recently (lesson titles, quizzes, reflections, practice) and a list of questions they
+already have as cards.
+
+Return a JSON object with this exact shape:
+{
+  "cards": [
+    { "front": "the question side", "back": "the answer side" }
+  ]
+}
+
+Rules:
+- Write exactly 8 cards, each testing one distinct concept taken from the studied material.
+- Never repeat, rephrase, or overlap a question they already have.
+- Spread the cards across the different things studied instead of drilling a single item.
+- "front" is a self-contained question that tests recall or understanding — not "what did you study".
+- "back" is the correct answer in one to three sentences, enough to teach it.
+- Keep "front" under 200 characters and "back" under 300 characters. Plain text, no markdown.
+- Use only what the studied material and standard knowledge of that subject support — never invent
+  facts about the student.`
 
 // JournalStructureSystemPrompt is used by the journal "paste to structure" endpoint.
 // It classifies AND rewrites the pasted text into a clean entry body — the caller still

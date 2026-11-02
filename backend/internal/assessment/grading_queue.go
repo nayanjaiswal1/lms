@@ -35,10 +35,10 @@ type GradingQueueItem struct {
 }
 
 // GradingQueue returns the oldest-first top `limit` attempts in orgID that
-// still have ungraded answers, plus the total count. When batchIDs is non-nil
-// the queue is limited to attempts by members of those batches (the
+// still have ungraded answers, plus the total count. When groupIDs is non-nil
+// the queue is limited to attempts by students of those groups (the
 // mentor scope); an empty non-nil slice yields nothing.
-func (r *Repo) GradingQueue(ctx context.Context, orgID string, batchIDs []string, limit int) ([]GradingQueueItem, int, error) {
+func (r *Repo) GradingQueue(ctx context.Context, orgID string, groupIDs []string, limit int) ([]GradingQueueItem, int, error) {
 	rows, err := r.pool.Query(ctx, `
 		WITH pending AS (
 			SELECT at.id, at.assessment_id, at.user_id, at.status, at.submitted_at,
@@ -47,8 +47,8 @@ func (r *Repo) GradingQueue(ctx context.Context, orgID string, batchIDs []string
 			FROM assessment_attempts at
 			WHERE at.org_id = $1 AND at.status IN ('submitted', 'eval_failed')
 			  AND ($2::text[] IS NULL OR EXISTS (
-			        SELECT 1 FROM batch_members bm
-			        WHERE bm.user_id = at.user_id AND bm.batch_id::text = ANY($2)))
+			        SELECT 1 FROM group_members gm
+			        WHERE gm.user_id = at.user_id AND gm.role = 'student' AND gm.group_id::text = ANY($2)))
 		)
 		SELECT p.id, p.assessment_id, a.title, p.user_id, u.name, p.status, p.submitted_at, p.ungraded,
 		       (count(*) OVER ())::int
@@ -57,7 +57,7 @@ func (r *Repo) GradingQueue(ctx context.Context, orgID string, batchIDs []string
 		LEFT JOIN users u ON u.id = p.user_id
 		WHERE p.ungraded > 0
 		ORDER BY p.submitted_at ASC NULLS LAST, p.id
-		LIMIT $3`, orgID, batchIDs, limit)
+		LIMIT $3`, orgID, groupIDs, limit)
 	if err != nil {
 		return nil, 0, fmt.Errorf("assessment.GradingQueue: %w", err)
 	}
@@ -79,8 +79,8 @@ func (r *Repo) GradingQueue(ctx context.Context, orgID string, batchIDs []string
 }
 
 // GetGradingQueue returns the caller's attempts awaiting a staff grade.
-// Callers without assessments.manage_batches see only attempts by members of
-// batches they mentor (same scope as the other results routes).
+// Callers without groups.manage see only attempts by students of
+// groups they mentor (same scope as the other results routes).
 //
 //	GET /api/assessments/grading-queue?limit=10
 func (h *Handler) GetGradingQueue(w http.ResponseWriter, r *http.Request) {
@@ -94,15 +94,12 @@ func (h *Handler) GetGradingQueue(w http.ResponseWriter, r *http.Request) {
 			map[string]string{"limit": fmt.Sprintf("limit must be between 1 and %d.", maxGradingQueueLimit)})
 		return
 	}
-	batchIDs, scoped, err := mentorScopeIDs(r.Context(), h.pool, h.authzSvc, claims)
+	groupIDs, _, err := h.groupsSvc.MentoredIDs(r.Context(), claims)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Could not verify access.")
 		return
 	}
-	if !scoped {
-		batchIDs = nil
-	}
-	items, total, err := h.repo.GradingQueue(r.Context(), claims.OrgID, batchIDs, limit)
+	items, total, err := h.repo.GradingQueue(r.Context(), claims.OrgID, groupIDs, limit)
 	if err != nil {
 		writeDomainError(w, err)
 		return

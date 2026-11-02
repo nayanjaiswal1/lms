@@ -67,6 +67,7 @@ spec:
         {{- include "mindforge.rollAnnotations" $ | nindent 8 }}
       labels:
         app: backend
+        app.kubernetes.io/version: {{ include "mindforge.versionLabel" . }}
     spec:
       serviceAccountName: mindforge-backend
       containers:
@@ -80,6 +81,8 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
           envFrom:
             - configMapRef:
                 name: mindforge-config

@@ -121,9 +121,7 @@ type WarmPoolImage struct {
 	WarmupSamples int64   `json:"warmup_samples"`
 }
 
-// warmPoolImagesQuery is shared by ListWarmPoolImages (planner, platform-wide)
-// and ListWarmPoolImagesForOrg (admin API, org-scoped) — identical column list
-// and joins, differing only in whether an org_id filter is appended.
+// warmPoolImagesQuery is the platform-wide image listing behind ListWarmPoolImages.
 //
 // Note what is NOT here versus the per-lab predecessor: no published_version_id
 // correlation on the occupancy counts. A warm container no longer pins a task
@@ -168,9 +166,8 @@ func scanWarmPoolImageRows(rows pgx.Rows) ([]WarmPoolImage, error) {
 
 // ListWarmPoolImages returns every pool-eligible image across ALL orgs — the
 // planner's view, since warm containers are shared infrastructure the
-// reconciler sizes platform-wide. NOT org-scoped: only call this from
-// WarmPoolPlanner.Tick (internal, no HTTP caller). Any endpoint reachable by an
-// org admin must use ListWarmPoolImagesForOrg instead.
+// reconciler sizes platform-wide. NOT org-scoped: reachable over HTTP only
+// through the platform-staff-guarded warm-pools route.
 func (r *Repo) ListWarmPoolImages(ctx context.Context) ([]WarmPoolImage, error) {
 	rows, err := r.pool.Query(ctx, warmPoolImagesQuery+warmPoolImagesGroupBy, LabTypeCode)
 	if err != nil {
@@ -179,23 +176,6 @@ func (r *Repo) ListWarmPoolImages(ctx context.Context) ([]WarmPoolImage, error) 
 	out, err := scanWarmPoolImageRows(rows)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Repo.ListWarmPoolImages: %w", err)
-	}
-	return out, nil
-}
-
-// ListWarmPoolImagesForOrg is ListWarmPoolImages restricted to images the given
-// org actually uses — the admin-API view. The pool itself is platform-wide, so
-// the occupancy numbers are the real shared ones; the org filter only decides
-// which image rows a given admin is shown, keeping another org's exclusive
-// images out of the response.
-func (r *Repo) ListWarmPoolImagesForOrg(ctx context.Context, orgID string) ([]WarmPoolImage, error) {
-	rows, err := r.pool.Query(ctx, warmPoolImagesQuery+" AND l.org_id = $2"+warmPoolImagesGroupBy, LabTypeCode, orgID)
-	if err != nil {
-		return nil, fmt.Errorf("labs.Repo.ListWarmPoolImagesForOrg: %w", err)
-	}
-	out, err := scanWarmPoolImageRows(rows)
-	if err != nil {
-		return nil, fmt.Errorf("labs.Repo.ListWarmPoolImagesForOrg: %w", err)
 	}
 	return out, nil
 }
@@ -296,23 +276,23 @@ func (r *Repo) HistExpectedStartsByImage(ctx context.Context) (map[string]float6
 }
 
 // CountScheduledStartsByImage returns, per image, how many students are on a
-// schedule that opens a lab using that image within the next hour: batch
-// cohorts whose batch starts_at falls in the window, plus module-level unlock
+// schedule that opens a lab using that image within the next hour: group
+// assignments whose group starts_at falls in the window, plus module-level unlock
 // times (course_modules.starts_at) counted against uncompleted enrollments.
 //
-// This is the one signal that must not be averaged away — a batch of 40
+// This is the one signal that must not be averaged away — a group of 40
 // students starting at 09:00 is a known, dated spike, and it is exactly what a
 // demand-driven pool exists to absorb.
 func (r *Repo) CountScheduledStartsByImage(ctx context.Context, window time.Duration) (map[string]int, error) {
 	horizon := time.Now().Add(window)
-	batch, err := r.imageCountQuery(ctx, `
-		SELECT l.environment, count(DISTINCT bm.user_id)::int
+	groupStarts, err := r.imageCountQuery(ctx, `
+		SELECT l.environment, count(DISTINCT gm.user_id)::int
 		FROM lab_definitions l
 		JOIN course_modules m ON m.id = l.module_id
-		JOIN content_assignments ca ON ca.content_type = 'course' AND ca.content_id = m.course_id AND ca.assignee_type = 'batch'
-		JOIN batches b ON b.id = ca.assignee_id AND b.status = 'active'
-		  AND b.starts_at BETWEEN now() AND $1
-		JOIN batch_members bm ON bm.batch_id = b.id
+		JOIN content_assignments ca ON ca.content_type = 'course' AND ca.content_id = m.course_id AND ca.assignee_type = 'group'
+		JOIN groups g ON g.id = ca.assignee_id AND g.status = 'active'
+		  AND g.starts_at BETWEEN now() AND $1
+		JOIN group_members gm ON gm.group_id = g.id AND gm.role = 'student'
 		WHERE l.is_published = true
 		GROUP BY l.environment`, horizon)
 	if err != nil {
@@ -330,11 +310,11 @@ func (r *Repo) CountScheduledStartsByImage(ctx context.Context, window time.Dura
 		return nil, fmt.Errorf("labs.CountScheduledStartsByImage: %w", err)
 	}
 	for image, n := range module {
-		if n > batch[image] {
-			batch[image] = n
+		if n > groupStarts[image] {
+			groupStarts[image] = n
 		}
 	}
-	return batch, nil
+	return groupStarts, nil
 }
 
 func (r *Repo) imageCountQuery(ctx context.Context, sql string, args ...any) (map[string]int, error) {

@@ -3,8 +3,15 @@ package authz
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/testdb"
 )
 
@@ -48,6 +55,34 @@ func TestAdminService_RBACWritesOutrankAndLastOwner(t *testing.T) {
 	}
 }
 
+// An admin must not mint another admin through RBAC: assigning tenant_admin,
+// a custom role carrying owner-only permissions, or org_owner needs an owner.
+func TestAdminService_AdminGrantsAreOwnerOnly(t *testing.T) {
+	pool := testdb.New(t)
+	svc := newDBService(pool)
+	s := NewAdminService(NewAdminRepo(pool), NewAuditRepo(pool), svc, nil)
+	ctx := context.Background()
+
+	org, owner := seedOrgAndUser(t, pool, "rbac-ownergrant")
+	_, admin := seedOrgAndUser(t, pool, "rbac-ownergrant-admin")
+	_, learner := seedOrgAndUser(t, pool, "rbac-ownergrant-learner")
+	seedMember(t, pool, org, owner, "owner", "active", "tenant_admin")
+	seedMember(t, pool, org, admin, "admin", "active", "tenant_admin")
+	seedMember(t, pool, org, learner, "learner", "active", "member")
+	tenantAdmin := roleIDByName(t, s, "tenant_admin")
+	orgOwner := roleIDByName(t, s, "org_owner")
+
+	if err := s.AssignRole(ctx, admin, org, learner, tenantAdmin); !errors.Is(err, ErrOwnerOnly) {
+		t.Fatalf("admin assigning tenant_admin: err=%v, want ErrOwnerOnly", err)
+	}
+	if err := s.AssignRole(ctx, owner, org, learner, orgOwner); !errors.Is(err, ErrOwnerOnly) {
+		t.Fatalf("owner assigning org_owner via RBAC: err=%v, want ErrOwnerOnly", err)
+	}
+	if err := s.AssignRole(ctx, owner, org, learner, tenantAdmin); err != nil {
+		t.Fatalf("owner assigning tenant_admin: %v", err)
+	}
+}
+
 // A grantor must hold every permission it hands out.
 func TestAdminService_GrantRequiresHeldPermission(t *testing.T) {
 	pool := testdb.New(t)
@@ -68,5 +103,41 @@ func TestAdminService_GrantRequiresHeldPermission(t *testing.T) {
 	// owner here holds only the member role, not admin.manage_members.
 	if err := s.GrantUserPermission(ctx, owner, org, learner, permID); !errors.Is(err, ErrNotHeld) {
 		t.Fatalf("grant of unheld permission: err=%v, want ErrNotHeld", err)
+	}
+}
+
+// A mentor (view_members only) may fetch role ids and names for the Users page
+// filter but not the permission catalogue or full role records; an admin gets both.
+func TestRBACRead_ViewMembersSeesRoleNamesOnly(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	h := New(pool, redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1}), nil)
+	org, admin := seedOrgAndUser(t, pool, "rbac-read-admin")
+	_, mentor := seedOrgAndUser(t, pool, "rbac-read-mentor")
+	seedMember(t, pool, org, admin, "admin", "active", "tenant_admin")
+	seedMember(t, pool, org, mentor, "mentor", "active", "mentor")
+
+	r := chi.NewRouter()
+	h.RegisterRoutes(r)
+	get := func(userID, path string) (int, string) {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req = req.WithContext(auth.SetClaims(ctx, &auth.Claims{UserID: userID, OrgID: org}))
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String()
+	}
+
+	if code, _ := get(mentor, "/api/admin/rbac/permissions"); code != http.StatusForbidden {
+		t.Errorf("mentor permission catalogue: %d, want 403", code)
+	}
+	code, body := get(mentor, "/api/admin/rbac/roles")
+	if code != http.StatusOK || strings.Contains(body, "description") || strings.Contains(body, "is_editable") {
+		t.Errorf("mentor roles: %d %s, want 200 with ids and names only", code, body)
+	}
+	if code, body := get(admin, "/api/admin/rbac/roles"); code != http.StatusOK || !strings.Contains(body, "description") {
+		t.Errorf("admin roles: %d %s, want full records", code, body)
+	}
+	if code, _ := get(admin, "/api/admin/rbac/permissions"); code != http.StatusOK {
+		t.Errorf("admin permission catalogue: %d, want 200", code)
 	}
 }

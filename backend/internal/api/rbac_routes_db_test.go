@@ -22,6 +22,7 @@ import (
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/gitlab"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/library"
@@ -63,7 +64,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		{"member", "learner", []string{"member"}},
 		{"instructor", "instructor", []string{"instructor"}},
 		{"mentor", "mentor", []string{"mentor"}},
-		{"tenant_admin/owner", "owner", []string{"tenant_admin"}},
+		{"tenant_admin/owner", "owner", []string{"tenant_admin", "org_owner"}},
 		{"tenant_admin/admin", "admin", []string{"tenant_admin"}},
 		{"support_agent", "learner", []string{"support_agent"}},
 	}
@@ -92,6 +93,7 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	// the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))
+	groupsSvc := groups.NewService(pool, perms)
 	cfg := &config.Config{}
 	coursesRepo := courses.NewRepo(pool)
 
@@ -100,20 +102,21 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	features.New(pool, entitlements.New(pool, orgID).Service, rdb).RegisterOrgAdminRoutes(r, perms)
 	orgs.NewHandler(cfg, pool, nil, nil, nil).RegisterRoutes(r, perms)
 	jobs.NewHTTPHandler(pool, rdb, cfg, nil).RegisterRoutes(r, perms)
-	messaging.New(pool, perms).RegisterRoutes(r)
-	assessment.New(pool, cfg, nil, nil, nil, nil, nil).RegisterRoutes(r, perms)
+	messaging.New(pool, perms, groupsSvc).RegisterRoutes(r)
+	assessment.New(pool, cfg, nil, nil, nil, groupsSvc, nil).RegisterRoutes(r, perms)
 	courses.NewHandler(coursesRepo, courses.NewService(coursesRepo, nil, nil, cfg, nil), nil, nil, rdb, cfg, perms).RegisterRoutes(r)
 	wiki.New(pool, coursesRepo).RegisterRoutes(r, perms)
 	mentoring.New(pool, tickets.NewRepo(pool), nil, nil, coursesRepo, nil, perms, cfg).RegisterRoutes(r)
 	certificates.New(pool, coursesRepo, nil, nil, nil).RegisterRoutes(r, perms)
 	library.New(pool, coursesRepo, nil, nil, nil).RegisterRoutes(r, perms)
-	gitlab.New(pool, cfg, nil, nil, nil, nil).RegisterRoutes(r, perms)
+	gitlab.New(pool, cfg, nil, nil, nil, nil, groupsSvc).RegisterRoutes(r, perms)
 	moderation.New(pool, perms).RegisterRoutes(r)
 	labs.NewHandler(labs.NewRepo(pool), nil, pool, rdb, "", "", nil).RegisterAdminRoutes(r, perms)
 
 	const missing = "00000000-0000-0000-0000-00000000dead"
 	org := "/api/orgs/" + orgID
 	ownerAdmin := []string{"owner", "admin"}
+	ownerOnly := []string{"owner"}
 	authors := []string{"owner", "admin", "instructor"}
 	staff := []string{"owner", "admin", "instructor", "mentor"}
 
@@ -123,13 +126,14 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 	}{
 		{"features member flags: admin.manage_org", http.MethodGet, org + "/user-features/" + missing, "", ownerAdmin},
 		{"org update: admin.manage_org", http.MethodPatch, org, "{}", ownerAdmin},
-		{"org auth-config: admin.manage_org", http.MethodGet, org + "/auth-config", "", ownerAdmin},
-		{"org domains: admin.manage_org", http.MethodGet, org + "/domains", "", ownerAdmin},
+		{"org auth-config: admin.manage_security (owner only)", http.MethodGet, org + "/auth-config", "", ownerOnly},
+		{"org domains: admin.manage_security (owner only)", http.MethodGet, org + "/domains", "", ownerOnly},
+		{"org activate: admin.manage_security (owner only)", http.MethodPost, org + "/activate", "", ownerOnly},
 		{"org members: admin.manage_members|admin.view_members", http.MethodGet, org + "/members", "", staff},
 		{"org invites: admin.manage_members", http.MethodGet, org + "/invites", "", ownerAdmin},
-		{"gitlab installations: admin.manage_org", http.MethodGet, "/api/gitlab/installations", "", ownerAdmin},
-		{"gitlab cohorts: projects.manage", http.MethodGet, "/api/workspace-cohorts", "", authors},
-		{"gitlab dashboard: projects.manage|mentoring.view_students", http.MethodGet, "/api/workspace-cohorts/" + missing + "/dashboard", "", staff},
+		{"gitlab installations: admin.manage_security (owner only)", http.MethodGet, "/api/gitlab/installations", "", ownerOnly},
+		{"group projects: projects.manage (mentors list their subtree)", http.MethodGet, "/api/group-projects", "", staff},
+		{"gitlab dashboard: projects.manage|mentoring.view_students", http.MethodGet, "/api/group-projects/" + missing + "/dashboard", "", staff},
 		{"org jobs: admin.manage_org|courses.edit", http.MethodGet, org + "/jobs/stats", "", authors},
 		{"library: courses.edit", http.MethodGet, "/api/library", "", authors},
 		{"course create: courses.create", http.MethodPost, "/api/courses", "{", authors},
@@ -143,11 +147,12 @@ func TestRouteGuards_MatchLegacyOrgRoles(t *testing.T) {
 		// Legacy: owner, admin, instructor, mentor at the route.
 		{"message resolve: messaging.moderate", http.MethodPost, "/api/messages/" + missing + "/resolve", "", staff},
 		{"categories: assessments.manage_questions", http.MethodGet, "/api/categories", "", authors},
-		{"batch create: assessments.manage_batches", http.MethodPost, "/api/batches", "{", authors},
+		{"group courses: assessments.manage_batches", http.MethodPost, "/api/groups/" + missing + "/courses", "{", authors},
+		{"group invite: groups.manage", http.MethodPost, "/api/groups/" + missing + "/invite", "{", authors},
 		{"assessment create: assessments.create", http.MethodPost, "/api/assessments", "{", authors},
 		{"assessment list: assessments.edit", http.MethodGet, "/api/assessments", "", authors},
 		{"assessment status: assessments.publish", http.MethodPost, "/api/assessments/" + missing + "/status", "{", authors},
-		{"batch list: assessments.view_results", http.MethodGet, "/api/batches", "", staff},
+		{"group progress: assessments.view_results", http.MethodGet, "/api/groups/" + missing + "/progress", "", staff},
 		// Legacy route gate admitted owner and admin; the service then
 		// refused owner (it compared against "admin" only), which content.moderate fixes.
 		{"wiki space delete: content.moderate", http.MethodDelete, "/api/wiki/spaces/" + missing, "", ownerAdmin},

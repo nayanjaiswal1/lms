@@ -14,13 +14,15 @@ import (
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/redis/go-redis/v9"
 )
 
 // TOTP MFA (M-01). Password and social sign-in are gated by mfaGate: accounts
 // with MFA enabled, and privileged accounts (platform super_admin, org
 // owner/admin) which must have it, receive a short-lived challenge instead of
-// a session. Passkeys are exempt: they are already a possession + user
-// verification factor.
+// a session. Passkeys are exempt for every account, privileged included: login
+// finish refuses any assertion without the user-verification flag, so a passkey
+// is already a possession + biometric/PIN factor.
 
 const (
 	mfaChallengeTTL = 5 * time.Minute
@@ -51,13 +53,13 @@ type mfaChallenge struct {
 func challengeKey(token string) string { return "mfa:ch:" + HashToken(token) }
 
 // isPrivileged reports whether MFA is mandatory for the account: a platform
-// super_admin, or a holder of admin.manage_org or admin.manage_roles in any
+// super_admin or platform_admin, or a holder of admin.manage_org or admin.manage_roles in any
 // org (effective_permissions view — auth cannot import authz, which imports
 // auth).
 func (h *Handler) isPrivileged(ctx context.Context, userID string) (bool, error) {
 	var p bool
 	err := h.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM users WHERE id = $1 AND platform_role = 'super_admin')
+		`SELECT EXISTS(SELECT 1 FROM users WHERE id = $1 AND platform_role IN ('super_admin', 'platform_admin'))
 		     OR EXISTS(SELECT 1 FROM effective_permissions
 		               WHERE user_id = $1 AND code IN ('admin.manage_org', 'admin.manage_roles'))`,
 		userID).Scan(&p)
@@ -135,6 +137,10 @@ func mfaFailKey(userID string) string { return "mfa:fail:" + userID }
 // mfaLocked reports whether the account has hit its 24h wrong-code ceiling.
 func (h *Handler) mfaLocked(ctx context.Context, userID string) bool {
 	n, err := h.rdb.Get(ctx, mfaFailKey(userID)).Int()
+	if err != nil && !errors.Is(err, redis.Nil) {
+		slog.WarnContext(ctx, "auth: mfa lockout counter unavailable, failing closed", "err", err)
+		return true
+	}
 	return err == nil && n >= h.cfg.MFAFailMax
 }
 
@@ -240,7 +246,7 @@ func (h *Handler) confirmMFA(ctx context.Context, userID, code string) ([]string
 		h.recordMFAFailure(ctx, userID)
 		return nil, errMFABadCode
 	}
-	plain, hashes, err := newRecoveryCodes()
+	plain, hashes, err := newRecoveryCodes(h.cfg.CookieSecret, userID)
 	if err != nil {
 		return nil, fmt.Errorf("auth.confirmMFA: %w", err)
 	}
@@ -278,7 +284,7 @@ func (h *Handler) regenerateRecoveryCodes(ctx context.Context, userID, code stri
 	if _, err := h.checkSecondFactor(ctx, userID, code); err != nil {
 		return nil, fmt.Errorf("auth.regenerateRecoveryCodes: %w", err)
 	}
-	plain, hashes, err := newRecoveryCodes()
+	plain, hashes, err := newRecoveryCodes(h.cfg.CookieSecret, userID)
 	if err != nil {
 		return nil, fmt.Errorf("auth.regenerateRecoveryCodes: %w", err)
 	}
@@ -313,7 +319,8 @@ func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (
 	if !looksLikeTOTP(code) {
 		tag, err := h.pool.Exec(ctx,
 			`UPDATE user_mfa_recovery_codes SET used_at = now()
-			 WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL`, userID, hashRecoveryCode(code))
+			 WHERE user_id = $1 AND code_hash = ANY($2) AND used_at IS NULL`,
+			userID, []string{hashRecoveryCode(h.cfg.CookieSecret, userID, code), legacyRecoveryCodeHash(code)})
 		if err != nil {
 			return true, fmt.Errorf("spend recovery code: %w", err)
 		}

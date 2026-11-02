@@ -6,6 +6,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/jobs"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
 )
@@ -17,9 +18,9 @@ type Router struct {
 }
 
 // New builds the highlights Router with its full dependency graph.
-func New(pool *pgxpool.Pool, provider ai.LLMProvider) *Router {
+func New(pool *pgxpool.Pool, provider ai.LLMProvider, jobsRegistry *jobs.Registry) *Router {
 	repo := NewRepo(pool)
-	service := NewService(repo, provider)
+	service := NewService(repo, provider, jobsRegistry)
 	return &Router{handler: newHandler(service), pool: pool}
 }
 
@@ -35,9 +36,9 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Patch("/api/highlights/{highlightID}/revision", rt.handler.ToggleRevision)
 	})
 
-	// Analytics — super_admin only (platform-level role, requires a DB lookup).
+	// Analytics — platform staff only (platform-level role, requires a DB lookup).
 	r.Group(func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 		r.Get("/api/admin/highlights/analytics", rt.handler.Analytics)
 	})
 }

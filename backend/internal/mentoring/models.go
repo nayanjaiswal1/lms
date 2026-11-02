@@ -2,8 +2,8 @@
 // on top of internal/tickets' shared ticket CRUD: claim/hand-assign/close,
 // escalation, change-requests, and mentor_reports (a moderation complaint
 // workflow, distinct from the star-rating stored generically in the
-// feedback package). It deliberately does not touch batches
-// (backend/internal/assessment) — batches are cohort containers, tickets are
+// feedback package). It deliberately does not touch groups
+// (backend/internal/groups) — groups are roster containers, tickets are
 // individual 1:1 assignment records.
 package mentoring
 

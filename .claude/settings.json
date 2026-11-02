@@ -1,4 +1,16 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(backend/db/fixtures/*.generated.sql)",
+      "Read(lab-images/**/*.tar)",
+      "Read(frontend/public/monaco-vs/**)",
+      "Read(frontend/public/**/*.png)",
+      "Read(frontend/public/**/*.wasm)",
+      "Read(**/bun.lock)",
+      "Read(**/package-lock.json)",
+      "Read(**/go.sum)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {

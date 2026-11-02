@@ -88,13 +88,30 @@ if [[ "$ASSUME_YES" -ne 1 ]]; then
   [[ "$confirm" == "restore" ]] || error "Aborted."
 fi
 
+# ─── 1b. Decrypt the chain into a temp dir (removed on exit) ─────────────────
+# Backups are age-encrypted (scripts/backup-prod.sh); older plaintext backups still restore.
+PLAIN="$(mktemp -d)"
+trap 'rm -rf "$PLAIN"' EXIT
+for name in "${CHAIN[@]}"; do
+  mkdir -p "${PLAIN}/${name}"
+  for f in postgres.dump minio.tar.gz caddy.tar.gz; do
+    src="${BACKUP_ROOT}/${name}/${f}"
+    if [[ -f "${src}.age" ]]; then
+      [[ -n "${BACKUP_AGE_IDENTITY:-}" ]] || error "Backup is encrypted: set BACKUP_AGE_IDENTITY to the age private key file."
+      age -d -i "$BACKUP_AGE_IDENTITY" -o "${PLAIN}/${name}/${f}" "${src}.age"
+    elif [[ -f "$src" ]]; then
+      cp "$src" "${PLAIN}/${name}/${f}"
+    fi
+  done
+done
+
 # ─── 2. Stop everything that reads/writes the data being restored ────────────
 info "Stopping backend, frontend, labproxy, caddy..."
 $COMPOSE stop backend frontend labproxy caddy
 
 # ─── 3. Restore Postgres (dumps are always full — use the target's dump only) ─
 info "Restoring Postgres from ${TARGET_DIR_NAME}/postgres.dump..."
-docker cp "${BACKUP_ROOT}/${TARGET_DIR_NAME}/postgres.dump" "${PG_CONTAINER}:/tmp/restore.dump"
+docker cp "${PLAIN}/${TARGET_DIR_NAME}/postgres.dump" "${PG_CONTAINER}:/tmp/restore.dump"
 docker exec "$PG_CONTAINER" pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists -1 /tmp/restore.dump
 docker exec "$PG_CONTAINER" rm -f /tmp/restore.dump
 success "Postgres restored."
@@ -115,7 +132,7 @@ for name in "${CHAIN[@]}"; do
   info "  applying ${name}/minio.tar.gz"
   docker run --rm \
     -v "${MINIO_VOLUME}:/data" \
-    -v "${BACKUP_ROOT}/${name}:/in:ro" \
+    -v "${PLAIN}/${name}:/in:ro" \
     alpine:3.20 \
     tar --incremental -xzf /in/minio.tar.gz -C /data
 done
@@ -128,7 +145,7 @@ docker run --rm -v "${CADDY_DATA_VOLUME}:/data" -v "${CADDY_CONFIG_VOLUME}:/conf
 docker run --rm \
   -v "${CADDY_DATA_VOLUME}:/data" \
   -v "${CADDY_CONFIG_VOLUME}:/config" \
-  -v "${BACKUP_ROOT}/${TARGET_DIR_NAME}:/in:ro" \
+  -v "${PLAIN}/${TARGET_DIR_NAME}:/in:ro" \
   alpine:3.20 \
   tar -xzf /in/caddy.tar.gz -C /
 success "Caddy TLS state restored."

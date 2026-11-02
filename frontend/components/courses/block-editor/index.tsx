@@ -133,7 +133,7 @@ export function BlockEditor({ blocks, onChange, onFile }: BlockEditorProps) {
 
   function addBlock(type: ContentBlock["type"]) {
     // Import dynamically to avoid circular dep issue — type comes from draft-types
-    import("@/lib/courses/draft-types").then(({ makeBlock }) => {
+    void import("@/lib/courses/draft-types").then(({ makeBlock }) => {
       onChange([...blocks, makeBlock(type)]);
     });
   }

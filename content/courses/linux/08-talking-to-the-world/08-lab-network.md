@@ -162,7 +162,7 @@ Fetch `http://localhost:8080/status.json` with curl and extract only the
 
 Create `~/.ssh/config` with a host entry `atlas` for address `10.0.0.42`, user
 `deploy`, port `2222`, key `~/.ssh/atlas_ed25519`. `~/.ssh` must be 700 and
-the config 600. (There is no server to connect to; the check reads your file.)
+the config 600.
 
 [[lab-task:4]]
 

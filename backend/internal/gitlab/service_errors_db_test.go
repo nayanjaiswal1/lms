@@ -38,9 +38,9 @@ func TestMarkTeamProvisionFailed_PersistsStatus(t *testing.T) {
 
 	orgID := seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Provision Fail Assignment", Slug: "provision-fail-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Provision Fail Assignment", Slug: "provision-fail-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})
@@ -113,9 +113,9 @@ func TestRecordMemberSyncResult_PersistsFailure(t *testing.T) {
 
 	orgID := seedTeamTestOrg(t, pool)
 	userID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, userID)
+	groupID := seedTeamTestGroup(t, pool, orgID, userID)
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Member Sync Assignment", Slug: "member-sync-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Member Sync Assignment", Slug: "member-sync-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: userID,
 	})

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -12,7 +13,12 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/privacy"
 )
+
+// digestMaxTokens bounds the structured recap reply (headline, 3 bullets, one
+// fix), well under the cost of the prose recap it replaces.
+const digestMaxTokens = 400
 
 // DigestUserPayload is the JSON payload for digest.user jobs. The cadence
 // list is decided once, by DigestNightlyHandler, and carried through here
@@ -24,6 +30,7 @@ type DigestUserPayload struct {
 	OrgID      string   `json:"org_id"`
 	DigestDate string   `json:"digest_date"` // YYYY-MM-DD, the user's local date
 	Cadences   []string `json:"cadences"`
+	Timezone   string   `json:"timezone"` // IANA name; empty or unknown means UTC
 }
 
 // DigestUserHandler implements jobs.Handler for HandlerDigestUser: gathers
@@ -85,17 +92,21 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 		cadences[i] = digest.Cadence(c)
 	}
 
-	sources, err := h.digest.GatherSources(ctx, p.UserID, p.OrgID, cadences, time.Now())
+	loc, err := time.LoadLocation(p.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	sources, err := h.digest.GatherSources(ctx, p.UserID, p.OrgID, cadences, time.Now(), loc)
 	if err != nil {
 		return fmt.Errorf("handlers.digest_user: gather sources (user %s): %w", p.UserID, err)
 	}
 
-	narrative, aiStatus, model, inTok, outTok, costUSD, err := h.generateNarrative(ctx, p.UserID, sources)
+	sections, aiStatus, model, inTok, outTok, costUSD, err := h.generateNarrative(ctx, p.UserID, sources)
 	if err != nil {
 		return fmt.Errorf("handlers.digest_user: generate narrative (user %s): %w", p.UserID, err)
 	}
 
-	subject, body := digest.Render(cadences, sources, narrative)
+	subject, body := digest.Render(sources, sections, h.cfg.FrontendURL)
 
 	d := digest.Digest{
 		UserID: p.UserID, OrgID: p.OrgID, DigestDate: p.DigestDate, Cadences: cadences,
@@ -103,7 +114,8 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 		AIStatus: aiStatus, Model: model, InputTokens: inTok, OutputTokens: outTok, CostUSD: costUSD,
 		Subject: subject, Body: body,
 	}
-	if err := h.digest.InsertDigest(ctx, h.jobsRegistry, d, toEmail, toName); err != nil {
+	unsubscribeURL := digest.UnsubscribeURL(h.cfg.BackendURL, h.cfg.DigestUnsubscribeSecret, p.UserID)
+	if err := h.digest.InsertDigest(ctx, h.jobsRegistry, d, toEmail, toName, unsubscribeURL); err != nil {
 		return fmt.Errorf("handlers.digest_user: insert digest (user %s): %w", p.UserID, err)
 	}
 
@@ -119,29 +131,36 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 // deterministic body even with an empty narrative (see internal/digest's
 // package doc and Render's own comment on why "no AI" must never mean
 // "no email").
-func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string, sources digest.Sources) (narrative, status, model string, inputTokens, outputTokens int, costUSD float64, err error) {
+func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string, sources digest.Sources) (sections digest.AISections, status, model string, inputTokens, outputTokens int, costUSD float64, err error) {
 	if !h.ai.Available() {
-		return "", digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
+		return digest.AISections{}, digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
+	}
+	// The digest prompt is built from the user's own notes; without consent send the deterministic body only.
+	if err := privacy.RequireAIConsent(ctx, h.pool, userID); err != nil {
+		if !errors.Is(err, privacy.ErrAIConsentRequired) {
+			return digest.AISections{}, "", "", 0, 0, 0, fmt.Errorf("consent check: %w", err)
+		}
+		return digest.AISections{}, digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
 	}
 
 	userSpend, err := h.digest.MonthlyCostUSD(ctx, &userID)
 	if err != nil {
-		return "", "", "", 0, 0, 0, fmt.Errorf("user monthly cost: %w", err)
+		return digest.AISections{}, "", "", 0, 0, 0, fmt.Errorf("user monthly cost: %w", err)
 	}
 	if userSpend >= h.cfg.DigestUserMonthlyBudgetUSD {
 		slog.WarnContext(ctx, "handlers.digest_user: user monthly budget reached, sending fallback",
 			"user_id", userID, "spend_usd", userSpend, "cap_usd", h.cfg.DigestUserMonthlyBudgetUSD)
-		return "", digest.AIStatusSkippedBudget, "", 0, 0, 0, nil
+		return digest.AISections{}, digest.AIStatusSkippedBudget, "", 0, 0, 0, nil
 	}
 
 	globalSpend, err := h.digest.MonthlyCostUSD(ctx, nil)
 	if err != nil {
-		return "", "", "", 0, 0, 0, fmt.Errorf("global monthly cost: %w", err)
+		return digest.AISections{}, "", "", 0, 0, 0, fmt.Errorf("global monthly cost: %w", err)
 	}
 	if globalSpend >= h.cfg.DigestGlobalMonthlyBudgetUSD {
 		slog.WarnContext(ctx, "handlers.digest_user: global monthly budget reached, sending fallback",
 			"spend_usd", globalSpend, "cap_usd", h.cfg.DigestGlobalMonthlyBudgetUSD)
-		return "", digest.AIStatusSkippedBudget, "", 0, 0, 0, nil
+		return digest.AISections{}, digest.AIStatusSkippedBudget, "", 0, 0, 0, nil
 	}
 
 	llmCtx, cancel := context.WithTimeout(ctx, h.cfg.LLMTimeout)
@@ -150,18 +169,26 @@ func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string
 	resp, err := h.ai.Complete(llmCtx, ai.CompletionRequest{
 		SystemPrompt: ai.RevisionDigestSystemPrompt,
 		UserPrompt:   ai.SanitizeAnswer(digest.PromptContext(sources)),
-		MaxTokens:    1200,
+		MaxTokens:    digestMaxTokens,
 		Temperature:  0.4,
+		JSONMode:     true,
 	})
 	if err != nil {
 		slog.WarnContext(ctx, "handlers.digest_user: AI call failed, sending fallback",
 			"user_id", userID, "error", err)
-		return "", digest.AIStatusFailed, "", 0, 0, 0, nil
+		return digest.AISections{}, digest.AIStatusFailed, "", 0, 0, 0, nil
 	}
 
+	// The call was made and billed even if the reply turns out unusable.
 	cost := (float64(resp.Usage.InputTokens)/1_000_000)*h.cfg.LLMCostInputPerMTok +
 		(float64(resp.Usage.OutputTokens)/1_000_000)*h.cfg.LLMCostOutputPerMTok
-	return resp.Content, digest.AIStatusGenerated, resp.Model, resp.Usage.InputTokens, resp.Usage.OutputTokens, cost, nil
+	sections, parseErr := digest.ParseAISections(resp.Content, sources.Mistakes)
+	if parseErr != nil {
+		slog.WarnContext(ctx, "handlers.digest_user: AI reply unusable, sending fallback",
+			"user_id", userID, "error", parseErr)
+		return digest.AISections{}, digest.AIStatusFailed, resp.Model, resp.Usage.InputTokens, resp.Usage.OutputTokens, cost, nil
+	}
+	return sections, digest.AIStatusGenerated, resp.Model, resp.Usage.InputTokens, resp.Usage.OutputTokens, cost, nil
 }
 
 // userContact resolves email/name for the delivery email, mirroring

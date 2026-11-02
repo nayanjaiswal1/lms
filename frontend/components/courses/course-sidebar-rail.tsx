@@ -104,6 +104,7 @@ export function CourseSidebarRail({
             />
           </div>
 
+          {/* eslint-disable jsx-a11y/prefer-tag-over-role -- drag-to-resize handle needs pointer capture and aria-orientation; native <hr> is a non-interactive separator */}
           <div
             aria-label="Resize course sidebar"
             aria-orientation="vertical"
@@ -113,6 +114,7 @@ export function CourseSidebarRail({
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
           />
+          {/* eslint-enable jsx-a11y/prefer-tag-over-role */}
         </>
       )}
     </aside>

@@ -77,7 +77,8 @@ export function LabContainerWorkspace({
 
   function selectPanel(panel: Panel) {
     setActivePanel(panel)
-    if (panel === "files" && filesState.files.length === 0) filesState.loadFiles()
+    // Re-list on every visit: the terminal writes files behind the tree's back.
+    if (panel === "files") filesState.loadFiles()
     if (panel === "resources" && !resourcesState.hasLoaded) resourcesState.refresh()
   }
 
@@ -126,13 +127,13 @@ export function LabContainerWorkspace({
   ) : null
 
   const statusControl = (
-    <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+    <output className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <span
         aria-hidden
         className={cn("h-1.5 w-1.5 rounded-full", isConnected ? "bg-success animate-pulse" : "bg-destructive")}
       />
       {isConnected ? "Connected" : "Disconnected"}
-    </span>
+    </output>
   )
 
   const tabBar = (

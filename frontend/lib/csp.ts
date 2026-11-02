@@ -50,5 +50,7 @@ export function buildCsp(nonce: string): string {
     [`frame-src https://www.youtube-nocookie.com ${TURNSTILE_ORIGIN} ${RAZORPAY_ORIGINS}`, ...buildLabFrameSources()].join(" "),
     "object-src 'none'",
     "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
   ].join("; ")
 }

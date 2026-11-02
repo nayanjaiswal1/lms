@@ -63,6 +63,11 @@ must additionally differ from the dev values. `ENCRYPTION_KEY` must be exactly
 
 `PRESENCE_ID_SECRET` signs the anonymous ids handed to guests of public pages
 (community stats). It has no default and the server exits at boot without it.
+
+`DIGEST_UNSUBSCRIBE_SECRET` (>= 32 bytes, no default, required at boot; scripts/deploy-k8s.sh generates it on the first deploy and keeps the live value after) signs the one-click
+unsubscribe links in daily learning digest emails. The link is built on `BACKEND_URL`, which
+must be the publicly reachable backend address. Keep the value stable: rotating it invalidates
+every link already emailed.
 `PUBLIC_MCP_RATE_LIMIT_MAX` (default 600 per `PUBLIC_RATE_LIMIT_WINDOW`) is the
 per-IP budget of the no-sign-in `/mcp/public` endpoint.
 
@@ -337,6 +342,7 @@ revert both URLs to `localhost` when done.
 | `PUBLIC_RATE_LIMIT_MAX` / `_WINDOW` | 120 / 1m | Per-IP budget on public routes |
 | `OAUTH_REGISTER_RATE_LIMIT_MAX` / `_WINDOW` | 10 / 1h | Per-IP budget on `/oauth/register` |
 | `TURNSTILE_SECRET_KEY` | – (required outside `ENV=development`) | Cloudflare Turnstile secret; gates register/login/forgot-password (`X-Captcha-Token`). Unset in dev disables the check. Operator creates keys in the Cloudflare dashboard |
+| `CAPTCHA_DISABLED` | `false` | `true` turns the CAPTCHA off and lifts the prod requirement for `TURNSTILE_SECRET_KEY`; pair with a blank frontend site key |
 | `CAPTCHA_BYPASS_SECRET` | – | Shared with the frontend server (same var) so demo login and admin password reset can skip the widget; empty = no bypass |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (frontend) | – | Turnstile site key; widget renders only when set |
 | `USER_RATE_LIMIT_MAX` / `_WINDOW` | 600 / 1m | Per-user budget, authenticated routes |

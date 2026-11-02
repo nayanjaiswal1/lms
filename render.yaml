@@ -30,7 +30,7 @@ services:
       - key: SMTP_PORT
         value: 587
       - key: EMAIL_FROM
-        value: noreply@mindforge.dev
+        value: noreply@sadhaklab.in
       - key: MINIO_ENDPOINT
         value: s3.us-east-005.backblazeb2.com
       - key: MINIO_PUBLIC_ENDPOINT
@@ -54,6 +54,8 @@ services:
       - key: ENCRYPTION_KEY
         sync: false
       - key: PRESENCE_ID_SECRET
+        sync: false
+      - key: DIGEST_UNSUBSCRIBE_SECRET
         sync: false
       - key: SMTP_USER
         sync: false

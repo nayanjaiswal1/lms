@@ -120,8 +120,8 @@ function layerMatches(layer: CalendarLayer, event: CalendarEvent, currentUserId:
   switch (layer) {
     case "mine":
       return event.created_by === currentUserId;
-    case "batch":
-      return event.batch_id !== null;
+    case "group":
+      return event.group_id !== null;
     case "course":
       return event.course_id !== null;
     case "mentor":
@@ -137,6 +137,10 @@ interface CalendarGridProps {
   initialEvents: CalendarEvent[];
   initialError?: string;
   initialView: CalendarView;
+}
+
+function localNow(): Date {
+  return new Date();
 }
 
 export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, initialError, initialView }: CalendarGridProps) {
@@ -163,8 +167,7 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
   // first load (e.g. the dashboard's "Upcoming" widget link) — so the fetch
   // is triggered here, once per id, rather than only from the click handler,
   // otherwise a direct link would open the panel with attendees stuck on
-  // "loading" forever. A ref (not state) avoids an extra render just to
-  // track this, and guards against re-fetching on every render.
+  // "loading" forever.
   const detailFetchedForRef = React.useRef<string | null>(null);
 
   function handleEventClick(id: string) {
@@ -216,8 +219,8 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
   }
 
   function handleNewEvent() {
+    const now = localNow();
     if (view === "day" || view === "week") {
-      const now = new Date();
       dispatch({ type: "startCreateSlot", day: startOfDay(anchor).toISOString(), minutes: snapMinutes(minutesSinceMidnight(now)) });
       return;
     }
@@ -325,13 +328,13 @@ export function CalendarGrid({ currentUserId, initialAnchor, initialEvents, init
     if (tab) tab.location.href = result.data;
   }
 
-  if (selectedEvent && detailFetchedForRef.current !== selectedEvent.id) {
+  React.useEffect(() => {
+    if (!selectedEvent || detailFetchedForRef.current === selectedEvent.id) return;
     detailFetchedForRef.current = selectedEvent.id;
-    dispatch({ type: "setEventDetail", detail: null });
     void getEventAction(selectedEvent.id).then((result) => {
       if (result.ok && result.data) dispatch({ type: "setEventDetail", detail: result.data });
     });
-  }
+  }, [selectedEvent]);
 
   const resizePreview =
     state.interaction.kind === "resizing"

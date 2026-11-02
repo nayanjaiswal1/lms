@@ -28,17 +28,12 @@ export function LabTimer({ expiresAt, onExpired }: LabTimerProps) {
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const onExpiredRef = useRef(onExpired)
-  onExpiredRef.current = onExpired
+  useEffect(() => {
+    onExpiredRef.current = onExpired
+  }, [onExpired])
 
   useEffect(() => {
-    const initialMs = new Date(expiresAt).getTime() - Date.now()
-    if (initialMs <= 0) {
-      setSecondsLeft(0)
-      onExpiredRef.current?.()
-      return
-    }
-
-    intervalRef.current = setInterval(() => {
+    const tick = () => {
       const ms = new Date(expiresAt).getTime() - Date.now()
       const next = Math.max(0, Math.floor(ms / 1000))
       setSecondsLeft(next)
@@ -46,10 +41,14 @@ export function LabTimer({ expiresAt, onExpired }: LabTimerProps) {
         if (intervalRef.current) clearInterval(intervalRef.current)
         onExpiredRef.current?.()
       }
-    }, 1000)
+    }
+
+    intervalRef.current = setInterval(tick, 1000)
+    const initial = setTimeout(tick, 0)
 
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current)
+      clearTimeout(initial)
     }
   }, [expiresAt])
 

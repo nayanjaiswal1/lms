@@ -26,6 +26,7 @@
     "courses.publish",
     "courses.view",
     "courses.view_analytics",
+    "groups.manage",
     "labauthor.compose",
     "labauthor.manage_blocks",
     "mentoring.assign_tickets",
@@ -52,12 +53,10 @@
     "content.paths",
     "content.srs",
     "content.system_design",
-    "content.wiki",
     "courses.enroll",
     "courses.view",
     "mentoring.chat",
-    "practice.use",
-    "projects.view"
+    "practice.use"
   ],
   "mentor": [
     "admin.view_members",
@@ -85,6 +84,9 @@
     "projects.create",
     "projects.view",
     "wiki.manage_spaces"
+  ],
+  "org_owner": [
+    "admin.manage_security"
   ],
   "support_agent": [
     "support.manage"
@@ -116,6 +118,7 @@
     "courses.publish",
     "courses.view",
     "courses.view_analytics",
+    "groups.manage",
     "labauthor.compose",
     "labauthor.manage_blocks",
     "mentoring.assign_tickets",

@@ -237,7 +237,7 @@ export function LabFixedConsole({
       )}
       <div
         className={cn(
-          "fixed z-sticky hidden bg-card md:flex",
+          "fixed z-sticky hidden bg-card overscroll-contain md:flex",
           isRight
             ? "inset-y-0 right-0 flex-row border-l border-border w-[var(--lab-console-size)]"
             : "inset-x-0 bottom-0 flex-col border-t border-border h-[var(--lab-console-size)] safe-bottom",
@@ -251,13 +251,13 @@ export function LabFixedConsole({
         }
       >
         {!layout.collapsed && (
-          <div
+          <hr
             aria-label={isRight ? "Resize panel" : "Resize console"}
             className={cn(
-              "shrink-0 touch-none bg-transparent transition-colors duration-fast hover:bg-primary/30",
+              // my-0 cancels the global hr margin (my-8).
+              "my-0 shrink-0 touch-none bg-transparent border-0 transition-colors duration-fast hover:bg-primary/30",
               isRight ? "h-full w-1 cursor-ew-resize" : "h-1 w-full cursor-ns-resize",
             )}
-            role="separator"
             onPointerDown={onDragStart}
             onPointerMove={onDragMove}
             onPointerUp={onDragEnd}

@@ -54,10 +54,10 @@ export function ModuleNavFooter({ courseSlug, prevModule, nextModule, completeBu
             nextModule.locked ? (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <div aria-disabled="true" className={`${NEXT_CLASS} cursor-not-allowed`} role="button" tabIndex={0}>
+                  <button aria-disabled="true" className={`${NEXT_CLASS} cursor-not-allowed`} type="button">
                     {nextBody}
                     <Lock aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  </div>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent>{LOCKED_MODULE_HINT}</TooltipContent>
               </Tooltip>

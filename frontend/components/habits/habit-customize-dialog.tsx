@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { RotateCcw } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,7 +35,7 @@ export function HabitCustomizeDialog({ habit, open, onOpenChange, onSave }: Habi
     resolver: zodResolver(Schema),
     values: { icon: habit.icon, tags: habit.tags },
   });
-  const icon = form.watch("icon");
+  const icon = useWatch({ control: form.control, name: "icon" });
 
   async function onSubmit(data: FormData) {
     const ok = await onSave(data.icon, data.tags);

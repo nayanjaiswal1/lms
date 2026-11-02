@@ -8,7 +8,7 @@ import { LearnerReviews } from "./learner/learner-reviews";
 import { LearnerUpNext, LearnerUpNextSkeleton } from "./learner/learner-up-next";
 import { DashboardSectionHeader } from "./section-header";
 import { ListSkeleton } from "./stat-tiles";
-import { AIConnectorNudgeSection, RandomTopicSection, StandingSection, UpcomingSection } from "../sections";
+import { AIConnectorNudgeSection, NextTopicSection, StandingSection, UpcomingSection } from "../sections";
 
 interface LearnerDashboardProps {
   firstName: string;
@@ -57,12 +57,12 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
               <Suspense fallback={<Skeleton className="h-40 rounded-xl" />}>
                 <LearnerReviews />
               </Suspense>
-              {/* Your standing: XP, level and leaderboard rank, scoped by batch or group. */}
+              {/* Your standing: XP, level and leaderboard rank, scoped by group or group. */}
               <Suspense fallback={<Skeleton className="h-72 rounded-xl" />}>
                 <StandingSection scope={scope} scopeId={scopeId} userId={userId} />
               </Suspense>
               <Suspense fallback={<Skeleton className="h-32 rounded-xl" />}>
-                <RandomTopicSection />
+                <NextTopicSection />
               </Suspense>
             </aside>
           )}

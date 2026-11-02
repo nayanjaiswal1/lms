@@ -23,5 +23,4 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Get("/api/mistakes", h.HandleList)
 	r.Post("/api/mistakes", h.HandleCreate)
 	r.Get("/api/mistakes/summary", h.HandleSummary)
-	r.Post("/api/mistakes/{id}/resolve", h.HandleResolve)
 }

@@ -22,6 +22,9 @@ function buildSecurityHeaders() {
   ];
 }
 
+const NOINDEX_SOURCE =
+  "/:path(forgot-password|reset-password|verify-email|org-select|onboarding|invitations|last-visited|certificates|join|hire|calendar|auth)/:rest*";
+
 function buildMediaRemotePattern(): RemotePattern[] {
   const mediaUrl = process.env.NEXT_PUBLIC_MEDIA_URL;
   if (!mediaUrl) return [];
@@ -54,7 +57,11 @@ const nextConfig: NextConfig = {
   turbopack: { root: projectRoot },
 
   async headers() {
-    return [{ source: "/(.*)", headers: buildSecurityHeaders() }];
+    return [
+      { source: "/(.*)", headers: buildSecurityHeaders() },
+      // Flow steps and token links: reachable, never worth a search result.
+      { source: NOINDEX_SOURCE, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
 
   // Legacy /projects UI was replaced by Workspaces.
@@ -71,6 +78,17 @@ const nextConfig: NextConfig = {
       { source: "/teach/debug-labs/:path*", destination: "/teach/labs/:path*", permanent: true },
       // The learning journal became the second view of /diary.
       { source: "/journal", destination: "/diary/journal", permanent: true },
+      // Mistakes became cards in the one revision queue.
+      { source: "/mistakes", destination: "/review", permanent: true },
+      // Batches, cohort groups and cohorts became one Groups area (the roster page is the group's root).
+      { source: "/batches/:id/people", destination: "/groups/:id", permanent: true },
+      { source: "/batches/:id/:path*", destination: "/groups/:id/:path*", permanent: true },
+      { source: "/batches", destination: "/groups", permanent: true },
+      { source: "/cohort-groups/:path*", destination: "/groups", permanent: true },
+      { source: "/cohort-groups", destination: "/groups", permanent: true },
+      { source: "/mentoring/batches", destination: "/groups", permanent: true },
+      { source: "/workspaces/cohorts", destination: "/groups/projects", permanent: true },
+      { source: "/workspaces/cohorts/new", destination: "/groups/projects/new", permanent: true },
     ];
   },
 

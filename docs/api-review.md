@@ -31,7 +31,7 @@
 | `GET /api/mentor-tickets/{id}/detail` | `mentoring/routes.go:105` | "the single aggregate behind the ticket detail page" — overlaps `GET /api/tickets/{id}` | `GET /api/tickets/{id}?include=change_requests,reports` |
 | `GET /api/courses/{id}/final-test/edit` | `certificates/routes.go:43` | Path names a UI surface ("edit"); same resource as `.../final-test`, split by caller role instead of permission | One `GET .../final-test`; field filtering by permission |
 | `POST .../certificates/check-threshold` | `certificates/routes.go:62` | Button-RPC called "on every load" | `POST /api/courses/{id}/certificates` (award-if-eligible, idempotent) |
-| Batch import `parse`/`validate`/`confirm` + `report` | `assessment/routes.go:103-106` | Mirrors a 4-step wizard; state lives client-side between calls | An `imports` resource: `POST /api/batches/{id}/imports`, `POST /api/imports/{id}/commit` |
+| Batch import `parse`/`validate`/`confirm` + `report` | `assessment/routes.go:103-106` | Mirrors a 4-step wizard; state lives client-side between calls | An `imports` resource: `POST /api/groups/{id}/imports`, `POST /api/imports/{id}/commit` |
 | `PATCH /api/progress/{topic_tag}` ×5 (`/notes`,`/revision`,`/review`,`/star`) | `paths/routes.go:38-42` | 5 sibling PATCHes = 5 UI buttons, at collection root, `path_id` in body — duplicates existing `PATCH /api/paths/{id}/items/{itemId}` | Single nested `PATCH /api/paths/{pathId}/items/{itemId}` with partial body |
 | `POST .../tasks/{id}/complete\|pause\|revive` | `whatnow/routes.go:22-25` | 3 verbs `PATCH {status}` already expresses (`TaskPatch` carries `Status`) | Fold into `PATCH /api/whatnow/tasks/{id}`; keep only `/stuck`, `/breakdown` |
 | `GET /api/my/projects/{teamID}/detail` | `gitlab/routes.go:148` | "replacing four separate round trips" — page blob; made 4 sibling endpoints dead | `GET /api/projects/teams/{teamID}?include=assignment,contributions,checkpoints` |
@@ -43,7 +43,7 @@
 | `POST /api/courses/generate-outline` | `courses/routes.go:40` | AI action named after one wizard step | `POST /api/courses/outlines` (draft resource) |
 | `GET /api/whats-new` | `whatsnew/routes.go:24` | "sidebar's sparkle-icon panel"; fixed `LIMIT 20`, no params | `GET /api/changelog?since=&limit=&cursor=` + `GET /api/changelog/{id}` |
 | `GET /api/journal/graph` | `journal/routes.go:23` | Mind-map view blob, unfiltered | `GET /api/journal?include=similar` |
-| Dashboard/blob family | `workspace/routes.go:64`, `gitlab/routes.go:134,137-138`, `courses/routes.go:84,79` | `workspaces/{id}/dashboard`, `assignments/{id}/dashboard|leaderboard|burndown`, `purchase-status`, `random-topic` — fixed composites, no `include`/`fields` params | Named report resources or `?include=`/`?fields=` on the base resource |
+| Dashboard/blob family | `workspace/routes.go:64`, `gitlab/routes.go:134,137-138`, `courses/routes.go:84,79` | `workspaces/{id}/dashboard`, `assignments/{id}/dashboard|leaderboard|burndown`, `purchase-status`, `next-topic` — fixed composites, no `include`/`fields` params | Named report resources or `?include=`/`?fields=` on the base resource |
 
 **Symptom across all of these**: no query params, no `include`, no paging — a client can only call the one page the backend imagined, not compose.
 
@@ -57,7 +57,7 @@
 - **project**: `POST /api/projects` (:23 — only GET has a consumer)
 - **labauthor**: `DELETE .../recipes/{id}` (:48)
 - **certificates**: `GET|PUT /api/courses/{id}/certificate-threshold` (:45-46 — FE calls nonexistent `/certificate-rule`), `GET /api/certificates/me`
-- **assessment**: `POST .../batches/{id}/invite`, `GET /api/invitations/preview/{token}`, `POST /api/invitations/accept|decline`, `GET .../attempts/{id}/evaluation/status`, `GET .../compare/{otherID}`, `POST .../questions/auto-select`, `GET|DELETE .../assignments*`, `PATCH .../candidates/{id}/override`, `PATCH .../answers/{id}/override`, `GET|PATCH /api/questions/{id}`, `GET /api/cohort-groups/{id}`, `GET /health/eval-queue`, deprecated `POST /api/p/{code}/submit/{token}` + `GET .../result/{token}` (marked deprecated in code — violates the no-dead-code rule)
+- **assessment**: `POST .../groups/{id}/invite`, `GET /api/invitations/preview/{token}`, `POST /api/invitations/accept|decline`, `GET .../attempts/{id}/evaluation/status`, `GET .../compare/{otherID}`, `POST .../questions/auto-select`, `GET|DELETE .../assignments*`, `PATCH .../candidates/{id}/override`, `PATCH .../answers/{id}/override`, `GET|PATCH /api/questions/{id}`, `GET /api/cohort-groups/{id}`, `GET /health/eval-queue`, deprecated `POST /api/p/{code}/submit/{token}` + `GET .../result/{token}` (marked deprecated in code — violates the no-dead-code rule)
 - **courses**: `POST /api/courses/generate-outline`, `POST /api/upload/course-asset`, `POST .../fork`, `GET .../reviews/me`, `PUT|DELETE .../translations/{locale}`
 - **messaging**: `PATCH|DELETE /api/messages/{id}`, `POST .../pin`, `POST .../reactions`, `POST /api/courses/{id}/faqs`, `PATCH|DELETE /api/faqs/{id}`, `PUT .../faqs/order`
 - **wiki**: `PATCH|DELETE /api/wiki/spaces/{id}`, `GET .../spaces/{id}/pages`, `DELETE /api/wiki/pages/{id}`, `GET|PUT .../pages/{id}/okf`, `GET .../spaces/{slug}/okf`, `GET .../versions/{version}`, `GET .../comments`, `DELETE .../templates/{id}`

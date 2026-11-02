@@ -47,17 +47,20 @@ type Handler struct {
 	storage storage.StorageClient
 	jobs    *jobs.Registry
 	pool    *pgxpool.Pool
+	// quotaBytes caps one user's stored uploads.
+	quotaBytes int64
 }
 
 // NewHandler constructs the captures handler.
-func NewHandler(pool *pgxpool.Pool, storageClient storage.StorageClient, jobsRegistry *jobs.Registry) *Handler {
+func NewHandler(pool *pgxpool.Pool, storageClient storage.StorageClient, jobsRegistry *jobs.Registry, quotaBytes int64) *Handler {
 	return &Handler{
-		repo:    NewRepo(pool),
-		journal: journal.NewRepo(pool),
-		srs:     srs.NewRepo(pool),
-		storage: storageClient,
-		jobs:    jobsRegistry,
-		pool:    pool,
+		quotaBytes: quotaBytes,
+		repo:       NewRepo(pool),
+		journal:    journal.NewRepo(pool),
+		srs:        srs.NewRepo(pool),
+		storage:    storageClient,
+		jobs:       jobsRegistry,
+		pool:       pool,
 	}
 }
 
@@ -155,6 +158,22 @@ func (h *Handler) createUpload(w http.ResponseWriter, r *http.Request) {
 		validated = append(validated, validatedFile{data: data, mime: mime, captureType: captureType})
 	}
 
+	// ponytail: read-then-insert, so concurrent uploads can overshoot by one request's worth; a per-user advisory lock if abuse shows up.
+	var incoming int64
+	for _, v := range validated {
+		incoming += int64(len(v.data))
+	}
+	stored, err := h.repo.StoredBytes(r.Context(), claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	if stored+incoming > h.quotaBytes {
+		httputil.WriteError(w, http.StatusRequestEntityTooLarge,
+			fmt.Sprintf("Capture storage is full (%d MB limit). Dismiss some captures to free space.", h.quotaBytes>>20))
+		return
+	}
+
 	captures := make([]Capture, 0, len(validated))
 	for _, v := range validated {
 		rnd, err := randomHex(16)
@@ -168,7 +187,7 @@ func (h *Handler) createUpload(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusInternalServerError, "Failed to store one or more uploads.")
 			return
 		}
-		capture, err := h.repo.CreateUploadCapture(r.Context(), claims.UserID, v.captureType, key)
+		capture, err := h.repo.CreateUploadCapture(r.Context(), claims.UserID, v.captureType, key, int64(len(v.data)))
 		if err != nil {
 			writeDomainError(w, err)
 			return

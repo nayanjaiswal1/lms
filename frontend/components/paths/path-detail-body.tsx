@@ -195,7 +195,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
               </Button>
             )}
             {tracked && (
-              <RevisionSettings isEditMode={editing} isOwner={canEdit} toggleEditModeHref={href({ edit: editing ? null : "1", item: null })} />
+              <RevisionSettings isEditMode={editing} isOwner={canEdit} items={live} slug={path.slug} toggleEditModeHref={href({ edit: editing ? null : "1", item: null })} />
             )}
             {menu}
           </div>

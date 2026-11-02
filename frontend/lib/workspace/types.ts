@@ -96,7 +96,7 @@ export interface ProjectDetail extends Project {
   wiki_space_id: string | null;
   wiki_space_slug: string | null;
   onboarding_done: boolean;
-  cohort_id: string | null;
+  assignment_id: string | null;
   gitlab_web_url: string | null;
   gitlab_pages_url: string | null;
   provision_status: string | null;

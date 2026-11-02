@@ -20,9 +20,9 @@ func TestUpsertCommitFilesAndListFileOwnership(t *testing.T) {
 
 	orgID := seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Ownership Test Assignment", Slug: "ownership-test-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Ownership Test Assignment", Slug: "ownership-test-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

@@ -4,29 +4,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
-	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// testPool connects to TEST_DATABASE_URL, skipping (not failing) the test
-// when it's unset — matches the convention in internal/assessment's own
-// test files (testPool is duplicated per-package rather than shared).
+// testPool returns a pool on a fresh clone of the migrated test template.
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("connect: %v", err)
-	}
-	t.Cleanup(func() { pool.Close() })
-	return pool
+	return testdb.New(t)
 }
 
 func seedTeamTestOrg(t *testing.T, pool *pgxpool.Pool) string {
@@ -46,13 +36,17 @@ func seedTeamTestOrg(t *testing.T, pool *pgxpool.Pool) string {
 	return orgID
 }
 
+// teamTestSeq makes seeded emails unique even when the clock does not tick
+// between two calls (coarse timers on Windows).
+var teamTestSeq atomic.Int64
+
 func seedTeamTestUser(t *testing.T, pool *pgxpool.Pool) string {
 	t.Helper()
-	suffix := time.Now().UnixNano()
+	suffix := fmt.Sprintf("%d-%d", time.Now().UnixNano(), teamTestSeq.Add(1))
 	var userID string
 	err := pool.QueryRow(context.Background(),
 		`INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`,
-		fmt.Sprintf("gl-team-test-%d@"+testdomain.Domain, suffix), "GitLab Team Test User",
+		fmt.Sprintf("gl-team-test-%s@"+testdomain.Domain, suffix), "GitLab Team Test User",
 	).Scan(&userID)
 	if err != nil {
 		t.Fatalf("create user: %v", err)
@@ -63,21 +57,18 @@ func seedTeamTestUser(t *testing.T, pool *pgxpool.Pool) string {
 	return userID
 }
 
-func seedTeamTestBatch(t *testing.T, pool *pgxpool.Pool, orgID, createdBy string) string {
+func seedTeamTestGroup(t *testing.T, pool *pgxpool.Pool, orgID, createdBy string) string {
 	t.Helper()
 	suffix := time.Now().UnixNano()
-	var batchID string
+	var groupID string
 	err := pool.QueryRow(context.Background(),
-		`INSERT INTO batches (org_id, name, slug, created_by) VALUES ($1, $2, $3, $4) RETURNING id`,
-		orgID, "GitLab Team Test Batch", fmt.Sprintf("gl-team-test-batch-%d", suffix), createdBy,
-	).Scan(&batchID)
+		`INSERT INTO groups (org_id, name, slug, created_by) VALUES ($1, $2, $3, $4) RETURNING id`,
+		orgID, "GitLab Team Test Group", fmt.Sprintf("gl-team-test-group-%d", suffix), createdBy,
+	).Scan(&groupID)
 	if err != nil {
-		t.Fatalf("create batch: %v", err)
+		t.Fatalf("create group: %v", err)
 	}
-	t.Cleanup(func() {
-		pool.Exec(context.Background(), `DELETE FROM batches WHERE id = $1`, batchID) //nolint:errcheck
-	})
-	return batchID
+	return groupID
 }
 
 // TestProjectTeamMembers_OneTeamPerStudentPerAssignment proves the composite
@@ -96,10 +87,10 @@ func TestProjectTeamMembers_OneTeamPerStudentPerAssignment(t *testing.T) {
 	orgID := seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
 	studentID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Test Assignment", Slug: "test-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Test Assignment", Slug: "test-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

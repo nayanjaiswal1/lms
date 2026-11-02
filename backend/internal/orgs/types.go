@@ -131,6 +131,30 @@ type Member struct {
 	JoinedAt  time.Time `json:"joined_at"`
 }
 
+// MemberBrief is the directory view of a member for view_members-only callers:
+// no email, status or join date.
+type MemberBrief struct {
+	ID        string  `json:"id"`
+	UserID    string  `json:"user_id"`
+	Name      string  `json:"name"`
+	AvatarURL *string `json:"avatar_url"`
+	Role      string  `json:"role"`
+}
+
+type MemberBriefPage struct {
+	Members    []MemberBrief `json:"members"`
+	NextCursor string        `json:"next_cursor,omitempty"`
+}
+
+// directory strips a full page down to the fields a view_members caller may see.
+func (p *MemberPage) directory() MemberBriefPage {
+	out := MemberBriefPage{Members: make([]MemberBrief, 0, len(p.Members)), NextCursor: p.NextCursor}
+	for _, m := range p.Members {
+		out.Members = append(out.Members, MemberBrief{ID: m.ID, UserID: m.UserID, Name: m.Name, AvatarURL: m.AvatarURL, Role: m.Role})
+	}
+	return out
+}
+
 type MemberPage struct {
 	Members    []Member `json:"members"`
 	NextCursor string   `json:"next_cursor,omitempty"`

@@ -86,3 +86,18 @@ func (r *Repo) GetAssignmentsForRole(ctx context.Context, roleID string) ([]User
 	}
 	return assignments, nil
 }
+
+// IsProjectMember reports whether userID is an active or invited member of at
+// least one Project Workspace in orgID.
+func (r *Repo) IsProjectMember(ctx context.Context, userID, orgID string) (bool, error) {
+	var member bool
+	err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM project_members pm JOIN workspace_projects p ON p.id = pm.project_id
+		  WHERE pm.user_id = $1 AND pm.status IN ('active','invited') AND p.org_id = $2)`,
+		userID, orgID,
+	).Scan(&member)
+	if err != nil {
+		return false, fmt.Errorf("authz repo: is project member: %w", err)
+	}
+	return member, nil
+}

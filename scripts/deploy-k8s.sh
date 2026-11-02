@@ -39,7 +39,7 @@ if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
   error "Refusing to deploy: $SECRETS still contains change_me / placeholder values."
 fi
 # Stateless random secrets nothing else has to match, so a fresh cluster can mint them itself.
-GENERATED_KEYS="PRESENCE_ID_SECRET"
+GENERATED_KEYS="PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET"
 # Keys a secrets file does not carry yet (a new required secret, or one generated on the cluster)
 # keep the value already live in the cluster instead of blocking the deploy or being dropped.
 for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | tr -d = | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | tr -d = | sort -u)); do
@@ -63,9 +63,19 @@ if [[ -z "${DOMAIN:-}" ]] && grep -q "yourdomain.com" "$VALUES"; then
   error "Refusing to deploy: $VALUES still has the placeholder domain. Edit it or pass DOMAIN=..."
 fi
 
+# Deployed environments run a pinned image (release tag or commit sha), never whatever "latest" points at.
+if [[ "$ENV_NAME" != dev && ( -z "${IMAGE_TAG:-}" || "$IMAGE_TAG" == latest ) ]]; then
+  error "Refusing to deploy $ENV_NAME without a pinned IMAGE_TAG (a vX.Y.Z release tag or a commit sha)."
+fi
+
 IMAGE_ARGS=()
 if [[ -n "${IMAGE_TAG:-}" ]]; then IMAGE_ARGS+=(--set "image.tag=${IMAGE_TAG}"); fi
 if [[ -n "${IMAGE_REGISTRY:-}" ]]; then IMAGE_ARGS+=(--set "image.registry=${IMAGE_REGISTRY}"); fi
+# Jenkins exports both; --set-string keeps a numeric build number a string.
+if [[ -n "${APP_VERSION:-}" ]]; then IMAGE_ARGS+=(--set-string "build.version=${APP_VERSION}"); fi
+if [[ -n "${GIT_COMMIT:-}" ]]; then IMAGE_ARGS+=(--set-string "build.commit=${GIT_COMMIT:0:8}"); fi
+IMAGE_ARGS+=(--set-string "build.date=$(date -u +%Y-%m-%dT%H:%M:%SZ)")
+if [[ -n "${BUILD_NUMBER:-}" ]]; then IMAGE_ARGS+=(--set-string "build.number=${BUILD_NUMBER}"); fi
 
 # Namespace + Secret first: pods read the Secret via envFrom the moment they start.
 info "Applying namespace and Secret (${SECRETS})..."
@@ -73,11 +83,16 @@ kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n "$NS" create secret generic mindforge-secrets --from-env-file="$SECRETS" --dry-run=client -o yaml | kubectl apply -f -
 SECRET_SUM="$(sha256sum "$SECRETS" | cut -d' ' -f1)"
 
+# An upgrade that fails (migration Job, readiness) rolls back to the previous revision by itself. Not on first
+# install: --atomic would uninstall the release and delete the PVCs it just created.
+ATOMIC=()
+if helm status mindforge -n "$NS" &>/dev/null; then ATOMIC=(--atomic); fi
+
 info "helm upgrade --install (${ENV_NAME})..."
 helm upgrade --install mindforge "$CHART" -n "$NS" -f "$VALUES" \
   --set "secret.checksum=${SECRET_SUM}" \
   ${DOMAIN_ARG[@]+"${DOMAIN_ARG[@]}"} ${IMAGE_ARGS[@]+"${IMAGE_ARGS[@]}"} "$@" \
-  --wait --timeout 5m
+  ${ATOMIC[@]+"${ATOMIC[@]}"} --wait --timeout 10m
 success "Deployed."
 
 DOMAIN_VALUE="$(helm get values mindforge -n "$NS" -a -o json | sed -E 's/.*"domain":"([^"]*)".*/\1/')"

@@ -135,6 +135,10 @@ func (s *OrgService) Bootstrap(ctx context.Context, orgID string) error {
 // GetByID returns an org by its ID. If userID is non-empty, the org must have an
 // active membership for that user.
 func (s *OrgService) GetByID(ctx context.Context, orgID, userID string) (*Org, error) {
+	return getOrg(ctx, s.pool, orgID, userID)
+}
+
+func getOrg(ctx context.Context, db dbx, orgID, userID string) (*Org, error) {
 	query := `
 		SELECT o.id, o.slug, o.name, o.logo_url, o.description, o.org_type, o.status,
 		       o.seat_limit, o.active_member_count, o.onboarding_step,
@@ -152,7 +156,7 @@ func (s *OrgService) GetByID(ctx context.Context, orgID, userID string) (*Org, e
 	}
 
 	var org Org
-	err := s.pool.QueryRow(ctx, query, args...).Scan(
+	err := db.QueryRow(ctx, query, args...).Scan(
 		&org.ID, &org.Slug, &org.Name, &org.LogoURL, &org.Description, &org.OrgType, &org.Status,
 		&org.SeatLimit, &org.ActiveMemberCount, &org.OnboardingStep,
 		&org.OnboardingCompletedAt, &org.ActivatedAt, &org.CreatedAt, &org.UpdatedAt,
@@ -311,9 +315,9 @@ func (s *OrgService) Update(ctx context.Context, orgID, actorUserID string, req 
 }
 
 // Activate transitions an org from onboarding → active. Requires owner role and onboarding_step >= 4.
-func (s *OrgService) Activate(ctx context.Context, orgID, actorUserID string) (*Org, error) {
+func (s *OrgService) Activate(ctx context.Context, db dbx, orgID, actorUserID string) (*Org, error) {
 	// Fetch current state first for validation and audit.
-	org, err := s.GetByID(ctx, orgID, "")
+	org, err := getOrg(ctx, db, orgID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +330,7 @@ func (s *OrgService) Activate(ctx context.Context, orgID, actorUserID string) (*
 	}
 
 	var updated Org
-	err = s.pool.QueryRow(ctx,
+	err = db.QueryRow(ctx,
 		`UPDATE organizations
 		 SET status = 'active', activated_at = now(), updated_at = now()
 		 WHERE id = $1
@@ -343,7 +347,7 @@ func (s *OrgService) Activate(ctx context.Context, orgID, actorUserID string) (*
 		return nil, fmt.Errorf("orgs: activate: %w", err)
 	}
 
-	writeAuditLog(ctx, s.pool, auditEntry{
+	writeAuditLog(ctx, db, auditEntry{
 		OrgID:       orgID,
 		ActorUserID: &actorUserID,
 		Action:      "org.activated",
@@ -373,4 +377,13 @@ func (s *OrgService) SwitchOrg(ctx context.Context, userID, orgID string) (*OrgS
 		return nil, fmt.Errorf("orgs: switch org: %w", err)
 	}
 	return &summary, nil
+}
+
+// SaveActiveOrg remembers the org the user switched to so the next refresh or
+// sign-in restores it instead of resetting to the default org.
+func (s *OrgService) SaveActiveOrg(ctx context.Context, userID, orgID string) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE users SET active_org_id = $2 WHERE id = $1`, userID, orgID); err != nil {
+		return fmt.Errorf("orgs: save active org: %w", err)
+	}
+	return nil
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/mindforge/backend/internal/accessrequests"
 	"log/slog"
 	"net/http"
 	"os"
@@ -21,11 +22,13 @@ import (
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/diary"
+	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/feedback"
 	"github.com/mindforge/backend/internal/focuswall"
 	"github.com/mindforge/backend/internal/gitlab"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/highlights"
 	"github.com/mindforge/backend/internal/httputil"
@@ -53,6 +56,7 @@ import (
 	"github.com/mindforge/backend/internal/orgs"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
+	"github.com/mindforge/backend/internal/platformstaff"
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/presence"
 	"github.com/mindforge/backend/internal/pricing"
@@ -128,6 +132,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, "ok")
 	})
+	// Which build is live. Under /api because the gateway only forwards /api, /oauth, /.well-known and /mcp to the
+	// backend; public like /health and carries no secrets.
+	r.Get("/api/version", func(w http.ResponseWriter, r *http.Request) {
+		httputil.WriteJSON(w, http.StatusOK, map[string]string{"version": cfg.AppVersion, "commit": cfg.AppCommit, "build": cfg.AppBuild, "built_at": cfg.AppBuiltAt})
+	})
 
 	// ─── Metrics ──────────────────────────────────────────────────────────────
 	// Self-hosted, Caddy only proxies /api/*, so this is reachable only inside
@@ -163,6 +172,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// authz is built before mentoring so its *authz.Service can back the
 	// mentoring.assign_tickets / mentoring.manage_reports permission guards.
 	authzHandler := authz.New(pool, rdb, cache)
+	groupsSvc := groups.NewService(pool, authzHandler.Service())
 
 	// coupons is a leaf package (no dependency on courses or mentoring) —
 	// built before both so its *coupons.Service can be handed to each
@@ -185,7 +195,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// payment-webhook endpoint and fans a delivery out to whichever product it
 	// belongs to. The dependency is one-way — sessions imports calendar,
 	// payments, and authz, never mentoring.
-	sessionsRouter := sessions.New(pool, calendarRouter.Service, paymentProviders, cfg)
+	sessionsRouter := sessions.New(pool, calendarRouter.Service, paymentProviders, cfg, groupsSvc)
 
 	// tickets owns the shared conversations/messages CRUD backing both
 	// general support tickets (kind=support) and mentor-assignment tickets
@@ -203,9 +213,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 	coursesRouter := courses.NewHandler(coursesRepo, coursesSvc, mentoringRouter.Service, couponsRouter.Service, rdb, cfg, authzHandler.Service())
 
-	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, store, labsRuntime)
+	groupsHandler := groups.NewHandler(groupsSvc, store)
+	assessmentHandler := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvc, groupsSvc, labsRuntime)
 	rewardsHandler := rewards.New(pool, rdb)
-	messagingRouter := messaging.New(pool, authzHandler.Service())
+	messagingRouter := messaging.New(pool, authzHandler.Service(), groupsSvc)
 	feedbackRouter := feedback.New(pool, mentoringRouter.Service)
 	practiceRouter := practice.New(pool, aiProvider)
 	interviewPrepRouter := interviewprep.New(pool, cfg, aiProvider, practiceRouter.Service)
@@ -225,7 +236,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
 	journalRouter := journal.New(pool, aiProvider)
-	capturesRouter := captures.New(pool, store, jobsRegistry)
+	capturesRouter := captures.New(pool, store, jobsRegistry, cfg.CaptureStorageQuotaBytes)
 	// Digital Diary — one free-form prose entry per day; AI analysis writes
 	// detected habit/task mentions into the existing habit/whatnow domains
 	// rather than owning duplicate data (see internal/diary/service.go).
@@ -235,7 +246,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// other callers, to validate course_id on space create and check
 	// enrollment on course-linked spaces without a second query path.
 	wikiRouter := wiki.New(pool, coursesRepo)
-	highlightsRouter := highlights.New(pool, aiProvider)
+	highlightsRouter := highlights.New(pool, aiProvider, jobsRegistry)
 	focusWallRouter := focuswall.New(pool)
 	habitRouter := habit.New(pool)
 	systemDesignRouter := systemdesign.New(pool, coursesRepo, aiProvider)
@@ -252,6 +263,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	featuresRouter := features.New(pool, entitlementsRouter.Service, rdb)
 	pricingRouter := pricing.New(pool)
 	whatsNewRouter := whatsnew.New(pool)
+	accessRequestsRouter := accessrequests.New(pool, cfg)
+	platformStaffRouter := platformstaff.New(pool)
 	revisionPlanRouter := revisionplan.New(pool, jobsRegistry)
 
 	// Legal — Terms/Privacy consent tracking, no permission gating (every
@@ -267,7 +280,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// private one through, since account deletion calls AdminRepo.SetUserStatus
 	// directly (bypassing AdminService's self-action guard — see
 	// internal/privacy/service.go).
-	privacyRouter := privacy.New(pool, authz.NewAdminRepo(pool), store, authHandler.VerifyStepUp)
+	privacyRouter := privacy.New(pool, cache, store, authHandler.VerifyStepUp)
 
 	// AI Connector (MCP) — lets a student connect their own Claude/ChatGPT to
 	// their account via OAuth 2.1+PKCE. Built with coursesRepo/coursesSvc (not
@@ -286,7 +299,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// GitLab integration — org-level installation (PAT or OAuth service
 	// account) plus per-user OAuth+PKCE connections (Batch 1). Uses the same
 	// secrets vault created above for orgs.
-	gitlabRouter := gitlab.New(pool, cfg, secretsVault, jobsRegistry, notificationsRouter.Service, aiProvider)
+	gitlabRouter := gitlab.New(pool, cfg, secretsVault, jobsRegistry, notificationsRouter.Service, aiProvider, groupsSvc)
 
 	// Project Workspaces (docs/project-workspace.md) — vague requirement →
 	// share link → interests → team → work items. Its own orgs.InviteService
@@ -330,6 +343,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// credential stuffing, token brute force, and email-trigger abuse.
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
+		r.Use(apimiddleware.RequireJSON)
 
 		captcha := apimiddleware.RequireCaptcha(cfg)
 		r.With(captcha).Post("/register", authHandler.HandleRegister)
@@ -409,6 +423,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// never a session cookie.
 	mentoringRouter.RegisterPublicRoutes(r)
 
+	// One-click digest unsubscribe — the signed token in the link is the
+	// credential (mail clients POST it with no session).
+	digest.NewUnsubscribeHandler(pool, cfg.DigestUnsubscribeSecret).RegisterPublicRoutes(r)
+
 	// Payments config — the currency every *_cents amount is denominated in.
 	// Public: the anonymous catalog renders prices before any session exists.
 	payments.RegisterPublicRoutes(r, cfg)
@@ -416,6 +434,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// Project Workspace share page + anonymous interest form — no auth, no
 	// CSRF; rate-limited per IP/email/project inside the handler.
 	workspaceRouter.RegisterPublicRoutes(r)
+
+	// Request-access form and the sign-up mode read shown on /register.
+	accessRequestsRouter.RegisterPublicRoutes(r)
 
 	// Public roadmap Discover gallery — anonymous browse of roadmaps (paths of kind
 	// 'roadmap') their owners marked is_public, same pattern as the public course catalog.
@@ -461,6 +482,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		r.Post("/api/user/onboarding", onboardingHandler.HandleSave)
 		r.Get("/api/user/onboarding", onboardingHandler.HandleGet)
+
+		// Groups — the org's group tree, members and mentors. Core structure,
+		// so deliberately outside the Assessments and GitLab feature flags;
+		// modules mount their own /api/groups/{groupID}/… routes.
+		groupsHandler.Mount(r, authzHandler.Service())
 
 		// Assessment & Evaluation Management System — question bank, assessments,
 		// batches, assignment, attempts, anti-cheat, and analytics. Role guards are
@@ -590,6 +616,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		whatsNewRouter.RegisterRoutes(r)
 		whatsNewRouter.RegisterPlatformRoutes(r)
 
+		// Access requests — platform admin (super_admin) approves (queues an
+		// org invite) or declines requests made while sign-ups are closed.
+		accessRequestsRouter.RegisterPlatformRoutes(r)
+
+		// Platform staff — the platform owner (super_admin) appoints and
+		// removes platform admins.
+		platformStaffRouter.RegisterPlatformRoutes(r)
+
 		// RBAC — permission catalogue, role CRUD, user-role assignment, audit log.
 		authzHandler.RegisterRoutes(r)
 
@@ -691,6 +725,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("gitlab_integration"))
 			gitlabRouter.RegisterRoutes(r, authzHandler.Service())
+			workspaceRouter.RegisterGroupProjectRoutes(r, authzHandler.Service())
 		})
 
 		// Project Workspaces — every route resolves the caller's project role

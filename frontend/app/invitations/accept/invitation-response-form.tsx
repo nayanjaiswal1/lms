@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
-import { acceptBatchInvitationAction, declineBatchInvitationAction } from "@/app/invitations/accept/actions";
+import { acceptGroupInvitationAction, declineGroupInvitationAction } from "@/app/invitations/accept/actions";
 import type { ActionResult } from "@/lib/server/api";
 
 interface InvitationResponseFormProps {
@@ -14,10 +14,10 @@ type ResponseState = ActionResult & { declined?: boolean };
 export function InvitationResponseForm({ token }: InvitationResponseFormProps) {
   const [state, formAction, pending] = useActionState<ResponseState, FormData>(async (_prev, formData) => {
     if (formData.get("answer") === "decline") {
-      const result = await declineBatchInvitationAction(token);
+      const result = await declineGroupInvitationAction(token);
       return result.error ? result : { declined: true };
     }
-    return acceptBatchInvitationAction(token);
+    return acceptGroupInvitationAction(token);
   }, {});
 
   if (state.declined) {

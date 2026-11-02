@@ -1,24 +1,22 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { findCourseBySlug, getCourses, getCourseProgress, getCourseTree, getEnrollments, getPublicCourseTree } from "@/lib/server/courses";
+import { ANON_READABLE_TYPES } from "@/lib/courses/module-types";
 import ROUTES from "@/lib/routes";
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
-// Modules docs/anonymous.md's anonymous flow can actually render — used here
-// to pick a sensible module to land an anonymous visitor on, falling back to
+// Pick a module an anonymous visitor can actually read to land on, falling back to
 // the first module of any type when a public course happens to have none.
-const ANON_READABLE_TYPES = new Set(["notes", "system_design"]);
-
 export default async function CourseLearnIndexPage({ params }: Props) {
   const { slug } = await params;
 
   const cookieStore = await cookies();
   if (!cookieStore.get("access_token")?.value) {
     const tree = await getPublicCourseTree(slug);
-    if (!tree) notFound();
+    if (!tree) redirect(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.courseLearn(slug))}`);
     const allModules = tree.sections.flatMap((s) => s.modules);
     if (allModules.length === 0) notFound();
     const landingModule = allModules.find((m) => ANON_READABLE_TYPES.has(m.type)) ?? allModules[0];

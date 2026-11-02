@@ -1,10 +1,32 @@
 package mcpconnect
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
+	"net"
 	"net/http"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
+
+const internalErrorText = "Internal error"
+
+// clientErrorText is the error text safe to hand an MCP client: tool argument,
+// scope and permission errors stay readable so the model can self-correct, while
+// database, network and timeout errors collapse to a generic message (they are
+// already logged server-side).
+func clientErrorText(err error) string {
+	var pgErr *pgconn.PgError
+	var netErr net.Error
+	if errors.As(err, &pgErr) || errors.As(err, &netErr) ||
+		errors.Is(err, pgx.ErrNoRows) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return internalErrorText
+	}
+	return err.Error()
+}
 
 // This file implements just enough of MCP's Streamable HTTP transport
 // (2025-03-26 spec) for a small, fixed tool set: initialize, tools/list, and
@@ -101,7 +123,7 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 	codes, err := rt.callerPermissions(r.Context(), id)
 	if err != nil {
 		slog.Warn("mcpconnect: tools/list permission lookup failed", "user_id", id.UserID, "error", err)
-		writeRPCError(w, req.ID, rpcInternalError, err.Error())
+		writeRPCError(w, req.ID, rpcInternalError, internalErrorText)
 		return
 	}
 	defs := make([]map[string]any, 0, len(tools))
@@ -121,7 +143,7 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		defs = append(defs, map[string]any{
 			"name":        t.Name,
 			"description": t.Description,
-			"inputSchema": t.InputSchema,
+			"inputSchema": advertisedSchema(t),
 		})
 	}
 	writeRPCResult(w, req.ID, map[string]any{"tools": defs})
@@ -145,7 +167,7 @@ func (rt *Router) rpcToolsCall(w http.ResponseWriter, r *http.Request, req rpcRe
 		// distinct from a transport-level JSON-RPC error, which would mean the
 		// request itself was malformed rather than the tool failing.
 		writeRPCResult(w, req.ID, map[string]any{
-			"content": []map[string]any{{"type": "text", "text": err.Error()}},
+			"content": []map[string]any{{"type": "text", "text": clientErrorText(err)}},
 			"isError": true,
 		})
 		return
@@ -167,4 +189,28 @@ func writeRPCResult(w http.ResponseWriter, id json.RawMessage, result any) {
 
 func writeRPCError(w http.ResponseWriter, id json.RawMessage, code int, message string) {
 	writeSpecJSON(w, http.StatusOK, rpcResponse{JSONRPC: jsonRPCVersion, ID: id, Error: &rpcError{Code: code, Message: message}})
+}
+
+// advertisedSchema adds the optional confirm flag to a Destructive tool's
+// schema (copying it, since schemas are shared package state).
+func advertisedSchema(t mcpTool) map[string]any {
+	if !t.Destructive {
+		return t.InputSchema
+	}
+	out := make(map[string]any, len(t.InputSchema))
+	for k, v := range t.InputSchema {
+		out[k] = v
+	}
+	props := map[string]any{}
+	if existing, ok := t.InputSchema["properties"].(map[string]any); ok {
+		for k, v := range existing {
+			props[k] = v
+		}
+	}
+	props[confirmArg] = map[string]any{
+		"type":        "boolean",
+		"description": "Must be true. Set it only after the user has confirmed this deletion.",
+	}
+	out["properties"] = props
+	return out
 }

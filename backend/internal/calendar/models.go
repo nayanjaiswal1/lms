@@ -1,6 +1,6 @@
 // Package calendar owns the org calendar: real calendar_events rows (mentor
 // sessions, live classes, deadlines, custom entries) plus a read-only,
-// non-persisted view of assessments, batches, courses, and course_modules
+// non-persisted view of assessments, groups, courses, and course_modules
 // (lessons) that have a starts_at/ends_at window — merged into one feed by
 // Repo.ListRange. See Event.IsVirtual.
 package calendar
@@ -8,10 +8,10 @@ package calendar
 import "time"
 
 // Event type values — mirrors calendar_events.event_type CHECK constraint
-// (backend/db/migrations/031_calendar.sql). EventTypeAssessment, EventTypeBatch,
+// (backend/db/migrations/031_calendar.sql). EventTypeAssessment, EventTypeGroup,
 // EventTypeCourse, and EventTypeLesson are pseudo types used only on virtual
 // (IsVirtual=true) Event values synthesized by Repo.ListRange from the
-// assessments/batches/courses/course_modules tables — never written to
+// assessments/groups/courses/course_modules tables — never written to
 // calendar_events and absent from that column's CHECK constraint.
 const (
 	EventTypeMentorSession = "mentor_session"
@@ -20,7 +20,7 @@ const (
 	EventTypeCustom        = "custom"
 	EventTypeTask          = "task"
 	EventTypeAssessment    = "assessment"
-	EventTypeBatch         = "batch"
+	EventTypeGroup         = "group"
 	EventTypeCourse        = "course"
 	EventTypeLesson        = "lesson"
 )
@@ -177,7 +177,7 @@ type Event struct {
 	EndsAt              *time.Time  `json:"ends_at"`
 	AllDay              bool        `json:"all_day"`
 	Visibility          string      `json:"visibility"`
-	BatchID             *string     `json:"batch_id"`
+	GroupID             *string     `json:"group_id"`
 	CourseID            *string     `json:"course_id"`
 	EntityType          *string     `json:"entity_type"`
 	EntityID            *string     `json:"entity_id"`

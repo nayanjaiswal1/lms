@@ -15,7 +15,7 @@ const (
 	HandlerPaymentReconcile    = "payments.reconcile"
 	HandlerMentorEscalate      = "mentoring.escalate_tickets"
 	HandlerCalendarReminder    = "calendar.reminder"
-	HandlerBatchImport         = "batch_import.students"
+	HandlerGroupImport         = "group_import.students"
 	HandlerGitlabTokenRefresh  = "gitlab.token_refresh"
 	HandlerGitlabProvisionTeam = "gitlab.provision_team"
 	HandlerGitlabSyncMembers   = "gitlab.sync_members"
@@ -40,6 +40,10 @@ const (
 	// Nightly AI revision digest (internal/digest).
 	HandlerDigestNightly = "digest.nightly"
 	HandlerDigestUser    = "digest.user"
+
+	// Daily AI flashcards from recent study (internal/srs).
+	HandlerSRSDailyFanout = "srs.daily_cards"
+	HandlerSRSDailyUser   = "srs.daily_cards_user"
 
 	// Weekly recap email (internal/weeklyrecap).
 	HandlerWeeklyRecap     = "weekly_recap.fanout"

@@ -23,7 +23,7 @@ interface MentorDashboardProps {
 }
 
 // Action-first mentor home: today's briefing, then the queues in urgency order on the left
-// (reply, sessions, students, grading) and batch health on the right. Totals live on /cohort-groups.
+// (reply, sessions, students, grading) and group health on the right. Totals live on /groups.
 export function MentorDashboard({ firstName, userId, perms }: MentorDashboardProps) {
   const can = (code: string) => perms.includes(code);
   const canResults = can(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS);
@@ -32,13 +32,13 @@ export function MentorDashboard({ firstName, userId, perms }: MentorDashboardPro
     canTickets: can(PERMISSIONS.MENTORING.VIEW_TICKETS),
     canGrade: canResults,
     canResults,
-    canListBatches: canResults || can(PERMISSIONS.MENTORING.MANAGE_BATCHES),
+    canListGroups: canResults || can(PERMISSIONS.MENTORING.MANAGE_BATCHES),
   };
 
   return (
     <main className="page-container">
-      <DashboardHero firstName={firstName} roleLabel="Mentor" subtitle="Who needs you today, and how your batches are doing.">
-        <Button asChild size="sm"><Link href={ROUTES.COHORT_GROUPS}>Your batches</Link></Button>
+      <DashboardHero firstName={firstName} roleLabel="Mentor" subtitle="Who needs you today, and how your groups are doing.">
+        <Button asChild size="sm"><Link href={ROUTES.GROUPS}>Your groups</Link></Button>
         <Button asChild size="sm" variant="outline"><Link href={ROUTES.MENTORING_CONVERSATIONS}>Messages</Link></Button>
       </DashboardHero>
 
@@ -57,7 +57,7 @@ export function MentorDashboard({ firstName, userId, perms }: MentorDashboardPro
             </Suspense>
             {canResults && (
               <Suspense fallback={<ListSkeleton rows={4} />}>
-                <MentorStudents canList={scope.canListBatches} />
+                <MentorStudents canList={scope.canListGroups} />
               </Suspense>
             )}
             {scope.canGrade && (
@@ -69,9 +69,9 @@ export function MentorDashboard({ firstName, userId, perms }: MentorDashboardPro
               </section>
             )}
           </div>
-          <aside aria-label="Batch health" className="flex min-w-0 flex-col gap-8">
+          <aside aria-label="Group health" className="flex min-w-0 flex-col gap-8">
             <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
-              <MentorPulse canList={scope.canListBatches} canResults={canResults} />
+              <MentorPulse canList={scope.canListGroups} canResults={canResults} />
             </Suspense>
           </aside>
         </div>

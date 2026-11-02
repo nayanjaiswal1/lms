@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # ══════════════════════════════════════════════════════════════════════════════
 # scripts/build-k3s-local-images.sh — Build the backend/labproxy/frontend
-# images and import them into k3s's containerd (a separate image store from
-# the docker daemon's — a plain `docker build` alone is not visible to k3s).
-# No registry involved; images are tagged ":local" and referenced that way by
-# k8s/chart/mindforge/values-dev.yaml.
+# images (tagged ":local"), then deliver them:
+#   IMAGE_REGISTRY set -> push to that registry (tag ${IMAGE_TAG:-local})
+#   BUILD_ONLY=1       -> stop after the build (deploy-remote-k3s.sh ships them over SSH)
+#   otherwise          -> import into this host's k3s containerd (a separate image
+#                         store from the docker daemon's; a plain `docker build` alone
+#                         is not visible to k3s), as values-dev.yaml expects.
+# The frontend bakes in DOMAIN, GOOGLE_OAUTH_ENABLED and TURNSTILE_SITE_KEY from the env.
 #
 # Run this INSIDE WSL, from the mindforge/ directory, after
 # scripts/setup-k3s-local.sh. Re-run whenever backend/labproxy/frontend code
@@ -26,7 +29,7 @@ success() { echo -e "${GREEN}[OK]${NC}    $*"; }
 error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
 command -v docker &>/dev/null || error "docker is not installed."
-[[ -n "${IMAGE_REGISTRY:-}" ]] || command -v k3s &>/dev/null || error "k3s is not installed — run scripts/setup-k3s-local.sh first."
+[[ -n "${IMAGE_REGISTRY:-}" || "${BUILD_ONLY:-}" == 1 ]] || command -v k3s &>/dev/null || error "k3s is not installed — run scripts/setup-k3s-local.sh first."
 
 DOMAIN="${DOMAIN:-mindforge.127.0.0.1.nip.io}"
 
@@ -35,33 +38,39 @@ TARGET="${1:-all}"
 case "$TARGET" in backend|frontend|all) ;; *) error "usage: $0 [backend|frontend|all]" ;; esac
 IMAGES=()
 
+# Stamp every image with the build it came from (OCI labels); APP_VERSION / GIT_COMMIT come from Jenkins, empty locally.
+LABELS=(--label "org.opencontainers.image.version=${APP_VERSION:-dev}" --label "org.opencontainers.image.revision=${GIT_COMMIT:-unknown}")
+
 if [[ "$TARGET" != frontend ]]; then
   IMAGES+=(mindforge-backend mindforge-labproxy)
-info "Building backend..."
-docker build -t mindforge-backend:local -f backend/Dockerfile backend/
+  info "Building backend..."
+  docker build "${LABELS[@]}" -t mindforge-backend:local -f backend/Dockerfile backend/
 
-info "Building labproxy..."
-docker build -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
+  info "Building labproxy..."
+  docker build "${LABELS[@]}" -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
 fi
 
 if [[ "$TARGET" != backend ]]; then
   IMAGES+=(mindforge-frontend)
 
-info "Building frontend (NEXT_PUBLIC_* baked in for https://${DOMAIN})..."
-docker build -t mindforge-frontend:local -f frontend/Dockerfile \
-  --build-arg NEXT_PUBLIC_API_URL="" \
-  --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
-  --build-arg NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}" \
-  --build-arg NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws" \
-  --build-arg NEXT_PUBLIC_LAB_IDE_PATH_MODE="1" \
-  --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${GOOGLE_OAUTH_ENABLED:-false}" \
-  --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
-  --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-}" \
-  frontend/
+  info "Building frontend (NEXT_PUBLIC_* baked in for https://${DOMAIN})..."
+  docker build "${LABELS[@]}" -t mindforge-frontend:local -f frontend/Dockerfile \
+    --build-arg NEXT_PUBLIC_APP_VERSION="${APP_VERSION:-}" \
+    --build-arg NEXT_PUBLIC_API_URL="" \
+    --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
+    --build-arg NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}" \
+    --build-arg NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws" \
+    --build-arg NEXT_PUBLIC_LAB_IDE_PATH_MODE="1" \
+    --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="${GOOGLE_OAUTH_ENABLED:-false}" \
+    --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
+    --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-}" \
+    frontend/
 fi
 
-# IMAGE_REGISTRY set -> push there (build agent is not the k3s host); unset -> import into this host's k3s.
-if [[ -n "${IMAGE_REGISTRY:-}" ]]; then
+if [[ "${BUILD_ONLY:-}" == 1 ]]; then
+  success "Images built: ${IMAGES[*]/%/:local}"
+  exit 0
+elif [[ -n "${IMAGE_REGISTRY:-}" ]]; then
   info "Pushing images to ${IMAGE_REGISTRY}..."
   for img in "${IMAGES[@]}"; do
     ref="${IMAGE_REGISTRY}/${img}:${IMAGE_TAG:-local}"

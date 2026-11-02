@@ -67,3 +67,24 @@ func TestDecrypt_TooShortCiphertextFails(t *testing.T) {
 	_, err = vault.Decrypt([]byte("short"))
 	require.Error(t, err)
 }
+
+func TestDecrypt_PreviousKeyOpensOldValuesDuringRotation(t *testing.T) {
+	const oldKey, newKey = "this-is-a-test-encryption-key-32b", "rotated-encryption-key-rotated-key-"
+	oldVault, err := secrets.New(testConfig(oldKey))
+	require.NoError(t, err)
+	sealed, err := oldVault.Encrypt([]byte("totp-secret"))
+	require.NoError(t, err)
+
+	rotated, err := secrets.New(testConfig(newKey))
+	require.NoError(t, err)
+	_, err = rotated.Decrypt(sealed)
+	require.Error(t, err)
+
+	cfg := testConfig(newKey)
+	cfg.EncryptionKeyPrevious = oldKey
+	withPrevious, err := secrets.New(cfg)
+	require.NoError(t, err)
+	got, err := withPrevious.Decrypt(sealed)
+	require.NoError(t, err)
+	require.Equal(t, []byte("totp-secret"), got)
+}

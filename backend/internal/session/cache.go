@@ -38,6 +38,22 @@ func (c *Cache) BlockJTI(ctx context.Context, jti string, tokenExpiry time.Time)
 	_ = c.rdb.Set(ctx, jtiPrefix+jti, "1", ttl).Err()
 }
 
+// RevokeJTI durably blocklists a JWT ID: Postgres first (survives a Redis
+// restart), then Redis (fast per-request check). A Postgres failure is returned
+// so the caller can refuse to report the token as revoked.
+func (c *Cache) RevokeJTI(ctx context.Context, jti, userID string, tokenExpiry time.Time, reason string) error {
+	if _, err := c.pool.Exec(ctx,
+		`INSERT INTO jti_blocklist (jti, user_id, expires_at, reason)
+		 VALUES ($1, $2, $3, $4)
+		 ON CONFLICT DO NOTHING`,
+		jti, userID, tokenExpiry, reason,
+	); err != nil {
+		return fmt.Errorf("insert jti_blocklist: %w", err)
+	}
+	c.BlockJTI(ctx, jti, tokenExpiry)
+	return nil
+}
+
 // CheckSession runs the JTI-blocklist and session-version checks in a single
 // Redis round trip (pipelined) — it runs on every authenticated request, so
 // two sequential round trips to a remote Redis were a fixed per-call tax.
@@ -79,10 +95,12 @@ func (c *Cache) IsJTIBlocked(ctx context.Context, jti string) bool {
 		return val > 0
 	}
 	var exists bool
-	_ = c.pool.QueryRow(ctx,
+	if err := c.pool.QueryRow(ctx,
 		`SELECT EXISTS(SELECT 1 FROM jti_blocklist WHERE jti = $1 AND expires_at > now())`,
 		jti,
-	).Scan(&exists)
+	).Scan(&exists); err != nil {
+		return true // both stores failed: fail closed rather than honour a possibly revoked token
+	}
 	return exists
 }
 

@@ -32,23 +32,24 @@ import {
 import { setAssessmentStatusAction, assignAssessmentAction } from "@/app/(app)/assessments/actions";
 import { ASSESSMENT_MANUAL_STATUS_OPTIONS } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
-import type { Assessment, Batch } from "@/lib/assessments/types";
+import type { Assessment } from "@/lib/assessments/types";
+import type { Group } from "@/lib/server/groups";
 
 interface AssessmentCardMenuProps {
   assessment: Assessment;
-  batches: Batch[];
+  groups: Group[];
 }
 
 // Row-level actions for the assessment list. "Edit settings" jumps
 // straight to the config editor (not the question builder, which stays a
-// click on the card title); status moves and batch assignment happen inline.
-export function AssessmentCardMenu({ assessment, batches }: AssessmentCardMenuProps) {
+// click on the card title); status moves and group assignment happen inline.
+export function AssessmentCardMenu({ assessment, groups }: AssessmentCardMenuProps) {
   const [ui, setUi] = useState<{ dialog: "assign" | "status" | null; targetStatus: string | null; pending: boolean }>({
     dialog: null,
     targetStatus: null,
     pending: false,
   });
-  const [selectedBatches, setSelectedBatches] = useState<string[]>([]);
+  const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
 
   const statusOptions = ASSESSMENT_MANUAL_STATUS_OPTIONS.filter((o) => o.value !== assessment.status);
   const targetOption = ASSESSMENT_MANUAL_STATUS_OPTIONS.find((o) => o.value === ui.targetStatus);
@@ -68,19 +69,19 @@ export function AssessmentCardMenu({ assessment, batches }: AssessmentCardMenuPr
     closeDialog();
   };
 
-  const toggleBatch = (id: string, on: boolean) =>
-    setSelectedBatches((prev) => (on ? [...prev, id] : prev.filter((b) => b !== id)));
+  const toggleGroup = (id: string, on: boolean) =>
+    setSelectedGroups((prev) => (on ? [...prev, id] : prev.filter((b) => b !== id)));
 
   const confirmAssign = async () => {
     setUi((s) => ({ ...s, pending: true }));
-    const res = await assignAssessmentAction(assessment.id, "batch", selectedBatches);
+    const res = await assignAssessmentAction(assessment.id, "group", selectedGroups);
     if (res.error) {
       toast.error(res.error);
       setUi((s) => ({ ...s, pending: false }));
       return;
     }
-    toast.success("Assigned to batches.");
-    setSelectedBatches([]);
+    toast.success("Assigned to groups.");
+    setSelectedGroups([]);
     closeDialog();
   };
 
@@ -105,13 +106,13 @@ export function AssessmentCardMenu({ assessment, batches }: AssessmentCardMenuPr
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
-            disabled={batches.length === 0}
+            disabled={groups.length === 0}
             onSelect={() => {
-              setSelectedBatches([]);
+              setSelectedGroups([]);
               setUi({ dialog: "assign", targetStatus: null, pending: false });
             }}
           >
-            <Users aria-hidden className="h-4 w-4" /> Assign to batch
+            <Users aria-hidden className="h-4 w-4" /> Assign to group
           </DropdownMenuItem>
           {statusOptions.length > 0 && (
             <>
@@ -139,15 +140,15 @@ export function AssessmentCardMenu({ assessment, batches }: AssessmentCardMenuPr
       <Dialog open={ui.dialog === "assign"} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent className="modal-responsive sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Assign &quot;{assessment.title}&quot; to batches</DialogTitle>
+            <DialogTitle>Assign &quot;{assessment.title}&quot; to groups</DialogTitle>
           </DialogHeader>
           <div className="flex flex-wrap gap-3">
-            {batches.map((b) => (
+            {groups.map((b) => (
               <Label className="card-base flex cursor-pointer items-center gap-2 p-3 font-normal" key={b.id}>
                 <Checkbox
-                  checked={selectedBatches.includes(b.id)}
+                  checked={selectedGroups.includes(b.id)}
                   disabled={ui.pending}
-                  onCheckedChange={(c) => toggleBatch(b.id, Boolean(c))}
+                  onCheckedChange={(c) => toggleGroup(b.id, Boolean(c))}
                 />
                 {b.name} <span className="text-xs text-muted-foreground">({b.member_count})</span>
               </Label>
@@ -157,8 +158,8 @@ export function AssessmentCardMenu({ assessment, batches }: AssessmentCardMenuPr
             <Button disabled={ui.pending} type="button" variant="outline" onClick={closeDialog}>
               Cancel
             </Button>
-            <Button disabled={ui.pending || selectedBatches.length === 0} onClick={confirmAssign}>
-              {ui.pending ? "Assigning…" : `Assign ${selectedBatches.length > 0 ? `(${selectedBatches.length})` : ""}`}
+            <Button disabled={ui.pending || selectedGroups.length === 0} onClick={confirmAssign}>
+              {ui.pending ? "Assigning…" : `Assign ${selectedGroups.length > 0 ? `(${selectedGroups.length})` : ""}`}
             </Button>
           </DialogFooter>
         </DialogContent>

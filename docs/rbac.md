@@ -102,7 +102,7 @@ PRIMARY KEY (user_id, role_id, org_id)
 
 `org_id` is always set (never NULL). This is the **authoritative grant scope** — a system role assigned here only grants access within this tenant.
 
-**Single source of access.** `user_roles` (plus `user_permission_overrides`) is the only input to permission resolution; `org_members.role` is a label. Every write of that label goes through one writer, `sysrole.Sync` (`backend/internal/authz/sysrole`), in the same transaction as the `org_members` insert/update: org create, org-invite join, member role change, password and social signup, `auth.FindOrCreateUserByEmail` (calendar invites), and batch-invitation accept. Mapping: `owner`/`admin` → `tenant_admin`, `instructor` → `instructor`, `mentor` → `mentor`, `learner` → `member`. On a label change it revokes only the role mapped from the old label (owner ↔ admin keeps `tenant_admin`) and never touches extra roles granted through the RBAC admin. Inserts that hit an existing membership (`ON CONFLICT DO NOTHING`) leave its roles alone. Removal deletes every `user_roles`/override row for the org in the removal transaction. Callers flush the Redis permission cache after commit. Migration `008_rbac_membership_backfill` granted the mapped role to existing active/suspended staff missing it and `member` to learners with no role at all; its rows are tracked in `rbac_backfill_008` so the down migration removes exactly those.
+**Single source of access.** `user_roles` (plus `user_permission_overrides`) is the only input to permission resolution; `org_members.role` is a label. Every write of that label goes through one writer, `sysrole.Sync` (`backend/internal/authz/sysrole`), in the same transaction as the `org_members` insert/update: org create, org-invite join, member role change, password and social signup, `auth.FindOrCreateUserByEmail` (calendar invites), and group-invitation accept. Mapping: `owner`/`admin` → `tenant_admin`, `instructor` → `instructor`, `mentor` → `mentor`, `learner` → `member`. On a label change it revokes only the role mapped from the old label (owner ↔ admin keeps `tenant_admin`) and never touches extra roles granted through the RBAC admin. Inserts that hit an existing membership (`ON CONFLICT DO NOTHING`) leave its roles alone. Removal deletes every `user_roles`/override row for the org in the removal transaction. Callers flush the Redis permission cache after commit. Migration `008_rbac_membership_backfill` granted the mapped role to existing active/suspended staff missing it and `member` to learners with no role at all; its rows are tracked in `rbac_backfill_008` so the down migration removes exactly those.
 
 **Trigger:** `trg_user_role_org_scope` (function: `fn_check_user_role_org_scope`) fires BEFORE INSERT OR UPDATE. It rejects any attempt to assign a tenant-owned role under a different tenant's `org_id`. System roles (role's `org_id IS NULL`) pass unconditionally.
 
@@ -198,10 +198,11 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | assessments | `assessments.delete` | Delete Assessments |
 | assessments | `assessments.view_results` | View Results |
 | assessments | `assessments.manage_questions` | Manage Question Bank |
-| assessments | `assessments.manage_batches` | Manage Batches |
+| assessments | `assessments.manage_batches` | Manage Batches — author group courses and offline test scores (the code keeps its old name) |
+| groups | `groups.manage` | Manage Groups — create, organise, move and staff groups, invite and import members; lifts mentor scoping across the org. Migration 010 granted it to every role (custom ones included) that held `assessments.manage_batches`. Backend access to one group goes through `groups.Service.Access` (manager / mentor / member / none; a mentor of an ancestor mentors its descendants) |
 | practice | `practice.use` | Use AI Practice |
 | mentoring | `mentoring.chat` | Mentor Chat |
-| mentoring | `mentoring.manage_batches` | Manage Mentor Batches |
+| mentoring | `mentoring.manage_batches` | Manage Mentor Batches — nav and persona marker only, never checked by the backend |
 | mentoring | `mentoring.view_students` | View Student Progress |
 | mentoring | `mentoring.assign_tickets` | Assign Mentor Tickets |
 | mentoring | `mentoring.manage_reports` | Manage Mentor Reports |
@@ -220,6 +221,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | admin | `admin.manage_permissions` | Manage Permissions |
 | admin | `admin.view_audit_log` | View Audit Log |
 | admin | `admin.manage_org` | Manage Organisation |
+| admin | `admin.manage_security` | Manage Organisation Security — domains, sign-in/auth config, AI connector, GitLab installations, activation. Held only through the `org_owner` system role (migration 011) |
 | payments | `payments.manage_coupons` | Manage Coupons |
 | payments | `payments.manage_refunds` | Issue Refunds |
 | calendar | `calendar.events.manage` | Manage Calendar Events |
@@ -229,7 +231,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | projects | `projects.manage` | Manage Projects |
 | support | `support.manage` | Manage Support Tickets |
 | moderation | `content.moderate` | Moderate Content Reports (also: delete any wiki space/page/comment/template — tenant_admin only) |
-| messaging | `messaging.moderate` | Moderate Messaging — resolve/pin/promote/delete any batch message, reorder FAQs, read every batch conversation (instructor, mentor, tenant_admin; migration 009) |
+| messaging | `messaging.moderate` | Moderate Messaging — resolve/pin/promote/delete any group message, reorder FAQs, read every group conversation (instructor, mentor, tenant_admin; migration 009) |
 | content | `wiki.manage_spaces` | Manage Wiki Content — read every course space, see drafts, create pages and templates, edit own pages (instructor, mentor, tenant_admin; migration 009) |
 | content | `wiki.create_spaces` | Create Wiki Spaces (instructor, tenant_admin; migration 009) |
 | mentoring | `mentoring.claim_tickets` | Claim Mentor Tickets — self-claim from the queue; holders also receive mentor escalation emails (mentor only; migration 009) |
@@ -242,8 +244,9 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | `11111111-1111-1111-1111-000000000001` | `viewer` | Read-only access to published content |
 | `11111111-1111-1111-1111-000000000002` | `member` | Standard learner — courses, practice, tools |
 | `11111111-1111-1111-1111-000000000003` | `instructor` | Course and assessment author |
-| `11111111-1111-1111-1111-000000000004` | `mentor` | Mentoring and batch supervision |
+| `11111111-1111-1111-1111-000000000004` | `mentor` | Mentoring and group supervision |
 | `11111111-1111-1111-1111-000000000005` | `tenant_admin` | Full organisation administration |
+| (generated, migration 011) | `org_owner` | Owner-only: `admin.manage_security`. Granted by the `owner` member label on top of `tenant_admin` (`authz/sysrole`), never assignable through the RBAC admin |
 | `11111111-1111-1111-1111-000000000006` | `support_agent` | Support ticket queue — view, reply, triage, and get notified |
 
 ### System Role → Permissions
@@ -256,9 +259,9 @@ Learner codes = `practice.use`, `content.srs`, `content.paths`, `content.learnin
 
 **member (16):** `courses.view`, `courses.enroll`, `assessments.take`, `assessments.view_assigned`, `mentoring.chat`, `content.wiki`, `content.system_design`, `projects.view`, plus all learner codes.
 
-**instructor:** all member codes, plus `courses.create/edit/publish/delete/view_analytics`, `assessments.create/edit/publish/delete/view_results/manage_questions/manage_batches`, `admin.view_members`, `mentoring.assign_tickets`, `mentoring.verify_mentors`, `mentoring.manage_session_booking`, `mentoring.view_tickets`, `labauthor.compose`, `labauthor.manage_blocks`, `projects.create`, `projects.manage`, `messaging.moderate`, `wiki.manage_spaces`, `wiki.create_spaces`.
+**instructor:** all member codes, plus `courses.create/edit/publish/delete/view_analytics`, `assessments.create/edit/publish/delete/view_results/manage_questions/manage_batches`, `groups.manage`, `admin.view_members`, `mentoring.assign_tickets`, `mentoring.verify_mentors`, `mentoring.manage_session_booking`, `mentoring.view_tickets`, `labauthor.compose`, `labauthor.manage_blocks`, `projects.create`, `projects.manage`, `messaging.moderate`, `wiki.manage_spaces`, `wiki.create_spaces`.
 
-**mentor:** all member codes, plus `assessments.view_results`, `mentoring.manage_batches`, `mentoring.view_students`, `mentoring.view_tickets`, `mentoring.claim_tickets`, `messaging.moderate`, `wiki.manage_spaces`, `admin.view_members`, `projects.create`. Does **not** include `support.manage` — see `docs/support-ticket-rbac-decision.md` (support ticket access moved to the dedicated `support_agent` role). Holds none of the assessment/batch authoring codes, so assessment results routes scope a mentor to the batches they mentor (scoping is lifted only by `assessments.manage_batches`).
+**mentor:** all member codes, plus `assessments.view_results`, `mentoring.manage_batches`, `mentoring.view_students`, `mentoring.view_tickets`, `mentoring.claim_tickets`, `messaging.moderate`, `wiki.manage_spaces`, `admin.view_members`, `projects.create`. Does **not** include `support.manage` — see `docs/support-ticket-rbac-decision.md` (support ticket access moved to the dedicated `support_agent` role). Holds none of the assessment/group authoring codes, so assessment results routes scope a mentor to the groups they mentor (scoping is lifted only by `groups.manage`).
 
 **support_agent (1):** `support.manage` only — view the support ticket queue, reply, triage (category/priority/status), and receive ticket email notifications.
 
@@ -411,6 +414,19 @@ All routes require the standard `RequireAuth` + `RequireCSRF` middlewares applie
 { "data": { "permissions": ["courses.view", "practice.use", "..."] } }
 ```
 
+### Platform tiers
+
+`users.platform_role` sits above org roles. It never grants tenant content access: platform staff are not org members, so their `effective_permissions` in every org are empty and every org-scoped route denies them.
+
+| Tier | DB value | Can do |
+|---|---|---|
+| Platform owner | `super_admin` | Everything below, plus plans/tiers (entitlements), jobs, ops alerts, lab authoring/build, sign-up mode, and appointing platform admins (`/api/admin/platform/staff`) |
+| Platform admin | `platform_admin` | Staff routes only: org picker, access requests, per-org feature flags, pricing, what's new, highlights analytics, lab economics and warm pools, and approving org change requests. MFA is mandatory |
+| Org owner | `org_members.role = 'owner'` (`org_owner` system role) | Org security (`admin.manage_security`): sign-in config, AI connector, domains, activation. Changes are queued as change requests unless the owner is also platform staff |
+| Org admin | `org_members.role = 'admin'` (`tenant_admin`) | Everything else in the org; no `admin.manage_security` |
+
+Guards: `RequirePlatformStaff(pool)` (admin or owner) and `RequirePlatformRole(pool, PlatformRoleSuperAdmin)` (owner only), in `internal/middleware/role.go`.
+
 ### Admin RBAC
 
 Base path: `/api/admin/rbac/`
@@ -419,7 +435,7 @@ Base path: `/api/admin/rbac/`
 
 | Method | Path | Required permission (any) |
 |---|---|---|
-| GET | `/api/admin/rbac/permissions` | `admin.manage_roles` OR `admin.manage_permissions` OR `admin.view_audit_log` OR `admin.view_members` |
+| GET | `/api/admin/rbac/permissions` | `admin.manage_roles` OR `admin.manage_permissions` OR `admin.view_audit_log` (`admin.view_members` does not open the catalogue) |
 
 Query params: `module`, `active` (bool), `limit`, `offset`
 
@@ -427,7 +443,7 @@ Query params: `module`, `active` (bool), `limit`, `offset`
 
 | Method | Path | Required permission |
 |---|---|---|
-| GET | `/api/admin/rbac/roles` | `admin.manage_roles` OR `admin.manage_permissions` |
+| GET | `/api/admin/rbac/roles` | `admin.manage_roles` OR `admin.manage_permissions` for full records; `admin.view_members` alone gets `{id, name}` only (Users page role filter) |
 | POST | `/api/admin/rbac/roles` | `admin.manage_roles` (all) |
 | GET | `/api/admin/rbac/roles/{roleID}` | `admin.manage_roles` OR `admin.manage_permissions` |
 | PUT | `/api/admin/rbac/roles/{roleID}` | `admin.manage_roles` (all) |
@@ -473,8 +489,8 @@ Response: `{entries, total}`; each entry is `{id, org_id, org_name, actor_id, ac
 | Method | Path | Rule |
 |---|---|---|
 | GET | `/api/profile/user/{userID}` | Self always. Anyone else: `admin.manage_members` in the caller's token org (owner and admin both hold it through `tenant_admin`), and the target must be an active member of that org, else 404. Instructor/mentor/learner get 403, as before. Resolved by the handler through `authz.Service.HasPermission` and passed to `profile.Service.GetUserProfile` as a bool. |
-| GET | `/api/assessments/grading-queue?limit=10` (1-50) | `assessments.view_results`. Callers without `assessments.manage_batches` (mentors) see only attempts by members of batches they mentor. → `{total, limit, items[] {attempt_id, assessment_id, assessment_title, user_id, user_name, status, submitted_at, ungraded_answers}}`, oldest first. See [learning.md](learning.md#api-endpoints). |
-| GET | `/api/interview/review-queue?limit=50&offset=0` | `assessments.view_results`. Same mentor scope as the grading queue: callers without `assessments.manage_batches` see only flagged attempts by members of batches they mentor (none if they mentor no batch). |
+| GET | `/api/assessments/grading-queue?limit=10` (1-50) | `assessments.view_results`. Callers without `groups.manage` (mentors) see only attempts by members of groups they mentor (and their descendants). → `{total, limit, items[] {attempt_id, assessment_id, assessment_title, user_id, user_name, status, submitted_at, ungraded_answers}}`, oldest first. See [learning.md](learning.md#api-endpoints). |
+| GET | `/api/interview/review-queue?limit=50&offset=0` | `assessments.view_results`. Same mentor scope as the grading queue: callers without `groups.manage` see only flagged attempts by members of groups they mentor (none if they mentor no group). |
 | GET | `/api/analytics/courses?mine=true` | `courses.view_analytics`. `mine=true` limits the org course summary to courses the caller created (`courses.creator_id`). → `{courses, total, limit, offset, mine}`. See [analytics.md](analytics.md#api). |
 | GET | `/api/content-reports/counts` | `content.moderate` → `{counts {pending, reviewing, removed, dismissed}, open}` (`open` = pending + reviewing). |
 | GET | `/api/admin/labs/usage?days=30&student_limit=50` | `admin.manage_org` (existing endpoint; the dashboard reuses it) → `{window_days, org, by_course[], by_student[]}`. See [labs.md](labs.md). |
@@ -588,7 +604,11 @@ All under route group `app/(app)/` — transparent to URL routing, so URLs are `
 | `/admin/rbac/roles` | `app/(app)/admin/rbac/roles/page.tsx` (role creation via `create-role-dialog.tsx`) | `admin.manage_roles` |
 | `/admin/rbac/roles/[id]` | `app/(app)/admin/rbac/roles/[id]/page.tsx` (client-gated) + a sibling `layout.tsx` doing the real server-side `notFound()` check | `admin.manage_permissions` |
 | `/users` | `app/(app)/users/page.tsx` | `admin.view_members` |
-| `/org/settings/**` (members, domains, authentication, integrations, jobs, invites) | `app/org/settings/**/page.tsx` | `admin.manage_org` |
+| `/org/settings` (overview), `labs`, `jobs` | `app/org/settings/**/page.tsx` | `admin.manage_org` |
+| `/org/settings/domains`, `authentication`, `integrations` | `app/org/settings/**/page.tsx` | `admin.manage_security` (owner only) |
+| `/org/settings/invites` | `app/org/settings/invites/page.tsx` | `admin.manage_members` |
+
+**Owner vs admin.** Both labels hold `tenant_admin`; the owner additionally holds `org_owner`. Permissions flagged `permissions.owner_only` (the `admin.manage_*` codes) can only be handed out by an owner, as a role, a custom role or a per-user override, so an admin cannot mint a peer admin. `GET /api/admin/rbac/users[/{id}]` returns `manageable` per row and `grantable_org_roles` so the UI shows only actions the caller outranks.
 | `/org/settings/audit-log` | `app/org/settings/audit-log/page.tsx` — the single audit-log UI (offset pagination, actor name) over `GET /api/admin/rbac/audit` | `admin.view_audit_log` |
 
 `app/(app)/users/[userId]/page.tsx` and `app/(app)/admin/rbac/roles/new/page.tsx`, previously listed here, do not exist in the current tree — role creation happens inline on `/admin/rbac/roles` via `create-role-dialog.tsx`, and there is no dedicated per-user admin page today.
@@ -624,7 +644,7 @@ ROUTES.ADMIN_RBAC_PERMISSIONS  // "/admin/rbac/permissions"
 
 `ALL_NAV_ITEMS` — flat record of every nav item, keyed by name. Each entry carries an optional `requiredPermission` code. This is the single place to define a nav item.
 
-`MAIN_NAV_GROUPS` — the sidebar: (unlabelled) Dashboard, Calendar, Help & Support · **Learn** (Learn hub, Mentors) · **Teach** (Instructor hub, Batches) · **Mentoring** (Overview, Ticket Queue) · **Support** (Support Queue) · **Administration**. The Platform group is appended for `platform_role === "super_admin"` in `sidebar-nav-content.tsx` (a separate axis from RBAC). `LEARN_HUB_GROUPS` (`/learn`) and `TEACHING_HUB_GROUPS` (`/teach`) back the two hub pages; no href appears twice within one surface (tested).
+`MAIN_NAV_GROUPS` — the sidebar: (unlabelled) Dashboard, Calendar, Help & Support · **Learn** (Learn hub, Mentors) · **Teach** (Instructor hub, Groups) · **Mentoring** (Overview, Ticket Queue) · **Support** (Support Queue) · **Administration**. The Platform group is appended for `platform_role === "super_admin"` in `sidebar-nav-content.tsx` (a separate axis from RBAC). `LEARN_HUB_GROUPS` (`/learn`) and `TEACHING_HUB_GROUPS` (`/teach`) back the two hub pages; no href appears twice within one surface (tested).
 
 Item gating fields:
 - `requiredPermission: string | string[]` — any-of.
@@ -632,7 +652,7 @@ Item gating fields:
 - `hub: () => NavGroup[]` — the Learn entry is visible only if at least one Learn-hub item is visible (derived, no copied permission list).
 - An item with neither field must carry a `// public` comment. Only Dashboard and Help & Support are public.
 
-All filtering is the pure `filterNavGroups(groups, perms, terminology)`; `useVisibleNavGroups` just feeds it `usePermissions()` and `useTerminology()` (Batches -> Classes etc. is applied there). Role-by-role expectations live in `lib/nav.test.ts` (fixtures copied from `backend/internal/authz/testdata/role_matrix.golden.json`); run `vitest run` from `frontend/`.
+All filtering is the pure `filterNavGroups(groups, perms, terminology)`; `useVisibleNavGroups` just feeds it `usePermissions()` and `useTerminology()` (Groups -> Classes etc. is applied there). Role-by-role expectations live in `lib/nav.test.ts` (fixtures copied from `backend/internal/authz/testdata/role_matrix.golden.json`); run `vitest run` from `frontend/`.
 
 Shared any-of code sets (`ACCESS` in `lib/auth/permission-codes.ts`: `LABS`, `CALENDAR`, `PRACTICE`, `TEACH_HUB`) are used by both the nav item and the page's server guard (`requireAnyPermission` in `lib/server/permissions.ts`, 404 on miss) so they cannot disagree. Guarded pages: labs catalog, roadmap list, saved highlights, algorithm visualizer, calendar, library, support queue. Sub-routes such as `/roadmap/discover` (public view) are intentionally unguarded.
 
@@ -642,9 +662,9 @@ Visibility by system role:
 |---|---|
 | viewer | Dashboard, Help & Support, Learn (My Courses only) |
 | member | + Calendar, Mentors; full Learn hub (Labs, Roadmap, Workspaces, ...) |
-| instructor | + Instructor hub (incl. Ticket Queue, Library, Lab library), Batches, Users; no Mentors, no Mentoring group |
+| instructor | + Instructor hub (incl. Ticket Queue, Library, Lab library), Groups, Users; no Mentors, no Mentoring group |
 | mentor | + Mentoring (Overview, Ticket Queue), Users; no Mentors, no Instructor hub |
-| tenant_admin | Calendar, Instructor, Batches, Mentoring, Support Queue, Administration; Learn shows only Courses/Assessments/Wiki/Workspaces/Labs (courses.edit), no Mentors |
+| tenant_admin | Calendar, Instructor, Groups, Mentoring, Support Queue, Administration; Learn shows only Courses/Assessments/Wiki/Workspaces/Labs (courses.edit), no Mentors |
 | support_agent | Dashboard, Help & Support, Support Queue |
 
 ### Personas and dashboards (`frontend/lib/auth/personas.ts`)

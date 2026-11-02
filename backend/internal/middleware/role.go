@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool" //nolint:staticcheck // shared pool type
@@ -34,10 +35,18 @@ var OrgRoleRank = map[string]int{
 }
 
 // Platform-level roles, mirrored from the users.platform_role CHECK constraint.
+//
+// PlatformRoleSuperAdmin is the platform owner (the UI label); PlatformRoleAdmin
+// is limited platform staff who can review orgs and approve org change requests
+// but never gets tenant content access (they hold no org membership).
 const (
 	PlatformRoleSuperAdmin = "super_admin"
+	PlatformRoleAdmin      = "platform_admin"
 	PlatformRoleUser       = "user"
 )
+
+// PlatformStaff is the role set allowed on staff-level platform routes.
+var PlatformStaff = []string{PlatformRoleAdmin, PlatformRoleSuperAdmin}
 
 // LiveOrgRole looks up userID's current org_members.role label in orgID
 // directly from the database, never from the JWT's org_role claim (minted at
@@ -77,6 +86,25 @@ func IsPlatformSuperAdmin(ctx context.Context, pool *pgxpool.Pool, userID string
 		return false
 	}
 	return role == PlatformRoleSuperAdmin
+}
+
+// IsPlatformStaff reports whether userID is a platform_admin or the platform
+// owner, looked up live.
+func IsPlatformStaff(ctx context.Context, pool *pgxpool.Pool, userID string) bool {
+	var role string
+	if err := pool.QueryRow(ctx, `SELECT platform_role FROM users WHERE id = $1`, userID).Scan(&role); err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			slog.ErrorContext(ctx, "IsPlatformStaff: db query failed", "user_id", userID, "err", err)
+		}
+		return false
+	}
+	return slices.Contains(PlatformStaff, role)
+}
+
+// RequirePlatformStaff allows platform admins and the platform owner; use
+// RequirePlatformRole(pool, PlatformRoleSuperAdmin) for owner-only routes.
+func RequirePlatformStaff(pool *pgxpool.Pool) func(http.Handler) http.Handler {
+	return RequirePlatformRole(pool, PlatformStaff...)
 }
 
 // RequirePlatformRole returns middleware that allows the request only if the

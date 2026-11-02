@@ -14,7 +14,6 @@ import type {
   Attempt,
   AssessmentAnalytics,
   AttemptRow,
-  Batch,
   FullEvaluation,
   StudentProgress,
   SkillTrend,
@@ -95,11 +94,6 @@ export async function getQuestionTags(): Promise<string[]> {
   return data.tags;
 }
 
-export async function getBatches(): Promise<Batch[]> {
-  const data = await apiGet<{ batches: Batch[] }>("/api/batches");
-  return data.batches;
-}
-
 export async function getAssessmentAnalytics(id: string): Promise<AssessmentAnalytics> {
   return apiGet(`/api/assessments/${id}/analytics`);
 }
@@ -129,7 +123,6 @@ export async function getOrgAnalytics(): Promise<{
   total_questions: number;
   total_attempts: number;
   avg_pass_rate: number;
-  active_batches: number;
 }> {
   return apiGet("/api/analytics/overview");
 }

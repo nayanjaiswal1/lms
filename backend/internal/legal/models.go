@@ -31,9 +31,9 @@ func IsValidDocType(docType string) bool {
 func CurrentVersion(docType string) string {
 	switch docType {
 	case DocTerms:
-		return "2026-08-04"
+		return "2026-10-28"
 	case DocPrivacy:
-		return "2026-08-04"
+		return "2026-10-28"
 	default:
 		return ""
 	}

@@ -92,6 +92,16 @@ export async function bulkProgressAction(
   return result;
 }
 
+// Restores a whole sheet's progress backup: every change lands in one transaction, or none does.
+export async function importPathProgressAction(
+  pathId: string,
+  updates: ProgressUpdate[],
+): Promise<ActionResult<{ items: PathItem[] }>> {
+  const result = await apiAction<{ items: PathItem[] }>("POST", `/api/paths/${pathId}/progress/import`, { updates });
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
 // Puts every problem of a sheet back to untouched (status, revisions, stars) in one request.
 export async function resetPathProgressAction(pathId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/paths/${pathId}/progress/reset`);

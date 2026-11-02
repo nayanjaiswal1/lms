@@ -81,6 +81,7 @@ export function WeekView({
                 });
 
                 return (
+                  // eslint-disable jsx-a11y/prefer-tag-over-role -- the time slot hosts nested interactive EventBlocks; a native <button> cannot contain interactive elements
                   <div
                     aria-label={`Create an event on ${day.toDateString()} at ${hour}:00`}
                     className="group relative flex h-12 min-w-0 cursor-pointer flex-col gap-0.5 overflow-hidden border-b border-r border-border/50 bg-background p-0.5 transition-colors duration-fast ease-smooth hover:bg-muted/50"
@@ -115,6 +116,7 @@ export function WeekView({
                       />
                     ))}
                   </div>
+                  // eslint-enable jsx-a11y/prefer-tag-over-role
                 );
               })}
             </React.Fragment>

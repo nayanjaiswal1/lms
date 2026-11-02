@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/netguard"
 	"github.com/mindforge/backend/internal/notifications"
@@ -46,6 +47,10 @@ type Service struct {
 	// call site checks for nil before invoking it (no-op until Phase 4 wires
 	// it in internal/api/router.go).
 	workItemLinker WorkItemLinker
+	// groups answers "who may touch this project's group". Set by New (the
+	// HTTP path); the job-only Service built by NewService never authorizes
+	// requests, so it stays nil there.
+	groups *groups.Service
 }
 
 // GitlabRefInfo.Kind values — string-identical to workspace's own

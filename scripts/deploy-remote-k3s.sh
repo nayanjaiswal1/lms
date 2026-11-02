@@ -59,6 +59,8 @@ TARGET="${1:-}"
 shift
 
 DOMAIN=""
+# DEPLOY_ENV picks values-<env>.yaml + k8s/secrets.<env>.env; Jenkins also exports PUBLIC_HOST, GOOGLE_OAUTH_ENABLED, TURNSTILE_SITE_KEY for the frontend build.
+DEPLOY_ENV="${DEPLOY_ENV:-dev}"
 FORCE_CLEAR_DOCKER=false
 for arg in "$@"; do
   case "$arg" in
@@ -71,12 +73,13 @@ command -v docker &>/dev/null || error "docker is not installed locally."
 
 # Retries only on 255 (ssh's own connection-level failure — never returned by
 # the remote command itself), so a transient mDNS/wifi blip on a quick
-# command doesn't abort the whole run.
+# command doesn't abort the whole run. `|| rc=$?` stops set -e from exiting
+# before the retry check.
 ssh_target() {
   local attempt rc
   for attempt in 1 2 3 4 5; do
-    ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o TCPKeepAlive=yes "$TARGET" "$@"
-    rc=$?
+    rc=0
+    ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o TCPKeepAlive=yes "$TARGET" "$@" || rc=$?
     [[ $rc -ne 255 ]] && return $rc
     [[ $attempt -lt 5 ]] && sleep 3
   done
@@ -92,7 +95,7 @@ success "SSH key auth works."
 if ssh_target sudo -n true 2>/dev/null; then
   info "Passwordless sudo already set up on ${TARGET} — skipping."
 else
-  warn "One-time fix: a scoped sudoers.d drop-in granting NOPASSWD to this SSH user (needed for k3s/sysbox setup and image import, none of which have a TTY to prompt on)."
+  warn "One-time fix: a sudoers.d drop-in granting this SSH user NOPASSWD:ALL (needed for k3s/sysbox setup and image import, none of which have a TTY to prompt on)."
   if [[ -n "${DEPLOY_SUDO_PASSWORD:-}" ]]; then
     SUDO_PW="$DEPLOY_SUDO_PASSWORD"
   else
@@ -123,17 +126,7 @@ done
 [[ "$TRANSFER_OK" == true ]] || error "Transfer to ${TARGET} failed after 3 attempts."
 success "Transferred."
 
-# ─── 4. helm on PATH (setup-k3s-local.sh's own preflight needs it first) ────
-if ssh_target "command -v helm" &>/dev/null; then
-  info "helm already on PATH remotely — skipping."
-else
-  info "Installing helm remotely..."
-  ssh_target "curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 -o /tmp/get_helm.sh && chmod +x /tmp/get_helm.sh && sudo /tmp/get_helm.sh" >/dev/null
-  ssh_target "command -v helm" &>/dev/null || error "helm install failed."
-  success "helm installed."
-fi
-
-# ─── 5. Resolve the domain ───────────────────
+# ─── 4. Resolve the domain ───────────────────
 if [[ -z "$DOMAIN" ]]; then
   if ! ssh_target "systemctl is-active --quiet avahi-daemon" 2>/dev/null; then
     error "avahi-daemon isn't running on ${TARGET} — can't derive a stable mDNS domain. Pass one explicitly: $0 ${TARGET} <domain>"
@@ -145,7 +138,7 @@ if [[ -z "$DOMAIN" ]]; then
 fi
 success "Deploying with domain ${DOMAIN}."
 
-# ─── 6. sysbox-ce (nested-docker lab support) ────────────────────────────────
+# ─── 5. sysbox-ce (nested-docker lab support) ────────────────────────────────
 if ssh_target "command -v sysbox-runc" &>/dev/null; then
   info "sysbox-runc already installed remotely — skipping."
 else
@@ -161,17 +154,21 @@ else
       error "sysbox-ce's installer needs docker ps -a empty — see containers listed above on ${TARGET}. Re-run with --force-clear-docker to remove them, or clear them yourself first."
     fi
   fi
-  LATEST_TAG="$(curl -fsSL https://api.github.com/repos/nestybox/sysbox/releases/latest | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
-  [[ -n "$LATEST_TAG" ]] || error "Couldn't resolve latest sysbox-ce release tag from GitHub."
-  DEB_VERSION="${LATEST_TAG#v}"
-  DEB_URL="https://github.com/nestybox/sysbox/releases/download/${LATEST_TAG}/sysbox-ce_${DEB_VERSION}.linux_${ARCH}.deb"
-  ssh_target "curl -fsSL -o /tmp/sysbox-ce.deb '${DEB_URL}' && sudo apt-get install -y /tmp/sysbox-ce.deb" >/dev/null \
-    || error "sysbox-ce install failed — check the deb exists for arch ${ARCH} at ${DEB_URL}."
+  # Pinned release + per-arch sha256 (GitHub's published asset digest), verified on the target before install.
+  # Bump SYSBOX_VERSION and both digests together when upgrading.
+  SYSBOX_VERSION="v0.7.1"
+  case "$ARCH" in
+    amd64) DEB_SHA256="9d6d5484f980d0a17f86c492c1262015c2afb66280bdb97215b79fde6a0261c5" ;;
+    arm64) DEB_SHA256="04ca894ae0b53f0fa54eaacc173ce40363c9a95ea5450f773716a84ef650a69b" ;;
+    *) error "No pinned sysbox-ce checksum for arch ${ARCH}." ;;
+  esac
+  DEB_URL="https://github.com/nestybox/sysbox/releases/download/${SYSBOX_VERSION}/sysbox-ce_${SYSBOX_VERSION#v}.linux_${ARCH}.deb"
+  ssh_target "curl -fsSL -o /tmp/sysbox-ce.deb '${DEB_URL}' && echo '${DEB_SHA256}  /tmp/sysbox-ce.deb' | sha256sum -c - && sudo apt-get install -y /tmp/sysbox-ce.deb" >/dev/null     || error "sysbox-ce install failed — check the deb exists for arch ${ARCH} at ${DEB_URL}."
   ssh_target "command -v sysbox-runc" &>/dev/null || error "sysbox-ce installed but sysbox-runc still not on PATH."
   success "sysbox-ce installed."
 fi
 
-# ─── 7. One-time cluster setup (k3s Traefik Gateway, cert-manager, sysbox) ──
+# ─── 6. One-time cluster setup (k3s Traefik Gateway, cert-manager, sysbox) ──
 # Lightweight kubectl/helm/systemctl calls, not builds — safe and fast to
 # always run; each step already checks-and-skips what's done.
 info "Running cluster setup (k3s Gateway API + cert-manager)..."
@@ -179,21 +176,10 @@ ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config bash scripts/setup-
 info "Running sysbox RuntimeClass wiring..."
 ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config bash scripts/setup-sysbox-local.sh"
 
-# ─── 8. Build app images locally, import into remote containerd ─────────────
-info "Building backend locally..."
-docker build -t mindforge-backend:local -f backend/Dockerfile backend/
-info "Building labproxy locally..."
-docker build -t mindforge-labproxy:local -f backend/Dockerfile.labproxy backend/
-info "Building frontend locally (NEXT_PUBLIC_* baked in for https://${DOMAIN})..."
-docker build -t mindforge-frontend:local -f frontend/Dockerfile \
-  --build-arg NEXT_PUBLIC_API_URL="" \
-  --build-arg NEXT_PUBLIC_APP_URL="https://${DOMAIN}" \
-  --build-arg NEXT_PUBLIC_MEDIA_URL="https://${DOMAIN}" \
-  --build-arg NEXT_PUBLIC_LAB_PROXY_URL="wss://${DOMAIN}/lab-ws" \
-  --build-arg NEXT_PUBLIC_LAB_IDE_PATH_MODE="1" \
-  --build-arg NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED="false" \
-  --build-arg NEXT_PUBLIC_GITHUB_OAUTH_ENABLED="false" \
-  frontend/
+# ─── 7. Build app images locally, import into remote containerd ─────────────
+# Same build as the Jenkins/k3s-local path, minus the delivery: the images are shipped below.
+info "Building app images locally (NEXT_PUBLIC_* baked in for https://${PUBLIC_HOST:-$DOMAIN})..."
+BUILD_ONLY=1 DOMAIN="${PUBLIC_HOST:-$DOMAIN}" bash scripts/build-k3s-local-images.sh all
 success "App images built locally."
 
 # The deploy sets minio.image=mindforge-minio:local, so the upstream image must
@@ -231,28 +217,16 @@ import_image mindforge-frontend:local
 [[ "$MINIO_IMPORT" == true ]] && import_image mindforge-minio:local
 success "App images imported."
 
-# ─── 9. Build + import lab sandbox images ────────────────────────────────────
+# ─── 8. Build + import lab sandbox images ────────────────────────────────────
 # Tagged under the exact "localhost:5000/..." name LABS_IMAGE_REGISTRY makes
 # the backend request at runtime — importing under that tag means the
 # runtime "pull" is a local containerd cache hit, so no registry ever needs
 # to actually be reachable.
-declare -A LAB_IMAGES=(
-  ["lab-images/lab-docker/Dockerfile"]="mindforge/lab-docker:27"
-  ["lab-images/lab-docker/Dockerfile.sysbox"]="mindforge/lab-docker-sysbox:27"
-  ["lab-images/lab-k8s/Dockerfile"]="mindforge/lab-k8s:1.31"
-  ["lab-images/lab-node-web/Dockerfile"]="mindforge/lab-node-web:22"
-  ["lab-images/lab-python-web/Dockerfile"]="mindforge/lab-python-web:3.12"
-  ["lab-images/lab-debug/Dockerfile"]="mindforge/lab-debug:1"
-)
+# shellcheck source=lib-lab-images.sh
+source "${SCRIPT_DIR}/lib-lab-images.sh"
 info "Building + importing lab sandbox images..."
-for dockerfile in "${!LAB_IMAGES[@]}"; do
-  name="${LAB_IMAGES[$dockerfile]}"
-  case "$dockerfile" in
-    lab-images/lab-node-web/Dockerfile|lab-images/lab-python-web/Dockerfile|lab-images/lab-debug/Dockerfile)
-      context="lab-images" ;;
-    *)
-      context="$(dirname "$dockerfile")" ;;
-  esac
+for spec in "${LAB_IMAGE_SPECS[@]}"; do
+  IFS='|' read -r dockerfile name context <<<"$spec"
   target="localhost:5000/${name}"
   info "Building ${target}..."
   docker build -t "$target" -f "$dockerfile" "$context"
@@ -260,9 +234,12 @@ for dockerfile in "${!LAB_IMAGES[@]}"; do
 done
 success "Lab images built and imported."
 
-# ─── 10. Deploy ───────────────────────────────────────────────────────────────
+# ─── 9. Deploy ───────────────────────────────────────────────────────────────
+# The images were imported as :local, so image.registry is cleared (values-ideapad.yaml points at ghcr.io).
+# A published host leaves `domain` to the values file and sets public.host instead, like the local deploy.
+DEPLOY_DOMAIN="$DOMAIN"; [[ -z "${PUBLIC_HOST:-}" ]] || DEPLOY_DOMAIN=""
 info "Deploying chart..."
-ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config IMAGE_TAG=local DOMAIN=${DOMAIN} bash scripts/deploy-k8s.sh dev --set minio.image=mindforge-minio:local"
+ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config IMAGE_TAG=local PUBLIC_HOST='${PUBLIC_HOST:-}' DOMAIN='${DEPLOY_DOMAIN}' bash scripts/deploy-k8s.sh ${DEPLOY_ENV} --set image.registry= --set minio.image=mindforge-minio:local"
 success "Chart deployed."
 
 info "Waiting for rollouts..."

@@ -35,6 +35,7 @@ ARG NEXT_PUBLIC_LAB_IDE_PATH_MODE
 ARG NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED
 ARG NEXT_PUBLIC_GITHUB_OAUTH_ENABLED
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ARG NEXT_PUBLIC_APP_VERSION
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
     NEXT_PUBLIC_MEDIA_URL=$NEXT_PUBLIC_MEDIA_URL \
@@ -42,14 +43,15 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_LAB_IDE_PATH_MODE=$NEXT_PUBLIC_LAB_IDE_PATH_MODE \
     NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED=$NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED \
     NEXT_PUBLIC_GITHUB_OAUTH_ENABLED=$NEXT_PUBLIC_GITHUB_OAUTH_ENABLED \
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY \
+    NEXT_PUBLIC_APP_VERSION=$NEXT_PUBLIC_APP_VERSION
 
 # Next.js standalone output bundles only the files needed to run the server.
 # Set in next.config.ts: output: 'standalone'
 ENV NEXT_TELEMETRY_DISABLED=1
 # Cache mount persists Next's compile cache (.next/cache) so unchanged modules
 # aren't recompiled on every build; it stays out of the image layers.
-RUN --mount=type=cache,id=next-cache,target=/app/.next/cache \
+RUN --mount=type=cache,id=next-cache-v2,target=/app/.next/cache \
     bun run build
 
 # ─── Stage 3: Production runtime ─────────────────────────────────────────────

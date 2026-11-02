@@ -29,7 +29,7 @@ func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 // + RequireCSRF), matching every other RegisterPlatformRoutes in this repo.
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/pricing", func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
 
 		r.Get("/", rt.handler.AdminList)
 		r.Patch("/{id}", rt.handler.AdminUpdate)

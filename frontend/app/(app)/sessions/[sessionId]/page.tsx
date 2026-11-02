@@ -38,7 +38,7 @@ export default async function SessionDetailPage({ params }: Props) {
   const { session, feedback, notes, my_feedback } = detail;
   const viewerIsMentor = session.mentor_id === currentUser?.id;
   const counterpart = viewerIsMentor
-    ? (session.student_name ?? session.batch_name ?? terms.student)
+    ? (session.student_name ?? session.group_name ?? terms.student)
     : (session.mentor_name ?? terms.teacher);
 
   const tile = formatSessionDateTile(session.starts_at);

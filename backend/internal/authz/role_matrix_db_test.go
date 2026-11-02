@@ -65,7 +65,7 @@ func TestSystemRoleMatrix_Golden(t *testing.T) {
 	if err := json.Unmarshal(raw, &want); err != nil {
 		t.Fatalf("parse golden: %v", err)
 	}
-	for _, role := range []string{"viewer", "member", "instructor", "mentor", "tenant_admin", "support_agent"} {
+	for _, role := range []string{"viewer", "member", "instructor", "mentor", "tenant_admin", "org_owner", "support_agent"} {
 		if _, ok := want[role]; !ok {
 			t.Errorf("golden is missing system role %s", role)
 		}

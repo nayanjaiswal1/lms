@@ -27,13 +27,12 @@ export function PasskeyAutofill({ next }: PasskeyAutofillProps) {
 
   useEffect(() => {
     if (typeof window === "undefined" || !("PublicKeyCredential" in window)) return;
-    const isConditionalMediationAvailable = PublicKeyCredential.isConditionalMediationAvailable;
-    if (!isConditionalMediationAvailable) return;
+    if (!("isConditionalMediationAvailable" in PublicKeyCredential)) return;
 
     const controller = new AbortController();
 
     (async () => {
-      const available = await isConditionalMediationAvailable();
+      const available = await PublicKeyCredential.isConditionalMediationAvailable();
       if (!available || controller.signal.aborted) return;
 
       const begin = await loginPasskeyBeginAction();

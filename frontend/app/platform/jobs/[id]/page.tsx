@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
@@ -53,6 +54,7 @@ interface PageProps {
 }
 
 export default async function PlatformJobDetailPage({ params }: PageProps) {
+  await requirePlatformOwner();
   const { id: jobID } = await params;
 
   const detail = await fetchAdminJobDetail(jobID).catch(() => null);

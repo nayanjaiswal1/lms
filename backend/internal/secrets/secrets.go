@@ -24,6 +24,9 @@ import (
 // secret's length (config.go only enforces >= 32 bytes, not exactly 32).
 type Vault struct {
 	gcm cipher.AEAD
+	// previous opens values sealed under ENCRYPTION_KEY_PREVIOUS during a key
+	// rotation; nil when no rotation is in progress.
+	previous cipher.AEAD
 }
 
 // New derives the AES-256 key from cfg.EncryptionKey and builds the GCM vault.
@@ -33,8 +36,21 @@ type Vault struct {
 // output makes effectively unreachable, but the error is still surfaced
 // rather than assumed away.
 func New(cfg *config.Config) (*Vault, error) {
-	key := sha256.Sum256([]byte(cfg.EncryptionKey))
+	gcm, err := newGCM(cfg.EncryptionKey)
+	if err != nil {
+		return nil, err
+	}
+	v := &Vault{gcm: gcm}
+	if cfg.EncryptionKeyPrevious != "" {
+		if v.previous, err = newGCM(cfg.EncryptionKeyPrevious); err != nil {
+			return nil, err
+		}
+	}
+	return v, nil
+}
 
+func newGCM(secret string) (cipher.AEAD, error) {
+	key := sha256.Sum256([]byte(secret))
 	block, err := aes.NewCipher(key[:])
 	if err != nil {
 		return nil, fmt.Errorf("secrets: new aes cipher: %w", err)
@@ -43,7 +59,7 @@ func New(cfg *config.Config) (*Vault, error) {
 	if err != nil {
 		return nil, fmt.Errorf("secrets: new gcm: %w", err)
 	}
-	return &Vault{gcm: gcm}, nil
+	return gcm, nil
 }
 
 // Encrypt returns nonce||ciphertext, a random 12-byte nonce generated fresh
@@ -68,6 +84,9 @@ func (v *Vault) Decrypt(ciphertext []byte) ([]byte, error) {
 	}
 	nonce, sealed := ciphertext[:nonceSize], ciphertext[nonceSize:]
 	plaintext, err := v.gcm.Open(nil, nonce, sealed, nil)
+	if err != nil && v.previous != nil {
+		plaintext, err = v.previous.Open(nil, nonce, sealed, nil)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("secrets: decrypt: %w", err)
 	}

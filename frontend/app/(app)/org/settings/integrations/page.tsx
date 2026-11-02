@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { apiGet } from "@/lib/server/api";
+import { OrgChangeRequests } from "@/components/change-requests/org-change-requests";
 import { GitlabInstallationManager, type GitlabInstallationStatus, type GitlabOrgConfig } from "@/components/settings/gitlab-installation-manager";
 import { getOrgAIConnectorConfig } from "@/lib/orgs/server";
 import { AIConnectorToggleForm } from "@/app/(app)/org/settings/integrations/ai-connector-toggle-form";
@@ -28,7 +29,7 @@ async function fetchGitlabOrgConfig(): Promise<GitlabOrgConfig> {
 
 export default async function OrgIntegrationsPage() {
   const myPerms = await getMyPermissions();
-  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_ORG)) {
+  if (!myPerms.includes(PERMISSIONS.ADMIN.MANAGE_SECURITY)) {
     notFound();
   }
 
@@ -43,6 +44,7 @@ export default async function OrgIntegrationsPage() {
 
   return (
     <div className="space-y-6">
+      <OrgChangeRequests kinds={["ai_connector_config"]} orgId={orgId} />
       <div className="card-base p-6">
         <h2 className="subsection-title text-foreground mb-4">AI Connector</h2>
         <AIConnectorToggleForm config={aiConnectorConfig} orgId={orgId} />

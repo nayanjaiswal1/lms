@@ -109,6 +109,10 @@ func (r *Repo) ExportData(ctx context.Context, userID string) (map[string]any, e
 	return out, nil
 }
 
+// deletionReason is stored in users.status_reason: operator-facing context for
+// why the account is deactivated.
+const deletionReason = "self-service account deletion (data erasure request)"
+
 // retainedUserTables are tables with an ON DELETE CASCADE foreign key to
 // users that erasure deliberately keeps: the rows are anonymized in effect
 // because the users row they point at is scrubbed. Each is held for a reason
@@ -130,7 +134,7 @@ var retainedUserTables = map[string]string{
 	"attempt_events":           "org assessment record",
 	"enrollments":              "org enrolment record",
 	"module_progress":          "org progress record",
-	"batch_members":            "org cohort roster",
+	"group_members":            "org group roster",
 	"org_members":              "org membership roster",
 	"meeting_attendance":       "org attendance record",
 	"mentor_sessions":          "counterparty's session record",
@@ -192,8 +196,8 @@ func userCascadeTables(ctx context.Context, q querier) ([]userFKTable, error) {
 // ON DELETE RESTRICT elsewhere, e.g. assessments.created_by), and the stored
 // capture blobs are removed from object storage before the commit, so a
 // storage failure rolls everything back and the request can be retried.
-// Session revocation is the caller's responsibility (see
-// authz.AdminRepo.SetUserStatusUnscoped); this only touches PII.
+// The same transaction deactivates the account and revokes its sessions, so a
+// failure can never leave an anonymised but still-active account.
 func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -244,11 +248,20 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		     email = 'deleted-' || id || '@deleted.mindforge.local',
 		     avatar_url = NULL,
 		     password_hash = NULL,
+		     status = 'deactivated',
+		     status_reason = $2,
+		     status_changed_at = now(),
+		     session_version = session_version + 1,
 		     updated_at = now()
-		 WHERE id = $1`,
-		userID,
+		WHERE id = $1`,
+		userID, deletionReason,
 	); err != nil {
 		return fmt.Errorf("privacy: anonymize user: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
+	); err != nil {
+		return fmt.Errorf("privacy: revoke refresh tokens: %w", err)
 	}
 
 	for _, key := range blobKeys {

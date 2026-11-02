@@ -11,8 +11,8 @@ import (
 var secretPathSegments = regexp.MustCompile(`^(/api/p/[^/]+/(?:submit|result)/)[^/?]+|^(/api/calendar/invites/)[^/?]+|^(/preview/)[^/?]+|^(/api/invitations/preview/)[^/?]+|^(/api/public/workspaces/)[^/?]+`)
 
 // secretQueryParams are query parameters that carry credentials (the ICS feed
-// URL token, OAuth authorization code and state).
-var secretQueryParams = []string{"token", "code", "state"}
+// URL token, OAuth authorization code and state, lab preview token "t").
+var secretQueryParams = []string{"token", "code", "state", "t"}
 
 const redacted = "REDACTED"
 

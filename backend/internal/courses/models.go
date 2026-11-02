@@ -248,7 +248,7 @@ type Enrollment struct {
 	ID          string             `json:"id"`
 	UserID      string             `json:"user_id"`
 	CourseID    string             `json:"course_id"`
-	BatchID     *string            `json:"batch_id"`
+	GroupID     *string            `json:"group_id"`
 	EnrolledBy  *string            `json:"enrolled_by"`
 	EnrolledAt  time.Time          `json:"enrolled_at"`
 	CompletedAt *time.Time         `json:"completed_at"`
@@ -337,19 +337,14 @@ type ReflectionSummary struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-// RandomTopic is the response shape for the "surprise me" discovery feature
-// (GET /api/courses/random-topic and the get_random_topic MCP tool) — one
-// published course the student hasn't tried yet, picked at random.
-type RandomTopic struct {
-	Course Course `json:"course"`
-	// MatchedInterest is true when Course was picked from the pool matching
-	// the student's stated user_profiles.topics_interest tags, rather than an
-	// unweighted pick across the whole catalog.
-	MatchedInterest bool `json:"matched_interest"`
-	// AlreadyEnrolled is true when the student has already enrolled in every
-	// published course in their org's catalog, so Course had to be picked
-	// from courses they've already started rather than something new.
-	AlreadyEnrolled bool `json:"already_enrolled"`
+// NextTopic is the response shape for the "what to learn next" card
+// (GET /api/courses/next-topic and the get_next_topic MCP tool): one course,
+// chosen by rule from the student's own progress and interests, never at
+// random. Reason says which rule picked it.
+type NextTopic struct {
+	Course   Course              `json:"course"`
+	Reason   string              `json:"reason"`
+	Progress *EnrollmentProgress `json:"progress"` // set only when Reason is NextReasonContinue
 }
 
 type StudentProgress struct {

@@ -9,6 +9,7 @@ import { captchaHeaders } from "@/lib/server/captcha";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
 import type { WebAuthnRequestOptions } from "@/lib/webauthn";
 import { safeNextPath } from "@/lib/utils";
+import { formString } from "@/lib/form-data";
 
 // Result surfaced back to the form via useActionState.
 //   error       — top-level failure (bad credentials, rate limit, network…)
@@ -39,8 +40,8 @@ export async function loginAction(
 ): Promise<LoginState> {
   // 1. Validate at the boundary — same schema the client used.
   const parsed = loginSchema.safeParse({
-    email: (formData.get("email") ?? "").toString(),
-    password: (formData.get("password") ?? "").toString(),
+    email: formString(formData, "email"),
+    password: formString(formData, "password"),
   });
 
   if (!parsed.success) {
@@ -79,7 +80,7 @@ export async function loginAction(
 
   // 3. Re-emit the auth cookies the API set, then route into the app.
   //    redirect() throws NEXT_REDIRECT, so it must run outside any try/catch.
-  const next = safeNextPath(formData.get("next")?.toString());
+  const next = safeNextPath(formString(formData, "next"));
   // Accounts with MFA (and privileged roles, which must have it) get a
   // challenge instead of a session — no cookies were minted yet.
   const mfaStep = await startMfaStep(body, next);

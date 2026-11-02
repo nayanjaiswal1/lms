@@ -15,7 +15,7 @@ import (
 
 // testPool/testRedis connect to TEST_DATABASE_URL/TEST_REDIS_URL, skipping
 // (not failing) when unset or unreachable — same convention as
-// internal/rewards/cohort_group_leaderboard_e2e_test.go.
+// internal/rewards/group_leaderboard_e2e_test.go.
 
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()

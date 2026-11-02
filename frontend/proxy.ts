@@ -38,6 +38,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/legal/cookies",
   "/legal/acceptable-use",
   "/legal/dpa",
+  ROUTES.CONTACT,
   "/agent-setup.md", // setup instructions fetched by AI coding tools; static text, no user data
 ])
 
@@ -293,5 +294,5 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|icon.png|apple-icon|monaco-vs|manifest.webmanifest|landing/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons|icon.png|email-logo.png|apple-icon|monaco-vs|manifest.webmanifest|robots.txt|sitemap.xml|llms.txt|opengraph-image|twitter-image|landing/).*)"],
 }

@@ -1,0 +1,29 @@
+name: prune-images
+
+# Every commit pushes a sha-tagged image per package (Jenkinsfile), so GHCR grows
+# without bound. Keep release-version and latest tags plus the 2 newest other versions.
+# Jenkins pushes with a personal token, so the packages are user-owned and not linked to this repo:
+# GITHUB_TOKEN can't see them. Needs repo secret GHCR_PRUNE_TOKEN (PAT: read:packages + delete:packages).
+
+on:
+  schedule:
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [mindforge-frontend, mindforge-backend, mindforge-labproxy]
+    steps:
+      - uses: actions/delete-package-versions@e5bc658cc4c965c472efe991f8beea3981499c55 # v5
+        with:
+          package-name: ${{ matrix.package }}
+          package-type: container
+          token: ${{ secrets.GHCR_PRUNE_TOKEN }}
+          min-versions-to-keep: 2
+          ignore-versions: '^(v?\d+\.\d+\.\d+.*|latest)$'

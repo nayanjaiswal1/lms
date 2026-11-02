@@ -23,10 +23,15 @@ import (
 	"github.com/mindforge/backend/internal/wiki"
 )
 
+// confirmArg is the boolean argument a caller sets to run a Destructive tool.
+const confirmArg = "confirm"
+
 var (
 	errMissingScope      = errors.New("mcpconnect: connection is missing a required scope")
 	errMissingPermission = errors.New("mcpconnect: your role in this organization does not allow this tool")
 	errNotOrgMember      = errors.New("mcpconnect: not an active member of this org")
+	// errConfirmationRequired text is read by the model: it must say what to do next.
+	errConfirmationRequired = errors.New("mcpconnect: this tool permanently deletes data. Ask the user to confirm, then call it again with \"confirm\": true")
 )
 
 // permActiveMember is the Permission of a tool whose REST equivalent is open
@@ -46,7 +51,11 @@ type mcpTool struct {
 	// would 403. permActiveMember marks tools whose REST equivalent has no
 	// permission gate (any active member). An empty value is a registration
 	// bug and is denied (see toolPermitted).
-	Permission  string
+	Permission string
+	// Destructive tools delete or clear user data: callTool refuses them until
+	// the caller re-sends the call with confirm=true, so a model can't wipe
+	// data without surfacing it to the user first.
+	Destructive bool
 	InputSchema map[string]any
 	Call        func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error)
 	// TargetType labels the kind of thing this tool acts on, for the action
@@ -594,7 +603,7 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			// UpdateEvent overwrites every column Repo.Update touches (including
-			// batch_id/course_id/entity_type/entity_id/meeting_url/all_day), so
+			// group_id/course_id/entity_type/entity_id/meeting_url/all_day), so
 			// the patch must start from the current row — the same merge the
 			// HTTP handler's eventRequest.applyTo does — rather than a bare
 			// struct literal, which would silently wipe fields this tool never
@@ -638,6 +647,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_calendar_event",
+		Destructive: true,
 		Description: "Delete a calendar event the student owns or can edit. For a recurring event this deletes the whole series.",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
@@ -671,13 +681,22 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "get_random_topic",
-		Description: "Pick one published course from the student's org catalog they haven't tried yet — a \"surprise me\" suggestion for when they don't know what to learn next. Weighted toward their stated topic interests when possible; falls back to any unstarted course, then (only if they've enrolled in everything) any course at all.",
+		Name:        "get_next_topic",
+		Description: "Suggest what the student should learn next, chosen by rule rather than at random. First the started, unfinished course they touched most recently (reason \"continue\", with progress); then an enrolled course they have not opened yet (reason \"start\"); otherwise a course they haven't enrolled in, ranked by their stated topic interests, then fit to their next difficulty step, then rating. Pass skip_course_ids with courses already suggested to get the next-best one.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.coursesSvc.GetRandomTopic(ctx, id.OrgID, id.UserID)
+		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
+			"skip_course_ids": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Course ids already suggested; excluded from the result."},
+		}},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			skip, _ := args["skip_course_ids"].([]any)
+			ids := make([]string, 0, len(skip))
+			for _, v := range skip {
+				if s, ok := v.(string); ok {
+					ids = append(ids, s)
+				}
+			}
+			return rt.coursesSvc.GetNextTopic(ctx, id.OrgID, id.UserID, ids)
 		},
 	},
 	{
@@ -743,7 +762,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_mistake_history",
-		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category and/or context_tag — use this to see the pattern behind a mistake before re-explaining a rule.",
+		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category and/or context_tag — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days).",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -1353,6 +1372,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_path",
+		Destructive: true,
 		Description: "Permanently delete a path the student owns, along with its items and everyone's subscriptions to it. Cannot delete a system-seeded path.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
@@ -1541,6 +1561,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_path_item",
+		Destructive: true,
 		Description: "Remove an item from a path the student owns.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
@@ -2073,6 +2094,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_journal_entry",
+		Destructive: true,
 		Description: "Permanently delete a journal entry the student owns.",
 		Scope:       ScopeJournal,
 		Permission:  journal.PermUse,
@@ -2240,6 +2262,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_habit",
+		Destructive: true,
 		Description: "Permanently delete a habit the student owns, including its full check-off history.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
@@ -2316,6 +2339,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "clear_habit_completion",
+		Destructive: true,
 		Description: "Unmark a habit's check-off for one period.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
@@ -2915,6 +2939,10 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 	}
 	if !ok {
 		return nil, errMissingPermission
+	}
+
+	if confirmed, _ := args[confirmArg].(bool); tool.Destructive && !confirmed {
+		return nil, errConfirmationRequired
 	}
 
 	var before any

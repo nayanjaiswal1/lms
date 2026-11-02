@@ -19,6 +19,9 @@ export const PERMISSIONS = {
     MANAGE_QUESTIONS: "assessments.manage_questions",
     MANAGE_BATCHES:   "assessments.manage_batches",
   },
+  GROUPS: {
+    MANAGE: "groups.manage",
+  },
   PRACTICE: {
     USE: "practice.use",
   },
@@ -58,6 +61,8 @@ export const PERMISSIONS = {
     MANAGE_PERMISSIONS: "admin.manage_permissions",
     VIEW_AUDIT_LOG:     "admin.view_audit_log",
     MANAGE_ORG:         "admin.manage_org",
+    // Owner-only: domains, sign-in, integrations, activation (org_owner role).
+    MANAGE_SECURITY:    "admin.manage_security",
   },
   PAYMENTS: {
     MANAGE_COUPONS: "payments.manage_coupons",

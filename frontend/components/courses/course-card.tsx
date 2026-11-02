@@ -146,6 +146,7 @@ export async function CourseCard({
       </div>
 
       {showProgress && (
+        // eslint-disable jsx-a11y/prefer-tag-over-role -- custom track+fill progress visuals require ARIA progressbar; native <progress> is visually incompatible
         <div
           aria-label={`${progressPct}% complete`}
           aria-valuemax={100}
@@ -164,6 +165,7 @@ export async function CourseCard({
             }
           />
         </div>
+        // eslint-enable jsx-a11y/prefer-tag-over-role
       )}
     </>
   );

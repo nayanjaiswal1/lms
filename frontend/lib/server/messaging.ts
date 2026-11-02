@@ -2,9 +2,9 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-export interface BatchMessage {
+export interface GroupMessage {
   id: string;
-  batch_id: string;
+  group_id: string;
   sender_id: string;
   sender_name: string;
   parent_id: string | null;
@@ -35,7 +35,7 @@ export interface SimilarFAQ {
   similarity: number;
 }
 
-interface GetBatchMessagesOptions {
+interface GetGroupMessagesOptions {
   before?: string;
   limit?: number;
   type?: string;
@@ -43,7 +43,7 @@ interface GetBatchMessagesOptions {
   pinned?: boolean;
 }
 
-export async function getBatchMessages(batchID: string, opts: GetBatchMessagesOptions = {}): Promise<BatchMessage[]> {
+export async function getGroupMessages(groupID: string, opts: GetGroupMessagesOptions = {}): Promise<GroupMessage[]> {
   const params = new URLSearchParams();
   if (opts.before) params.set("before", opts.before);
   if (opts.limit) params.set("limit", String(opts.limit));
@@ -51,7 +51,7 @@ export async function getBatchMessages(batchID: string, opts: GetBatchMessagesOp
   if (opts.unresolved) params.set("unresolved", "true");
   if (opts.pinned) params.set("pinned", "true");
   const qs = params.toString();
-  const data = await apiGet<{ messages: BatchMessage[] }>(`/api/batches/${batchID}/messages${qs ? `?${qs}` : ""}`);
+  const data = await apiGet<{ messages: GroupMessage[] }>(`/api/groups/${groupID}/messages${qs ? `?${qs}` : ""}`);
   return data.messages ?? [];
 }
 

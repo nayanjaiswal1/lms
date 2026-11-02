@@ -46,7 +46,8 @@ func TestVerifyTOTPSkewAndReplay(t *testing.T) {
 }
 
 func TestRecoveryCodes(t *testing.T) {
-	plain, hashes, err := newRecoveryCodes()
+	const key, uid = "k", "user-1"
+	plain, hashes, err := newRecoveryCodes(key, uid)
 	if err != nil || len(plain) != recoveryCodeCount || len(hashes) != recoveryCodeCount {
 		t.Fatalf("generate: %v %d %d", err, len(plain), len(hashes))
 	}
@@ -55,8 +56,11 @@ func TestRecoveryCodes(t *testing.T) {
 		if len(p) != recoveryCodeChars+1 || p[5] != '-' {
 			t.Errorf("bad format %q", p)
 		}
-		if hashRecoveryCode(strings.ToUpper(p)) != hashes[i] || hashRecoveryCode(strings.ReplaceAll(p, "-", "")) != hashes[i] {
+		if hashRecoveryCode(key, uid, strings.ToUpper(p)) != hashes[i] || hashRecoveryCode(key, uid, strings.ReplaceAll(p, "-", "")) != hashes[i] {
 			t.Errorf("normalisation mismatch for %q", p)
+		}
+		if hashRecoveryCode(key, "user-2", p) == hashes[i] || hashRecoveryCode("k2", uid, p) == hashes[i] {
+			t.Errorf("hash not bound to user and key for %q", p)
 		}
 		if seen[hashes[i]] {
 			t.Errorf("duplicate code %q", p)

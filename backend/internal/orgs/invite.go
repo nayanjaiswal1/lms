@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -192,6 +193,24 @@ func (s *InviteService) Resend(ctx context.Context, orgID, actorUserID, actorRol
 	})
 
 	return &inv, deliverableToken, nil
+}
+
+// SendEmail queues the email that delivers a freshly created invite. Create
+// leaves delivery to its caller because the invite.bulk job sends through its
+// own paced sender; the single-invite endpoint uses this instead.
+func (s *InviteService) SendEmail(ctx context.Context, inv *Invite, token string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("orgs: send invite email: begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := enqueueInviteEmail(ctx, tx, inv, token, hashInviteToken(token)); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("orgs: send invite email: commit: %w", err)
+	}
+	return nil
 }
 
 // enqueueInviteEmail queues the "org_invite" email.send job that delivers a
@@ -422,7 +441,7 @@ func (s *InviteService) Join(ctx context.Context, req JoinOrgRequest, userID str
 		return nil, fmt.Errorf("orgs: join: fetch invite: %w", err)
 	}
 
-	if storedHash != expectedHash {
+	if subtle.ConstantTimeCompare([]byte(storedHash), []byte(expectedHash)) != 1 {
 		return nil, fmt.Errorf("invalid_token")
 	}
 	if time.Now().After(inv.ExpiresAt) {

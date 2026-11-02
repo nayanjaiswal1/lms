@@ -117,8 +117,8 @@ Cancelled and completed rows are excluded from the constraint, so cancelling
 
 ### Batch sessions
 
-`POST /api/batches/{batchID}/sessions`, gated by
-`mentoring.manage_session_booking`. One `mentor_sessions` row with `batch_id`
+`POST /api/groups/{groupID}/sessions`, gated by
+`mentoring.manage_session_booking`. One `mentor_sessions` row with `group_id`
 set and `student_id` NULL; every batch member becomes a calendar attendee.
 
 **No credits are charged for a batch session.** Staff scheduling a cohort class
@@ -279,7 +279,7 @@ all of those.
 | `PATCH` | `/api/session-booking/config` | 🔒 `manage_session_booking` |
 | `POST` `PATCH` | `/api/session-booking/packs[/{packID}]` | 🔒 |
 | `POST` | `/api/session-booking/credits/grant` | 🔒 |
-| `POST` | `/api/batches/{batchID}/sessions` | 🔒 Whole-cohort session |
+| `POST` | `/api/groups/{groupID}/sessions` | 🔒 Whole-cohort session |
 
 ### Error mapping
 

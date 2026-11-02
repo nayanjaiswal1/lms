@@ -45,13 +45,13 @@ type rowScanner interface {
 }
 
 const eventColumns = `id, org_id, created_by, event_type, title, notes, meeting_url,
-	starts_at, ends_at, all_day, visibility, batch_id, course_id, entity_type, entity_id,
+	starts_at, ends_at, all_day, visibility, group_id, course_id, entity_type, entity_id,
 	recurrence_rule, recurrence_parent_id, excluded_occurrences, status, completed_at, priority, created_at, updated_at`
 
 func scanEvent(row rowScanner) (Event, error) {
 	var e Event
 	err := row.Scan(&e.ID, &e.OrgID, &e.CreatedBy, &e.EventType, &e.Title, &e.Notes, &e.MeetingURL,
-		&e.StartsAt, &e.EndsAt, &e.AllDay, &e.Visibility, &e.BatchID, &e.CourseID, &e.EntityType, &e.EntityID,
+		&e.StartsAt, &e.EndsAt, &e.AllDay, &e.Visibility, &e.GroupID, &e.CourseID, &e.EntityType, &e.EntityID,
 		&e.RecurrenceRule, &e.RecurrenceParentID, &e.ExcludedOccurrences, &e.Status, &e.CompletedAt, &e.Priority, &e.CreatedAt, &e.UpdatedAt)
 	return e, err
 }
@@ -60,12 +60,12 @@ func scanEvent(row rowScanner) (Event, error) {
 func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, e Event) (Event, error) {
 	row := tx.QueryRow(ctx,
 		`INSERT INTO calendar_events (org_id, created_by, event_type, title, notes, meeting_url,
-		   starts_at, ends_at, all_day, visibility, batch_id, course_id, entity_type, entity_id,
+		   starts_at, ends_at, all_day, visibility, group_id, course_id, entity_type, entity_id,
 		   recurrence_rule, recurrence_parent_id, priority)
 		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		 RETURNING `+eventColumns,
 		e.OrgID, e.CreatedBy, e.EventType, e.Title, e.Notes, e.MeetingURL,
-		e.StartsAt, e.EndsAt, e.AllDay, e.Visibility, e.BatchID, e.CourseID, e.EntityType, e.EntityID,
+		e.StartsAt, e.EndsAt, e.AllDay, e.Visibility, e.GroupID, e.CourseID, e.EntityType, e.EntityID,
 		e.RecurrenceRule, e.RecurrenceParentID, e.Priority)
 	created, err := scanEvent(row)
 	if err != nil {
@@ -187,12 +187,12 @@ func (r *Repo) Update(ctx context.Context, orgID string, e Event) (Event, error)
 	row := r.pool.QueryRow(ctx,
 		`UPDATE calendar_events
 		 SET title = $1, notes = $2, meeting_url = $3, starts_at = $4, ends_at = $5,
-		     all_day = $6, visibility = $7, batch_id = $8, course_id = $9,
+		     all_day = $6, visibility = $7, group_id = $8, course_id = $9,
 		     entity_type = $10, entity_id = $11, recurrence_rule = $12, priority = $13, updated_at = now()
 		 WHERE id = $14 AND org_id = $15
 		 RETURNING `+eventColumns,
 		e.Title, e.Notes, e.MeetingURL, e.StartsAt, e.EndsAt, e.AllDay, e.Visibility,
-		e.BatchID, e.CourseID, e.EntityType, e.EntityID, e.RecurrenceRule, e.Priority, e.ID, orgID)
+		e.GroupID, e.CourseID, e.EntityType, e.EntityID, e.RecurrenceRule, e.Priority, e.ID, orgID)
 	updated, err := scanEvent(row)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -209,12 +209,12 @@ func (r *Repo) Update(ctx context.Context, orgID string, e Event) (Event, error)
 func (r *Repo) CreateDetachedTx(ctx context.Context, tx pgx.Tx, e Event) (Event, error) {
 	row := tx.QueryRow(ctx,
 		`INSERT INTO calendar_events (org_id, created_by, event_type, title, notes, meeting_url,
-		   starts_at, ends_at, all_day, visibility, batch_id, course_id, entity_type, entity_id,
+		   starts_at, ends_at, all_day, visibility, group_id, course_id, entity_type, entity_id,
 		   recurrence_parent_id, priority)
 		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 		 RETURNING `+eventColumns,
 		e.OrgID, e.CreatedBy, e.EventType, e.Title, e.Notes, e.MeetingURL,
-		e.StartsAt, e.EndsAt, e.AllDay, e.Visibility, e.BatchID, e.CourseID, e.EntityType, e.EntityID,
+		e.StartsAt, e.EndsAt, e.AllDay, e.Visibility, e.GroupID, e.CourseID, e.EntityType, e.EntityID,
 		e.RecurrenceParentID, e.Priority)
 	created, err := scanEvent(row)
 	if err != nil {
@@ -300,7 +300,7 @@ func (r *Repo) UpdateRSVP(ctx context.Context, eventID, userID, status string) (
 
 // CanAccessEvent reports whether userID may view eventID within orgID: they
 // are an attendee, the event is org-visibility 'public', or it belongs to a
-// batch/course they're a member of.
+// group/course they're a member of.
 func (r *Repo) CanAccessEvent(ctx context.Context, orgID, eventID, userID string) (bool, error) {
 	var ok bool
 	err := r.pool.QueryRow(ctx,
@@ -310,7 +310,7 @@ func (r *Repo) CanAccessEvent(ctx context.Context, orgID, eventID, userID string
 		     AND (
 		       EXISTS(SELECT 1 FROM calendar_event_attendees WHERE event_id = ce.id AND user_id = $3)
 		       OR ce.visibility = 'public'
-		       OR (ce.batch_id IS NOT NULL AND ce.batch_id IN (SELECT batch_id FROM batch_members WHERE user_id = $3))
+		       OR (ce.group_id IS NOT NULL AND ce.group_id IN (SELECT group_id FROM group_members WHERE user_id = $3))
 		       OR (ce.course_id IS NOT NULL AND ce.course_id IN (SELECT course_id FROM enrollments WHERE user_id = $3))
 		     )
 		 )`, eventID, orgID, userID).Scan(&ok)
@@ -390,9 +390,9 @@ func (r *Repo) ListAttendeeUserIDsTx(ctx context.Context, tx pgx.Tx, eventID str
 
 // ListRange returns every event userID may see in orgID whose window
 // overlaps [from, to]: real calendar_events (expanded from recurring rules)
-// the user attends, or that belong to a batch/course they're a member of, or
+// the user attends, or that belong to a group/course they're a member of, or
 // that are org-visibility 'public' — unioned with read-only virtual entries
-// for org assessments, batches, courses, and lessons (course_modules) that
+// for org assessments, groups, courses, and lessons (course_modules) that
 // have a starts_at/ends_at window and that the user is assigned/enrolled to
 // see (the assessment condition mirrors assessment.Repo.IsUserAssigned's
 // access check).
@@ -408,7 +408,7 @@ func (r *Repo) ListRange(ctx context.Context, orgID, userID string, from, to tim
 		   AND (
 		     (ce.org_id = $1 AND (
 		       EXISTS (SELECT 1 FROM calendar_event_attendees cea WHERE cea.event_id = ce.id AND cea.user_id = $4)
-		       OR (ce.batch_id IS NOT NULL AND ce.batch_id IN (SELECT batch_id FROM batch_members WHERE user_id = $4))
+		       OR (ce.group_id IS NOT NULL AND ce.group_id IN (SELECT group_id FROM group_members WHERE user_id = $4))
 		       OR (ce.course_id IS NOT NULL AND ce.course_id IN (SELECT course_id FROM enrollments WHERE user_id = $4))
 		       OR ce.visibility = 'public'
 		     ))
@@ -451,11 +451,11 @@ func (r *Repo) ListRange(ctx context.Context, orgID, userID string, from, to tim
 	}
 	out = append(out, virtual...)
 
-	batchEvents, err := r.listVirtualBatchEvents(ctx, orgID, userID, from, to)
+	groupEvents, err := r.listVirtualGroupEvents(ctx, orgID, userID, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("calendar.ListRange: %w", err)
 	}
-	out = append(out, batchEvents...)
+	out = append(out, groupEvents...)
 
 	courseEvents, err := r.listVirtualCourseEvents(ctx, orgID, userID, from, to)
 	if err != nil {
@@ -476,7 +476,7 @@ func (r *Repo) ListRange(ctx context.Context, orgID, userID string, from, to tim
 // EventType=EventTypeAssessment) for every assessment in orgID that has a
 // starts_at/ends_at window overlapping [from, to] and that userID may take —
 // the same access condition assessment.Repo.IsUserAssigned checks
-// (assessment_assignments direct/batch grant, or enrollment in a course
+// (assessment_assignments direct/group grant, or enrollment in a course
 // whose module embeds the assessment), reimplemented here as a set filter
 // (rather than imported) because assessment.Repo only exposes a per-ID
 // existence check, not a list query, and importing assessment here for one
@@ -494,8 +494,8 @@ func (r *Repo) listVirtualAssessmentEvents(ctx context.Context, orgID, userID st
 		       WHERE ca.content_type = 'assessment' AND ca.content_id = a.id
 		         AND (
 		           (ca.assignee_type = 'user' AND ca.assignee_id = $4)
-		           OR (ca.assignee_type = 'batch' AND ca.assignee_id IN (
-		                 SELECT batch_id FROM batch_members WHERE user_id = $4))
+		           OR (ca.assignee_type = 'group' AND ca.assignee_id IN (
+		                 SELECT group_id FROM group_members WHERE user_id = $4))
 		         )
 		     )
 		     OR EXISTS (
@@ -528,24 +528,21 @@ func (r *Repo) listVirtualAssessmentEvents(ctx context.Context, orgID, userID st
 	return out, rows.Err()
 }
 
-// listVirtualBatchEvents returns read-only Event values (IsVirtual=true,
-// EventType=EventTypeBatch) for every batch in orgID that has a
+// listVirtualGroupEvents returns read-only Event values (IsVirtual=true,
+// EventType=EventTypeGroup) for every group in orgID that has a
 // starts_at/ends_at window overlapping [from, to] and that userID is a
 // member or mentor of.
-func (r *Repo) listVirtualBatchEvents(ctx context.Context, orgID, userID string, from, to time.Time) ([]Event, error) {
+func (r *Repo) listVirtualGroupEvents(ctx context.Context, orgID, userID string, from, to time.Time) ([]Event, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT b.id, b.name, b.starts_at, b.ends_at
-		 FROM batches b
-		 WHERE b.org_id = $1
-		   AND b.starts_at IS NOT NULL
-		   AND b.starts_at <= $3 AND COALESCE(b.ends_at, b.starts_at) >= $2
-		   AND (
-		     EXISTS (SELECT 1 FROM batch_members bm WHERE bm.batch_id = b.id AND bm.user_id = $4)
-		     OR EXISTS (SELECT 1 FROM batch_members bm WHERE bm.batch_id = b.id AND bm.user_id = $4 AND bm.role = 'mentor')
-		   )`,
+		`SELECT g.id, g.name, g.starts_at, g.ends_at
+		 FROM groups g
+		 WHERE g.org_id = $1
+		   AND g.starts_at IS NOT NULL
+		   AND g.starts_at <= $3 AND COALESCE(g.ends_at, g.starts_at) >= $2
+		   AND EXISTS (SELECT 1 FROM group_members gm WHERE gm.group_id = g.id AND gm.user_id = $4)`,
 		orgID, from, to, userID)
 	if err != nil {
-		return nil, fmt.Errorf("calendar: list virtual batch events: %w", err)
+		return nil, fmt.Errorf("calendar: list virtual group events: %w", err)
 	}
 	defer rows.Close()
 
@@ -554,10 +551,10 @@ func (r *Repo) listVirtualBatchEvents(ctx context.Context, orgID, userID string,
 		var e Event
 		var endsAt *time.Time
 		if err := rows.Scan(&e.ID, &e.Title, &e.StartsAt, &endsAt); err != nil {
-			return nil, fmt.Errorf("calendar: scan virtual batch event: %w", err)
+			return nil, fmt.Errorf("calendar: scan virtual group event: %w", err)
 		}
 		e.OrgID = orgID
-		e.EventType = EventTypeBatch
+		e.EventType = EventTypeGroup
 		e.EndsAt = endsAt
 		e.Visibility = VisibilityPrivate
 		e.Status = EventStatusScheduled

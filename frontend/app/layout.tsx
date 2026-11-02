@@ -14,10 +14,12 @@ import { getMyPermissions } from '@/lib/server/permissions'
 import { getActiveLabSession } from '@/lib/server/labs'
 import { getCurrentOrgType, getCurrentOrgBranding } from '@/lib/orgs/server'
 import { getPaymentsCurrency } from '@/lib/server/payments'
+import { SITE_DESCRIPTION, SITE_URL } from '@/lib/site'
 import { getUiPreferences } from '@/lib/server/ui-prefs'
 import { accentTriples, isCustomAccent } from '@/lib/ui-accent'
 import { getCspNonce } from '@/lib/server/csp-nonce'
 import { Toaster } from '@/components/ui/sonner'
+import { BackGuard } from '@/components/shared/back-guard'
 import { AppMotionConfig } from '@/components/shared/app-motion-config'
 import { LabProvisioningWatcher } from '@/components/labs/lab-provisioning-watcher'
 import { ActiveLabsBar } from '@/components/labs/active-labs-bar'
@@ -69,9 +71,11 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${name}`,
       default: `${name} — Forge your knowledge`,
     },
-    description: 'AI-powered learning platform. Curriculum, spaced repetition, quizzes, and projects — end to end.',
+    description: SITE_DESCRIPTION,
     applicationName: name,
-    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3002'),
+    metadataBase: new URL(SITE_URL),
+    // './' = this page's own clean URL (query string dropped), so ?next= / ?lang= variants fold into one.
+    alternates: { canonical: './' },
 
     // Apple PWA — standalone mode with translucent status bar so our
     // app-header colour shows through (pairs with viewport-fit: cover)
@@ -88,12 +92,16 @@ export async function generateMetadata(): Promise<Metadata> {
       address: false,
     },
 
+    // og:image comes from app/opengraph-image.tsx; og:url is each page's canonical.
     openGraph: {
       type: 'website',
       siteName: name,
       title: name,
-      description: 'AI-powered learning platform — forge your knowledge end to end.',
+      description: SITE_DESCRIPTION,
+      url: './',
+      locale: 'en_IN',
     },
+    twitter: { card: 'summary_large_image' },
 
     robots: {
       index: process.env.NODE_ENV === 'production',
@@ -162,6 +170,7 @@ export default function RootLayout({
             </Suspense>
           </NuqsAdapter>
           <Toaster />
+          <BackGuard />
         </ThemeProvider>
       </body>
     </html>

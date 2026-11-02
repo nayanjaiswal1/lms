@@ -1,3 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <path fill="#9D3F02" d="M4 32C12 31.500 17 29.500 20 26H56V36H45C45 41 42 43 41 47H50V56H14V47H23C22 43 21 41 21 37C15 37 8 35.500 4 32ZM37 2C38.32 9.15 40.85 11.68 48 13C40.85 14.32 38.32 16.85 37 24C35.68 16.85 33.15 14.32 26 13C33.15 11.68 35.68 9.15 37 2ZM51 4.8C51.504 7.53 52.47 8.496 55.2 9C52.47 9.504 51.504 10.47 51 13.2C50.496 10.47 49.53 9.504 46.8 9C49.53 8.496 50.496 7.53 51 4.8Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#C2410C"/></linearGradient></defs>
+<clipPath id="glass"><path transform="translate(21 25) rotate(-15) scale(0.88) translate(-24 -24)" d="M20 6V17L9 37Q7 42 12 42H36Q41 42 39 37L28 17V6Z"/></clipPath>
+<rect x="0" y="29" width="48" height="19" fill="url(#liq)" clip-path="url(#glass)"/>
+<path transform="translate(21 25) rotate(-15) scale(0.88) translate(-24 -24)" d="M16 6H32M20 6V17L9 37Q7 42 12 42H36Q41 42 39 37L28 17V6" stroke="#231D1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M19.5 31L23 34L19.5 37M25.5 36.5H30" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<g transform="translate(20.5 3.6) rotate(-10)"><rect x="-3.1" y="-3.1" width="6.2" height="6.2" rx="1.488" fill="#F7DF1E"/><text y="1.054" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="2.976" fill="#231D1A">JS</text></g>
+<g transform="translate(29.8 6.8) rotate(12)"><rect x="-2.8" y="-2.8" width="5.6" height="5.6" rx="1.3439999999999999" fill="#3776AB"/><text y="0.952" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="2.6879999999999997" fill="#FFD43B">PY</text></g>
+<g transform="translate(11.8 5.2) rotate(-16)"><rect x="-2.3" y="-2.3" width="4.6" height="4.6" rx="1.1039999999999999" fill="#00ADD8"/><text y="0.782" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="2.2079999999999997" fill="#fff">GO</text></g>
+<g transform="translate(36.6 13.6) rotate(18)"><rect x="-2.3" y="-2.3" width="4.6" height="4.6" rx="1.1039999999999999" fill="#CE422B"/><text y="0.782" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="2.2079999999999997" fill="#fff">RS</text></g></svg>

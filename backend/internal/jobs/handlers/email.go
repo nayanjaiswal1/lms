@@ -177,7 +177,21 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 	if permErr := new(jobs.PermanentError); errors.As(err, &permErr) {
 		h.markInviteFailed(ctx, p, err)
 	}
+	if err == nil {
+		h.scrubToken(ctx, job.ID)
+	}
 	return err
+}
+
+// scrubToken drops the raw single-use token from a delivered job's payload so
+// it does not sit in the jobs table for the retention period. Best effort: the
+// token is also expired and hashed at its source.
+func (h *EmailHandler) scrubToken(ctx context.Context, jobID string) {
+	if _, err := h.pool.Exec(ctx,
+		`UPDATE jobs SET payload = payload #- '{template_data,token}' WHERE id = $1`, jobID,
+	); err != nil {
+		slog.WarnContext(ctx, "handlers.email: scrub delivered token", "job_id", jobID, "error", err)
+	}
 }
 
 // checkOrgQuota consumes one send from the org's per-minute and per-day
@@ -243,16 +257,25 @@ func (h *EmailHandler) deliver(ctx context.Context, p EmailPayload) error {
 				"to", p.To)
 			return nil
 		}
-		var headers map[string]string
-		if p.MessageID != "" || p.InReplyTo != "" {
-			headers = map[string]string{}
-			if p.MessageID != "" {
-				headers["Message-Id"] = p.MessageID
+		headers := map[string]string{}
+		// template_data.headers: extra headers from the enqueuer (digest's
+		// List-Unsubscribe pair). Threading headers below win on conflict.
+		if extra, ok := p.TemplateData["headers"].(map[string]any); ok {
+			for k, v := range extra {
+				if s, ok := v.(string); ok {
+					headers[k] = s
+				}
 			}
-			if p.InReplyTo != "" {
-				headers["In-Reply-To"] = p.InReplyTo
-				headers["References"] = p.InReplyTo
-			}
+		}
+		if p.MessageID != "" {
+			headers["Message-Id"] = p.MessageID
+		}
+		if p.InReplyTo != "" {
+			headers["In-Reply-To"] = p.InReplyTo
+			headers["References"] = p.InReplyTo
+		}
+		if len(headers) == 0 {
+			headers = nil
 		}
 		if err := h.sender.Send(ctx, p.To, subject, body, headers); err != nil {
 			return classifyErr(err, fmt.Errorf("handlers.email: send notification (to=%s): %w", p.To, err))

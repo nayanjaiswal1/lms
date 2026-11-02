@@ -13,7 +13,7 @@ import (
 
 // Row status values computed by ValidateAndStatusRows for the review/preview
 // step. These describe what an import will DO with a row, distinct from
-// batch_member_details.status which tracks what the background job DID.
+// group_member_details.status which tracks what the background job DID.
 const (
 	RowStatusNew             = "new"
 	RowStatusExistingActive  = "existing_active"
@@ -36,9 +36,9 @@ type MemberDetailRow struct {
 
 // ValidateAndStatusRows checks required fields/email format, flags duplicate
 // emails within the file, and classifies every remaining row as new /
-// existing_active / pending_invite against the org and batch. Used for both
+// existing_active / pending_invite against the org and group. Used for both
 // the initial parse-preview and re-checks after the admin edits rows.
-func (r *Repo) ValidateAndStatusRows(ctx context.Context, orgID, batchID string, rows []MemberDetailRow) ([]MemberDetailRow, error) {
+func (r *Repo) ValidateAndStatusRows(ctx context.Context, orgID, groupID string, rows []MemberDetailRow) ([]MemberDetailRow, error) {
 	seen := make(map[string]bool, len(rows))
 	emails := make([]string, 0, len(rows))
 
@@ -79,7 +79,7 @@ func (r *Repo) ValidateAndStatusRows(ctx context.Context, orgID, batchID string,
 	if err != nil {
 		return nil, fmt.Errorf("assessment.ValidateAndStatusRows: %w", err)
 	}
-	pendingSet, err := r.pendingInvitationEmails(ctx, batchID, emails)
+	pendingSet, err := r.pendingInvitationEmails(ctx, groupID, emails)
 	if err != nil {
 		return nil, fmt.Errorf("assessment.ValidateAndStatusRows: %w", err)
 	}
@@ -123,12 +123,12 @@ func (r *Repo) ActiveMemberUserIDs(ctx context.Context, orgID string, emails []s
 	return out, rows.Err()
 }
 
-func (r *Repo) pendingInvitationEmails(ctx context.Context, batchID string, emails []string) (map[string]bool, error) {
+func (r *Repo) pendingInvitationEmails(ctx context.Context, groupID string, emails []string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT email FROM batch_invitations
-		 WHERE batch_id = $1 AND accepted_at IS NULL AND declined_at IS NULL AND expires_at > now()
+		`SELECT email FROM group_invitations
+		 WHERE group_id = $1 AND accepted_at IS NULL AND declined_at IS NULL AND expires_at > now()
 		   AND email = ANY($2::text[])`,
-		batchID, emails)
+		groupID, emails)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: check pending invitations: %w", err)
 	}
@@ -145,12 +145,12 @@ func (r *Repo) pendingInvitationEmails(ctx context.Context, batchID string, emai
 }
 
 // ExistingInvitationEmails reports which of emails already have a
-// batch_invitations row for batchID (used to label a re-upload as "resent"
+// group_invitations row for groupID (used to label a re-upload as "resent"
 // rather than "invited").
-func (r *Repo) ExistingInvitationEmails(ctx context.Context, batchID string, emails []string) (map[string]bool, error) {
+func (r *Repo) ExistingInvitationEmails(ctx context.Context, groupID string, emails []string) (map[string]bool, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT email FROM batch_invitations WHERE batch_id = $1 AND email = ANY($2::text[])`,
-		batchID, emails)
+		`SELECT email FROM group_invitations WHERE group_id = $1 AND email = ANY($2::text[])`,
+		groupID, emails)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: check existing invitations: %w", err)
 	}
@@ -166,11 +166,11 @@ func (r *Repo) ExistingInvitationEmails(ctx context.Context, batchID string, ema
 	return out, rows.Err()
 }
 
-// UpsertBatchMemberDetails persists the reviewed rows as pending import work.
+// UpsertGroupMemberDetails persists the reviewed rows as pending import work.
 // Rows still marked invalid or duplicate_in_file are skipped — the caller
 // must have resolved those before confirming. A per-row roll-number conflict
 // (partial unique index) surfaces as ErrConflict.
-func (r *Repo) UpsertBatchMemberDetails(ctx context.Context, batchID string, rows []MemberDetailRow, lockedFields []string) error {
+func (r *Repo) UpsertGroupMemberDetails(ctx context.Context, groupID string, rows []MemberDetailRow, lockedFields []string) error {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -184,10 +184,10 @@ func (r *Repo) UpsertBatchMemberDetails(ctx context.Context, batchID string, row
 				return fmt.Errorf("assessment: marshal other fields: %w", err)
 			}
 			if _, err := tx.Exec(ctx,
-				`INSERT INTO batch_member_details
-				    (batch_id, email, full_name, roll_number, phone_number, department, other_fields, locked_fields, status, error_message)
+				`INSERT INTO group_member_details
+				    (group_id, email, full_name, roll_number, phone_number, department, other_fields, locked_fields, status, error_message)
 				 VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), NULLIF($6, ''), $7, $8, 'pending', NULL)
-				 ON CONFLICT (batch_id, email) DO UPDATE SET
+				 ON CONFLICT (group_id, email) DO UPDATE SET
 				    full_name     = EXCLUDED.full_name,
 				    roll_number   = EXCLUDED.roll_number,
 				    phone_number  = EXCLUDED.phone_number,
@@ -197,13 +197,13 @@ func (r *Repo) UpsertBatchMemberDetails(ctx context.Context, batchID string, row
 				    status        = 'pending',
 				    error_message = NULL,
 				    updated_at    = now()`,
-				batchID, row.Email, row.FullName, row.RollNumber, row.PhoneNumber, row.Department, other, lockedFields,
+				groupID, row.Email, row.FullName, row.RollNumber, row.PhoneNumber, row.Department, other, lockedFields,
 			); err != nil {
 				var pgErr *pgconn.PgError
 				if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-					return fmt.Errorf("%w: roll number %q is already used in this batch", ErrConflict, row.RollNumber)
+					return fmt.Errorf("%w: roll number %q is already used in this group", ErrConflict, row.RollNumber)
 				}
-				return fmt.Errorf("assessment: upsert batch member detail: %w", err)
+				return fmt.Errorf("assessment: upsert group member detail: %w", err)
 			}
 		}
 		return nil
@@ -211,17 +211,17 @@ func (r *Repo) UpsertBatchMemberDetails(ctx context.Context, batchID string, row
 }
 
 // PendingImportRow is the minimal projection the background job needs to act
-// on a row queued by UpsertBatchMemberDetails.
+// on a row queued by UpsertGroupMemberDetails.
 type PendingImportRow struct {
 	Email    string
 	FullName string
 }
 
-// GetPendingImportRows returns rows awaiting processing by the batch_import.students job.
-func (r *Repo) GetPendingImportRows(ctx context.Context, batchID string) ([]PendingImportRow, error) {
+// GetPendingImportRows returns rows awaiting processing by the group_import.students job.
+func (r *Repo) GetPendingImportRows(ctx context.Context, groupID string) ([]PendingImportRow, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT email, full_name FROM batch_member_details WHERE batch_id = $1 AND status = 'pending'`,
-		batchID)
+		`SELECT email, full_name FROM group_member_details WHERE group_id = $1 AND status = 'pending'`,
+		groupID)
 	if err != nil {
 		return nil, fmt.Errorf("assessment: get pending import rows: %w", err)
 	}
@@ -238,43 +238,37 @@ func (r *Repo) GetPendingImportRows(ctx context.Context, batchID string) ([]Pend
 }
 
 // MarkImportRowStatus updates the outcome status (and optional error) for a
-// set of batch_member_details rows by email.
-func (r *Repo) MarkImportRowStatus(ctx context.Context, batchID string, emails []string, status string, errMsg *string) error {
+// set of group_member_details rows by email.
+func (r *Repo) MarkImportRowStatus(ctx context.Context, groupID string, emails []string, status string, errMsg *string) error {
 	if len(emails) == 0 {
 		return nil
 	}
 	_, err := r.pool.Exec(ctx,
-		`UPDATE batch_member_details SET status = $3, error_message = $4, updated_at = now()
-		 WHERE batch_id = $1 AND email = ANY($2::text[])`,
-		batchID, emails, status, errMsg)
+		`UPDATE group_member_details SET status = $3, error_message = $4, updated_at = now()
+		 WHERE group_id = $1 AND email = ANY($2::text[])`,
+		groupID, emails, status, errMsg)
 	if err != nil {
 		return fmt.Errorf("assessment: mark import row status: %w", err)
 	}
 	return nil
 }
 
-// EnrollInBatchCourses is the exported entry point the batch_import job uses
-// to enroll a set of existing-member users into the batch's current courses.
-func (r *Repo) EnrollInBatchCourses(ctx context.Context, batchID string, userIDs []string) error {
-	return enrollInBatchCourses(ctx, r.pool, batchID, userIDs)
-}
-
-// GetBatchOrgAndName resolves the org and display name for a batch, used by
+// GetGroupOrgAndName resolves the org and display name for a group, used by
 // the import job to scope queries and build the invitation email.
-func (r *Repo) GetBatchOrgAndName(ctx context.Context, batchID string) (orgID, name string, err error) {
-	err = r.pool.QueryRow(ctx, `SELECT org_id, name FROM batches WHERE id = $1`, batchID).Scan(&orgID, &name)
+func (r *Repo) GetGroupOrgAndName(ctx context.Context, groupID string) (orgID, name string, err error) {
+	err = r.pool.QueryRow(ctx, `SELECT org_id, name FROM groups WHERE id = $1`, groupID).Scan(&orgID, &name)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", "", ErrNotFound
 		}
-		return "", "", fmt.Errorf("assessment: get batch org and name: %w", err)
+		return "", "", fmt.Errorf("assessment: get group org and name: %w", err)
 	}
 	return orgID, name, nil
 }
 
-// ImportReport summarizes a batch's current roster import outcome for the
-// completion screen — it reflects the whole batch, not a single run, since
-// batch_member_details rows are upserted by (batch_id, email).
+// ImportReport summarizes a group's current roster import outcome for the
+// completion screen — it reflects the whole group, not a single run, since
+// group_member_details rows are upserted by (group_id, email).
 type ImportReport struct {
 	Counts     map[string]int    `json:"counts"`
 	FailedRows []FailedImportRow `json:"failed_rows"`
@@ -286,12 +280,12 @@ type FailedImportRow struct {
 	ErrorMessage string `json:"error_message"`
 }
 
-func (r *Repo) GetImportReport(ctx context.Context, orgID, batchID string) (ImportReport, error) {
+func (r *Repo) GetImportReport(ctx context.Context, orgID, groupID string) (ImportReport, error) {
 	var exists bool
 	if err := r.pool.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM batches WHERE id = $1 AND org_id = $2)`, batchID, orgID,
+		`SELECT EXISTS(SELECT 1 FROM groups WHERE id = $1 AND org_id = $2)`, groupID, orgID,
 	).Scan(&exists); err != nil {
-		return ImportReport{}, fmt.Errorf("assessment: verify batch: %w", err)
+		return ImportReport{}, fmt.Errorf("assessment: verify group: %w", err)
 	}
 	if !exists {
 		return ImportReport{}, ErrNotFound
@@ -300,7 +294,7 @@ func (r *Repo) GetImportReport(ctx context.Context, orgID, batchID string) (Impo
 	report := ImportReport{Counts: map[string]int{}, FailedRows: []FailedImportRow{}}
 
 	statusRows, err := r.pool.Query(ctx,
-		`SELECT status, count(*) FROM batch_member_details WHERE batch_id = $1 GROUP BY status`, batchID)
+		`SELECT status, count(*) FROM group_member_details WHERE group_id = $1 GROUP BY status`, groupID)
 	if err != nil {
 		return ImportReport{}, fmt.Errorf("assessment: count import status: %w", err)
 	}
@@ -319,8 +313,8 @@ func (r *Repo) GetImportReport(ctx context.Context, orgID, batchID string) (Impo
 	}
 
 	failedRows, err := r.pool.Query(ctx,
-		`SELECT email, full_name, COALESCE(error_message, '') FROM batch_member_details
-		 WHERE batch_id = $1 AND status = 'failed' ORDER BY updated_at DESC`, batchID)
+		`SELECT email, full_name, COALESCE(error_message, '') FROM group_member_details
+		 WHERE group_id = $1 AND status = 'failed' ORDER BY updated_at DESC`, groupID)
 	if err != nil {
 		return ImportReport{}, fmt.Errorf("assessment: list failed rows: %w", err)
 	}

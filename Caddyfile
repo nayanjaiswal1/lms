@@ -5,6 +5,7 @@
 		dns {$CADDY_DNS_PROVIDER} {$CADDY_DNS_API_TOKEN}
 	}
 	encode gzip
+	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
 
 	# Route all /api/* requests to the Go backend
 	reverse_proxy /api/* backend:8080

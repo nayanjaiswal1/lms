@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, startTransition, useId, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useActionState, startTransition, useId } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2 } from "lucide-react";
@@ -53,23 +53,23 @@ const INITIAL_STATE: CreateOrgState = {};
 
 export function CreateOrgForm() {
   const [state, formAction, isPending] = useActionState(createOrgAction, INITIAL_STATE);
-  const idempotencyKeyRef = useRef(
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  );
-  const idempotencyId = useId();
+  // Stable per-mounted-dialog key (useId), so resends of the same submit share
+  // one idempotency key without impure Date.now/Math.random in the render.
+  const idempotencyKey = useId();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", slug: "", description: "" },
     mode: "onTouched",
   });
+  const slug = useWatch({ control: form.control, name: "slug" });
 
   const onSubmit = form.handleSubmit((values) => {
     const data = new FormData();
     data.set("name", values.name);
     data.set("slug", values.slug);
     data.set("description", values.description ?? "");
-    data.set("idempotency_key", idempotencyKeyRef.current);
+    data.set("idempotency_key", idempotencyKey);
     startTransition(() => formAction(data));
   });
 
@@ -117,7 +117,7 @@ export function CreateOrgForm() {
           serverError={state.fieldErrors?.slug}
         />
         <p className="text-xs text-muted-foreground -mt-2">
-          Your org URL: <span className="font-mono">mindforge.app/<span className="text-foreground">{form.watch("slug") || "your-slug"}</span></span>
+          Your org URL: <span className="font-mono">mindforge.app/<span className="text-foreground">{slug || "your-slug"}</span></span>
         </p>
 
         <FormField
@@ -139,14 +139,6 @@ export function CreateOrgForm() {
               <FormMessage>{state.fieldErrors?.description}</FormMessage>
             </FormItem>
           )}
-        />
-
-        <input
-          readOnly
-          id={idempotencyId}
-          name="idempotency_key"
-          type="hidden"
-          value={idempotencyKeyRef.current}
         />
 
         <Button className="w-full" disabled={isPending} type="submit">

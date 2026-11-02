@@ -1,6 +1,7 @@
 package mailer
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -22,5 +23,26 @@ func TestBuildMessageStripsHeaderInjection(t *testing.T) {
 	}
 	if !strings.Contains(msg, "Message-Id: <a@x.com>X-Injected: yes\r\n") {
 		t.Fatalf("expected sanitized Message-Id header collapsed onto one line, got:\n%s", msg)
+	}
+}
+
+func TestHTMLBodyEscapesAndLinks(t *testing.T) {
+	logoURL = "https://x.test/email-logo.png"
+	got := htmlBody("MindForge", "a <b>\nhttps://x.test/verify?t=1&u=2")
+	for _, want := range []string{"a &lt;b&gt;<br>", `href="https://x.test/verify?t=1&amp;u=2"`, "email-logo.png"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+}
+
+func TestBrevoRequestCarriesHeaders(t *testing.T) {
+	b, err := json.Marshal(brevoSendRequest{Headers: map[string]string{"List-Unsubscribe": "<https://x.test/u>"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Headers map[string]string }
+	if err := json.Unmarshal(b, &got); err != nil || got.Headers["List-Unsubscribe"] != "<https://x.test/u>" {
+		t.Fatalf("headers missing from brevo payload: %s (%v)", b, err)
 	}
 }

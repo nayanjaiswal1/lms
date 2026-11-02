@@ -130,7 +130,7 @@ func TestSync_LabelChangeSwapsMappedRoleAndKeepsExtras(t *testing.T) {
 	assertRoles(t, pool, orgID, userID, "Reviewer", "tenant_admin", "viewer")
 }
 
-func TestSync_OwnerAdminShareTenantAdmin(t *testing.T) {
+func TestSync_OwnerAddsOrgOwnerOnTopOfTenantAdmin(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
 	orgID := seedOrg(t, pool, "sysrole-owner")
@@ -139,6 +139,8 @@ func TestSync_OwnerAdminShareTenantAdmin(t *testing.T) {
 	if err := sysrole.Sync(ctx, pool, orgID, userID, "owner", ""); err != nil {
 		t.Fatalf("sync owner: %v", err)
 	}
+	assertRoles(t, pool, orgID, userID, "org_owner", "tenant_admin")
+	// Demotion drops org_owner (and with it admin.manage_security) but keeps tenant_admin.
 	if err := sysrole.Sync(ctx, pool, orgID, userID, "admin", "owner"); err != nil {
 		t.Fatalf("sync owner->admin: %v", err)
 	}
@@ -146,7 +148,7 @@ func TestSync_OwnerAdminShareTenantAdmin(t *testing.T) {
 	if err := sysrole.Sync(ctx, pool, orgID, userID, "owner", "admin"); err != nil {
 		t.Fatalf("sync admin->owner: %v", err)
 	}
-	assertRoles(t, pool, orgID, userID, "tenant_admin")
+	assertRoles(t, pool, orgID, userID, "org_owner", "tenant_admin")
 }
 
 func TestSync_RejectsUnknownLabel(t *testing.T) {

@@ -7,7 +7,7 @@ import type {
   TeamActivityView,
   TeamContributionsView,
   TeamOwnershipView,
-} from "@/lib/workspace/cohort-types";
+} from "@/lib/workspace/project-types";
 
 const base = (workspaceId: string) => `/api/workspaces/${workspaceId}`;
 

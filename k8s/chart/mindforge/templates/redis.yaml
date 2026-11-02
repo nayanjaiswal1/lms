@@ -37,12 +37,12 @@ spec:
           # Container.args (unlike probe exec.command) does support $(VAR)
           # substitution from the container's own env.
 {{- if .Values.redis.persistence.enabled }}
-          args: ["--appendonly", "yes", "--appendfsync", "everysec", "--requirepass", "$(REDIS_PASSWORD)"]
+          args: ["--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction", "--requirepass", "$(REDIS_PASSWORD)"]
           volumeMounts:
             - name: data
               mountPath: /data
 {{- else }}
-          args: ["--save", "", "--appendonly", "no", "--requirepass", "$(REDIS_PASSWORD)"]
+          args: ["--save", "", "--appendonly", "no", "--maxmemory-policy", "noeviction", "--requirepass", "$(REDIS_PASSWORD)"]
 {{- end }}
           ports:
             - containerPort: 6379

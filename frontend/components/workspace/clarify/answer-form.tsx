@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -27,9 +27,15 @@ export function AnswerForm({ workspaceId, question, onAnswered }: AnswerFormProp
   const { isOwner, atLeast } = useProjectRole();
   const [answer, setAnswer] = useState("");
   const [pending, setPending] = useState(false);
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setNow(Date.now()), 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const askedAt = new Date(question.created_at).getTime();
-  const oldEnough = Date.now() - askedAt >= ASSUMPTION_WAIT_MS;
+  const oldEnough = now !== null && now - askedAt >= ASSUMPTION_WAIT_MS;
   const canManagerAssume = !isOwner && atLeast("manager");
 
   if (!isOwner && !canManagerAssume) return null;

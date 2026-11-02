@@ -4,8 +4,8 @@ import { cache } from "react";
 
 import { getGradingQueue } from "@/lib/assessments/server";
 import { FEATURES } from "@/lib/features";
-import { getBatchAnalytics, getBatches, getMyBatches } from "@/lib/server/batches";
-import type { BatchAnalytics, MemberProgress } from "@/lib/server/batches";
+import { getGroupAnalytics, getGroups, getMyGroups } from "@/lib/server/groups";
+import type { GroupAnalytics, MemberProgress } from "@/lib/server/groups";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getMyAvailability, listSessions } from "@/lib/server/sessions";
 import { getTicketQueue } from "@/lib/server/tickets";
@@ -15,7 +15,7 @@ import { TICKET_KIND } from "@/lib/constants";
 // briefing row and the sections below it share one fetch per resource. Args are
 // primitives because React cache() keys on argument identity.
 
-const ANALYTICS_BATCH_LIMIT = 6;
+const ANALYTICS_GROUP_LIMIT = 6;
 // The briefing needs only the total; the list itself comes from GradingQueue.
 const GRADING_LIMIT = 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,13 +25,13 @@ export interface MentorScope {
   userId: string;
   canTickets: boolean;
   canGrade: boolean;
-  /** assessments.view_results: batch progress and analytics. */
+  /** assessments.view_results: group progress and analytics. */
   canResults: boolean;
-  /** May call /api/batches (view_results or mentoring.manage_batches). */
-  canListBatches: boolean;
+  /** May call /api/groups (view_results or mentoring.manage_batches). */
+  canListGroups: boolean;
 }
 
-export interface MentorBatch {
+export interface MentorGroup {
   id: string;
   name: string;
   status: string;
@@ -39,32 +39,32 @@ export interface MentorBatch {
   unresolved_count: number;
 }
 
-export interface BatchPulse {
-  batch: MentorBatch;
-  analytics: BatchAnalytics;
+export interface GroupPulse {
+  group: MentorGroup;
+  analytics: GroupAnalytics;
 }
 
 export interface AtRiskStudent extends MemberProgress {
-  batch_id: string;
-  batch_name: string;
+  group_id: string;
+  group_name: string;
   reason: string;
 }
 
-/** /api/batches carries unresolved_count; mentors without a list permission fall back to /api/my/batches. */
-export const loadMentorBatches = cache(async (canList: boolean): Promise<MentorBatch[]> => {
-  const batches = canList
-    ? await getBatches().catch(() => [])
-    : (await getMyBatches()).map((b) => ({ ...b, unresolved_count: 0 }));
-  return [...batches].sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
+/** /api/groups carries unresolved_count; mentors without a list permission fall back to /api/my/groups. */
+export const loadMentorGroups = cache(async (canList: boolean): Promise<MentorGroup[]> => {
+  const groups = canList
+    ? await getGroups().catch(() => [])
+    : (await getMyGroups()).map((b) => ({ ...b, unresolved_count: 0 }));
+  return [...groups].sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
 });
 
-export const loadBatchPulse = cache(async (canList: boolean, canResults: boolean): Promise<BatchPulse[]> => {
+export const loadGroupPulse = cache(async (canList: boolean, canResults: boolean): Promise<GroupPulse[]> => {
   if (!canResults) return [];
-  const active = (await loadMentorBatches(canList)).filter((b) => b.status === "active").slice(0, ANALYTICS_BATCH_LIMIT);
+  const active = (await loadMentorGroups(canList)).filter((b) => b.status === "active").slice(0, ANALYTICS_GROUP_LIMIT);
   const rows = await Promise.all(
-    active.map(async (batch) => {
-      const analytics = await getBatchAnalytics(batch.id).catch(() => null);
-      return analytics ? { batch, analytics } : null;
+    active.map(async (group) => {
+      const analytics = await getGroupAnalytics(group.id).catch(() => null);
+      return analytics ? { group, analytics } : null;
     }),
   );
   return rows.filter((r) => r !== null);
@@ -117,15 +117,15 @@ function riskReason(m: MemberProgress): string {
   return idle >= 7 ? `${completed}, idle ${idle} days` : completed;
 }
 
-/** Students not on track across the mentor's batches, least engaged and longest idle first. */
-export function atRiskStudents(pulse: BatchPulse[]): AtRiskStudent[] {
+/** Students not on track across the mentor's groups, least engaged and longest idle first. */
+export function atRiskStudents(pulse: GroupPulse[]): AtRiskStudent[] {
   const seen = new Set<string>();
   const rows: AtRiskStudent[] = [];
-  for (const { batch, analytics } of pulse) {
+  for (const { group, analytics } of pulse) {
     for (const m of analytics.roster) {
       if (m.status === "on_track" || seen.has(m.user_id)) continue;
       seen.add(m.user_id);
-      rows.push({ ...m, batch_id: batch.id, batch_name: batch.name, reason: riskReason(m) });
+      rows.push({ ...m, group_id: group.id, group_name: group.name, reason: riskReason(m) });
     }
   }
   const idleMs = (m: MemberProgress) => (m.last_active_at ? new Date(m.last_active_at).getTime() : 0);

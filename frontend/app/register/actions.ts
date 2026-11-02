@@ -7,6 +7,7 @@ import ROUTES from "@/lib/routes";
 import { baseURL } from "@/lib/server/api";
 import { captchaHeaders } from "@/lib/server/captcha";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
+import { formString } from "@/lib/form-data";
 
 export interface RegisterState {
   error?: string;
@@ -40,10 +41,10 @@ export async function registerAction(
   formData: FormData,
 ): Promise<RegisterState> {
   const parsed = registerSchema.safeParse({
-    name: (formData.get("name") ?? "").toString(),
-    email: (formData.get("email") ?? "").toString(),
-    password: (formData.get("password") ?? "").toString(),
-    confirmPassword: (formData.get("confirmPassword") ?? "").toString(),
+    name: formString(formData, "name"),
+    email: formString(formData, "email"),
+    password: formString(formData, "password"),
+    confirmPassword: formString(formData, "confirmPassword"),
     acceptTerms: formData.get("acceptTerms") === "true",
     ageDeclared: formData.get("ageDeclared") === "true",
   });
@@ -102,13 +103,7 @@ export async function registerAction(
     return { error: getError(body) ?? AUTH_COPY.unexpected };
   }
 
-  const data = body && typeof body === "object" ? (body as Record<string, unknown>).data : undefined;
-  const devToken = data && typeof data === "object" ? (data as Record<string, unknown>).dev_token : undefined;
   const encodedEmail = encodeURIComponent(parsed.data.email);
-
-  if (typeof devToken === "string" && devToken.length > 0) {
-    redirect(`${ROUTES.VERIFY_EMAIL}?email=${encodedEmail}&token=${encodeURIComponent(devToken)}`);
-  }
 
   redirect(`${ROUTES.VERIFY_EMAIL}?email=${encodedEmail}`);
 }

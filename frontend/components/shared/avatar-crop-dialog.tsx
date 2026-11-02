@@ -25,10 +25,10 @@ export function AvatarCropDialog({ file, onConfirm, onCancel }: Props) {
   // Object URLs for a locally-picked file are cheap and released on unload;
   // no cleanup effect needed since `file` only ever changes via a fresh pick.
   const src = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
-  const crop = useImageCrop(VIEWPORT_SIZE)
+  const { getCroppedBlob, handleImageLoad, handlePointerDown, handlePointerMove, handlePointerUp, handleZoomChange, imgRef, isReady, maxZoom, minZoom, zoom } = useImageCrop(VIEWPORT_SIZE)
 
   async function handleSave() {
-    const blob = await crop.getCroppedBlob()
+    const blob = await getCroppedBlob()
     if (blob) await onConfirm(blob)
   }
 
@@ -50,20 +50,19 @@ export function AvatarCropDialog({ file, onConfirm, onCancel }: Props) {
             <div
               aria-label="Drag to reposition photo"
               className="relative h-72 w-72 max-w-full touch-none select-none overflow-hidden rounded-full border border-border bg-muted"
-              role="img"
-              onPointerDown={crop.handlePointerDown}
-              onPointerLeave={crop.handlePointerUp}
-              onPointerMove={crop.handlePointerMove}
-              onPointerUp={crop.handlePointerUp}
+              onPointerDown={handlePointerDown}
+              onPointerLeave={handlePointerUp}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- needs a raw <img> ref for direct style/canvas manipulation during drag; next/image's wrapper doesn't expose that */}
               <img
                 alt="Crop preview"
                 className="absolute left-1/2 top-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing"
                 draggable={false}
-                ref={crop.imgRef}
+                ref={imgRef}
                 src={src}
-                onLoad={crop.handleImageLoad}
+                onLoad={handleImageLoad}
               />
             </div>
           )}
@@ -73,12 +72,12 @@ export function AvatarCropDialog({ file, onConfirm, onCancel }: Props) {
           <span className="text-xs text-muted-foreground">Zoom</span>
           <Slider
             aria-label="Zoom photo"
-            disabled={!crop.isReady}
-            max={crop.maxZoom}
-            min={crop.minZoom}
+            disabled={!isReady}
+            max={maxZoom}
+            min={minZoom}
             step={0.01}
-            value={[crop.zoom]}
-            onValueChange={crop.handleZoomChange}
+            value={[zoom]}
+            onValueChange={handleZoomChange}
           />
         </div>
 
@@ -86,7 +85,7 @@ export function AvatarCropDialog({ file, onConfirm, onCancel }: Props) {
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button disabled={!crop.isReady} type="button" onClick={handleSave}>
+          <Button disabled={!isReady} type="button" onClick={handleSave}>
             Save photo
           </Button>
         </DialogFooter>

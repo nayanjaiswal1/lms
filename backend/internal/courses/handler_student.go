@@ -1,6 +1,7 @@
 package courses
 
 import (
+	"strings"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -317,7 +318,7 @@ func (h *Handler) ArchiveEnrollment(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Unenroll leaves a free course and deletes the caller's progress in it; a paid or batch-assigned
+// Unenroll leaves a free course and deletes the caller's progress in it; a paid or group-assigned
 // enrollment is rejected with 409.
 func (h *Handler) Unenroll(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -544,15 +545,19 @@ func (h *Handler) GetMyCheckProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"passed_question_ids": ids})
 }
 
-// GetRandomTopic serves the "surprise me" discovery card — one published
-// course from the student's org catalog they haven't tried yet, weighted
-// toward their stated topic interests when possible.
-func (h *Handler) GetRandomTopic(w http.ResponseWriter, r *http.Request) {
+// GetNextTopic serves the "what to learn next" card: the course the student
+// should pick up next, by rule (see Service.GetNextTopic). The optional `skip`
+// query param is a comma-separated list of course ids already shown.
+func (h *Handler) GetNextTopic(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	topic, err := h.service.GetRandomTopic(r.Context(), claims.OrgID, claims.UserID)
+	var skip []string
+	if raw := r.URL.Query().Get("skip"); raw != "" {
+		skip = strings.Split(raw, ",")
+	}
+	topic, err := h.service.GetNextTopic(r.Context(), claims.OrgID, claims.UserID, skip)
 	if err != nil {
 		writeDomainError(w, err)
 		return

@@ -10,12 +10,14 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mindforge/backend/internal/db"
+	"github.com/mindforge/backend/internal/groups"
 )
 
 // ─── project_assignments ───────────────────────────────────────────────────
 
 const assignmentColumns = `
-	id, org_id, batch_id, course_id, lab_id, title, slug, description,
+	id, org_id, group_id,
+	(SELECT g.name FROM groups g WHERE g.id = project_assignments.group_id), course_id, lab_id, title, slug, description,
 	template_project_id, template_project_path, gitlab_group_id, gitlab_group_path,
 	installation_id, visibility, required_approvals, protect_default_branch, default_branch,
 	starts_at, due_at, status, created_by, created_at, updated_at`
@@ -23,7 +25,7 @@ const assignmentColumns = `
 func scanAssignment(row pgx.Row) (*ProjectAssignment, error) {
 	var a ProjectAssignment
 	err := row.Scan(
-		&a.ID, &a.OrgID, &a.BatchID, &a.CourseID, &a.LabID, &a.Title, &a.Slug, &a.Description,
+		&a.ID, &a.OrgID, &a.GroupID, &a.GroupName, &a.CourseID, &a.LabID, &a.Title, &a.Slug, &a.Description,
 		&a.TemplateProjectID, &a.TemplateProjectPath, &a.GitlabGroupID, &a.GitlabGroupPath,
 		&a.InstallationID, &a.Visibility, &a.RequiredApprovals, &a.ProtectDefaultBranch, &a.DefaultBranch,
 		&a.StartsAt, &a.DueAt, &a.Status, &a.CreatedBy, &a.CreatedAt, &a.UpdatedAt,
@@ -41,13 +43,13 @@ func scanAssignment(row pgx.Row) (*ProjectAssignment, error) {
 func (r *Repo) CreateAssignment(ctx context.Context, a ProjectAssignment) (*ProjectAssignment, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO project_assignments
-			(org_id, batch_id, course_id, lab_id, title, slug, description,
+			(org_id, group_id, course_id, lab_id, title, slug, description,
 			 template_project_id, template_project_path, installation_id, visibility,
 			 required_approvals, protect_default_branch, default_branch,
 			 starts_at, due_at, created_by)
 		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		 RETURNING `+assignmentColumns,
-		a.OrgID, a.BatchID, a.CourseID, a.LabID, a.Title, a.Slug, a.Description,
+		a.OrgID, a.GroupID, a.CourseID, a.LabID, a.Title, a.Slug, a.Description,
 		a.TemplateProjectID, a.TemplateProjectPath, a.InstallationID, a.Visibility,
 		a.RequiredApprovals, a.ProtectDefaultBranch, a.DefaultBranch,
 		a.StartsAt, a.DueAt, a.CreatedBy,
@@ -76,13 +78,25 @@ func (r *Repo) GetAssignmentByID(ctx context.Context, id string) (*ProjectAssign
 	return scanAssignment(row)
 }
 
-// ListAssignments lists an org's assignments, optionally filtered to one batch.
-func (r *Repo) ListAssignments(ctx context.Context, orgID string, batchID *string) ([]ProjectAssignment, error) {
+// AssignmentScope narrows ListAssignments. RootGroupID (when set) keeps only
+// projects on that group or any descendant; Scoped keeps only projects whose
+// group is in GroupIDs (group-less projects are then excluded).
+type AssignmentScope struct {
+	RootGroupID *string
+	Scoped      bool
+	GroupIDs    []string
+}
+
+// ListAssignments lists an org's assignments narrowed by scope.
+func (r *Repo) ListAssignments(ctx context.Context, orgID string, scope AssignmentScope) ([]ProjectAssignment, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT `+assignmentColumns+` FROM project_assignments
-		 WHERE org_id = $1 AND ($2::uuid IS NULL OR batch_id = $2)
+		`WITH RECURSIVE `+groups.SubtreeCTE("sub", "$2::uuid")+`
+		 SELECT `+assignmentColumns+` FROM project_assignments
+		 WHERE org_id = $1
+		   AND ($2::uuid IS NULL OR group_id IN (SELECT id FROM sub))
+		   AND (NOT $3 OR group_id::text = ANY($4::text[]))
 		 ORDER BY created_at DESC`,
-		orgID, batchID,
+		orgID, scope.RootGroupID, scope.Scoped, scope.GroupIDs,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("gitlab: list assignments: %w", err)
@@ -137,7 +151,7 @@ func (r *Repo) UpdateAssignment(ctx context.Context, orgID, id string, p Assignm
 func (r *Repo) DeleteAssignment(ctx context.Context, orgID, id string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM project_assignments WHERE id = $1 AND org_id = $2 AND status = 'draft'
-		   AND NOT EXISTS (SELECT 1 FROM workspace_projects WHERE cohort_id = $1)`,
+		   AND NOT EXISTS (SELECT 1 FROM workspace_projects WHERE assignment_id = $1)`,
 		id, orgID,
 	)
 	if err != nil {

@@ -3,16 +3,16 @@ import { Calendar, ClipboardCheck } from "lucide-react";
 import { LeaderboardTable, MyRewardSummary } from "@/components/rewards/leaderboard-table";
 import { ScopeSelect } from "@/components/rewards/scope-select";
 import type { LeaderboardScope } from "@/components/rewards/scope-tabs";
-import { RandomTopicCard } from "@/components/courses/random-topic-card";
+import { NextTopicCard } from "@/components/courses/next-topic-card";
 import { AIConnectorNudge } from "@/components/settings/ai-connector-nudge";
 import { DashboardEmptyState } from "./_components/empty-state";
 import { assessmentHref, loadUpcoming } from "./_components/learner/learner-data";
 import { DashboardSectionHeader } from "./_components/section-header";
 import { DashboardUpcomingRow } from "./_components/upcoming-row";
 import ROUTES from "@/lib/routes";
-import { getRandomTopic } from "@/lib/server/courses";
+import { getNextTopic } from "@/lib/server/courses";
 import { getMyRewardProfile, getLeaderboard } from "@/lib/server/rewards";
-import { getMyBatches } from "@/lib/server/batches";
+import { getMyGroups } from "@/lib/server/groups";
 import { apiGet } from "@/lib/server/api";
 import type { AssignedAssessment } from "@/lib/assessments/types";
 import type { CalendarEvent } from "@/lib/calendar/types";
@@ -50,7 +50,7 @@ function formatEventTime(startsAt: string, allDay: boolean): string {
   return `${dayLabel} · ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
-function formatBatchWindow(startsAt: string | null, endsAt: string | null): string {
+function formatGroupWindow(startsAt: string | null, endsAt: string | null): string {
   const fmt = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   if (!endsAt) return startsAt ? `Started ${fmt(startsAt)}` : "No dates set";
 
@@ -126,38 +126,37 @@ interface StandingSectionProps {
 }
 
 export async function StandingSection({ userId, scope, scopeId }: StandingSectionProps) {
-  const [rewardProfile, myBatches] = await Promise.all([getMyRewardProfile(), getMyBatches()]);
+  const [rewardProfile, myGroups] = await Promise.all([getMyRewardProfile(), getMyGroups()]);
 
-  // "Your standing" scope: global by default, one of the user's batches, or —
-  // if a batch belongs to a cohort group (Class/Section hierarchy above
-  // batches) — that group, rolling up every batch under it. Folds what used
-  // to be a separate "Your batch" box into a filter here.
-  const activeBatch = scope === "batch" ? myBatches.find((b) => b.id === scopeId) : undefined;
-  const activeGroupBatch = scope === "group" ? myBatches.find((b) => b.cohort_group_id === scopeId) : undefined;
-  const standingScope: LeaderboardScope = activeBatch ? "batch" : activeGroupBatch ? "group" : "global";
-  const standingScopeId = activeBatch?.id ?? activeGroupBatch?.cohort_group_id ?? undefined;
-  // Leaderboard only matters inside a cohort; others keep just their own XP/level.
+  // "Your standing" scope: global by default, or one of the user's groups, or
+  // the parent a group sits under (Class above Section), which rolls up every
+  // group beneath it.
+  const activeGroup =
+    scope === "group" ? myGroups.find((g) => g.id === scopeId || g.parent_id === scopeId) : undefined;
+  const standingScope: LeaderboardScope = activeGroup ? "group" : "global";
+  const standingScopeId = activeGroup ? scopeId : undefined;
+  // Leaderboard only matters inside a group; others keep just their own XP/level.
   const leaderboardPreview =
-    myBatches.length > 0 ? await fetchLeaderboardPreview(standingScope, standingScopeId) : { entries: [], myRank: undefined };
+    myGroups.length > 0 ? await fetchLeaderboardPreview(standingScope, standingScopeId) : { entries: [], myRank: undefined };
 
   if (!rewardProfile && leaderboardPreview.entries.length === 0) return null;
 
-  const seenGroupIds = new Set<string>();
-  const groupTabs = myBatches.flatMap((b) => {
-    if (!b.cohort_group_id || seenGroupIds.has(b.cohort_group_id)) return [];
-    seenGroupIds.add(b.cohort_group_id);
-    return [{ scope: "group" as const, label: b.cohort_group_name ?? "Group", scopeId: b.cohort_group_id }];
-  });
+  const seenIds = new Set<string>();
   const standingTabs = [
     { scope: "global" as const, label: "Global" },
-    ...myBatches.map((b) => ({ scope: "batch" as const, label: b.name, scopeId: b.id })),
-    ...groupTabs,
-  ];
-  const standingHref = activeBatch
-    ? `${ROUTES.LEADERBOARD}?scope=batch&scope_id=${activeBatch.id}`
-    : activeGroupBatch?.cohort_group_id
-      ? `${ROUTES.LEADERBOARD}?scope=group&scope_id=${activeGroupBatch.cohort_group_id}`
-      : ROUTES.LEADERBOARD;
+    ...myGroups.flatMap((g) => [
+      { scope: "group" as const, label: g.name, scopeId: g.id },
+      ...(g.parent_id ? [{ scope: "group" as const, label: g.parent_name ?? "Group", scopeId: g.parent_id }] : []),
+    ]),
+  ].filter((tab) => {
+    if (!("scopeId" in tab)) return true;
+    if (seenIds.has(tab.scopeId)) return false;
+    seenIds.add(tab.scopeId);
+    return true;
+  });
+  const standingHref = activeGroup
+    ? `${ROUTES.LEADERBOARD}?scope=group&scope_id=${scopeId}`
+    : ROUTES.LEADERBOARD;
 
   return (
     <section className="card-base flex flex-col gap-4 p-4">
@@ -167,12 +166,12 @@ export async function StandingSection({ userId, scope, scopeId }: StandingSectio
         title="Your standing"
       />
 
-      {myBatches.length > 0 && (
+      {myGroups.length > 0 && (
         <ScopeSelect activeScope={standingScope} activeScopeId={standingScopeId} options={standingTabs} />
       )}
 
-      {activeBatch && (
-        <p className="text-xs text-muted-foreground">{formatBatchWindow(activeBatch.starts_at, activeBatch.ends_at)}</p>
+      {activeGroup && (
+        <p className="text-xs text-muted-foreground">{formatGroupWindow(activeGroup.starts_at, activeGroup.ends_at)}</p>
       )}
 
       {/* Progress-to-next-level and achievements render inline inside your
@@ -243,7 +242,7 @@ function AssessmentRow({ assessment }: AssessmentRowProps) {
   );
 }
 
-export async function RandomTopicSection() {
-  const topic = await getRandomTopic();
-  return <RandomTopicCard initialTopic={topic} />;
+export async function NextTopicSection() {
+  const topic = await getNextTopic();
+  return <NextTopicCard initialTopic={topic} />;
 }

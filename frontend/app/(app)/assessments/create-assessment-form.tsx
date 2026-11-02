@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { FileText, Timer, SlidersHorizontal, ShieldAlert, Gauge } from "lucide-react";
@@ -60,8 +60,8 @@ export function CreateAssessmentForm() {
       allow_secondary_camera: true,
     },
   });
-  const mode = form.watch("mode");
-  const requireFullscreen = form.watch("require_fullscreen");
+  const mode = useWatch({ control: form.control, name: "mode" });
+  const requireFullscreen = useWatch({ control: form.control, name: "require_fullscreen" });
   const isProctored = mode === "proctored";
 
   const onSubmit = async (data: AssessmentConfigFormData) => {

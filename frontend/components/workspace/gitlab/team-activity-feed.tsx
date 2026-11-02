@@ -6,7 +6,7 @@ import { ExternalLink, GitCommitHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import type { TeamActivityView } from "@/lib/workspace/cohort-types";
+import type { TeamActivityView } from "@/lib/workspace/project-types";
 
 const MR_STATE_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   opened: "default",
@@ -16,7 +16,7 @@ const MR_STATE_VARIANT: Record<string, "default" | "secondary" | "destructive" |
 };
 
 // GitLab's own pipeline status enum (not a MindForge-owned fixed set — see
-// TeamActivityPipeline's own doc comment in lib/workspace/cohort-types.ts), so this
+// TeamActivityPipeline's own doc comment in lib/workspace/project-types.ts), so this
 // only maps the common terminal/active states; anything else falls back to
 // "outline" rather than growing this map to track GitLab's full CI vocabulary.
 export const PIPELINE_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {

@@ -17,7 +17,6 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
   { label: "Dashboard",    value: ROUTES.DASHBOARD },
   { label: "Learn",        value: ROUTES.LEARN },
   { label: "Calendar",     value: ROUTES.CALENDAR },
-  { label: "My Mistakes",  value: ROUTES.MISTAKES },
   { label: "Last page I visited", value: ROUTES.LAST_VISITED },
 ] as const;
 
@@ -299,7 +298,7 @@ export const ASSESSMENT_PARENT_TYPE = {
   COURSE:     "course",
   MODULE:     "module",
   ROADMAP:    "roadmap",
-  BATCH:      "batch",
+  GROUP:      "group",
   BOOTCAMP:   "bootcamp",
   HIRING:     "hiring",
 } as const;
@@ -542,6 +541,17 @@ export const SUGGESTED_SKILLS = [
 
 // ─────────────────────────────────────────────
 
+// Copy for the one-time recap-email prompt shown after a first enrollment (components/layout/recap-opt-in-dialog.tsx).
+export const RECAP_PROMPT_COPY = {
+  title: "Stay on track with email recaps?",
+  description: "Choose which summaries to get. You can change this anytime in Settings.",
+  weeklyDescription: "A Monday summary of last week and what is due.",
+  save: "Save choices",
+  later: "Not now",
+  saved: "Email preferences saved.",
+  error: "Could not save your choices. Please try again.",
+} as const;
+
 // Path revision schedule: an ordered list of step lengths in days (after the solve, then after
 // each revision). Mirrors backend/internal/paths/schedule.go — keep both in sync.
 export const REVISION_MAX_STEPS = 10;
@@ -549,34 +559,19 @@ export const REVISION_MAX_DAYS = 365;
 export const DEFAULT_REVISION_INTERVALS: readonly number[] = [1, 3, 5, 7];
 
 // ─────────────────────────────────────────────
-// Mirrors backend/internal/mistakes/models.go's category constants and the
-// mistake_entries_category_check DB constraint — keep all three in sync.
-
-const MISTAKE_CATEGORY = {
-  TENSE:                   "tense",
-  ARTICLE:                 "article",
-  PREPOSITION:             "preposition",
-  SUBJECT_VERB_AGREEMENT:  "subject_verb_agreement",
-  SPELLING:                "spelling",
-  SENTENCE_FRAGMENT:       "sentence_fragment",
-  RUN_ON:                  "run_on",
-  VOCABULARY:              "vocabulary",
-  PUNCTUATION:             "punctuation",
-  OTHER:                   "other",
-} as const;
-
-export const MISTAKE_CATEGORY_OPTIONS = [
-  { label: "Tense",                    value: MISTAKE_CATEGORY.TENSE },
-  { label: "Article",                  value: MISTAKE_CATEGORY.ARTICLE },
-  { label: "Preposition",              value: MISTAKE_CATEGORY.PREPOSITION },
-  { label: "Subject-verb agreement",   value: MISTAKE_CATEGORY.SUBJECT_VERB_AGREEMENT },
-  { label: "Spelling",                 value: MISTAKE_CATEGORY.SPELLING },
-  { label: "Sentence fragment",        value: MISTAKE_CATEGORY.SENTENCE_FRAGMENT },
-  { label: "Run-on sentence",          value: MISTAKE_CATEGORY.RUN_ON },
-  { label: "Vocabulary",               value: MISTAKE_CATEGORY.VOCABULARY },
-  { label: "Punctuation",              value: MISTAKE_CATEGORY.PUNCTUATION },
-  { label: "Other",                    value: MISTAKE_CATEGORY.OTHER },
-] as const;
+// Spaced revision (/review): card source chips (srs_cards.source_type), the
+// session-length estimate and the highlight-to-queue confirmation.
+export const SRS_SOURCE_LABEL: Record<string, string> = {
+  quiz:      "Quiz",
+  mistake:   "Mistake",
+  highlight: "Highlight",
+  interview: "Interview",
+  capture:   "Capture",
+  ai_daily:  "Daily",
+};
+export const SRS_SOURCE_FALLBACK_LABEL = "Card";
+export const SRS_MINUTES_PER_CARD = 0.5;
+export const HIGHLIGHT_ADDED_TO_QUEUE_TOAST = "Added to your revision queue";
 
 // ─────────────────────────────────────────────
 // GitLab project assignments & teams (Batch 2 — mirrors backend/internal/
@@ -627,7 +622,7 @@ export const PROVISION_STATUS_LABEL: Record<string, string> = {
 };
 
 // Badge variant per ProjectTeam.provision_status — shared by every surface
-// that renders a team's provisioning state (cohort workspace list)
+// that renders a team's provisioning state (project workspace list)
 // so the color mapping only needs to be right in one place.
 export const PROVISION_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   pending:      "outline",
@@ -753,19 +748,6 @@ export const HANDOFF_STATUS_VARIANT: Record<string, "default" | "secondary" | "d
   running:  "secondary",
   complete: "default",
   failed:   "destructive",
-};
-
-export const MISTAKE_STATUS_LABEL: Record<string, string> = {
-  new:       "New",
-  recurring: "Recurring",
-  improving: "Improving",
-  resolved:  "Resolved",
-};
-
-export const MISTAKE_TREND_LABEL: Record<string, string> = {
-  worsening: "Worsening",
-  stable:    "Stable",
-  improving: "Improving",
 };
 
 // ─────────────────────────────────────────────
@@ -986,6 +968,8 @@ export const LANGUAGE_OPTIONS = [
 
 export const NOTIFICATION_LABELS = {
   weeklyRecap: "Weekly recap email",
+  dailyRecap: "Daily learning recap",
+  dailyRecapDescription: "Every evening: a recall question, what you learned, your recurring mistake and tomorrow's plan.",
 } as const;
 
 // ─────────────────────────────────────────────

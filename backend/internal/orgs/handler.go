@@ -1,8 +1,10 @@
 package orgs
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,6 +22,8 @@ import (
 	"github.com/mindforge/backend/internal/session"
 )
 
+const permManageMembers = "admin.manage_members"
+
 // Handler wires all org-related HTTP handlers.
 type Handler struct {
 	cfg          *config.Config
@@ -30,6 +34,7 @@ type Handler struct {
 	memSvc       *MemberService
 	domSvc       *DomainService
 	jobsRegistry *jobs.Registry
+	authz        *authz.Service
 }
 
 func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, vault *secrets.Vault, jobsRegistry *jobs.Registry) *Handler {
@@ -49,6 +54,7 @@ func NewHandler(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, va
 // RequireAuth and RequireCSRF on the parent router.
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	h.memSvc.invalidatePerms = authzSvc.InvalidateUser
+	h.authz = authzSvc
 	// Idempotency-Key only on the resource-creating POSTs.
 	idem := apimiddleware.Idempotency(h.pool)
 
@@ -57,37 +63,51 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.Post("/api/orgs/switch", h.handleSwitch)
 	r.With(idem).Post("/api/orgs/join", h.handleJoin)
 
-	r.With(apimiddleware.RequirePlatformRole(h.pool, apimiddleware.PlatformRoleSuperAdmin)).
+	r.With(apimiddleware.RequirePlatformStaff(h.pool)).
 		Get("/api/admin/orgs", h.handleAdminListOrgs)
+
+	r.Route("/api/admin/change-requests", func(r chi.Router) {
+		r.Use(apimiddleware.RequirePlatformStaff(h.pool))
+		r.Get("/", h.handleAdminListChangeRequests)
+		r.Post("/{id}/approve", h.handleDecideChangeRequest(true))
+		r.Post("/{id}/reject", h.handleDecideChangeRequest(false))
+	})
 
 	r.Route("/api/orgs/{id}", func(r chi.Router) {
 		r.Use(apimiddleware.RequireOrgMember(h.pool))
 		// Every check runs against the {id} org (RequireOrgMember's OrgCtx),
 		// which is the org these handlers act on, not the JWT org.
 		manageOrg := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_org")
-		manageMembers := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_members")
+		manageMembers := authz.RequireOrgCtxPermission(authzSvc, permManageMembers)
+		// Domains, sign-in and the AI connector decide who can get into the org
+		// and how, so they are owner-only (the org_owner system role), not
+		// every tenant_admin.
+		manageSecurity := authz.RequireOrgCtxPermission(authzSvc, "admin.manage_security")
 
 		// Listing members is read-only: view_members (mentors, instructors) is enough; edits stay manage_members.
-		r.With(authz.RequireAnyPermission(authzSvc, "admin.manage_members", "admin.view_members")).Get("/members", h.handleListMembers)
+		r.With(authz.RequireAnyPermission(authzSvc, permManageMembers, "admin.view_members")).Get("/members", h.handleListMembers)
 
 		r.Get("/", h.handleGet)
 		r.With(manageOrg).Patch("/", h.handleUpdate)
-		r.Post("/activate", h.handleActivate)
+		r.With(manageSecurity).Post("/activate", h.handleActivate)
 
 		r.Get("/onboarding", h.handleGetOnboarding)
 		r.With(manageOrg).Patch("/onboarding", h.handleSaveOnboarding)
 
-		r.With(manageOrg).Get("/auth-config", h.handleGetAuthConfig)
-		r.With(manageOrg).Patch("/auth-config", h.handleUpdateAuthConfig)
+		r.With(manageSecurity).Get("/auth-config", h.handleGetAuthConfig)
+		r.With(manageSecurity).Patch("/auth-config", h.handleUpdateAuthConfig)
 
-		r.With(manageOrg).Get("/ai-connector-config", h.handleGetAIConnectorConfig)
-		r.With(manageOrg).Patch("/ai-connector-config", h.handleUpdateAIConnectorConfig)
+		r.With(manageSecurity).Get("/ai-connector-config", h.handleGetAIConnectorConfig)
+		r.With(manageSecurity).Patch("/ai-connector-config", h.handleUpdateAIConnectorConfig)
 
-		r.With(manageOrg).Get("/domains", h.handleListDomains)
-		r.With(manageOrg, idem).Post("/domains", h.handleAddDomain)
-		r.With(manageOrg).Post("/domains/verify", h.handleVerifyDomain)
-		r.With(manageOrg).Post("/domains/{domainID}/auto-join", h.handleSetAutoJoin)
-		r.With(manageOrg).Delete("/domains/{domainID}", h.handleRemoveDomain)
+		r.With(manageSecurity).Get("/change-requests", h.handleOrgListChangeRequests)
+		r.With(manageSecurity).Delete("/change-requests/{rid}", h.handleOrgCancelChangeRequest)
+
+		r.With(manageSecurity).Get("/domains", h.handleListDomains)
+		r.With(manageSecurity, idem).Post("/domains", h.handleAddDomain)
+		r.With(manageSecurity).Post("/domains/verify", h.handleVerifyDomain)
+		r.With(manageSecurity).Post("/domains/{domainID}/auto-join", h.handleSetAutoJoin)
+		r.With(manageSecurity).Delete("/domains/{domainID}", h.handleRemoveDomain)
 
 		r.Group(func(r chi.Router) {
 			r.Use(manageMembers)
@@ -222,28 +242,14 @@ func (h *Handler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleActivate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.GetClaims(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
-		return
-	}
-	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusForbidden, "Org context missing.")
-		return
-	}
-
-	if orgCtx.CallerRole != RoleOwner {
-		httputil.WriteError(w, http.StatusForbidden, "Only the org owner can activate the organization.")
-		return
-	}
-
-	org, err := h.orgSvc.Activate(r.Context(), orgCtx.OrgID, claims.UserID)
-	if err != nil {
-		h.mapOrgError(w, err)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, org)
+	h.gate(w, r, gatedChange{
+		kind:     kindOrgActivate,
+		payload:  struct{}{},
+		okStatus: http.StatusOK,
+		apply: func(ctx context.Context, db dbx, orgID, actorID string) (any, error) {
+			return h.orgSvc.Activate(ctx, db, orgID, actorID)
+		},
+	})
 }
 
 func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
@@ -270,6 +276,11 @@ func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteError(w, http.StatusForbidden, "Not a member of that organization.")
 			return
 		}
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to switch organization.")
+		return
+	}
+
+	if err := h.orgSvc.SaveActiveOrg(r.Context(), claims.UserID, summary.ID); err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to switch organization.")
 		return
 	}
@@ -401,76 +412,27 @@ func (h *Handler) handleGetAuthConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cfg := &OrgAuthConfig{OrgID: orgCtx.OrgID}
-	var allowedDomains []string
-	err := h.pool.QueryRow(r.Context(),
-		`SELECT sso_enabled, sso_provider, password_policy, allowed_domains
-		 FROM org_auth_config WHERE org_id = $1`,
-		orgCtx.OrgID,
-	).Scan(&cfg.SSOEnabled, &cfg.SSOProvider, &cfg.PasswordPolicy, &allowedDomains)
+	cfg, err := loadAuthConfig(r.Context(), h.pool, orgCtx.OrgID)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to load auth configuration.")
 		return
 	}
-	if allowedDomains == nil {
-		allowedDomains = []string{}
-	}
-	cfg.AllowedDomains = allowedDomains
 	httputil.WriteJSON(w, http.StatusOK, cfg)
 }
 
 func (h *Handler) handleUpdateAuthConfig(w http.ResponseWriter, r *http.Request) {
-	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusForbidden, "Org context missing.")
+	var p authConfigPayload
+	if !httputil.DecodeJSON(w, r, &p) {
 		return
 	}
-
-	var req struct {
-		SSOEnabled     *bool    `json:"sso_enabled"`
-		SSOProvider    *string  `json:"sso_provider"`
-		AllowedDomains []string `json:"allowed_domains"`
-	}
-	if !httputil.DecodeJSON(w, r, &req) {
-		return
-	}
-
-	_, err := h.pool.Exec(r.Context(),
-		`INSERT INTO org_auth_config (org_id, sso_enabled, sso_provider, allowed_domains)
-		 VALUES ($1, COALESCE($2, false), $3, COALESCE($4, '{}'))
-		 ON CONFLICT (org_id) DO UPDATE
-		   SET sso_enabled    = COALESCE(EXCLUDED.sso_enabled, org_auth_config.sso_enabled),
-		       sso_provider   = COALESCE(EXCLUDED.sso_provider, org_auth_config.sso_provider),
-		       allowed_domains = COALESCE(EXCLUDED.allowed_domains, org_auth_config.allowed_domains),
-		       updated_at     = now()`,
-		orgCtx.OrgID, req.SSOEnabled, req.SSOProvider, req.AllowedDomains,
-	)
-	if err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Failed to update auth configuration.")
-		return
-	}
-
-	writeAuditLog(r.Context(), h.pool, auditEntry{
-		OrgID:       orgCtx.OrgID,
-		ActorUserID: func() *string { s := orgCtx.MemberID; return &s }(),
-		Action:      "org_auth_config.updated",
-		TargetType:  "org_auth_config",
-		TargetID:    &orgCtx.OrgID,
+	h.gate(w, r, gatedChange{
+		kind:     kindAuthConfig,
+		payload:  p,
+		okStatus: http.StatusOK,
+		apply: func(ctx context.Context, db dbx, orgID, actorID string) (any, error) {
+			return applyAuthConfig(ctx, db, orgID, actorID, p)
+		},
 	})
-
-	cfg := &OrgAuthConfig{OrgID: orgCtx.OrgID}
-	var domains []string
-	if scanErr := h.pool.QueryRow(r.Context(),
-		`SELECT sso_enabled, sso_provider, password_policy, allowed_domains
-		 FROM org_auth_config WHERE org_id = $1`, orgCtx.OrgID,
-	).Scan(&cfg.SSOEnabled, &cfg.SSOProvider, &cfg.PasswordPolicy, &domains); scanErr == nil {
-		if domains != nil {
-			cfg.AllowedDomains = domains
-		} else {
-			cfg.AllowedDomains = []string{}
-		}
-	}
-	httputil.WriteJSON(w, http.StatusOK, cfg)
 }
 
 // ─── AI connector config ───────────────────────────────────────────────────
@@ -501,35 +463,18 @@ func (h *Handler) handleGetAIConnectorConfig(w http.ResponseWriter, r *http.Requ
 }
 
 func (h *Handler) handleUpdateAIConnectorConfig(w http.ResponseWriter, r *http.Request) {
-	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusForbidden, "Org context missing.")
+	var p aiConnectorPayload
+	if !httputil.DecodeJSON(w, r, &p) {
 		return
 	}
-
-	var req struct {
-		Enabled bool `json:"enabled"`
-	}
-	if !httputil.DecodeJSON(w, r, &req) {
-		return
-	}
-
-	repo := NewRepo(h.pool, nil)
-	settings := &AIConnectorSettings{Enabled: &req.Enabled}
-	if err := repo.UpsertAIConnectorSettings(r.Context(), orgCtx.OrgID, settings); err != nil {
-		httputil.WriteError(w, http.StatusInternalServerError, "Failed to update AI connector configuration.")
-		return
-	}
-
-	writeAuditLog(r.Context(), h.pool, auditEntry{
-		OrgID:       orgCtx.OrgID,
-		ActorUserID: func() *string { s := orgCtx.MemberID; return &s }(),
-		Action:      "org_ai_connector_config.updated",
-		TargetType:  "org_ai_connector_config",
-		TargetID:    &orgCtx.OrgID,
+	h.gate(w, r, gatedChange{
+		kind:     kindAIConnector,
+		payload:  p,
+		okStatus: http.StatusOK,
+		apply: func(ctx context.Context, db dbx, orgID, actorID string) (any, error) {
+			return applyAIConnector(ctx, db, orgID, actorID, p)
+		},
 	})
-
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"enabled": req.Enabled})
 }
 
 // ─── domains ──────────────────────────────────────────────────────────────────
@@ -549,36 +494,19 @@ func (h *Handler) handleListDomains(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleAddDomain(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.GetClaims(r.Context())
-	if !ok {
-		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
-		return
-	}
-	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
-	if !ok {
-		return
-	}
-
 	var req AddDomainRequest
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-
-	domain, err := h.domSvc.Add(r.Context(), orgCtx.OrgID, claims.UserID, req)
-	if err != nil {
-		switch err.Error() {
-		case "invalid_domain":
-			httputil.WriteError(w, http.StatusUnprocessableEntity, "Invalid domain name.")
-		case "public_email_domain":
-			httputil.WriteError(w, http.StatusUnprocessableEntity, "Public email domains cannot be used for org verification.")
-		case "invalid_verification_method":
-			httputil.WriteError(w, http.StatusUnprocessableEntity, "Verification method must be dns_txt.")
-		default:
-			httputil.WriteError(w, http.StatusInternalServerError, "Failed to add domain.")
-		}
-		return
-	}
-	httputil.WriteJSON(w, http.StatusCreated, domain)
+	h.gate(w, r, gatedChange{
+		kind:     kindDomainAdd,
+		payload:  domainAddPayload{AddDomainRequest: req, Target: strings.ToLower(strings.TrimSpace(req.Domain))},
+		okStatus: http.StatusCreated,
+		validate: func() error { return validateAddDomain(req) },
+		apply: func(ctx context.Context, db dbx, orgID, actorID string) (any, error) {
+			return h.domSvc.Add(ctx, db, orgID, actorID, req)
+		},
+	})
 }
 
 func (h *Handler) handleVerifyDomain(w http.ResponseWriter, r *http.Request) {
@@ -612,44 +540,35 @@ func (h *Handler) handleVerifyDomain(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleSetAutoJoin(w http.ResponseWriter, r *http.Request) {
-	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
-	if !ok {
-		return
-	}
-
-	domainID := chi.URLParam(r, "domainID")
 	var req struct {
 		Enabled bool `json:"enabled"`
 	}
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-
-	domain, err := h.domSvc.SetAutoJoin(r.Context(), orgCtx.OrgID, domainID, req.Enabled)
-	if err != nil {
-		switch err.Error() {
-		case "domain_not_verified_or_not_found":
-			httputil.WriteError(w, http.StatusNotFound, "Domain not found or not yet verified.")
-		default:
-			httputil.WriteError(w, http.StatusInternalServerError, "Failed to update auto-join.")
-		}
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, domain)
+	p := domainAutoJoinPayload{Target: chi.URLParam(r, "domainID"), Enabled: req.Enabled}
+	h.gate(w, r, gatedChange{
+		kind:     kindDomainAutoJoin,
+		payload:  p,
+		okStatus: http.StatusOK,
+		validate: func() error { return validateDomainTarget(p.Target) },
+		apply: func(ctx context.Context, db dbx, orgID, actorID string) (any, error) {
+			return h.domSvc.SetAutoJoin(ctx, db, orgID, p.Target, p.Enabled)
+		},
+	})
 }
 
 func (h *Handler) handleRemoveDomain(w http.ResponseWriter, r *http.Request) {
-	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
-	if !ok {
-		return
-	}
-
-	domainID := chi.URLParam(r, "domainID")
-	if err := h.domSvc.Remove(r.Context(), orgCtx.OrgID, domainID); err != nil {
-		h.mapOrgError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	p := domainRemovePayload{Target: chi.URLParam(r, "domainID")}
+	h.gate(w, r, gatedChange{
+		kind:     kindDomainRemove,
+		payload:  p,
+		okStatus: http.StatusNoContent,
+		validate: func() error { return validateDomainTarget(p.Target) },
+		apply: func(ctx context.Context, db dbx, orgID, actorID string) (any, error) {
+			return nil, h.domSvc.Remove(ctx, db, orgID, p.Target)
+		},
+	})
 }
 
 // ─── invites ──────────────────────────────────────────────────────────────────
@@ -688,9 +607,15 @@ func (h *Handler) handleCreateInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := h.invSvc.SendEmail(r.Context(), inv, token); err != nil {
+		slog.Error("orgs: create invite: queue email", "invite_id", inv.ID, "error", err)
+		httputil.WriteError(w, http.StatusInternalServerError, "Invite created but the email could not be queued. Resend it from the invites list.")
+		return
+	}
+
 	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
 		"invite": inv,
-		"token":  token, // caller sends this to the invitee via email
+		"token":  token,
 	})
 }
 
@@ -996,10 +921,23 @@ func (h *Handler) handleBatchResendInvites(w http.ResponseWriter, r *http.Reques
 
 // ─── members ──────────────────────────────────────────────────────────────────
 
+// handleListMembers returns the full member rows to manage_members holders; a
+// view_members-only caller (mentor, instructor) gets the directory view with
+// no email, status or join date.
 func (h *Handler) handleListMembers(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.GetClaims(r.Context())
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
 	orgCtx, ok := apimiddleware.GetOrgCtx(r.Context())
 	if !ok {
 		httputil.WriteError(w, http.StatusForbidden, "Org context missing.")
+		return
+	}
+	canManage, err := h.authz.HasPermission(r.Context(), claims.UserID, orgCtx.OrgID, permManageMembers)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to verify permissions.")
 		return
 	}
 
@@ -1009,6 +947,10 @@ func (h *Handler) handleListMembers(w http.ResponseWriter, r *http.Request) {
 	page, err := h.memSvc.List(r.Context(), orgCtx.OrgID, cursor, limit)
 	if err != nil {
 		httputil.WriteError(w, http.StatusInternalServerError, "Failed to list members.")
+		return
+	}
+	if !canManage {
+		httputil.WriteJSON(w, http.StatusOK, page.directory())
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, page)

@@ -49,8 +49,8 @@ func (h *Handler) GetMyProfile(w http.ResponseWriter, r *http.Request) {
 //
 // Query params:
 //
-//	scope        — global | org | batch | group | course | feature  (default: org)
-//	scope_id     — UUID of the org/batch/cohort_group/course (required for non-global scopes)
+//	scope        — global | org | group | course | feature  (default: org)
+//	scope_id     — UUID of the org/group/course (required for non-global scopes)
 //	feature_type — problems | quizzes (required when scope=feature)
 //	limit        — 1–100 (default 20)
 //	offset       — (default 0)
@@ -131,7 +131,7 @@ func (h *Handler) GetMyRank(w http.ResponseWriter, r *http.Request) {
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
 // resolveLBKey builds the Redis key and rejects any scope the caller's org does
-// not own. org/feature scopes are pinned to the caller's own org; batch, group
+// not own. org/feature scopes are pinned to the caller's own org; group
 // and course ids must belong to it.
 func (h *Handler) resolveLBKey(w http.ResponseWriter, r *http.Request, scope, scopeID, featureType, orgID string) (string, bool) {
 	if scope == "org" || scope == "feature" {
@@ -191,11 +191,6 @@ func buildLBKey(scope, scopeID, featureType, defaultOrgID string) (string, bool)
 			return "", false
 		}
 		return "leaderboard:org:" + id, true
-	case "batch":
-		if scopeID == "" {
-			return "", false
-		}
-		return "leaderboard:batch:" + scopeID, true
 	case "group":
 		if scopeID == "" {
 			return "", false

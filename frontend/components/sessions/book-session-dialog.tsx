@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import ROUTES from "@/lib/routes";
 import {
-  bookBatchSessionAction,
+  bookGroupSessionAction,
   bookSessionAction,
   type Slot,
 } from "@/lib/server/sessions";
@@ -39,7 +39,7 @@ const BookSchema = z.object({
 type BookFormData = z.infer<typeof BookSchema>;
 
 interface BookSessionDialogProps {
-  /** The mentor being booked. Omit only in batch mode, where `mentors` lets
+  /** The mentor being booked. Omit only in group mode, where `mentors` lets
    * the scheduler choose which mentor runs the session. */
   mentorId?: string;
   mentorName?: string;
@@ -49,11 +49,11 @@ interface BookSessionDialogProps {
   /** Set when a mentor is booking a session with a mentee — omit when a
    * student is booking a session with a mentor for themselves. */
   studentId?: string;
-  /** Set to schedule for a whole cohort instead of one student. Batch
+  /** Set to schedule for a whole group instead of one student. Group
    * sessions are permission-gated server-side and cost no credits, so the
    * credit gate below is skipped for them. */
-  batchId?: string;
-  /** Mentor choices, batch mode only — the scheduler is an admin/instructor
+  groupId?: string;
+  /** Mentor choices, group mode only — the scheduler is an admin/instructor
    * who is not necessarily the mentor running the session. */
   mentors?: { value: string; label: string }[];
   triggerLabel?: string;
@@ -72,7 +72,7 @@ export function BookSessionDialog({
   balance,
   defaultDurationMinutes,
   studentId,
-  batchId,
+  groupId,
   mentors,
   triggerLabel = "Book a session",
   className,
@@ -104,8 +104,8 @@ export function BookSessionDialog({
       title: data.title || undefined,
       agenda: data.agenda || undefined,
     };
-    const result = batchId
-      ? await bookBatchSessionAction(batchId, { mentor_id: pick.mentorId, ...slotPayload })
+    const result = groupId
+      ? await bookGroupSessionAction(groupId, { mentor_id: pick.mentorId, ...slotPayload })
       : await bookSessionAction({ mentor_id: pick.mentorId, student_id: studentId, ...slotPayload });
 
     if (!result.ok) {
@@ -125,15 +125,15 @@ export function BookSessionDialog({
     }
 
     const bookedWith = mentors?.find((m) => m.value === pick.mentorId)?.label ?? mentorName;
-    toast.success(batchId ? "Session scheduled for the whole batch." : `Session booked with ${bookedWith}.`);
+    toast.success(groupId ? "Session scheduled for the whole group." : `Session booked with ${bookedWith}.`);
     form.reset({ title: "", agenda: "" });
     setPick((p) => ({ ...p, slot: null }));
     setOpen(false);
   }
 
-  // Batch sessions are scheduled by staff and charge no student credits, so
+  // Group sessions are scheduled by staff and charge no student credits, so
   // the buy-credits gate applies to 1:1 booking only.
-  if (!batchId && requireCredits && balance <= 0) {
+  if (!groupId && requireCredits && balance <= 0) {
     return (
       <Button asChild className={className} size="default">
         <Link href={ROUTES.SESSION_CREDITS}>Buy credits to book a session</Link>
@@ -152,23 +152,23 @@ export function BookSessionDialog({
       <DialogContent className="modal-responsive">
         <DialogHeader>
           <DialogTitle>
-            {batchId ? "Schedule a session for this batch" : `Book a session with ${mentorName}`}
+            {groupId ? "Schedule a session for this group" : `Book a session with ${mentorName}`}
           </DialogTitle>
           <DialogDescription>
-            {batchId
-              ? `Every member of the batch is invited and the session lands on their calendar. Pick a day, then an open slot (~${defaultDurationMinutes} min each).`
+            {groupId
+              ? `Every member of the group is invited and the session lands on their calendar. Pick a day, then an open slot (~${defaultDurationMinutes} min each).`
               : `Pick a day, then an open time slot (~${defaultDurationMinutes} min each).`}
           </DialogDescription>
         </DialogHeader>
 
         {mentors && mentors.length > 0 && (
           <div className="flex flex-col gap-2">
-            <Label htmlFor="batch-session-mentor">Mentor</Label>
+            <Label htmlFor="group-session-mentor">Mentor</Label>
             <Select
               value={pick.mentorId}
               onValueChange={(next) => setPick({ mentorId: next, slot: null })}
             >
-              <SelectTrigger id="batch-session-mentor">
+              <SelectTrigger id="group-session-mentor">
                 <SelectValue placeholder="Choose a mentor" />
               </SelectTrigger>
               <SelectContent>
@@ -205,7 +205,7 @@ export function BookSessionDialog({
                 disabled={form.formState.isSubmitting || !pick.slot || !pick.mentorId}
                 type="submit"
               >
-                {form.formState.isSubmitting ? "Booking…" : batchId ? "Schedule session" : "Book session"}
+                {form.formState.isSubmitting ? "Booking…" : groupId ? "Schedule session" : "Book session"}
               </Button>
             </DialogFooter>
           </form>

@@ -12,7 +12,7 @@ interface SessionCardProps {
 
 export function SessionCard({ session, viewerIsMentor }: SessionCardProps) {
   const counterpart = viewerIsMentor
-    ? (session.student_name ?? session.batch_name ?? "Student")
+    ? (session.student_name ?? session.group_name ?? "Student")
     : (session.mentor_name ?? "Mentor");
   const tile = formatSessionDateTile(session.starts_at);
   const canJoin = session.status === "scheduled" && session.meeting_url;

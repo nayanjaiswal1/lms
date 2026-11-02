@@ -7,6 +7,11 @@
 {{- end -}}
 {{- end -}}
 
+{{/* app.kubernetes.io/version value: label values cannot contain "+". */}}
+{{- define "mindforge.versionLabel" -}}
+{{- .Values.build.version | default .Values.image.tag | toString | replace "+" "_" | trunc 63 | trimSuffix "_" | quote -}}
+{{- end -}}
+
 {{- define "mindforge.domain" -}}
 {{- required "domain is required (set it in values-<env>.yaml or --set domain=...)" .Values.domain -}}
 {{- end -}}

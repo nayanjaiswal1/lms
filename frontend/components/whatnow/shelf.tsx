@@ -24,13 +24,17 @@ export function Shelf({
   const [recap, setRecap] = useState<WeeklyRecap | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  async function loadAll() {
-    const [p, i, d, r] = await Promise.all([
+  async function fetchAll() {
+    return Promise.all([
       whatnowApi.getPlanToday(),
       whatnowApi.getInbox(),
       whatnowApi.getDecayed(),
       whatnowApi.getWeeklyRecap(),
     ]);
+  }
+
+  async function loadAll() {
+    const [p, i, d, r] = await fetchAll();
     setPlan(p);
     setInbox(i);
     setDecayed(d);
@@ -38,7 +42,19 @@ export function Shelf({
   }
 
   useEffect(() => {
-    loadAll().catch(() => toast.error("Could not load your shelf."));
+    let cancelled = false;
+    fetchAll()
+      .then(([p, i, d, r]) => {
+        if (cancelled) return;
+        setPlan(p);
+        setInbox(i);
+        setDecayed(d);
+        setRecap(r);
+      })
+      .catch(() => toast.error("Could not load your shelf."));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function toggleToday(task: Task, add: boolean) {
@@ -99,23 +115,21 @@ export function Shelf({
 
   return (
     <div
-      aria-label="Close shelf"
       className="wn-shelf-backdrop"
-      role="button"
-      tabIndex={0}
+      role="presentation"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
-      }}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " " || e.key === "Escape") && e.target === e.currentTarget) {
-          e.preventDefault();
-          onClose();
-        }
       }}
     >
       <aside
         aria-label="Task shelf"
         className="wn-shelf"
+        // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- slide-over styled entirely via .wn-shelf CSS; a native <dialog> would add UA positioning/margins/start-invisible behavior that breaks the drawer layout
         role="dialog"
       >
         <header className="wn-shelf-head">

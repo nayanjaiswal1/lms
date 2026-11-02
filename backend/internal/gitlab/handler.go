@@ -31,6 +31,9 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrCannotDeleteDefault:   {Status: http.StatusConflict, Message: "This is the default GitLab connection. Set another one as default before deleting it."},
 	ErrOverrideNotAllowed:    {Status: http.StatusForbidden, Message: "This organization does not allow per-project GitLab overrides."},
 	ErrAssigneeNotOnTeam:     {Status: http.StatusUnprocessableEntity, Message: "The assignee must be a member of this team."},
+	ErrGroupNotFound:         {Status: http.StatusNotFound, Message: "Group not found."},
+	ErrNotGroupStudent:       {Status: http.StatusUnprocessableEntity, Message: "Team members must be students of the project's group."},
+	ErrForbidden:             {Status: http.StatusForbidden, Message: "You do not have access to this project."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong. Please try again.")

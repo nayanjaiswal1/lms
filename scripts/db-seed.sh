@@ -52,8 +52,8 @@ docker exec -i "$CONTAINER" psql \
 
 success "Seed data loaded successfully."
 info "Dev users (password: Admin123!):"
-info "  admin@mindforge.dev      → super_admin + org admin"
-info "  orgadmin@mindforge.dev   → org admin"
-info "  instructor@mindforge.dev → instructor"
-info "  mentor@mindforge.dev     → mentor"
-info "  student@mindforge.dev    → student"
+info "  admin@sadhaklab.in      → super_admin + org admin"
+info "  orgadmin@sadhaklab.in   → org admin"
+info "  instructor@sadhaklab.in → instructor"
+info "  mentor@sadhaklab.in     → mentor"
+info "  student@sadhaklab.in    → student"

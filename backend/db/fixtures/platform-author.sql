@@ -6,7 +6,7 @@
 INSERT INTO users (id, email, name, password_hash, platform_role, email_verified)
 VALUES (
   '00000000-0000-0000-0000-000000000012',
-  'platform-author@mindforge.invalid',
+  'platform-author@sadhaklab.in',
   'MindForge',
   NULL,
   'user',

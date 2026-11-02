@@ -1,7 +1,7 @@
 "use client";
 
 import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -48,7 +48,7 @@ export function GitlabInstallationForm({ onDone }: GitlabInstallationFormProps) 
     resolver: zodResolver(InstallSchema),
     defaultValues: { name: "", authKind: "pat", baseUrl: "", personalAccessToken: "", oauthClientId: "", oauthClientSecret: "" },
   });
-  const authKind = form.watch("authKind");
+  const authKind = useWatch({ control: form.control, name: "authKind" });
 
   async function onSubmit(data: InstallFormData) {
     if (data.authKind === "pat") {
@@ -79,7 +79,7 @@ export function GitlabInstallationForm({ onDone }: GitlabInstallationFormProps) 
       return;
     }
     if (result.data?.authorize_url) {
-      window.location.href = result.data.authorize_url;
+      window.location.assign(result.data.authorize_url);
     }
   }
 

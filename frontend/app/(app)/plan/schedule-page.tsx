@@ -30,6 +30,11 @@ interface SchedulePageProps {
 
 type View = "week" | "list" | "stats";
 
+// Outside the component so the render stays pure (react-hooks/purity).
+function initialAnchor(): Date {
+  return new Date();
+}
+
 export function SchedulePage({
   initialEvents,
   currentUserId,
@@ -40,7 +45,7 @@ export function SchedulePage({
 }: SchedulePageProps) {
   const [events, setEvents] = React.useState(initialEvents);
   const [view, setView] = React.useState<View>("week");
-  const [selectedDate, setSelectedDate] = React.useState(new Date());
+  const [selectedDate, setSelectedDate] = React.useState(initialAnchor);
   const [selectedSlot, setSelectedSlot] = React.useState<Date | null>(null);
   const [selectedEventId, setSelectedEventId] = React.useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = React.useState<CalendarEventDetail | null>(null);
@@ -78,7 +83,7 @@ export function SchedulePage({
           status: "scheduled",
           notes: notes || null,
           meeting_url: null,
-          batch_id: null,
+          group_id: null,
           course_id: null,
           recurrence_rule: null,
           visibility: "private",
@@ -92,9 +97,6 @@ export function SchedulePage({
       setIsCreating(false);
       setSelectedSlot(null);
   };
-
-  const defaultStart = selectedSlot || new Date();
-  const defaultEnd = new Date(defaultStart.getTime() + 60 * 60 * 1000);
 
   const selectedEvent = selectedEventId
     ? (events.find((e) => e.id === selectedEventId) ?? null)
@@ -114,20 +116,28 @@ export function SchedulePage({
         </div>
         <Popover open={isCreating} onOpenChange={setIsCreating}>
           <PopoverAnchor asChild>
-            <Button className="gap-2" onClick={() => setIsCreating(true)}>
+            <Button
+              className="gap-2"
+              onClick={() => {
+                setSelectedSlot(new Date());
+                setIsCreating(true);
+              }}
+            >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New time block</span>
               <span className="sm:hidden">Add</span>
             </Button>
           </PopoverAnchor>
-          <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] p-0">
-            <EnhancedQuickCreate
-              defaultEnd={defaultEnd}
-              defaultStart={defaultStart}
-              onCancel={() => setIsCreating(false)}
-              onCreate={handleCreateEvent}
-            />
-          </PopoverContent>
+          {selectedSlot && (
+            <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] p-0">
+              <EnhancedQuickCreate
+                defaultEnd={new Date(selectedSlot.getTime() + 60 * 60 * 1000)}
+                defaultStart={selectedSlot}
+                onCancel={() => setIsCreating(false)}
+                onCreate={handleCreateEvent}
+              />
+            </PopoverContent>
+          )}
         </Popover>
       </div>
 

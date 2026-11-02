@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { RotateCcw, Settings2 } from "lucide-react";
+import { Download, RotateCcw, Settings2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -16,18 +17,26 @@ import { RevisionScheduleForm } from "@/components/paths/revision-schedule-form"
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { ResetProgressDialog } from "@/components/paths/reset-progress-dialog";
 import { useNotesPanel } from "@/components/paths/notes-panel-context";
+import { useImportProgress } from "@/components/paths/use-import-progress";
+import { downloadExport } from "@/lib/paths/progress-export";
+import type { PathItem } from "@/lib/server/paths";
 
 interface RevisionSettingsProps {
   isOwner: boolean;
   isEditMode: boolean;
   toggleEditModeHref: string;
+  slug: string;
+  /** The sheet's problems as shown now (queued changes included): what Export and the reset backup contain. */
+  items: PathItem[];
 }
 
-export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: RevisionSettingsProps) {
+export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref, slug, items }: RevisionSettingsProps) {
   const [open, setOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const { pathId, intervals } = useRevisionSchedule();
   const notesPanel = useNotesPanel();
+  const importProgress = useImportProgress(pathId, items);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   return (
     <>
@@ -54,6 +63,15 @@ export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: Re
             </>
           )}
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => downloadExport(slug, items)}>
+            <Download aria-hidden className="mr-2 h-4 w-4" />
+            Export progress
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+            <Upload aria-hidden className="mr-2 h-4 w-4" />
+            Import progress
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setResetOpen(true)}>
             <RotateCcw aria-hidden className="mr-2 h-4 w-4" />
             Reset sheet
@@ -70,7 +88,19 @@ export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref }: Re
           <RevisionScheduleForm intervals={intervals} pathId={pathId} onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
-      <ResetProgressDialog open={resetOpen} pathId={pathId} onOpenChange={setResetOpen} />
+      <Input
+        ref={fileInput}
+        accept="application/json,.json"
+        aria-label="Progress backup file"
+        className="hidden"
+        type="file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // picking the same file again must still fire
+          if (file) void importProgress(file);
+        }}
+      />
+      <ResetProgressDialog open={resetOpen} items={items} pathId={pathId} slug={slug} onOpenChange={setResetOpen} />
     </>
   );
 }

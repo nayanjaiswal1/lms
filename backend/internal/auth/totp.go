@@ -4,9 +4,11 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha1" //nolint:gosec // RFC 6238 default HMAC; authenticator apps expect SHA-1
+	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base32"
 	"encoding/binary"
+	"encoding/hex"
 	"fmt"
 	"net/url"
 	"strings"
@@ -91,7 +93,7 @@ func totpURI(secret []byte, account string) string {
 
 // newRecoveryCodes returns recoveryCodeCount fresh codes (shown once, in
 // "xxxxx-xxxxx" form) and their storage hashes.
-func newRecoveryCodes() (plain, hashes []string, err error) {
+func newRecoveryCodes(key, userID string) (plain, hashes []string, err error) {
 	for range recoveryCodeCount {
 		raw := make([]byte, 8)
 		if _, err := rand.Read(raw); err != nil {
@@ -99,13 +101,27 @@ func newRecoveryCodes() (plain, hashes []string, err error) {
 		}
 		c := strings.ToLower(base32NoPad.EncodeToString(raw))[:recoveryCodeChars]
 		plain = append(plain, c[:5]+"-"+c[5:])
-		hashes = append(hashes, hashRecoveryCode(c))
+		hashes = append(hashes, hashRecoveryCode(key, userID, c))
 	}
 	return plain, hashes, nil
 }
 
-// hashRecoveryCode normalises user input (case, dashes, spaces) before hashing.
-func hashRecoveryCode(code string) string {
-	code = strings.NewReplacer("-", "", " ", "").Replace(strings.ToLower(strings.TrimSpace(code)))
-	return HashToken(code)
+func normalizeRecoveryCode(code string) string {
+	return strings.NewReplacer("-", "", " ", "").Replace(strings.ToLower(strings.TrimSpace(code)))
+}
+
+// hashRecoveryCode normalises user input (case, dashes, spaces) then computes
+// HMAC-SHA256(key, userID|code). Keyed and user-bound, so a leaked table cannot
+// be brute-forced offline (the 50-bit code space is trivial for bare SHA-256)
+// and equal codes of two users never share a hash.
+func hashRecoveryCode(key, userID, code string) string {
+	mac := hmac.New(sha256.New, []byte(key))
+	mac.Write([]byte("mfa-recovery:" + userID + ":" + normalizeRecoveryCode(code)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// legacyRecoveryCodeHash is the pre-HMAC unsalted SHA-256 form, still accepted
+// so codes issued before the change keep working until regenerated.
+func legacyRecoveryCodeHash(code string) string {
+	return HashToken(normalizeRecoveryCode(code))
 }

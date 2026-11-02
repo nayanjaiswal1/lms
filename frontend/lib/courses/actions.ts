@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
 import type { AwardResult } from "@/lib/server/rewards";
-import type { CertificateRule, FinalTestQuestion, RandomTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
+import type { CertificateRule, FinalTestQuestion, NextTopic, SubmitFinalTestAttemptResult } from "@/lib/server/courses";
 import ROUTES from "@/lib/routes";
 
 interface ProgressResult {
@@ -43,11 +43,11 @@ export async function migrateAnonProgressAction(
   return apiAction("POST", `/api/courses/${courseID}/anon-progress/migrate`, input);
 }
 
-// Refetches the "surprise me" random-topic pick — used by the client-side
-// "Try another" button, since a fresh random pick can't come from a cached
-// server-rendered prop.
-export async function getRandomTopicAction(): Promise<ActionResult<RandomTopic>> {
-  return apiAction<RandomTopic>("GET", "/api/courses/random-topic");
+// Next suggestion after the ones already shown (`skip` = course ids), used by
+// the card's "Show another" button.
+export async function getNextTopicAction(skip: string[]): Promise<ActionResult<NextTopic>> {
+  const query = skip.length ? `?skip=${encodeURIComponent(skip.join(","))}` : "";
+  return apiAction<NextTopic>("GET", `/api/courses/next-topic${query}`);
 }
 
 export async function submitReviewAction(courseID: string, rating: number, comment = ""): Promise<ActionResult> {

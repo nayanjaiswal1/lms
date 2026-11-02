@@ -149,8 +149,6 @@ lab:
       docker push -q $R:stable >/dev/null
 ---
 
-This lab runs a real Docker daemon and a real registry (`registry:2`) on `localhost:5000`. Docker trusts `localhost` registries over plain HTTP, so `docker push` and `docker pull` just work. Two images, `app:1.0` and `app:2.0`, are already built; there is no internet, so everything you push comes from this machine.
-
 ## Registries store blobs and manifests
 
 An image reference reads `registry/repository:tag` or `registry/repository@sha256:digest`. The registry keeps content-addressed **blobs** (layers and configs) and **manifests** that list them. Pushing uploads only the blobs the registry does not already have, then the manifest. A **tag** is a name that points at a manifest and can be moved; the **digest** is the sha256 of the manifest and can never point at anything else.

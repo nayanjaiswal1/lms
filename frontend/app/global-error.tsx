@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 // global-error catches errors thrown in the ROOT layout itself — the one case
 // app/error.tsx cannot handle, because it lives inside that layout. It must
@@ -28,6 +29,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           >
             Try again
           </Button>
+          <Link className="text-sm font-medium text-primary hover:underline" href="/">
+            Go home
+          </Link>
         </main>
       </body>
     </html>

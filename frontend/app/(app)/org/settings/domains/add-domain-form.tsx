@@ -1,7 +1,6 @@
 "use client";
 
 import { PLACEHOLDER_DOMAIN } from "@/lib/constants";
-import { useActionState } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -12,17 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { addDomainAction, type DomainActionState } from "@/app/(app)/org/settings/domains/actions";
+import { addDomainAction } from "@/app/(app)/org/settings/domains/actions";
+import { useGatedForm } from "@/hooks/use-gated-form";
 
 interface AddDomainFormProps {
   orgId: string;
 }
 
 export function AddDomainForm({ orgId }: AddDomainFormProps) {
-  const [state, action, isPending] = useActionState<DomainActionState, FormData>(
-    addDomainAction,
-    {},
-  );
+  const [state, action, isPending] = useGatedForm(addDomainAction);
 
   return (
     <form action={action} className="space-y-4">
@@ -53,7 +50,7 @@ export function AddDomainForm({ orgId }: AddDomainFormProps) {
         </div>
       </div>
 
-      {state.error && (
+      {state.outcome === "error" && (
         <p className="text-sm text-destructive" role="alert">{state.error}</p>
       )}
 

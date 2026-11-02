@@ -30,9 +30,8 @@ export function ReplanBanner({ path }: { path: LearningPath }) {
   }
 
   return (
-    <div
+    <output
       className="flex flex-col gap-3 rounded-md border border-warning/40 bg-warning/10 p-4 sm:flex-row sm:items-center sm:justify-between"
-      role="status"
     >
       <div className="flex items-start gap-3">
         <CalendarClock aria-hidden className="mt-0.5 h-5 w-5 text-warning" />
@@ -46,6 +45,6 @@ export function ReplanBanner({ path }: { path: LearningPath }) {
       <Button className="touch-target" disabled={pending} size="sm" onClick={handleClick}>
         {pending ? COPY.pending : COPY.button}
       </Button>
-    </div>
+    </output>
   );
 }

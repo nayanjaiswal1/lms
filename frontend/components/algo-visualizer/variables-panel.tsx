@@ -3,12 +3,23 @@ interface VariablesPanelProps {
 }
 
 export function formatValue(v: unknown): string {
-  if (v === null || v === undefined) return "None";
-  if (v === true) return "True";
-  if (v === false) return "False";
-  if (typeof v === "string") return `'${v}'`;
-  if (Array.isArray(v)) return `[${v.map(formatValue).join(", ")}]`;
-  return String(v);
+  switch (typeof v) {
+    case "string":
+      return `'${v}'`;
+    case "boolean":
+      return v ? "True" : "False";
+    case "number":
+    case "bigint":
+      return String(v);
+    case "undefined":
+      return "None";
+    case "object":
+      if (v === null) return "None";
+      if (Array.isArray(v)) return `[${v.map(formatValue).join(", ")}]`;
+      return JSON.stringify(v);
+    default:
+      return `<${typeof v}>`;
+  }
 }
 
 export function VariablesPanel({ locals }: VariablesPanelProps) {

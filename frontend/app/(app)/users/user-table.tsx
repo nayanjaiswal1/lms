@@ -6,9 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { UserLink } from "@/components/shared/user-link";
 import { useRowSelection } from "@/hooks/use-row-selection";
 import type { OrgRole } from "@/lib/orgs/types";
-import { UserActionsMenu } from "@/app/(app)/users/user-actions-menu";
-import { ManageRolesDialog } from "@/app/(app)/users/manage-roles-dialog";
-import { ManageFeaturesDialog } from "@/app/(app)/users/manage-features-dialog";
+import { UserRowControls } from "@/app/(app)/users/user-row-controls";
 import { RoleBadges } from "@/app/(app)/users/role-badges";
 import { RoleLegend } from "@/app/(app)/users/role-legend";
 import { UserBulkActions } from "@/app/(app)/users/user-bulk-actions";
@@ -27,6 +25,8 @@ export interface UserSummary {
   /** Platform account status — whether they can sign in at all. */
   account_status: string;
   joined_at: string;
+  /** The caller outranks this member (never themselves); see UserRowControls. */
+  manageable: boolean;
 }
 
 export interface RoleOption {
@@ -47,11 +47,13 @@ export interface MergedUser {
   status: string;
   accountStatus: string | null;
   joinedAt: string;
+  manageable: boolean;
 }
 
 interface Props {
   users: MergedUser[];
   orgId: string;
+  grantableOrgRoles: OrgRole[];
 }
 
 function orgRoleBadgeClass(role: string): string {
@@ -64,10 +66,10 @@ function orgRoleBadgeClass(role: string): string {
 
 // Search already narrows `users` server-side (see page.tsx); status/role stay
 // as client-side filters over that same result set, matching the pattern in
-// app/(app)/batches/[id]/people-list.tsx. The filter controls themselves live
+// app/(app)/groups/[groupId]/people-list.tsx. The filter controls themselves live
 // in UserFilters (same toolbar row as search) — both read the same `status`/
 // `role` URL params via nuqs, which keeps every subscriber in sync.
-export function UserTable({ users, orgId }: Props) {
+export function UserTable({ users, orgId, grantableOrgRoles }: Props) {
   const [status] = useQueryState("status", parseAsStringLiteral(STATUS_FILTERS).withDefault("all"));
   // URL param is the role NAME, not its id — see user-filters.tsx.
   const [roleName] = useQueryState("role", { defaultValue: "all" });
@@ -78,7 +80,8 @@ export function UserTable({ users, orgId }: Props) {
     return true;
   });
 
-  const selection = useRowSelection(filtered.map((u) => u.id));
+  // Only rows the caller may act on can be bulk-selected.
+  const selection = useRowSelection(filtered.filter((u) => u.manageable).map((u) => u.id));
   const selectedMemberIds = filtered
     .filter((u) => selection.isSelected(u.id))
     .map((u) => u.memberId);
@@ -126,11 +129,13 @@ export function UserTable({ users, orgId }: Props) {
               {filtered.map((user) => (
                 <tr className="border-b border-border last:border-0 whitespace-nowrap" key={user.id}>
                   <td className="py-3 pr-3">
-                    <Checkbox
-                      aria-label={`Select ${user.name}`}
-                      checked={selection.isSelected(user.id)}
-                      onCheckedChange={() => selection.toggle(user.id)}
-                    />
+                    {user.manageable && (
+                      <Checkbox
+                        aria-label={`Select ${user.name}`}
+                        checked={selection.isSelected(user.id)}
+                        onCheckedChange={() => selection.toggle(user.id)}
+                      />
+                    )}
                   </td>
                   <td className="py-3 pr-6">
                     <div className="flex items-center gap-3 min-w-0">
@@ -207,22 +212,17 @@ export function UserTable({ users, orgId }: Props) {
                   </td>
                   <td className="py-3 text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <ManageFeaturesDialog orgId={orgId} userId={user.id} userName={user.name} />
-                      <UserActionsMenu
+                      <UserRowControls
                         accountStatus={user.accountStatus ?? "active"}
                         email={user.email}
+                        grantableOrgRoles={grantableOrgRoles}
+                        manageable={user.manageable}
                         memberId={user.memberId}
                         name={user.name}
                         orgId={orgId}
+                        orgRole={user.orgRole}
                         status={user.status}
                         userId={user.id}
-                      />
-                      <ManageRolesDialog
-                        memberId={user.memberId}
-                        orgId={orgId}
-                        orgRole={user.orgRole}
-                        userId={user.id}
-                        userName={user.name}
                       />
                     </div>
                   </td>

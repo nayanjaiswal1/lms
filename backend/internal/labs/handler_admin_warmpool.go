@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
 )
 
@@ -23,24 +22,17 @@ type warmPoolMatrixRow struct {
 }
 
 // HandleListWarmPools returns the metrics matrix for every warm-pool-eligible
-// IMAGE used by the caller's org: pool state, measured warm-start latency, and
+// IMAGE on the platform (platform staff only): pool state, measured warm-start latency, and
 // the raw signal inputs + target + reasoning from the most recent reconciler
 // tick.
 //
 // Read-only by design. The pool is one shared platform resource — the same
 // mindforge/lab-k8s containers back every tenant's k8s labs — so there is no
 // per-org write that could be correct here; sizing is either automatic (the
-// normal case) or an operator's LABS_WARM_POOL_OVERRIDES. What an org admin
-// legitimately needs from this page is the answer to "is the platform holding
-// sandboxes ready for my students, and if not, why", which is exactly what the
-// target + reason columns say.
+// normal case) or an operator's LABS_WARM_POOL_OVERRIDES. The target + reason
+// columns answer "is the platform holding sandboxes ready, and if not, why".
 func (h *Handler) HandleListWarmPools(w http.ResponseWriter, r *http.Request) {
-	claims, ok := auth.RequireClaims(w, r)
-	if !ok {
-		return
-	}
-
-	images, err := h.repo.ListWarmPoolImagesForOrg(r.Context(), claims.OrgID)
+	images, err := h.repo.ListWarmPoolImages(r.Context())
 	if err != nil {
 		writeDomainError(w, err)
 		return

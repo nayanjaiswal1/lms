@@ -64,17 +64,25 @@ func ShouldSend(cadences []Cadence) bool {
 	return len(cadences) > 0
 }
 
+// LocalMidnight returns the start of t's calendar day in loc.
+func LocalMidnight(t time.Time, loc *time.Location) time.Time {
+	l := t.In(loc)
+	return time.Date(l.Year(), l.Month(), l.Day(), 0, 0, 0, 0, loc)
+}
+
 // WindowFor returns the [start, end) range covering every cadence in
-// cadences — end is always now, start is the earliest lookback among them,
-// since the daily cadence's 1-day window is always a subset of any periodic
-// cadence's wider one. One GatherSources call this way satisfies every
+// cadences — end is always now, start is local midnight of the earliest
+// calendar day among them: the daily cadence is today since local midnight,
+// and a periodic cadence of N days reaches back N-1 more local days, so each
+// covers N whole local days including today. The daily window is always a
+// subset of any periodic one, so one GatherSources call satisfies every
 // cadence due the same night instead of one query per cadence.
-func WindowFor(cadences []Cadence, now time.Time) (start, end time.Time) {
+func WindowFor(cadences []Cadence, now time.Time, loc *time.Location) (start, end time.Time) {
 	maxDays := 1
 	for _, c := range cadences {
 		if d := c.PeriodDays(); d > maxDays {
 			maxDays = d
 		}
 	}
-	return now.AddDate(0, 0, -maxDays), now
+	return LocalMidnight(now, loc).AddDate(0, 0, -(maxDays - 1)), now
 }

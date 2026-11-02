@@ -28,5 +28,16 @@ config:
   # Fixed single node, no autoscaler: a lab that cannot be scheduled fails in seconds with a clear message
   # instead of waiting out the 3-minute provisioning deadline.
   LABS_SESSION_UNSCHEDULABLE_GRACE: 15s
-  SMTP_HOST: smtp.gmail.com
-  EMAIL_FROM: nayan.jaiswal.dev@gmail.com
+  # Public contact addresses shown on /contact and the legal pages. Cloudflare Email Routing
+  # forwards every sadhaklab.in address to the owner's inbox (docs/public-domain.md).
+  SUPPORT_CONTACT_EMAIL: support@sadhaklab.in
+  SECURITY_CONTACT_EMAIL: security@sadhaklab.in
+  DPA_CONTACT_EMAIL: privacy@sadhaklab.in
+  GRIEVANCE_OFFICER_NAME: Nayan Jaiswal
+  GRIEVANCE_OFFICER_EMAIL: grievance@sadhaklab.in
+  # Personal learning project: only the owner and invited people can create an account; everyone
+  # else can request access (reviewed at /platform/access-requests). SIGNUP_MODE is only the
+  # starting value: a super admin switches Invite only / Open at /platform/access-requests and
+  # that saved choice wins. Existing accounts sign in either way.
+  SIGNUP_MODE: closed
+  SIGNUP_ALLOWED_EMAILS: jaiswal2062@gmail.com,nayan.jaiswal.dev@gmail.com

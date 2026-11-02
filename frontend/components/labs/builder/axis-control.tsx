@@ -17,12 +17,16 @@ interface AxisControlProps {
 /** Pins a randomizable parameter to one value, or lets it vary across variants. */
 export function AxisControl({ recipe, versionId, name, values, pinned }: AxisControlProps) {
   const { save, pending } = useSaveSpec(recipe);
+  const pinnedLabel =
+    typeof pinned === "string" || typeof pinned === "number" || typeof pinned === "boolean"
+      ? String(pinned)
+      : JSON.stringify(pinned);
 
   if (pinned !== undefined) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm">
-          Pinned to <span className="font-mono">{String(pinned)}</span>
+          Pinned to <span className="font-mono">{pinnedLabel}</span>
         </span>
         <Button disabled={pending} variant="outline" onClick={() => save(withParam(recipe.spec, versionId, name, undefined))}>
           Vary it

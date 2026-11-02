@@ -2,20 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { apiAction, type ActionResult } from "@/lib/server/api";
+import ROUTES from "@/lib/routes";
 import { getSimilarFAQs, type SimilarFAQ } from "@/lib/server/messaging";
 
 export async function postMessageAction(
-  batchId: string,
+  groupId: string,
   input: { body: string; type?: string; parent_id?: string },
 ): Promise<ActionResult<{ id: string }>> {
-  const result = await apiAction<{ id: string }>("POST", `/api/batches/${batchId}/messages`, input);
-  if (result.ok) revalidatePath(`/mentor/batches/${batchId}/chat`);
+  const result = await apiAction<{ id: string }>("POST", `/api/groups/${groupId}/messages`, input);
+  if (result.ok) revalidatePath(ROUTES.groupTab(groupId, "chat"));
   return result;
 }
 
-export async function resolveMessageAction(msgId: string, batchId: string): Promise<ActionResult> {
+export async function resolveMessageAction(msgId: string, groupId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/messages/${msgId}/resolve`);
-  if (result.ok) revalidatePath(`/mentor/batches/${batchId}/chat`);
+  if (result.ok) revalidatePath(ROUTES.groupTab(groupId, "chat"));
   return result;
 }
 
@@ -28,8 +29,8 @@ export async function promoteFAQAction(
   return result;
 }
 
-export async function askQuestionAction(batchId: string, body: string): Promise<ActionResult<{ id: string }>> {
-  return apiAction<{ id: string }>("POST", `/api/batches/${batchId}/messages`, {
+export async function askQuestionAction(groupId: string, body: string): Promise<ActionResult<{ id: string }>> {
+  return apiAction<{ id: string }>("POST", `/api/groups/${groupId}/messages`, {
     body,
     type: "question",
   });

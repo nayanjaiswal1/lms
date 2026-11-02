@@ -56,9 +56,9 @@ type seededWebhookTeam struct {
 
 // seedWebhookTestTeam seeds an org + a PAT installation whose webhook secret
 // is then overwritten to a known plaintext (so the test can present a
-// "correct" token) + a batch/assignment/team chain with a fake forked
+// "correct" token) + a group/assignment/team chain with a fake forked
 // gitlab_project_id. Reuses seedTeamTestOrg/seedTeamTestUser/
-// seedTeamTestBatch from team_test.go (same package) rather than
+// seedTeamTestGroup from team_test.go (same package) rather than
 // duplicating them.
 func seedWebhookTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo, vault *secrets.Vault, webhookSecret string) seededWebhookTeam {
 	t.Helper()
@@ -66,7 +66,7 @@ func seedWebhookTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo, vault *se
 
 	orgID := seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 
 	inst, err := repo.CreateInstallationPAT(ctx, orgID, "Default", "https://gitlab."+testdomain.Domain, TierFree, 1, "test-bot", []byte("fake-enc-token"), nil, nil, instructorID)
 	if err != nil {
@@ -81,7 +81,7 @@ func seedWebhookTestTeam(t *testing.T, pool *pgxpool.Pool, repo *Repo, vault *se
 	}
 
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Webhook Test Assignment", Slug: "webhook-test-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Webhook Test Assignment", Slug: "webhook-test-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

@@ -14,7 +14,7 @@ import (
 // The pre-existing team_test.go/checkpoint_test.go/dashboard_test.go/
 // webhook_test.go files use their own env-var-gated testPool(t) instead —
 // unaffected by this, since they never call testdb.New(t).
-// seedDesignProposalFixture creates an org/instructor/batch/assignment/team
+// seedDesignProposalFixture creates an org/instructor/group/assignment/team
 // (via team_test.go's own seed helpers) plus one checkpoint and two student
 // users — the minimum needed to exercise proposal submission and voting.
 func seedDesignProposalFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool, repo *Repo) (orgID, teamID, checkpointID, studentA, studentB string) {
@@ -22,10 +22,10 @@ func seedDesignProposalFixture(t *testing.T, ctx context.Context, pool *pgxpool.
 
 	orgID = seedTeamTestOrg(t, pool)
 	instructorID := seedTeamTestUser(t, pool)
-	batchID := seedTeamTestBatch(t, pool, orgID, instructorID)
+	groupID := seedTeamTestGroup(t, pool, orgID, instructorID)
 
 	assignment, err := repo.CreateAssignment(ctx, ProjectAssignment{
-		OrgID: orgID, BatchID: batchID, Title: "Design Proposal Test Assignment", Slug: "design-proposal-test-assignment",
+		OrgID: orgID, GroupID: &groupID, Title: "Design Proposal Test Assignment", Slug: "design-proposal-test-assignment",
 		Visibility: VisibilityPrivate, RequiredApprovals: 1, ProtectDefaultBranch: true,
 		DefaultBranch: "main", CreatedBy: instructorID,
 	})

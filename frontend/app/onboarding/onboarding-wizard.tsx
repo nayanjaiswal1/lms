@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useWatch, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -25,6 +25,9 @@ const schema = z.object({
 
 type FormData = z.infer<typeof schema>;
 
+// Not asked: the browser already knows it, and every local-hour feature (nightly digest, reminders, streaks) needs it.
+const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 // ─── StatusPill ───────────────────────────────────────────────────────────────
 
 function StatusPill({ label, done }: { label: string; done: boolean }) {
@@ -44,19 +47,19 @@ export function OnboardingWizard() {
 
   const form = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const watchedGoal = form.watch("learning_goal");
-  const watchedSkill = form.watch("skill_level");
+  const watchedGoal = useWatch({ control: form.control, name: "learning_goal" });
+  const watchedSkill = useWatch({ control: form.control, name: "skill_level" });
 
   function handleFinish(data: FormData) {
     startTransition(async () => {
-      const result = await saveOnboardingAction({ ...data, completed: true });
+      const result = await saveOnboardingAction({ ...data, timezone: deviceTimezone(), completed: true });
       if (result?.error) toast.error(result.error);
     });
   }
 
   function handleSkip() {
     startTransition(async () => {
-      const result = await saveOnboardingAction({ completed: true });
+      const result = await saveOnboardingAction({ timezone: deviceTimezone(), completed: true });
       if (result?.error) toast.error(result.error);
     });
   }

@@ -24,8 +24,7 @@ export function useLabPreview(sessionId: string, port?: number): UseLabPreviewRe
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [hasError, setHasError] = useState(false)
 
-  const refresh = useCallback(() => {
-    setHasError(false)
+  const mint = useCallback(() => {
     void mintWSTokenAction(sessionId).then((res) => {
       if (!res.ok || !res.data) {
         setHasError(true)
@@ -35,9 +34,14 @@ export function useLabPreview(sessionId: string, port?: number): UseLabPreviewRe
     })
   }, [sessionId, port])
 
+  const refresh = useCallback(() => {
+    setHasError(false)
+    mint()
+  }, [mint])
+
   useEffect(() => {
-    refresh()
-  }, [refresh])
+    mint()
+  }, [mint])
 
   return { previewUrl, refresh, hasError }
 }

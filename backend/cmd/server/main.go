@@ -60,6 +60,11 @@ func main() {
 	}
 	slog.Info("migrations up to date")
 
+	// `server migrate`: the Helm pre-upgrade Job applies schema changes before any new pod serves traffic.
+	if len(os.Args) > 1 && os.Args[1] == "migrate" {
+		return
+	}
+
 	if cfg.ShouldSeedDev() {
 		if err := db.SeedDev(ctx, pool); err != nil {
 			slog.Warn("dev seed failed (non-fatal)", "error", err)
@@ -199,8 +204,9 @@ func main() {
 
 	// A standalone assessment.Handler for the expire-attempts reaper — like
 	// coursesSvcForJobs above, constructed separately from api.NewRouter's own
-	// instance since it holds no in-process state beyond shared pointers.
-	assessmentHandlerForJobs := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvcForJobs, storageClient, labsRuntime)
+	// instance since it holds no in-process state beyond shared pointers. It has
+	// no groups.Service: the reaper never scopes by group.
+	assessmentHandlerForJobs := assessment.New(pool, cfg, jobsRegistry, rewardsSvc, coursesSvcForJobs, nil, labsRuntime)
 
 	// A standalone secrets.Vault + gitlab.Service for the token-refresh job —
 	// like assessmentHandlerForJobs above, built separately from
@@ -242,6 +248,7 @@ func main() {
 	// of a separate cron job polling for the same condition after the fact —
 	// see Registry.OnDead / DeadLetterHook.
 	jobsRegistry.OnDead(handlers.HandlerEvalSubjective, handlers.NewEvalDeadHook(pool))
+	mailer.SetLogoURL(cfg.FrontendURL)
 	var emailSender mailer.Sender
 	if cfg.BrevoAPIKey != "" {
 		emailSender = mailer.NewBrevoAPISender(cfg.BrevoAPIKey, cfg.EmailFrom, cfg.EmailFromName)
@@ -280,7 +287,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerAssessmentExpire, handlers.NewAssessmentExpireHandler(assessmentHandlerForJobs))
 	jobsRegistry.Register(handlers.HandlerMentorEscalate, handlers.NewMentorEscalationHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerCalendarReminder, handlers.NewCalendarReminderHandler(pool, cfg))
-	jobsRegistry.Register(handlers.HandlerBatchImport, handlers.NewBatchImportHandler(pool, cfg))
+	jobsRegistry.Register(handlers.HandlerGroupImport, handlers.NewGroupImportHandler(pool, cfg))
 	jobsRegistry.Register(handlers.HandlerGitlabTokenRefresh, handlers.NewGitlabTokenRefreshHandler(gitlabSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerGitlabProvisionTeam, handlers.NewGitlabProvisionTeamHandler(gitlabSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerGitlabSyncMembers, handlers.NewGitlabSyncMembersHandler(gitlabSvcForJobs))
@@ -298,6 +305,8 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerOpsDigest, handlers.NewOpsDigestHandler(pool, opsAlertSvc))
 	jobsRegistry.Register(handlers.HandlerDigestNightly, handlers.NewDigestNightlyHandler(pool))
 	jobsRegistry.Register(handlers.HandlerDigestUser, handlers.NewDigestUserHandler(pool, aiProvider, cfg, jobsRegistry))
+	jobsRegistry.Register(handlers.HandlerSRSDailyFanout, handlers.NewSRSDailyFanoutHandler(pool))
+	jobsRegistry.Register(handlers.HandlerSRSDailyUser, handlers.NewSRSDailyUserHandler(pool, aiProvider, cfg))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecap, handlers.NewWeeklyRecapHandler(pool))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecapUser, handlers.NewWeeklyRecapUserHandler(pool, jobsRegistry))
 	// Knowledge Captures — extract + AI-structure a screenshot/PDF/link into
@@ -431,6 +440,8 @@ func cronJobs() []jobs.CronJobDef {
 		// timezone, so an hourly tick is what actually gives every
 		// timezone its own local 21:00 from one cron entry.
 		{Handler: handlers.HandlerDigestNightly, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
+		// Hourly for the same reason: srsDailyHourLocal is checked per user.
+		{Handler: handlers.HandlerSRSDailyFanout, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 		// Weekly recap fan-out: Sunday 09:00 UTC for everyone (no per-user local
 		// hour - see handlers/weekly_recap.go).
 		{Handler: handlers.HandlerWeeklyRecap, Schedule: "0 9 * * 0", Priority: jobs.PriorityBackground, TimeoutMS: 300000},
@@ -461,4 +472,3 @@ func fatal(msg string, err error) {
 	slog.Error(msg, "error", err)
 	os.Exit(1)
 }
-

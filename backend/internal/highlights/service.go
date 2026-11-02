@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/pagination"
 )
 
@@ -26,12 +28,22 @@ var (
 const maxNoteLength = 1000
 
 type Service struct {
-	repo     *Repo
-	provider ai.LLMProvider
+	repo         *Repo
+	provider     ai.LLMProvider
+	jobsRegistry *jobs.Registry
 }
 
-func NewService(repo *Repo, provider ai.LLMProvider) *Service {
-	return &Service{repo: repo, provider: provider}
+func NewService(repo *Repo, provider ai.LLMProvider, jobsRegistry *jobs.Registry) *Service {
+	return &Service{repo: repo, provider: provider, jobsRegistry: jobsRegistry}
+}
+
+// queueCardPolish asks the job worker to rewrite the highlight's templated
+// card with AI. The save already committed and the templated card works on its
+// own, so an enqueue failure is logged rather than failing the request.
+func (s *Service) queueCardPolish(ctx context.Context, userID, highlightID string) {
+	if err := jobs.EnqueueAnnotationCard(ctx, s.repo.pool, s.jobsRegistry, userID, highlightID); err != nil {
+		slog.WarnContext(ctx, "highlights: queue card polish", "highlight_id", highlightID, "error", err)
+	}
 }
 
 // Create saves a user's text selection without generating an explanation.
@@ -44,7 +56,14 @@ func (s *Service) Create(ctx context.Context, userID string, req CreateRequest) 
 		return Highlight{}, ErrNoteTooLong
 	}
 	textHash := computeHash(req.SelectedText, string(req.SourceType), req.SourceID)
-	return s.repo.Create(ctx, userID, textHash, req)
+	h, err := s.repo.Create(ctx, userID, textHash, req)
+	if err != nil {
+		return Highlight{}, err
+	}
+	if req.SaveForRevision {
+		s.queueCardPolish(ctx, userID, h.ID)
+	}
+	return h, nil
 }
 
 // Explain creates a highlight record and returns an AI explanation for the selected text.
@@ -121,12 +140,20 @@ func (s *Service) Explain(ctx context.Context, userID string, req ExplainRequest
 // GetForSource returns a user's highlights for a specific content resource,
 // with cached explanations joined in. Used by the "see all highlights" panel.
 // ToggleRevision flips the saved_for_revision flag on a user-owned highlight,
-// and updates its note when one is supplied.
+// creating or removing its revision card, and updates its note when one is
+// supplied.
 func (s *Service) ToggleRevision(ctx context.Context, userID, highlightID string, save bool, note *string) (Highlight, error) {
 	if note != nil && len(strings.TrimSpace(*note)) > maxNoteLength {
 		return Highlight{}, ErrNoteTooLong
 	}
-	return s.repo.ToggleRevision(ctx, highlightID, userID, save, note)
+	h, created, err := s.repo.ToggleRevision(ctx, highlightID, userID, save, note)
+	if err != nil {
+		return Highlight{}, err
+	}
+	if created {
+		s.queueCardPolish(ctx, userID, h.ID)
+	}
+	return h, nil
 }
 
 // List returns one page of the caller's highlights matching f.

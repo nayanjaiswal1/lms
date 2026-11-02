@@ -18,6 +18,13 @@ type Config struct {
 	// Server
 	Port string
 	Env  string
+	// AppVersion is the release (or commit) the running image was built from; the chart sets it from image.tag.
+	AppVersion string
+	// AppCommit and AppBuild identify the CI build (short sha, Jenkins build number); empty outside CI.
+	AppCommit string
+	AppBuild  string
+	// AppBuiltAt is the UTC time of the deploy that built this release (RFC 3339).
+	AppBuiltAt string
 
 	// TrustedProxyCIDRs lists the networks whose X-Forwarded-For / X-Real-IP
 	// headers may be believed. Any other peer's forwarding headers are ignored
@@ -37,9 +44,19 @@ type Config struct {
 	LabTokenSecret string
 	CookieSecret   string
 	EncryptionKey  string
+	// JWTSecretPrevious and EncryptionKeyPrevious are the keys being rotated out:
+	// still accepted for verification/decryption, never used to sign or encrypt.
+	// Set them for one access-token / re-encryption window, then unset.
+	JWTSecretPrevious     string
+	EncryptionKeyPrevious string
 	// PresenceIDSecret signs the anonymous ids handed to guests of public pages (internal/presence). No default:
 	// a guessable key would let anyone mint ids and inflate community stats.
 	PresenceIDSecret string
+
+	// DigestUnsubscribeSecret signs the one-click unsubscribe links in digest
+	// emails (internal/digest). Must stay stable: rotating it kills every link
+	// already sent.
+	DigestUnsubscribeSecret string
 
 	// Password policy. The breach check is a k-anonymity lookup against the
 	// Pwned Passwords range API (see auth.checkBreachCorpus) — the password
@@ -111,6 +128,14 @@ type Config struct {
 	// DEV_EMAIL_ALLOWLIST. Empty means local dev never sends real mail,
 	// the original all-or-nothing behavior.
 	DevEmailAllowlist []string
+
+	// SignupMode (SIGNUP_MODE): "open" lets anyone create an account; "closed"
+	// only lets in SignupAllowedEmails (SIGNUP_ALLOWED_EMAILS, comma-separated)
+	// and people holding a pending invite — everyone else can request access.
+	// Existing accounts sign in either way. This is only the initial value: once
+	// a super_admin saves one in the UI, platformsettings.SignupMode wins.
+	SignupMode          string
+	SignupAllowedEmails []string
 
 	// SeedRemoteDevDB: explicit opt-in (DEV_SEED_REMOTE_DB) to load dev fixtures
 	// into a non-local database such as a dedicated Neon dev branch. Never
@@ -331,6 +356,9 @@ type Config struct {
 	LabsNetworkPerSession bool
 	LabsNetworkInternal   bool
 	LabsProxyContainer    string
+	// CaptureStorageQuotaBytes caps the stored capture uploads (images, PDFs)
+	// per user (CAPTURE_STORAGE_QUOTA_BYTES); dismissing a capture frees its share.
+	CaptureStorageQuotaBytes int64
 	// LabsStorageQuotaEnabled adds --storage-opt size to direct-Docker lab
 	// containers (LABS_STORAGE_QUOTA_ENABLED); needs overlay2 on XFS pquota.
 	// Off by default here (local dev); the lab agent defaults it on.
@@ -429,7 +457,7 @@ type Config struct {
 	// moment its secret key is set (enforced below) since a checkout that
 	// can charge but never confirm is worse than one that's simply absent.
 	// TurnstileSecretKey enables the Cloudflare Turnstile CAPTCHA on signup,
-	// login and forgot-password. Required outside development (Load enforces it).
+	// login and forgot-password. Required outside development unless CAPTCHA_DISABLED=true (Load enforces it).
 	// CaptchaBypassSecret is the optional shared secret the Next.js server sends
 	// for its own server-to-server calls (demo login, admin password reset).
 	TurnstileSecretKey    string
@@ -458,32 +486,38 @@ type Config struct {
 // Calls log.Fatal (via slog + os.Exit(1)) if any required constraint is violated.
 func Load() *Config {
 	cfg := &Config{
-		Port:               getEnvDefault("PORT", "8080"),
-		Env:                getEnvDefault("ENV", "development"),
-		DatabaseURL:        os.Getenv("DATABASE_URL"),
-		RedisURL:           os.Getenv("REDIS_URL"),
-		JWTSecret:          os.Getenv("JWT_SECRET"),
-		LabTokenSecret:     os.Getenv("LAB_TOKEN_SECRET"),
-		CookieSecret:       os.Getenv("COOKIE_SECRET"),
-		PresenceIDSecret:   os.Getenv("PRESENCE_ID_SECRET"),
-		EncryptionKey:      os.Getenv("ENCRYPTION_KEY"),
-		DefaultOrgID:       os.Getenv("DEFAULT_ORG_ID"),
-		FrontendURL:        getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
-		BackendURL:         getEnvDefault("BACKEND_URL", "http://localhost:8080"),
-		GoogleClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
-		GoogleClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
-		GitHubClientID:     os.Getenv("GITHUB_CLIENT_ID"),
-		GitHubClientSecret: os.Getenv("GITHUB_CLIENT_SECRET"),
-		SMTPHost:           getEnvDefault("SMTP_HOST", "localhost"),
-		SMTPPort:           getEnvDefault("SMTP_PORT", "1025"),
-		SMTPUser:           os.Getenv("SMTP_USER"),
-		SMTPPass:           os.Getenv("SMTP_PASS"),
-		EmailFrom:          getEnvDefault("EMAIL_FROM", "noreply@mindforge.dev"),
-		EmailFromName:      getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
-		BrevoAPIKey:        os.Getenv("BREVO_API_KEY"),
-		DevEmailAllowlist:  getEnvList("DEV_EMAIL_ALLOWLIST"),
-		SeedRemoteDevDB:    getEnvBool("DEV_SEED_REMOTE_DB", false),
-		CORSExtraOrigins:   getEnvList("CORS_EXTRA_ORIGINS"),
+		Port:                getEnvDefault("PORT", "8080"),
+		Env:                 getEnvDefault("ENV", "development"),
+		AppVersion:          getEnvDefault("APP_VERSION", "dev"),
+		AppCommit:           os.Getenv("APP_COMMIT"),
+		AppBuild:            os.Getenv("APP_BUILD"),
+		AppBuiltAt:          os.Getenv("APP_BUILT_AT"),
+		DatabaseURL:         os.Getenv("DATABASE_URL"),
+		RedisURL:            os.Getenv("REDIS_URL"),
+		JWTSecret:           os.Getenv("JWT_SECRET"),
+		LabTokenSecret:      os.Getenv("LAB_TOKEN_SECRET"),
+		CookieSecret:        os.Getenv("COOKIE_SECRET"),
+		PresenceIDSecret:    os.Getenv("PRESENCE_ID_SECRET"),
+		EncryptionKey:       os.Getenv("ENCRYPTION_KEY"),
+		DefaultOrgID:        os.Getenv("DEFAULT_ORG_ID"),
+		FrontendURL:         getEnvDefault("FRONTEND_URL", "http://localhost:3000"),
+		BackendURL:          getEnvDefault("BACKEND_URL", "http://localhost:8080"),
+		GoogleClientID:      os.Getenv("GOOGLE_CLIENT_ID"),
+		GoogleClientSecret:  os.Getenv("GOOGLE_CLIENT_SECRET"),
+		GitHubClientID:      os.Getenv("GITHUB_CLIENT_ID"),
+		GitHubClientSecret:  os.Getenv("GITHUB_CLIENT_SECRET"),
+		SMTPHost:            getEnvDefault("SMTP_HOST", "localhost"),
+		SMTPPort:            getEnvDefault("SMTP_PORT", "1025"),
+		SMTPUser:            os.Getenv("SMTP_USER"),
+		SMTPPass:            os.Getenv("SMTP_PASS"),
+		EmailFrom:           getEnvDefault("EMAIL_FROM", "noreply@sadhaklab.in"),
+		EmailFromName:       getEnvDefault("EMAIL_FROM_NAME", "MindForge"),
+		BrevoAPIKey:         os.Getenv("BREVO_API_KEY"),
+		DevEmailAllowlist:   getEnvList("DEV_EMAIL_ALLOWLIST"),
+		SignupMode:          getEnvDefault("SIGNUP_MODE", SignupModeOpen),
+		SignupAllowedEmails: getEnvList("SIGNUP_ALLOWED_EMAILS"),
+		SeedRemoteDevDB:     getEnvBool("DEV_SEED_REMOTE_DB", false),
+		CORSExtraOrigins:    getEnvList("CORS_EXTRA_ORIGINS"),
 	}
 
 	// ENV is whitelisted rather than free-form. Every production safeguard —
@@ -492,6 +526,7 @@ func Load() *Config {
 	// ("prod", "Production") silently ran the server in development mode with
 	// verification and reset tokens exposed. Fail at startup instead.
 	requireEnum("ENV", cfg.Env, "development", "staging", "production")
+	requireEnum("SIGNUP_MODE", cfg.SignupMode, SignupModeOpen, SignupModeClosed)
 
 	// Required non-empty string fields
 	requireNonEmpty("DATABASE_URL", cfg.DatabaseURL)
@@ -506,7 +541,17 @@ func Load() *Config {
 	}
 	requireSecret("COOKIE_SECRET", cfg.CookieSecret)
 	requireSecret("ENCRYPTION_KEY", cfg.EncryptionKey)
+	cfg.JWTSecretPrevious = os.Getenv("JWT_SECRET_PREVIOUS")
+	cfg.EncryptionKeyPrevious = os.Getenv("ENCRYPTION_KEY_PREVIOUS")
+	if cfg.JWTSecretPrevious != "" {
+		requireSecret("JWT_SECRET_PREVIOUS", cfg.JWTSecretPrevious)
+	}
+	if cfg.EncryptionKeyPrevious != "" {
+		requireSecret("ENCRYPTION_KEY_PREVIOUS", cfg.EncryptionKeyPrevious)
+	}
 	requireSecret("PRESENCE_ID_SECRET", cfg.PresenceIDSecret)
+	cfg.DigestUnsubscribeSecret = os.Getenv("DIGEST_UNSUBSCRIBE_SECRET")
+	requireSecret("DIGEST_UNSUBSCRIBE_SECRET", cfg.DigestUnsubscribeSecret)
 
 	// WebAuthn RP identity derives from FrontendURL: RPID is the bare hostname
 	// (no scheme/port — the spec calls this the "effective domain"), RPOrigin
@@ -615,7 +660,7 @@ func Load() *Config {
 	}
 	for key, pct := range map[string]int{"LABS_VALIDATION_CPU_REQUEST_PCT": cfg.LabsValidationCPURequestPct,
 		"LABS_VALIDATION_MEMORY_REQUEST_PCT": cfg.LabsValidationMemoryRequestPct,
-		"LABS_SESSION_CPU_REQUEST_PCT": cfg.LabsSessionCPURequestPct} {
+		"LABS_SESSION_CPU_REQUEST_PCT":       cfg.LabsSessionCPURequestPct} {
 		if pct < 1 || pct > 100 {
 			slog.Error(key+" must be between 1 and 100", "value", pct)
 			os.Exit(1)
@@ -627,6 +672,7 @@ func Load() *Config {
 	cfg.LabsNetworkPerSession = getEnvBool("LABS_NETWORK_PER_SESSION", true)
 	cfg.LabsNetworkInternal = getEnvBool("LABS_NETWORK_INTERNAL", false)
 	cfg.LabsProxyContainer = os.Getenv("LABS_PROXY_CONTAINER")
+	cfg.CaptureStorageQuotaBytes = int64(getEnvInt("CAPTURE_STORAGE_QUOTA_BYTES", 500<<20))
 	cfg.LabsStorageQuotaEnabled = getEnvBool("LABS_STORAGE_QUOTA_ENABLED", false)
 	cfg.LabsAgentURL = strings.TrimRight(os.Getenv("LABS_AGENT_URL"), "/")
 	cfg.LabsAgentCAFile = os.Getenv("LABS_AGENT_CA_FILE")
@@ -634,6 +680,9 @@ func Load() *Config {
 	cfg.LabsAgentKeyFile = os.Getenv("LABS_AGENT_KEY_FILE")
 
 	applyMinioEnv(cfg)
+	if cfg.Env == "production" {
+		validateProduction(cfg)
+	}
 
 	cfg.LLMProvider = getEnvDefault("LLM_PROVIDER", "disabled")
 	cfg.LLMAPIKey = os.Getenv("LLM_API_KEY")
@@ -682,7 +731,15 @@ func Load() *Config {
 
 	cfg.TurnstileSecretKey = os.Getenv("TURNSTILE_SECRET_KEY")
 	cfg.CaptchaBypassSecret = os.Getenv("CAPTCHA_BYPASS_SECRET")
-	if cfg.IsProd() && cfg.TurnstileSecretKey == "" {
+	captchaDisabled := getEnvDefault("CAPTCHA_DISABLED", "false") == "true"
+	if captchaDisabled && cfg.Env == "production" {
+		slog.Error("CAPTCHA_DISABLED=true is not allowed when ENV=production")
+		os.Exit(1)
+	}
+	if captchaDisabled {
+		cfg.TurnstileSecretKey = "" // an empty key makes RequireCaptcha a no-op
+	}
+	if cfg.IsProd() && !captchaDisabled && cfg.TurnstileSecretKey == "" {
 		slog.Error("TURNSTILE_SECRET_KEY is required outside development (signup/login/forgot-password CAPTCHA)")
 		os.Exit(1)
 	}
@@ -741,6 +798,23 @@ func (c *Config) IsLocalDev() bool {
 // loopback, or the compose Postgres service. Local dev can point at the shared
 // Neon database, and ENV=development alone must not seed fixtures into it.
 var localDBHosts = map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true, "postgres": true}
+
+const (
+	SignupModeOpen   = "open"
+	SignupModeClosed = "closed"
+)
+
+// SignupAllowlisted reports whether email is in SIGNUP_ALLOWED_EMAILS, which
+// may create an account even while sign-ups are closed. A pending invite also
+// admits an email; that needs the database, see auth.CanCreateAccount.
+func (c *Config) SignupAllowlisted(email string) bool {
+	for _, allowed := range c.SignupAllowedEmails {
+		if strings.EqualFold(allowed, email) {
+			return true
+		}
+	}
+	return false
+}
 
 // ShouldSeedDev reports whether dev fixtures load at startup: development only,
 // into a local database, or into a remote one only when DEV_SEED_REMOTE_DB is
@@ -884,6 +958,39 @@ func requireSecret(key, value string) {
 	if len(value) < 32 {
 		slog.Error(fmt.Sprintf("secret env var must be at least 32 bytes (got %d)", len(value)), "key", key)
 		os.Exit(1)
+	}
+}
+
+// validateProduction rejects the development defaults and shared secrets that
+// must never reach a production deployment. Called after the per-secret checks.
+func validateProduction(cfg *Config) {
+	for key, value := range map[string]string{
+		"FRONTEND_URL":   cfg.FrontendURL,
+		"BACKEND_URL":    cfg.BackendURL,
+		"MINIO_ENDPOINT": cfg.MinioEndpoint,
+	} {
+		if strings.Contains(value, "localhost") || strings.Contains(value, "127.0.0.1") {
+			slog.Error("production config still points at localhost", "key", key, "value", value)
+			os.Exit(1)
+		}
+	}
+	requireNonEmpty("MINIO_ACCESS_KEY", cfg.MinioAccessKey)
+	requireNonEmpty("MINIO_SECRET_KEY", cfg.MinioSecretKey)
+
+	seen := map[string]string{}
+	for key, value := range map[string]string{
+		"JWT_SECRET":                cfg.JWTSecret,
+		"LAB_TOKEN_SECRET":          cfg.LabTokenSecret,
+		"COOKIE_SECRET":             cfg.CookieSecret,
+		"ENCRYPTION_KEY":            cfg.EncryptionKey,
+		"PRESENCE_ID_SECRET":        cfg.PresenceIDSecret,
+		"DIGEST_UNSUBSCRIBE_SECRET": cfg.DigestUnsubscribeSecret,
+	} {
+		if other, dup := seen[value]; dup {
+			slog.Error("secrets must be distinct in production", "keys", key+" and "+other)
+			os.Exit(1)
+		}
+		seen[value] = key
 	}
 }
 
