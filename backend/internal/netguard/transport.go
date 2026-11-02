@@ -19,6 +19,8 @@ import (
 func GuardedTransport(dialTimeout time.Duration) *http.Transport {
 	dialer := &net.Dialer{Timeout: dialTimeout}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
+	// An HTTP(S)_PROXY would make the dial guard check the proxy, not the target.
+	transport.Proxy = nil
 	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {

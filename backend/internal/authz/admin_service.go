@@ -144,7 +144,12 @@ func NewAdminService(adminRepo *AdminRepo, auditRepo *AuditRepo, svc *Service, s
 // applied, so a failure is logged (never silently dropped) rather than failing
 // the request.
 func (s *AdminService) audit(ctx context.Context, orgID, actorID, action, entityType, entityID string, diff *AuditDiff) {
-	if err := s.auditRepo.Write(ctx, orgID, actorID, action, entityType, entityID, diff); err != nil {
+	err := s.auditRepo.Write(ctx, orgID, actorID, action, entityType, entityID, diff)
+	if err != nil {
+		// One retry rides out a transient pool or connection blip.
+		err = s.auditRepo.Write(ctx, orgID, actorID, action, entityType, entityID, diff)
+	}
+	if err != nil {
 		slog.ErrorContext(ctx, "authz: audit write failed", "action", action, "actor_id", actorID, "error", err)
 	}
 }

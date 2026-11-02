@@ -71,6 +71,9 @@ func main() {
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: newRootHandler(handler, previewDomain),
+		// No ReadTimeout/WriteTimeout: they would cut the terminal WebSocket relay.
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
 
 	go func() {

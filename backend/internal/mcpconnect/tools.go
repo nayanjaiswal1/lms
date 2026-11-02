@@ -23,10 +23,15 @@ import (
 	"github.com/mindforge/backend/internal/wiki"
 )
 
+// confirmArg is the boolean argument a caller sets to run a Destructive tool.
+const confirmArg = "confirm"
+
 var (
 	errMissingScope      = errors.New("mcpconnect: connection is missing a required scope")
 	errMissingPermission = errors.New("mcpconnect: your role in this organization does not allow this tool")
 	errNotOrgMember      = errors.New("mcpconnect: not an active member of this org")
+	// errConfirmationRequired text is read by the model: it must say what to do next.
+	errConfirmationRequired = errors.New("mcpconnect: this tool permanently deletes data. Ask the user to confirm, then call it again with \"confirm\": true")
 )
 
 // permActiveMember is the Permission of a tool whose REST equivalent is open
@@ -46,7 +51,11 @@ type mcpTool struct {
 	// would 403. permActiveMember marks tools whose REST equivalent has no
 	// permission gate (any active member). An empty value is a registration
 	// bug and is denied (see toolPermitted).
-	Permission  string
+	Permission string
+	// Destructive tools delete or clear user data: callTool refuses them until
+	// the caller re-sends the call with confirm=true, so a model can't wipe
+	// data without surfacing it to the user first.
+	Destructive bool
 	InputSchema map[string]any
 	Call        func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error)
 	// TargetType labels the kind of thing this tool acts on, for the action
@@ -638,6 +647,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_calendar_event",
+		Destructive: true,
 		Description: "Delete a calendar event the student owns or can edit. For a recurring event this deletes the whole series.",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
@@ -1362,6 +1372,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_path",
+		Destructive: true,
 		Description: "Permanently delete a path the student owns, along with its items and everyone's subscriptions to it. Cannot delete a system-seeded path.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
@@ -1550,6 +1561,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_path_item",
+		Destructive: true,
 		Description: "Remove an item from a path the student owns.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
@@ -2082,6 +2094,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_journal_entry",
+		Destructive: true,
 		Description: "Permanently delete a journal entry the student owns.",
 		Scope:       ScopeJournal,
 		Permission:  journal.PermUse,
@@ -2249,6 +2262,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "delete_habit",
+		Destructive: true,
 		Description: "Permanently delete a habit the student owns, including its full check-off history.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
@@ -2325,6 +2339,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "clear_habit_completion",
+		Destructive: true,
 		Description: "Unmark a habit's check-off for one period.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
@@ -2924,6 +2939,10 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 	}
 	if !ok {
 		return nil, errMissingPermission
+	}
+
+	if confirmed, _ := args[confirmArg].(bool); tool.Destructive && !confirmed {
+		return nil, errConfirmationRequired
 	}
 
 	var before any

@@ -177,7 +177,21 @@ func (h *EmailHandler) Handle(ctx context.Context, job jobs.Job) error {
 	if permErr := new(jobs.PermanentError); errors.As(err, &permErr) {
 		h.markInviteFailed(ctx, p, err)
 	}
+	if err == nil {
+		h.scrubToken(ctx, job.ID)
+	}
 	return err
+}
+
+// scrubToken drops the raw single-use token from a delivered job's payload so
+// it does not sit in the jobs table for the retention period. Best effort: the
+// token is also expired and hashed at its source.
+func (h *EmailHandler) scrubToken(ctx context.Context, jobID string) {
+	if _, err := h.pool.Exec(ctx,
+		`UPDATE jobs SET payload = payload #- '{template_data,token}' WHERE id = $1`, jobID,
+	); err != nil {
+		slog.WarnContext(ctx, "handlers.email: scrub delivered token", "job_id", jobID, "error", err)
+	}
 }
 
 // checkOrgQuota consumes one send from the org's per-minute and per-day

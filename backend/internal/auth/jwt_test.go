@@ -89,3 +89,17 @@ func TestParseTokenRejectsTamperedClaims(t *testing.T) {
 		t.Fatal("garbage token was accepted")
 	}
 }
+
+func TestParseTokenAcceptsPreviousSecretDuringRotation(t *testing.T) {
+	old := jwtCfg(time.Hour)
+	tok := mustToken(t, old)
+
+	rotated := &config.Config{JWTSecret: "rotated-secret-rotated-secret-123", AccessTokenTTL: time.Hour}
+	if _, err := ParseToken(rotated, tok); err == nil {
+		t.Fatal("token signed with the retired key must fail without JWT_SECRET_PREVIOUS")
+	}
+	rotated.JWTSecretPrevious = testJWTSecret
+	if _, err := ParseToken(rotated, tok); err != nil {
+		t.Fatalf("token signed with the previous key must verify during rotation: %v", err)
+	}
+}

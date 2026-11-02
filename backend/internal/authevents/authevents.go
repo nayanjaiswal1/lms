@@ -34,6 +34,7 @@ const (
 	MFAEnabled             = "mfa_enabled"
 	MFADisabled            = "mfa_disabled"
 	MFAVerified            = "mfa_verified"
+	PasskeyCloneWarning    = "passkey_clone_warning"
 	MFAFailed              = "mfa_failed"
 	MFARecoveryUsed        = "mfa_recovery_used"
 	MFARecoveryRegenerated = "mfa_recovery_regenerated"

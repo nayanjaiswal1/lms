@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/mindforge/backend/internal/ai"
+	"github.com/mindforge/backend/internal/privacy"
 )
 
 const (
@@ -186,6 +187,13 @@ func (s *Service) SubmitAnswer(ctx context.Context, sessionID, userID string, po
 	}
 
 	if !s.provider.Available() {
+		return item, nil
+	}
+	// The answer is the user's own text: without AI consent it is saved but never sent to the model.
+	if err := privacy.RequireAIConsent(ctx, s.repo.pool, userID); err != nil {
+		if !errors.Is(err, privacy.ErrAIConsentRequired) {
+			slog.WarnContext(ctx, "practice.SubmitAnswer: consent check failed", "user_id", userID, "error", err)
+		}
 		return item, nil
 	}
 

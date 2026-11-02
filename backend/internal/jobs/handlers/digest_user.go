@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/privacy"
 )
 
 // digestMaxTokens bounds the structured recap reply (headline, 3 bullets, one
@@ -131,6 +133,13 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 // "no email").
 func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string, sources digest.Sources) (sections digest.AISections, status, model string, inputTokens, outputTokens int, costUSD float64, err error) {
 	if !h.ai.Available() {
+		return digest.AISections{}, digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
+	}
+	// The digest prompt is built from the user's own notes; without consent send the deterministic body only.
+	if err := privacy.RequireAIConsent(ctx, h.pool, userID); err != nil {
+		if !errors.Is(err, privacy.ErrAIConsentRequired) {
+			return digest.AISections{}, "", "", 0, 0, 0, fmt.Errorf("consent check: %w", err)
+		}
 		return digest.AISections{}, digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
 	}
 

@@ -271,8 +271,9 @@ func (p *PublicRouter) toolsCall(w http.ResponseWriter, r *http.Request, req rpc
 	}
 	out, err := p.cached(r.Context(), tool, params.Arguments)
 	if err != nil {
+		slog.Warn("mcpconnect: public tool call failed", "tool", tool.Name, "error", err)
 		writeRPCResult(w, req.ID, map[string]any{
-			"content": []map[string]any{{"type": "text", "text": err.Error()}}, "isError": true})
+			"content": []map[string]any{{"type": "text", "text": clientErrorText(err)}}, "isError": true})
 		return
 	}
 	writeRPCResult(w, req.ID, map[string]any{"content": []map[string]any{{"type": "text", "text": string(out)}}})
