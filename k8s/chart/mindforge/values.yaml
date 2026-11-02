@@ -88,7 +88,7 @@ sysbox:
 config:
   ENV: production
   EMAIL_FROM: noreply@sadhaklab.in
-  SMTP_HOST: smtp.postmarkapp.com
+  SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED: "false"
   NEXT_PUBLIC_GITHUB_OAUTH_ENABLED: "false"
