@@ -238,6 +238,8 @@ success "Lab images built and imported."
 # The images were imported as :local, so image.registry is cleared (values-ideapad.yaml points at ghcr.io).
 # A published host leaves `domain` to the values file and sets public.host instead, like the local deploy.
 DEPLOY_DOMAIN="$DOMAIN"; [[ -z "${PUBLIC_HOST:-}" ]] || DEPLOY_DOMAIN=""
+info "Backing up remote database (restore point before migrations)..."
+ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config bash scripts/backup-db.sh" || error "Remote database backup failed; not migrating without a restore point."
 info "Deploying chart..."
 ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config IMAGE_TAG=local PUBLIC_HOST='${PUBLIC_HOST:-}' DOMAIN='${DEPLOY_DOMAIN}' bash scripts/deploy-k8s.sh ${DEPLOY_ENV} --set image.registry= --set minio.image=mindforge-minio:local"
 success "Chart deployed."

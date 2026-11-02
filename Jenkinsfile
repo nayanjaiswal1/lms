@@ -246,7 +246,7 @@ pipeline {
         }
         stage('Deploy') {
           steps {
-            // restore point before migrations run; skipped for a remote target (its cluster is not reachable from here)
+            // restore point before migrations run; a remote target backs itself up inside deploy-remote-k3s.sh
             sh 'if [ "$DEPLOY_TARGET" = "local" ]; then bash scripts/backup-db.sh; fi'
             sh '''
               if [ "$DEPLOY_TARGET" = "local" ]; then
