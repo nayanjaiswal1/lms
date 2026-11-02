@@ -97,7 +97,7 @@ if (secrets.exists() && CredentialsProvider.lookupCredentials(FileCredentialsImp
 def token = new File(home, 'git-token.import').text.trim()
 def credId = null
 if (token) {
-  credId = 'mindforge-github'
+  credId = 'github-repo'
   if (CredentialsProvider.lookupCredentials(UsernamePasswordCredentialsImpl, j, null, null).every { it.id != credId }) {
     store.addCredentials(Domain.global(), new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, credId, 'GitHub token', 'x-access-token', token))
   }
