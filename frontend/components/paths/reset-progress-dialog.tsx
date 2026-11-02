@@ -14,20 +14,26 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useProgressQueue } from "@/components/paths/progress-sync-context";
 import { resetPathProgressAction } from "@/lib/paths/actions";
+import { downloadExport } from "@/lib/paths/progress-export";
+import type { PathItem } from "@/lib/server/paths";
 
 interface ResetProgressDialogProps {
   pathId: string;
+  slug: string;
+  items: PathItem[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-/** Warns what a sheet reset loses, then wipes the whole sheet's progress in one request. */
-export function ResetProgressDialog({ pathId, open, onOpenChange }: ResetProgressDialogProps) {
+/** Warns what a sheet reset loses, downloads a backup of it, then wipes the whole sheet's progress in one request. */
+export function ResetProgressDialog({ pathId, slug, items, open, onOpenChange }: ResetProgressDialogProps) {
   const queue = useProgressQueue();
   const [pending, setPending] = useState(false);
 
   async function reset() {
     setPending(true);
+    // the backup is taken from what is on screen, queued changes included, so it is never a step behind
+    downloadExport(slug, items);
     // changes still waiting would be saved after the reset and bring ticks back
     await queue.flush();
     const result = await resetPathProgressAction(pathId);
@@ -38,7 +44,7 @@ export function ResetProgressDialog({ pathId, open, onOpenChange }: ResetProgres
     }
     queue.forget();
     onOpenChange(false);
-    toast.success("Sheet reset.");
+    toast.success("Sheet reset. A backup was downloaded; use Import progress to restore it.");
   }
 
   return (
@@ -48,7 +54,7 @@ export function ResetProgressDialog({ pathId, open, onOpenChange }: ResetProgres
           <AlertDialogTitle>Reset this sheet?</AlertDialogTitle>
           <AlertDialogDescription>
             Every problem goes back to unsolved: status, revisions and stars are cleared, including on your other sheets
-            that share these problems. Your notes are kept. This can&apos;t be undone.
+            that share these problems. Your notes are kept. A backup file is downloaded first.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

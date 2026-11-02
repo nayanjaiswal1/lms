@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
 import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DifficultyBadge } from "@/components/paths/difficulty-badge";
@@ -11,6 +11,7 @@ import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
 import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { deletePathItemAction } from "@/lib/paths/actions";
+import { claimScroll, getLastOpened, setLastOpened, subscribeLastOpened } from "@/lib/paths/last-opened";
 import { pathRowId } from "@/lib/paths/row-id";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 
@@ -64,6 +65,11 @@ export function PathTableRow({
   const { tracked } = usePathCaps();
   const StatusIcon = STATUS_ICON[item.status];
   const resource = tracked ? resourceHref(item) : null;
+  const isLastOpened = useSyncExternalStore(
+    subscribeLastOpened,
+    () => getLastOpened(pathId) === serverItem.id,
+    () => false,
+  );
 
   function cycleStatus(e: React.MouseEvent) {
     e.stopPropagation();
@@ -95,8 +101,13 @@ export function PathTableRow({
         "flex items-center gap-2.5 px-3 py-2",
         onSelect && "cursor-pointer",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
+        isLastOpened && !isActive && "ring-1 ring-inset ring-primary/40 bg-primary/5",
       )}
       id={pathRowId(item.id)}
+      ref={(el) => {
+        // after a reload or back navigation, bring the row you left from into view (once per page load)
+        if (el && isLastOpened && claimScroll(pathId)) el.scrollIntoView({ block: "center" });
+      }}
       role={onSelect ? "button" : undefined}
       tabIndex={onSelect ? 0 : undefined}
       onClick={onSelect ? () => onSelect(item.id) : undefined}
@@ -133,7 +144,10 @@ export function PathTableRow({
                 href={item.external_url}
                 rel="noopener noreferrer"
                 target="_blank"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLastOpened(pathId, serverItem.id);
+                }}
               >
                 <span className="truncate">{item.title}</span>
                 <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
