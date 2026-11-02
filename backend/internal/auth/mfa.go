@@ -246,7 +246,7 @@ func (h *Handler) confirmMFA(ctx context.Context, userID, code string) ([]string
 		h.recordMFAFailure(ctx, userID)
 		return nil, errMFABadCode
 	}
-	plain, hashes, err := newRecoveryCodes()
+	plain, hashes, err := newRecoveryCodes(h.cfg.CookieSecret, userID)
 	if err != nil {
 		return nil, fmt.Errorf("auth.confirmMFA: %w", err)
 	}
@@ -284,7 +284,7 @@ func (h *Handler) regenerateRecoveryCodes(ctx context.Context, userID, code stri
 	if _, err := h.checkSecondFactor(ctx, userID, code); err != nil {
 		return nil, fmt.Errorf("auth.regenerateRecoveryCodes: %w", err)
 	}
-	plain, hashes, err := newRecoveryCodes()
+	plain, hashes, err := newRecoveryCodes(h.cfg.CookieSecret, userID)
 	if err != nil {
 		return nil, fmt.Errorf("auth.regenerateRecoveryCodes: %w", err)
 	}
@@ -319,7 +319,8 @@ func (h *Handler) verifySecondFactor(ctx context.Context, userID, code string) (
 	if !looksLikeTOTP(code) {
 		tag, err := h.pool.Exec(ctx,
 			`UPDATE user_mfa_recovery_codes SET used_at = now()
-			 WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL`, userID, hashRecoveryCode(code))
+			 WHERE user_id = $1 AND code_hash = ANY($2) AND used_at IS NULL`,
+			userID, []string{hashRecoveryCode(h.cfg.CookieSecret, userID, code), legacyRecoveryCodeHash(code)})
 		if err != nil {
 			return true, fmt.Errorf("spend recovery code: %w", err)
 		}

@@ -236,7 +236,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
 	journalRouter := journal.New(pool, aiProvider)
-	capturesRouter := captures.New(pool, store, jobsRegistry)
+	capturesRouter := captures.New(pool, store, jobsRegistry, cfg.CaptureStorageQuotaBytes)
 	// Digital Diary — one free-form prose entry per day; AI analysis writes
 	// detected habit/task mentions into the existing habit/whatnow domains
 	// rather than owning duplicate data (see internal/diary/service.go).

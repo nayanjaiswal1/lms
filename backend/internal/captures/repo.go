@@ -54,18 +54,30 @@ func scanCapture(row scanner) (Capture, error) {
 // storageKey (see storage.StorageClient.Upload — the handler uploads before
 // this is called, so a failed insert never orphans an object it can't clean
 // up here).
-func (r *Repo) CreateUploadCapture(ctx context.Context, userID, captureType, storageKey string) (Capture, error) {
+func (r *Repo) CreateUploadCapture(ctx context.Context, userID, captureType, storageKey string, sizeBytes int64) (Capture, error) {
 	row := r.pool.QueryRow(ctx,
-		`INSERT INTO captures (user_id, type, storage_key, status)
-		 VALUES ($1, $2, $3, $4)
+		`INSERT INTO captures (user_id, type, storage_key, status, size_bytes)
+		 VALUES ($1, $2, $3, $4, $5)
 		 RETURNING `+captureColumns,
-		userID, captureType, storageKey, StatusPending,
+		userID, captureType, storageKey, StatusPending, sizeBytes,
 	)
 	c, err := scanCapture(row)
 	if err != nil {
 		return Capture{}, fmt.Errorf("captures: create upload capture: %w", err)
 	}
 	return c, nil
+}
+
+// StoredBytes is the total size of the user's capture blobs still in storage
+// (dismissing a capture clears its storage_key, releasing its share).
+func (r *Repo) StoredBytes(ctx context.Context, userID string) (int64, error) {
+	var n int64
+	if err := r.pool.QueryRow(ctx,
+		`SELECT COALESCE(SUM(size_bytes), 0) FROM captures WHERE user_id = $1 AND storage_key IS NOT NULL`,
+		userID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("captures: stored bytes: %w", err)
+	}
+	return n, nil
 }
 
 // CreateLinkCapture inserts a pending link capture.

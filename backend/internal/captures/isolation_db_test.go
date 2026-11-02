@@ -84,3 +84,39 @@ func TestCaptures_LinkPromotedToJournalEntry(t *testing.T) {
 		t.Fatalf("srs_card_id = %v, want nil", got.SRSCardID)
 	}
 }
+
+// The quota counts only blobs still in storage: dismissing a capture clears its
+// storage_key and must release its bytes; other users' uploads never count.
+func TestCaptures_StoredBytesCountsLiveBlobsPerUser(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var userA, userB string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('qa@`+testdomain.Domain+`', 'A') RETURNING id`).Scan(&userA); err != nil {
+		t.Fatalf("seed user A: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('qb@`+testdomain.Domain+`', 'B') RETURNING id`).Scan(&userB); err != nil {
+		t.Fatalf("seed user B: %v", err)
+	}
+	first, err := repo.CreateUploadCapture(ctx, userA, TypeImage, "captures/a/1", 100)
+	if err != nil {
+		t.Fatalf("create first: %v", err)
+	}
+	if _, err := repo.CreateUploadCapture(ctx, userA, TypePDF, "captures/a/2", 50); err != nil {
+		t.Fatalf("create second: %v", err)
+	}
+	if _, err := repo.CreateUploadCapture(ctx, userB, TypeImage, "captures/b/1", 999); err != nil {
+		t.Fatalf("create B: %v", err)
+	}
+
+	if got, err := repo.StoredBytes(ctx, userA); err != nil || got != 150 {
+		t.Fatalf("StoredBytes(A) = %d err=%v, want 150", got, err)
+	}
+	if err := repo.Dismiss(ctx, userA, first.ID); err != nil {
+		t.Fatalf("dismiss: %v", err)
+	}
+	if got, err := repo.StoredBytes(ctx, userA); err != nil || got != 50 {
+		t.Fatalf("StoredBytes(A) after dismiss = %d err=%v, want 50", got, err)
+	}
+}

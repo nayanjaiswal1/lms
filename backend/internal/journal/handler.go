@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/whatnow"
 )
 
@@ -33,6 +34,8 @@ type Handler struct {
 func NewHandler(pool *pgxpool.Pool, provider ai.LLMProvider) *Handler {
 	return &Handler{repo: NewRepo(pool), provider: provider, tasks: whatnow.NewRepo(pool)}
 }
+
+const aiConsentMessage = "Turn on AI processing in Settings → Privacy to structure journal entries with AI."
 
 // ErrAIUnavailable is returned by StructureEntry when no LLM provider is configured.
 var ErrAIUnavailable = errors.New("journal: AI provider not available")
@@ -370,6 +373,9 @@ func (h *Handler) StructureEntry(w http.ResponseWriter, r *http.Request) {
 
 	if !h.provider.Available() {
 		writeDomainError(w, ErrAIUnavailable)
+		return
+	}
+	if !privacy.EnforceAIConsent(w, r, h.repo.pool, claims.UserID, aiConsentMessage) {
 		return
 	}
 

@@ -356,6 +356,9 @@ type Config struct {
 	LabsNetworkPerSession bool
 	LabsNetworkInternal   bool
 	LabsProxyContainer    string
+	// CaptureStorageQuotaBytes caps the stored capture uploads (images, PDFs)
+	// per user (CAPTURE_STORAGE_QUOTA_BYTES); dismissing a capture frees its share.
+	CaptureStorageQuotaBytes int64
 	// LabsStorageQuotaEnabled adds --storage-opt size to direct-Docker lab
 	// containers (LABS_STORAGE_QUOTA_ENABLED); needs overlay2 on XFS pquota.
 	// Off by default here (local dev); the lab agent defaults it on.
@@ -669,6 +672,7 @@ func Load() *Config {
 	cfg.LabsNetworkPerSession = getEnvBool("LABS_NETWORK_PER_SESSION", true)
 	cfg.LabsNetworkInternal = getEnvBool("LABS_NETWORK_INTERNAL", false)
 	cfg.LabsProxyContainer = os.Getenv("LABS_PROXY_CONTAINER")
+	cfg.CaptureStorageQuotaBytes = int64(getEnvInt("CAPTURE_STORAGE_QUOTA_BYTES", 500<<20))
 	cfg.LabsStorageQuotaEnabled = getEnvBool("LABS_STORAGE_QUOTA_ENABLED", false)
 	cfg.LabsAgentURL = strings.TrimRight(os.Getenv("LABS_AGENT_URL"), "/")
 	cfg.LabsAgentCAFile = os.Getenv("LABS_AGENT_CA_FILE")
