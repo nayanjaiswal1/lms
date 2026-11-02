@@ -81,7 +81,9 @@ elif [[ -n "${IMAGE_REGISTRY:-}" ]]; then
 else
   info "Importing images into k3s's containerd..."
   for img in "${IMAGES[@]}"; do
-    docker save "${img}:local" | sudo k3s ctr images import -
+    # same tag the deploy pins (IMAGE_TAG), so every build rolls out new pods
+    docker tag "${img}:local" "${img}:${IMAGE_TAG:-local}"
+    docker save "${img}:${IMAGE_TAG:-local}" | sudo k3s ctr images import -
   done
 fi
 success "Images built and imported: ${IMAGES[*]/%/:local}"
