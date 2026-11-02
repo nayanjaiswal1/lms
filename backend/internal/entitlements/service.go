@@ -4,6 +4,10 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/pricing"
 )
@@ -200,26 +204,76 @@ func (s *Service) UpsertPlanLimit(ctx context.Context, pl PlanLimit, updatedBy s
 	return s.repo.UpsertPlanLimit(ctx, pl, updatedBy)
 }
 
+// SearchUsers finds users by email/name fragment; query must be at least 2
+// characters so the admin list is never an unfiltered dump of every account.
+func (s *Service) SearchUsers(ctx context.Context, query string) ([]AccountUser, error) {
+	query = strings.TrimSpace(query)
+	if len(query) < minUserSearchLen {
+		return nil, ErrSearchTooShort
+	}
+	return s.repo.SearchUsers(ctx, query, userSearchLimit)
+}
+
 // SetAccountTier assigns tierID to a user or an org, rejecting a tier from
 // the wrong audience (an org can't be put on an individual plan and vice
-// versa).
-func (s *Service) SetAccountTier(ctx context.Context, kind, accountID, tierID, updatedBy string) error {
+// versa). The change and its audit row commit together.
+func (s *Service) SetAccountTier(ctx context.Context, kind, accountID, tierID, reason, changedBy string) error {
+	_, err := s.assignTier(ctx, kind, []string{accountID}, tierID, reason, changedBy)
+	return err
+}
+
+// SetUsersTier moves up to MaxBulkTierAccounts users to an individual tier in
+// one transaction and returns how many actually changed. Duplicate ids collapse.
+func (s *Service) SetUsersTier(ctx context.Context, userIDs []string, tierID, reason, changedBy string) (int, error) {
+	if len(userIDs) > MaxBulkTierAccounts {
+		return 0, fmt.Errorf("%w: at most %d accounts per request", ErrInvalidAccountIDs, MaxBulkTierAccounts)
+	}
+	return s.assignTier(ctx, accountKindUser, userIDs, tierID, reason, changedBy)
+}
+
+// TierHistory returns the latest tier changes of one account.
+func (s *Service) TierHistory(ctx context.Context, kind, accountID string) ([]TierChange, error) {
+	if _, err := uuid.Parse(accountID); err != nil {
+		return nil, ErrInvalidAccountIDs
+	}
+	return s.repo.TierHistory(ctx, kind, accountID)
+}
+
+// assignTier is the one validate-then-write path behind the single, org and
+// bulk tier changes: it checks ids, reason and tier audience before touching
+// the DB, then Repo.ApplyTierChanges writes the change and audit atomically.
+func (s *Service) assignTier(ctx context.Context, kind string, ids []string, tierID, reason, changedBy string) (int, error) {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) > maxTierReasonLen {
+		return 0, ErrReasonTooLong
+	}
+	unique := make([]string, 0, len(ids))
+	seen := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		parsed, err := uuid.Parse(id)
+		if err != nil {
+			return 0, ErrInvalidAccountIDs
+		}
+		canonical := parsed.String()
+		if _, dup := seen[canonical]; !dup {
+			seen[canonical] = struct{}{}
+			unique = append(unique, canonical)
+		}
+	}
+	if len(unique) == 0 {
+		return 0, ErrInvalidAccountIDs
+	}
+
 	audience, err := s.repo.TierAudience(ctx, tierID)
 	if err != nil {
-		return ErrInvalidTier
+		return 0, ErrInvalidTier
 	}
-	switch kind {
-	case "user":
-		if audience != pricing.AudienceIndividual {
-			return ErrInvalidTier
-		}
-		return s.repo.SetUserTier(ctx, accountID, tierID, updatedBy)
-	case "org":
-		if audience != pricing.AudienceOrg {
-			return ErrInvalidTier
-		}
-		return s.repo.SetOrgTier(ctx, accountID, tierID, updatedBy)
-	default:
-		return fmt.Errorf("entitlements: unknown account kind %q", kind)
+	want := pricing.AudienceIndividual
+	if kind == accountKindOrg {
+		want = pricing.AudienceOrg
 	}
+	if audience != want {
+		return 0, ErrInvalidTier
+	}
+	return s.repo.ApplyTierChanges(ctx, kind, unique, tierID, reason, changedBy)
 }

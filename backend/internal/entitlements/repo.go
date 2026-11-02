@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -57,19 +58,126 @@ func (r *Repo) TierAudience(ctx context.Context, tierID string) (string, error) 
 	return audience, nil
 }
 
-func (r *Repo) SetUserTier(ctx context.Context, userID, tierID, updatedBy string) error {
-	if _, err := r.pool.Exec(ctx, `UPDATE users SET tier_id = $2, updated_at = now() WHERE id = $1`, userID, tierID); err != nil {
-		return fmt.Errorf("entitlements: set user tier: %w", err)
+// tierTables maps an account kind to the table holding its tier_id. Values are
+// constants, never user input, so interpolating them into SQL is safe.
+var tierTables = map[string]string{accountKindUser: "users", accountKindOrg: "organizations"}
+
+// ApplyTierChanges moves every account in ids (of kind) to tierID and records
+// one account_tier_changes row per account whose tier actually changed, all in
+// one transaction. Accounts already on tierID are skipped. Any id that does not
+// exist aborts the whole call with ErrUnknownAccount. Returns the number changed.
+func (r *Repo) ApplyTierChanges(ctx context.Context, kind string, ids []string, tierID, reason, changedBy string) (int, error) {
+	table, ok := tierTables[kind]
+	if !ok {
+		return 0, fmt.Errorf("entitlements: unknown account kind %q", kind)
 	}
-	return nil
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("entitlements: begin tier change: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	rows, err := tx.Query(ctx, `SELECT id::text, tier_id FROM `+table+` WHERE id = ANY($1::uuid[]) FOR UPDATE`, ids)
+	if err != nil {
+		return 0, fmt.Errorf("entitlements: lock accounts: %w", err)
+	}
+	found := 0
+	changedIDs, oldTiers := []string{}, []string{}
+	for rows.Next() {
+		var id, old string
+		if err := rows.Scan(&id, &old); err != nil {
+			rows.Close()
+			return 0, fmt.Errorf("entitlements: scan account: %w", err)
+		}
+		found++
+		if old != tierID {
+			changedIDs, oldTiers = append(changedIDs, id), append(oldTiers, old)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, fmt.Errorf("entitlements: lock accounts: %w", err)
+	}
+	if found != len(ids) {
+		return 0, ErrUnknownAccount
+	}
+	if len(changedIDs) == 0 {
+		return 0, nil
+	}
+
+	if _, err := tx.Exec(ctx, `UPDATE `+table+` SET tier_id = $2, updated_at = now() WHERE id = ANY($1::uuid[])`, changedIDs, tierID); err != nil {
+		return 0, fmt.Errorf("entitlements: set %s tier: %w", kind, err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO account_tier_changes (account_kind, account_id, old_tier_id, new_tier_id, reason, changed_by)
+		 SELECT $1, c.id, c.old_tier, $2, $3, $4 FROM unnest($5::uuid[], $6::text[]) AS c(id, old_tier)`,
+		kind, tierID, reason, changedBy, changedIDs, oldTiers,
+	); err != nil {
+		return 0, fmt.Errorf("entitlements: audit tier change: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("entitlements: commit tier change: %w", err)
+	}
+	return len(changedIDs), nil
 }
 
-func (r *Repo) SetOrgTier(ctx context.Context, orgID, tierID, updatedBy string) error {
-	if _, err := r.pool.Exec(ctx, `UPDATE organizations SET tier_id = $2, updated_at = now() WHERE id = $1`, orgID, tierID); err != nil {
-		return fmt.Errorf("entitlements: set org tier: %w", err)
+// TierHistory returns the latest tier changes of one account, newest first.
+func (r *Repo) TierHistory(ctx context.Context, kind, accountID string) ([]TierChange, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT c.old_tier_id, c.new_tier_id, COALESCE(ot.name, c.old_tier_id), COALESCE(nt.name, c.new_tier_id),
+		        c.reason, COALESCE(u.name, ''), c.changed_at
+		 FROM account_tier_changes c
+		 LEFT JOIN pricing_tiers ot ON ot.id = c.old_tier_id
+		 LEFT JOIN pricing_tiers nt ON nt.id = c.new_tier_id
+		 LEFT JOIN users u ON u.id = c.changed_by
+		 WHERE c.account_kind = $1 AND c.account_id = $2::uuid
+		 ORDER BY c.changed_at DESC LIMIT $3`,
+		kind, accountID, tierHistoryLimit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("entitlements: tier history: %w", err)
 	}
-	return nil
+	defer rows.Close()
+	out := []TierChange{}
+	for rows.Next() {
+		var c TierChange
+		if err := rows.Scan(&c.OldTierID, &c.NewTierID, &c.OldTierName, &c.NewTierName, &c.Reason, &c.ChangedByName, &c.ChangedAt); err != nil {
+			return nil, fmt.Errorf("entitlements: scan tier change: %w", err)
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
+
+// SearchUsers finds users whose email or name contains query (case-insensitive),
+// with the pricing tier each is on. The caller bounds query length and limit.
+func (r *Repo) SearchUsers(ctx context.Context, query string, limit int) ([]AccountUser, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT u.id::text, u.email, u.name, u.tier_id, COALESCE(t.name, u.tier_id)
+		 FROM users u LEFT JOIN pricing_tiers t ON t.id = u.tier_id
+		 WHERE u.email ILIKE '%' || $1 || '%' OR u.name ILIKE '%' || $1 || '%'
+		 ORDER BY u.email LIMIT $2`,
+		escapeLike(query), limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("entitlements: search users: %w", err)
+	}
+	defer rows.Close()
+	out := []AccountUser{}
+	for rows.Next() {
+		var u AccountUser
+		if err := rows.Scan(&u.ID, &u.Email, &u.Name, &u.TierID, &u.TierName); err != nil {
+			return nil, fmt.Errorf("entitlements: scan user: %w", err)
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\`, `%`, `\%`, `_`, `\_`)
+
+// escapeLike makes LIKE wildcards in a user-typed search literal.
+func escapeLike(s string) string { return likeEscaper.Replace(s) }
 
 // GateMap returns tierID's gate-kind plan_limits rows keyed by feature_key.
 // A key with no row is absent from the map (callers treat that as enabled).
