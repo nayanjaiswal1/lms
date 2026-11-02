@@ -50,6 +50,12 @@ jobs:
           go-version-file: backend/go.mod
           # Persistent self-hosted runners keep ~/go and the build cache on disk; the Actions cache service would re-download them every job.
           cache: false
+      - name: Lint new migrations (expand/contract)
+        if: ${{ github.event_name == 'pull_request' }}
+        working-directory: .
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          bash scripts/lint-migrations.sh FETCH_HEAD
       - run: go build ./...
       - run: go vet ./...
       # The runner's Docker daemon backs internal/testdb (Postgres container).
