@@ -37,7 +37,8 @@ export function ErrorPanel({ error, reset, title = "Something went wrong" }: Err
             Try again
           </Button>
           <Button asChild variant="outline">
-            <Link href={ROUTES.HOME}>Go home</Link>
+            {/* Leaving a failed page: forget it so "last visited" doesn't land back on it. */}
+            <Link href={ROUTES.LAST_VISITED_RESET} prefetch={false}>Go home</Link>
           </Button>
         </>
       }
