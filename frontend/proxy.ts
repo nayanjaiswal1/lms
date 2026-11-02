@@ -7,7 +7,7 @@ import { isPublicViewRoute } from "@/lib/public-view"
 import { buildCsp, generateNonce } from "@/lib/csp"
 
 // Pages that are a step in a flow, not somewhere to resume.
-const UNTRACKED_PATHS = new Set<string>([ROUTES.LAST_VISITED, ROUTES.ONBOARDING, ROUTES.ORG_SELECT])
+const UNTRACKED_PATHS = new Set<string>([ROUTES.LAST_VISITED, ROUTES.LAST_VISITED_RESET, ROUTES.ONBOARDING, ROUTES.ORG_SELECT])
 const LAST_PAGE_MAX_AGE = 60 * 60 * 24 * 365
 
 // Deny-by-default: every route requires a session unless it's listed here.
@@ -28,6 +28,7 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/forgot-password",
   ROUTES.RESET_PASSWORD,
   "/verify-email",
+  ROUTES.LAST_VISITED_RESET, // "Back to home" on the 404 page, which signed-out visitors see too; without a session it only clears the cookie
   "/demo",
   "/demo/tour",
   "/legal/terms",
