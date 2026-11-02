@@ -49,7 +49,45 @@ var (
 	ErrUnknownFeatureKey = errors.New("entitlements: unknown feature key")
 	ErrInvalidTier       = errors.New("entitlements: tier does not exist or wrong audience")
 	ErrQuotaExceeded     = errors.New("entitlements: quota exceeded")
+	ErrSearchTooShort    = errors.New("entitlements: search query too short")
+	ErrUnknownAccount    = errors.New("entitlements: unknown account")
+	ErrReasonTooLong     = errors.New("entitlements: reason too long")
+	ErrInvalidAccountIDs = errors.New("entitlements: invalid account ids")
 )
+
+const (
+	minUserSearchLen = 2
+	userSearchLimit  = 50
+
+	// MaxBulkTierAccounts caps one bulk tier change.
+	MaxBulkTierAccounts = 200
+	maxTierReasonLen    = 500
+	tierHistoryLimit    = 20
+
+	accountKindUser = "user"
+	accountKindOrg  = "org"
+)
+
+// TierChange is one audit row of an account's tier history.
+type TierChange struct {
+	OldTierID     string    `json:"old_tier_id"`
+	NewTierID     string    `json:"new_tier_id"`
+	OldTierName   string    `json:"old_tier_name"`
+	NewTierName   string    `json:"new_tier_name"`
+	Reason        string    `json:"reason"`
+	ChangedByName string    `json:"changed_by_name"`
+	ChangedAt     time.Time `json:"changed_at"`
+}
+
+// AccountUser is one row of the platform admin's user search: enough to pick
+// a student and see which individual tier they are on.
+type AccountUser struct {
+	ID       string `json:"id"`
+	Email    string `json:"email"`
+	Name     string `json:"name"`
+	TierID   string `json:"tier_id"`
+	TierName string `json:"tier_name"`
+}
 
 // PlanLimit is one (tier, feature_key) row — the admin-editable unit.
 type PlanLimit struct {

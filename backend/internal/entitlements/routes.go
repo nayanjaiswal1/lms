@@ -27,8 +27,8 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Get("/api/me/usage", rt.handler.GetMyUsage)
 }
 
-// RegisterPlatformRoutes mounts the platform admin's (super_admin) plan
-// limits editor and tier-assignment endpoints.
+// RegisterPlatformRoutes mounts the platform admin's plan limits editor (super_admin) and
+// tier-assignment endpoints (platform staff).
 func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 	r.Route("/api/admin/plan-limits/{tierID}", func(r chi.Router) {
 		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
@@ -36,12 +36,13 @@ func (rt *Router) RegisterPlatformRoutes(r chi.Router) {
 		r.Get("/", rt.handler.AdminListPlanLimits)
 		r.Put("/{key}", rt.handler.AdminSetPlanLimit)
 	})
-	r.Route("/api/admin/users/{id}/tier", func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
-		r.Put("/", rt.handler.AdminSetUserTier)
-	})
-	r.Route("/api/admin/orgs/{id}/tier", func(r chi.Router) {
-		r.Use(apimiddleware.RequirePlatformRole(rt.pool, apimiddleware.PlatformRoleSuperAdmin))
-		r.Put("/", rt.handler.AdminSetOrgTier)
+	r.Group(func(r chi.Router) {
+		r.Use(apimiddleware.RequirePlatformStaff(rt.pool))
+
+		r.Get("/api/admin/users", rt.handler.AdminSearchUsers)
+		r.Post("/api/admin/users/tiers/bulk", rt.handler.AdminBulkSetUsersTier)
+		r.Put("/api/admin/users/{id}/tier", rt.handler.AdminSetUserTier)
+		r.Get("/api/admin/users/{id}/tier-history", rt.handler.AdminUserTierHistory)
+		r.Put("/api/admin/orgs/{id}/tier", rt.handler.AdminSetOrgTier)
 	})
 }

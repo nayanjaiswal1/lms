@@ -24,8 +24,8 @@ export async function clearOrgFeatureFlagAction(
 }
 
 /** Moves orgId onto a different pricing tier — see backend/internal/entitlements. */
-export async function setOrgTierAction(orgId: string, tierId: string): Promise<ActionResult> {
-  const result = await apiAction("PUT", `/api/admin/orgs/${orgId}/tier`, { tier_id: tierId });
+export async function setOrgTierAction(orgId: string, tierId: string, reason?: string): Promise<ActionResult> {
+  const result = await apiAction("PUT", `/api/admin/orgs/${orgId}/tier`, { tier_id: tierId, reason });
   if (result.ok) revalidatePath(ROUTES.platformOrgFeatures(orgId));
   return result;
 }
