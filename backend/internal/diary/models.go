@@ -193,11 +193,6 @@ type TaskPatchRequest struct {
 	Tags        []string `json:"tags,omitempty"`
 }
 
-// TaskListResponse is the body of GET /api/diary/tasks.
-type TaskListResponse struct {
-	Tasks []Task `json:"tasks"`
-}
-
 // GoalStatus is a minimal habit projection for the diary page's "Goals"
 // section — every habit (not just completed ones), grouped by cadence, so
 // the writer can see their daily/weekly/monthly goal structure without

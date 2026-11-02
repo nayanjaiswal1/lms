@@ -8,6 +8,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 type Handler struct {
@@ -92,16 +93,20 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	includeInactive := r.URL.Query().Get("include_inactive") == "true"
-	list, err := h.service.List(r.Context(), claims.OrgID, includeInactive)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.service.List(r.Context(), claims.OrgID, includeInactive, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	out := make([]couponResponse, len(list))
-	for i, c := range list {
+	out := make([]couponResponse, len(page.Items))
+	for i, c := range page.Items {
 		out[i] = toCouponResponse(c)
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"coupons": out})
+	httputil.WriteJSON(w, http.StatusOK, pagination.Page[couponResponse]{Items: out, NextCursor: page.NextCursor})
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {

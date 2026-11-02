@@ -35,12 +35,16 @@ func (h *Handler) ListChangeRequests(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	requests, err := h.service.ListChangeRequests(r.Context(), claims.OrgID, httputil.QueryStrPtr(r, "status"))
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	requests, err := h.service.ListChangeRequests(r.Context(), claims.OrgID, httputil.QueryStrPtr(r, "status"), p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"requests": requests})
+	httputil.WriteJSON(w, http.StatusOK, requests)
 }
 
 // ApproveChangeRequest approves a pending change request and reopens its

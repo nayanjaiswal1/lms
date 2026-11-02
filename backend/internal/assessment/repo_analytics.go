@@ -3,6 +3,9 @@ package assessment
 import (
 	"context"
 	"fmt"
+	"time"
+
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 // AssessmentAnalytics summarises performance across all attempts of an assessment.
@@ -189,32 +192,40 @@ func (r *Repo) OrgAnalytics(ctx context.Context, orgID string, mentorGroupIDs []
 
 // AttemptRow is a compact attempt record for staff result tables.
 type AttemptRow struct {
-	ID            string   `json:"id"`
-	UserID        string   `json:"user_id"`
-	UserName      string   `json:"user_name"`
-	UserEmail     string   `json:"user_email"`
-	Status        string   `json:"status"`
-	AttemptNumber int      `json:"attempt_number"`
-	Percentage    *float64 `json:"percentage"`
-	Passed        *bool    `json:"passed"`
-	DurationSec   int      `json:"duration_sec"`
-	Flags         int      `json:"flags"`
+	ID            string    `json:"id"`
+	UserID        string    `json:"user_id"`
+	UserName      string    `json:"user_name"`
+	UserEmail     string    `json:"user_email"`
+	Status        string    `json:"status"`
+	AttemptNumber int       `json:"attempt_number"`
+	Percentage    *float64  `json:"percentage"`
+	Passed        *bool     `json:"passed"`
+	DurationSec   int       `json:"duration_sec"`
+	Flags         int       `json:"flags"`
+	createdAt     time.Time // page cursor key; not serialised
 }
 
-// ListAssessmentAttempts returns every attempt for an assessment (staff view).
-func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID string) ([]AttemptRow, error) {
+// ListAssessmentAttempts returns one page of an assessment's attempts, newest first (staff view).
+func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID string, p pagination.Params) (pagination.Page[AttemptRow], error) {
+	var afterID *string
+	if p.AfterID != "" {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT at.id, at.user_id, u.name, u.email, at.status, at.attempt_number,
 		        at.percentage, at.passed, at.duration_seconds,
 		        (SELECT count(*) FROM attempt_events e
-		           WHERE e.attempt_id = at.id AND e.severity IN ('warning','critical'))
+		           WHERE e.attempt_id = at.id AND e.severity IN ('warning','critical')),
+		        at.created_at
 		 FROM assessment_attempts at
 		 JOIN users u ON u.id = at.user_id
 		 JOIN assessments a ON a.id = at.assessment_id
 		 WHERE at.assessment_id = $1 AND a.org_id = $2
-		 ORDER BY at.created_at DESC`, assessmentID, orgID)
+		   AND ($3::timestamptz IS NULL OR (at.created_at, at.id) < ($3::timestamptz, $4::uuid))
+		 ORDER BY at.created_at DESC, at.id DESC
+		 LIMIT $5`, assessmentID, orgID, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("assessment: list attempts: %w", err)
+		return pagination.Page[AttemptRow]{}, fmt.Errorf("assessment: list attempts: %w", err)
 	}
 	defer rows.Close()
 
@@ -222,10 +233,13 @@ func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID s
 	for rows.Next() {
 		var a AttemptRow
 		if err := rows.Scan(&a.ID, &a.UserID, &a.UserName, &a.UserEmail, &a.Status,
-			&a.AttemptNumber, &a.Percentage, &a.Passed, &a.DurationSec, &a.Flags); err != nil {
-			return nil, fmt.Errorf("assessment: scan attempt row: %w", err)
+			&a.AttemptNumber, &a.Percentage, &a.Passed, &a.DurationSec, &a.Flags, &a.createdAt); err != nil {
+			return pagination.Page[AttemptRow]{}, fmt.Errorf("assessment: scan attempt row: %w", err)
 		}
 		out = append(out, a)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[AttemptRow]{}, fmt.Errorf("assessment: list attempts: %w", err)
+	}
+	return pagination.NewPage(out, p, func(a AttemptRow) (time.Time, string) { return a.createdAt, a.ID }), nil
 }

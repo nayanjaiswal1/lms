@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 var (
@@ -147,7 +149,7 @@ func (r *Repo) Get(ctx context.Context, orgID, ticketID string) (Ticket, error) 
 
 // List returns tickets for orgID matching f — the staff queue. f.Kind is
 // required.
-func (r *Repo) List(ctx context.Context, orgID string, f Filter) ([]Ticket, error) {
+func (r *Repo) List(ctx context.Context, orgID string, f Filter, p pagination.Params) (pagination.Page[Ticket], error) {
 	args := []any{orgID, f.Kind}
 	where := "WHERE org_id = $1 AND kind = $2"
 	n := 3
@@ -166,26 +168,44 @@ func (r *Repo) List(ctx context.Context, orgID string, f Filter) ([]Ticket, erro
 		args = append(args, *f.AssignedTo)
 		n++
 	}
-	rows, err := r.pool.Query(ctx, `SELECT `+TicketColumns+` FROM conversations `+where+` ORDER BY created_at DESC`, args...)
+	where, args = keyset(where, args, p)
+	rows, err := r.pool.Query(ctx, `SELECT `+TicketColumns+` FROM conversations `+where+fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)+1), append(args, p.Fetch())...)
 	if err != nil {
-		return nil, fmt.Errorf("tickets: list: %w", err)
+		return pagination.Page[Ticket]{}, fmt.Errorf("tickets: list: %w", err)
 	}
+	defer rows.Close()
+	return scanTicketPage(rows, p)
+}
+
+// keyset appends the (created_at, id) cursor condition for page p to where.
+func keyset(where string, args []any, p pagination.Params) (string, []any) {
+	if p.After == nil {
+		return where, args
+	}
+	n := len(args)
+	return where + fmt.Sprintf(" AND (created_at, id) < ($%d::timestamptz, $%d::uuid)", n+1, n+2), append(args, *p.After, p.AfterID)
+}
+
+func scanTicketPage(rows pgx.Rows, p pagination.Params) (pagination.Page[Ticket], error) {
 	defer rows.Close()
 	out := []Ticket{}
 	for rows.Next() {
 		t, err := ScanTicket(rows)
 		if err != nil {
-			return nil, fmt.Errorf("tickets: scan: %w", err)
+			return pagination.Page[Ticket]{}, fmt.Errorf("tickets: scan: %w", err)
 		}
 		out = append(out, t)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[Ticket]{}, fmt.Errorf("tickets: rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(t Ticket) (time.Time, string) { return t.CreatedAt, t.ID }), nil
 }
 
 // ListMine returns every ticket userID has raised in orgID, most recent
 // first. kind nil returns both support and mentorship tickets together (the
 // merged "my tickets" view) — 'direct' is always excluded either way.
-func (r *Repo) ListMine(ctx context.Context, orgID, userID string, kind *string) ([]Ticket, error) {
+func (r *Repo) ListMine(ctx context.Context, orgID, userID string, kind *string, p pagination.Params) (pagination.Page[Ticket], error) {
 	args := []any{orgID, userID}
 	where := "WHERE org_id = $1 AND requester_id = $2"
 	if kind != nil && *kind != "" {
@@ -194,20 +214,13 @@ func (r *Repo) ListMine(ctx context.Context, orgID, userID string, kind *string)
 	} else {
 		where += " AND kind IN ('support','mentorship')"
 	}
-	rows, err := r.pool.Query(ctx, `SELECT `+TicketColumns+` FROM conversations `+where+` ORDER BY created_at DESC`, args...)
+	where, args = keyset(where, args, p)
+	rows, err := r.pool.Query(ctx, `SELECT `+TicketColumns+` FROM conversations `+where+fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)+1), append(args, p.Fetch())...)
 	if err != nil {
-		return nil, fmt.Errorf("tickets: list mine: %w", err)
+		return pagination.Page[Ticket]{}, fmt.Errorf("tickets: list mine: %w", err)
 	}
 	defer rows.Close()
-	out := []Ticket{}
-	for rows.Next() {
-		t, err := ScanTicket(rows)
-		if err != nil {
-			return nil, fmt.Errorf("tickets: scan: %w", err)
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
+	return scanTicketPage(rows, p)
 }
 
 // UpdateStatus transitions a support ticket's status within orgID.

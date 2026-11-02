@@ -23,12 +23,16 @@ func (h *Handler) ListMyAssessments(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	items, err := h.repo.ListAssignedForUser(r.Context(), claims.OrgID, claims.UserID)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.repo.ListAssignedForUser(r.Context(), claims.OrgID, claims.UserID, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"assessments": items})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // attemptPayload is the response shape for starting or resuming an attempt.

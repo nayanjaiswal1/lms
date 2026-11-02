@@ -9,6 +9,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/pagination"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/tickets"
 )
@@ -191,9 +192,9 @@ func (s *Service) GetOrCreateConversation(ctx context.Context, orgID, studentID,
 }
 
 // ListMyConversations returns every DM conversation callerID is a party to,
-// most recently active first.
-func (s *Service) ListMyConversations(ctx context.Context, orgID, callerID string) ([]MentorConversation, error) {
-	return s.repo.ListMyConversations(ctx, orgID, callerID)
+// newest first.
+func (s *Service) ListMyConversations(ctx context.Context, orgID, callerID string, p pagination.Params) (pagination.Page[MentorConversation], error) {
+	return s.repo.ListMyConversations(ctx, orgID, callerID, p)
 }
 
 // SendConversationMessage posts a message on conversationID's DM thread.
@@ -213,17 +214,17 @@ func (s *Service) SendConversationMessage(ctx context.Context, orgID, conversati
 	return s.repo.CreateDirectMessage(ctx, orgID, conversationID, senderID, body)
 }
 
-// ListConversationMessages returns the full DM thread for conversationID.
+// ListConversationMessages returns a page of the DM thread for conversationID, newest first.
 // Only the conversation's student or mentor may read it.
-func (s *Service) ListConversationMessages(ctx context.Context, orgID, conversationID, callerID string) ([]DirectMessage, error) {
+func (s *Service) ListConversationMessages(ctx context.Context, orgID, conversationID, callerID string, p pagination.Params) (pagination.Page[DirectMessage], error) {
 	conv, err := s.repo.GetConversation(ctx, orgID, conversationID)
 	if err != nil {
-		return nil, fmt.Errorf("mentoring.ListConversationMessages: %w", err)
+		return pagination.Page[DirectMessage]{}, fmt.Errorf("mentoring.ListConversationMessages: %w", err)
 	}
 	if callerID != conv.StudentID && callerID != conv.MentorID {
-		return nil, ErrForbidden
+		return pagination.Page[DirectMessage]{}, ErrForbidden
 	}
-	return s.repo.ListDirectMessages(ctx, orgID, conversationID)
+	return s.repo.ListDirectMessages(ctx, orgID, conversationID, p)
 }
 
 // ListTicketChangeRequests returns a mentorship ticket's change requests,
@@ -320,8 +321,8 @@ func (s *Service) RequestMentorChange(ctx context.Context, orgID, ticketID, stud
 
 // ListChangeRequests returns mentor change requests for orgID, optionally
 // filtered by status.
-func (s *Service) ListChangeRequests(ctx context.Context, orgID string, status *string) ([]ChangeRequest, error) {
-	return s.repo.ListChangeRequests(ctx, orgID, status)
+func (s *Service) ListChangeRequests(ctx context.Context, orgID string, status *string, p pagination.Params) (pagination.Page[ChangeRequest], error) {
+	return s.repo.ListChangeRequests(ctx, orgID, status, p)
 }
 
 // ApproveChangeRequest approves a pending change request and reopens its

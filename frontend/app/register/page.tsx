@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { AuthPageShell } from "@/components/auth/auth-page-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 import { RequestAccessForm } from "@/components/auth/request-access-form";
 import { pageMeta } from "@/lib/seo";
 import ROUTES from "@/lib/routes";
+import { getCurrentUser } from "@/lib/server/auth";
 import { getSignupMode } from "@/lib/server/signup";
 
 export const metadata: Metadata = pageMeta("Create an account", "Create your MindForge account and start learning.");
@@ -12,6 +14,9 @@ export const metadata: Metadata = pageMeta("Create an account", "Create your Min
 export const dynamic = "force-dynamic";
 
 export default async function RegisterPage() {
+  // A signed-in visitor has nothing to register; same rule as /login.
+  if (await getCurrentUser()) redirect(ROUTES.DASHBOARD);
+
   if ((await getSignupMode()) === "closed") {
     return (
       <AuthPageShell

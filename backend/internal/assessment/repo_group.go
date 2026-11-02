@@ -14,6 +14,7 @@ import (
 	"github.com/mindforge/backend/internal/authz/sysrole"
 	"github.com/mindforge/backend/internal/groups"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 // Subtree-aware SQL fragments shared by the group progress / analytics /
@@ -259,14 +260,21 @@ func (r *Repo) CreateGroupInvitations(ctx context.Context, orgID, groupID, invit
 	return out, nil
 }
 
-func (r *Repo) ListGroupInvitations(ctx context.Context, orgID, groupID string) ([]GroupInvitation, error) {
+// ListGroupInvitations returns one page of a group's invitations, newest first.
+func (r *Repo) ListGroupInvitations(ctx context.Context, orgID, groupID string, p pagination.Params) (pagination.Page[GroupInvitation], error) {
+	var afterID *string
+	if p.AfterID != "" {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT bi.id, bi.email, bi.invited_at, bi.expires_at, bi.accepted_at, bi.declined_at, bi.resent_at, bi.import_job_id
 		 FROM group_invitations bi
 		 WHERE bi.group_id = $1 AND bi.org_id = $2
-		 ORDER BY bi.invited_at DESC`, groupID, orgID)
+		   AND ($3::timestamptz IS NULL OR (bi.invited_at, bi.id) < ($3::timestamptz, $4::uuid))
+		 ORDER BY bi.invited_at DESC, bi.id DESC
+		 LIMIT $5`, groupID, orgID, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("assessment: list invitations: %w", err)
+		return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: list invitations: %w", err)
 	}
 	defer rows.Close()
 	out := []GroupInvitation{}
@@ -274,11 +282,14 @@ func (r *Repo) ListGroupInvitations(ctx context.Context, orgID, groupID string) 
 		var inv GroupInvitation
 		if err := rows.Scan(&inv.ID, &inv.Email, &inv.InvitedAt, &inv.ExpiresAt,
 			&inv.AcceptedAt, &inv.DeclinedAt, &inv.ResentAt, &inv.ImportJobID); err != nil {
-			return nil, fmt.Errorf("assessment: scan invitation: %w", err)
+			return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: scan invitation: %w", err)
 		}
 		out = append(out, inv)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: list invitations: %w", err)
+	}
+	return pagination.NewPage(out, p, func(i GroupInvitation) (time.Time, string) { return i.InvitedAt, i.ID }), nil
 }
 
 func (r *Repo) RevokeInvitation(ctx context.Context, orgID, invID string) error {

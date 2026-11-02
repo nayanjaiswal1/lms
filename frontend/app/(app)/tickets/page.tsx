@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 interface TicketsPageProps {
-  searchParams: Promise<{ kind?: string; ticket?: string; status?: string }>;
+  searchParams: Promise<{ kind?: string; ticket?: string; status?: string; cursor?: string }>;
 }
 
 const KIND = { MENTORSHIP: "mentorship", SUPPORT: "support" } as const;
@@ -65,7 +65,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
       </PageHeader>
 
       {active.key === KIND.SUPPORT ? (
-        <SupportQueue status={params.status} ticketId={params.ticket} />
+        <SupportQueue cursor={params.cursor} searchParams={params} status={params.status} ticketId={params.ticket} />
       ) : (
         <MentorTicketQueue />
       )}

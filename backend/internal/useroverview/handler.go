@@ -93,7 +93,7 @@ func (h *Handler) HandleGetOverview(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) gather(ctx context.Context, userID, orgID string) (Overview, error) {
-	enrollments, err := h.coursesRepo.GetMyEnrollments(ctx, userID, orgID, false)
+	enrollments, err := h.coursesRepo.AllMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {
 		return Overview{}, fmt.Errorf("enrollments: %w", err)
 	}

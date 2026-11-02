@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 var codePattern = regexp.MustCompile(`^[A-Z0-9_-]{3,32}$`)
@@ -89,8 +91,8 @@ func (s *Service) Create(ctx context.Context, c Coupon, courseIDs []string) (Cou
 	return s.repo.Create(ctx, c, courseIDs)
 }
 
-func (s *Service) List(ctx context.Context, orgID string, includeInactive bool) ([]Coupon, error) {
-	return s.repo.List(ctx, orgID, includeInactive)
+func (s *Service) List(ctx context.Context, orgID string, includeInactive bool, p pagination.Params) (pagination.Page[Coupon], error) {
+	return s.repo.List(ctx, orgID, includeInactive, p)
 }
 
 func (s *Service) Get(ctx context.Context, orgID, id string) (Coupon, error) {

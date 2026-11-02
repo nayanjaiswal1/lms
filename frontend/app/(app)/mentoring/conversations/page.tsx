@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
+import { NextPageLink } from "@/components/shared/next-page-link";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { getMyConversations, getMentors } from "@/lib/server/mentoring";
 import { getCurrentUser } from "@/lib/server/auth";
@@ -8,12 +9,18 @@ import ROUTES from "@/lib/routes";
 
 export const metadata = { title: "Conversations" };
 
-export default async function MentorConversationsPage() {
-  const [conversations, mentors, currentUser] = await Promise.all([
-    getMyConversations(),
+interface Props {
+  searchParams: Promise<{ cursor?: string }>;
+}
+
+export default async function MentorConversationsPage({ searchParams }: Props) {
+  const { cursor } = await searchParams;
+  const [page, mentors, currentUser] = await Promise.all([
+    getMyConversations(cursor),
     getMentors(),
     getCurrentUser(),
   ]);
+  const conversations = page.items;
   const mentorById = new Map(mentors.map((m) => [m.user_id, m]));
 
   return (
@@ -52,6 +59,7 @@ export default async function MentorConversationsPage() {
           })}
         </ol>
       )}
+      <NextPageLink nextCursor={page.next_cursor} />
     </main>
   );
 }

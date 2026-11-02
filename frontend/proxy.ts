@@ -43,6 +43,9 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/agent-setup.md", // setup instructions fetched by AI coding tools; static text, no user data
 ])
 
+// Public pages that send a signed-in user on to the app (their page does the redirect).
+const SIGNED_IN_REDIRECT_PATHS = new Set(["/", "/org", "/login", "/register"])
+
 // Prefix matches — for route segments with dynamic children ([token], [uuid],
 // [code], [...path]) or where nested auth is out of scope for this gate.
 const PUBLIC_PREFIXES = [
@@ -226,10 +229,14 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
     request.headers.set(GUEST_SHELL_HEADER, "1")
     return NextResponse.next({ request })
   }
-  if (isPublicPath(pathname)) return NextResponse.next({ request })
+  const sessionStale = !accessToken || jwtExpired(accessToken)
+  // Sign-in entry pages redirect a signed-in user to the app, which needs a live access token: with only the
+  // refresh token left they must refresh here too, or the page sees a 401 and shows a signed-out view.
+  const isEntryPage = SIGNED_IN_REDIRECT_PATHS.has(pathname)
+  if (isPublicPath(pathname) && !(isEntryPage && refreshToken && sessionStale)) return NextResponse.next({ request })
 
   // Token present and not expired — let through immediately.
-  if (accessToken && !jwtExpired(accessToken)) return trackLastPage(request, NextResponse.next({ request }), event)
+  if (!sessionStale) return trackLastPage(request, NextResponse.next({ request }), event)
 
   // No refresh token — redirect to login.
   if (!refreshToken) {
@@ -243,7 +250,7 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
     // rendered a protected page for a caller whose session could not be
     // established — the server components behind it re-check, but this gate
     // should not be the thing relying on that.
-    return loginRedirect(request)
+    return isEntryPage ? NextResponse.next({ request }) : loginRedirect(request)
   }
 
   try {
@@ -252,8 +259,9 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
     if (!refreshRes.ok) {
       // Forward the backend's cookie clearing (sent on reuse detection) so the
       // browser drops the dead refresh token instead of replaying it on every
-      // later navigation.
-      return appendSetCookies(loginRedirect(request), refreshRes.headers.getSetCookie())
+      // later navigation. An entry page is public: show it signed out.
+      const denied = isEntryPage ? NextResponse.next({ request }) : loginRedirect(request)
+      return appendSetCookies(denied, refreshRes.headers.getSetCookie())
     }
 
     // Refresh succeeded. Forward the new cookies into *this* request instead
@@ -277,6 +285,7 @@ async function authProxy(request: NextRequest, event: NextFetchEvent): Promise<N
     // retries. The session is intact, so do not send the user to /login, which
     // reads as a logout and drops their page; fail closed with a retryable 503.
     // The gate still never opens: no refreshed session, no protected page.
+    if (isEntryPage) return NextResponse.next({ request })
     return new NextResponse("Service temporarily unavailable. Retry in a moment.", {
       status: 503,
       headers: { "Retry-After": "2", "Cache-Control": "no-store" },

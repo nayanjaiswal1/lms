@@ -357,12 +357,16 @@ func (h *Handler) ListTasks(w http.ResponseWriter, r *http.Request) {
 		}
 		done = &parsed
 	}
-	tasks, err := h.repo.ListTasks(r.Context(), claims.UserID, q.Get("tag"), done)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.repo.ListTasks(r.Context(), claims.UserID, q.Get("tag"), done, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, TaskListResponse{Tasks: tasks})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // CreateTask handles POST /api/diary/tasks — a manually-added todo/buy item
