@@ -7,10 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
-
-	"github.com/mindforge/backend/internal/ratelimit"
 )
 
 // TestVerifyStepUp: a password account must re-enter its password, an MFA
@@ -18,8 +15,6 @@ import (
 // factor passes on its session alone.
 func TestVerifyStepUp(t *testing.T) {
 	h, userID := newMFAHandler(t)
-	// Unreachable Redis: the limiter falls back to its in-process window.
-	h.limiter = ratelimit.New(redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1}))
 	ctx := context.Background()
 
 	check := func(password, code string) int {

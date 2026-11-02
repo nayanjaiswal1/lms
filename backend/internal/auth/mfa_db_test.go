@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/testdb"
+	"github.com/mindforge/backend/internal/testredis"
 )
 
 func newMFAHandler(t *testing.T) (*Handler, string) {
@@ -29,8 +29,8 @@ func newMFAHandler(t *testing.T) (*Handler, string) {
 	).Scan(&userID); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
-	// Unreachable Redis: failure counters fail open, the limiter uses its in-process window.
-	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 50 * time.Millisecond, MaxRetries: -1})
+	// Real Redis: the lockout counter fails closed when Redis is unreachable.
+	rdb := testredis.New(t)
 	return &Handler{pool: pool, vault: vault, cfg: &config.Config{MFAFailMax: 10}, rdb: rdb, limiter: ratelimit.New(rdb)}, userID
 }
 

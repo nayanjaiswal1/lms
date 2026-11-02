@@ -12,6 +12,7 @@ paths = [
   '''content/courses/fast-kubernetes/config-secrets/.*''',  # dummy creds in k8s Secret lessons
   '''content/courses/100-days-of-devops/day-87-secrets/.*''',  # planted fake leaks the student must find with gitleaks
   '''backend/db/fixtures/100-days-of-devops\.generated\.sql''',  # generated from the lessons above
+  '''backend/internal/secrets/secrets_test\.go''',  # hardcoded dummy keys for the rotation tests
 ]
 regexes = [
   '''id_key:\s*[\w./-]+''',
