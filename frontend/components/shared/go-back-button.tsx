@@ -1,21 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useSyncExternalStore } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useBackInApp } from "@/hooks/use-back-in-app";
 
-const subscribe = () => () => {};
-const cameFromThisApp = () => document.referrer.startsWith(window.location.origin);
-
-/** Back to the previous page, shown only when the visitor arrived from a page of this app (not an external link or a typed URL). */
+/** Back to the previous page of this app; from an external entry it goes home (see `useBackInApp`). */
 export function GoBackButton() {
-  const router = useRouter();
-  const show = useSyncExternalStore(subscribe, cameFromThisApp, () => false);
-  if (!show) return null;
+  const goBack = useBackInApp();
 
   return (
-    <Button variant="outline" onClick={() => router.back()}>
+    <Button variant="outline" onClick={goBack}>
       <ArrowLeft aria-hidden className="h-4 w-4" />
       Go back
     </Button>
