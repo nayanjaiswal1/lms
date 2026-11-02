@@ -677,16 +677,19 @@ func (h *Handler) PatchProgress(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, item)
 }
 
-// Bulk request limits: a few seconds of clicking, never a bulk edit of a whole path.
-const (
-	maxBulkUpdates     = 100
-	maxBulkOpsPerTopic = 50
-	maxBulkOps         = 300
+// bulkLimits caps one bulk request: updates (problems), ops per problem and ops overall.
+type bulkLimits struct{ updates, opsPerTopic, ops int }
+
+var (
+	// a few seconds of clicking, never a bulk edit of a whole path
+	clickLimits = bulkLimits{updates: 100, opsPerTopic: 50, ops: 300}
+	// a restored backup: every problem of a sheet in one transaction
+	importLimits = bulkLimits{updates: 2000, opsPerTopic: 50, ops: 20000}
 )
 
 // validateBulk checks the shape of a bulk request (each op carries the fields its type needs); the first
 // problem found is returned as a field-error map, empty when the request is well formed.
-func validateBulk(req BulkProgressRequest) map[string]string {
+func validateBulk(req BulkProgressRequest, lim bulkLimits) map[string]string {
 	fail := func(field, msg string) map[string]string { return map[string]string{field: msg} }
 	if req.PathID == "" {
 		return fail("path_id", "path_id is required to resolve the revision schedule.")
@@ -694,8 +697,8 @@ func validateBulk(req BulkProgressRequest) map[string]string {
 	if len(req.GuestID) > 128 {
 		return fail("guest_id", "guest_id is too long.")
 	}
-	if len(req.Updates) == 0 || len(req.Updates) > maxBulkUpdates {
-		return fail("updates", fmt.Sprintf("send between 1 and %d updates.", maxBulkUpdates))
+	if len(req.Updates) == 0 || len(req.Updates) > lim.updates {
+		return fail("updates", fmt.Sprintf("send between 1 and %d updates.", lim.updates))
 	}
 	total := 0
 	for i, u := range req.Updates {
@@ -703,8 +706,8 @@ func validateBulk(req BulkProgressRequest) map[string]string {
 		if u.TopicTag == "" {
 			return fail(at+".topic_tag", "topic_tag is required.")
 		}
-		if len(u.Ops) == 0 || len(u.Ops) > maxBulkOpsPerTopic {
-			return fail(at+".ops", fmt.Sprintf("send between 1 and %d ops per problem.", maxBulkOpsPerTopic))
+		if len(u.Ops) == 0 || len(u.Ops) > lim.opsPerTopic {
+			return fail(at+".ops", fmt.Sprintf("send between 1 and %d ops per problem.", lim.opsPerTopic))
 		}
 		total += len(u.Ops)
 		for j, op := range u.Ops {
@@ -713,8 +716,8 @@ func validateBulk(req BulkProgressRequest) map[string]string {
 			}
 		}
 	}
-	if total > maxBulkOps {
-		return fail("updates", fmt.Sprintf("at most %d ops per request.", maxBulkOps))
+	if total > lim.ops {
+		return fail("updates", fmt.Sprintf("at most %d ops per request.", lim.ops))
 	}
 	return nil
 }
@@ -756,6 +759,17 @@ func validateOp(op ProgressOp) string {
 // problems, applied in order in one transaction. It is what the path page's debounced save sends, so a burst
 // of clicks costs one request and lands all or nothing.
 func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
+	h.serveBulk(w, r, "", clickLimits)
+}
+
+// ImportProgress handles POST /api/paths/:id/progress/import — a restored backup: the same body as the bulk
+// endpoint, with limits sized for a whole sheet, applied in one transaction.
+func (h *Handler) ImportProgress(w http.ResponseWriter, r *http.Request) {
+	h.serveBulk(w, r, chi.URLParam(r, "id"), importLimits)
+}
+
+// serveBulk applies a bulk request under lim; a non-empty pathID overrides the one in the body.
+func (h *Handler) serveBulk(w http.ResponseWriter, r *http.Request, pathID string, lim bulkLimits) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
@@ -764,7 +778,10 @@ func (h *Handler) BulkProgress(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if fields := validateBulk(req); len(fields) > 0 {
+	if pathID != "" {
+		req.PathID = pathID
+	}
+	if fields := validateBulk(req, lim); len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
