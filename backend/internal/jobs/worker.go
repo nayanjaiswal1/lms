@@ -309,7 +309,9 @@ func (p *WorkerPool) logJobDone(job Job, finalStatus Status, durationMS int) {
 func runHandler(ctx context.Context, handler Handler, job Job) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("panic: %v\n%s", r, debug.Stack())
+			// The stack goes to the log only: the job error is visible to org admins.
+			slog.Error("jobs: handler panic", "handler", job.Handler, "job_id", job.ID, "panic", r, "stack", string(debug.Stack()))
+			err = fmt.Errorf("panic: %v", r)
 		}
 	}()
 	return handler.Handle(ctx, job)

@@ -867,8 +867,6 @@ func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID,
 	return previous, nil
 }
 
-
-
 // setUserStatus holds the shared read-then-write transaction for
 // SetUserStatus. guard, when non-nil, runs inside
 // the transaction before the status is read/written and can abort the

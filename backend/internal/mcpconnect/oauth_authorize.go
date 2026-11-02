@@ -11,6 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/middleware"
 )
 
 var errUnknownRedirect = errors.New("mcpconnect: redirect_uri not registered for this client")
@@ -176,6 +177,11 @@ func grantedSubset(requested, selected []string) ([]string, error) {
 func (rt *Router) HandleAuthorizeApprove(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
+		return
+	}
+
+	if _, member := middleware.LiveOrgRole(r.Context(), rt.pool, claims.UserID, claims.OrgID); !member {
+		httputil.WriteError(w, http.StatusForbidden, "You are not an active member of this organization.")
 		return
 	}
 

@@ -39,6 +39,8 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
             runAsUser: 1001
           envFrom:
             - configMapRef:

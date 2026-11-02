@@ -659,6 +659,7 @@ type refreshUser struct {
 	AvatarURL      *string
 	SessionVersion int
 	Status         string
+	OrgID          string
 	OrgRole        string
 }
 
@@ -716,12 +717,13 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			SELECT user_id, $2, $3, family_id, device_hint, ip FROM rotated
 		)
 		SELECT u.id, u.name, u.email, u.avatar_url, u.session_version, u.status,
-		       COALESCE(om.role, 'learner')
+		       COALESCE(a.org_id::text, $4::text), COALESCE(a.role, om.role, 'learner')
 		FROM rotated r
 		JOIN users u ON u.id = r.user_id
-		LEFT JOIN org_members om ON om.org_id = $4 AND om.user_id = u.id`,
+		LEFT JOIN org_members om ON om.org_id = $4 AND om.user_id = u.id
+		LEFT JOIN org_members a ON a.org_id = u.active_org_id AND a.user_id = u.id AND a.status = 'active'`,
 		tokenHash, refreshHash, time.Now().Add(h.cfg.RefreshTokenTTL), h.cfg.DefaultOrgID,
-	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgRole)
+	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgID, &u.OrgRole)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			slog.Error("auth: refresh rotate", "error", err)
@@ -786,12 +788,13 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			// whichever arrives last (or if the winner's never arrived at all).
 			if err := h.pool.QueryRow(r.Context(),
 				`SELECT u.id, u.name, u.email, u.avatar_url, u.session_version, u.status,
-				        COALESCE(om.role, 'learner')
+				        COALESCE(a.org_id::text, $2::text), COALESCE(a.role, om.role, 'learner')
 				 FROM users u
 				 LEFT JOIN org_members om ON om.org_id = $2 AND om.user_id = u.id
+				 LEFT JOIN org_members a ON a.org_id = u.active_org_id AND a.user_id = u.id AND a.status = 'active'
 				 WHERE u.id = $1`,
 				userID, h.cfg.DefaultOrgID,
-			).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgRole); err != nil {
+			).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgID, &u.OrgRole); err != nil {
 				slog.Error("auth: refresh replay user lookup", "error", fmt.Errorf("load user %s: %w", userID, err))
 				httputil.WriteError(w, http.StatusInternalServerError, "Refresh failed.")
 				return
@@ -810,7 +813,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 	newAccessToken, err := CreateAccessToken(h.cfg, Claims{
 		UserID:         u.ID,
-		OrgID:          h.cfg.DefaultOrgID,
+		OrgID:          u.OrgID,
 		OrgRole:        u.OrgRole,
 		AuthMethod:     "refresh",
 		SessionVersion: u.SessionVersion,
@@ -1457,17 +1460,22 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return fail()
 	}
 
-	var orgRole string
+	// Restore the org the user last switched to; fall back to the default org
+	// when none is saved or the membership is no longer active.
+	orgID, orgRole := h.cfg.DefaultOrgID, "learner"
 	if err := h.pool.QueryRow(r.Context(),
-		`SELECT role FROM org_members WHERE org_id = $1 AND user_id = $2 AND status = 'active'`,
+		`SELECT m.org_id::text, m.role FROM org_members m
+		 WHERE m.user_id = $2 AND m.status = 'active'
+		   AND m.org_id = COALESCE((SELECT active_org_id FROM users WHERE id = $2 AND EXISTS (
+		         SELECT 1 FROM org_members x WHERE x.org_id = users.active_org_id AND x.user_id = users.id AND x.status = 'active')), $1)`,
 		h.cfg.DefaultOrgID, sub.ID,
-	).Scan(&orgRole); err != nil {
-		orgRole = "learner"
+	).Scan(&orgID, &orgRole); err != nil {
+		orgID, orgRole = h.cfg.DefaultOrgID, "learner"
 	}
 
 	accessToken, err := CreateAccessToken(h.cfg, Claims{
 		UserID:         sub.ID,
-		OrgID:          h.cfg.DefaultOrgID,
+		OrgID:          orgID,
 		OrgRole:        orgRole,
 		AuthMethod:     authMethod,
 		SessionVersion: sub.SessionVersion,

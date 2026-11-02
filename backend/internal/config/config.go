@@ -44,6 +44,11 @@ type Config struct {
 	LabTokenSecret string
 	CookieSecret   string
 	EncryptionKey  string
+	// JWTSecretPrevious and EncryptionKeyPrevious are the keys being rotated out:
+	// still accepted for verification/decryption, never used to sign or encrypt.
+	// Set them for one access-token / re-encryption window, then unset.
+	JWTSecretPrevious     string
+	EncryptionKeyPrevious string
 	// PresenceIDSecret signs the anonymous ids handed to guests of public pages (internal/presence). No default:
 	// a guessable key would let anyone mint ids and inflate community stats.
 	PresenceIDSecret string
@@ -533,6 +538,14 @@ func Load() *Config {
 	}
 	requireSecret("COOKIE_SECRET", cfg.CookieSecret)
 	requireSecret("ENCRYPTION_KEY", cfg.EncryptionKey)
+	cfg.JWTSecretPrevious = os.Getenv("JWT_SECRET_PREVIOUS")
+	cfg.EncryptionKeyPrevious = os.Getenv("ENCRYPTION_KEY_PREVIOUS")
+	if cfg.JWTSecretPrevious != "" {
+		requireSecret("JWT_SECRET_PREVIOUS", cfg.JWTSecretPrevious)
+	}
+	if cfg.EncryptionKeyPrevious != "" {
+		requireSecret("ENCRYPTION_KEY_PREVIOUS", cfg.EncryptionKeyPrevious)
+	}
 	requireSecret("PRESENCE_ID_SECRET", cfg.PresenceIDSecret)
 	cfg.DigestUnsubscribeSecret = os.Getenv("DIGEST_UNSUBSCRIBE_SECRET")
 	requireSecret("DIGEST_UNSUBSCRIBE_SECRET", cfg.DigestUnsubscribeSecret)
