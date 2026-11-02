@@ -14,21 +14,24 @@
 //   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate Job + helm) > Seed content > Import labs
 //   Post-deploy checks parallel: Public smoke | Verify
 
-// Runs cmd; when IMAGE_REGISTRY is ghcr.io/..., logged in first with a throwaway docker config
+// Runs cmd with IMAGE_REGISTRY = this build's PUSH_REGISTRY (blank = import into local k3s, nothing leaves the LAN);
+// when that is ghcr.io/..., logged in first with a throwaway docker config
 def registrySh(String cmd) {
-  if (params.IMAGE_REGISTRY.startsWith('ghcr.io')) {
-    withCredentials([usernamePassword(credentialsId: 'ghcr-token', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
-      withEnv(["CMD=${cmd}"]) {
-        sh '''
-          export DOCKER_CONFIG="$(mktemp -d)"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-          bash -c "$CMD"
-        '''
+  withEnv(["IMAGE_REGISTRY=${env.PUSH_REGISTRY}"]) {
+    if (env.PUSH_REGISTRY.startsWith('ghcr.io')) {
+      withCredentials([usernamePassword(credentialsId: 'ghcr-token', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
+        withEnv(["CMD=${cmd}"]) {
+          sh '''
+            export DOCKER_CONFIG="$(mktemp -d)"
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            bash -c "$CMD"
+          '''
+        }
       }
+    } else {
+      sh cmd
     }
-  } else {
-    sh cmd
   }
 }
 
@@ -75,7 +78,7 @@ pipeline {
   parameters {
     string(name: 'DEPLOY_TARGET', defaultValue: 'local', description: 'local, or user@host of another k3s machine')
     string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
-    string(name: 'IMAGE_REGISTRY', defaultValue: 'ghcr.io/nayanjaiswal1', description: 'registry prefix the k3s host can pull from (ghcr.io/<user> logs in with credential ghcr-token); blank = import images into local k3s (only when BUILD_AGENT is built-in)')
+    string(name: 'IMAGE_REGISTRY', defaultValue: '', description: 'registry prefix for RELEASE builds only (ghcr.io/<user> logs in with credential ghcr-token). Every other build is built on the k3s host and imported into local k3s, so it uses no bandwidth. Blank = never push')
     string(name: 'DOMAIN', defaultValue: '', description: 'Hostname to serve on; blank = mindforge.<hostname>.local')
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
     string(name: 'DEPLOY_ENV', defaultValue: 'ideapad', description: 'Helm values/secrets set to deploy: dev, stage, prod or ideapad (k8s/chart/mindforge/values-<env>.yaml)')
@@ -133,9 +136,14 @@ pipeline {
           def sha = env.IMAGE_TAG
           def lastRelease = sh(script: "git describe --tags --abbrev=0 --match 'v*' || echo v0.0.0", returnStdout: true).trim()
           env.APP_VERSION = env.RELEASE_VERSION ?: "${lastRelease}-dev.${env.BUILD_NUMBER}+${sha}"
-          if (env.RELEASE_VERSION) {
+          // Only a release is pushed to the registry (internet upload). Any other build is built on the k3s host
+          // (built-in) and imported into k3s under its sha tag: no upload, no pull.
+          env.PUSH_REGISTRY = env.RELEASE_VERSION ? (params.IMAGE_REGISTRY ?: '').trim() : ''
+          env.BUILD_NODE = env.PUSH_REGISTRY ? params.BUILD_AGENT : 'built-in'
+          env.LOCAL_IMAGES = env.PUSH_REGISTRY ? '' : '1'
+          if (env.RELEASE_VERSION && env.PUSH_REGISTRY) {
             env.BUILT_TAG = sha // the commit sha the images are pushed under
-            if (params.IMAGE_REGISTRY?.trim()) { env.IMAGE_TAG = env.RELEASE_VERSION }
+            env.IMAGE_TAG = env.RELEASE_VERSION
           }
           currentBuild.displayName = "#${env.BUILD_NUMBER} ${env.APP_VERSION}"
           echo "Deploying ${env.APP_VERSION}"
@@ -157,7 +165,7 @@ pipeline {
             }
             stage('Image') {
               when { expression { isLocal() } }
-              agent { label params.BUILD_AGENT }
+              agent { label env.BUILD_NODE }
               steps { script { registrySh('bash scripts/build-k3s-local-images.sh backend') } }
             }
           }
@@ -171,7 +179,7 @@ pipeline {
             }
             stage('Image') {
               when { expression { isLocal() } }
-              agent { label params.BUILD_AGENT }
+              agent { label env.BUILD_NODE }
               steps { script { registrySh('bash scripts/build-k3s-local-images.sh frontend') } }
             }
           }
@@ -218,7 +226,7 @@ pipeline {
       stages {
         // Release commits only: the image already built for this commit gets its vX.Y.Z tag, nothing is rebuilt.
         stage('Tag images') {
-          when { expression { env.RELEASE_VERSION && isLocal() && params.IMAGE_REGISTRY?.trim() } }
+          when { expression { env.RELEASE_VERSION && isLocal() && env.PUSH_REGISTRY } }
           steps { script { registrySh('bash scripts/promote-release-images.sh "$BUILT_TAG" "$RELEASE_VERSION"') } }
         }
         // Gate BEFORE Deploy (local target only): merge the new verify-cache entries into the built-in agent's cache and prove every
@@ -243,7 +251,7 @@ pipeline {
             sh '''
               if [ "$DEPLOY_TARGET" = "local" ]; then
                 # a published host leaves `domain` (the LAN name) to the values file and sets public.host instead
-                IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$IMAGE_REGISTRY" PUBLIC_HOST="$PUBLIC_HOST" \\
+                IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$PUSH_REGISTRY" LOCAL_IMAGES="$LOCAL_IMAGES" PUBLIC_HOST="$PUBLIC_HOST" \\
                   DOMAIN="$([ -n "$PUBLIC_HOST" ] || echo "$APP_DOMAIN")" bash scripts/deploy-k8s.sh "$DEPLOY_ENV"
               else
                 bash scripts/deploy-remote-k3s.sh "$DEPLOY_TARGET" "$APP_DOMAIN"
