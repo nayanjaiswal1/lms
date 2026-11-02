@@ -77,7 +77,7 @@ pipeline {
   }
   parameters {
     string(name: 'DEPLOY_TARGET', defaultValue: 'local', description: 'local, or user@host of another k3s machine')
-    string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
+    string(name: 'BUILD_AGENT', defaultValue: 'built-in', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
     string(name: 'IMAGE_REGISTRY', defaultValue: '', description: 'registry prefix for RELEASE builds only (ghcr.io/<user> logs in with credential ghcr-token). Every other build is built on the k3s host and imported into local k3s, so it uses no bandwidth. Blank = never push')
     string(name: 'DOMAIN', defaultValue: '', description: 'Hostname to serve on; blank = mindforge.<hostname>.local')
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
