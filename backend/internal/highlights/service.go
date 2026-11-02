@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -161,11 +160,7 @@ func (s *Service) List(ctx context.Context, userID string, f ListFilter, p pagin
 	if f.SourceType != nil && !validSourceType(SourceType(*f.SourceType)) {
 		return pagination.Page[Highlight]{}, ErrInvalidSource
 	}
-	rows, err := s.repo.List(ctx, userID, f, p)
-	if err != nil {
-		return pagination.Page[Highlight]{}, err
-	}
-	return pagination.NewPage(rows, p, func(h Highlight) (time.Time, string) { return h.CreatedAt, h.ID }), nil
+	return s.repo.List(ctx, userID, f, p)
 }
 
 // OrphanBySource is a package-level function for other domains to call when

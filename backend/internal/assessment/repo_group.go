@@ -262,34 +262,27 @@ func (r *Repo) CreateGroupInvitations(ctx context.Context, orgID, groupID, invit
 
 // ListGroupInvitations returns one page of a group's invitations, newest first.
 func (r *Repo) ListGroupInvitations(ctx context.Context, orgID, groupID string, p pagination.Params) (pagination.Page[GroupInvitation], error) {
-	var afterID *string
-	if p.AfterID != "" {
-		afterID = &p.AfterID
-	}
-	rows, err := r.pool.Query(ctx,
-		`SELECT bi.id, bi.email, bi.invited_at, bi.expires_at, bi.accepted_at, bi.declined_at, bi.resent_at, bi.import_job_id
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[GroupInvitation]{
+		Select: `SELECT bi.id, bi.email, bi.invited_at, bi.expires_at, bi.accepted_at, bi.declined_at, bi.resent_at, bi.import_job_id
 		 FROM group_invitations bi
-		 WHERE bi.group_id = $1 AND bi.org_id = $2
-		   AND ($3::timestamptz IS NULL OR (bi.invited_at, bi.id) < ($3::timestamptz, $4::uuid))
-		 ORDER BY bi.invited_at DESC, bi.id DESC
-		 LIMIT $5`, groupID, orgID, p.After, afterID, p.Fetch())
+		 WHERE bi.group_id = $1 AND bi.org_id = $2`,
+		Args:    []any{groupID, orgID},
+		TimeCol: "bi.invited_at",
+		IDCol:   "bi.id",
+		Scan: func(row pgx.Rows) (GroupInvitation, error) {
+			var inv GroupInvitation
+			if err := row.Scan(&inv.ID, &inv.Email, &inv.InvitedAt, &inv.ExpiresAt,
+				&inv.AcceptedAt, &inv.DeclinedAt, &inv.ResentAt, &inv.ImportJobID); err != nil {
+				return inv, fmt.Errorf("assessment: scan invitation: %w", err)
+			}
+			return inv, nil
+		},
+		Key: func(i GroupInvitation) (time.Time, string) { return i.InvitedAt, i.ID },
+	})
 	if err != nil {
-		return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: list invitations: %w", err)
+		return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: list group invitations: %w", err)
 	}
-	defer rows.Close()
-	out := []GroupInvitation{}
-	for rows.Next() {
-		var inv GroupInvitation
-		if err := rows.Scan(&inv.ID, &inv.Email, &inv.InvitedAt, &inv.ExpiresAt,
-			&inv.AcceptedAt, &inv.DeclinedAt, &inv.ResentAt, &inv.ImportJobID); err != nil {
-			return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: scan invitation: %w", err)
-		}
-		out = append(out, inv)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[GroupInvitation]{}, fmt.Errorf("assessment: list invitations: %w", err)
-	}
-	return pagination.NewPage(out, p, func(i GroupInvitation) (time.Time, string) { return i.InvitedAt, i.ID }), nil
+	return page, nil
 }
 
 func (r *Repo) RevokeInvitation(ctx context.Context, orgID, invID string) error {

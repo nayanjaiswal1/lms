@@ -321,32 +321,17 @@ func (r *Repo) List(ctx context.Context, orgID string, includeInactive bool, p p
 	if !includeInactive {
 		query += ` AND is_active`
 	}
-	if p.After != nil {
-		query += ` AND (created_at, id) < ($2::timestamptz, $3::uuid)`
-		args = append(args, *p.After, p.AfterID)
-	}
-	query += fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)+1)
-	args = append(args, p.Fetch())
-
-	rows, err := r.pool.Query(ctx, query, args...)
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Coupon]{
+		Select:  query,
+		Args:    args,
+		TimeCol: "created_at",
+		IDCol:   "id",
+		Scan:    func(row pgx.Rows) (Coupon, error) { return scanCoupon(row) },
+		Key:     func(c Coupon) (time.Time, string) { return c.CreatedAt, c.ID },
+	})
 	if err != nil {
 		return pagination.Page[Coupon]{}, fmt.Errorf("coupons: list: %w", err)
 	}
-	var out []Coupon
-	for rows.Next() {
-		c, err := scanCoupon(rows)
-		if err != nil {
-			rows.Close()
-			return pagination.Page[Coupon]{}, fmt.Errorf("coupons: list: scan: %w", err)
-		}
-		out = append(out, c)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return pagination.Page[Coupon]{}, fmt.Errorf("coupons: list: %w", err)
-	}
-
-	page := pagination.NewPage(out, p, func(c Coupon) (time.Time, string) { return c.CreatedAt, c.ID })
 	ids := make([]string, len(page.Items))
 	for i, c := range page.Items {
 		ids[i] = c.ID

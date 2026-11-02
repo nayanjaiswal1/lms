@@ -112,29 +112,23 @@ func reasonOrNone(reason string) string {
 
 // ListPending returns one page of open requests, newest first.
 func (r *Repo) ListPending(ctx context.Context, p pagination.Params) (pagination.Page[Request], error) {
-	var afterID *string
-	if p.AfterID != "" {
-		afterID = &p.AfterID
-	}
-	rows, err := r.pool.Query(ctx,
-		`SELECT id, email, name, reason, status, created_at, reviewed_at
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Request]{
+		Select: `SELECT id, email, name, reason, status, created_at, reviewed_at
 		   FROM access_requests
-		  WHERE status = 'pending'
-		    AND ($1::timestamptz IS NULL OR (created_at, id) < ($1::timestamptz, $2::uuid))
-		  ORDER BY created_at DESC, id DESC
-		  LIMIT $3`, p.After, afterID, p.Fetch())
-	if err != nil {
-		return pagination.Page[Request]{}, fmt.Errorf("accessrequests: list: %w", err)
-	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Request, error) {
-		var q Request
-		err := row.Scan(&q.ID, &q.Email, &q.Name, &q.Reason, &q.Status, &q.CreatedAt, &q.ReviewedAt)
-		return q, err
+		  WHERE status = 'pending'`,
+		TimeCol: "created_at",
+		IDCol:   "id",
+		Scan: func(row pgx.Rows) (Request, error) {
+			var q Request
+			err := row.Scan(&q.ID, &q.Email, &q.Name, &q.Reason, &q.Status, &q.CreatedAt, &q.ReviewedAt)
+			return q, err
+		},
+		Key: func(q Request) (time.Time, string) { return q.CreatedAt, q.ID },
 	})
 	if err != nil {
-		return pagination.Page[Request]{}, fmt.Errorf("accessrequests: list scan: %w", err)
+		return pagination.Page[Request]{}, fmt.Errorf("accessrequests: list pending: %w", err)
 	}
-	return pagination.NewPage(out, p, func(q Request) (time.Time, string) { return q.CreatedAt, q.ID }), nil
+	return page, nil
 }
 
 // Approve marks a pending request approved and, in the same transaction,

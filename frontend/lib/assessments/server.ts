@@ -1,7 +1,7 @@
 import "server-only";
 
-import { apiGet, apiPost } from "@/lib/server/api";
-import { fetchAllPages, withCursor, type Page } from "@/lib/pagination";
+import { apiGet, apiGetPage, apiPost } from "@/lib/server/api";
+import { fetchAllPages, type Page } from "@/lib/pagination";
 import type { PublicCandidate } from "@/lib/server/public";
 import type {
   AssignedAssessment,
@@ -99,7 +99,7 @@ export async function getAssessmentAnalytics(id: string): Promise<AssessmentAnal
 }
 
 export async function getAssessmentAttempts(id: string, cursor?: string): Promise<Page<AttemptRow>> {
-  return apiGet<Page<AttemptRow>>(withCursor(`/api/assessments/${id}/attempts`, cursor));
+  return apiGetPage<AttemptRow>(`/api/assessments/${id}/attempts`, cursor);
 }
 
 export async function getAssessmentCandidates(id: string): Promise<PublicCandidate[]> {

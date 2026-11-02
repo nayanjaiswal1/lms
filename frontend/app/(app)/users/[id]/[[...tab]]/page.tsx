@@ -69,7 +69,7 @@ export default async function UserDetailPage({ params }: PageProps) {
     apiGet<{ roles: RoleFull[] }>(`/api/admin/rbac/users/${id}/roles`),
     apiGet<{ permissions: string[] }>(`/api/admin/rbac/users/${id}/permissions`),
     apiGet<{ permissions: PermissionMeta[] }>(`/api/admin/rbac/users/${id}/permission-overrides`),
-    canViewAudit ? apiGet<{ entries: AuditEntry[] }>(`/api/admin/rbac/audit?entity_id=${id}&limit=25`) : Promise.resolve({ entries: [] }),
+    canViewAudit ? apiGet<{ entries: AuditEntry[] }>(`/api/admin/rbac/audit?subject_id=${id}&limit=25`) : Promise.resolve({ entries: [] }),
     canReadCatalog ? apiGet<{ permissions: PermissionMeta[] }>(`/api/admin/rbac/permissions?limit=100`) : Promise.resolve({ permissions: [] }),
   ])
 
@@ -91,7 +91,7 @@ export default async function UserDetailPage({ params }: PageProps) {
       ),
     },
     ...(canViewAudit
-      ? [{ value: "audit" as const, label: "Audit Log", content: <AuditTab entries={auditData.entries ?? []} /> }]
+      ? [{ value: "audit" as const, label: "Audit Log", content: <AuditTab entries={auditData.entries ?? []} userId={user.id} /> }]
       : []),
   ]
 

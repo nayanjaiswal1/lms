@@ -1,7 +1,7 @@
 import "server-only";
 
-import { apiGet } from "@/lib/server/api";
-import { fetchAllPages, withCursor, type Page } from "@/lib/pagination";
+import { apiGet, apiGetPage } from "@/lib/server/api";
+import { fetchAllPages, type Page } from "@/lib/pagination";
 import type { TicketKind, TicketCategory, TicketPriority, TicketStatus } from "@/lib/constants";
 
 // Ticket mirrors tickets.Ticket (backend/internal/tickets/models.go). Fields
@@ -45,7 +45,7 @@ export interface TicketDetail extends Ticket {
 // kind omitted returns support and mentorship tickets together — the merged
 // "my tickets" view.
 export function getMyTicketsPage(kind?: TicketKind, cursor?: string): Promise<Page<Ticket>> {
-  return apiGet<Page<Ticket>>(withCursor(`/api/tickets/me${kind ? `?kind=${kind}` : ""}`, cursor));
+  return apiGetPage<Ticket>(`/api/tickets/me${kind ? `?kind=${kind}` : ""}`, cursor);
 }
 
 // getMyTickets reads every page — for callers that derive state from the whole set.
@@ -61,7 +61,7 @@ export function getTicketQueuePage(
   opts?: { status?: TicketStatus; mine?: boolean },
   cursor?: string,
 ): Promise<Page<Ticket>> {
-  return apiGet<Page<Ticket>>(withCursor(queuePath(kind, opts), cursor));
+  return apiGetPage<Ticket>(queuePath(kind, opts), cursor);
 }
 
 // getTicketQueue reads every page — for the mentor queue and dashboard, which

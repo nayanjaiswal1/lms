@@ -1,8 +1,8 @@
 import "server-only";
 
 import { cache } from "react";
-import { apiGet } from "@/lib/server/api";
-import { withCursor, type Page } from "@/lib/pagination";
+import { apiGet, apiGetPage } from "@/lib/server/api";
+import { type Page } from "@/lib/pagination";
 
 export type GroupAccess = "manager" | "mentor" | "member" | "none";
 
@@ -195,7 +195,7 @@ export async function getGroupMembers(groupId: string): Promise<GroupMember[]> {
 }
 
 export async function getGroupInvitations(groupId: string, cursor?: string): Promise<Page<GroupInvitation>> {
-  return apiGet<Page<GroupInvitation>>(withCursor(`/api/groups/${groupId}/invitations`, cursor));
+  return apiGetPage<GroupInvitation>(`/api/groups/${groupId}/invitations`, cursor);
 }
 
 export async function getGroupCourses(groupId: string): Promise<GroupCourse[]> {

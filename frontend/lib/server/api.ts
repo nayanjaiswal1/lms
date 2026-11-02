@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { withCursor, type Page } from "@/lib/pagination";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
 
 export interface ActionResult<T = undefined> {
@@ -73,6 +74,11 @@ export async function authHeaders(): Promise<Record<string, string>> {
 // one render. cache() is request-scoped, so nothing leaks across users, and it
 // is a no-op inside server actions, so post-mutation reads stay fresh.
 export const apiGet = cache(<T,>(path: string) => fetchData<T>("GET", path)) as <T>(path: string) => Promise<T>;
+
+/** One cursor page of a list endpoint ({ items, next_cursor }). */
+export function apiGetPage<T>(path: string, cursor?: string): Promise<Page<T>> {
+  return apiGet<Page<T>>(withCursor(path, cursor));
+}
 
 export function apiPost<T>(path: string, payload?: unknown): Promise<T> {
   return fetchData<T>("POST", path, payload);

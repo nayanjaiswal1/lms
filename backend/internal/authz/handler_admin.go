@@ -616,7 +616,7 @@ func (h *Handler) HandleSetUserStatus(w http.ResponseWriter, r *http.Request) {
 
 // HandleListAudit returns a paginated audit log scoped to the caller's tenant.
 //
-// GET /api/admin/rbac/audit?entity_type=role&entity_id=xxx&limit=20&offset=0
+// GET /api/admin/rbac/audit?entity_type=role&entity_id=xxx&subject_id=<user>&limit=20&offset=0
 func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.getClaims(r)
 	if !ok {
@@ -624,10 +624,17 @@ func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	subjectID := h.queryString(r, "subject_id")
+	if subjectID != "" && !isValidUUID(subjectID) {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid subject_id.")
+		return
+	}
+
 	params := ListAuditParams{
 		OrgID:      claims.OrgID,
 		EntityType: h.queryString(r, "entity_type"),
 		EntityID:   h.queryString(r, "entity_id"),
+		SubjectID:  subjectID,
 		Limit:      h.queryInt(r, "limit", 20),
 		Offset:     h.queryInt(r, "offset", 0),
 	}

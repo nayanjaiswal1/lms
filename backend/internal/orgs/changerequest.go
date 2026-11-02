@@ -369,28 +369,24 @@ type changeRequestFilter struct {
 }
 
 func listChangeRequests(ctx context.Context, db dbx, f changeRequestFilter, p pagination.Params) (pagination.Page[ChangeRequest], error) {
-	var orgID, afterID *string
+	var orgID *string
 	if f.OrgID != "" {
 		orgID = &f.OrgID
 	}
-	if p.AfterID != "" {
-		afterID = &p.AfterID
-	}
-	rows, err := db.Query(ctx, changeRequestSelect+`
+	page, err := pagination.Query(ctx, db, p, pagination.Keyset[ChangeRequest]{
+		Select: changeRequestSelect + `
 		 WHERE ($1::uuid IS NULL OR c.org_id = $1::uuid)
-		   AND ($2 = '' OR c.status = $2)
-		   AND ($3::timestamptz IS NULL OR (c.created_at, c.id) < ($3::timestamptz, $4::uuid))
-		 ORDER BY c.created_at DESC, c.id DESC
-		 LIMIT $5`,
-		orgID, f.Status, p.After, afterID, p.Fetch())
+		   AND ($2 = '' OR c.status = $2)`,
+		Args:    []any{orgID, f.Status},
+		TimeCol: "c.created_at",
+		IDCol:   "c.id",
+		Scan:    func(row pgx.Rows) (ChangeRequest, error) { return scanChangeRequest(row) },
+		Key:     func(c ChangeRequest) (time.Time, string) { return c.CreatedAt, c.ID },
+	})
 	if err != nil {
 		return pagination.Page[ChangeRequest]{}, fmt.Errorf("orgs: list change requests: %w", err)
 	}
-	items, err := pgx.CollectRows(rows, scanChangeRequest)
-	if err != nil {
-		return pagination.Page[ChangeRequest]{}, fmt.Errorf("orgs: list change requests: scan: %w", err)
-	}
-	return pagination.NewPage(items, p, func(c ChangeRequest) (time.Time, string) { return c.CreatedAt, c.ID }), nil
+	return page, nil
 }
 
 func (h *Handler) createChangeRequest(ctx context.Context, orgID, userID, kind string, payload any) (*ChangeRequest, error) {
