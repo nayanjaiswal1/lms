@@ -142,6 +142,11 @@ type Config struct {
 	// takes effect outside ENV=development (see ShouldSeedDev).
 	SeedRemoteDevDB bool
 
+	// MigrateOnBoot (MIGRATE_ON_BOOT, default true) applies pending migrations at startup. The
+	// chart sets it false on upgrades, where the pre-upgrade migrate Job owns schema changes and
+	// pods only verify the schema is current.
+	MigrateOnBoot bool
+
 	// Outbound email resilience (see docs/email-job-resilience-checklist.md).
 	// Breaker: pause all sends for EmailBreakerCooldown after
 	// EmailBreakerThreshold consecutive transient/throttle failures.
@@ -517,6 +522,7 @@ func Load() *Config {
 		SignupMode:          getEnvDefault("SIGNUP_MODE", SignupModeOpen),
 		SignupAllowedEmails: getEnvList("SIGNUP_ALLOWED_EMAILS"),
 		SeedRemoteDevDB:     getEnvBool("DEV_SEED_REMOTE_DB", false),
+		MigrateOnBoot:       getEnvBool("MIGRATE_ON_BOOT", true),
 		CORSExtraOrigins:    getEnvList("CORS_EXTRA_ORIGINS"),
 	}
 

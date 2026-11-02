@@ -1,6 +1,9 @@
 # Applies pending schema migrations BEFORE the new backend pods roll out (pre-upgrade), so a failed migration
-# aborts the upgrade while the old version keeps serving. First install has no database yet; the backend
-# applies migrations itself on boot (RunMigrations is idempotent and advisory-locked).
+# aborts the upgrade while the old version keeps serving. On upgrades the configmap sets MIGRATE_ON_BOOT=false:
+# pods only verify the schema is current and refuse to start if it is behind. A first install has no database
+# yet (a pre-install hook would run before Postgres exists), so there MIGRATE_ON_BOOT=true and the backend
+# migrates itself on boot; RunMigrations is idempotent and advisory-locked, and `helm --wait` holds the release
+# until the pods are ready, so a failed first-install migration fails the install.
 apiVersion: batch/v1
 kind: Job
 metadata:
