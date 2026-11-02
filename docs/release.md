@@ -43,6 +43,7 @@ feature branch ──PR──▶ CI (ci.yml, pr-title.yml) ──squash-merge─
         Jenkins deploys it as exactly "v0.2.0" (the images built for that commit are retagged :v0.2.0, not rebuilt)
 ```
 
+- **Unneeded work is skipped** (`scripts/ci-changed.sh`, base = the last green commit): a polled commit that only touches `docs/`, `.github/`, `.claude/` or root `*.md` builds and deploys nothing; backend tests run only when `backend/` or `content/` changed, the frontend check only when `frontend/` changed. Manual builds and release commits always run in full.
 - **Every master merge is deployed** (beta policy). A release is a named checkpoint: the point you can roll back to and talk about. When a staging environment exists, switch to deploying only tagged releases to production (section 7).
 - **Version** lives in `.release-please-manifest.json` and is mirrored into `frontend/package.json` and `k8s/chart/mindforge/Chart.yaml` (`version`, `appVersion`). `CHANGELOG.md` is generated, never hand-edited.
 
