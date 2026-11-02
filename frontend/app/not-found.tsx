@@ -12,7 +12,7 @@ export default function NotFound() {
         <>
           <GoBackButton />
           <Button asChild>
-            <Link href={ROUTES.HOME}>Back to home</Link>
+            <Link href={ROUTES.LAST_VISITED_RESET} prefetch={false}>Back to home</Link>
           </Button>
         </>
       }
