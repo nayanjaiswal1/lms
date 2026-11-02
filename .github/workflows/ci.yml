@@ -4,6 +4,7 @@ on:
   push:
     branches: [master]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -13,8 +14,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which jobs a change needs: the diff of the (merge) commit against its first parent, so docs-only
+  # and content-only changes cost one tiny job. Editing this workflow runs everything.
+  changes:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+    runs-on: [self-hosted, linux]
+    outputs:
+      backend: ${{ steps.f.outputs.backend }}
+      frontend: ${{ steps.f.outputs.frontend }}
+      deploy: ${{ steps.f.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - id: f
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD)
+          hit() { grep -qE "$1" <<<"$files" && echo true || echo false; }
+          all=$(hit '^\.github/workflows/ci\.yml$')
+          echo "backend=$([ $all = true ] && echo true || hit '^backend/')" >> "$GITHUB_OUTPUT"
+          echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
+          echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
+
   backend:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: ${{ needs.changes.outputs.backend == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
     runs-on: [self-hosted, linux]
     defaults:
       run:
@@ -34,7 +58,8 @@ jobs:
       - run: govulncheck ./...
 
   frontend:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: ${{ needs.changes.outputs.frontend == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
     runs-on: [self-hosted, linux]
     defaults:
       run:
@@ -51,14 +76,15 @@ jobs:
 
   # Deploy path: chart renders for every environment, scripts parse and point at real files, no kustomize.
   deploy-config:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: ${{ needs.changes.outputs.deploy == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
     runs-on: [self-hosted, linux]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: bash scripts/check-deploy-config.sh
 
   secrets:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
     runs-on: [self-hosted, linux]
     permissions:
       contents: read
