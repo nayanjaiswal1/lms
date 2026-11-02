@@ -282,11 +282,11 @@ func TestValidateBulk(t *testing.T) {
 	ok := BulkProgressRequest{PathID: "s", Updates: []ProgressUpdate{
 		{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("done")}, {Type: OpReviewUndo}}},
 	}}
-	if got := validateBulk(ok); len(got) != 0 {
+	if got := validateBulk(ok, clickLimits); len(got) != 0 {
 		t.Fatalf("a well-formed request was rejected: %v", got)
 	}
 	tooMany := BulkProgressRequest{PathID: "s"}
-	for i := 0; i <= maxBulkUpdates; i++ {
+	for i := 0; i <= clickLimits.updates; i++ {
 		tooMany.Updates = append(tooMany.Updates, ok.Updates[0])
 	}
 	for name, req := range map[string]BulkProgressRequest{
@@ -300,7 +300,7 @@ func TestValidateBulk(t *testing.T) {
 		"bad status":      {PathID: "s", Updates: []ProgressUpdate{{TopicTag: "a", Ops: []ProgressOp{{Type: OpStatus, Status: str("maybe")}}}}},
 		"review date bad": {PathID: "s", Updates: []ProgressUpdate{{TopicTag: "a", Ops: []ProgressOp{{Type: OpReviewDate, ReviewNo: 0}}}}},
 	} {
-		if len(validateBulk(req)) == 0 {
+		if len(validateBulk(req, clickLimits)) == 0 {
 			t.Errorf("%s: want a validation error", name)
 		}
 	}

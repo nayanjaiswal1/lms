@@ -27,12 +27,24 @@ condense() {
   awk '!seen[$0]++' | head -30
 }
 
+# Shows full diagnostics for the edited file only; errors elsewhere (other WIP
+# files) collapse into one count line so they don't repeat on every edit.
+scoped() {
+  local base out
+  base=$(basename "$file")
+  out=$(cat)
+  printf '%s\n' "$out" | grep -F "$base" | condense
+  local other
+  other=$(printf '%s\n' "$out" | grep -E '\.(go|tsx?):[0-9]+' | grep -vcF "$base")
+  if [[ "$other" -gt 0 ]]; then echo "(+$other diagnostics in other files, not shown)"; fi
+}
+
 if [[ "$file" == *.go ]]; then
   cd "$BACKEND_DIR" 2>/dev/null || exit 0
-  go vet ./... 2>&1 | condense
+  go vet ./... 2>&1 | scoped
 elif [[ "$file" == *.ts ]] || [[ "$file" == *.tsx ]]; then
   cd "$FRONTEND_DIR" 2>/dev/null || exit 0
-  bun x tsc --noEmit 2>&1 | condense
+  bun x tsc --noEmit 2>&1 | scoped
   # eslint accepts an absolute path directly, so no relative-path conversion needed.
   # boundaries/dependencies legacy-selector warning is repo-wide config noise,
   # unrelated to the edited file — drop it before condensing the real output.
