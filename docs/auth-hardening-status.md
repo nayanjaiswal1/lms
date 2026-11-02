@@ -19,12 +19,12 @@ Branch `fix/auth-hardening-batch`. See [auth.md](auth.md) for the design.
 | Item | Notes |
 |---|---|
 | SSO and password-policy settings | No SSO login exists to enforce; needs the SSO flow built first. |
-| Storage quotas for other uploads | Course files, avatars, resumes and group images are still uncapped per user/org. |
+| Storage quotas for other uploads | Avatars, resumes and group images are one replaceable file each, already bounded per request. Course files go straight to MinIO by presigned POST (up to 2 GiB each), so a quota needs a size ledger written on upload completion plus a per-org limit tied to the plan/entitlements: a design decision, not a handler check. |
 | Public bucket for course files, MinIO root credentials | Deployment change; needs a presigned-URL or proxy path for course files. |
-| Postgres TLS and row-level security | Deployment plus migration; RLS needs a per-request tenant setting. |
+| Postgres TLS and row-level security | Requiring `sslmode=require` at startup would stop the in-cluster Postgres (no TLS) from booting, so the server and certs come first. RLS needs a per-request tenant setting on every query. |
 | Per-service secrets in compose | Split the shared env into one secret per service. |
-| Full NetworkPolicy default-deny | Needs a per-service allow list; verify on a cluster. |
-| Privileged piston container | Replace with a rootless or gVisor runtime; verify labs still run. |
+| Full NetworkPolicy default-deny | Today only redis and minio ingress and backend metadata egress are restricted (`networkpolicy-mindforge.yaml`). Default-deny needs allow rules for gateway to frontend/backend, backend to postgres/redis/minio/piston, labproxy and the migrate job; wrong rules take the app down, so it needs a cluster to test on. |
+| Privileged piston container | `privileged: true` is documented as required (cgroup isolate) in `piston.yaml` and `docker-compose.prod.yml`; the fix is moving code execution to another runtime, not a config edit. |
 | Lab egress defaults | Default-deny egress for lab containers with an allow list. |
 | Pinning images by digest | Dockerfile and compose base images (golang, alpine, node, postgres, redis, minio, caddy, prometheus, grafana, adminer, bun) still use tags. Needs registry access to resolve digests; no Docker daemon here. |
 
