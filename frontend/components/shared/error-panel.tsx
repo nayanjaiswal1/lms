@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ErrorIllustration } from "@/components/shared/status-illustrations";
 import { StatusPage } from "@/components/shared/status-page";
+import { useBackInApp } from "@/hooks/use-back-in-app";
 import ROUTES from "@/lib/routes";
 
 interface ErrorPanelProps {
@@ -17,6 +18,7 @@ interface ErrorPanelProps {
 // Body for every route-level error.tsx; only the title differs per route.
 export function ErrorPanel({ error, reset, title = "Something went wrong" }: ErrorPanelProps) {
   const router = useRouter();
+  useBackInApp(); // an error page can be the first page of a visit; keep browser back inside the app
   useEffect(() => {
     console.error(error);
   }, [error]);

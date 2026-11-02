@@ -1,31 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ROUTES from "@/lib/routes";
+import { useBackInApp } from "@/hooks/use-back-in-app";
 
-const cameFromThisApp = () => document.referrer.startsWith(window.location.origin);
-
-/**
- * Back to the previous page of this app. When the visitor arrived from outside
- * (external link, typed URL) both this button and the browser back button land
- * on home instead of leaving the platform.
- */
+/** Back to the previous page of this app; from an external entry it goes home (see `useBackInApp`). */
 export function GoBackButton() {
-  const router = useRouter();
-
-  useEffect(() => {
-    // Browser back is an external subscription; one guard entry keeps it inside the app.
-    if (cameFromThisApp()) return;
-    window.history.pushState(null, "", window.location.href);
-    const toHome = () => router.replace(ROUTES.HOME);
-    window.addEventListener("popstate", toHome);
-    return () => window.removeEventListener("popstate", toHome);
-  }, [router]);
-
-  const goBack = () => (cameFromThisApp() ? router.back() : router.replace(ROUTES.HOME));
+  const goBack = useBackInApp();
 
   return (
     <Button variant="outline" onClick={goBack}>
