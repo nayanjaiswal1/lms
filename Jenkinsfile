@@ -7,7 +7,8 @@
 // Notifications: failed / unstable / recovered builds are emailed to ALERT_EMAIL through the app's SMTP account and tracked as a "ci-failure" GitHub issue (scripts/ci-notify.sh, scripts/ci-github-issue.sh).
 //
 // Stages (shell lives in scripts/, this file only describes the flow):
-//   Prepare            secrets file, image tag, public host
+//   Prepare            secrets file, image tag, public host, what changed since the last green build (scripts/ci-changed.sh:
+//                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests)
 //   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
 //   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
 //   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate Job + helm) > Seed content > Import labs
@@ -95,6 +96,14 @@ pipeline {
           env.DOMAIN = env.APP_DOMAIN
           env.GOOGLE_OAUTH_ENABLED = params.GOOGLE_OAUTH_ENABLED.toString()
           env.IMAGE_TAG = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim() // new tag per commit so k3s re-pulls
+          // What changed since the last green build. Only a poll-triggered build may skip anything: a manual build
+          // (new parameters, a retry) always runs in full.
+          def changed = sh(script: 'bash scripts/ci-changed.sh', returnStdout: true).trim()
+          def polled = currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause').size() > 0
+          env.RUN_BACKEND_TEST = (!polled || changed.contains('backend=true')).toString()
+          env.RUN_FRONTEND_CHECK = (!polled || changed.contains('frontend=true')).toString()
+          env.SKIP_BUILD = (polled && changed.contains('docs_only=true')).toString()
+          if (env.SKIP_BUILD == 'true') { currentBuild.description = 'docs/CI-only change: nothing built or deployed' }
         }
       }
     }
@@ -102,6 +111,7 @@ pipeline {
     // docs/release.md) is that release; any other commit is "<last release>-dev.<build>+<sha>". The tag appears
     // seconds after the merge, so a release commit waits for it; one that never gets a tag fails the build.
     stage('Resolve version') {
+      when { expression { env.SKIP_BUILD != 'true' } }
       steps {
         script {
           def subject = sh(script: 'git log -1 --pretty=%s', returnStdout: true).trim()
@@ -136,11 +146,13 @@ pipeline {
     // frontend does not wait behind a long lab verification. Inside a branch the steps are ordered: an image
     // is only built once that component's checks have passed.
     stage('Build & Test') {
+      when { expression { env.SKIP_BUILD != 'true' } }
       failFast true
       parallel {
         stage('Backend') {
           stages {
             stage('Test') {
+              when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
               steps { sh 'cd backend && go vet ./... && go test ./...' } // host go: internal/testdb needs the host Docker daemon
             }
             stage('Image') {
@@ -153,6 +165,7 @@ pipeline {
         stage('Frontend') {
           stages {
             stage('Check') {
+              when { expression { env.RUN_FRONTEND_CHECK == 'true' } }
               agent { label params.BUILD_AGENT }
               steps { sh 'bash scripts/ci-frontend-check.sh' } // type-check + lint in a throwaway bun container
             }
@@ -201,6 +214,7 @@ pipeline {
     // Roll out: the gate proves every lab has a verified artifact BEFORE the backend is replaced, then deploy,
     // content seed and lab import in order.
     stage('Release') {
+      when { expression { env.SKIP_BUILD != 'true' } }
       stages {
         // Release commits only: the image already built for this commit gets its vX.Y.Z tag, nothing is rebuilt.
         stage('Tag images') {
@@ -265,6 +279,7 @@ pipeline {
     }
     // Independent of each other (one hits the public host, one the cluster), so they run side by side.
     stage('Post-deploy checks') {
+      when { expression { env.SKIP_BUILD != 'true' } }
       parallel {
         // What a visitor and a student hit on the published host: pages, redirects, Google redirect_uri, content, labs.
         stage('Public smoke') {
@@ -279,7 +294,13 @@ pipeline {
     }
   }
   post {
-    success { echo "Deployed ${env.APP_VERSION}: https://${env.APP_DOMAIN}" }
+    success {
+      script {
+        // Record the green commit, the base of the next build's change detection (scripts/ci-changed.sh).
+        sh 'git rev-parse HEAD > "$JENKINS_HOME/mindforge-last-green-sha"'
+        echo env.SKIP_BUILD == 'true' ? 'Nothing to deploy: docs/CI-only change' : "Deployed ${env.APP_VERSION}: https://${env.APP_DOMAIN}"
+      }
+    }
     failure { script { notify('FAILED') } }
     unstable { script { notify('UNSTABLE') } }
     fixed { script { notify('RECOVERED') } } // first green build after a failed/unstable one; routine successes stay quiet
