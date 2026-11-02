@@ -3,6 +3,7 @@ package captures
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -54,13 +55,16 @@ const maxLinkFetchBytes = 5 << 20 // 5 MB
 var linkFetchClient = &http.Client{
 	Timeout:   15 * time.Second,
 	Transport: netguard.GuardedTransport(10 * time.Second),
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return errors.New("captures: too many redirects")
+		}
+		if req.URL.Scheme != "https" && via[len(via)-1].URL.Scheme == "https" {
+			return errors.New("captures: refusing https to http redirect")
+		}
+		return nil
+	},
 }
-
-// noRedirectPastFirstHop re-validates the SSRF denylist isn't enough on its
-// own if a redirect chain is allowed to run unchecked — the guarded
-// transport re-checks every dial, including ones a redirect triggers, so no
-// separate CheckRedirect override is needed here; this comment exists so a
-// future change to linkFetchClient doesn't accidentally drop that transport.
 
 // FetchLinkText validates rawURL, fetches it through the SSRF-guarded
 // client (internal/netguard — the same dial-time defense internal/gitlab

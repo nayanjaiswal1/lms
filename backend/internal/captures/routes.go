@@ -10,8 +10,8 @@ import (
 )
 
 // New builds the fully-wired captures handler.
-func New(pool *pgxpool.Pool, storageClient storage.StorageClient, jobsRegistry *jobs.Registry) *Handler {
-	return NewHandler(pool, storageClient, jobsRegistry)
+func New(pool *pgxpool.Pool, storageClient storage.StorageClient, jobsRegistry *jobs.Registry, quotaBytes int64) *Handler {
+	return NewHandler(pool, storageClient, jobsRegistry, quotaBytes)
 }
 
 // RegisterRoutes mounts the captures API onto the given router, gated on

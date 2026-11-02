@@ -22,17 +22,43 @@ function headersToRecord(headers: HeadersInit | undefined): Record<string, strin
   return headers;
 }
 
+// One refresh at a time: parallel 401s share the same request, so the rotating
+// refresh token is spent once and the others reuse its result.
+let refreshing: Promise<boolean> | null = null
+
+function refreshSession(): Promise<boolean> {
+  refreshing ??= fetch("/api/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-CSRF-Token": csrfToken() },
+  })
+    .then((res) => res.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
 export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T | null> {
   try {
-    const res = await fetch(`/api${path}`, {
-      ...options,
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-Token": csrfToken(),
-        ...headersToRecord(options?.headers),
-      },
-    })
+    const send = () =>
+      fetch(`/api${path}`, {
+        ...options,
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken(),
+          ...headersToRecord(options?.headers),
+        },
+      })
+    let res = await send()
+    if (res.status === 401) {
+      // The access token expired mid-page: refresh once and retry. Anonymous
+      // viewers get the same null as before when the refresh fails.
+      if (!(await refreshSession())) return null
+      res = await send()
+    }
     if (!res.ok) return null
     if (res.status === 204) return undefined as unknown as T
     const text = await res.text()

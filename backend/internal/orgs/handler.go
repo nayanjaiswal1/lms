@@ -280,6 +280,11 @@ func (h *Handler) handleSwitch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := h.orgSvc.SaveActiveOrg(r.Context(), claims.UserID, summary.ID); err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to switch organization.")
+		return
+	}
+
 	newToken, err := auth.CreateAccessToken(h.cfg, auth.Claims{
 		UserID:         claims.UserID,
 		OrgID:          summary.ID,

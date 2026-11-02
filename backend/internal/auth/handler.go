@@ -182,6 +182,12 @@ func loginEmailFailKey(email string) string {
 func (h *Handler) loginBackoff(ctx context.Context, email, ip string) time.Duration {
 	key := loginFailKey(email, ip)
 	n, err := h.rdb.Get(ctx, key).Int()
+	if err != nil && !errors.Is(err, redis.Nil) {
+		// Redis is down: the limiter keeps a per-replica in-process window, so
+		// throttling degrades instead of switching off.
+		_, wait := h.limiter.Allow(ctx, "rl:loginfallback:"+HashToken(email+"|"+ip), h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
+		return wait
+	}
 	if err != nil || n < h.cfg.AuthRateLimitMax {
 		return 0
 	}
@@ -548,6 +554,12 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.PasswordHash, &u.EmailVerified, &u.SessionVersion, &u.Status)
 
 	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			// A database fault is not a wrong password: do not count it against the account.
+			slog.Error("auth: login lookup", "error", err)
+			httputil.WriteError(w, http.StatusServiceUnavailable, "Sign-in is temporarily unavailable. Please try again.")
+			return
+		}
 		_ = bcrypt.CompareHashAndPassword([]byte(dummyBcryptHash), []byte(req.Password))
 		h.recordLoginFailure(r.Context(), req.Email, ip)
 		authevents.Emit(r.Context(), h.pool, r, "", authevents.LoginFailed)
@@ -647,6 +659,7 @@ type refreshUser struct {
 	AvatarURL      *string
 	SessionVersion int
 	Status         string
+	OrgID          string
 	OrgRole        string
 }
 
@@ -704,12 +717,13 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			SELECT user_id, $2, $3, family_id, device_hint, ip FROM rotated
 		)
 		SELECT u.id, u.name, u.email, u.avatar_url, u.session_version, u.status,
-		       COALESCE(om.role, 'learner')
+		       COALESCE(a.org_id::text, $4::text), COALESCE(a.role, om.role, 'learner')
 		FROM rotated r
 		JOIN users u ON u.id = r.user_id
-		LEFT JOIN org_members om ON om.org_id = $4 AND om.user_id = u.id`,
+		LEFT JOIN org_members om ON om.org_id = $4 AND om.user_id = u.id
+		LEFT JOIN org_members a ON a.org_id = u.active_org_id AND a.user_id = u.id AND a.status = 'active'`,
 		tokenHash, refreshHash, time.Now().Add(h.cfg.RefreshTokenTTL), h.cfg.DefaultOrgID,
-	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgRole)
+	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgID, &u.OrgRole)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			slog.Error("auth: refresh rotate", "error", err)
@@ -774,12 +788,13 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 			// whichever arrives last (or if the winner's never arrived at all).
 			if err := h.pool.QueryRow(r.Context(),
 				`SELECT u.id, u.name, u.email, u.avatar_url, u.session_version, u.status,
-				        COALESCE(om.role, 'learner')
+				        COALESCE(a.org_id::text, $2::text), COALESCE(a.role, om.role, 'learner')
 				 FROM users u
 				 LEFT JOIN org_members om ON om.org_id = $2 AND om.user_id = u.id
+				 LEFT JOIN org_members a ON a.org_id = u.active_org_id AND a.user_id = u.id AND a.status = 'active'
 				 WHERE u.id = $1`,
 				userID, h.cfg.DefaultOrgID,
-			).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgRole); err != nil {
+			).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.SessionVersion, &u.Status, &u.OrgID, &u.OrgRole); err != nil {
 				slog.Error("auth: refresh replay user lookup", "error", fmt.Errorf("load user %s: %w", userID, err))
 				httputil.WriteError(w, http.StatusInternalServerError, "Refresh failed.")
 				return
@@ -798,7 +813,7 @@ func (h *Handler) HandleRefresh(w http.ResponseWriter, r *http.Request) {
 
 	newAccessToken, err := CreateAccessToken(h.cfg, Claims{
 		UserID:         u.ID,
-		OrgID:          h.cfg.DefaultOrgID,
+		OrgID:          u.OrgID,
 		OrgRole:        u.OrgRole,
 		AuthMethod:     "refresh",
 		SessionVersion: u.SessionVersion,
@@ -840,21 +855,19 @@ func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 			 WHERE token_hash = $1 AND revoked_at IS NULL`,
 			tokenHash,
 		); err != nil {
+			// Cookies stay so the client can retry; clearing them would orphan a live refresh token.
 			slog.Error("auth: logout revoke refresh token", "error", err)
+			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
+			return
 		}
 	}
 
 	if cookie, err := r.Cookie("access_token"); err == nil {
 		if claims, err := ParseToken(h.cfg, cookie.Value); err == nil {
-			exp := claims.ExpiresAt.Time
-			h.cache.BlockJTI(r.Context(), claims.ID, exp)
-			if _, err := h.pool.Exec(r.Context(),
-				`INSERT INTO jti_blocklist (jti, user_id, expires_at, reason)
-				 VALUES ($1, $2, $3, 'logout')
-				 ON CONFLICT DO NOTHING`,
-				claims.ID, claims.UserID, exp,
-			); err != nil {
-				slog.Error("auth: logout insert jti_blocklist", "error", err)
+			if err := h.cache.RevokeJTI(r.Context(), claims.ID, claims.UserID, claims.ExpiresAt.Time, "logout"); err != nil {
+				slog.Error("auth: logout blocklist jti", "error", err)
+				httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
+				return
 			}
 		}
 	}
@@ -1145,16 +1158,22 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	tokenHash := HashToken(req.Token)
 
-	var userID, userEmail, userName string
+	var userID, userEmail, userName, userStatus string
 	err := h.pool.QueryRow(r.Context(),
-		`SELECT prt.user_id, u.email, u.name
+		`SELECT prt.user_id, u.email, u.name, u.status
 		 FROM auth_tokens prt
 		 JOIN users u ON u.id = prt.user_id
 		 WHERE prt.purpose = 'password_reset' AND prt.token_hash = $1 AND prt.consumed_at IS NULL AND prt.expires_at > now()`,
 		tokenHash,
-	).Scan(&userID, &userEmail, &userName)
+	).Scan(&userID, &userEmail, &userName, &userStatus)
 	if err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "Invalid or expired reset token.")
+		return
+	}
+
+	// A reset must not reactivate or extend a suspended/deactivated account.
+	if msg := accountLockedMessage(userStatus); msg != "" {
+		httputil.WriteError(w, http.StatusForbidden, msg)
 		return
 	}
 
@@ -1441,17 +1460,22 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return fail()
 	}
 
-	var orgRole string
+	// Restore the org the user last switched to; fall back to the default org
+	// when none is saved or the membership is no longer active.
+	orgID, orgRole := h.cfg.DefaultOrgID, "learner"
 	if err := h.pool.QueryRow(r.Context(),
-		`SELECT role FROM org_members WHERE org_id = $1 AND user_id = $2 AND status = 'active'`,
+		`SELECT m.org_id::text, m.role FROM org_members m
+		 WHERE m.user_id = $2 AND m.status = 'active'
+		   AND m.org_id = COALESCE((SELECT active_org_id FROM users WHERE id = $2 AND EXISTS (
+		         SELECT 1 FROM org_members x WHERE x.org_id = users.active_org_id AND x.user_id = users.id AND x.status = 'active')), $1)`,
 		h.cfg.DefaultOrgID, sub.ID,
-	).Scan(&orgRole); err != nil {
-		orgRole = "learner"
+	).Scan(&orgID, &orgRole); err != nil {
+		orgID, orgRole = h.cfg.DefaultOrgID, "learner"
 	}
 
 	accessToken, err := CreateAccessToken(h.cfg, Claims{
 		UserID:         sub.ID,
-		OrgID:          h.cfg.DefaultOrgID,
+		OrgID:          orgID,
 		OrgRole:        orgRole,
 		AuthMethod:     authMethod,
 		SessionVersion: sub.SessionVersion,

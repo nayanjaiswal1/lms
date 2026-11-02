@@ -233,7 +233,8 @@ func (rt *Router) RevertActionLogEntry(w http.ResponseWriter, r *http.Request) {
 
 	id := mcpIdentity{OrgID: claims.OrgID, UserID: claims.UserID, ConnectionID: entry.ConnectionID}
 	if err := tool.Revert(r.Context(), rt, id, entry); err != nil {
-		httputil.WriteError(w, http.StatusUnprocessableEntity, err.Error())
+		slog.Warn("mcpconnect: revert failed", "tool", entry.ToolName, "error", err)
+		httputil.WriteError(w, http.StatusUnprocessableEntity, clientErrorText(err))
 		return
 	}
 

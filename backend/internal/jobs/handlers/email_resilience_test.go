@@ -187,7 +187,7 @@ func TestAccountNoticeTypesSendViaSender(t *testing.T) {
 		emailTypePasskeyCloneAlert:     "Unusual passkey activity on your MindForge account",
 	} {
 		s := &fakeSender{}
-		h := newEmailHandler(testCfg(), s, nil)
+		h := newEmailHandler(testCfg(), s, testdb.New(t))
 		if err := h.Handle(context.Background(), emailJob(nil, EmailPayload{Type: typ, To: "u@x.com"})); err != nil {
 			t.Fatalf("%s: %v", typ, err)
 		}

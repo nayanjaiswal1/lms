@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -440,7 +441,7 @@ func (s *InviteService) Join(ctx context.Context, req JoinOrgRequest, userID str
 		return nil, fmt.Errorf("orgs: join: fetch invite: %w", err)
 	}
 
-	if storedHash != expectedHash {
+	if subtle.ConstantTimeCompare([]byte(storedHash), []byte(expectedHash)) != 1 {
 		return nil, fmt.Errorf("invalid_token")
 	}
 	if time.Now().After(inv.ExpiresAt) {

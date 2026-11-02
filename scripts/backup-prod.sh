@@ -15,6 +15,12 @@
 #     where incremental actually pays off (user-uploaded files only grow).
 #   - Caddy TLS state (certs/config volumes): full tar every run, cheap and small.
 #
+# Every artifact is encrypted with age to BACKUP_AGE_RECIPIENT (an age public key,
+# set in .env.prod); the private key stays off this host. The Caddy archive holds
+# TLS private keys and the dump holds every user's data, so plaintext never stays
+# on disk. The encrypted backup is also copied off-host when BACKUP_OFFSITE_DEST
+# (an rsync target) is set.
+#
 # Restore with scripts/restore-prod.sh.
 #
 # On failure, posts to BACKUP_ALERT_WEBHOOK (if set in .env.prod) — see
@@ -46,6 +52,9 @@ set +a
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib-alert.sh"
 trap 'alert_on_failure "backup-prod.sh"' ERR
+
+[[ -n "${BACKUP_AGE_RECIPIENT:-}" ]] || error "BACKUP_AGE_RECIPIENT (age public key) is not set in .env.prod; refusing to write unencrypted backups."
+command -v age >/dev/null || error "age is not installed (https://github.com/FiloSottile/age)."
 
 PG_CONTAINER="mindforge_postgres_prod"
 MINIO_VOLUME="mindforge_minio_prod"
@@ -115,6 +124,18 @@ docker run --rm \
   alpine:3.20 \
   tar -czf /out/caddy.tar.gz -C / data config
 success "Caddy archive: $(du -h "${DEST}/caddy.tar.gz" | cut -f1)"
+
+# ─── 4b. Encrypt (plaintext is removed) and optionally copy off-host ──────────
+info "Encrypting backup artifacts..."
+for f in postgres.dump minio.tar.gz caddy.tar.gz; do
+  age -r "$BACKUP_AGE_RECIPIENT" -o "${DEST}/${f}.age" "${DEST}/${f}"
+  rm -f "${DEST}/${f}"
+done
+if [[ -n "${BACKUP_OFFSITE_DEST:-}" ]]; then
+  info "Copying encrypted backup off-host to ${BACKUP_OFFSITE_DEST}..."
+  rsync -a "${DEST}/" "${BACKUP_OFFSITE_DEST%/}/$(basename "$DEST")/"
+  success "Off-host copy done."
+fi
 
 # ─── 5. Manifest ────────────────────────────────────────────────────────────────
 cat > "${DEST}/manifest.txt" <<EOF

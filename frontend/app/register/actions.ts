@@ -103,13 +103,7 @@ export async function registerAction(
     return { error: getError(body) ?? AUTH_COPY.unexpected };
   }
 
-  const data = body && typeof body === "object" ? (body as Record<string, unknown>).data : undefined;
-  const devToken = data && typeof data === "object" ? (data as Record<string, unknown>).dev_token : undefined;
   const encodedEmail = encodeURIComponent(parsed.data.email);
-
-  if (typeof devToken === "string" && devToken.length > 0) {
-    redirect(`${ROUTES.VERIFY_EMAIL}?email=${encodedEmail}&token=${encodeURIComponent(devToken)}`);
-  }
 
   redirect(`${ROUTES.VERIFY_EMAIL}?email=${encodedEmail}`);
 }

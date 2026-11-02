@@ -131,14 +131,7 @@ func (h *Handler) HandleSessionRevoke(w http.ResponseWriter, r *http.Request) {
 // blockCurrentAccessToken blocklists the caller's access-token JTI, the same
 // way HandleLogout does, so signing out the current device is immediate.
 func (h *Handler) blockCurrentAccessToken(r *http.Request, claims *Claims) {
-	exp := claims.ExpiresAt.Time
-	h.cache.BlockJTI(r.Context(), claims.ID, exp)
-	if _, err := h.pool.Exec(r.Context(),
-		`INSERT INTO jti_blocklist (jti, user_id, expires_at, reason)
-		 VALUES ($1, $2, $3, 'session_revoked')
-		 ON CONFLICT DO NOTHING`,
-		claims.ID, claims.UserID, exp,
-	); err != nil {
+	if err := h.cache.RevokeJTI(r.Context(), claims.ID, claims.UserID, claims.ExpiresAt.Time, "session_revoked"); err != nil {
 		slog.Error("auth: session revoke blocklist jti", "error", err)
 	}
 }

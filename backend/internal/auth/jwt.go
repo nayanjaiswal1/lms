@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -80,13 +81,11 @@ func successorRefreshToken(cfg *config.Config, parent string) (raw, hash string)
 // ParseToken parses and validates a JWT string, pinning the algorithm to HS256.
 // Returns Claims on success; wraps the underlying jwt error on failure.
 func ParseToken(cfg *config.Config, tokenStr string) (*Claims, error) {
-	claims := &Claims{}
-	token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (any, error) {
-		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("auth: unexpected signing method: %v", t.Header["alg"])
-		}
-		return []byte(cfg.JWTSecret), nil
-	}, jwt.WithValidMethods([]string{"HS256"}))
+	claims, token, err := parseWithSecret(cfg.JWTSecret, tokenStr)
+	if err != nil && cfg.JWTSecretPrevious != "" && errors.Is(err, jwt.ErrTokenSignatureInvalid) {
+		// Rotation window: tokens signed before the key change stay valid until they expire.
+		claims, token, err = parseWithSecret(cfg.JWTSecretPrevious, tokenStr)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("auth: parse token: %w", err)
 	}
@@ -94,6 +93,17 @@ func ParseToken(cfg *config.Config, tokenStr string) (*Claims, error) {
 		return nil, fmt.Errorf("auth: invalid token")
 	}
 	return claims, nil
+}
+
+func parseWithSecret(secret, tokenStr string) (*Claims, *jwt.Token, error) {
+	claims := &Claims{}
+	token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (any, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("auth: unexpected signing method: %v", t.Header["alg"])
+		}
+		return []byte(secret), nil
+	}, jwt.WithValidMethods([]string{"HS256"}))
+	return claims, token, err
 }
 
 // HashToken returns the hex-encoded SHA-256 hash of a raw token string.

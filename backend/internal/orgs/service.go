@@ -378,3 +378,12 @@ func (s *OrgService) SwitchOrg(ctx context.Context, userID, orgID string) (*OrgS
 	}
 	return &summary, nil
 }
+
+// SaveActiveOrg remembers the org the user switched to so the next refresh or
+// sign-in restores it instead of resetting to the default org.
+func (s *OrgService) SaveActiveOrg(ctx context.Context, userID, orgID string) error {
+	if _, err := s.pool.Exec(ctx, `UPDATE users SET active_org_id = $2 WHERE id = $1`, userID, orgID); err != nil {
+		return fmt.Errorf("orgs: save active org: %w", err)
+	}
+	return nil
+}

@@ -41,3 +41,20 @@ func TestMaxBody(t *testing.T) {
 	require.Error(t, read("application/json", "12345"))
 	require.NoError(t, read("multipart/form-data; boundary=x", "way more than four bytes"))
 }
+
+func TestRequireJSON(t *testing.T) {
+	h := RequireJSON(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
+	do := func(method, ct, body string) int {
+		req := httptest.NewRequest(method, "/", strings.NewReader(body))
+		if ct != "" {
+			req.Header.Set("Content-Type", ct)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	assert.Equal(t, http.StatusOK, do(http.MethodPost, "application/json; charset=utf-8", `{}`))
+	assert.Equal(t, http.StatusUnsupportedMediaType, do(http.MethodPost, "application/x-www-form-urlencoded", "a=b"))
+	assert.Equal(t, http.StatusOK, do(http.MethodPost, "", ""))
+	assert.Equal(t, http.StatusOK, do(http.MethodGet, "text/plain", "x"))
+}
