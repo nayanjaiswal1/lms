@@ -19,6 +19,7 @@ import { getUiPreferences } from '@/lib/server/ui-prefs'
 import { accentTriples, isCustomAccent } from '@/lib/ui-accent'
 import { getCspNonce } from '@/lib/server/csp-nonce'
 import { Toaster } from '@/components/ui/sonner'
+import { BackGuard } from '@/components/shared/back-guard'
 import { AppMotionConfig } from '@/components/shared/app-motion-config'
 import { LabProvisioningWatcher } from '@/components/labs/lab-provisioning-watcher'
 import { ActiveLabsBar } from '@/components/labs/active-labs-bar'
@@ -169,6 +170,7 @@ export default function RootLayout({
             </Suspense>
           </NuqsAdapter>
           <Toaster />
+          <BackGuard />
         </ThemeProvider>
       </body>
     </html>
