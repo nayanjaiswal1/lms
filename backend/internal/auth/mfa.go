@@ -14,13 +14,15 @@ import (
 	"github.com/mindforge/backend/internal/authevents"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/ratelimit"
+	"github.com/redis/go-redis/v9"
 )
 
 // TOTP MFA (M-01). Password and social sign-in are gated by mfaGate: accounts
 // with MFA enabled, and privileged accounts (platform super_admin, org
 // owner/admin) which must have it, receive a short-lived challenge instead of
-// a session. Passkeys are exempt: they are already a possession + user
-// verification factor.
+// a session. Passkeys are exempt for every account, privileged included: login
+// finish refuses any assertion without the user-verification flag, so a passkey
+// is already a possession + biometric/PIN factor.
 
 const (
 	mfaChallengeTTL = 5 * time.Minute
@@ -135,6 +137,10 @@ func mfaFailKey(userID string) string { return "mfa:fail:" + userID }
 // mfaLocked reports whether the account has hit its 24h wrong-code ceiling.
 func (h *Handler) mfaLocked(ctx context.Context, userID string) bool {
 	n, err := h.rdb.Get(ctx, mfaFailKey(userID)).Int()
+	if err != nil && !errors.Is(err, redis.Nil) {
+		slog.WarnContext(ctx, "auth: mfa lockout counter unavailable, failing closed", "err", err)
+		return true
+	}
 	return err == nil && n >= h.cfg.MFAFailMax
 }
 

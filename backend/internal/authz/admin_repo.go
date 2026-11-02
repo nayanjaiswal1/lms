@@ -12,6 +12,7 @@ import (
 
 	"github.com/mindforge/backend/internal/db"
 	"github.com/mindforge/backend/internal/middleware"
+	"github.com/mindforge/backend/internal/session"
 )
 
 // AdminRepo handles RBAC administration queries: permissions, roles, and
@@ -856,8 +857,8 @@ func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID,
 		); err != nil {
 			return "", fmt.Errorf("admin: set member status: update: %w", err)
 		}
-		if _, err := tx.Exec(ctx, `UPDATE users SET session_version = session_version + 1 WHERE id = $1`, userID); err != nil {
-			return "", fmt.Errorf("admin: set member status: bump session_version: %w", err)
+		if err := session.RevokeUserSessions(ctx, tx, userID); err != nil {
+			return "", fmt.Errorf("admin: set member status: %w", err)
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -866,19 +867,10 @@ func (r *AdminRepo) SetMemberStatus(ctx context.Context, actorID, userID, orgID,
 	return previous, nil
 }
 
-// SetUserStatusUnscoped locks or restores a platform account with no
-// org-membership check. Only for genuinely tenant-less callers acting on
-// their own account — currently self-service account deletion
-// (internal/privacy.Service.DeleteAccount), where userID is always the
-// authenticated caller, never an admin-supplied target. Any admin-triggered
-// path must go through SetUserStatus instead, which enforces that the
-// target belongs to the caller's org.
-func (r *AdminRepo) SetUserStatusUnscoped(ctx context.Context, userID, status, reason string) (string, error) {
-	return r.setUserStatus(ctx, userID, status, reason, nil)
-}
+
 
 // setUserStatus holds the shared read-then-write transaction for
-// SetUserStatus and SetUserStatusUnscoped. guard, when non-nil, runs inside
+// SetUserStatus. guard, when non-nil, runs inside
 // the transaction before the status is read/written and can abort the
 // whole operation by returning an error.
 func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason string, guard func(pgx.Tx) error) (previous string, err error) {
@@ -934,6 +926,16 @@ func (r *AdminRepo) setUserStatus(ctx context.Context, userID, status, reason st
 		userID, status, reasonArg, bump,
 	); err != nil {
 		return "", fmt.Errorf("admin: set user status: update: %w", err)
+	}
+
+	// Suspending must end refresh tokens too, otherwise restoring the account
+	// would revive sessions from before the suspension.
+	if previous != status {
+		if _, err = tx.Exec(ctx,
+			`UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL`, userID,
+		); err != nil {
+			return "", fmt.Errorf("admin: set user status: revoke refresh tokens: %w", err)
+		}
 	}
 
 	if err = tx.Commit(ctx); err != nil {

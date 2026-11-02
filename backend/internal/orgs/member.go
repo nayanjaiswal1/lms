@@ -317,22 +317,16 @@ func (s *MemberService) Remove(ctx context.Context, orgID, actorUserID, actorRol
 		return fmt.Errorf("orgs: remove member: revoke permission overrides: %w", err)
 	}
 
+	// Retire the removed member's sessions in the same transaction: access
+	// tokens still assert an org_role and refresh tokens would mint new ones.
+	if err := session.RevokeUserSessions(ctx, tx, target.UserID); err != nil {
+		return fmt.Errorf("orgs: remove member: %w", err)
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("orgs: remove member: commit: %w", err)
 	}
 	s.invalidatePermissions(ctx, target.UserID, orgID)
-
-	// Retire the removed member's outstanding access tokens rather than letting
-	// them keep a working session until expiry. RequireOrgMember rejects them on
-	// org-scoped routes immediately (it checks status='active'), but the tokens
-	// still assert an org_role that the frontend and any non-org-scoped route
-	// would otherwise honour.
-	if _, err := s.pool.Exec(ctx,
-		`UPDATE users SET session_version = session_version + 1 WHERE id = $1`,
-		target.UserID,
-	); err != nil {
-		return fmt.Errorf("orgs: remove member: bump session_version: %w", err)
-	}
 	s.invalidateSession(ctx, target.UserID)
 
 	writeAuditLog(ctx, s.pool, auditEntry{

@@ -572,6 +572,16 @@ func (h *Handler) HandleWebAuthnLoginFinish(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Policy: a passkey assertion with user verification is possession plus
+	// biometric/PIN, so it satisfies MFA for every account, privileged ones
+	// included (see mfaGate). That only holds if UV is really set, so refuse
+	// anything else rather than trust the ceremony options alone.
+	if !credential.Flags.UserVerified {
+		slog.Warn("auth: webauthn login without user verification", "user_id", u.userID)
+		httputil.WriteError(w, http.StatusUnauthorized, "Passkey sign-in failed.")
+		return
+	}
+
 	cloneWarning := credential.Authenticator.CloneWarning
 	if _, err := h.pool.Exec(r.Context(),
 		`UPDATE webauthn_credentials

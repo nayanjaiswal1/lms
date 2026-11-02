@@ -40,6 +40,4 @@ config:
   # starting value: a super admin switches Invite only / Open at /platform/access-requests and
   # that saved choice wins. Existing accounts sign in either way.
   SIGNUP_MODE: closed
-  # Invite-only box: the Turnstile checkbox is off. The frontend half is an empty TURNSTILE_SITE_KEY in the Jenkins build.
-  CAPTCHA_DISABLED: "true"
   SIGNUP_ALLOWED_EMAILS: jaiswal2062@gmail.com,nayan.jaiswal.dev@gmail.com

@@ -142,6 +142,7 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			errRedirect("state_mismatch")
 			return
 		}
+		h.setOAuthCookie(w, oauthNonceCookie, "", -1)
 		ageCookie, _ := r.Cookie(oauthAgeCookie(provider))
 		ageDeclared := ageCookie != nil && ageCookie.Value == "1"
 		h.setOAuthCookie(w, oauthAgeCookie(provider), "", -1)

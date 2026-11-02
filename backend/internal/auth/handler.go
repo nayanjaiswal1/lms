@@ -182,6 +182,12 @@ func loginEmailFailKey(email string) string {
 func (h *Handler) loginBackoff(ctx context.Context, email, ip string) time.Duration {
 	key := loginFailKey(email, ip)
 	n, err := h.rdb.Get(ctx, key).Int()
+	if err != nil && !errors.Is(err, redis.Nil) {
+		// Redis is down: the limiter keeps a per-replica in-process window, so
+		// throttling degrades instead of switching off.
+		_, wait := h.limiter.Allow(ctx, "rl:loginfallback:"+HashToken(email+"|"+ip), h.cfg.AuthRateLimitMax, h.cfg.AuthRateLimitWindow)
+		return wait
+	}
 	if err != nil || n < h.cfg.AuthRateLimitMax {
 		return 0
 	}
@@ -548,6 +554,12 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	).Scan(&u.ID, &u.Name, &u.Email, &u.AvatarURL, &u.PasswordHash, &u.EmailVerified, &u.SessionVersion, &u.Status)
 
 	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			// A database fault is not a wrong password: do not count it against the account.
+			slog.Error("auth: login lookup", "error", err)
+			httputil.WriteError(w, http.StatusServiceUnavailable, "Sign-in is temporarily unavailable. Please try again.")
+			return
+		}
 		_ = bcrypt.CompareHashAndPassword([]byte(dummyBcryptHash), []byte(req.Password))
 		h.recordLoginFailure(r.Context(), req.Email, ip)
 		authevents.Emit(r.Context(), h.pool, r, "", authevents.LoginFailed)
@@ -840,21 +852,19 @@ func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 			 WHERE token_hash = $1 AND revoked_at IS NULL`,
 			tokenHash,
 		); err != nil {
+			// Cookies stay so the client can retry; clearing them would orphan a live refresh token.
 			slog.Error("auth: logout revoke refresh token", "error", err)
+			httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
+			return
 		}
 	}
 
 	if cookie, err := r.Cookie("access_token"); err == nil {
 		if claims, err := ParseToken(h.cfg, cookie.Value); err == nil {
-			exp := claims.ExpiresAt.Time
-			h.cache.BlockJTI(r.Context(), claims.ID, exp)
-			if _, err := h.pool.Exec(r.Context(),
-				`INSERT INTO jti_blocklist (jti, user_id, expires_at, reason)
-				 VALUES ($1, $2, $3, 'logout')
-				 ON CONFLICT DO NOTHING`,
-				claims.ID, claims.UserID, exp,
-			); err != nil {
-				slog.Error("auth: logout insert jti_blocklist", "error", err)
+			if err := h.cache.RevokeJTI(r.Context(), claims.ID, claims.UserID, claims.ExpiresAt.Time, "logout"); err != nil {
+				slog.Error("auth: logout blocklist jti", "error", err)
+				httputil.WriteError(w, http.StatusServiceUnavailable, "Could not sign out. Please try again.")
+				return
 			}
 		}
 	}
@@ -1145,16 +1155,22 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	tokenHash := HashToken(req.Token)
 
-	var userID, userEmail, userName string
+	var userID, userEmail, userName, userStatus string
 	err := h.pool.QueryRow(r.Context(),
-		`SELECT prt.user_id, u.email, u.name
+		`SELECT prt.user_id, u.email, u.name, u.status
 		 FROM auth_tokens prt
 		 JOIN users u ON u.id = prt.user_id
 		 WHERE prt.purpose = 'password_reset' AND prt.token_hash = $1 AND prt.consumed_at IS NULL AND prt.expires_at > now()`,
 		tokenHash,
-	).Scan(&userID, &userEmail, &userName)
+	).Scan(&userID, &userEmail, &userName, &userStatus)
 	if err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, "Invalid or expired reset token.")
+		return
+	}
+
+	// A reset must not reactivate or extend a suspended/deactivated account.
+	if msg := accountLockedMessage(userStatus); msg != "" {
+		httputil.WriteError(w, http.StatusForbidden, msg)
 		return
 	}
 

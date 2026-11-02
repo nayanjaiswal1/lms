@@ -97,38 +97,3 @@ func TestSocialSignup_AssignsMemberRole(t *testing.T) {
 		t.Fatalf("roles = %v, want [member]", got)
 	}
 }
-
-func TestFindOrCreateUserByEmail_AssignsMemberRoleOnlyForNewMembership(t *testing.T) {
-	pool := testdb.New(t)
-	ctx := context.Background()
-	orgID := membershipOrg(t, pool, "provision-rbac")
-
-	userID, err := FindOrCreateUserByEmail(ctx, pool, orgID, "provision-rbac@"+testdomain.Domain, "Prov")
-	if err != nil {
-		t.Fatalf("provision: %v", err)
-	}
-	if got := membershipRoles(t, pool, orgID, userID); !slices.Equal(got, []string{"member"}) {
-		t.Fatalf("roles = %v, want [member]", got)
-	}
-
-	// An existing membership (here an instructor deliberately held to viewer)
-	// is left exactly as it is.
-	other := membershipOrg(t, pool, "provision-rbac-2")
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'instructor')`, other, userID,
-	); err != nil {
-		t.Fatalf("seed existing membership: %v", err)
-	}
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO user_roles (user_id, role_id, org_id) SELECT $1, id, $2 FROM roles WHERE name = 'viewer' AND is_system`,
-		userID, other,
-	); err != nil {
-		t.Fatalf("seed viewer: %v", err)
-	}
-	if _, err := FindOrCreateUserByEmail(ctx, pool, other, "provision-rbac@"+testdomain.Domain, "Prov"); err != nil {
-		t.Fatalf("provision existing: %v", err)
-	}
-	if got := membershipRoles(t, pool, other, userID); !slices.Equal(got, []string{"viewer"}) {
-		t.Fatalf("roles = %v, want [viewer]", got)
-	}
-}

@@ -280,7 +280,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// private one through, since account deletion calls AdminRepo.SetUserStatus
 	// directly (bypassing AdminService's self-action guard — see
 	// internal/privacy/service.go).
-	privacyRouter := privacy.New(pool, authz.NewAdminRepo(pool), store, authHandler.VerifyStepUp)
+	privacyRouter := privacy.New(pool, cache, store, authHandler.VerifyStepUp)
 
 	// AI Connector (MCP) — lets a student connect their own Claude/ChatGPT to
 	// their account via OAuth 2.1+PKCE. Built with coursesRepo/coursesSvc (not
@@ -343,6 +343,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// credential stuffing, token brute force, and email-trigger abuse.
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
+		r.Use(apimiddleware.RequireJSON)
 
 		captcha := apimiddleware.RequireCaptcha(cfg)
 		r.With(captcha).Post("/register", authHandler.HandleRegister)

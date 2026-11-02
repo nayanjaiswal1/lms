@@ -663,6 +663,9 @@ func Load() *Config {
 	cfg.LabsAgentKeyFile = os.Getenv("LABS_AGENT_KEY_FILE")
 
 	applyMinioEnv(cfg)
+	if cfg.Env == "production" {
+		validateProduction(cfg)
+	}
 
 	cfg.LLMProvider = getEnvDefault("LLM_PROVIDER", "disabled")
 	cfg.LLMAPIKey = os.Getenv("LLM_API_KEY")
@@ -712,6 +715,10 @@ func Load() *Config {
 	cfg.TurnstileSecretKey = os.Getenv("TURNSTILE_SECRET_KEY")
 	cfg.CaptchaBypassSecret = os.Getenv("CAPTCHA_BYPASS_SECRET")
 	captchaDisabled := getEnvDefault("CAPTCHA_DISABLED", "false") == "true"
+	if captchaDisabled && cfg.Env == "production" {
+		slog.Error("CAPTCHA_DISABLED=true is not allowed when ENV=production")
+		os.Exit(1)
+	}
 	if captchaDisabled {
 		cfg.TurnstileSecretKey = "" // an empty key makes RequireCaptcha a no-op
 	}
@@ -934,6 +941,39 @@ func requireSecret(key, value string) {
 	if len(value) < 32 {
 		slog.Error(fmt.Sprintf("secret env var must be at least 32 bytes (got %d)", len(value)), "key", key)
 		os.Exit(1)
+	}
+}
+
+// validateProduction rejects the development defaults and shared secrets that
+// must never reach a production deployment. Called after the per-secret checks.
+func validateProduction(cfg *Config) {
+	for key, value := range map[string]string{
+		"FRONTEND_URL":   cfg.FrontendURL,
+		"BACKEND_URL":    cfg.BackendURL,
+		"MINIO_ENDPOINT": cfg.MinioEndpoint,
+	} {
+		if strings.Contains(value, "localhost") || strings.Contains(value, "127.0.0.1") {
+			slog.Error("production config still points at localhost", "key", key, "value", value)
+			os.Exit(1)
+		}
+	}
+	requireNonEmpty("MINIO_ACCESS_KEY", cfg.MinioAccessKey)
+	requireNonEmpty("MINIO_SECRET_KEY", cfg.MinioSecretKey)
+
+	seen := map[string]string{}
+	for key, value := range map[string]string{
+		"JWT_SECRET":                cfg.JWTSecret,
+		"LAB_TOKEN_SECRET":          cfg.LabTokenSecret,
+		"COOKIE_SECRET":             cfg.CookieSecret,
+		"ENCRYPTION_KEY":            cfg.EncryptionKey,
+		"PRESENCE_ID_SECRET":        cfg.PresenceIDSecret,
+		"DIGEST_UNSUBSCRIBE_SECRET": cfg.DigestUnsubscribeSecret,
+	} {
+		if other, dup := seen[value]; dup {
+			slog.Error("secrets must be distinct in production", "keys", key+" and "+other)
+			os.Exit(1)
+		}
+		seen[value] = key
 	}
 }
 
