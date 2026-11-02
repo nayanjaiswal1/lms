@@ -183,6 +183,7 @@ const ROUTES = {
   PLATFORM_LAB_ECONOMICS:  "/platform/lab-economics",
   PLATFORM_WHATS_NEW:      "/platform/whats-new",
   PLATFORM_ACCESS_REQUESTS: "/platform/access-requests",
+  PLATFORM_USERS: "/platform/users",
   PLATFORM_CHANGE_REQUESTS: "/platform/change-requests",
   PLATFORM_CHANGE_REQUESTS_HISTORY: "/platform/change-requests/history",
   PLATFORM_STAFF:          "/platform/staff",

@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { apiGet } from "@/lib/server/api";
 import { OrgFeatureFlagRow, type OrgFeatureFlagData } from "@/app/platform/features/[id]/org-feature-flag-row";
-import { OrgTierSelector } from "@/app/platform/features/[id]/org-tier-selector";
+import { setOrgTierAction } from "@/app/platform/features/[id]/actions";
+import { TierSelector } from "@/components/shared/tier-selector";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
 import ROUTES from "@/lib/routes";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
@@ -45,10 +46,10 @@ export default async function PlatformOrgFeaturesPage({ params }: PageProps) {
         <div>
           <h2 className="font-semibold">Plan tier</h2>
           <p className="text-sm text-muted-foreground">
-            Gates assessments and GitLab integration for this org — see docs/entitlements.md.
+            Gates assessments and GitLab integration for this org.
           </p>
         </div>
-        <OrgTierSelector currentTierId={org.tier_id} orgId={orgId} tiers={orgTiers} />
+        <TierSelector currentTierId={org.tier_id} tiers={orgTiers} onSelect={setOrgTierAction.bind(null, orgId)} />
       </section>
 
       <section className="mt-6 card-base p-6">
