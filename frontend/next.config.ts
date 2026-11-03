@@ -129,6 +129,8 @@ const nextConfig: NextConfig = {
   // bust it immediately after a mutation.
   experimental: {
     staleTimes: { dynamic: 30, static: 180 },
+    // Import only the framer-motion / tiptap pieces a page uses, not the whole package.
+    optimizePackageImports: ["framer-motion", "@tiptap/react", "cmdk"],
   },
 };
 

@@ -503,6 +503,7 @@ html.dark[data-accent="amber"] {
     --nt-on-fg:   hsl(var(--primary-foreground));
     --nt-mixed:   hsl(var(--warning));
     --nt-star:    hsl(var(--primary));
+    --nt-overdue: hsl(var(--destructive));
   }
 
   /* ── Page shells ──────────────────────────────────────────────── */

@@ -77,10 +77,11 @@ const REVISION_TONE: Record<RevisionPhase, string> = {
   complete: "ok",
 };
 
-/** `lastOpenedId` is the problem the visitor left from: its row gets a background so it is easy to spot on return. */
-export function toGridRows(items: PathItem[], intervals: number[], lastOpenedId: string | null = null): GridRow[] {
+/** `today` dates the revision cells. `lastOpenedId` is the problem the visitor left from: its row gets a background so it is easy to spot on return. */
+export function toGridRows(items: PathItem[], intervals: number[], lastOpenedId: string | null = null, today: Date | null = null): GridRow[] {
   return items.map((item) => {
-    const revision = revisionState(item, intervals);
+    // `today` is null until the browser knows the visitor's day; the revision cell stays empty until then.
+    const revision = today ? revisionState(item, intervals, today) : null;
     return {
       status: STATUS_LABEL[item.status],
       starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
@@ -88,8 +89,8 @@ export function toGridRows(items: PathItem[], intervals: number[], lastOpenedId:
       topic: item.category ?? "",
       title: item.title,
       difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",
-      revision: revision.label,
-      revisionTone: REVISION_TONE[revision.phase],
+      revision: revision?.label ?? "",
+      revisionTone: revision ? REVISION_TONE[revision.phase] : "",
       url: item.external_url ?? "",
       topicTag: item.topic_tag,
       ...(item.id === lastOpenedId && { _color: LAST_OPENED_COLOR }),

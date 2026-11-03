@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import React, { useState } from "react"
 import dynamic from "next/dynamic"
 import { useTheme } from "next-themes"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -76,6 +76,14 @@ export function CodeEditor({
   // Monaco is client-only (ssr: false), so resolvedTheme is always settled
   // by the time the editor paints — no light/dark flash.
   const { resolvedTheme } = useTheme()
+  // Monaco is ~1 MB: fetch it only once the editor is about to scroll into view, not on page load.
+  const [nearViewport, setNearViewport] = useState(false)
+  const watchViewport = (node: HTMLDivElement | null) => {
+    if (!node || nearViewport) return
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && setNearViewport(true), { rootMargin: "300px" })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }
   const fallback = (
     <Textarea
       className={cn(
@@ -95,10 +103,11 @@ export function CodeEditor({
   return (
     <EditorErrorBoundary fallback={fallback}>
       <div
+        ref={watchViewport}
         className={className}
         // eslint-disable-next-line no-restricted-syntax -- dynamic editor container height
         style={{ height }}>
-        <MonacoEditor
+        {!nearViewport ? <Skeleton className="h-full w-full rounded-md" /> : <MonacoEditor
           height="100%"
           language={language}
           options={{
@@ -126,7 +135,7 @@ export function CodeEditor({
           theme={resolvedTheme === "light" ? "light" : "vs-dark"}
           value={value}
           onChange={onChange}
-        />
+        />}
       </div>
     </EditorErrorBoundary>
   )
