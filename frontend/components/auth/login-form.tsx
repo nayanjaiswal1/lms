@@ -78,7 +78,7 @@ export function LoginForm({ oauthError, next }: LoginFormProps) {
 
       <Form {...form}>
         <form noValidate className="form-stack" onSubmit={onSubmit}>
-          <AuthFormError message={oauthMessage ?? state.error} />
+          <AuthFormError message={state.error ?? oauthMessage} />
 
           <FormInputField
             autoComplete="email webauthn"

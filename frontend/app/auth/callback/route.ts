@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
 import { resolveLegalGateRedirect } from "@/lib/server/legal";
@@ -5,6 +6,9 @@ import { baseURL } from "@/lib/server/api";
 import { authFetchWithCookies } from "@/lib/server/auth-fetch";
 import { startMfaStep } from "@/lib/server/mfa-challenge";
 import ROUTES from "@/lib/routes";
+
+// Set by the Go OAuth redirect (backend/internal/auth/social.go).
+const OAUTH_NONCE_COOKIE = "oauth_nonce";
 
 // Receives the one-time exchange token from the Go OAuth callback redirect,
 // exchanges it for full session cookies, and sends the browser to the app.
@@ -18,7 +22,9 @@ export async function GET(req: NextRequest) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.url;
   const loginUrl = new URL(ROUTES.LOGIN, appUrl);
 
-  const nonce = req.cookies.get("oauth_nonce")?.value;
+  const nonce = req.cookies.get(OAUTH_NONCE_COOKIE)?.value;
+  // Single use: clear it whatever the outcome so a replayed link cannot reuse it.
+  (await cookies()).delete(OAUTH_NONCE_COOKIE);
 
   if (!token || !nonce) {
     loginUrl.searchParams.set("error", "missing_token");

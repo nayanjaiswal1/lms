@@ -142,7 +142,8 @@ func (h *Handler) HandleOAuthCallback(provider string) http.HandlerFunc {
 			errRedirect("state_mismatch")
 			return
 		}
-		h.setOAuthCookie(w, oauthNonceCookie, "", -1)
+		// The nonce cookie must survive this redirect: the Next.js /auth/callback
+		// route reads it, forwards it on exchange, and clears it.
 		ageCookie, _ := r.Cookie(oauthAgeCookie(provider))
 		ageDeclared := ageCookie != nil && ageCookie.Value == "1"
 		h.setOAuthCookie(w, oauthAgeCookie(provider), "", -1)
