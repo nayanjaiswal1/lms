@@ -32,7 +32,7 @@ export function TicketThread({ messages, currentUserId }: TicketThreadProps) {
                 isMine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground",
               )}
             >
-              <p className="whitespace-pre-wrap">{msg.body}</p>
+              <p className="whitespace-pre-wrap text-inherit">{msg.body}</p>
               <p className={cn("mt-1 text-xs", isMine ? "text-primary-foreground/70" : "text-muted-foreground")}>
                 {new Date(msg.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
               </p>
