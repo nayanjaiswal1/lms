@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Check, Circle, ExternalLink, Flame, RotateCcw, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { LAST_OPENED_ROW, LAST_OPENED_SCOPE, useRememberOpened } from "@/lib/paths/last-opened";
 import { updateFaqStarredAction, updateFaqStatusAction } from "@/lib/interview-exp/actions";
 import type { FaqItem, FaqStatus } from "@/lib/server/interview-exp";
 
@@ -43,6 +44,7 @@ interface FaqRowProps {
 export function FaqRow({ item }: FaqRowProps) {
   const [isPending, startTransition] = useTransition();
   const StatusIcon = STATUS_ICON[item.status];
+  const { isLast, props: openedProps } = useRememberOpened(LAST_OPENED_SCOPE.FAQ, item.qna_id);
 
   function cycleStatus() {
     startTransition(async () => {
@@ -57,7 +59,7 @@ export function FaqRow({ item }: FaqRowProps) {
   }
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
+    <li {...openedProps} className={cn("flex items-center gap-3 px-4 py-3", isLast && LAST_OPENED_ROW)}>
       <Button aria-label={STATUS_LABEL[item.status]}
         className={cn(
           "touch-target flex items-center justify-center rounded-full border shrink-0",
