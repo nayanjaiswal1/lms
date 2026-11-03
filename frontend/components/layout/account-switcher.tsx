@@ -112,21 +112,10 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
         </div>
       )}
       {current && others.length > 0 && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="touch-target gap-2" disabled={pending}>
-            <AccountIdentity account={current} />
-            <Check aria-label={ACCOUNT_COPY.current} className="h-4 w-4 shrink-0 text-primary" />
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuItem
-              className="touch-target text-destructive focus:text-destructive"
-              disabled={pending}
-              onSelect={() => startTransition(() => logoutAction())}
-            >
-              {ACCOUNT_COPY.signOutOne}
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        <DropdownMenuItem className="touch-target gap-2" disabled>
+          <AccountIdentity account={current} />
+          <Check aria-label={ACCOUNT_COPY.current} className="h-4 w-4 shrink-0 text-primary" />
+        </DropdownMenuItem>
       )}
       {others.map((account) => (
         <DropdownMenuSub key={account.id}>
