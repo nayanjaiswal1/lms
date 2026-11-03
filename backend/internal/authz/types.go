@@ -148,6 +148,14 @@ type UserSummary struct {
 	GrantableOrgRoles []string `json:"grantable_org_roles,omitempty"`
 }
 
+// SecurityEvent is one row of the append-only auth_events trail (login,
+// failed login, password/MFA/passkey changes, session revocation, ...).
+type SecurityEvent struct {
+	Event     string    `json:"event"`
+	IP        *string   `json:"ip"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 // ListAuditParams filters the audit_logs list.
 type ListAuditParams struct {
 	OrgID      string

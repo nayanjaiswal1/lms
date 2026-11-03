@@ -13,7 +13,7 @@ import { OverviewTab } from "@/app/(app)/users/[id]/overview-tab"
 import { CoursesTab } from "@/app/(app)/users/[id]/courses-tab"
 import { AccessTab } from "@/app/(app)/users/[id]/access-tab"
 import { AuditTab } from "@/app/(app)/users/[id]/audit-tab"
-import type { AuditEntry, PermissionMeta, RoleFull, UserOverview } from "@/app/(app)/users/[id]/types"
+import type { AuditEntry, PermissionMeta, SecurityEvent, RoleFull, UserOverview } from "@/app/(app)/users/[id]/types"
 import type { OrgRole } from "@/lib/orgs/types"
 
 interface UserDetail {
@@ -63,13 +63,14 @@ export default async function UserDetailPage({ params }: PageProps) {
   const orgId = await getCurrentOrgId()
   if (!orgId) redirect(ROUTES.ORG_SELECT)
 
-  const [user, overview, rolesData, permsData, overridesData, auditData, catalogData] = await Promise.all([
+  const [user, overview, rolesData, permsData, overridesData, auditData, securityData, catalogData] = await Promise.all([
     apiGet<UserDetail>(`/api/admin/rbac/users/${id}`),
     apiGet<UserOverview>(`/api/admin/rbac/users/${id}/overview`),
     apiGet<{ roles: RoleFull[] }>(`/api/admin/rbac/users/${id}/roles`),
     apiGet<{ permissions: string[] }>(`/api/admin/rbac/users/${id}/permissions`),
     apiGet<{ permissions: PermissionMeta[] }>(`/api/admin/rbac/users/${id}/permission-overrides`),
     canViewAudit ? apiGet<{ entries: AuditEntry[] }>(`/api/admin/rbac/audit?subject_id=${id}&limit=25`) : Promise.resolve({ entries: [] }),
+    canViewAudit ? apiGet<{ events: SecurityEvent[] }>(`/api/admin/rbac/users/${id}/security-events?limit=25`) : Promise.resolve({ events: [] }),
     canReadCatalog ? apiGet<{ permissions: PermissionMeta[] }>(`/api/admin/rbac/permissions?limit=100`) : Promise.resolve({ permissions: [] }),
   ])
 
@@ -91,7 +92,7 @@ export default async function UserDetailPage({ params }: PageProps) {
       ),
     },
     ...(canViewAudit
-      ? [{ value: "audit" as const, label: "Audit Log", content: <AuditTab entries={auditData.entries ?? []} userId={user.id} /> }]
+      ? [{ value: "audit" as const, label: "Audit Log", content: <AuditTab entries={auditData.entries ?? []} userId={user.id} securityEvents={securityData.events ?? []} /> }]
       : []),
   ]
 

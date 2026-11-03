@@ -103,6 +103,9 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.With(RequirePermission(h.svc, "admin.manage_members")).
 			Patch("/users/{userID}/status", h.HandleSetUserStatus)
 
+		r.With(RequirePermission(h.svc, "admin.view_audit_log")).
+			Get("/users/{userID}/security-events", h.HandleListUserSecurityEvents)
+
 		// ── Audit log ─────────────────────────────────────────────────────────
 		r.With(RequirePermission(h.svc, "admin.view_audit_log")).
 			Get("/audit", h.HandleListAudit)

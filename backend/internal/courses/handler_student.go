@@ -69,6 +69,7 @@ func (h *Handler) Enroll(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
+	h.recordAudit(r, claims.OrgID, userID, "course.enrolled", "course", courseID)
 	httputil.WriteJSON(w, http.StatusCreated, created)
 }
 
@@ -329,10 +330,12 @@ func (h *Handler) Unenroll(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.repo.Unenroll(r.Context(), claims.OrgID, claims.UserID, httputil.URLParam(r, "courseID")); err != nil {
+	courseID := httputil.URLParam(r, "courseID")
+	if err := h.repo.Unenroll(r.Context(), claims.OrgID, claims.UserID, courseID); err != nil {
 		writeDomainError(w, err)
 		return
 	}
+	h.recordAudit(r, claims.OrgID, claims.UserID, "course.unenrolled", "course", courseID)
 	w.WriteHeader(http.StatusNoContent)
 }
 

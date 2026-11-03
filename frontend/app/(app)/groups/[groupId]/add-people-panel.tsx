@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { addGroupMembersAction, importValidateAction, confirmImportAction } from "@/app/(app)/groups/actions";
 import { addGroupMentorAction } from "@/lib/groups/actions";
+import type { Page } from "@/lib/pagination";
 import type { GroupInvitation, OrgMemberSummary } from "@/lib/server/groups";
 import { InviteHistory } from "@/app/(app)/groups/[groupId]/invite-history";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
@@ -39,8 +40,7 @@ interface AddPeoplePanelProps {
   orgMembers: OrgMemberSummary[];
   currentMemberIds: string[];
   currentMentorIds: string[];
-  invitations: GroupInvitation[];
-  invitationsNextCursor?: string;
+  invitationsPage: Page<GroupInvitation>;
 }
 
 // useAddPeopleForm owns search text, the checked rows, each row's picked
@@ -69,7 +69,7 @@ function useAddPeopleForm() {
   return { query, setQuery, submitting, setSubmitting, roleByUser, setRole, selected, toggleSelected, setSelected };
 }
 
-export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentMentorIds, invitations, invitationsNextCursor }: AddPeoplePanelProps) {
+export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentMentorIds, invitationsPage }: AddPeoplePanelProps) {
   const [open, setOpen] = useQueryState("add-people", parseAsBoolean.withDefault(false));
   const [, setBulkImportOpen] = useQueryState("bulk-import", parseAsBoolean.withDefault(false));
   const [view, setView] = useQueryState("view", parseAsStringEnum<View>([...VIEWS]).withDefault("people"));
@@ -193,7 +193,7 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
           ) : (
             <>
               <DialogTitle className="flex-1">Add people</DialogTitle>
-              {invitations.length > 0 && (
+              {invitationsPage.items.length > 0 && (
                 <Button
                   aria-label="View invite history"
                   className="touch-target shrink-0"
@@ -209,7 +209,7 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
         </DialogHeader>
 
         {view === "history" ? (
-          <InviteHistory groupId={groupId} invitations={invitations} nextCursor={invitationsNextCursor} />
+          <InviteHistory groupId={groupId} page={invitationsPage} />
         ) : (
         <div className="flex w-full flex-col gap-4 min-w-0">
           <div className="flex items-center gap-2">

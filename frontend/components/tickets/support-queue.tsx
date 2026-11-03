@@ -1,40 +1,30 @@
 import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NextPageLink } from "@/components/shared/next-page-link";
-import { Badge } from "@/components/ui/badge";
+import { SupportQueueTable } from "@/components/tickets/support-queue-table";
 import { TicketChatPanel } from "@/components/tickets/ticket-chat-panel";
 import { getTicket, getTicketQueuePage } from "@/lib/server/tickets";
 import { getCurrentUser } from "@/lib/server/auth";
-import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
+import { supportStatus } from "@/lib/tickets/format";
 import { SUPPORT_STATUS_OPTIONS, TICKET_KIND } from "@/lib/constants";
-import type { TicketStatus } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
 
 interface SupportQueueProps {
   ticketId?: string;
   status?: string;
-  cursor?: string;
-  /** The page's search params, kept on the next page link. */
-  searchParams?: Record<string, string | undefined>;
 }
 
 const STATUS_FILTERS = [{ label: "All", value: "" }, ...SUPPORT_STATUS_OPTIONS];
 
-export async function SupportQueue({ ticketId, status: rawStatus, cursor, searchParams }: SupportQueueProps) {
-  const status = STATUS_FILTERS.some((f) => f.value === rawStatus) ? rawStatus : undefined;
+export async function SupportQueue({ ticketId, status: rawStatus }: SupportQueueProps) {
+  const status = supportStatus(rawStatus);
   const basePath = status ? `${ROUTES.SUPPORT_QUEUE}&status=${status}` : ROUTES.SUPPORT_QUEUE;
 
-  const [{ items: tickets, next_cursor }, currentUser, ticket] = await Promise.all([
-    getTicketQueuePage(TICKET_KIND.SUPPORT, { status: status as TicketStatus | undefined }, cursor),
+  const [queuePage, currentUser, ticket] = await Promise.all([
+    getTicketQueuePage(TICKET_KIND.SUPPORT, { status }),
     getCurrentUser(),
     ticketId ? getTicket(ticketId).catch(() => null) : Promise.resolve(null),
   ]);
-
-  function rowHref(id: string): string {
-    return `${basePath}${basePath.includes("?") ? "&" : "?"}ticket=${id}`;
-  }
 
   return (
     <>
@@ -55,46 +45,14 @@ export async function SupportQueue({ ticketId, status: rawStatus, cursor, search
         ))}
       </nav>
 
-      {tickets.length === 0 ? (
+      {queuePage.items.length === 0 ? (
         <div className="empty-state py-16">
           <Inbox aria-hidden className="h-12 w-12 text-muted-foreground" />
           <p className="mt-3 text-sm text-muted-foreground">No tickets match this filter.</p>
         </div>
       ) : (
-        <ResponsiveTable>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="whitespace-nowrap border-b border-border text-left text-xs text-muted-foreground">
-                <th className="pb-2 font-medium">Subject</th>
-                <th className="pb-2 font-medium">Category</th>
-                <th className="pb-2 font-medium">Priority</th>
-                <th className="pb-2 font-medium">Status</th>
-                <th className="pb-2 font-medium">Opened</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {tickets.map((t) => (
-                <tr className="whitespace-nowrap" key={t.id}>
-                  <td className="max-w-xs truncate whitespace-normal py-2.5 pr-4">
-                    <Link className="font-medium text-foreground hover:text-primary" href={rowHref(t.id)}>
-                      {t.subject}
-                    </Link>
-                  </td>
-                  <td className="py-2.5 pr-4 text-muted-foreground">{categoryLabel(t.category ?? "other")}</td>
-                  <td className="py-2.5 pr-4">
-                    <Badge variant={TICKET_PRIORITY_VARIANT[t.priority ?? "normal"]}>{t.priority}</Badge>
-                  </td>
-                  <td className="py-2.5 pr-4">
-                    <Badge variant={TICKET_STATUS_VARIANT[t.status]}>{t.status.replace("_", " ")}</Badge>
-                  </td>
-                  <td className="py-2.5 text-muted-foreground">{formatDate(t.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ResponsiveTable>
+        <SupportQueueTable basePath={basePath} page={queuePage} status={status} />
       )}
-      <NextPageLink nextCursor={next_cursor} searchParams={searchParams} />
 
       <TicketChatPanel basePath={basePath} canManage currentUserId={currentUser?.id} ticket={ticket} />
     </>

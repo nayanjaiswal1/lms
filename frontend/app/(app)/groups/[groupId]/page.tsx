@@ -45,8 +45,7 @@ export default async function GroupPeoplePage({ params, searchParams }: Props) {
       groupId={id}
       currentMemberIds={currentMemberIds}
       currentMentorIds={currentMentorIds}
-      invitations={invitationsPage.items}
-      invitationsNextCursor={invitationsPage.next_cursor}
+      invitationsPage={invitationsPage}
       orgMembers={orgMembers}
     />
   );

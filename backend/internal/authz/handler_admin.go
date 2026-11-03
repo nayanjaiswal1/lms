@@ -651,6 +651,41 @@ func (h *Handler) HandleListAudit(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// HandleListUserSecurityEvents returns a member's sign-in and account-security
+// trail (logins, failures, password/MFA/passkey changes, session revocations).
+//
+// GET /api/admin/rbac/users/{userID}/security-events?limit=25
+func (h *Handler) HandleListUserSecurityEvents(w http.ResponseWriter, r *http.Request) {
+	claims, ok := h.getClaims(r)
+	if !ok {
+		httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+		return
+	}
+	userID := chi.URLParam(r, "userID")
+	if !isValidUUID(userID) {
+		httputil.WriteError(w, http.StatusBadRequest, "Invalid user id.")
+		return
+	}
+	if _, err := h.adminRepo.GetUser(r.Context(), userID, claims.OrgID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			httputil.WriteError(w, http.StatusNotFound, "User not found.")
+			return
+		}
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to load user.")
+		return
+	}
+	limit := h.queryInt(r, "limit", 25)
+	if limit < 1 || limit > 100 {
+		limit = 25
+	}
+	events, err := h.auditRepo.ListSecurityEvents(r.Context(), userID, limit)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to fetch security events.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{"events": events})
+}
+
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
 // roleAccessible returns true if a role is visible to the given org:

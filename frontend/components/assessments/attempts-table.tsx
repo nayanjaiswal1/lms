@@ -16,7 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import type { AttemptRow } from "@/lib/assessments/types";
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage, type LoadMorePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
@@ -33,10 +36,12 @@ const STATUS_OPTIONS = [
 ];
 
 interface Props {
-  attempts: AttemptRow[];
+  page: Page<AttemptRow>;
+  loadMore: LoadMorePage<AttemptRow>;
 }
 
-export function AttemptsTable({ attempts }: Props) {
+export function AttemptsTable({ page, loadMore }: Props) {
+  const { items: attempts, hasMore, loading, fetchNext } = useInfinitePage(page, loadMore);
   const [result, setResult] = useQueryState(
     "result",
     parseAsStringLiteral(RESULT_VALUES).withDefault("all"),
@@ -214,6 +219,7 @@ export function AttemptsTable({ attempts }: Props) {
           </table>
         </ResponsiveTable>
       )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </div>
   );
 }
