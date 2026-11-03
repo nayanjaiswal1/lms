@@ -61,6 +61,12 @@ export interface PermissionMeta {
   module: string;
 }
 
+export interface SecurityEvent {
+  event: string;
+  ip: string | null;
+  created_at: string;
+}
+
 export interface AuditEntry {
   id: number;
   org_id: string | null;

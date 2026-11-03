@@ -1,6 +1,7 @@
 package courses
 
 import (
+	"log/slog"
 	"context"
 	"errors"
 	"github.com/google/uuid"
@@ -130,6 +131,7 @@ type Handler struct {
 	limiter   *ratelimit.Limiter
 	cfg       *config.Config
 	authzSvc  *authz.Service
+	audit     *authz.AuditRepo
 }
 
 // NewHandler wires the courses handler. coupons is imported directly (unlike
@@ -144,6 +146,16 @@ func NewHandler(repo *Repo, service *Service, purchaser CoursePurchaser, coupons
 	return &Handler{
 		repo: repo, service: service, purchaser: purchaser, coupons: couponsSvc,
 		limiter: ratelimit.New(rdb), cfg: cfg, authzSvc: authzSvc,
+		audit: authz.NewAuditRepo(repo.Pool()),
+	}
+}
+
+// recordAudit writes the learner's own enrollment changes to the audit log so
+// admins can see them on the user's Audit tab. Best-effort: a logging failure
+// must never fail the enrollment itself.
+func (h *Handler) recordAudit(r *http.Request, orgID, userID, action, entityType, entityID string) {
+	if err := h.audit.Write(r.Context(), orgID, userID, action, entityType, entityID, nil); err != nil {
+		slog.Error("courses: record audit", "action", action, "error", err)
 	}
 }
 

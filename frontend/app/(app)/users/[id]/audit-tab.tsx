@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { UserLink } from "@/components/shared/user-link";
-import type { AuditEntry } from "@/app/(app)/users/[id]/types";
+import type { AuditEntry, SecurityEvent } from "@/app/(app)/users/[id]/types";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
 const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
@@ -12,7 +12,48 @@ const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "ou
   "user.status.update": "outline",
 };
 
-export function AuditTab({ entries, userId }: { entries: AuditEntry[]; userId: string }) {
+export function AuditTab({ entries, userId, securityEvents }: { entries: AuditEntry[]; userId: string; securityEvents: SecurityEvent[] }) {
+  return (
+    <div className="space-y-8">
+      <AdminActions entries={entries} userId={userId} />
+      <SecurityEvents events={securityEvents} />
+    </div>
+  );
+}
+
+function SecurityEvents({ events }: { events: SecurityEvent[] }) {
+  return (
+    <section>
+      <h2 className="section-title mb-3">Sign-in and account security</h2>
+      {events.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No security events recorded.</p>
+      ) : (
+        <ResponsiveTable>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
+                <th className="pb-2 pr-4 font-medium">When</th>
+                <th className="pb-2 pr-4 font-medium">Event</th>
+                <th className="pb-2 font-medium">IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((e) => (
+                <tr className="whitespace-nowrap border-b border-border last:border-0" key={`${e.created_at}-${e.event}`}>
+                  <td className="py-3 pr-4 text-muted-foreground">{new Date(e.created_at).toLocaleString()}</td>
+                  <td className="py-3 pr-4"><Badge variant="outline">{e.event}</Badge></td>
+                  <td className="py-3 text-xs text-muted-foreground">{e.ip ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ResponsiveTable>
+      )}
+    </section>
+  );
+}
+
+function AdminActions({ entries, userId }: { entries: AuditEntry[]; userId: string }) {
   if (entries.length === 0) {
     return (
       <div className="empty-state">
