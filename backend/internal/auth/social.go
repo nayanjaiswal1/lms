@@ -111,7 +111,13 @@ func (h *Handler) HandleOAuthRedirect(provider string) http.HandlerFunc {
 			h.setOAuthCookie(w, oauthAgeCookie(provider), "1", 300)
 		}
 
-		http.Redirect(w, r, cfg.AuthCodeURL(state, oauth2.AccessTypeOnline), http.StatusTemporaryRedirect)
+		opts := []oauth2.AuthCodeOption{oauth2.AccessTypeOnline}
+		if r.URL.Query().Get("add") == "1" {
+			// Adding an account: force the provider's chooser so it does not
+			// silently re-pick the account that is already signed in.
+			opts = append(opts, oauth2.SetAuthURLParam("prompt", "select_account"))
+		}
+		http.Redirect(w, r, cfg.AuthCodeURL(state, opts...), http.StatusTemporaryRedirect)
 	}
 }
 

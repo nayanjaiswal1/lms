@@ -1,3 +1,6 @@
+import { ACCOUNT_MISMATCH_MESSAGE } from "@/lib/accounts"
+import { markAccountStale, renderedAccountId } from "@/lib/client/account-sync"
+
 // csrf_token is deliberately not httpOnly (double-submit cookie pattern) so
 // client components can read and echo it back — see backend RequireCSRF.
 export function csrfToken(): string {
@@ -40,6 +43,13 @@ function refreshSession(): Promise<boolean> {
   return refreshing
 }
 
+// Tells the backend which account this page was rendered for; it answers 409
+// when another tab switched accounts since (see lib/client/account-sync.ts).
+function accountHeader(): Record<string, string> {
+  const id = renderedAccountId()
+  return id ? { "X-Account-Id": id } : {}
+}
+
 export async function apiFetch<T>(path: string, options?: RequestInit): Promise<T | null> {
   try {
     const send = () =>
@@ -49,10 +59,18 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
         headers: {
           "Content-Type": "application/json",
           "X-CSRF-Token": csrfToken(),
+          ...accountHeader(),
           ...headersToRecord(options?.headers),
         },
       })
     let res = await send()
+    if (res.status === 409 && accountHeader()["X-Account-Id"]) {
+      const body = (await res.clone().json().catch(() => null)) as { error?: string } | null
+      if (body?.error === ACCOUNT_MISMATCH_MESSAGE) {
+        markAccountStale({ name: null })
+        return null
+      }
+    }
     if (res.status === 401) {
       // The access token expired mid-page: refresh once and retry. Anonymous
       // viewers get the same null as before when the refresh fails.

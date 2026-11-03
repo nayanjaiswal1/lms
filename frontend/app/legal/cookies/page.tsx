@@ -29,6 +29,12 @@ export default function CookiesPage() {
           <strong>csrf_token</strong>: readable by the page so it can be sent back with
           state-changing requests, protecting against cross-site request forgery. SameSite=Lax.
         </li>
+        <li>
+          <strong>device_id</strong>: a random identifier that lets this browser keep several
+          accounts signed in and switch between them. It holds no credential and we store only a
+          hash of it. HttpOnly, SameSite=Lax. Lasts about 400 days; removed when you sign out of
+          all accounts.
+        </li>
       </ul>
 
       <h2>Local Storage</h2>

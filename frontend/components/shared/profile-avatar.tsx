@@ -10,12 +10,13 @@ import { AvatarCropDialog } from "@/components/shared/avatar-crop-dialog";
 interface Props {
   avatarUrl: string | null;
   name: string;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
   editable?: boolean;
   uploadAction?: (formData: FormData) => Promise<void>;
 }
 
 const SIZE_MAP = {
+  xs: { outer: "w-8 h-8", text: "text-xs", icon: 12 },
   sm: { outer: "w-10 h-10", text: "text-sm", icon: 14 },
   md: { outer: "w-16 h-16", text: "text-lg", icon: 16 },
   lg: { outer: "w-24 h-24", text: "text-2xl", icon: 18 },

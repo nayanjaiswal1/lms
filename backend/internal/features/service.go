@@ -51,6 +51,7 @@ var alwaysOrgEnabled = []string{
 	"interview_exp",
 	"gitlab_integration",
 	"lesson_compiler_bottom_dock",
+	"multi_account",
 }
 
 // alwaysEntitled is alwaysOrgEnabled minus "what_now" and "revision_digest":
@@ -74,6 +75,7 @@ var alwaysEntitled = []string{
 	"ai_connector",
 	"session_booking",
 	"lesson_compiler_bottom_dock",
+	"multi_account",
 }
 
 // userToggleable is alwaysEntitled minus "ai_connector" and "session_booking"
