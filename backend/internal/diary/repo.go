@@ -266,31 +266,14 @@ func (r *Repo) ListTasks(ctx context.Context, userID, tag string, done *bool, p 
 		args = append(args, *done)
 		query += fmt.Sprintf(" AND done = $%d", len(args))
 	}
-	if p.After != nil {
-		args = append(args, *p.After, p.AfterID)
-		query += fmt.Sprintf(" AND (created_at, id) < ($%d::timestamptz, $%d::uuid)", len(args)-1, len(args))
-	}
-	args = append(args, p.Fetch())
-	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
-
-	rows, err := r.pool.Query(ctx, query, args...)
-	if err != nil {
-		return pagination.Page[Task]{}, fmt.Errorf("diary: list tasks: %w", err)
-	}
-	defer rows.Close()
-
-	out := []Task{}
-	for rows.Next() {
-		t, err := scanTask(rows)
-		if err != nil {
-			return pagination.Page[Task]{}, fmt.Errorf("diary: scan task: %w", err)
-		}
-		out = append(out, t)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[Task]{}, fmt.Errorf("diary: list tasks rows: %w", err)
-	}
-	return pagination.NewPage(out, p, func(t Task) (time.Time, string) { return t.CreatedAt, t.ID }), nil
+	return pagination.Query(ctx, r.pool, p, pagination.Keyset[Task]{
+		Select:  query,
+		Args:    args,
+		TimeCol: "created_at",
+		IDCol:   "id",
+		Scan:    func(row pgx.Rows) (Task, error) { return scanTask(row) },
+		Key:     func(t Task) (time.Time, string) { return t.CreatedAt, t.ID },
+	})
 }
 
 // ListOpenTasks returns userID's not-yet-done diary tasks — the closed

@@ -46,3 +46,41 @@ func TestAuditRepoList_OrgNameAndIP(t *testing.T) {
 		t.Errorf("role.create ip_address = %q, want nil", *ip)
 	}
 }
+
+// SubjectID returns what was done to a user (directly or through their
+// membership row) and what they did, and nothing about other users.
+func TestAuditRepoList_SubjectID(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	orgID, subject := seedOrgAndUser(t, pool, "audit-subject")
+	_, other := seedOrgAndUser(t, pool, "audit-other")
+	seedMember(t, pool, orgID, subject, "learner", "active", "member")
+	var memberID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM org_members WHERE org_id = $1 AND user_id = $2`, orgID, subject).Scan(&memberID); err != nil {
+		t.Fatalf("member id: %v", err)
+	}
+	repo := NewAuditRepo(pool)
+
+	for _, w := range []struct{ actor, action, kind, target string }{
+		{other, "user.role.assign", "user", subject},
+		{other, "member.updated", "member", memberID},
+		{subject, "course.enroll", "course", ""},
+		{other, "user.role.assign", "user", other},
+	} {
+		target := w.target
+		if target == "" {
+			target = other
+		}
+		if err := repo.Write(ctx, orgID, w.actor, w.action, w.kind, target, nil); err != nil {
+			t.Fatalf("Write %s: %v", w.action, err)
+		}
+	}
+
+	entries, total, err := repo.List(ctx, ListAuditParams{OrgID: orgID, SubjectID: subject})
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	if total != 3 || len(entries) != 3 {
+		t.Fatalf("got total=%d len=%d, want 3 (done to user, via membership, by user)", total, len(entries))
+	}
+}

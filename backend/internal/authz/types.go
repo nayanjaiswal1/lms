@@ -153,6 +153,9 @@ type ListAuditParams struct {
 	OrgID      string
 	EntityType string
 	EntityID   string
-	Limit      int
-	Offset     int
+	// SubjectID is a user id: matches entries done to the user (as target or via
+	// their org membership row) and entries done by them (as actor).
+	SubjectID string
+	Limit     int
+	Offset    int
 }

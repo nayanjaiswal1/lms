@@ -1,7 +1,7 @@
 import "server-only";
 
-import { apiGet } from "@/lib/server/api";
-import { withCursor, type Page } from "@/lib/pagination";
+import { apiGetPage } from "@/lib/server/api";
+import { type Page } from "@/lib/pagination";
 
 // Coupon mirrors coupons.Coupon's JSON shape (backend/internal/coupons/handler.go
 // couponResponse) — course discount codes, admin-managed.
@@ -26,5 +26,5 @@ export interface Coupon {
 
 export async function getCoupons(cursor?: string, includeInactive = true): Promise<Page<Coupon>> {
   const query = includeInactive ? "?include_inactive=true" : "";
-  return apiGet<Page<Coupon>>(withCursor(`/api/coupons${query}`, cursor));
+  return apiGetPage<Coupon>(`/api/coupons${query}`, cursor);
 }

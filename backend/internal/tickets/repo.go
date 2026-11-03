@@ -168,38 +168,23 @@ func (r *Repo) List(ctx context.Context, orgID string, f Filter, p pagination.Pa
 		args = append(args, *f.AssignedTo)
 		n++
 	}
-	where, args = keyset(where, args, p)
-	rows, err := r.pool.Query(ctx, `SELECT `+TicketColumns+` FROM conversations `+where+fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)+1), append(args, p.Fetch())...)
+	page, err := queryTickets(ctx, r.pool, `SELECT `+TicketColumns+` FROM conversations `+where, args, p)
 	if err != nil {
 		return pagination.Page[Ticket]{}, fmt.Errorf("tickets: list: %w", err)
 	}
-	defer rows.Close()
-	return scanTicketPage(rows, p)
+	return page, nil
 }
 
-// keyset appends the (created_at, id) cursor condition for page p to where.
-func keyset(where string, args []any, p pagination.Params) (string, []any) {
-	if p.After == nil {
-		return where, args
-	}
-	n := len(args)
-	return where + fmt.Sprintf(" AND (created_at, id) < ($%d::timestamptz, $%d::uuid)", n+1, n+2), append(args, *p.After, p.AfterID)
-}
-
-func scanTicketPage(rows pgx.Rows, p pagination.Params) (pagination.Page[Ticket], error) {
-	defer rows.Close()
-	out := []Ticket{}
-	for rows.Next() {
-		t, err := ScanTicket(rows)
-		if err != nil {
-			return pagination.Page[Ticket]{}, fmt.Errorf("tickets: scan: %w", err)
-		}
-		out = append(out, t)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[Ticket]{}, fmt.Errorf("tickets: rows: %w", err)
-	}
-	return pagination.NewPage(out, p, func(t Ticket) (time.Time, string) { return t.CreatedAt, t.ID }), nil
+// queryTickets pages the ticket query sel (which must end in a WHERE) newest first.
+func queryTickets(ctx context.Context, db pagination.Querier, sel string, args []any, p pagination.Params) (pagination.Page[Ticket], error) {
+	return pagination.Query(ctx, db, p, pagination.Keyset[Ticket]{
+		Select:  sel,
+		Args:    args,
+		TimeCol: "created_at",
+		IDCol:   "id",
+		Scan:    func(row pgx.Rows) (Ticket, error) { return ScanTicket(row) },
+		Key:     func(t Ticket) (time.Time, string) { return t.CreatedAt, t.ID },
+	})
 }
 
 // ListMine returns every ticket userID has raised in orgID, most recent
@@ -214,13 +199,11 @@ func (r *Repo) ListMine(ctx context.Context, orgID, userID string, kind *string,
 	} else {
 		where += " AND kind IN ('support','mentorship')"
 	}
-	where, args = keyset(where, args, p)
-	rows, err := r.pool.Query(ctx, `SELECT `+TicketColumns+` FROM conversations `+where+fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)+1), append(args, p.Fetch())...)
+	page, err := queryTickets(ctx, r.pool, `SELECT `+TicketColumns+` FROM conversations `+where, args, p)
 	if err != nil {
 		return pagination.Page[Ticket]{}, fmt.Errorf("tickets: list mine: %w", err)
 	}
-	defer rows.Close()
-	return scanTicketPage(rows, p)
+	return page, nil
 }
 
 // UpdateStatus transitions a support ticket's status within orgID.

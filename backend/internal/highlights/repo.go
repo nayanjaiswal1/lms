@@ -256,9 +256,9 @@ func (r *Repo) ToggleRevision(ctx context.Context, highlightID, userID string, s
 // List returns the caller's highlights, newest first, filtered by f, with the
 // cached explanation LEFT JOINed in where available. The join key mirrors
 // computeHash in service.go (lowercased trimmed text | source type | source id).
-func (r *Repo) List(ctx context.Context, userID string, f ListFilter, p pagination.Params) ([]Highlight, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT la.id, la.user_id, la.source_type, la.source_id, la.text, la.saved_for_revision, la.meta,
+func (r *Repo) List(ctx context.Context, userID string, f ListFilter, p pagination.Params) (pagination.Page[Highlight], error) {
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Highlight]{
+		Select: `SELECT la.id, la.user_id, la.source_type, la.source_id, la.text, la.saved_for_revision, la.meta,
 		        la.created_at, la.updated_at,
 		        he.id, he.text_hash, he.selected_text, he.source_type, he.explanation, he.diagram,
 		        he.model_used, he.serve_count, he.created_at, he.updated_at
@@ -268,59 +268,60 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter, p paginati
 		 WHERE la.user_id = $1 AND la.annotation_type = 'highlight'
 		   AND ($2::text IS NULL OR la.source_type = $2)
 		   AND ($3::uuid IS NULL OR la.source_id = $3::uuid)
-		   AND (NOT $4 OR la.saved_for_revision)
-		   AND ($5::timestamptz IS NULL OR (la.created_at, la.id) < ($5, NULLIF($6::text, '')::uuid))
-		 ORDER BY la.created_at DESC, la.id DESC
-		 LIMIT $7`,
-		userID, f.SourceType, f.SourceID, f.SavedOnly, p.After, p.AfterID, p.Fetch())
+		   AND (NOT $4 OR la.saved_for_revision)`,
+		Args:    []any{userID, f.SourceType, f.SourceID, f.SavedOnly},
+		TimeCol: "la.created_at",
+		IDCol:   "la.id",
+		Scan:    scanHighlightRow,
+		Key:     func(h Highlight) (time.Time, string) { return h.CreatedAt, h.ID },
+	})
 	if err != nil {
-		return nil, fmt.Errorf("highlights: list: %w", err)
+		return pagination.Page[Highlight]{}, fmt.Errorf("highlights: list: %w", err)
 	}
-	defer rows.Close()
+	return page, nil
+}
 
-	out := []Highlight{}
-	for rows.Next() {
-		var h Highlight
-		var e Explanation
-		var metaRaw []byte
-		var (
-			eID, eHash, eText, eSrcType, eExpl, eDiagram, eModel *string
-			eServe                                               *int
-			eCreatedAt, eUpdatedAt                               *time.Time
-		)
-		if err := rows.Scan(
-			&h.ID, &h.UserID, &h.SourceType, &h.SourceID, &h.SelectedText, &h.SavedForRevision, &metaRaw,
-			&h.CreatedAt, &h.UpdatedAt,
-			&eID, &eHash, &eText, &eSrcType, &eExpl, &eDiagram, &eModel, &eServe, &eCreatedAt, &eUpdatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("highlights: scan list: %w", err)
-		}
-		if len(metaRaw) > 0 {
-			var metaObj map[string]interface{}
-			if err := json.Unmarshal(metaRaw, &metaObj); err == nil {
-				if noteVal, ok := metaObj["note"]; ok {
-					if noteStr, ok := noteVal.(string); ok {
-						h.Note = &noteStr
-					}
+// scanHighlightRow scans one List row: the annotation plus its optional cached explanation.
+func scanHighlightRow(rows pgx.Rows) (Highlight, error) {
+	var h Highlight
+	var e Explanation
+	var metaRaw []byte
+	var (
+		eID, eHash, eText, eSrcType, eExpl, eDiagram, eModel *string
+		eServe                                               *int
+		eCreatedAt, eUpdatedAt                               *time.Time
+	)
+	if err := rows.Scan(
+		&h.ID, &h.UserID, &h.SourceType, &h.SourceID, &h.SelectedText, &h.SavedForRevision, &metaRaw,
+		&h.CreatedAt, &h.UpdatedAt,
+		&eID, &eHash, &eText, &eSrcType, &eExpl, &eDiagram, &eModel, &eServe, &eCreatedAt, &eUpdatedAt,
+	); err != nil {
+		return h, fmt.Errorf("highlights: scan list: %w", err)
+	}
+	if len(metaRaw) > 0 {
+		var metaObj map[string]interface{}
+		if err := json.Unmarshal(metaRaw, &metaObj); err == nil {
+			if noteVal, ok := metaObj["note"]; ok {
+				if noteStr, ok := noteVal.(string); ok {
+					h.Note = &noteStr
 				}
 			}
 		}
-		if eID != nil {
-			e.ID = *eID
-			e.TextHash = *eHash
-			e.SelectedText = *eText
-			e.SourceType = *eSrcType
-			e.Explanation = *eExpl
-			e.Diagram = eDiagram
-			e.ModelUsed = *eModel
-			e.ServeCount = *eServe
-			e.CreatedAt = *eCreatedAt
-			e.UpdatedAt = *eUpdatedAt
-			h.Explanation = &e
-		}
-		out = append(out, h)
 	}
-	return out, rows.Err()
+	if eID != nil {
+		e.ID = *eID
+		e.TextHash = *eHash
+		e.SelectedText = *eText
+		e.SourceType = *eSrcType
+		e.Explanation = *eExpl
+		e.Diagram = eDiagram
+		e.ModelUsed = *eModel
+		e.ServeCount = *eServe
+		e.CreatedAt = *eCreatedAt
+		e.UpdatedAt = *eUpdatedAt
+		h.Explanation = &e
+	}
+	return h, nil
 }
 
 // TopExplanations returns the most-served cached explanations for the analytics dashboard.

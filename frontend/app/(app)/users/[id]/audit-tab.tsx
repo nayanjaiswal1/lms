@@ -12,11 +12,11 @@ const ACTION_BADGE: Record<string, "default" | "secondary" | "destructive" | "ou
   "user.status.update": "outline",
 };
 
-export function AuditTab({ entries }: { entries: AuditEntry[] }) {
+export function AuditTab({ entries, userId }: { entries: AuditEntry[]; userId: string }) {
   if (entries.length === 0) {
     return (
       <div className="empty-state">
-        <p>No audit entries for this user yet.</p>
+        <p>No admin changes to this user and no actions by them yet.</p>
       </div>
     );
   }
@@ -28,7 +28,7 @@ export function AuditTab({ entries }: { entries: AuditEntry[] }) {
           <tr className="border-b border-border text-left text-muted-foreground whitespace-nowrap">
             <th className="pb-2 pr-4 font-medium">When</th>
             <th className="pb-2 pr-4 font-medium">Action</th>
-            <th className="pb-2 font-medium">Actor</th>
+            <th className="pb-2 font-medium">Done by</th>
           </tr>
         </thead>
         <tbody>
@@ -49,7 +49,9 @@ export function AuditTab({ entries }: { entries: AuditEntry[] }) {
                 )}
               </td>
               <td className="py-3 text-muted-foreground text-xs whitespace-nowrap">
-                {e.actor_id ? (
+                {e.actor_id === userId ? (
+                  <span>This user</span>
+                ) : e.actor_id ? (
                   <UserLink className="hover:text-foreground hover:underline" userId={e.actor_id}>
                     <span title={e.actor_id}>{e.actor_name ?? e.actor_email ?? e.actor_id}</span>
                   </UserLink>

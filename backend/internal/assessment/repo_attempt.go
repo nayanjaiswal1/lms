@@ -27,12 +27,8 @@ type AssignedAssessment struct {
 // ListAssignedForUser returns assessments the user must take (assigned directly or
 // via group) that are in a takeable state, with the user's attempt summary.
 func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p pagination.Params) (pagination.Page[AssignedAssessment], error) {
-	var afterID *string
-	if p.After != nil {
-		afterID = &p.AfterID
-	}
-	rows, err := r.pool.Query(ctx,
-		`SELECT a.id, a.org_id, a.title, a.slug, a.description, a.type, a.status,
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[AssignedAssessment]{
+		Select: `SELECT a.id, a.org_id, a.title, a.slug, a.description, a.type, a.status,
 		        a.parent_type, a.parent_id, a.duration_minutes, a.pass_percentage,
 		        a.max_attempts, a.total_points, a.mock_mode, a.shuffle_questions, a.shuffle_options,
 		        a.allow_backtrack, a.show_results, a.starts_at, a.ends_at, a.proctoring,
@@ -61,40 +57,36 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p 
 		       AND ((ca.assignee_type = 'user' AND ca.assignee_id = $2)
 		         OR (ca.assignee_type = 'group' AND ca.assignee_id IN
 		             (SELECT group_id FROM group_members WHERE user_id = $2 AND role = 'student')))
-		   )
-		   AND ($3::timestamptz IS NULL OR (a.updated_at, a.id) < ($3::timestamptz, $4::uuid))
-		 ORDER BY a.updated_at DESC, a.id DESC
-		 LIMIT $5`, orgID, userID, p.After, afterID, p.Fetch())
+		   )`,
+		Args:    []any{orgID, userID},
+		TimeCol: "a.updated_at",
+		IDCol:   "a.id",
+		Scan: func(row pgx.Rows) (AssignedAssessment, error) {
+			var aa AssignedAssessment
+			var proctoring []byte
+			if err := row.Scan(&aa.ID, &aa.OrgID, &aa.Title, &aa.Slug, &aa.Description, &aa.Type, &aa.Status,
+				&aa.ParentType, &aa.ParentID, &aa.DurationMinutes, &aa.PassPercentage,
+				&aa.MaxAttempts, &aa.TotalPoints, &aa.MockMode, &aa.ShuffleQuestions, &aa.ShuffleOptions,
+				&aa.AllowBacktrack, &aa.ShowResults, &aa.StartsAt, &aa.EndsAt, &proctoring,
+				&aa.CreatedBy, &aa.PublishedAt, &aa.CreatedAt, &aa.UpdatedAt, &aa.QuestionCount,
+				&aa.AttemptsUsed, &aa.BestPercentage, &aa.BestPassed, &aa.ActiveAttempt,
+				&aa.EvaluatingAttemptID); err != nil {
+				return aa, fmt.Errorf("assessment: scan assigned: %w", err)
+			}
+			aa.Proctoring = DefaultProctoring()
+			if len(proctoring) > 0 {
+				if err := json.Unmarshal(proctoring, &aa.Proctoring); err != nil {
+					return aa, fmt.Errorf("assessment: decode proctoring: %w", err)
+				}
+			}
+			return aa, nil
+		},
+		Key: func(a AssignedAssessment) (time.Time, string) { return a.UpdatedAt, a.ID },
+	})
 	if err != nil {
 		return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: list assigned: %w", err)
 	}
-	defer rows.Close()
-
-	out := []AssignedAssessment{}
-	for rows.Next() {
-		var aa AssignedAssessment
-		var proctoring []byte
-		if err := rows.Scan(&aa.ID, &aa.OrgID, &aa.Title, &aa.Slug, &aa.Description, &aa.Type, &aa.Status,
-			&aa.ParentType, &aa.ParentID, &aa.DurationMinutes, &aa.PassPercentage,
-			&aa.MaxAttempts, &aa.TotalPoints, &aa.MockMode, &aa.ShuffleQuestions, &aa.ShuffleOptions,
-			&aa.AllowBacktrack, &aa.ShowResults, &aa.StartsAt, &aa.EndsAt, &proctoring,
-			&aa.CreatedBy, &aa.PublishedAt, &aa.CreatedAt, &aa.UpdatedAt, &aa.QuestionCount,
-			&aa.AttemptsUsed, &aa.BestPercentage, &aa.BestPassed, &aa.ActiveAttempt,
-			&aa.EvaluatingAttemptID); err != nil {
-			return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: scan assigned: %w", err)
-		}
-		aa.Proctoring = DefaultProctoring()
-		if len(proctoring) > 0 {
-			if err := json.Unmarshal(proctoring, &aa.Proctoring); err != nil {
-				return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: decode proctoring: %w", err)
-			}
-		}
-		out = append(out, aa)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: list assigned rows: %w", err)
-	}
-	return pagination.NewPage(out, p, func(a AssignedAssessment) (time.Time, string) { return a.UpdatedAt, a.ID }), nil
+	return page, nil
 }
 
 // CountFinalAttempts counts a user's spent attempts (anything past in-progress).
