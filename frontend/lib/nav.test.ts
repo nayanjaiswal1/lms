@@ -166,7 +166,7 @@ describe("sidebar per role", () => {
   it("viewer: dashboard, help, Learn hub (courses only); no learner tools", () => {
     const l = labels(sidebar("viewer"));
     expect(l).toEqual(["Dashboard", "Learn"]);
-    expect(hub("viewer", LEARN_HUB_GROUPS)).toEqual(["My Courses"]);
+    expect(hub("viewer", LEARN_HUB_GROUPS)).toEqual(["Courses"]);
   });
 
   it("member: learner surfaces incl. Mentors directory, no teaching", () => {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ClipboardList, HelpCircle, Percent, Users } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList, GraduationCap, HelpCircle, Percent, Users } from "lucide-react";
 import { Suspense } from "react";
 
 import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-trend-chart";
@@ -84,13 +84,7 @@ export function TeachDashboard({ firstName, perms }: TeachDashboardProps) {
   return (
     <main className="page-container">
       <DashboardHero firstName={firstName} roleLabel="Teach" subtitle="Your courses, learners and assessments.">
-        <Button asChild size="sm"><Link href={ROUTES.COURSE_NEW}>New course</Link></Button>
-        {can(PERMISSIONS.ASSESSMENTS.MANAGE_QUESTIONS) && (
-          <Button asChild size="sm" variant="outline"><Link href={ROUTES.QUESTION_BANK}>Question bank</Link></Button>
-        )}
-        {can(PERMISSIONS.ASSESSMENTS.CREATE) && (
-          <Button asChild size="sm" variant="outline"><Link href={ROUTES.ASSESSMENT_NEW}>New assessment</Link></Button>
-        )}
+        <Button asChild variant="outline"><Link href={ROUTES.TEACH}><GraduationCap aria-hidden className="h-4 w-4" />Teaching hub<ArrowRight aria-hidden className="h-4 w-4" /></Link></Button>
       </DashboardHero>
 
       <div className="flex flex-col gap-8">
@@ -104,7 +98,7 @@ export function TeachDashboard({ firstName, perms }: TeachDashboardProps) {
           <div className="flex flex-col gap-8 lg:col-span-2">
             {canAnalytics && (
               <section>
-                <DashboardSectionHeader link={{ href: ROUTES.TEACH_ANALYTICS, label: "Analytics" }} title="My courses" />
+                <DashboardSectionHeader link={{ href: ROUTES.TEACH_ANALYTICS, label: "Analytics" }} title="Courses" />
                 <Suspense fallback={<ListSkeleton />}>
                   <CourseSummaries mine />
                 </Suspense>

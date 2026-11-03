@@ -14,8 +14,7 @@ export function TopNavBar({ user }: { user: AuthUser | null }) {
   return (
     <header className="sticky top-0 z-sticky hidden border-b border-border bg-background lg:block lg:h-(--header-height)">
       <div className="flex h-full items-center gap-3 px-6 lg:px-8">
-        <TopNavStrip user={user} />
-        {user && <TopUserMenu user={user} />}
+        <TopNavStrip user={user}>{user && <TopUserMenu user={user} />}</TopNavStrip>
       </div>
     </header>
   );
