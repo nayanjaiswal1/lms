@@ -14,6 +14,8 @@ import type { Course } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import ROUTES from "@/lib/routes";
 
 interface CourseCardProps {
@@ -173,6 +175,7 @@ export async function CourseCard({
   return expandable ? (
     <ExpandableCourseCard
       className={cardClass}
+      courseId={course.id}
       popover={
         <CourseCardHoverPanel
           course={course}
@@ -184,6 +187,8 @@ export async function CourseCard({
       {content}
     </ExpandableCourseCard>
   ) : (
-    <article className={cardClass}>{content}</article>
+    <LastOpenedItem as="article" className={cardClass} id={course.id} scope={LAST_OPENED_SCOPE.COURSES}>
+      {content}
+    </LastOpenedItem>
   );
 }

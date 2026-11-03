@@ -4,6 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { getBundles, getManagedBundles } from "@/lib/server/bundles";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 
 interface BundleGridProps {
   canManage: boolean;
@@ -33,7 +35,7 @@ export async function BundleGrid({ canManage }: BundleGridProps) {
       <h2 className="section-title mb-4" id="bundles-heading">Bundles</h2>
       <div className="card-grid">
         {bundles.map((bundle) => (
-          <article className="card-interactive relative flex flex-col gap-2 p-6" key={bundle.id}>
+          <LastOpenedItem as="article" className="card-interactive relative flex flex-col gap-2 p-6" id={bundle.id} key={bundle.id} scope={LAST_OPENED_SCOPE.BUNDLES}>
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Library aria-hidden className="h-4 w-4 text-primary" />
               <span>
@@ -50,7 +52,7 @@ export async function BundleGrid({ canManage }: BundleGridProps) {
             {bundle.description && (
               <p className="line-clamp-2 text-sm text-muted-foreground">{bundle.description}</p>
             )}
-          </article>
+          </LastOpenedItem>
         ))}
       </div>
     </section>

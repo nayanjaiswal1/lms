@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useSyncExternalStore, useTransition } from "react";
+import { useTransition } from "react";
 import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DifficultyBadge } from "@/components/paths/difficulty-badge";
@@ -11,7 +11,7 @@ import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
 import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { deletePathItemAction } from "@/lib/paths/actions";
-import { claimScroll, getLastOpened, setLastOpened, subscribeLastOpened } from "@/lib/paths/last-opened";
+import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import { pathRowId } from "@/lib/paths/row-id";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 
@@ -65,11 +65,7 @@ export function PathTableRow({
   const { tracked } = usePathCaps();
   const StatusIcon = STATUS_ICON[item.status];
   const resource = tracked ? resourceHref(item) : null;
-  const isLastOpened = useSyncExternalStore(
-    subscribeLastOpened,
-    () => getLastOpened(pathId) === serverItem.id,
-    () => false,
-  );
+  const isLastOpened = useLastOpenedId(pathId) === serverItem.id;
 
   function cycleStatus(e: React.MouseEvent) {
     e.stopPropagation();
@@ -101,13 +97,10 @@ export function PathTableRow({
         "flex items-center gap-2.5 px-3 py-2",
         onSelect && "cursor-pointer",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
-        isLastOpened && !isActive && "ring-1 ring-inset ring-primary/40 bg-primary/5",
+        isLastOpened && !isActive && LAST_OPENED_ROW,
       )}
       id={pathRowId(item.id)}
-      ref={(el) => {
-        // after a reload or back navigation, bring the row you left from into view (once per page load)
-        if (el && isLastOpened && claimScroll(pathId)) el.scrollIntoView({ block: "center" });
-      }}
+      ref={(el) => scrollIfLastOpened(el, pathId, isLastOpened)}
       role={onSelect ? "button" : undefined}
       tabIndex={onSelect ? 0 : undefined}
       onClick={onSelect ? () => onSelect(item.id) : undefined}
@@ -180,7 +173,7 @@ export function PathTableRow({
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
         {item.resource_title &&
           (resource ? (
-            <Link className="ai-badge inline-flex w-fit items-center gap-1 text-xs" href={resource} onClick={(e) => e.stopPropagation()}>
+            <Link className="ai-badge inline-flex w-fit items-center gap-1 text-xs" href={resource} onClick={(e) => { e.stopPropagation(); setLastOpened(pathId, serverItem.id); }}>
               <ExternalLink aria-hidden className="h-3 w-3" />
               {item.resource_title}
             </Link>
