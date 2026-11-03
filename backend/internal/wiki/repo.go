@@ -432,34 +432,24 @@ func (r *Repo) DeletePage(ctx context.Context, orgID, id string) error {
 
 func (r *Repo) ListVersions(ctx context.Context, pageID string, p pagination.Params) (pagination.Page[PageVersionSummary], error) {
 	// AfterID carries the last version number: versions rise with created_at, so (created_at, version) is a stable keyset.
-	var afterVersion *string
-	if p.After != nil {
-		afterVersion = &p.AfterID
-	}
-	rows, err := r.pool.Query(ctx,
-		`SELECT version, title, created_by, created_at FROM content_versions
-		 WHERE content_type = 'wiki_page' AND content_id = $1
-		   AND ($2::timestamptz IS NULL OR (created_at, version) < ($2::timestamptz, $3::int))
-		 ORDER BY created_at DESC, version DESC LIMIT $4`, pageID, p.After, afterVersion, p.Fetch())
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[PageVersionSummary]{
+		Select: `SELECT version, title, created_by, created_at FROM content_versions
+		 WHERE content_type = 'wiki_page' AND content_id = $1`,
+		Args:    []any{pageID},
+		TimeCol: "created_at",
+		IDCol:   "version",
+		IDCast:  "int",
+		Scan: func(row pgx.Rows) (PageVersionSummary, error) {
+			var v PageVersionSummary
+			err := row.Scan(&v.Version, &v.Title, &v.SavedBy, &v.SavedAt)
+			return v, err
+		},
+		Key: func(v PageVersionSummary) (time.Time, string) { return v.SavedAt, strconv.Itoa(v.Version) },
+	})
 	if err != nil {
 		return pagination.Page[PageVersionSummary]{}, fmt.Errorf("wiki: list versions: %w", err)
 	}
-	defer rows.Close()
-
-	out := []PageVersionSummary{}
-	for rows.Next() {
-		var v PageVersionSummary
-		if err := rows.Scan(&v.Version, &v.Title, &v.SavedBy, &v.SavedAt); err != nil {
-			return pagination.Page[PageVersionSummary]{}, fmt.Errorf("wiki: scan version: %w", err)
-		}
-		out = append(out, v)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[PageVersionSummary]{}, fmt.Errorf("wiki: list versions rows: %w", err)
-	}
-	return pagination.NewPage(out, p, func(v PageVersionSummary) (time.Time, string) {
-		return v.SavedAt, strconv.Itoa(v.Version)
-	}), nil
+	return page, nil
 }
 
 func (r *Repo) GetVersion(ctx context.Context, pageID string, version int) (PageVersionDetail, error) {

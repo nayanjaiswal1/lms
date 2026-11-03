@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/pagination"
 )
 
@@ -207,12 +208,8 @@ type AttemptRow struct {
 
 // ListAssessmentAttempts returns one page of an assessment's attempts, newest first (staff view).
 func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID string, p pagination.Params) (pagination.Page[AttemptRow], error) {
-	var afterID *string
-	if p.AfterID != "" {
-		afterID = &p.AfterID
-	}
-	rows, err := r.pool.Query(ctx,
-		`SELECT at.id, at.user_id, u.name, u.email, at.status, at.attempt_number,
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[AttemptRow]{
+		Select: `SELECT at.id, at.user_id, u.name, u.email, at.status, at.attempt_number,
 		        at.percentage, at.passed, at.duration_seconds,
 		        (SELECT count(*) FROM attempt_events e
 		           WHERE e.attempt_id = at.id AND e.severity IN ('warning','critical')),
@@ -220,26 +217,22 @@ func (r *Repo) ListAssessmentAttempts(ctx context.Context, orgID, assessmentID s
 		 FROM assessment_attempts at
 		 JOIN users u ON u.id = at.user_id
 		 JOIN assessments a ON a.id = at.assessment_id
-		 WHERE at.assessment_id = $1 AND a.org_id = $2
-		   AND ($3::timestamptz IS NULL OR (at.created_at, at.id) < ($3::timestamptz, $4::uuid))
-		 ORDER BY at.created_at DESC, at.id DESC
-		 LIMIT $5`, assessmentID, orgID, p.After, afterID, p.Fetch())
+		 WHERE at.assessment_id = $1 AND a.org_id = $2`,
+		Args:    []any{assessmentID, orgID},
+		TimeCol: "at.created_at",
+		IDCol:   "at.id",
+		Scan: func(row pgx.Rows) (AttemptRow, error) {
+			var a AttemptRow
+			if err := row.Scan(&a.ID, &a.UserID, &a.UserName, &a.UserEmail, &a.Status,
+				&a.AttemptNumber, &a.Percentage, &a.Passed, &a.DurationSec, &a.Flags, &a.createdAt); err != nil {
+				return a, fmt.Errorf("assessment: scan attempt row: %w", err)
+			}
+			return a, nil
+		},
+		Key: func(a AttemptRow) (time.Time, string) { return a.createdAt, a.ID },
+	})
 	if err != nil {
 		return pagination.Page[AttemptRow]{}, fmt.Errorf("assessment: list attempts: %w", err)
 	}
-	defer rows.Close()
-
-	out := []AttemptRow{}
-	for rows.Next() {
-		var a AttemptRow
-		if err := rows.Scan(&a.ID, &a.UserID, &a.UserName, &a.UserEmail, &a.Status,
-			&a.AttemptNumber, &a.Percentage, &a.Passed, &a.DurationSec, &a.Flags, &a.createdAt); err != nil {
-			return pagination.Page[AttemptRow]{}, fmt.Errorf("assessment: scan attempt row: %w", err)
-		}
-		out = append(out, a)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[AttemptRow]{}, fmt.Errorf("assessment: list attempts: %w", err)
-	}
-	return pagination.NewPage(out, p, func(a AttemptRow) (time.Time, string) { return a.createdAt, a.ID }), nil
+	return page, nil
 }

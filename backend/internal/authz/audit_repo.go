@@ -89,6 +89,14 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 		where += fmt.Sprintf(" AND target_id::text = $%d", len(args))
 	}
 
+	if params.SubjectID != "" {
+		args = append(args, params.SubjectID)
+		n := len(args)
+		// Membership changes are logged against org_members.id, not the user id.
+		where += fmt.Sprintf(` AND (target_id = $%[1]d::uuid OR actor_user_id = $%[1]d::uuid
+			OR target_id IN (SELECT id FROM org_members WHERE user_id = $%[1]d::uuid AND org_id = $1))`, n)
+	}
+
 	countQ := "SELECT COUNT(*) FROM audit_logs " + where
 	var total int
 	if err := r.pool.QueryRow(ctx, countQ, args...).Scan(&total); err != nil {

@@ -1,7 +1,7 @@
 import "server-only";
 
-import { apiAction, apiGet } from "@/lib/server/api";
-import { fetchAllPages, withCursor, type Page } from "@/lib/pagination";
+import { apiAction, apiGet, apiGetPage } from "@/lib/server/api";
+import { fetchAllPages, type Page } from "@/lib/pagination";
 import type { MentorChangeRequestStatus, MentorReportReason, MentorReportStatus } from "@/lib/constants";
 import type { Ticket } from "@/lib/server/tickets";
 
@@ -151,12 +151,12 @@ export interface DirectMessage {
 }
 
 export function getMyConversations(cursor?: string): Promise<Page<MentorConversation>> {
-  return apiGet<Page<MentorConversation>>(withCursor("/api/mentor-conversations", cursor));
+  return apiGetPage<MentorConversation>("/api/mentor-conversations", cursor);
 }
 
 /** One page of a thread, newest first; the chat page reverses it for reading. */
 export function getConversationMessages(conversationId: string, cursor?: string): Promise<Page<DirectMessage>> {
-  return apiGet<Page<DirectMessage>>(withCursor(`/api/mentor-conversations/${conversationId}/messages`, cursor));
+  return apiGetPage<DirectMessage>(`/api/mentor-conversations/${conversationId}/messages`, cursor);
 }
 
 export async function getMentorChangeRequests(status?: MentorChangeRequestStatus): Promise<MentorChangeRequest[]> {

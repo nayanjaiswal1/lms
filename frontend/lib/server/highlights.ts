@@ -1,5 +1,5 @@
-import { apiGet } from "@/lib/server/api"
-import { fetchAllPages, withCursor, type Page } from "@/lib/pagination"
+import { apiGet, apiGetPage } from "@/lib/server/api"
+import { fetchAllPages, type Page } from "@/lib/pagination"
 
 export type HighlightSourceType = "wiki_page" | "lesson" | "problem"
 
@@ -63,7 +63,7 @@ export async function getHighlightsForSource(
 
 /** One page of the caller's revision-saved highlights, newest first. */
 export async function getSavedHighlights(cursor?: string): Promise<Page<Highlight>> {
-  return apiGet<Page<Highlight>>(withCursor("/api/highlights?saved_only=true", cursor))
+  return apiGetPage<Highlight>("/api/highlights?saved_only=true", cursor)
 }
 
 export async function getHighlightAnalytics(limit = 50): Promise<AnalyticsEntry[]> {

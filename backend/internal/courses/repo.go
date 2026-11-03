@@ -1125,12 +1125,8 @@ func (r *Repo) DeleteLessonNote(ctx context.Context, orgID, userID, moduleID str
 // one round trip instead of one GetCourseProgress call per enrollment.
 // Newest enrollment first, one keyset page at a time (AllMyEnrollments for the whole set).
 func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archived bool, p pagination.Params) (pagination.Page[Enrollment], error) {
-	var afterID *string
-	if p.After != nil {
-		afterID = &p.AfterID
-	}
-	rows, err := r.pool.Query(ctx,
-		`SELECT e.id, e.user_id, e.course_id, e.group_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
+	page, err := pagination.Query(ctx, r.pool, p, pagination.Keyset[Enrollment]{
+		Select: `SELECT e.id, e.user_id, e.course_id, e.group_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
 		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
@@ -1138,7 +1134,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		        COALESCE(mp.completed, 0), COALESCE(mp.total, 0), COALESCE(mp.pct, 0), mp.last_activity_at
 		 FROM enrollments e
 		 JOIN courses c ON c.id = e.course_id
-		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
+		 JOIN users u ON u.id = c.creator_id` + courseRatingJoin + `
 		 LEFT JOIN LATERAL (
 		   SELECT
 		     COUNT(*) FILTER (WHERE cmp.status = 'completed') AS completed,
@@ -1149,33 +1145,28 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		   LEFT JOIN module_progress cmp ON cmp.module_id = cm.id AND cmp.user_id = e.user_id
 		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL
 		 ) mp ON true
-		 WHERE e.user_id = $1 AND c.org_id = $2 AND (e.archived_at IS NOT NULL) = $3
-		   AND ($4::timestamptz IS NULL OR (e.enrolled_at, e.id) < ($4::timestamptz, $5::uuid))
-		 ORDER BY e.enrolled_at DESC, e.id DESC LIMIT $6`, userID, orgID, archived, p.After, afterID, p.Fetch())
+		 WHERE e.user_id = $1 AND c.org_id = $2 AND (e.archived_at IS NOT NULL) = $3`,
+		Args:    []any{userID, orgID, archived},
+		TimeCol: "e.enrolled_at",
+		IDCol:   "e.id",
+		Scan: func(row pgx.Rows) (Enrollment, error) {
+			var e Enrollment
+			err := row.Scan(
+				&e.ID, &e.UserID, &e.CourseID, &e.GroupID, &e.EnrolledBy, &e.EnrolledAt, &e.CompletedAt, &e.ArchivedAt,
+				&e.Course.ID, &e.Course.OrgID, &e.Course.CreatorID, &e.Course.Title, &e.Course.Slug,
+				&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
+				&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
+				&e.Course.EstimatedHours, &e.Course.DurationDays, &e.Course.InstructorName, &e.Course.AvgRating, &e.Course.ReviewCount,
+				&e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
+				&e.Progress.Completed, &e.Progress.Total, &e.Progress.Pct, &e.Progress.LastActivityAt,
+			)
+			return e, err
+		},
+		Key: func(e Enrollment) (time.Time, string) { return e.EnrolledAt, e.ID },
+	})
 	if err != nil {
 		return pagination.Page[Enrollment]{}, fmt.Errorf("courses: my enrollments: %w", err)
 	}
-	defer rows.Close()
-	out := []Enrollment{}
-	for rows.Next() {
-		var e Enrollment
-		if err := rows.Scan(
-			&e.ID, &e.UserID, &e.CourseID, &e.GroupID, &e.EnrolledBy, &e.EnrolledAt, &e.CompletedAt, &e.ArchivedAt,
-			&e.Course.ID, &e.Course.OrgID, &e.Course.CreatorID, &e.Course.Title, &e.Course.Slug,
-			&e.Course.Description, &e.Course.CoverURL, &e.Course.Difficulty, &e.Course.Tags,
-			&e.Course.Status, &e.Course.ForkedFromID, &e.Course.PriceCents, &e.Course.IsFree, &e.Course.IsPublic,
-			&e.Course.EstimatedHours, &e.Course.DurationDays, &e.Course.InstructorName, &e.Course.AvgRating, &e.Course.ReviewCount,
-			&e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
-			&e.Progress.Completed, &e.Progress.Total, &e.Progress.Pct, &e.Progress.LastActivityAt,
-		); err != nil {
-			return pagination.Page[Enrollment]{}, fmt.Errorf("courses: scan enrollment: %w", err)
-		}
-		out = append(out, e)
-	}
-	if err := rows.Err(); err != nil {
-		return pagination.Page[Enrollment]{}, fmt.Errorf("courses: my enrollments rows: %w", err)
-	}
-	page := pagination.NewPage(out, p, func(e Enrollment) (time.Time, string) { return e.EnrolledAt, e.ID })
 	ptrs := make([]*Course, len(page.Items))
 	for i := range page.Items {
 		ptrs[i] = &page.Items[i].Course
