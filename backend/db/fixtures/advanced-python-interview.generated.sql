@@ -2,14 +2,14 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-03T14:30:33Z
+-- Generated at: 2026-11-03T14:36:13Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
 
 -- ─── Course: Python: Fundamentals to Advanced ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
-VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 17.2, false)
+VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 17.9, false)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855';
@@ -7257,6 +7257,423 @@ You cannot use a plain `for` on it (`TypeError: 'async_generator' object is not 
 $md$, 20, $json$[{"id":"asyncio-blocking-q1","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q2","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q3","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q4","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q5","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q6","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '`httpx`: Sync and Async HTTP Clients', 'notes', 11, $md$`httpx` is the HTTP client most async Python code reaches for: the same API as `requests`, plus `AsyncClient` for use with `asyncio`. It is a third-party package (`pip install httpx`), unlike `asyncio`. Every example here uses `httpx.MockTransport`, a built-in way to answer requests in-process, so the output is deterministic and no network is needed. That is also how you unit-test code that calls an API without patching anything.
+
+## Requests, responses and `base_url`
+
+A `Client` or `AsyncClient` holds a `base_url`, shared headers, timeouts and a connection pool. Relative paths are joined onto the base URL and `params` are encoded for you:
+
+```python
+import asyncio
+import httpx
+
+def handler(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, json={"path": request.url.path, "q": request.url.params.get("q")})
+
+async def main():
+    transport = httpx.MockTransport(handler)
+    async with httpx.AsyncClient(transport=transport, base_url="https://api.test") as client:
+        r = await client.get("/users", params={"q": "asha"})
+        print(r.status_code, r.json())
+        print(r.url)
+
+asyncio.run(main())
+```
+```text
+200 {'path': '/users', 'q': 'asha'}
+https://api.test/users?q=asha
+```
+
+`r.json()` parses the body; `r.text` and `r.content` give the decoded string and raw bytes. Use `async with` so the pool is closed when the block ends. Without it connections leak and you get `ResourceWarning`s.
+
+## Reuse the client
+
+Creating a client per request throws away connection pooling and TLS reuse. Build **one** client for the lifetime of the app (or the batch job) and share it across tasks; `AsyncClient` is safe to use from many coroutines in the same loop. `httpx.get(...)` and `httpx.post(...)` shortcuts exist, but they create and close a client every call, so keep them for scripts.
+
+## Concurrency is `gather` plus one client
+
+`await client.get(...)` suspends only the calling task, so the `gather` rules from the earlier asyncio lessons apply directly. Five requests that each take 0.1s:
+
+```python
+import asyncio
+import httpx
+
+async def delay_handler(request: httpx.Request) -> httpx.Response:
+    await asyncio.sleep(0.1)
+    return httpx.Response(200, text=request.url.path)
+
+async def main():
+    async with httpx.AsyncClient(transport=httpx.MockTransport(delay_handler), base_url="https://api.test") as client:
+        loop = asyncio.get_running_loop()
+        t0 = loop.time()
+        rs = await asyncio.gather(*(client.get(f"/{i}") for i in range(5)))
+        print([r.text for r in rs], round(loop.time() - t0, 1))
+        t0 = loop.time()
+        for i in range(5):
+            await client.get(f"/{i}")
+        print(round(loop.time() - t0, 1))
+
+asyncio.run(main())
+```
+```text
+['/0', '/1', '/2', '/3', '/4'] 0.1
+0.5
+```
+
+Concurrent: about 0.1s total, results in argument order. Sequential `await` in a loop: about 0.5s (the exact digits vary a little by machine). Same client, same requests, five times slower, which is the most common reason an "async" scraper is not faster than a sync one.
+
+## Sync and async share one API
+
+`httpx.Client` is the blocking twin (same methods, no `await`). Use it in scripts, Django/Flask views and anywhere there is no event loop. Never call the sync client inside a coroutine: it blocks the loop exactly like `time.sleep` (see the blocking-calls lesson).
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "httpx-q1",
+      "type": "mcq",
+      "prompt": "Why is `async with httpx.AsyncClient() as client:` around the whole batch preferable to a new client per request?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is required for await to work"
+        },
+        {
+          "id": "b",
+          "text": "One client reuses pooled connections and is closed cleanly; a client per request wastes connections and leaks them if never closed"
+        },
+        {
+          "id": "c",
+          "text": "It makes requests run in parallel threads"
+        },
+        {
+          "id": "d",
+          "text": "It disables timeouts"
+        }
+      ],
+      "correct": "b",
+      "explanation": "The client owns the connection pool. Sharing one gives keep-alive and TLS reuse; creating one per call defeats that and can leak sockets."
+    },
+    {
+      "id": "httpx-q2",
+      "type": "mcq",
+      "prompt": "Five `await client.get(...)` calls each take 0.1s. Done in a for-loop with await vs `await asyncio.gather(*(client.get(...) for ...))`, the totals are about:",
+      "options": [
+        {
+          "id": "a",
+          "text": "0.5s and 0.1s"
+        },
+        {
+          "id": "b",
+          "text": "0.1s and 0.5s"
+        },
+        {
+          "id": "c",
+          "text": "0.5s and 0.5s"
+        },
+        {
+          "id": "d",
+          "text": "0.1s and 0.1s"
+        }
+      ],
+      "correct": "a",
+      "explanation": "A loop awaits each request before starting the next (sequential). gather starts them all and lets the waits overlap, so total time is about the slowest single request."
+    },
+    {
+      "id": "httpx-q3",
+      "type": "mcq",
+      "prompt": "What is `httpx.MockTransport` used for?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Throttling real network traffic"
+        },
+        {
+          "id": "b",
+          "text": "Answering requests in-process from a handler function, which makes client code testable without network access or patching"
+        },
+        {
+          "id": "c",
+          "text": "Encrypting requests"
+        },
+        {
+          "id": "d",
+          "text": "Retrying failed requests"
+        }
+      ],
+      "correct": "b",
+      "explanation": "MockTransport takes a function (sync or async) that receives the Request and returns a Response, so the full client code path runs against fake responses."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"httpx-q1","type":"mcq","correct":"b"},{"id":"httpx-q2","type":"mcq","correct":"a"},{"id":"httpx-q3","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('a54cca68-d371-5514-824d-52f649cb4c97', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '`httpx`: Errors, Timeouts, Retries & Limits', 'notes', 12, $md$Network code fails in three different ways: the server answers with an error status, the request never completes (timeout, connection reset), or your code gives up. `httpx` keeps these separate, and interviews probe whether you do.
+
+## Status codes do not raise by default
+
+A `404` or `503` is a successful *HTTP exchange*, so `httpx` returns the response. You opt in to exceptions with `raise_for_status()`:
+
+```python
+import httpx
+
+def handler(request):
+    if request.url.path == "/missing":
+        return httpx.Response(404, json={"error": "nope"})
+    return httpx.Response(200, json={"ok": True})
+
+with httpx.Client(transport=httpx.MockTransport(handler), base_url="https://api.test") as c:
+    r = c.get("/missing")
+    print(r.status_code, r.is_success)
+    try:
+        r.raise_for_status()
+    except httpx.HTTPStatusError as e:
+        print(type(e).__name__, e.response.status_code)
+```
+```text
+404 False
+HTTPStatusError 404
+```
+
+`r.is_success` is true for 2xx. `HTTPStatusError` carries the `response`, so the handler can read the error body.
+
+## The exception hierarchy
+
+```python
+import asyncio
+import httpx
+
+def handler(request):
+    raise httpx.ConnectTimeout("connect timed out", request=request)
+
+async def main():
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        try:
+            await c.get("https://api.test/x")
+        except httpx.TimeoutException as e:
+            print("timeout:", type(e).__name__)
+        except httpx.HTTPError:
+            print("other")
+
+asyncio.run(main())
+print(issubclass(httpx.ConnectTimeout, httpx.TimeoutException), issubclass(httpx.HTTPStatusError, httpx.HTTPError), issubclass(httpx.TimeoutException, httpx.TransportError))
+```
+```text
+timeout: ConnectTimeout
+True True True
+```
+
+All errors derive from `httpx.HTTPError`. Below it, `TransportError` (the request failed to complete: `TimeoutException` and its `ConnectTimeout`/`ReadTimeout`/`WriteTimeout`/`PoolTimeout`, `ConnectError`, ...) and `HTTPStatusError` (only raised by `raise_for_status`). Catch the narrowest class you can handle: retry on timeouts, surface 4xx to the caller.
+
+## Timeouts: the default is 5 seconds, not forever
+
+Unlike `requests`, `httpx` applies a default timeout of 5s to connect, read, write and pool acquisition separately. Set them per phase with `httpx.Timeout`:
+
+```python
+import httpx
+r = httpx.Response(200, json={"a": 1})
+print(r.headers["content-type"], r.text, r.content)
+t = httpx.Timeout(5.0, connect=2.0)
+print(t.connect, t.read, t.write, t.pool)
+print(httpx.Client().timeout.read, httpx.Client(timeout=None).timeout.read)
+```
+```text
+application/json {"a":1} b'{"a":1}'
+2.0 5.0 5.0 5.0
+5.0 None
+```
+
+`Timeout(5.0, connect=2.0)` sets 5s for everything but connect, which gets 2s. `timeout=None` disables them, which is almost always a bug in production: one hung server then hangs your task forever. Each timeout is *per phase*, not total; to cap a whole call use `asyncio.timeout()` around it.
+
+## Retrying
+
+`httpx` can retry connection failures (`httpx.HTTPTransport(retries=3)`) but not bad status codes. Retrying a 5xx is your logic, and only for requests that are safe to repeat (GET, or idempotent calls with an idempotency key):
+
+```python
+import asyncio
+import httpx
+
+calls = {"n": 0}
+
+def handler(request):
+    calls["n"] += 1
+    if calls["n"] < 3:
+        return httpx.Response(503)
+    return httpx.Response(200, json={"attempt": calls["n"]})
+
+async def fetch_with_retry(client, url, attempts=3):
+    for attempt in range(1, attempts + 1):
+        r = await client.get(url)
+        if r.status_code < 500:
+            return r
+        print("retry", attempt, r.status_code)
+        await asyncio.sleep(0)
+    r.raise_for_status()
+
+async def main():
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        r = await fetch_with_retry(c, "https://api.test/x")
+        print(r.json())
+
+asyncio.run(main())
+```
+```text
+retry 1 503
+retry 2 503
+{'attempt': 3}
+```
+
+Real code should also back off between attempts (`await asyncio.sleep(2 ** attempt)` plus jitter) and cap attempts; the `sleep(0)` above only keeps the demo instant.
+
+## Capping concurrency
+
+`gather` over 10,000 URLs opens a connection per request. Combine one client with an `asyncio.Semaphore` (covered in the shared-state lesson) so at most N requests are in flight:
+
+```python
+import asyncio
+import httpx
+
+active = peak = 0
+
+async def handler(request):
+    global active, peak
+    active += 1
+    peak = max(peak, active)
+    await asyncio.sleep(0.05)
+    active -= 1
+    return httpx.Response(200, text="x")
+
+async def main():
+    sem = asyncio.Semaphore(3)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
+        async def get(i):
+            async with sem:
+                return (await c.get(f"https://api.test/{i}")).status_code
+        print(await asyncio.gather(*(get(i) for i in range(8))))
+    print("peak", peak)
+
+asyncio.run(main())
+```
+```text
+[200, 200, 200, 200, 200, 200, 200, 200]
+peak 3
+```
+
+Eight tasks, never more than three requests in the handler at once. The client's own `limits=httpx.Limits(max_connections=...)` bounds the pool too, but tasks beyond it queue and can hit `PoolTimeout`, so the semaphore is the clearer control.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "httpx-q4",
+      "type": "mcq",
+      "prompt": "`r = await client.get('/missing')` and the server returns 404. What happens?",
+      "options": [
+        {
+          "id": "a",
+          "text": "httpx.HTTPStatusError is raised immediately"
+        },
+        {
+          "id": "b",
+          "text": "Nothing is raised; r.status_code is 404 until you call r.raise_for_status()"
+        },
+        {
+          "id": "c",
+          "text": "The request is retried automatically"
+        },
+        {
+          "id": "d",
+          "text": "r is None"
+        }
+      ],
+      "correct": "b",
+      "explanation": "HTTP error statuses are valid responses. Only raise_for_status() turns them into HTTPStatusError."
+    },
+    {
+      "id": "httpx-q5",
+      "type": "mcq",
+      "prompt": "What does this print?\n\ntry:\n    raise httpx.ConnectTimeout('x', request=req)\nexcept httpx.TimeoutException:\n    print('timeout')\nexcept httpx.HTTPError:\n    print('other')",
+      "options": [
+        {
+          "id": "a",
+          "text": "other"
+        },
+        {
+          "id": "b",
+          "text": "timeout"
+        },
+        {
+          "id": "c",
+          "text": "Nothing, it propagates"
+        },
+        {
+          "id": "d",
+          "text": "TypeError"
+        }
+      ],
+      "correct": "b",
+      "explanation": "ConnectTimeout is a subclass of TimeoutException, which is a TransportError and therefore an HTTPError. The first matching except clause wins, so 'timeout' prints."
+    },
+    {
+      "id": "httpx-q6",
+      "type": "mcq",
+      "prompt": "What is httpx's default timeout if you pass nothing?",
+      "options": [
+        {
+          "id": "a",
+          "text": "No timeout"
+        },
+        {
+          "id": "b",
+          "text": "5 seconds for each of connect, read, write and pool"
+        },
+        {
+          "id": "c",
+          "text": "30 seconds total"
+        },
+        {
+          "id": "d",
+          "text": "1 second"
+        }
+      ],
+      "correct": "b",
+      "explanation": "httpx defaults to a 5s timeout per phase. Passing timeout=None disables it, which risks hanging forever on an unresponsive server."
+    },
+    {
+      "id": "httpx-q7",
+      "type": "mcq",
+      "prompt": "Eight tasks call `async with sem: await client.get(...)` with `Semaphore(3)`. What is the maximum number of requests in flight?",
+      "options": [
+        {
+          "id": "a",
+          "text": "8"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "1"
+        },
+        {
+          "id": "d",
+          "text": "5"
+        }
+      ],
+      "correct": "b",
+      "explanation": "The semaphore admits three tasks at a time into the block; the other five wait their turn."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"httpx-q4","type":"mcq","correct":"b"},{"id":"httpx-q5","type":"mcq","correct":"b"},{"id":"httpx-q6","type":"mcq","correct":"b"},{"id":"httpx-q7","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Iterators & Generators
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Iterators & Generators', 8, 'Advanced')
@@ -9728,9 +10145,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('cf30244b-cfe3-5e06-a244-290e1945e6e1', '00000000-0000-0000-0000-000000000014', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee') AND lab_id IS NOT NULL;
-DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
-DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee');
 DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', '17b37b3f-2a88-5247-be6b-9816add91da8');
 
 COMMIT;
