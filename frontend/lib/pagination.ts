@@ -22,7 +22,7 @@ export function withCursor(path: string, cursor?: string): string {
 
 /** Reads every page of a small, bounded collection (a lesson's highlights, an
  *  org's FAQ list) that the UI renders whole. Unbounded user-generated feeds
- *  page through the UI with <NextPageLink> instead. */
+ *  scroll through the UI with useInfinitePage() instead. */
 export async function fetchAllPages<T>(get: (path: string) => Promise<Page<T>>, path: string): Promise<T[]> {
   const sep = path.includes("?") ? "&" : "?";
   const items: T[] = [];
