@@ -62,7 +62,7 @@ interface AccountSwitcherProps {
   onChanged: () => void;
 }
 
-/** Account list + add/remove/sign-out-all items for the user dropdowns. Hidden when the org turned multi-account off. */
+/** Account list + per-account switch/remove items for the user dropdowns. Hidden when the org turned multi-account off. */
 export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   const [pending, startTransition] = useTransition();
 
@@ -91,13 +91,6 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
       const result = await removeAccountAction(id);
       if (result.error) toast.error(result.error);
       else onChanged();
-    });
-  }
-
-  function signOutAll() {
-    startTransition(async () => {
-      const result = await signOutAllAccountsAction();
-      if (result?.error) toast.error(result.error);
     });
   }
 
@@ -136,19 +129,6 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       ))}
-      {others.length > 0 && (
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="touch-target gap-2 text-destructive focus:text-destructive" disabled={pending}>
-            <LogOut aria-hidden className="h-4 w-4" />
-            {ACCOUNT_COPY.signOutAll}
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuItem className="touch-target text-destructive focus:text-destructive" disabled={pending} onSelect={signOutAll}>
-              {ACCOUNT_COPY.signOutAllConfirm(others.length + 1)}
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-      )}
     </AccessGate>
   );
 }
@@ -157,6 +137,14 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
 export function AccountActionsRow({ list, onNavigate }: { list: DeviceAccountList | null; onNavigate?: () => void }) {
   const [pending, startTransition] = useTransition();
   const multiAccount = useIsOrgFeatureEnabled(FEATURES.MULTI_ACCOUNT);
+  const accountCount = list?.accounts.length ?? 0;
+
+  const signOutCurrent = () => startTransition(() => logoutAction());
+  const signOutAll = () =>
+    startTransition(async () => {
+      const result = await signOutAllAccountsAction();
+      if (result?.error) toast.error(result.error);
+    });
 
   return (
     <div className="flex gap-1">
@@ -175,14 +163,31 @@ export function AccountActionsRow({ list, onNavigate }: { list: DeviceAccountLis
             {ACCOUNT_COPY.limit(MAX_DEVICE_ACCOUNTS)}
           </DropdownMenuItem>
         ))}
-      <DropdownMenuItem
-        className="touch-target flex-1 justify-center gap-2 text-destructive focus:text-destructive"
-        disabled={pending}
-        onSelect={() => startTransition(() => logoutAction())}
-      >
-        <LogOut aria-hidden className="h-4 w-4" />
-        {pending ? ACCOUNT_COPY.signingOut : ACCOUNT_COPY.signOut}
-      </DropdownMenuItem>
+      {multiAccount && accountCount > 1 ? (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="touch-target flex-1 justify-center gap-2 text-destructive focus:text-destructive" disabled={pending}>
+            <LogOut aria-hidden className="h-4 w-4" />
+            {ACCOUNT_COPY.signOut}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuItem className="touch-target text-destructive focus:text-destructive" onSelect={signOutCurrent}>
+              {ACCOUNT_COPY.signOutOne}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="touch-target text-destructive focus:text-destructive" onSelect={signOutAll}>
+              {ACCOUNT_COPY.signOutAll}
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      ) : (
+        <DropdownMenuItem
+          className="touch-target flex-1 justify-center gap-2 text-destructive focus:text-destructive"
+          disabled={pending}
+          onSelect={signOutCurrent}
+        >
+          <LogOut aria-hidden className="h-4 w-4" />
+          {pending ? ACCOUNT_COPY.signingOut : ACCOUNT_COPY.signOut}
+        </DropdownMenuItem>
+      )}
     </div>
   );
 }

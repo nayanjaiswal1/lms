@@ -25,7 +25,6 @@ export const ACCOUNT_COPY = {
   switchTo: "Switch to this account",
   signOutOne: "Sign out of this account",
   signOutAll: "Sign out of all accounts",
-  signOutAllConfirm: (n: number) => `Confirm: sign out of ${n} accounts`,
   add: "Add account",
   signOut: "Sign out",
   signingOut: "Signing out…",
