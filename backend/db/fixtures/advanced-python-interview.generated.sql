@@ -2,14 +2,14 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-03T14:40:25Z
+-- Generated at: 2026-11-03T14:47:04Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
 
 -- ─── Course: Python: Fundamentals to Advanced ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
-VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 18.6, false)
+VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 19.0, false)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855';
@@ -10614,13 +10614,330 @@ The first-lesson examples all use `moto`'s `mock_aws()`: it intercepts `boto3` c
 $md$, 20, $json$[{"id":"s3-q5","type":"mcq","correct":"b"},{"id":"s3-q6","type":"mcq","correct":"b"},{"id":"s3-q7","type":"mcq","correct":"b"},{"id":"s3-q8","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '2f34dbb2-5f0f-5efb-8484-f28b71d19b9d', 'S3 Batch Uploads & Input Sanitization', 'notes', 2, $md$One presigned URL uploads exactly one object. S3 has no "upload 20 files in one request", so a batch is a **plan** request followed by many independent uploads and one **confirm** request. The client is untrusted throughout, so every name, type and size it sends must be validated or replaced on the server.
+
+## The batch flow
+
+1. `POST /uploads/plan` with `[{name, size, content_type}, ...]`. The API checks the count, sizes and types, authorizes once, and returns one signed POST per file.
+2. The browser uploads each file straight to S3, a few at a time (3 to 5 in parallel), with per-file progress and per-file retry.
+3. `POST /uploads/confirm` with the keys. The API checks each object really exists and is what it claims, then records it in the database.
+
+Step 1 on the server:
+
+```python
+import os
+import uuid
+import boto3
+from botocore.config import Config
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+MAX_FILES = 20
+MAX_BYTES = 10 * 1024 * 1024
+ALLOWED = {"application/pdf": ".pdf"}
+
+
+def plan_uploads(s3, bucket, user_id, files):
+    """files: [{"name", "size", "content_type"}]. One request in, one signed POST per file out."""
+    if not 1 <= len(files) <= MAX_FILES:
+        raise ValueError(f"send 1-{MAX_FILES} files")
+    plans = []
+    for f in files:
+        if f["content_type"] not in ALLOWED:
+            raise ValueError(f"{f['name']}: type not allowed")
+        if not 1 <= f["size"] <= MAX_BYTES:
+            raise ValueError(f"{f['name']}: size out of range")
+        key = f"uploads/{user_id}/{uuid.uuid4()}{ALLOWED[f['content_type']]}"   # server-generated
+        post = s3.generate_presigned_post(
+            bucket, key,
+            Fields={"Content-Type": f["content_type"]},
+            Conditions=[{"Content-Type": f["content_type"]}, ["content-length-range", 1, MAX_BYTES]],
+            ExpiresIn=300,
+        )
+        plans.append({"name": f["name"], "key": key, **post})
+    return plans
+
+
+with mock_aws():
+    s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
+    files = [{"name": f"doc{i}.pdf", "size": 1000 * (i + 1), "content_type": "application/pdf"} for i in range(12)]
+    plans = plan_uploads(s3, "demo", "u42", files)
+    print(len(plans), plans[0]["key"].startswith("uploads/u42/"), plans[0]["key"].endswith(".pdf"))
+    print(len({p["key"] for p in plans}), sorted(plans[0]["fields"])[:3])
+    for bad in ([], files * 2, [{"name": "x.exe", "size": 5, "content_type": "application/x-msdownload"}]):
+        try:
+            plan_uploads(s3, "demo", "u42", bad)
+        except ValueError as e:
+            print("rejected:", e)
+```
+```text
+12 True True
+12 ['Content-Type', 'key', 'policy']
+rejected: send 1-20 files
+rejected: send 1-20 files
+rejected: x.exe: type not allowed
+```
+
+- Validation runs **before** anything is signed, and the whole batch is rejected on a bad request (an empty list, 24 files, or a disallowed type). Rule 3 of the project: validate at the boundary, before calling the external service.
+- Keys are generated on the server: `uploads/<user>/<uuid>.pdf`. They are unique, unguessable, and contain no client text, so two users uploading `cv.pdf` can never overwrite each other and nobody can write outside their own prefix.
+- The signed policy pins `Content-Type` and `content-length-range`. S3 itself refuses a file of another type or over 10 MiB, even if the client lies in step 1 or modifies the form.
+- Signing 20 URLs is local CPU work (microseconds), so one plan request is cheap.
+
+## Sanitize every client-controlled string
+
+The original filename is useful for display and download, never for the key or a filesystem path. Keep it as metadata in your database, after cleaning it:
+
+```python
+import re
+import unicodedata
+from pathlib import PurePosixPath, PureWindowsPath
+
+MAX_NAME = 100
+
+
+def safe_filename(raw: str) -> str:
+    """Display name only. It is never used as the S3 key."""
+    name = PureWindowsPath(PurePosixPath(raw).name).name      # drop any directory part, / or \
+    name = unicodedata.normalize("NFKC", name)
+    name = re.sub(r"[^\w.\- ]", "_", name)                    # keep letters, digits, _ . - space
+    name = re.sub(r"\s+", " ", name).strip(" .")              # no leading/trailing dots or spaces
+    stem, dot, ext = name.rpartition(".")
+    if not dot:
+        stem, ext = name, ""
+    return (stem[: MAX_NAME] or "file") + (f".{ext.lower()}" if ext else "")
+
+
+for raw in ["../../etc/passwd", r"C:\Users\a\cv.PDF", "report\u202Efdp.exe", "  .hidden. ", "a/b/inv oice (1).pdf", ""]:
+    print(repr(raw), "->", repr(safe_filename(raw)))
+```
+```text
+'../../etc/passwd' -> 'passwd'
+'C:\\Users\\a\\cv.PDF' -> 'cv.pdf'
+'report\u202efdp.exe' -> 'report_fdp.exe'
+'  .hidden. ' -> 'hidden'
+'a/b/inv oice (1).pdf' -> 'inv oice _1_.pdf'
+'' -> 'file'
+```
+
+What each step defeats:
+
+- **Path traversal** (`../../etc/passwd`, `C:\Users\a\cv.PDF`): keep only the last path component, treating both `/` and `\` as separators.
+- **Unicode tricks**: `\u202e` is the right-to-left override. It makes `report` + `fdp.exe` *display* as `reportexe.pdf`. `NFKC` normalization plus an allow-list (`\w`, dot, dash, space) replaces it and any control character.
+- **Hidden files and odd edges**: strip leading and trailing dots and spaces; fall back to `file` for empty names; cap the length.
+- **Do not trust the extension either.** The extension is only a hint. It tells nothing about the bytes.
+
+An allow-list (keep what is known safe) is always safer than a block-list (remove known-bad characters), because you cannot enumerate every bad character.
+
+## Confirm: never trust "I uploaded it"
+
+A client can skip step 2, upload something else, or send a different `Content-Type`. The confirm step checks the stored object itself:
+
+```python
+import os
+import boto3
+from botocore.exceptions import ClientError
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+
+def confirm(s3, bucket, keys):
+    """Verify each uploaded object. Independent results: one bad file never blocks the others."""
+    results = {}
+    for key in keys:
+        try:
+            head = s3.head_object(Bucket=bucket, Key=key)
+            first = s3.get_object(Bucket=bucket, Key=key, Range="bytes=0-4")["Body"].read()
+        except ClientError as e:
+            results[key] = "missing" if e.response["Error"]["Code"] in ("404", "NoSuchKey") else "error"
+            continue
+        if head["ContentType"] != "application/pdf" or first != b"%PDF-":
+            results[key] = "not a pdf"
+        else:
+            results[key] = "ok"
+    return results
+
+
+with mock_aws():
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="demo")
+    s3.put_object(Bucket="demo", Key="good", Body=b"%PDF-1.7 ...", ContentType="application/pdf")
+    s3.put_object(Bucket="demo", Key="liar", Body=b"MZ\x90\x00 exe", ContentType="application/pdf")
+    print(confirm(s3, "demo", ["good", "liar", "never-uploaded"]))
+
+    url = s3.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": "demo", "Key": "good", "ResponseContentDisposition": 'attachment; filename="cv.pdf"',
+                "ResponseContentType": "application/pdf"},
+        ExpiresIn=60,
+    )
+    print("response-content-disposition" in url, "response-content-type" in url)
+```
+```text
+{'good': 'ok', 'liar': 'not a pdf', 'never-uploaded': 'missing'}
+True True
+```
+
+- `head_object` gives the real size and content type. A ranged `get_object` reads only the first five bytes, enough to check the PDF magic number `%PDF-` without downloading the file. The `liar` object claimed `application/pdf` but starts with `MZ`, the header of a Windows executable.
+- Results are **per key**. One bad or missing file does not fail the batch: save the `ok` ones, return the rest so the user can retry them. S3 has no cross-object transaction, so all-or-nothing is not on offer for the uploads themselves. The database write that records the confirmed files, however, is one transaction.
+- Magic bytes catch honest mistakes and lazy attacks, not a crafted file. For untrusted documents that other people will open, scan with an antivirus service (for example ClamAV in a worker triggered by an S3 event notification) and mark the file `pending` until it passes.
+
+## Serving files back safely
+
+Uploaded files are untrusted content. The last two lines of the output show the defence: presign the download with `ResponseContentDisposition='attachment; filename="cv.pdf"'` and a fixed `ResponseContentType`. The browser then downloads the file instead of rendering it, so an uploaded HTML or SVG cannot run script on your domain. Put user content in its own bucket with no public access, and serve it through presigned URLs only; if you must use a CDN domain, use a different registrable domain from your app.
+
+## Checklist
+
+- Count, size and type limits enforced in the plan step and again by the signed policy.
+- Keys generated server-side; the original name stored as sanitized metadata.
+- Short `ExpiresIn`, authorization before signing.
+- Confirm step verifies existence, size, type and magic bytes per file.
+- Lifecycle rule to expire unconfirmed objects under the upload prefix.
+- Downloads: `attachment` disposition, private bucket, presigned URLs.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "s3-q9",
+      "type": "mcq",
+      "prompt": "A user must upload 20 PDFs. Which design matches how S3 works?",
+      "options": [
+        {
+          "id": "a",
+          "text": "One presigned URL that accepts 20 files"
+        },
+        {
+          "id": "b",
+          "text": "One plan request returning 20 signed POSTs, independent uploads, then one confirm request"
+        },
+        {
+          "id": "c",
+          "text": "Upload a zip through the API and unzip it on the server only"
+        },
+        {
+          "id": "d",
+          "text": "Make the bucket public so any number of files can be sent"
+        }
+      ],
+      "correct": "b",
+      "explanation": "A presigned URL or POST authorises a single object. The batch is a plan request, independent uploads, and a confirm request."
+    },
+    {
+      "id": "s3-q10",
+      "type": "mcq",
+      "prompt": "Why generate the S3 key on the server instead of using the uploaded filename?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Shorter keys are cheaper"
+        },
+        {
+          "id": "b",
+          "text": "A client-supplied name can collide with or overwrite other users' files and may contain traversal or control characters"
+        },
+        {
+          "id": "c",
+          "text": "S3 rejects non-ASCII keys"
+        },
+        {
+          "id": "d",
+          "text": "Filenames are always unique"
+        }
+      ],
+      "correct": "b",
+      "explanation": "A server-generated key (user prefix plus uuid) is unique and contains no client text. The original name is kept as sanitized metadata."
+    },
+    {
+      "id": "s3-q11",
+      "type": "mcq",
+      "prompt": "What does `safe_filename('../../etc/passwd')` return in the lesson's implementation?",
+      "options": [
+        {
+          "id": "a",
+          "text": "'../../etc/passwd'"
+        },
+        {
+          "id": "b",
+          "text": "'passwd'"
+        },
+        {
+          "id": "c",
+          "text": "'etc_passwd'"
+        },
+        {
+          "id": "d",
+          "text": "'file'"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Only the last path component is kept, then it is cleaned and lower-cased on the extension. Directory parts are dropped."
+    },
+    {
+      "id": "s3-q12",
+      "type": "mcq",
+      "prompt": "An uploaded object has `ContentType: application/pdf` but its first bytes are `MZ`. What should the confirm step do?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Accept it, the content type says PDF"
+        },
+        {
+          "id": "b",
+          "text": "Reject it: the stored bytes do not match the claim; check magic bytes, not just headers"
+        },
+        {
+          "id": "c",
+          "text": "Rename the extension to .exe"
+        },
+        {
+          "id": "d",
+          "text": "Retry the upload automatically"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Content-Type is chosen by the uploader. Reading the first bytes (%PDF-) verifies the file without downloading all of it."
+    },
+    {
+      "id": "s3-q13",
+      "type": "mcq",
+      "prompt": "Why serve user uploads with `ResponseContentDisposition: attachment`?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It compresses the file"
+        },
+        {
+          "id": "b",
+          "text": "The browser downloads instead of rendering, so uploaded HTML or SVG cannot run script on your origin"
+        },
+        {
+          "id": "c",
+          "text": "It makes the URL permanent"
+        },
+        {
+          "id": "d",
+          "text": "It skips authorization"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Rendering untrusted HTML or SVG inline from your origin enables XSS. attachment forces a download."
+    }
+  ]
+}
+```
+$md$, 25, $json$[{"id":"s3-q9","type":"mcq","correct":"b"},{"id":"s3-q10","type":"mcq","correct":"b"},{"id":"s3-q11","type":"mcq","correct":"b"},{"id":"s3-q12","type":"mcq","correct":"b"},{"id":"s3-q13","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('cf30244b-cfe3-5e06-a244-290e1945e6e1', '00000000-0000-0000-0000-000000000014', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046') AND lab_id IS NOT NULL;
-DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
-DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58');
 DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', '17b37b3f-2a88-5247-be6b-9816add91da8', '2f34dbb2-5f0f-5efb-8484-f28b71d19b9d');
 
 COMMIT;
