@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LifeBuoy, PanelLeft, Settings } from "lucide-react";
+import { LifeBuoy, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
-import { applyUiPreferences } from "@/lib/ui-prefs-client";
 import ROUTES from "@/lib/routes";
 import type { AuthUser } from "@/lib/server/auth";
 
@@ -52,10 +51,6 @@ export function TopUserMenu({ user }: { user: AuthUser }) {
             <LifeBuoy aria-hidden className="h-4 w-4" />
             Support
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => applyUiPreferences({ nav: "sidebar" })}>
-          <PanelLeft aria-hidden className="h-4 w-4" />
-          Use sidebar navigation
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <AccountActionsRow list={list} />
