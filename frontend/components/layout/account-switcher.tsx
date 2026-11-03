@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useIsOrgFeatureEnabled } from "@/lib/feature-context";
-import { Check, LogOut, Plus, Settings2 } from "lucide-react";
+import { LogOut, Plus, Settings2 } from "lucide-react";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -60,7 +60,6 @@ interface AccountSwitcherProps {
 export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   const { pending, switchTo } = useAccountActions(onChanged);
 
-  const current = list?.accounts.find((a) => a.current);
   const others = list?.accounts.filter((a) => !a.current) ?? [];
 
   return (
@@ -78,12 +77,6 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
           <Skeleton className="h-8 w-8 rounded-full" />
           <Skeleton className="h-8 flex-1" />
         </div>
-      )}
-      {current && others.length > 0 && (
-        <DropdownMenuItem className="touch-target gap-2" disabled>
-          <AccountIdentity account={current} />
-          <Check aria-label={ACCOUNT_COPY.current} className="h-4 w-4 shrink-0 text-primary" />
-        </DropdownMenuItem>
       )}
       {others.map((account) => (
         <DropdownMenuItem
