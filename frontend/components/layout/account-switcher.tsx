@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { logoutAction } from "@/app/actions/logout-action";
 import { useIsOrgFeatureEnabled } from "@/lib/feature-context";
-import { Check, LogOut, Plus } from "lucide-react";
+import { Check, LogOut, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   DropdownMenuItem,
@@ -111,23 +111,26 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
         </DropdownMenuItem>
       )}
       {others.map((account) => (
-        <DropdownMenuSub key={account.id}>
-          <DropdownMenuSubTrigger className="touch-target gap-2" disabled={pending}>
-            <AccountIdentity account={account} />
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <DropdownMenuItem className="touch-target" disabled={pending} onSelect={() => switchTo(account)}>
-              {ACCOUNT_COPY.switchTo}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="touch-target text-destructive focus:text-destructive"
-              disabled={pending}
-              onSelect={() => remove(account.id)}
-            >
-              {ACCOUNT_COPY.signOutOne}
-            </DropdownMenuItem>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
+        <DropdownMenuItem
+          key={account.id}
+          className="touch-target gap-2"
+          disabled={pending}
+          onSelect={() => switchTo(account)}
+        >
+          <AccountIdentity account={account} />
+          <button
+            aria-label={`${ACCOUNT_COPY.signOutOne}: ${account.name}`}
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            disabled={pending}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              remove(account.id);
+            }}
+          >
+            <X aria-hidden className="h-4 w-4" />
+          </button>
+        </DropdownMenuItem>
       ))}
     </AccessGate>
   );
