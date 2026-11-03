@@ -103,6 +103,28 @@ func (s *Service) AddMentor(ctx context.Context, orgID, groupID, userID, addedBy
 	})
 }
 
+// SetRole switches a participant between student and mentor in one transaction.
+// Demoting a mentor clears lead and enrolls them in the group's courses.
+func (s *Service) SetRole(ctx context.Context, orgID, groupID, userID, actorID, role string) error {
+	return s.tx(ctx, func(tx pgx.Tx) error {
+		if role == RoleMentor {
+			return upsertMentor(ctx, tx, orgID, groupID, userID, actorID, false)
+		}
+		tag, err := tx.Exec(ctx,
+			`UPDATE group_members SET role = 'student', is_lead = false
+			 WHERE group_id = $1 AND user_id = $2
+			   AND EXISTS (SELECT 1 FROM groups WHERE id = $1 AND org_id = $3)`,
+			groupID, userID, orgID)
+		if err != nil {
+			return fmt.Errorf("groups: set role: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrNotFound
+		}
+		return EnrollInGroupCourses(ctx, tx, groupID, []string{userID})
+	})
+}
+
 // setLead makes userID the group's lead mentor inside tx.
 func setLead(ctx context.Context, tx pgx.Tx, orgID, groupID, userID, addedBy string) error {
 	if _, err := tx.Exec(ctx, `UPDATE group_members SET is_lead = false WHERE group_id = $1 AND is_lead AND user_id <> $2`, groupID, userID); err != nil {

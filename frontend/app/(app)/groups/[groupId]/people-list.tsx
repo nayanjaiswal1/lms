@@ -3,8 +3,7 @@
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { RemoveMemberButton } from "@/app/(app)/groups/[groupId]/remove-member-button";
-import { RemoveMentorButton } from "@/components/groups/remove-mentor-button";
+import { ManagePeopleDialog } from "@/app/(app)/groups/[groupId]/manage-people-dialog";
 import { UserLink } from "@/components/shared/user-link";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
@@ -52,7 +51,10 @@ export function PeopleList({ groupId, people, actions }: Props) {
             </SelectContent>
           </Select>
         </div>
-        {actions}
+        <div className="flex items-center gap-2">
+          <ManagePeopleDialog groupId={groupId} people={people} />
+          {actions}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -66,7 +68,6 @@ export function PeopleList({ groupId, people, actions }: Props) {
                 <th className="pb-2 font-medium">Email</th>
                 <th className="pb-2 font-medium">Role</th>
                 <th className="pb-2 font-medium">Joined</th>
-                <th className="pb-2 font-medium sr-only">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -85,13 +86,6 @@ export function PeopleList({ groupId, people, actions }: Props) {
                   </td>
                   <td className="py-2.5 pr-4 text-muted-foreground">
                     {new Date(p.added_at).toLocaleDateString()}
-                  </td>
-                  <td className="py-2.5 text-right">
-                    {p.role === "mentor" ? (
-                      <RemoveMentorButton groupId={groupId} userId={p.user_id} userName={p.name} />
-                    ) : (
-                      <RemoveMemberButton groupId={groupId} userId={p.user_id} userName={p.name} />
-                    )}
                   </td>
                 </tr>
               ))}
