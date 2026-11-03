@@ -271,7 +271,6 @@ const ROUTES = {
   // Debug lab builder (instructor)
   LAB_BUILDER:              "/teach/labs",
   LAB_BUILDER_BLOCKS:       "/teach/labs/blocks",
-  LAB_BUILDER_NEW:          "/teach/labs/new",
   labBuilderNew:            (courseId?: string, sectionId?: string) =>
     courseId && sectionId ? `/teach/labs/new?course=${courseId}&section=${sectionId}` : "/teach/labs/new",
   labBuilderRecipe:         (recipeId: string, step?: string)   => step ? `/teach/labs/${recipeId}?step=${step}` : `/teach/labs/${recipeId}`,

@@ -1,17 +1,14 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
-import { BookOpen, ClipboardList, HelpCircle, Percent, Users } from "lucide-react";
+import { ArrowRight, BookOpen, ClipboardList, GraduationCap, HelpCircle, Percent, Users } from "lucide-react";
 import { Suspense } from "react";
 
 import { EnrollmentTrendChart } from "@/components/courses/analytics/enrollment-trend-chart";
-import { BuildModeSwitch } from "@/components/shared/build-mode-switch";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
-import { BUILD_MODE_COOKIE, BUILD_MODE_ON } from "@/lib/build-mode";
 import ROUTES from "@/lib/routes";
 import { getGradingQueue, getOrgAnalytics } from "@/lib/assessments/server";
 import { getOrgCourseSummaries, getOrgEnrollmentTrend } from "@/lib/server/course-analytics";
-import { BuildSections } from "./build-sections";
 import { DashboardEmptyState } from "./empty-state";
 import { DashboardHero } from "./dashboard-hero";
 import { GradingQueue } from "./grading-queue";
@@ -80,64 +77,59 @@ interface TeachDashboardProps {
   perms: readonly string[];
 }
 
-export async function TeachDashboard({ firstName, perms }: TeachDashboardProps) {
-  const build = (await cookies()).get(BUILD_MODE_COOKIE)?.value === BUILD_MODE_ON;
+export function TeachDashboard({ firstName, perms }: TeachDashboardProps) {
   const can = (code: string) => perms.includes(code);
   const canResults = can(PERMISSIONS.ASSESSMENTS.VIEW_RESULTS);
   const canAnalytics = can(PERMISSIONS.COURSES.VIEW_ANALYTICS);
   return (
     <main className="page-container">
-      <DashboardHero firstName={firstName} roleLabel="Teach" subtitle={build ? "Create and edit your courses and assessments." : "Your courses, learners and assessments."}>
-        <BuildModeSwitch build={build} />
+      <DashboardHero firstName={firstName} roleLabel="Teach" subtitle="Your courses, learners and assessments.">
+        <Button asChild variant="outline"><Link href={ROUTES.TEACH}><GraduationCap aria-hidden className="h-4 w-4" />Teaching hub<ArrowRight aria-hidden className="h-4 w-4" /></Link></Button>
       </DashboardHero>
 
-      {build ? (
-        <BuildSections perms={perms} />
-      ) : (
-        <div className="flex flex-col gap-8">
-          {canResults && (
-            <Suspense fallback={<StatTilesSkeleton />}>
-              <AssessmentStats />
-            </Suspense>
-          )}
+      <div className="flex flex-col gap-8">
+        {canResults && (
+          <Suspense fallback={<StatTilesSkeleton />}>
+            <AssessmentStats />
+          </Suspense>
+        )}
 
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="flex flex-col gap-8 lg:col-span-2">
-              {canAnalytics && (
-                <section>
-                  <DashboardSectionHeader link={{ href: ROUTES.TEACH_ANALYTICS, label: "Analytics" }} title="Courses" />
-                  <Suspense fallback={<ListSkeleton />}>
-                    <CourseSummaries mine />
-                  </Suspense>
-                </section>
-              )}
-              {canAnalytics && can(PERMISSIONS.ADMIN.MANAGE_ORG) && (
-                <section>
-                  <DashboardSectionHeader title="Org courses" />
-                  <Suspense fallback={<ListSkeleton />}>
-                    <CourseSummaries mine={false} />
-                  </Suspense>
-                </section>
-              )}
-            </div>
-            <aside className="flex flex-col gap-8 lg:col-span-1">
-              {canResults && (
-                <section>
-                  <DashboardSectionHeader title="Awaiting review" />
-                  <Suspense fallback={<ListSkeleton />}>
-                    <GradingQueue />
-                  </Suspense>
-                </section>
-              )}
-              {canAnalytics && (
-                <Suspense fallback={<Skeleton className="h-64" />}>
-                  <TrendCard />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="flex flex-col gap-8 lg:col-span-2">
+            {canAnalytics && (
+              <section>
+                <DashboardSectionHeader link={{ href: ROUTES.TEACH_ANALYTICS, label: "Analytics" }} title="Courses" />
+                <Suspense fallback={<ListSkeleton />}>
+                  <CourseSummaries mine />
                 </Suspense>
-              )}
-            </aside>
+              </section>
+            )}
+            {canAnalytics && can(PERMISSIONS.ADMIN.MANAGE_ORG) && (
+              <section>
+                <DashboardSectionHeader title="Org courses" />
+                <Suspense fallback={<ListSkeleton />}>
+                  <CourseSummaries mine={false} />
+                </Suspense>
+              </section>
+            )}
           </div>
+          <aside className="flex flex-col gap-8 lg:col-span-1">
+            {canResults && (
+              <section>
+                <DashboardSectionHeader title="Awaiting review" />
+                <Suspense fallback={<ListSkeleton />}>
+                  <GradingQueue />
+                </Suspense>
+              </section>
+            )}
+            {canAnalytics && (
+              <Suspense fallback={<Skeleton className="h-64" />}>
+                <TrendCard />
+              </Suspense>
+            )}
+          </aside>
         </div>
-      )}
+      </div>
     </main>
   );
 }

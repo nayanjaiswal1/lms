@@ -10,7 +10,7 @@ import { NAV_PILL, NAV_PILL_IDLE, NAV_PILL_SELECTED } from "@/components/layout/
 import { HoverPrefetchLink } from "@/components/layout/hover-prefetch-link";
 import { TopNavDropdown } from "@/components/layout/top-nav-dropdown";
 import { TopNavFinder } from "@/components/layout/top-nav-finder";
-import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, TEACHING_HUB_GROUPS, useAllVisibleNavItems, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
+import { ALL_NAV_ITEMS, LEARN_HUB_GROUPS, useAllVisibleNavItems, useVisibleNavGroups, withPlatformGroups, type NavGroup } from "@/lib/nav";
 import ROUTES, { homeHref } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { AuthUser } from "@/lib/server/auth";
@@ -25,7 +25,7 @@ interface Menu {
 const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
 
 // Reachable from the sidebar and the page finder; kept off the strip to leave room for the finder.
-const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS]);
+const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS, ROUTES.TEACH]);
 
 /**
  * Brand, dropdown menus and flat links for the "navigation in the top bar" layout. Everything the sidebar lists is
@@ -36,7 +36,6 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
   const pathname = usePathname();
   const mainGroups = withPlatformGroups(useVisibleNavGroups(), user);
   const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
-  const teachSections = useVisibleNavGroups(TEACHING_HUB_GROUPS);
   const allItems = useAllVisibleNavItems();
 
   const onPath = (item: Item) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
@@ -52,8 +51,6 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
       if (item.href === ROUTES.DASHBOARD || OFF_STRIP.has(item.href)) continue;
       if (item.href === ROUTES.LEARN && learnSections.length > 0) {
         menus.push({ label: item.label, sections: learnSections });
-      } else if (item.href === ROUTES.TEACH && teachSections.length > 0) {
-        menus.push({ label: item.label, sections: teachSections });
       } else {
         rest.push(item);
       }
