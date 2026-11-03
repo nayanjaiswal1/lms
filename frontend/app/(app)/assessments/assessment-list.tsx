@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { BarChart3, Briefcase, GraduationCap } from "lucide-react";
 
@@ -156,7 +158,7 @@ export function AssessmentList({ assessments, targetGroups }: Props) {
 
 function AssessmentCard({ assessment: a, groups }: { assessment: Assessment; groups: Group[] }) {
   return (
-    <article className="card-interactive flex flex-col gap-3 p-6">
+    <LastOpenedItem as="article" className="card-interactive flex flex-col gap-3 p-6" id={a.id} scope={LAST_OPENED_SCOPE.ASSESSMENTS}>
       <div className="flex items-start justify-between gap-2">
         <Link className="text-base font-semibold hover:underline" href={ROUTES.assessmentEdit(a.id)}>
           {a.title}
@@ -187,6 +189,6 @@ function AssessmentCard({ assessment: a, groups }: { assessment: Assessment; gro
           </Link>
         </Button>
       </div>
-    </article>
+    </LastOpenedItem>
   );
 }

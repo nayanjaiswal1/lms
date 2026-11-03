@@ -4,6 +4,8 @@ import { CalendarDays, Layers, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
 import { PathSummary } from "@/components/paths/path-summary";
 import { PathIcon } from "@/lib/paths/icons";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { LearningPath } from "@/lib/server/paths";
@@ -33,7 +35,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
   );
 
   return (
-    <li className="group/card card-interactive relative flex rounded-lg flex-col gap-2 p-4">
+    <LastOpenedItem as="li" className="group/card card-interactive relative flex rounded-lg flex-col gap-2 p-4" id={path.id} scope={LAST_OPENED_SCOPE.PATHS}>
       {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex-center size-14 shrink-0 rounded-lg bg-primary/10">
@@ -74,6 +76,6 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
         </div>
         {children && <div className="relative z-10 flex shrink-0 items-center gap-2 sm:[&_a]:h-9 sm:[&_a]:px-3">{children}</div>}
       </div>
-    </li>
+    </LastOpenedItem>
   );
 }

@@ -8,6 +8,7 @@ import { STATUS_CLASS } from "@/components/paths/path-table-row";
 import { useOptimisticItem, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 import { NOT_TICKABLE_REASON, type TrackerModule } from "@/lib/courses/tracker";
+import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import { pathRowId } from "@/lib/paths/row-id";
 import type { PathItem } from "@/lib/server/paths";
 import { cn } from "@/lib/utils";
@@ -30,14 +31,18 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
   const queue = useProgressQueue();
   const item = useOptimisticItem(serverItem);
   const done = item.status === "done";
+  // coming back from a lesson: mark the module you left from
+  const isLastOpened = useLastOpenedId(serverItem.path_id) === serverItem.id;
+  const remember = () => setLastOpened(serverItem.path_id, serverItem.id);
   const canTick = module.tickable && !locked;
   const why = locked ? NOT_TICKABLE_REASON.locked : module.reason;
 
   return (
     <li
       aria-current={cta ? "step" : undefined}
-      className={cn("flex items-center gap-2.5 px-3 py-2", cta && "rounded-md bg-primary/5 ring-1 ring-inset ring-primary", locked && "text-muted-foreground")}
+      className={cn("flex items-center gap-2.5 px-3 py-2", cta && "rounded-md bg-primary/5 ring-1 ring-inset ring-primary", isLastOpened && !cta && LAST_OPENED_ROW, locked && "text-muted-foreground")}
       id={pathRowId(item.id)}
+      ref={(el) => scrollIfLastOpened(el, serverItem.path_id, isLastOpened)}
     >
       {canTick ? (
         <Button
@@ -62,7 +67,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
         {locked ? (
           <p className="truncate text-sm font-medium">{item.title}</p>
         ) : (
-          <Link className="truncate text-sm font-medium text-foreground hover:text-primary" href={href} prefetch={false}>
+          <Link className="truncate text-sm font-medium text-foreground hover:text-primary" href={href} prefetch={false} onClick={remember}>
             {item.title}
           </Link>
         )}
@@ -72,7 +77,7 @@ export function CourseModuleRow({ item: serverItem, module, href, locked, cta }:
       {item.estimated_minutes ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{item.estimated_minutes}m</span> : null}
       {cta && (
         <Button asChild className="shrink-0" size="sm">
-          <Link href={href} prefetch={false}>
+          <Link href={href} prefetch={false} onClick={remember}>
             {cta}
           </Link>
         </Button>

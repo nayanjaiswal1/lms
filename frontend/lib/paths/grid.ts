@@ -61,6 +61,8 @@ export function gridColumns(items: PathItem[], hidden: readonly string[] = [], t
   );
 }
 
+const LAST_OPENED_COLOR = "b-yellow";
+
 /** `topicTag` is not a column — it keys the progress update fired by a cell edit. */
 export interface GridRow extends Row {
   topicTag: string;
@@ -75,7 +77,8 @@ const REVISION_TONE: Record<RevisionPhase, string> = {
   complete: "ok",
 };
 
-export function toGridRows(items: PathItem[], intervals: number[]): GridRow[] {
+/** `lastOpenedId` is the problem the visitor left from: its row gets a background so it is easy to spot on return. */
+export function toGridRows(items: PathItem[], intervals: number[], lastOpenedId: string | null = null): GridRow[] {
   return items.map((item) => {
     const revision = revisionState(item, intervals);
     return {
@@ -89,6 +92,7 @@ export function toGridRows(items: PathItem[], intervals: number[]): GridRow[] {
       revisionTone: REVISION_TONE[revision.phase],
       url: item.external_url ?? "",
       topicTag: item.topic_tag,
+      ...(item.id === lastOpenedId && { _color: LAST_OPENED_COLOR }),
     };
   });
 }
