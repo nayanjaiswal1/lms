@@ -1,9 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { apiAction, type ActionResult } from "@/lib/server/api";
+import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
+import type { Page } from "@/lib/pagination";
 import type { Coupon } from "@/lib/server/coupons";
 import ROUTES from "@/lib/routes";
+
+export async function loadMoreCouponsAction(cursor: string): Promise<ActionResult<Page<Coupon>>> {
+  return apiActionPage<Coupon>("/api/coupons?include_inactive=true", cursor);
+}
 
 interface CreateCouponInput {
   code: string;

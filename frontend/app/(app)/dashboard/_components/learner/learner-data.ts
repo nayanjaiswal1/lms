@@ -97,7 +97,7 @@ export const loadToday = cache(async (): Promise<string> => {
 export const loadWeek = cache(async () => {
   const [today, activity] = await Promise.all([loadToday(), getActivity({ limit: ACTIVITY_SCAN_LIMIT }).catch(() => null)]);
   if (!activity) return null;
-  return weekActivity(new Set(activity.entries.map((e) => e.day)), today);
+  return weekActivity(new Set(activity.items.map((e) => e.day)), today);
 });
 
 /** null when the review feature isn't available to this learner (getDueCards throws). */

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { NextPageLink } from "@/components/shared/next-page-link";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage } from "@/lib/use-infinite-page";
 import { toast } from "sonner";
 import { Undo2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { revertMcpActionAction } from "@/app/(app)/settings/integrations/activity/actions";
+import { loadMoreMcpActionsAction, revertMcpActionAction } from "@/app/(app)/settings/integrations/activity/actions";
 
 export interface McpActionLogEntry {
   id: string;
@@ -30,11 +32,6 @@ export interface McpActionLogEntry {
   revertible: boolean;
   reverted_at?: string | null;
   created_at: string;
-}
-
-export interface McpActionLogPage {
-  entries: McpActionLogEntry[];
-  next_cursor?: string;
 }
 
 function toolLabel(toolName: string): string {
@@ -72,7 +69,8 @@ function summarizeArgs(args: unknown): string {
     .join("  ·  ");
 }
 
-export function McpActionLog({ page }: { page: McpActionLogPage }) {
+export function McpActionLog({ page }: { page: Page<McpActionLogEntry> }) {
+  const { items: entries, hasMore, loading, fetchNext } = useInfinitePage(page, loadMoreMcpActionsAction);
   const [revertTarget, setRevertTarget] = useState<McpActionLogEntry | null>(null);
 
   async function handleRevert() {
@@ -98,13 +96,13 @@ export function McpActionLog({ page }: { page: McpActionLogPage }) {
         </p>
       </div>
 
-      {page.entries.length === 0 ? (
+      {entries.length === 0 ? (
         <div className="empty-state py-12">
           <p className="text-sm text-muted-foreground">No AI activity recorded yet.</p>
         </div>
       ) : (
         <div>
-          {page.entries.map((entry) => {
+          {entries.map((entry) => {
             const disabledReason = entry.reverted_at
               ? "Already reverted"
               : !entry.revertible
@@ -174,7 +172,7 @@ export function McpActionLog({ page }: { page: McpActionLogPage }) {
             );
           })}
 
-          <NextPageLink nextCursor={page.next_cursor} />
+          <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
         </div>
       )}
 

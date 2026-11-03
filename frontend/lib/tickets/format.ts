@@ -1,5 +1,5 @@
 import type { TicketStatus, TicketPriority } from "@/lib/constants";
-import { TICKET_CATEGORY_OPTIONS } from "@/lib/constants";
+import { SUPPORT_STATUS_OPTIONS, TICKET_CATEGORY_OPTIONS } from "@/lib/constants";
 
 type BadgeVariant = "default" | "secondary" | "outline" | "destructive";
 
@@ -42,4 +42,9 @@ export function formatDate(iso: string): string {
 
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** The support-queue status filter from a raw ?status= value; undefined for "all" or anything unknown. */
+export function supportStatus(raw: string | undefined): TicketStatus | undefined {
+  return SUPPORT_STATUS_OPTIONS.find((o) => o.value === raw)?.value;
 }

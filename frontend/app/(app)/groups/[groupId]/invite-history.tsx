@@ -1,19 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import { ChevronDown } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { listGroupInvitationsAction } from "@/app/(app)/groups/actions";
+import type { Page } from "@/lib/pagination";
 import type { GroupInvitation } from "@/lib/server/groups";
+import { useInfinitePage } from "@/lib/use-infinite-page";
 import { InviteRowActions } from "@/app/(app)/groups/[groupId]/invite-row-actions";
 
 interface InviteHistoryProps {
   groupId: string;
-  invitations: GroupInvitation[];
-  /** Cursor of the page after `invitations`; absent when that was the last one. */
-  nextCursor?: string;
+  page: Page<GroupInvitation>;
 }
 
 type InviteStatus = "pending" | "accepted" | "declined" | "expired";
@@ -138,40 +136,20 @@ function InviteGroup({ groupId, group }: InviteGroupProps) {
   );
 }
 
-export function InviteHistory({ groupId, invitations, nextCursor }: InviteHistoryProps) {
-  // Older pages are loaded on demand; the first page always comes fresh from the server.
-  const [older, setOlder] = useState<{ items: GroupInvitation[]; next?: string } | null>(null);
-  const [pending, startTransition] = useTransition();
-  const cursor = older ? older.next : nextCursor;
-  if (invitations.length === 0) return null;
+export function InviteHistory({ groupId, page }: InviteHistoryProps) {
+  const { items, hasMore, loading, fetchNext } = useInfinitePage(page, (cursor) =>
+    listGroupInvitationsAction(groupId, cursor),
+  );
+  if (items.length === 0) return null;
 
-  function loadOlder() {
-    if (!cursor) return;
-    startTransition(async () => {
-      const result = await listGroupInvitationsAction(groupId, cursor);
-      const page = result.data;
-      if (!result.ok || !page) {
-        toast.error(result.error ?? "Could not load older invitations.");
-        return;
-      }
-      setOlder({ items: [...(older?.items ?? []), ...page.items], next: page.next_cursor });
-    });
-  }
-
-  const groups = groupByJob([...invitations, ...(older?.items ?? [])]);
+  const groups = groupByJob(items);
 
   return (
     <section aria-label="Invite history" className="divide-y divide-border rounded-md border border-border">
       {groups.map((group) => (
         <InviteGroup groupId={groupId} group={group} key={group[0].import_job_id ?? group[0].id} />
       ))}
-      {cursor && (
-        <div className="flex justify-center p-3">
-          <Button disabled={pending} onClick={loadOlder} variant="outline">
-            {pending ? "Loading…" : "Load older"}
-          </Button>
-        </div>
-      )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </section>
   );
 }

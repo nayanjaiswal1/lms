@@ -1,6 +1,7 @@
 "use server"
 
-import { apiAction, idempotencyHeader } from "@/lib/server/api"
+import { apiAction, apiActionPage, idempotencyHeader } from "@/lib/server/api"
+import type { Page } from "@/lib/pagination"
 import type { ActionResult } from "@/lib/server/api"
 import type { Highlight, ExplainResponse, HighlightSourceType } from "@/lib/server/highlights"
 
@@ -48,4 +49,8 @@ export async function toggleRevisionAction(
     save_for_revision,
     ...(note !== undefined && { note }),
   })
+}
+
+export async function loadMoreHighlightsAction(cursor: string): Promise<ActionResult<Page<Highlight>>> {
+  return apiActionPage<Highlight>("/api/highlights?saved_only=true", cursor)
 }

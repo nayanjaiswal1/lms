@@ -181,6 +181,30 @@ func (r *AuditRepo) List(ctx context.Context, params ListAuditParams) ([]AuditEn
 	return entries, total, nil
 }
 
+// ListSecurityEvents returns the newest auth_events rows for one user. The
+// table has no org column, so callers must first confirm the user belongs to
+// the org they are reading for.
+func (r *AuditRepo) ListSecurityEvents(ctx context.Context, userID string, limit int) ([]SecurityEvent, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT event, ip, ts FROM auth_events WHERE user_id = $1 ORDER BY ts DESC LIMIT $2`, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("audit: security events: %w", err)
+	}
+	defer rows.Close()
+	events := []SecurityEvent{}
+	for rows.Next() {
+		var e SecurityEvent
+		if err := rows.Scan(&e.Event, &e.IP, &e.CreatedAt); err != nil {
+			return nil, fmt.Errorf("audit: security events: scan: %w", err)
+		}
+		events = append(events, e)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("audit: security events: %w", err)
+	}
+	return events, nil
+}
+
 // uuidToString converts a pgtype.UUID to its string representation.
 func uuidToString(u pgtype.UUID) string {
 	b := u.Bytes

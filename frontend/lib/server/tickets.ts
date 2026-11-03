@@ -70,7 +70,7 @@ export function getTicketQueue(kind: TicketKind, opts?: { status?: TicketStatus;
   return fetchAllPages<Ticket>(apiGet, queuePath(kind, opts));
 }
 
-function queuePath(kind: TicketKind, opts?: { status?: TicketStatus; mine?: boolean }): string {
+export function queuePath(kind: TicketKind, opts?: { status?: TicketStatus; mine?: boolean }): string {
   const params = new URLSearchParams({ kind });
   if (opts?.status) params.set("status", opts.status);
   if (opts?.mine) params.set("mine", "true");

@@ -1,9 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { apiAction } from "@/lib/server/api";
+import { apiAction, apiActionPage } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
+import type { Page } from "@/lib/pagination";
+import type { DiscoverWorkspace } from "@/lib/workspace/discover-types";
 import ROUTES from "@/lib/routes";
+
+export async function loadMoreDiscoverWorkspacesAction(cursor: string): Promise<ActionResult<Page<DiscoverWorkspace>>> {
+  return apiActionPage<DiscoverWorkspace>("/api/workspaces/discover", cursor);
+}
 
 interface InterestInput {
   skills?: string[];
