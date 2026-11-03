@@ -6,6 +6,7 @@ import {
   COURSE_CARD_HOVER_DELAY_MS,
   COURSE_CARD_LEAVE_DELAY_MS,
 } from "@/lib/constants";
+import { LAST_OPENED_ROW, LAST_OPENED_SCOPE, useRememberOpened } from "@/lib/paths/last-opened";
 import { cn } from "@/lib/utils";
 
 interface ExpandableCourseCardProps {
@@ -14,6 +15,7 @@ interface ExpandableCourseCardProps {
   /** What the enlarged card shows; rendered on the server and passed through. */
   popover: ReactNode;
   className?: string;
+  courseId: string;
 }
 
 /**
@@ -24,7 +26,9 @@ export function ExpandableCourseCard({
   children,
   popover,
   className,
+  courseId,
 }: ExpandableCourseCardProps) {
+  const { isLast, props: openedProps } = useRememberOpened(LAST_OPENED_SCOPE.COURSES, courseId);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -44,7 +48,8 @@ export function ExpandableCourseCard({
   return (
     <MotionConfig reducedMotion="user">
       <article
-        className={cn("hover:z-raised focus-within:z-raised", className)}
+        {...openedProps}
+        className={cn("hover:z-raised focus-within:z-raised", className, isLast && LAST_OPENED_ROW)}
         onBlur={onBlur}
         onFocus={() => setOpen(true)}
         onPointerEnter={() => schedule(true, COURSE_CARD_HOVER_DELAY_MS)}

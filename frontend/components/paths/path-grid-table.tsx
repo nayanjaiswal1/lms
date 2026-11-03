@@ -8,6 +8,7 @@ import { useOptimisticItems, usePathCaps, useProgressQueue } from "@/components/
 import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/paths/grid";
+import { claimScroll, getLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import type { PathItem } from "@/lib/server/paths";
 
 interface PathGridTableProps {
@@ -23,7 +24,7 @@ interface PanelTarget {
 }
 
 export default function PathGridTable({ items, hiddenColumns }: PathGridTableProps) {
-  const { intervals } = useRevisionSchedule();
+  const { intervals, pathId } = useRevisionSchedule();
   const queue = useProgressQueue();
   const { tracked } = usePathCaps();
   const [target, setTarget] = useState<PanelTarget | null>(null);
@@ -32,7 +33,8 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   // The element edits `rows` in place, so the array must stay stable across renders. It is also only replaced when
   // what the rows show changes: a save, or the refreshed page data after it, usually repeats what the click
   // already put on screen, and rebuilding the table for that is what made it flicker.
-  const next = useMemo(() => toGridRows(live, intervals), [live, intervals]);
+  const lastOpenedId = useLastOpenedId(pathId);
+  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId), [live, intervals, lastOpenedId]);
   const shown = useMemo(() => JSON.stringify(next), [next]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what is shown (`shown`), not on `next`'s identity
   const rows = useMemo(() => next, [shown]);
@@ -53,12 +55,26 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
       const onCellClick = (e: CustomEvent<CellClickDetail>) => {
         if (e.detail.key === "revision") setTarget({ topicTag: (e.detail.row as GridRow).topicTag, rect: e.detail.rect });
       };
+      // The Problem link lives inside the table's shadow DOM: remember which problem it opened, matched by its URL.
+      const onLinkOpen = (e: Event) => {
+        const link = e.composedPath().find((n): n is HTMLAnchorElement => n instanceof HTMLAnchorElement);
+        const opened = link && items.find((i) => i.external_url === link.href);
+        if (opened) setLastOpened(pathId, opened.id);
+      };
+      // After a reload or back navigation, bring the row you left from into view (once per page load).
+      const leftFrom = getLastOpened(pathId);
+      const at = leftFrom ? items.findIndex((i) => i.id === leftFrom) : -1;
+      if (at >= 0 && claimScroll(pathId)) {
+        requestAnimationFrame(() => el.shadowRoot?.querySelectorAll(".body .row")[at]?.scrollIntoView({ block: "center" }));
+      }
       const ac = new AbortController();
+      el.addEventListener("click", onLinkOpen, { signal: ac.signal });
+      el.addEventListener("auxclick", onLinkOpen, { signal: ac.signal });
       el.addEventListener("cell-change", onCellChange, { signal: ac.signal });
       el.addEventListener("cell-click", onCellClick, { signal: ac.signal });
       return () => ac.abort();
     },
-    [queue],
+    [queue, items, pathId],
   );
 
   // Read from the live items on every render, so the panel shows the result of each action as soon as the page refreshes.

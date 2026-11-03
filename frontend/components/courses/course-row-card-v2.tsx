@@ -3,6 +3,8 @@ import { DurationChip } from "@/components/shared/duration-chip";
 import { BookOpen, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Course, EnrollmentProgress } from "@/lib/server/courses";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import ROUTES from "@/lib/routes";
 
 interface CourseRowCardV2Props {
@@ -17,7 +19,7 @@ export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {
   const done = progress.total > 0 && progress.completed >= progress.total;
 
   return (
-    <article className="card-interactive relative flex flex-col gap-4 p-4">
+    <LastOpenedItem as="article" className="card-interactive relative flex flex-col gap-4 p-4" id={course.id} scope={LAST_OPENED_SCOPE.COURSES}>
       <div className="flex items-start gap-4">
         <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-md bg-muted">
           {course.cover_url ? (
@@ -64,6 +66,6 @@ export function CourseRowCardV2({ course, progress }: CourseRowCardV2Props) {
         <DurationChip className="rounded-full bg-muted px-2 py-0.5" days={course.duration_days} />
         <span className="rounded-full bg-muted px-2 py-0.5">{progress.pct}% complete</span>
       </div>
-    </article>
+    </LastOpenedItem>
   );
 }

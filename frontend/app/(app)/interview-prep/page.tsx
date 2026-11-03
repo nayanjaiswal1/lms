@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listPrepPlans } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 
@@ -46,7 +48,7 @@ async function PlanList() {
       {plans.map((plan) => {
         const isQuick = plan.plan_type === "quick";
         return (
-          <li key={plan.id}>
+          <LastOpenedItem as="li" id={plan.id} key={plan.id} scope={LAST_OPENED_SCOPE.INTERVIEW_PREP}>
             <Link
               className="card-interactive flex items-center gap-4 p-4"
               href={ROUTES.interviewPrepPlan(plan.id)}
@@ -78,7 +80,7 @@ async function PlanList() {
                 </div>
               )}
             </Link>
-          </li>
+          </LastOpenedItem>
         );
       })}
     </ol>

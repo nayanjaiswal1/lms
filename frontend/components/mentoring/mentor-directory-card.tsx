@@ -9,6 +9,8 @@ import type { MentorDirectoryEntry } from "@/lib/server/mentoring";
 import { formatMentorHeadline } from "@/lib/mentoring/format";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 
 const VISIBLE_SKILLS = 4;
 
@@ -28,7 +30,10 @@ export function MentorDirectoryCard({ mentor, chatTicketId, activeSkill }: Mento
   const hiddenSkills = skills.length - VISIBLE_SKILLS;
 
   return (
-    <article
+    <LastOpenedItem
+      as="article"
+      id={mentor.user_id}
+      scope={LAST_OPENED_SCOPE.MENTORS}
       className={cn(
         "card-base flex h-full flex-col gap-3 p-4 transition-shadow duration-fast ease-smooth hover:shadow-raised",
         chatTicketId && "border-primary/40",
@@ -104,6 +109,6 @@ export function MentorDirectoryCard({ mentor, chatTicketId, activeSkill }: Mento
           </Link>
         </Button>
       </div>
-    </article>
+    </LastOpenedItem>
   );
 }

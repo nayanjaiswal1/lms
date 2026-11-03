@@ -3,6 +3,8 @@ import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import { listPosts } from "@/lib/server/interview-exp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +51,7 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
       ) : (
         <ul className="mt-6 flex flex-col divide-y divide-border rounded-md border border-border">
           {posts.map((post) => (
-            <li className="relative flex flex-col gap-1.5 px-4 py-3" key={post.id}>
+            <LastOpenedItem as="li" className="relative flex flex-col gap-1.5 px-4 py-3" id={post.id} key={post.id} scope={LAST_OPENED_SCOPE.INTERVIEW_EXP}>
               <Link className="absolute inset-0 z-raised" href={ROUTES.interviewExpPost(post.id)}>
                 <span className="sr-only">Open {post.title}</span>
               </Link>
@@ -68,7 +70,7 @@ export default async function InterviewExpPage({ searchParams }: InterviewExpPag
                   ))}
                 </div>
               )}
-            </li>
+            </LastOpenedItem>
           ))}
         </ul>
       )}

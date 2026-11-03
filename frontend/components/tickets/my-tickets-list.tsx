@@ -7,6 +7,8 @@ import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { TICKET_KIND } from "@/lib/constants";
 import type { Page } from "@/lib/pagination";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreMyTicketsAction } from "@/lib/tickets/actions";
 import { TICKET_STATUS_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
@@ -20,7 +22,8 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
       <div className="flex flex-col gap-3">
         {tickets.map((t) =>
           t.kind === TICKET_KIND.MENTORSHIP ? (
-            <Link className="card-interactive flex items-center gap-4 p-4" href={ROUTES.mentoringTicketChat(t.id)} key={t.id}>
+            <LastOpenedItem as="div" id={t.id} key={t.id} scope={LAST_OPENED_SCOPE.TICKETS}>
+            <Link className="card-interactive flex items-center gap-4 p-4" href={ROUTES.mentoringTicketChat(t.id)}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">Mentor request</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -34,8 +37,10 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
               </div>
               <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Link>
+          </LastOpenedItem>
           ) : (
-            <Link className="card-interactive flex items-center gap-4 p-4" href={`${ROUTES.SUPPORT}?ticket=${t.id}`} key={t.id}>
+            <LastOpenedItem as="div" id={t.id} key={t.id} scope={LAST_OPENED_SCOPE.TICKETS}>
+            <Link className="card-interactive flex items-center gap-4 p-4" href={`${ROUTES.SUPPORT}?ticket=${t.id}`}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{t.subject}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -46,6 +51,7 @@ export function MyTicketsList({ page }: { page: Page<Ticket> }) {
               </div>
               <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Link>
+          </LastOpenedItem>
           ),
         )}
       </div>

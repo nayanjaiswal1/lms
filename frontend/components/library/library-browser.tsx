@@ -23,6 +23,7 @@ import {
 } from "@/lib/library/actions";
 import type { LibraryItem, LibraryItemPage, LibraryKind } from "@/lib/library/types";
 import ROUTES from "@/lib/routes";
+import { LAST_OPENED_ROW, LAST_OPENED_SCOPE, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 
 const DEBOUNCE_MS = 300;
 const KIND_FILTERS: { label: string; value: LibraryKind | "all" }[] = [
@@ -50,6 +51,8 @@ interface LibraryBrowserProps {
   initialPage: LibraryItemPage;
 }
 
+const itemKey = (item: LibraryItem) => `${item.kind}-${item.id}`;
+
 /** Standalone /library page — same list/filter/preview/Try as the picker
  * dialog, plus "Add to course…" (pick course, then section) since there's
  * no section already in scope here. */
@@ -58,6 +61,7 @@ export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
     query: "", kind: "all", items: initialPage.items,
   });
   const [selection, setSelection] = useState<Selection | null>(null);
+  const lastOpenedId = useLastOpenedId(LAST_OPENED_SCOPE.LIBRARY);
   const [isSearching, startSearch] = useTransition();
   const [isPreviewing, startPreview] = useTransition();
   const [isWorking, startWork] = useTransition();
@@ -87,6 +91,7 @@ export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
   }
 
   function handleSelect(item: LibraryItem) {
+    setLastOpened(LAST_OPENED_SCOPE.LIBRARY, itemKey(item));
     setSelection({ item, preview: null, required: false, addFlow: null });
     startPreview(async () => {
       const result = await previewLibraryItemAction(item.kind, item.id);
@@ -171,8 +176,10 @@ export function LibraryBrowser({ initialPage }: LibraryBrowserProps) {
             <Button className={cn(
                 "touch-target flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors",
                 selection?.item.id === item.id ? "border-primary bg-muted" : "border-border hover:bg-muted/60",
+                selection?.item.id !== item.id && lastOpenedId === itemKey(item) && LAST_OPENED_ROW,
               )}
-              key={`${item.kind}-${item.id}`}
+              key={itemKey(item)}
+              ref={(el) => scrollIfLastOpened(el, LAST_OPENED_SCOPE.LIBRARY, lastOpenedId === itemKey(item))}
               type="button"
               variant="unstyled"
               onClick={() => handleSelect(item)}

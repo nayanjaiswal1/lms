@@ -5,6 +5,8 @@ import { LabStartButton } from "@/components/labs/lab-start-button"
 import { displayTitle, distinctSkills, humanizeSlug } from "@/lib/labs/catalog-params"
 import { stackImage } from "@/lib/labs/stack-images"
 import ROUTES from "@/lib/routes"
+import { LastOpenedItem } from "@/components/shared/last-opened-item"
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened"
 import type { LabCatalogEntry } from "@/lib/labs"
 
 interface CatalogCardProps {
@@ -33,7 +35,7 @@ export function CatalogCard({ entry }: CatalogCardProps) {
   const isActive = entry.status === "in_progress"
 
   return (
-    <article className="card-interactive relative flex h-full flex-col gap-3 p-4 focus-within:ring-2 focus-within:ring-ring">
+    <LastOpenedItem as="article" className="card-interactive relative flex h-full flex-col gap-3 p-4 focus-within:ring-2 focus-within:ring-ring" id={entry.lab_id} scope={LAST_OPENED_SCOPE.LABS}>
       <div className="flex items-start gap-3">
         <Image
           alt=""
@@ -72,6 +74,6 @@ export function CatalogCard({ entry }: CatalogCardProps) {
           size="sm"
         />
       </div>
-    </article>
+    </LastOpenedItem>
   )
 }
