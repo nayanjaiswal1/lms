@@ -2,14 +2,14 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:42:48Z
+-- Generated at: 2026-11-03T14:30:33Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
 
 -- ─── Course: Python: Fundamentals to Advanced ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
-VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 15.2, false)
+VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 17.2, false)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855';
@@ -6243,6 +6243,1020 @@ Without that `await queue.put(None)` sentinel, `consumer`'s `while True: await q
 $md$, 20, $json$[{"id":"async-typing-asyncio-q1","type":"mcq","correct":"b"},{"id":"async-typing-asyncio-q2","type":"mcq","correct":"b"},{"id":"async-typing-asyncio-q3","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', 'Tasks & the Event Loop: Predicting Output', 'notes', 8, $md$The basic `asyncio` lesson shows *how* to write coroutines. Interviews test whether you can predict **what prints, and in what order**, which comes down to three rules about the event loop:
+
+1. A coroutine object does nothing until something drives it (`await`, `create_task`, `gather`, `asyncio.run`).
+2. The loop only switches tasks at an `await` that actually suspends. Code between two awaits runs to completion with no interruption.
+3. `create_task` *schedules* the task; it starts running the next time the current task yields to the loop, not immediately.
+
+## `create_task` schedules, it does not run
+
+`await asyncio.sleep(0)` is the smallest possible yield: "let everything that is ready run, then resume me". Trace this program (a very common interview question):
+
+```python
+import asyncio
+
+async def fire_and_forget():
+    try:
+        print("child running")
+        await asyncio.sleep(1)
+        print("child finished")
+    except asyncio.CancelledError:
+        print("child cancelled")
+        raise
+
+async def main():
+    print("main start")
+    asyncio.create_task(fire_and_forget())
+    await asyncio.sleep(0)
+    print("main end")
+
+asyncio.run(main())
+print("process complete")
+```
+
+Walk through it in order:
+
+- `main start` prints. `create_task` queues `fire_and_forget` but does not run it yet.
+- `await asyncio.sleep(0)` yields, so the loop starts the child: `child running` prints, then the child hits `sleep(1)` and suspends.
+- Control returns to `main`: `main end` prints, and `main` returns.
+- `asyncio.run` does not wait for leftover tasks. It **cancels** them, so `CancelledError` is raised inside the child at its `sleep(1)` and `child cancelled` prints. `child finished` never prints.
+- Only after `asyncio.run` returns does `process complete` print.
+
+```text
+main start
+child running
+main end
+child cancelled
+process complete
+```
+
+Two lessons hide in there. A task nobody awaits is **not** guaranteed to finish; it dies with the loop. (The separate garbage-collection hazard of untracked tasks is covered in the memory-optimization asyncio lesson, so it is not repeated here.)
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-tasks-q1",
+      "type": "mcq",
+      "prompt": "In the fire_and_forget program, what happens if you delete the `await asyncio.sleep(0)` line in `main`?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Output is unchanged"
+        },
+        {
+          "id": "b",
+          "text": "'child running' never prints: the task is cancelled before it ever got a turn, because main returns without yielding to the loop"
+        },
+        {
+          "id": "c",
+          "text": "'child finished' prints after 1 second"
+        },
+        {
+          "id": "d",
+          "text": "RuntimeError: task was never awaited"
+        }
+      ],
+      "correct": "b",
+      "explanation": "create_task only schedules the child. Without a yield point main prints 'main start', 'main end', returns, and asyncio.run cancels the still-pending task before its first line runs. A task cancelled before it starts never executes its body, so not even its except block runs."
+    },
+    {
+      "id": "asyncio-tasks-q2",
+      "type": "mcq",
+      "prompt": "Where does 'process complete' appear relative to 'child cancelled', and why?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Before it, because asyncio.run returns as soon as main ends"
+        },
+        {
+          "id": "b",
+          "text": "After it, because asyncio.run finishes cancelling and cleaning up pending tasks before it returns"
+        },
+        {
+          "id": "c",
+          "text": "It never prints because the child re-raised CancelledError"
+        },
+        {
+          "id": "d",
+          "text": "They print in random order"
+        }
+      ],
+      "correct": "b",
+      "explanation": "asyncio.run cancels leftover tasks and waits for them to finish unwinding before it returns. The child's except block therefore runs inside asyncio.run, and only then does the next line of the script execute. Re-raising CancelledError is correct and does not stop the script."
+    }
+  ]
+}
+```
+
+## Order of interleaving
+
+`await some_coroutine()` runs the callee *inline* (no switch happens just by awaiting a coroutine). A task is a separate unit the loop interleaves.
+
+```python
+import asyncio
+
+async def job(name):
+    print(f"{name} start")
+    await asyncio.sleep(0)
+    print(f"{name} end")
+
+async def main():
+    t = asyncio.create_task(job("A"))
+    print("after create_task")
+    await job("B")
+    await t
+
+asyncio.run(main())
+```
+```text
+after create_task
+B start
+A start
+B end
+A end
+```
+
+`B` is awaited directly, so it starts right away inside `main`; `A` is only scheduled. When `B` hits `sleep(0)` the loop gives `A` its turn (`A start`), then resumes `B` (`B end`), then `A` (`A end`). The same pattern explains why `print` calls before the first real `await` always come out first.
+
+## `call_soon`, tasks and the ready queue
+
+Callbacks and tasks go through the same FIFO ready queue, in the order they were scheduled:
+
+```python
+import asyncio
+
+async def main():
+    loop = asyncio.get_running_loop()
+    loop.call_soon(print, "call_soon")
+
+    async def c():
+        print("task")
+
+    asyncio.create_task(c())
+    print("sync")
+    await asyncio.sleep(0)
+    print("after sleep0")
+
+asyncio.run(main())
+```
+```text
+sync
+call_soon
+task
+after sleep0
+```
+
+All the plain synchronous code runs first (`sync`), because nothing has yielded yet. Then the loop drains the queue in scheduling order: the `call_soon` callback, then the task's first step, and finally `main` resumes after `sleep(0)`.
+
+## A coroutine is not a task
+
+```python
+import asyncio
+
+async def f():
+    return 1
+
+async def main():
+    x = f()
+    print(type(x).__name__)
+    print(await x)
+    t = asyncio.create_task(f())
+    print(t.done())
+    await asyncio.sleep(0)
+    print(t.done(), t.result())
+
+asyncio.run(main())
+```
+```text
+coroutine
+1
+False
+True 1
+```
+
+Calling `f()` only builds a coroutine object. `create_task` wraps it in a `Task`, which has not started (`done()` is `False`) until the loop gets control. Forgetting to `await` a coroutine produces `RuntimeWarning: coroutine 'f' was never awaited`, and the body never runs.
+
+## `gather` keeps argument order, `as_completed` does not
+
+```python
+import asyncio
+
+async def work(n, delay):
+    await asyncio.sleep(delay)
+    return n
+
+async def main():
+    print(await asyncio.gather(work(1, 0.3), work(2, 0.1), work(3, 0.2)))
+    done = []
+    for fut in asyncio.as_completed([work(1, 0.3), work(2, 0.1), work(3, 0.2)]):
+        done.append(await fut)
+    print(done)
+
+asyncio.run(main())
+```
+```text
+[1, 2, 3]
+[2, 3, 1]
+```
+
+`gather` returns results **in the order you passed the awaitables**, regardless of which finished first. `as_completed` yields in **completion order** (shortest delay first). Mixing these up is a classic wrong answer.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-tasks-q3",
+      "type": "mcq",
+      "prompt": "What does this print?\n\nasync def f():\n    print('f')\n\nasync def main():\n    asyncio.create_task(f())\n    print('main')\n    await asyncio.sleep(0)\n\nasyncio.run(main())",
+      "options": [
+        {
+          "id": "a",
+          "text": "f then main"
+        },
+        {
+          "id": "b",
+          "text": "main then f"
+        },
+        {
+          "id": "c",
+          "text": "main only"
+        },
+        {
+          "id": "d",
+          "text": "f only"
+        }
+      ],
+      "correct": "b",
+      "explanation": "create_task schedules f but does not run it. 'main' prints first (no yield yet); sleep(0) then lets f run and print 'f'."
+    },
+    {
+      "id": "asyncio-tasks-q4",
+      "type": "mcq",
+      "prompt": "What does `print(await asyncio.gather(work(1, 0.3), work(2, 0.1), work(3, 0.2)))` print when work(n, d) sleeps d seconds then returns n?",
+      "options": [
+        {
+          "id": "a",
+          "text": "[2, 3, 1]"
+        },
+        {
+          "id": "b",
+          "text": "[1, 2, 3]"
+        },
+        {
+          "id": "c",
+          "text": "[3, 2, 1]"
+        },
+        {
+          "id": "d",
+          "text": "The order is unpredictable"
+        }
+      ],
+      "correct": "b",
+      "explanation": "gather returns results positionally, matching the order of the arguments, no matter which coroutine finishes first. Use as_completed if you want completion order."
+    },
+    {
+      "id": "asyncio-tasks-q5",
+      "type": "mcq",
+      "prompt": "After `x = f()` where `async def f(): return 1`, what is true?",
+      "options": [
+        {
+          "id": "a",
+          "text": "x is 1"
+        },
+        {
+          "id": "b",
+          "text": "x is a coroutine object and f's body has not run yet"
+        },
+        {
+          "id": "c",
+          "text": "x is a Task that is already running"
+        },
+        {
+          "id": "d",
+          "text": "x is a Future with result 1"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Calling an async function never runs its body; it returns a coroutine object. It only runs when awaited or wrapped in a task."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"asyncio-tasks-q1","type":"mcq","correct":"b"},{"id":"asyncio-tasks-q2","type":"mcq","correct":"b"},{"id":"asyncio-tasks-q3","type":"mcq","correct":"b"},{"id":"asyncio-tasks-q4","type":"mcq","correct":"b"},{"id":"asyncio-tasks-q5","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('c476ada9-6bbf-5281-a7d7-2a2018359a4e', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', 'Cancellation, Timeouts & Error Handling', 'notes', 9, $md$Most async bugs in production are not about the happy path; they are about what happens when a task is cancelled, times out or raises while its siblings are still running. Every snippet below is runnable, and the output shown is what Python 3.12+ prints.
+
+## How cancellation works
+
+`task.cancel()` does not kill a task. It requests cancellation: at the task's next suspension point a `CancelledError` is raised **inside** it, so `try/finally` and `except` blocks run normally. A task can only be cancelled while it is suspended on an `await`.
+
+```python
+import asyncio
+
+async def worker():
+    try:
+        await asyncio.sleep(10)
+    except asyncio.CancelledError:
+        print("cleanup")
+        raise
+    finally:
+        print("finally")
+
+async def main():
+    t = asyncio.create_task(worker())
+    await asyncio.sleep(0)
+    t.cancel()
+    try:
+        await t
+    except asyncio.CancelledError:
+        print("main saw cancel")
+    print(t.cancelled(), t.done())
+
+asyncio.run(main())
+```
+```text
+cleanup
+finally
+main saw cancel
+True True
+```
+
+The worker's `except` runs first (`cleanup`), re-raises, then `finally` runs. Awaiting a cancelled task raises `CancelledError` in the awaiter too, which is why `main saw cancel` prints. The rule: **always re-raise `CancelledError`**. Swallowing it makes the task impossible to cancel, and breaks `timeout`, `TaskGroup` and `asyncio.run` shutdown.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-cancel-q1",
+      "type": "mcq",
+      "prompt": "Inside a task, `except asyncio.CancelledError: print('cancelled')` runs but does NOT re-raise. What is the consequence?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nothing, the task still ends as cancelled"
+        },
+        {
+          "id": "b",
+          "text": "The task finishes normally and `t.cancelled()` is False, so timeouts and TaskGroups cannot reliably stop it"
+        },
+        {
+          "id": "c",
+          "text": "A RuntimeError is raised"
+        },
+        {
+          "id": "d",
+          "text": "The event loop crashes"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Swallowing CancelledError turns the cancellation into a normal return. The caller's cancel request is lost, which breaks asyncio.timeout, TaskGroup and orderly shutdown. Clean up, then re-raise."
+    },
+    {
+      "id": "asyncio-cancel-q2",
+      "type": "mcq",
+      "prompt": "In the worker example, what are `t.cancelled()` and `t.done()` after `await t` raised CancelledError?",
+      "options": [
+        {
+          "id": "a",
+          "text": "False, True"
+        },
+        {
+          "id": "b",
+          "text": "True, True"
+        },
+        {
+          "id": "c",
+          "text": "True, False"
+        },
+        {
+          "id": "d",
+          "text": "False, False"
+        }
+      ],
+      "correct": "b",
+      "explanation": "A task that ended by cancellation is both done and cancelled."
+    }
+  ]
+}
+```
+
+## Timeouts
+
+```python
+import asyncio
+
+async def slow():
+    await asyncio.sleep(5)
+
+async def main():
+    try:
+        async with asyncio.timeout(0.1):
+            await slow()
+    except TimeoutError:
+        print("timed out")
+    try:
+        await asyncio.wait_for(slow(), 0.1)
+    except TimeoutError:
+        print("wait_for timed out")
+
+asyncio.run(main())
+```
+```text
+timed out
+wait_for timed out
+```
+
+Both cancel the inner work when time runs out and surface it as the builtin `TimeoutError` (3.11+; before that it was `asyncio.TimeoutError`). Prefer `asyncio.timeout()` (3.11+): it wraps a whole block, not just one awaitable. A timeout is just a cancellation delivered by the loop, so the same re-raise rule applies.
+
+`asyncio.shield` protects an inner task from the *outer* cancellation:
+
+```python
+import asyncio
+
+async def child():
+    try:
+        await asyncio.sleep(1)
+        return "finished"
+    except asyncio.CancelledError:
+        print("child cancelled")
+        raise
+
+async def main():
+    t = asyncio.create_task(child())
+    await asyncio.sleep(0)
+    try:
+        await asyncio.wait_for(asyncio.shield(t), 0.1)
+    except TimeoutError:
+        print("timeout, cancelled?", t.cancelled())
+    print(await t)
+
+asyncio.run(main())
+```
+```text
+timeout, cancelled? False
+finished
+```
+
+`wait_for` timed out and cancelled the shield wrapper, but the inner `child` kept running: `t.cancelled()` is `False` and `child cancelled` never prints. The later `await t` simply waits out the remaining second and returns `"finished"`. Use `shield` for work that must complete, such as committing a transaction, even if the caller gives up waiting.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-cancel-q3",
+      "type": "mcq",
+      "prompt": "`await asyncio.wait_for(asyncio.shield(t), 0.1)` times out while `t` is still running. What happens to `t`?",
+      "options": [
+        {
+          "id": "a",
+          "text": "t is cancelled"
+        },
+        {
+          "id": "b",
+          "text": "t keeps running; only the wait on it was cancelled"
+        },
+        {
+          "id": "c",
+          "text": "t is paused until resumed"
+        },
+        {
+          "id": "d",
+          "text": "t raises TimeoutError"
+        }
+      ],
+      "correct": "b",
+      "explanation": "shield makes the outer await cancellable without propagating the cancellation to the inner task, so t continues. You can still await t later to get its result."
+    }
+  ]
+}
+```
+
+## Errors in `gather`
+
+By default the **first exception propagates to the awaiter, and the other awaitables keep running** (they are not cancelled):
+
+```python
+import asyncio
+
+async def boom():
+    await asyncio.sleep(0.1)
+    raise ValueError("boom")
+
+async def slow():
+    try:
+        await asyncio.sleep(1)
+        print("slow done")
+    except asyncio.CancelledError:
+        print("slow cancelled")
+        raise
+
+async def main():
+    try:
+        await asyncio.gather(boom(), slow())
+    except ValueError as e:
+        print("caught", e)
+    await asyncio.sleep(1.2)
+    print("end")
+
+asyncio.run(main())
+```
+```text
+caught boom
+slow done
+end
+```
+
+`caught boom` prints at 0.1s, but `slow` was never cancelled and still prints `slow done` at 1s. If you want the opposite, collect everything instead:
+
+```python
+import asyncio
+
+async def boom():
+    raise ValueError("boom")
+
+async def ok():
+    return "ok"
+
+async def main():
+    print(await asyncio.gather(boom(), ok(), return_exceptions=True))
+
+asyncio.run(main())
+```
+```text
+[ValueError('boom'), 'ok']
+```
+
+With `return_exceptions=True`, exceptions are returned as values in argument order, so one failure cannot hide the other results.
+
+## `TaskGroup`: structured concurrency (3.11+)
+
+A `TaskGroup` guarantees that every task started inside the `async with` block is finished before the block exits. If one task fails, the **siblings are cancelled** and the errors are raised together as an `ExceptionGroup`, caught with `except*`.
+
+```python
+import asyncio
+
+async def a():
+    await asyncio.sleep(0.1)
+    raise ValueError("a")
+
+async def b():
+    try:
+        await asyncio.sleep(0.2)
+        print("b finished")
+    except asyncio.CancelledError:
+        print("b cancelled")
+        raise
+
+async def main():
+    try:
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(a())
+            tg.create_task(b())
+    except* ValueError as eg:
+        print("group:", [str(e) for e in eg.exceptions])
+    print("end")
+
+asyncio.run(main())
+```
+```text
+b cancelled
+group: ['a']
+end
+```
+
+Compare with `gather`: the failure cancels `b` (`b cancelled`; `b finished` never prints), the block waits for it to unwind, and only then does the `except*` handler run. That makes `TaskGroup` the right default for "all or nothing" fan-out.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-cancel-q4",
+      "type": "mcq",
+      "prompt": "With plain `await asyncio.gather(boom(), slow())` where boom raises after 0.1s and slow sleeps 1s, is slow cancelled?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Yes, gather cancels all siblings on the first error"
+        },
+        {
+          "id": "b",
+          "text": "No, the exception propagates immediately but slow keeps running in the background"
+        },
+        {
+          "id": "c",
+          "text": "Only if return_exceptions=True"
+        },
+        {
+          "id": "d",
+          "text": "Only if slow is a Task"
+        }
+      ],
+      "correct": "b",
+      "explanation": "gather does not cancel the other awaitables when one fails (unlike TaskGroup). The awaiter gets the exception right away while the remaining work carries on."
+    },
+    {
+      "id": "asyncio-cancel-q5",
+      "type": "mcq",
+      "prompt": "`await asyncio.gather(boom(), ok(), return_exceptions=True)` where boom raises ValueError('boom') and ok returns 'ok'. What is the result?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Raises ValueError"
+        },
+        {
+          "id": "b",
+          "text": "[ValueError('boom'), 'ok']"
+        },
+        {
+          "id": "c",
+          "text": "['ok']"
+        },
+        {
+          "id": "d",
+          "text": "[None, 'ok']"
+        }
+      ],
+      "correct": "b",
+      "explanation": "With return_exceptions=True failures are returned in place, preserving argument order."
+    },
+    {
+      "id": "asyncio-cancel-q6",
+      "type": "mcq",
+      "prompt": "Which statement about `TaskGroup` is correct?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It collects results like gather"
+        },
+        {
+          "id": "b",
+          "text": "When one task fails, the others are cancelled and the errors surface as an ExceptionGroup"
+        },
+        {
+          "id": "c",
+          "text": "It ignores exceptions from tasks"
+        },
+        {
+          "id": "d",
+          "text": "It only works with return_exceptions=True"
+        }
+      ],
+      "correct": "b",
+      "explanation": "TaskGroup implements structured concurrency: no task outlives the block, a failure cancels siblings, and multiple errors are bundled in an ExceptionGroup handled with except*."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"asyncio-cancel-q1","type":"mcq","correct":"b"},{"id":"asyncio-cancel-q2","type":"mcq","correct":"b"},{"id":"asyncio-cancel-q3","type":"mcq","correct":"b"},{"id":"asyncio-cancel-q4","type":"mcq","correct":"b"},{"id":"asyncio-cancel-q5","type":"mcq","correct":"b"},{"id":"asyncio-cancel-q6","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('32fbf1cb-8072-57cc-8595-02a15ba169c5', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', 'Blocking Calls, Shared State & Async Iteration', 'notes', 10, $md$Because `asyncio` is cooperative, its bugs look different from thread bugs: nothing is preempted, so the damage comes from **blocking the loop** and from **yielding in the middle of a read-modify-write**.
+
+## One blocking call freezes everything
+
+The `asyncio` lesson above already covers `await asyncio.sleep` vs `time.sleep`; this adds the output and timing consequences. A coroutine only helps others when it `await`s something that suspends. A plain `time.sleep` (or a CPU loop, or a sync `requests.get`) holds the single thread and nothing else runs:
+
+```python
+import asyncio
+import time
+
+async def tick(name):
+    for i in range(2):
+        print(name, i)
+        time.sleep(0.1)       # blocks the whole loop
+        await asyncio.sleep(0)
+
+async def main():
+    await asyncio.gather(tick("A"), tick("B"))
+
+asyncio.run(main())
+```
+```text
+A 0
+B 0
+A 1
+B 1
+```
+
+The interleaving still happens (at each `await asyncio.sleep(0)`), but each `time.sleep(0.1)` stalls the entire loop for 0.1s, so the total is about 0.4s, not the 0.1s you would get if both coroutines used `await asyncio.sleep(0.1)`. The *printed order* alone cannot tell you the loop was blocked; only timing can.
+
+The fix for unavoidable blocking calls is to move them off the loop with `asyncio.to_thread` (I/O or C-extension code that releases the GIL) or `loop.run_in_executor` with a process pool (CPU-bound work):
+
+```python
+import asyncio
+import time
+
+def blocking():
+    time.sleep(0.2)
+    return "done"
+
+async def main():
+    t0 = time.perf_counter()
+    r = await asyncio.gather(asyncio.to_thread(blocking), asyncio.to_thread(blocking))
+    print(r, round(time.perf_counter() - t0, 1))
+
+asyncio.run(main())
+```
+```text
+['done', 'done'] 0.2
+```
+
+Two 0.2s blocking calls finish in ~0.2s in total because each runs on its own worker thread while the loop stays free.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-blocking-q1",
+      "type": "mcq",
+      "prompt": "Two coroutines each call `time.sleep(1)` (not await asyncio.sleep) and are run with asyncio.gather. About how long does it take?",
+      "options": [
+        {
+          "id": "a",
+          "text": "~1 second"
+        },
+        {
+          "id": "b",
+          "text": "~2 seconds"
+        },
+        {
+          "id": "c",
+          "text": "~0.5 seconds"
+        },
+        {
+          "id": "d",
+          "text": "It deadlocks"
+        }
+      ],
+      "correct": "b",
+      "explanation": "time.sleep blocks the only thread, so the coroutines run strictly one after the other: 2 seconds. With await asyncio.sleep(1) the sleeps would overlap and take ~1 second."
+    },
+    {
+      "id": "asyncio-blocking-q2",
+      "type": "mcq",
+      "prompt": "Which is the right tool to run a blocking `requests.get` from inside a coroutine without freezing the loop?",
+      "options": [
+        {
+          "id": "a",
+          "text": "await requests.get(...)"
+        },
+        {
+          "id": "b",
+          "text": "await asyncio.to_thread(requests.get, url)"
+        },
+        {
+          "id": "c",
+          "text": "asyncio.sleep(0) before the call"
+        },
+        {
+          "id": "d",
+          "text": "Wrap it in async def; that makes it non-blocking"
+        }
+      ],
+      "correct": "b",
+      "explanation": "to_thread runs the sync function on a worker thread and gives you an awaitable. Marking a function async does not make the code inside it non-blocking."
+    }
+  ]
+}
+```
+
+## Single-threaded does not mean race-free
+
+Between two `await`s your code is atomic. But any `await` is a point where another task may run, so a read-modify-write that spans an `await` can lose updates:
+
+```python
+import asyncio
+
+counter = 0
+
+async def inc():
+    global counter
+    for _ in range(3):
+        v = counter
+        await asyncio.sleep(0)   # yield between read and write
+        counter = v + 1
+
+async def main():
+    await asyncio.gather(inc(), inc())
+    print(counter)
+
+asyncio.run(main())
+```
+```text
+3
+```
+
+Each `inc` reads `counter`, yields, then writes `v + 1`. Both tasks read the same value before either writes, so each round loses one update: 3 instead of 6. Removing the `await` between the read and the write makes it atomic again. When the `await` is unavoidable (an API call between check and update), guard the section with `asyncio.Lock`:
+
+```python
+import asyncio
+
+counter = 0
+lock = asyncio.Lock()
+
+async def inc():
+    global counter
+    for _ in range(3):
+        async with lock:
+            v = counter
+            await asyncio.sleep(0)
+            counter = v + 1
+
+async def main():
+    await asyncio.gather(inc(), inc())
+    print(counter)
+
+asyncio.run(main())
+```
+```text
+6
+```
+
+Note `asyncio.Lock` is **not** thread-safe and cannot be shared with threads; it only coordinates coroutines inside one loop.
+
+## Limiting concurrency with `Semaphore`
+
+Launching 10,000 requests at once will exhaust sockets or rate limits. (The memory-optimization asyncio lesson uses a semaphore to cap memory; here the focus is the concurrency count.) A `Semaphore(n)` lets at most `n` coroutines inside the `async with` block:
+
+```python
+import asyncio
+
+sem = asyncio.Semaphore(2)
+active = 0
+peak = 0
+
+async def job(i):
+    global active, peak
+    async with sem:
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.1)
+        active -= 1
+    return i
+
+async def main():
+    print(await asyncio.gather(*(job(i) for i in range(5))))
+    print("peak", peak)
+
+asyncio.run(main())
+```
+```text
+[0, 1, 2, 3, 4]
+peak 2
+```
+
+All five tasks are created immediately, but only two are inside the block at any moment (`peak 2`). The result order is still argument order, because that is how `gather` works.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-blocking-q3",
+      "type": "mcq",
+      "prompt": "The lost-update example (two inc() coroutines, 3 iterations each, `await asyncio.sleep(0)` between read and write) prints:",
+      "options": [
+        {
+          "id": "a",
+          "text": "6"
+        },
+        {
+          "id": "b",
+          "text": "3"
+        },
+        {
+          "id": "c",
+          "text": "0"
+        },
+        {
+          "id": "d",
+          "text": "It varies run to run"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Both tasks read the same counter before either writes, and the loop is deterministic here, so every round loses one increment: the output is reliably 3. Cooperative scheduling makes this reproducible, which is why it is easy to miss in tests and still wrong."
+    },
+    {
+      "id": "asyncio-blocking-q4",
+      "type": "mcq",
+      "prompt": "With `Semaphore(2)` and five tasks that each hold the semaphore for 0.1s, roughly how long does the whole batch take?",
+      "options": [
+        {
+          "id": "a",
+          "text": "0.1s"
+        },
+        {
+          "id": "b",
+          "text": "0.3s"
+        },
+        {
+          "id": "c",
+          "text": "0.5s"
+        },
+        {
+          "id": "d",
+          "text": "0.2s"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Tasks run in waves of two: 2 + 2 + 1 = three waves of 0.1s, so about 0.3s."
+    }
+  ]
+}
+```
+
+## Async generators and `async for`
+
+An `async def` containing `yield` is an **async generator**. Consume it with `async for` (or an async comprehension). Each step may `await` between items, which is how you stream paginated API results or rows from a DB cursor without loading everything:
+
+```python
+import asyncio
+
+async def agen():
+    for i in range(3):
+        await asyncio.sleep(0)
+        yield i
+
+async def main():
+    print([x async for x in agen()])
+    async for x in agen():
+        print(x)
+
+asyncio.run(main())
+```
+```text
+[0, 1, 2]
+0
+1
+2
+```
+
+You cannot use a plain `for` on it (`TypeError: 'async_generator' object is not iterable`), and `async for` is only legal inside `async def`. The same split exists for context managers: `async with` calls `__aenter__`/`__aexit__`, which may themselves await (open a connection, flush, close). Write them with `@contextlib.asynccontextmanager`.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "asyncio-blocking-q5",
+      "type": "mcq",
+      "prompt": "What does `for x in agen()` do when `agen` is an async generator function?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Works like a normal generator"
+        },
+        {
+          "id": "b",
+          "text": "Raises TypeError because an async generator must be consumed with async for"
+        },
+        {
+          "id": "c",
+          "text": "Runs the generator in a thread"
+        },
+        {
+          "id": "d",
+          "text": "Returns a list"
+        }
+      ],
+      "correct": "b",
+      "explanation": "An async generator object implements __aiter__/__anext__, not __iter__. Use `async for` (or `[x async for x in agen()]`) inside a coroutine."
+    },
+    {
+      "id": "asyncio-blocking-q6",
+      "type": "mcq",
+      "prompt": "A coroutine does `v = await get_balance(); await save(v + 10)` and two copies run concurrently. What is the risk?",
+      "options": [
+        {
+          "id": "a",
+          "text": "None, asyncio is single-threaded"
+        },
+        {
+          "id": "b",
+          "text": "Lost update: both can read the same balance before either saves, so guard the sequence with asyncio.Lock (or use an atomic DB update)"
+        },
+        {
+          "id": "c",
+          "text": "Deadlock"
+        },
+        {
+          "id": "d",
+          "text": "Python raises RuntimeError"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Each await is a context-switch point, so check-then-act across awaits is a race even on one thread. Serialize it with a Lock, or better, push the increment into the database as a single atomic statement."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"asyncio-blocking-q1","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q2","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q3","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q4","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q5","type":"mcq","correct":"b"},{"id":"asyncio-blocking-q6","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Iterators & Generators
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Iterators & Generators', 8, 'Advanced')
@@ -8442,13 +9456,281 @@ A type checker sees `greet` as still having the signature `(name: str, excited: 
 $md$, 15, $json$[{"id":"async-typing-typing-protocols-generics-q1","type":"mcq","correct":"b"},{"id":"async-typing-typing-protocols-generics-q2","type":"mcq","correct":"b"},{"id":"async-typing-typing-protocols-generics-q3","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('e5612890-3fb2-5084-9b75-ce8946a78270', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', 'The `json` Module', 'notes', 3, $md$`json` is the standard-library bridge between Python objects and the text format every API, config file and message queue speaks. It only understands a small fixed set of types, so most real-world work is about the edges: what silently changes on the round trip, how to teach it your own types, and how to fail cleanly on bad input.
+
+## `dumps`/`loads` vs `dump`/`load`
+
+The `s` means *string*: `dumps`/`loads` work on `str`, while `dump`/`load` stream to and from a file object. Each Python type maps to exactly one JSON type, and the mapping is not symmetric on the way back.
+
+```python
+import json
+
+data = {"name": "Asha", "scores": (90, 85), "active": True, "manager": None}
+
+text = json.dumps(data)
+print(text)                      # tuple became a JSON array, None became null
+print(json.loads(text))          # ...and it comes back as a list, not a tuple
+
+with open("/tmp/user.json", "w", encoding="utf-8") as f:
+    json.dump(data, f)
+with open("/tmp/user.json", encoding="utf-8") as f:
+    print(json.load(f) == data)  # False: (90, 85) != [90, 85]
+```
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "python-json-roundtrip-q1",
+      "type": "mcq",
+      "prompt": "You run json.loads(json.dumps({'point': (1, 2)})). What is the value of 'point'?",
+      "options": [
+        { "id": "a", "text": "[1, 2], a list, because JSON has no tuple type" },
+        { "id": "b", "text": "(1, 2), JSON remembers the original type" },
+        { "id": "c", "text": "'(1, 2)', a string" },
+        { "id": "d", "text": "It raises TypeError, tuples are not serializable" }
+      ],
+      "correct": "a",
+      "explanation": "Tuples are written as JSON arrays and arrays always load back as lists, so a round trip is lossy for tuples (and for sets, which json refuses outright)."
+    }
+  ]
+}
+```
+
+## Formatting output
+
+`dumps` takes presentation options. `indent` pretty-prints, `sort_keys` gives deterministic output (handy for diffs, hashing and caching), `separators` removes the padding for the smallest payload, and `ensure_ascii=False` keeps non-ASCII characters readable instead of escaping them to `\uXXXX`.
+
+```python
+import json
+
+doc = {"city": "Pune", "greeting": "नमस्ते", "b": 2, "a": 1}
+
+print(json.dumps(doc, indent=2, sort_keys=True, ensure_ascii=False))
+print(json.dumps(doc, separators=(",", ":"), ensure_ascii=False))  # compact wire format
+```
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "python-json-format-q1",
+      "type": "mcq",
+      "prompt": "You need the same dict to always serialize to the exact same string (for example to hash it). Which option do you need?",
+      "options": [
+        { "id": "a", "text": "sort_keys=True" },
+        { "id": "b", "text": "indent=2" },
+        { "id": "c", "text": "ensure_ascii=False" },
+        { "id": "d", "text": "skipkeys=True" }
+      ],
+      "correct": "a",
+      "explanation": "Dicts keep insertion order, so two equal dicts built in a different order dump differently. sort_keys=True fixes the key order (use a fixed separators value too if the string is hashed)."
+    }
+  ]
+}
+```
+
+## Custom types: `default=` and `object_hook=`
+
+`json` raises `TypeError` for anything it does not know (`datetime`, `Decimal`, `set`, your own classes). Pass `default=` a function that converts the unknown object into something serializable. For the reverse direction, `object_hook=` receives every decoded JSON object (as a dict) and may return a richer Python object.
+
+```python
+import json
+from datetime import datetime
+
+
+def encode(obj):
+    if isinstance(obj, datetime):
+        return {"__datetime__": obj.isoformat()}
+    if isinstance(obj, set):
+        return sorted(obj)
+    raise TypeError(f"{type(obj).__name__} is not JSON serializable")
+
+
+def decode(d):
+    if "__datetime__" in d:
+        return datetime.fromisoformat(d["__datetime__"])
+    return d
+
+
+event = {"at": datetime(2026, 1, 15, 9, 30), "tags": {"b", "a"}}
+text = json.dumps(event, default=encode)
+print(text)
+print(json.loads(text, object_hook=decode))
+```
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "python-json-custom-q1",
+      "type": "mcq",
+      "prompt": "What must the function passed as default= do for a value it cannot handle?",
+      "options": [
+        { "id": "a", "text": "Raise TypeError, so unsupported types still fail loudly instead of being silently dropped" },
+        { "id": "b", "text": "Return None" },
+        { "id": "c", "text": "Return str(obj)" },
+        { "id": "d", "text": "Nothing, json skips unknown values" }
+      ],
+      "correct": "a",
+      "explanation": "default is only called for objects json cannot serialize. Raising TypeError for the rest keeps the standard failure mode; returning None or str(obj) would hide data loss."
+    }
+  ]
+}
+```
+
+## Silent surprises on the round trip
+
+Three behaviours catch people out. JSON object keys must be strings, so `int` keys are converted and come back as `str`. `float('nan')` and `inf` are emitted as `NaN`/`Infinity`, which is **not valid JSON** and breaks strict parsers (pass `allow_nan=False` to fail early). And duplicate keys in the input are not an error: the last one wins.
+
+```python
+import json
+
+print(json.loads(json.dumps({1: "one", 2: "two"})))     # keys are now '1' and '2'
+print(json.dumps({"x": float("nan")}))                   # NaN is not valid JSON
+print(json.loads('{"a": 1, "a": 2}'))                    # the last duplicate wins
+
+try:
+    json.dumps({"x": float("nan")}, allow_nan=False)
+except ValueError as e:
+    print("strict:", e)
+```
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "python-json-surprises-q1",
+      "type": "mcq",
+      "prompt": "What does json.loads(json.dumps({1: 'a'})) return?",
+      "options": [
+        { "id": "a", "text": "{'1': 'a'}" },
+        { "id": "b", "text": "{1: 'a'}" },
+        { "id": "c", "text": "['a']" },
+        { "id": "d", "text": "It raises TypeError, keys must be strings already" }
+      ],
+      "correct": "a",
+      "explanation": "json accepts int, float, bool and None keys when writing but always emits them as strings, so the key comes back as '1'."
+    }
+  ]
+}
+```
+
+## Handling bad input
+
+`json.loads` raises `json.JSONDecodeError` (a subclass of `ValueError`) with the line, column and position of the problem. Catch it at the boundary where untrusted text enters, and validate the shape of the result yourself, since a syntactically valid document can still be the wrong type.
+
+```python
+import json
+
+
+def parse_config(text):
+    try:
+        cfg = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"invalid JSON at line {e.lineno} col {e.colno}: {e.msg}") from e
+    if not isinstance(cfg, dict):
+        raise ValueError("config must be a JSON object")
+    return cfg
+
+
+print(parse_config('{"retries": 3}'))
+for bad in ('{"retries": 3,}', "[1, 2]"):
+    try:
+        parse_config(bad)
+    except ValueError as e:
+        print(e)
+```
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "python-json-errors-q1",
+      "type": "mcq",
+      "prompt": "json.loads('[1, 2]') succeeds. Why is `cfg = json.loads(text); cfg['retries']` still unsafe for a config file?",
+      "options": [
+        { "id": "a", "text": "Valid JSON can be a list, number or string, so you must check the top-level type yourself" },
+        { "id": "b", "text": "json.loads always returns None for lists" },
+        { "id": "c", "text": "JSONDecodeError is raised for every list" },
+        { "id": "d", "text": "Keys are lost during parsing" }
+      ],
+      "correct": "a",
+      "explanation": "The parser only checks syntax. Whether the document has the shape your code expects is a separate validation step."
+    }
+  ]
+}
+```
+$md$, 15, $json$[{"id":"python-json-roundtrip-q1","type":"mcq","correct":"a"},{"id":"python-json-format-q1","type":"mcq","correct":"a"},{"id":"python-json-custom-q1","type":"mcq","correct":"a"},{"id":"python-json-surprises-q1","type":"mcq","correct":"a"},{"id":"python-json-errors-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+-- Section: Coding Challenges
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('17b37b3f-2a88-5247-be6b-9816add91da8', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Coding Challenges', 13, 'Advanced')
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('bd8164c7-7cd8-5e39-9c9b-9e7be744a8f6', '00000000-0000-0000-0000-000000000001', 'coding', '**Easy: Collect Question Keys.**
+An assessment stores questions in `items` ar...', 'beginner', 2, ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('595fb9fa-453a-5de0-90f9-39eecf0d2ec5', 'bd8164c7-7cd8-5e39-9c9b-9e7be744a8f6', 1, $json${"prompt":"**Easy: Collect Question Keys.**\nAn assessment stores questions in `items` arrays inside `blocks`, inside `parts`: `{\"parts\": [{\"id\": \"p1\", \"blocks\": [{\"id\": \"b1\", \"items\": [{\"key\": \"name\", \"type\": \"text\"}]}]}]}`.\nBlocks do not nest at this level. Read the assessment JSON from stdin and print the **distinct** question keys, in the order they first appear (parts, then blocks, then items), as a JSON list on one line (`json.dumps`). A missing `parts`, `blocks` or `items` array counts as empty; with no questions print `[]`.","languages":["python"],"starter_code":{"python":"import json\nimport sys\n\nassessment = json.loads(sys.stdin.read())\n\n# Print the distinct question keys as a JSON list (json.dumps).\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"name\",\"type\":\"text\"},{\"key\":\"email\",\"type\":\"text\"}]}]}]}","expected":"[\"name\", \"email\"]","hidden":false,"weight":1},{"id":"t2","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"a\",\"type\":\"text\"},{\"key\":\"b\",\"type\":\"text\"}]},{\"id\":\"b2\",\"items\":[{\"key\":\"b\",\"type\":\"text\"},{\"key\":\"c\",\"type\":\"text\"}]}]},{\"id\":\"p2\",\"blocks\":[{\"id\":\"b3\",\"items\":[{\"key\":\"a\",\"type\":\"text\"},{\"key\":\"d\",\"type\":\"text\"}]}]}]}","expected":"[\"a\", \"b\", \"c\", \"d\"]","hidden":false,"weight":1},{"id":"t3","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"empty\"},{\"id\":\"b2\",\"items\":[{\"key\":\"only\",\"type\":\"text\"}]}]},{\"id\":\"p2\"}]}","expected":"[\"only\"]","hidden":true,"weight":1},{"id":"t4","stdin":"{}","expected":"[]","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('5b40866f-2a8d-52a2-869f-5b1173df1467', '00000000-0000-0000-0000-000000000001', 'coding', '**Medium: Nested Blocks and Follow-ups.**
+A block can now hold more `blocks` ...', 'intermediate', 3, ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('2b5b25c2-326b-579a-91e8-68284f55df8a', '5b40866f-2a8d-52a2-869f-5b1173df1467', 1, $json${"prompt":"**Medium: Nested Blocks and Follow-ups.**\nA block can now hold more `blocks` to any depth, and an item can hold a `follow_ups` array of child items (which can have follow-ups of their own). Read the assessment from stdin and print one line per question in depth-first order (an item, then its follow-ups, then the next item; all items of a block before its nested blocks), formatted `\u003ckey\u003e \u003cpath\u003e`.\nThe `path` is the part `id`, then every block `id` down to the question's block, joined by `.`. A follow-up appends its parent item's `key` to the parent's path, so `p1.b1.has_mfa` is the path of a follow-up of `has_mfa` in block `b1` of part `p1`. Print every occurrence of a duplicate key. Missing arrays count as empty.","languages":["python"],"starter_code":{"python":"import json\nimport sys\n\nassessment = json.loads(sys.stdin.read())\n\n# Print one line per question: \"\u003ckey\u003e \u003cpath\u003e\".\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"name\",\"type\":\"text\"}]}]}]}","expected":"name p1.b1","hidden":false,"weight":1},{"id":"t2","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\",\"follow_ups\":[{\"key\":\"mfa_methods\",\"type\":\"text\"},{\"key\":\"mfa_note\",\"type\":\"text\"}]}],\"blocks\":[{\"id\":\"b2\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\"}]}]}]}]}","expected":"has_mfa p1.b1\nmfa_methods p1.b1.has_mfa\nmfa_note p1.b1.has_mfa\nhas_mfa p1.b1.b2","hidden":false,"weight":1},{"id":"t3","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"a\",\"type\":\"text\",\"follow_ups\":[{\"key\":\"b\",\"type\":\"text\",\"follow_ups\":[{\"key\":\"c\",\"type\":\"text\"}]}]}],\"blocks\":[{\"id\":\"b2\",\"blocks\":[{\"id\":\"b3\",\"items\":[{\"key\":\"d\",\"type\":\"text\"}]}]},{\"id\":\"b4\",\"items\":[{\"key\":\"e\",\"type\":\"text\"}]}]},{\"id\":\"b5\",\"items\":[{\"key\":\"f\",\"type\":\"text\"}]}]},{\"id\":\"p2\",\"blocks\":[{\"id\":\"b6\",\"items\":[{\"key\":\"g\",\"type\":\"text\"}]}]}]}","expected":"a p1.b1\nb p1.b1.a\nc p1.b1.a.b\nd p1.b1.b2.b3\ne p1.b1.b4\nf p1.b5\ng p2.b6","hidden":true,"weight":1},{"id":"t4","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"a\",\"type\":\"text\"}],\"blocks\":[]},{\"id\":\"b2\",\"blocks\":[{\"id\":\"b3\",\"items\":[{\"key\":\"z\",\"type\":\"text\"}]}]}]}]}","expected":"a p1.b1\nz p1.b2.b3","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('2cb019df-9d29-5ea9-8d41-b1b9f1888e1a', '00000000-0000-0000-0000-000000000001', 'coding', '**Hard: Options, Matrix Rows and Unique Keys.**
+The full structure. Besides `...', 'advanced', 5, ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('481e7877-87e9-59f5-b3e3-358303e4b5df', '2cb019df-9d29-5ea9-8d41-b1b9f1888e1a', 1, $json${"prompt":"**Hard: Options, Matrix Rows and Unique Keys.**\nThe full structure. Besides `follow_ups`, a choice item has `options`, each either a string (`\"yes\"`) or an object `{\"value\": \"never\", \"follow_ups\": [...]}`; a `matrix` item has `rows` (`{\"key\": ..., \"label\": ...}`) and every row is a question too.\nPer item, collect in this order: the item, its `follow_ups`, the follow-ups of each object option (in option order), then its matrix rows. Paths work as before; a follow-up of an option adds the item key **and** the option `value` (`part.blk.access_review.never`); a matrix row's path is its item's path plus the matrix key.\nPrint one line of `json.dumps({\"questions\": [{\"key\": ..., \"path\": ...}, ...], \"unique_keys\": [...]})`. A key reused in two blocks appears in `questions` every time but once in `unique_keys` (first-appearance order). Missing or `null` arrays count as empty; do not modify the input.","languages":["python"],"starter_code":{"python":"import json\nimport sys\n\nassessment = json.loads(sys.stdin.read())\n\n# Print json.dumps({\"questions\": [{\"key\": ..., \"path\": ...}], \"unique_keys\": [...]}).\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"review\",\"type\":\"single_choice\",\"options\":[{\"value\":\"monthly\"},{\"value\":\"never\",\"follow_ups\":[{\"key\":\"reason\",\"type\":\"textarea\"}]}]}]}]}]}","expected":"{\"questions\": [{\"key\": \"review\", \"path\": \"p1.b1\"}, {\"key\": \"reason\", \"path\": \"p1.b1.review.never\"}], \"unique_keys\": [\"review\", \"reason\"]}","hidden":false,"weight":1},{"id":"t2","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"yn\",\"type\":\"single_choice\",\"options\":[\"yes\",\"no\"]}]}]}]}","expected":"{\"questions\": [{\"key\": \"yn\", \"path\": \"p1.b1\"}], \"unique_keys\": [\"yn\"]}","hidden":false,"weight":1},{"id":"t3","stdin":"{\"parts\":[{\"id\":\"part_security\",\"blocks\":[{\"id\":\"blk_access\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\",\"follow_ups\":[{\"key\":\"mfa_methods\",\"type\":\"multi_choice\",\"options\":[\"totp\",\"sms\",\"hardware\"]}]},{\"key\":\"access_review\",\"type\":\"single_choice\",\"options\":[{\"value\":\"monthly\"},{\"value\":\"never\",\"follow_ups\":[{\"key\":\"never_reason\",\"type\":\"textarea\"}]}]}]},{\"id\":\"blk_maturity\",\"items\":[{\"key\":\"control_matrix\",\"type\":\"matrix\",\"rows\":[{\"key\":\"ctrl_encryption\",\"label\":\"Encryption\"},{\"key\":\"ctrl_backup\",\"label\":\"Backup\"}]}]}]}]}","expected":"{\"questions\": [{\"key\": \"has_mfa\", \"path\": \"part_security.blk_access\"}, {\"key\": \"mfa_methods\", \"path\": \"part_security.blk_access.has_mfa\"}, {\"key\": \"access_review\", \"path\": \"part_security.blk_access\"}, {\"key\": \"never_reason\", \"path\": \"part_security.blk_access.access_review.never\"}, {\"key\": \"control_matrix\", \"path\": \"part_security.blk_maturity\"}, {\"key\": \"ctrl_encryption\", \"path\": \"part_security.blk_maturity.control_matrix\"}, {\"key\": \"ctrl_backup\", \"path\": \"part_security.blk_maturity.control_matrix\"}], \"unique_keys\": [\"has_mfa\", \"mfa_methods\", \"access_review\", \"never_reason\", \"control_matrix\", \"ctrl_encryption\", \"ctrl_backup\"]}","hidden":true,"weight":1},{"id":"t4","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\",\"follow_ups\":[{\"key\":\"mfa_methods\",\"type\":\"multi_choice\"}]},{\"key\":\"review\",\"type\":\"single_choice\",\"options\":[{\"value\":\"monthly\"},{\"value\":\"never\",\"follow_ups\":[{\"key\":\"reason\",\"type\":\"textarea\"}]}]}],\"blocks\":[{\"id\":\"b2\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\"}]}]}]}]}","expected":"{\"questions\": [{\"key\": \"has_mfa\", \"path\": \"p1.b1\"}, {\"key\": \"mfa_methods\", \"path\": \"p1.b1.has_mfa\"}, {\"key\": \"review\", \"path\": \"p1.b1\"}, {\"key\": \"reason\", \"path\": \"p1.b1.review.never\"}, {\"key\": \"has_mfa\", \"path\": \"p1.b1.b2\"}], \"unique_keys\": [\"has_mfa\", \"mfa_methods\", \"review\", \"reason\"]}","hidden":true,"weight":1},{"id":"t5","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"m\",\"type\":\"matrix\",\"rows\":[{\"key\":\"r1\"},{\"key\":\"r2\"}],\"follow_ups\":[{\"key\":\"why\",\"type\":\"text\",\"options\":[{\"value\":\"x\",\"follow_ups\":[{\"key\":\"deep\",\"type\":\"text\",\"follow_ups\":[{\"key\":\"deeper\",\"type\":\"text\"}]}]}]}]}]}]}]}","expected":"{\"questions\": [{\"key\": \"m\", \"path\": \"p1.b1\"}, {\"key\": \"why\", \"path\": \"p1.b1.m\"}, {\"key\": \"deep\", \"path\": \"p1.b1.m.why.x\"}, {\"key\": \"deeper\", \"path\": \"p1.b1.m.why.x.deep\"}, {\"key\": \"r1\", \"path\": \"p1.b1.m\"}, {\"key\": \"r2\", \"path\": \"p1.b1.m\"}], \"unique_keys\": [\"m\", \"why\", \"deep\", \"deeper\", \"r1\", \"r2\"]}","hidden":true,"weight":1},{"id":"t6","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"bare\",\"type\":\"text\",\"follow_ups\":null,\"options\":null,\"rows\":null}]}]}]}","expected":"{\"questions\": [{\"key\": \"bare\", \"path\": \"p1.b1\"}], \"unique_keys\": [\"bare\"]}","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
+VALUES ('a912cc4a-aae5-5654-a325-c5c75b511eb8', '00000000-0000-0000-0000-000000000001', 'coding', '**Expert: Assessment Audit.**
+Use the same traversal as the Hard version (up ...', 'expert', 8, ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 1, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();
+
+INSERT INTO question_versions (id, question_id, version, content, created_by)
+VALUES ('9e4e2ee3-876c-596b-998b-c0fb46ec4abc', 'a912cc4a-aae5-5654-a325-c5c75b511eb8', 1, $json${"prompt":"**Expert: Assessment Audit.**\nUse the same traversal as the Hard version (up to 50 levels of nesting, follow-ups, option follow-ups, matrix rows with type `matrix_row`). Print one line of `json.dumps({\"duplicates\": ..., \"type_counts\": ..., \"required\": ...})`:\n- `duplicates`: every key that occurs more than once, mapped to the list of **all** its paths in traversal order. Keys ordered by first appearance.\n- `type_counts`: number of questions per `type` (`\"unknown\"` when `type` is missing), ordered by first appearance.\n- `required`: distinct keys of questions where `required` is exactly `true`, ordered by first appearance (a key counts if any occurrence is `true`).\nMissing or `null` arrays count as empty. Do it in one traversal.","languages":["python"],"starter_code":{"python":"import json\nimport sys\n\nassessment = json.loads(sys.stdin.read())\n\n# Print json.dumps({\"duplicates\": ..., \"type_counts\": ..., \"required\": ...}).\n"},"time_limit_ms":2000,"memory_limit_kb":262144,"test_cases":[{"id":"t1","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"a\",\"type\":\"text\",\"required\":true},{\"key\":\"b\",\"type\":\"boolean\"},{\"key\":\"c\",\"type\":\"text\"}]}]}]}","expected":"{\"duplicates\": {}, \"type_counts\": {\"text\": 2, \"boolean\": 1}, \"required\": [\"a\"]}","hidden":false,"weight":1},{"id":"t2","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\",\"required\":true,\"follow_ups\":[{\"key\":\"mfa_methods\",\"type\":\"multi_choice\"}]}],\"blocks\":[{\"id\":\"b2\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\",\"required\":false}]}]}]}]}","expected":"{\"duplicates\": {\"has_mfa\": [\"p1.b1\", \"p1.b1.b2\"]}, \"type_counts\": {\"boolean\": 2, \"multi_choice\": 1}, \"required\": [\"has_mfa\"]}","hidden":false,"weight":1},{"id":"t3","stdin":"{\"parts\":[{\"id\":\"part_security\",\"blocks\":[{\"id\":\"blk_access\",\"items\":[{\"key\":\"has_mfa\",\"type\":\"boolean\",\"follow_ups\":[{\"key\":\"mfa_methods\",\"type\":\"multi_choice\",\"options\":[\"totp\",\"sms\",\"hardware\"]}]},{\"key\":\"access_review\",\"type\":\"single_choice\",\"options\":[{\"value\":\"monthly\"},{\"value\":\"never\",\"follow_ups\":[{\"key\":\"never_reason\",\"type\":\"textarea\"}]}]}]},{\"id\":\"blk_maturity\",\"items\":[{\"key\":\"control_matrix\",\"type\":\"matrix\",\"rows\":[{\"key\":\"ctrl_encryption\",\"label\":\"Encryption\"},{\"key\":\"ctrl_backup\",\"label\":\"Backup\"}]}]}]}]}","expected":"{\"duplicates\": {}, \"type_counts\": {\"boolean\": 1, \"multi_choice\": 1, \"single_choice\": 1, \"textarea\": 1, \"matrix\": 1, \"matrix_row\": 2}, \"required\": []}","hidden":false,"weight":1},{"id":"t4","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"x\",\"type\":\"text\",\"required\":true},{\"key\":\"y\",\"type\":\"text\",\"required\":false},{\"key\":\"z\",\"type\":\"text\",\"required\":\"yes\"}],\"blocks\":[{\"id\":\"b2\",\"items\":[{\"key\":\"x\",\"type\":\"text\",\"required\":true},{\"key\":\"y\",\"type\":\"text\"}]}]}]}]}","expected":"{\"duplicates\": {\"x\": [\"p1.b1\", \"p1.b1.b2\"], \"y\": [\"p1.b1\", \"p1.b1.b2\"]}, \"type_counts\": {\"text\": 5}, \"required\": [\"x\"]}","hidden":true,"weight":1},{"id":"t5","stdin":"{\"parts\":[{\"id\":\"p1\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"t1\"},{\"key\":\"t1\",\"type\":\"text\"}]}]}]}","expected":"{\"duplicates\": {\"t1\": [\"p1.b1\", \"p1.b1\"]}, \"type_counts\": {\"unknown\": 1, \"text\": 1}, \"required\": []}","hidden":true,"weight":1},{"id":"t6","stdin":"{\"parts\":[{\"id\":\"p\",\"blocks\":[{\"id\":\"b1\",\"items\":[{\"key\":\"q1\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b2\",\"items\":[{\"key\":\"q2\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b3\",\"items\":[{\"key\":\"q3\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b4\",\"items\":[{\"key\":\"q4\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b5\",\"items\":[{\"key\":\"q5\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b6\",\"items\":[{\"key\":\"q6\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b7\",\"items\":[{\"key\":\"q7\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b8\",\"items\":[{\"key\":\"q8\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b9\",\"items\":[{\"key\":\"q9\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b10\",\"items\":[{\"key\":\"q10\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b11\",\"items\":[{\"key\":\"q11\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b12\",\"items\":[{\"key\":\"q12\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b13\",\"items\":[{\"key\":\"q13\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b14\",\"items\":[{\"key\":\"q14\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b15\",\"items\":[{\"key\":\"q15\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b16\",\"items\":[{\"key\":\"q16\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b17\",\"items\":[{\"key\":\"q17\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b18\",\"items\":[{\"key\":\"q18\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b19\",\"items\":[{\"key\":\"q19\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b20\",\"items\":[{\"key\":\"q20\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b21\",\"items\":[{\"key\":\"q21\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b22\",\"items\":[{\"key\":\"q22\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b23\",\"items\":[{\"key\":\"q23\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b24\",\"items\":[{\"key\":\"q24\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b25\",\"items\":[{\"key\":\"q25\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b26\",\"items\":[{\"key\":\"q26\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b27\",\"items\":[{\"key\":\"q27\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b28\",\"items\":[{\"key\":\"q28\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b29\",\"items\":[{\"key\":\"q29\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b30\",\"items\":[{\"key\":\"q30\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b31\",\"items\":[{\"key\":\"q31\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b32\",\"items\":[{\"key\":\"q32\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b33\",\"items\":[{\"key\":\"q33\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b34\",\"items\":[{\"key\":\"q34\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b35\",\"items\":[{\"key\":\"q35\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b36\",\"items\":[{\"key\":\"q36\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b37\",\"items\":[{\"key\":\"q37\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b38\",\"items\":[{\"key\":\"q38\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b39\",\"items\":[{\"key\":\"q39\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b40\",\"items\":[{\"key\":\"q40\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b41\",\"items\":[{\"key\":\"q41\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b42\",\"items\":[{\"key\":\"q42\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b43\",\"items\":[{\"key\":\"q43\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b44\",\"items\":[{\"key\":\"q44\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b45\",\"items\":[{\"key\":\"q45\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b46\",\"items\":[{\"key\":\"q46\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b47\",\"items\":[{\"key\":\"q47\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b48\",\"items\":[{\"key\":\"q48\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b49\",\"items\":[{\"key\":\"q49\",\"type\":\"text\"}],\"blocks\":[{\"id\":\"b50\",\"items\":[{\"key\":\"leaf\",\"type\":\"text\",\"required\":true}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}","expected":"{\"duplicates\": {}, \"type_counts\": {\"text\": 50}, \"required\": [\"leaf\"]}","hidden":true,"weight":1}]}$json$::jsonb, '00000000-0000-0000-0000-000000000012')
+ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
+
+INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
+VALUES ('2862cf1a-c8b8-5d26-9332-a83e2745afd5', '00000000-0000-0000-0000-000000000001', 'Challenge: Flatten a Nested Assessment', 'advanced-python-interview-coding-challenges-flatten-assessment', 'Quiz covering Coding Challenges.', 'coding', 'published', 'module', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 45, 70, 5, 18, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
+
+DELETE FROM assessment_questions WHERE assessment_id = '2862cf1a-c8b8-5d26-9332-a83e2745afd5' AND question_id NOT IN ('bd8164c7-7cd8-5e39-9c9b-9e7be744a8f6', '5b40866f-2a8d-52a2-869f-5b1173df1467', '2cb019df-9d29-5ea9-8d41-b1b9f1888e1a', 'a912cc4a-aae5-5654-a325-c5c75b511eb8');
+
+INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)
+VALUES
+('0d493ea9-1888-502e-9a1e-c8bb0450818b', '2862cf1a-c8b8-5d26-9332-a83e2745afd5', 'bd8164c7-7cd8-5e39-9c9b-9e7be744a8f6', '595fb9fa-453a-5de0-90f9-39eecf0d2ec5', 0, 2),
+('ec2c6cdc-7743-55fa-9756-129ee7d5455d', '2862cf1a-c8b8-5d26-9332-a83e2745afd5', '5b40866f-2a8d-52a2-869f-5b1173df1467', '2b5b25c2-326b-579a-91e8-68284f55df8a', 1, 3),
+('7a52d535-def7-5c0f-8b8c-21e92108448e', '2862cf1a-c8b8-5d26-9332-a83e2745afd5', '2cb019df-9d29-5ea9-8d41-b1b9f1888e1a', '481e7877-87e9-59f5-b3e3-358303e4b5df', 2, 5),
+('e5e4d019-82b2-5b60-a129-79f74fa2a170', '2862cf1a-c8b8-5d26-9332-a83e2745afd5', 'a912cc4a-aae5-5654-a325-c5c75b511eb8', '9e4e2ee3-876c-596b-998b-c0fb46ec4abc', 3, 8)
+ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.version_id, position=EXCLUDED.position, points=EXCLUDED.points;
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
+VALUES ('4b06d65f-e368-5740-96f7-9b7dccf8beee', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '17b37b3f-2a88-5247-be6b-9816add91da8', 'Challenge: Flatten a Nested Assessment', 'assessment', 1, 45, '2862cf1a-c8b8-5d26-9332-a83e2745afd5')
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+
 INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('cf30244b-cfe3-5e06-a244-290e1945e6e1', '00000000-0000-0000-0000-000000000014', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665') AND lab_id IS NOT NULL;
-DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
-DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665');
-DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee');
+DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', '17b37b3f-2a88-5247-be6b-9816add91da8');
 
 COMMIT;
