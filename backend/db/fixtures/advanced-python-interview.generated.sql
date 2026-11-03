@@ -2,14 +2,14 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-03T14:36:13Z
+-- Generated at: 2026-11-03T14:40:25Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
 
 -- ─── Course: Python: Fundamentals to Advanced ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
-VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 17.9, false)
+VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 18.6, false)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855';
@@ -10141,13 +10141,486 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('4b06d65f-e368-5740-96f7-9b7dccf8beee', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '17b37b3f-2a88-5247-be6b-9816add91da8', 'Challenge: Flatten a Nested Assessment', 'assessment', 1, 45, '2862cf1a-c8b8-5d26-9332-a83e2745afd5')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
+-- Section: Integrations
+INSERT INTO course_sections (id, course_id, title, position, group_title)
+VALUES ('2f34dbb2-5f0f-5efb-8484-f28b71d19b9d', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Integrations', 14, 'Advanced')
+ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('bcb355f8-0618-5e62-99ac-561a603bbf7c', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '2f34dbb2-5f0f-5efb-8484-f28b71d19b9d', 'S3 with `boto3`: Objects, Listing, Errors & Presigned URLs', 'notes', 0, $md$Almost every backend ends up storing files (uploads, reports, exports) in S3 or an S3-compatible store. This lesson is the integration guide: how to talk to S3 from Python with `boto3`, what the common calls return, how to handle errors, and how to let browsers upload and download directly with presigned URLs.
+
+`boto3` is third-party (`pip install boto3`). The examples run offline against `moto`'s in-memory S3 (`pip install "moto[s3]"`), so the outputs are exact and you can try them with no AWS account. Fake `test` credentials are set in code only because `moto` needs some; in real code credentials come from the environment, an IAM role or a profile, never from source files.
+
+## Client setup
+
+`boto3.client("s3")` resolves credentials and region itself, in this order: explicit arguments, environment variables (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`), shared config files, then the instance or task role. On AWS, prefer the role and pass nothing. Create the client **once** per process: it is thread-safe and builds its connection pool on first use.
+
+## Put, get and list
+
+```python
+import os
+import boto3
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+with mock_aws():
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="demo")
+    s3.put_object(Bucket="demo", Key="reports/a.txt", Body=b"hello", ContentType="text/plain")
+    s3.put_object(Bucket="demo", Key="reports/b.txt", Body=b"world!")
+    s3.put_object(Bucket="demo", Key="other/c.txt", Body=b"x")
+
+    body = s3.get_object(Bucket="demo", Key="reports/a.txt")["Body"].read()
+    print(body)
+
+    resp = s3.list_objects_v2(Bucket="demo", Prefix="reports/")
+    print([(o["Key"], o["Size"]) for o in resp["Contents"]])
+
+    resp = s3.list_objects_v2(Bucket="demo", Delimiter="/")
+    print([p["Prefix"] for p in resp["CommonPrefixes"]])
+```
+```text
+b'hello'
+[('reports/a.txt', 5), ('reports/b.txt', 6)]
+['other/', 'reports/']
+```
+
+- S3 has no folders. A key such as `reports/a.txt` is one flat string; `Prefix` filters by that string and `Delimiter="/"` groups keys into `CommonPrefixes`, which is how a "directory listing" is faked.
+- `get_object` returns a streaming `Body`. `.read()` loads everything into memory, so for large objects iterate `Body.iter_chunks()` or use `download_fileobj`.
+- `list_objects_v2` returns at most **1000 keys per call**. For more, loop on `NextContinuationToken` or use `s3.get_paginator("list_objects_v2")`. Forgetting this is the classic "my bucket only shows 1000 files" bug.
+
+## Errors: `ClientError` and its code
+
+Every service error is a `botocore.exceptions.ClientError`. Branch on `e.response["Error"]["Code"]`, never on the message text:
+
+```python
+import os
+import boto3
+from botocore.exceptions import ClientError
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+
+def exists(s3, bucket, key):
+    try:
+        s3.head_object(Bucket=bucket, Key=key)
+        return True
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+            return False
+        raise
+
+
+with mock_aws():
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="demo")
+    s3.put_object(Bucket="demo", Key="k", Body=b"1")
+    print(exists(s3, "demo", "k"), exists(s3, "demo", "missing"))
+
+    try:
+        s3.get_object(Bucket="demo", Key="missing")
+    except ClientError as e:
+        print(e.response["Error"]["Code"], e.response["ResponseMetadata"]["HTTPStatusCode"])
+
+    try:
+        s3.head_object(Bucket="no-such-bucket", Key="k")
+    except ClientError as e:
+        print(e.response["Error"]["Code"])
+```
+```text
+True False
+NoSuchKey 404
+NoSuchBucket
+```
+
+`head_object` is the cheap existence check, but it has no response body, so a missing key comes back as the code `"404"` rather than `NoSuchKey`. Accept both, and re-raise everything else (permissions, throttling, a missing bucket must not be reported as "does not exist").
+
+## Presigned URLs: let the client talk to S3
+
+Streaming every upload through your API wastes bandwidth and worker time. Instead the API signs a short-lived URL and the browser transfers the bytes straight to S3:
+
+```python
+import os
+from urllib.parse import urlparse, parse_qs
+import boto3
+from botocore.config import Config
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+with mock_aws():
+    s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
+    url = s3.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": "demo", "Key": "reports/a.txt"},
+        ExpiresIn=300,
+    )
+    u = urlparse(url)
+    q = parse_qs(u.query)
+    print(u.netloc, u.path)
+    print(q["X-Amz-Expires"], sorted(k for k in q if k != "X-Amz-Expires"))
+
+    post = s3.generate_presigned_post(
+        "demo", "uploads/${filename}",
+        Conditions=[["content-length-range", 1, 5_000_000]],
+        ExpiresIn=300,
+    )
+    print(post["url"], sorted(post["fields"]))
+```
+```text
+demo.s3.amazonaws.com /reports/a.txt
+['300'] ['X-Amz-Algorithm', 'X-Amz-Credential', 'X-Amz-Date', 'X-Amz-Signature', 'X-Amz-SignedHeaders']
+https://demo.s3.amazonaws.com/ ['key', 'policy', 'x-amz-algorithm', 'x-amz-credential', 'x-amz-date', 'x-amz-signature']
+```
+
+- Force `signature_version="s3v4"` (as above). It is the only scheme that works in newer regions and the one that carries `X-Amz-Expires`.
+- A presigned GET/PUT URL is a bearer token: anyone holding it can use it until it expires. Keep `ExpiresIn` short (minutes) and generate it **after** your own authorization check.
+- `generate_presigned_post` returns a URL plus form fields and a signed `policy`. Use it for uploads: the `content-length-range` condition makes S3 reject oversize files, which a plain presigned PUT cannot enforce.
+- Signing is local (no network call), so it is fast, but it uses your credentials: a URL signed with temporary role credentials stops working when those credentials expire, even if `ExpiresIn` has not.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "s3-q1",
+      "type": "mcq",
+      "prompt": "Why does `list_objects_v2(Bucket=b)` appear to show only 1000 objects in a large bucket?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The bucket is capped at 1000 objects"
+        },
+        {
+          "id": "b",
+          "text": "Each call returns at most 1000 keys; you must paginate with the continuation token or a paginator"
+        },
+        {
+          "id": "c",
+          "text": "It only lists the newest keys"
+        },
+        {
+          "id": "d",
+          "text": "Presigned URLs limit it"
+        }
+      ],
+      "correct": "b",
+      "explanation": "S3 lists at most 1000 keys per response. Use get_paginator('list_objects_v2') or loop on NextContinuationToken."
+    },
+    {
+      "id": "s3-q2",
+      "type": "mcq",
+      "prompt": "A missing object makes `get_object` raise `ClientError`. How should you detect it?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Compare str(e) with 'not found'"
+        },
+        {
+          "id": "b",
+          "text": "Check e.response['Error']['Code'] (NoSuchKey; '404' for head_object) and re-raise other codes"
+        },
+        {
+          "id": "c",
+          "text": "Catch Exception and return None"
+        },
+        {
+          "id": "d",
+          "text": "Check e.errno"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Codes are the stable contract. Swallowing every error would hide permission and throttling problems as 'missing'."
+    },
+    {
+      "id": "s3-q3",
+      "type": "mcq",
+      "prompt": "Why prefer a presigned POST over a presigned PUT for user uploads?",
+      "options": [
+        {
+          "id": "a",
+          "text": "It is faster"
+        },
+        {
+          "id": "b",
+          "text": "Its signed policy can enforce conditions such as content-length-range, so S3 rejects oversize files"
+        },
+        {
+          "id": "c",
+          "text": "It does not expire"
+        },
+        {
+          "id": "d",
+          "text": "It needs no credentials"
+        }
+      ],
+      "correct": "b",
+      "explanation": "The policy document is signed and enforced by S3. A presigned PUT only authorises one exact request."
+    },
+    {
+      "id": "s3-q4",
+      "type": "mcq",
+      "prompt": "Who should be able to use a presigned URL you hand out, and for how long?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Only the authenticated user; it is tied to their session"
+        },
+        {
+          "id": "b",
+          "text": "Anyone who has the URL, until it expires, so authorise first and keep ExpiresIn short"
+        },
+        {
+          "id": "c",
+          "text": "Only the same IP address"
+        },
+        {
+          "id": "d",
+          "text": "Nobody until it is activated"
+        }
+      ],
+      "correct": "b",
+      "explanation": "A presigned URL is a bearer token. S3 checks only the signature and expiry, not who is holding it."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"s3-q1","type":"mcq","correct":"b"},{"id":"s3-q2","type":"mcq","correct":"b"},{"id":"s3-q3","type":"mcq","correct":"b"},{"id":"s3-q4","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('3fc664eb-66e4-5bac-98a7-a1a6631c5046', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '2f34dbb2-5f0f-5efb-8484-f28b71d19b9d', 'S3 in Production: Large Uploads, Testing & MinIO', 'notes', 1, $md$The basics work on small objects. This lesson covers what changes in real services: large files, sync-vs-async, keeping the same code working across AWS, MinIO and tests, and encryption.
+
+## Large uploads: multipart
+
+`put_object` sends the body in one request (limit 5 GB). The managed helpers `upload_file` / `upload_fileobj` switch to **multipart upload** automatically above a threshold, split the data into parts, and upload them in parallel threads. You tune that with `TransferConfig`:
+
+```python
+import io
+import os
+import boto3
+from boto3.s3.transfer import TransferConfig
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+with mock_aws():
+    s3 = boto3.client("s3")
+    s3.create_bucket(Bucket="demo")
+    cfg = TransferConfig(multipart_threshold=5 * 1024 * 1024, multipart_chunksize=5 * 1024 * 1024)
+    data = io.BytesIO(b"a" * (12 * 1024 * 1024))
+    s3.upload_fileobj(data, "demo", "big.bin", Config=cfg, ExtraArgs={"ContentType": "application/octet-stream"})
+    head = s3.head_object(Bucket="demo", Key="big.bin")
+    print(head["ContentLength"], head["ContentType"], "-" in head["ETag"])
+```
+```text
+12582912 application/octet-stream True
+```
+
+12 MiB with 5 MiB parts becomes three parts (5 + 5 + 2). The trailing `True` shows a dash in the `ETag`: multipart ETags look like `<hash>-3`, so they are **not** the MD5 of the file. Never use an ETag as a checksum for multipart objects; request `ChecksumAlgorithm="SHA256"` if you need integrity. Every part but the last must be at least 5 MiB, and abandoned multipart uploads keep costing storage until you add a lifecycle rule to abort incomplete uploads.
+
+## `boto3` is blocking
+
+All `boto3` calls are synchronous. Called directly inside a coroutine they freeze the event loop exactly like `time.sleep` (see the blocking-calls lesson in Concurrency). In `asyncio` code wrap them: `await asyncio.to_thread(s3.put_object, ...)`. The client is thread-safe, so one shared client is fine. For heavy async use there is the separate `aioboto3` package, but `to_thread` is usually enough.
+
+## One code path for AWS, MinIO and tests
+
+The portable pattern is to put the only environment-specific value, the endpoint, in configuration and keep the calling code identical:
+
+```python
+import os
+import boto3
+from moto import mock_aws
+
+os.environ.update(AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test", AWS_DEFAULT_REGION="us-east-1")
+
+
+def make_client():
+    """Same code path for AWS, MinIO and tests: only env vars change."""
+    return boto3.client("s3", endpoint_url=os.environ.get("S3_ENDPOINT_URL") or None)
+
+
+def save_report(s3, bucket, name, text):
+    key = f"reports/{name}.txt"
+    s3.put_object(Bucket=bucket, Key=key, Body=text.encode(), ServerSideEncryption="AES256")
+    return key
+
+
+with mock_aws():
+    s3 = make_client()
+    s3.create_bucket(Bucket="demo")
+    key = save_report(s3, "demo", "q1", "ok")
+    obj = s3.get_object(Bucket="demo", Key=key)
+    print(key, obj["Body"].read(), obj["ServerSideEncryption"])
+```
+```text
+reports/q1.txt b'ok' AES256
+```
+
+`endpoint_url=None` means real AWS; set `S3_ENDPOINT_URL` to point at MinIO or any S3-compatible service. `ServerSideEncryption="AES256"` asks S3 to encrypt the object at rest (S3 now encrypts new objects by default, but being explicit documents intent and matters for `aws:kms` with your own key).
+
+<details>
+<summary>MinIO: the same client against a self-hosted S3</summary>
+
+[MinIO](https://min.io) is an S3-compatible object store you can run locally or in your cluster. It is the usual stand-in for S3 in development and a real option in production. `boto3` talks to it unchanged; three settings differ:
+
+```python
+import os
+import boto3
+from botocore.config import Config
+
+s3 = boto3.client(
+    "s3",
+    endpoint_url="http://localhost:9000",
+    aws_access_key_id=os.environ["MINIO_ROOT_USER"],
+    aws_secret_access_key=os.environ["MINIO_ROOT_PASSWORD"],
+    region_name="us-east-1",
+    config=Config(s3={"addressing_style": "path"}, signature_version="s3v4"),
+)
+print(s3.meta.endpoint_url)
+print(s3.generate_presigned_url("get_object", Params={"Bucket": "demo", "Key": "a.txt"}).split("?")[0])
+```
+```text
+http://localhost:9000
+http://localhost:9000/demo/a.txt
+```
+
+- `endpoint_url`: where MinIO listens (API on port `9000`, console on `9001`).
+- `addressing_style="path"`: AWS uses virtual-host URLs (`demo.s3.amazonaws.com/key`), but a local hostname such as `localhost` cannot have a bucket subdomain, so MinIO needs `host/bucket/key`. Note the printed presigned URL: bucket in the path.
+- Credentials: the MinIO root user/password (`MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`), or better, a service account scoped to one bucket. Read them from environment variables like any secret.
+
+Start one for development:
+
+```bash
+docker run -p 9000:9000 -p 9001:9001 \
+  -e MINIO_ROOT_USER -e MINIO_ROOT_PASSWORD \
+  minio/minio server /data --console-address ":9001"
+```
+
+Presigned URLs are signed for the **endpoint host you configured**. If your app talks to `http://minio:9000` inside Docker but the browser must reach `http://localhost:9000`, a URL signed for `minio` will fail with `SignatureDoesNotMatch` in the browser. Sign with a client whose `endpoint_url` is the public address.
+</details>
+
+## Testing without a network
+
+The first-lesson examples all use `moto`'s `mock_aws()`: it intercepts `boto3` calls and serves an in-memory S3, so a test exercises your real code (keys, encryption flag, error handling) with no AWS account, no Docker and no cleanup. Use MinIO instead for an integration test of presigned URLs or very large objects, which an in-process fake cannot fully reproduce.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "s3-q5",
+      "type": "mcq",
+      "prompt": "Why must you not treat the ETag of a multipart-uploaded object as its MD5?",
+      "options": [
+        {
+          "id": "a",
+          "text": "ETags are random"
+        },
+        {
+          "id": "b",
+          "text": "Multipart ETags are a hash of part hashes with a '-<parts>' suffix, not the MD5 of the whole body"
+        },
+        {
+          "id": "c",
+          "text": "S3 does not return ETags for large objects"
+        },
+        {
+          "id": "d",
+          "text": "The ETag is the file name"
+        }
+      ],
+      "correct": "b",
+      "explanation": "For multipart objects the ETag is derived from the parts. Use an explicit checksum algorithm when you need integrity."
+    },
+    {
+      "id": "s3-q6",
+      "type": "mcq",
+      "prompt": "You call `s3.put_object(...)` (boto3) directly inside an `async def` FastAPI handler. What is the problem?",
+      "options": [
+        {
+          "id": "a",
+          "text": "Nothing, boto3 is async"
+        },
+        {
+          "id": "b",
+          "text": "It is a blocking call: it stalls the event loop for every request; use asyncio.to_thread or an async client"
+        },
+        {
+          "id": "c",
+          "text": "boto3 cannot be used with threads"
+        },
+        {
+          "id": "d",
+          "text": "It raises RuntimeError"
+        }
+      ],
+      "correct": "b",
+      "explanation": "boto3 does synchronous network I/O. Offload with asyncio.to_thread (the client is thread-safe) or use aioboto3."
+    },
+    {
+      "id": "s3-q7",
+      "type": "mcq",
+      "prompt": "Why does MinIO usually need `addressing_style='path'` when reached at `localhost:9000`?",
+      "options": [
+        {
+          "id": "a",
+          "text": "MinIO has no buckets"
+        },
+        {
+          "id": "b",
+          "text": "Virtual-host style needs a bucket subdomain (bucket.localhost), which a plain local hostname does not provide"
+        },
+        {
+          "id": "c",
+          "text": "It is faster"
+        },
+        {
+          "id": "d",
+          "text": "AWS requires it"
+        }
+      ],
+      "correct": "b",
+      "explanation": "Virtual-host addressing puts the bucket in the hostname. With path style the bucket is the first path segment."
+    },
+    {
+      "id": "s3-q8",
+      "type": "mcq",
+      "prompt": "The app signs a presigned URL using `endpoint_url='http://minio:9000'` (Docker-internal) and the browser gets `SignatureDoesNotMatch`. Why?",
+      "options": [
+        {
+          "id": "a",
+          "text": "The URL expired instantly"
+        },
+        {
+          "id": "b",
+          "text": "The signature covers the host; the browser reaches a different host, so it must be signed for the public endpoint"
+        },
+        {
+          "id": "c",
+          "text": "MinIO does not support presigned URLs"
+        },
+        {
+          "id": "d",
+          "text": "Path style is disabled"
+        }
+      ],
+      "correct": "b",
+      "explanation": "SigV4 includes the Host header. A URL signed for one hostname is invalid when requested through another."
+    }
+  ]
+}
+```
+$md$, 20, $json$[{"id":"s3-q5","type":"mcq","correct":"b"},{"id":"s3-q6","type":"mcq","correct":"b"},{"id":"s3-q7","type":"mcq","correct":"b"},{"id":"s3-q8","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('cf30244b-cfe3-5e06-a244-290e1945e6e1', '00000000-0000-0000-0000-000000000014', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee') AND lab_id IS NOT NULL;
-DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
-DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee');
-DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', '17b37b3f-2a88-5247-be6b-9816add91da8');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046');
+DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', '17b37b3f-2a88-5247-be6b-9816add91da8', '2f34dbb2-5f0f-5efb-8484-f28b71d19b9d');
 
 COMMIT;
