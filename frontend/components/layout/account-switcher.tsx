@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { logoutAction } from "@/app/actions/logout-action";
+import { useIsOrgFeatureEnabled } from "@/lib/feature-context";
 import { Check, LogOut, Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -58,11 +60,10 @@ function AccountIdentity({ account }: { account: DeviceAccount }) {
 interface AccountSwitcherProps {
   list: DeviceAccountList | null;
   onChanged: () => void;
-  onNavigate?: () => void;
 }
 
 /** Account list + add/remove/sign-out-all items for the user dropdowns. Hidden when the org turned multi-account off. */
-export function AccountSwitcher({ list, onChanged, onNavigate }: AccountSwitcherProps) {
+export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   const [pending, startTransition] = useTransition();
 
   const current = list?.accounts.find((a) => a.current);
@@ -111,10 +112,21 @@ export function AccountSwitcher({ list, onChanged, onNavigate }: AccountSwitcher
         </div>
       )}
       {current && others.length > 0 && (
-        <DropdownMenuItem className="touch-target gap-2" disabled>
-          <AccountIdentity account={current} />
-          <Check aria-label={ACCOUNT_COPY.current} className="h-4 w-4 shrink-0 text-primary" />
-        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="touch-target gap-2" disabled={pending}>
+            <AccountIdentity account={current} />
+            <Check aria-label={ACCOUNT_COPY.current} className="h-4 w-4 shrink-0 text-primary" />
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuItem
+              className="touch-target text-destructive focus:text-destructive"
+              disabled={pending}
+              onSelect={() => startTransition(() => logoutAction())}
+            >
+              {ACCOUNT_COPY.signOutOne}
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       )}
       {others.map((account) => (
         <DropdownMenuSub key={account.id}>
@@ -135,21 +147,6 @@ export function AccountSwitcher({ list, onChanged, onNavigate }: AccountSwitcher
           </DropdownMenuSubContent>
         </DropdownMenuSub>
       ))}
-      {list?.can_add ? (
-        <DropdownMenuItem asChild>
-          <a className="touch-target flex items-center gap-2" href={`${ROUTES.LOGIN}?${ADD_ACCOUNT_PARAM}=1`} onClick={onNavigate}>
-            <Plus aria-hidden className="h-4 w-4" />
-            {ACCOUNT_COPY.add}
-          </a>
-        </DropdownMenuItem>
-      ) : (
-        list && (
-          <DropdownMenuItem className="touch-target gap-2" disabled>
-            <Plus aria-hidden className="h-4 w-4" />
-            {ACCOUNT_COPY.limit(MAX_DEVICE_ACCOUNTS)}
-          </DropdownMenuItem>
-        )
-      )}
       {others.length > 0 && (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="touch-target gap-2 text-destructive focus:text-destructive" disabled={pending}>
@@ -164,5 +161,39 @@ export function AccountSwitcher({ list, onChanged, onNavigate }: AccountSwitcher
         </DropdownMenuSub>
       )}
     </AccessGate>
+  );
+}
+
+/** Bottom row of both user menus: add an account (when multi-account is on) next to sign out of the current one. */
+export function AccountActionsRow({ list, onNavigate }: { list: DeviceAccountList | null; onNavigate?: () => void }) {
+  const [pending, startTransition] = useTransition();
+  const multiAccount = useIsOrgFeatureEnabled(FEATURES.MULTI_ACCOUNT);
+
+  return (
+    <div className="flex gap-1">
+      {multiAccount &&
+        list &&
+        (list.can_add ? (
+          <DropdownMenuItem asChild className="flex-1">
+            <a className="touch-target flex items-center justify-center gap-2" href={`${ROUTES.LOGIN}?${ADD_ACCOUNT_PARAM}=1`} onClick={onNavigate}>
+              <Plus aria-hidden className="h-4 w-4" />
+              {ACCOUNT_COPY.add}
+            </a>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem className="touch-target flex-1 justify-center gap-2" disabled>
+            <Plus aria-hidden className="h-4 w-4" />
+            {ACCOUNT_COPY.limit(MAX_DEVICE_ACCOUNTS)}
+          </DropdownMenuItem>
+        ))}
+      <DropdownMenuItem
+        className="touch-target flex-1 justify-center gap-2 text-destructive focus:text-destructive"
+        disabled={pending}
+        onSelect={() => startTransition(() => logoutAction())}
+      >
+        <LogOut aria-hidden className="h-4 w-4" />
+        {pending ? ACCOUNT_COPY.signingOut : ACCOUNT_COPY.signOut}
+      </DropdownMenuItem>
+    </div>
   );
 }

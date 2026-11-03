@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
-import { LifeBuoy, LogOut, PanelLeft, Settings } from "lucide-react";
+import { LifeBuoy, PanelLeft, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -12,16 +11,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
+import { AccountActionsRow, AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
-import { logoutAction } from "@/app/actions/logout-action";
 import { applyUiPreferences } from "@/lib/ui-prefs-client";
 import ROUTES from "@/lib/routes";
 import type { AuthUser } from "@/lib/server/auth";
 
 /** Account menu for the top-bar navigation layout: just the avatar; name and email show inside the menu. */
 export function TopUserMenu({ user }: { user: AuthUser }) {
-  const [pending, startTransition] = useTransition();
   const { list, load } = useDeviceAccounts();
 
   return (
@@ -61,14 +58,7 @@ export function TopUserMenu({ user }: { user: AuthUser }) {
           Use sidebar navigation
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="text-destructive focus:text-destructive"
-          disabled={pending}
-          onSelect={() => startTransition(() => logoutAction())}
-        >
-          <LogOut aria-hidden className="h-4 w-4" />
-          {pending ? "Signing out…" : "Sign out"}
-        </DropdownMenuItem>
+        <AccountActionsRow list={list} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
