@@ -5,7 +5,7 @@ import { LAST_OPENED_ROW, useRememberOpened } from "@/lib/paths/last-opened";
 import { cn } from "@/lib/utils";
 
 interface LastOpenedItemProps {
-  as: "li" | "article";
+  as: "li" | "article" | "div";
   scope: string;
   id: string;
   className?: string;

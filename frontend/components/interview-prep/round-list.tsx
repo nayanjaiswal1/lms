@@ -1,14 +1,26 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CheckCircle2, Circle, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import type { PrepPlan } from "@/lib/server/interview-prep";
 import { getPracticeSession } from "@/lib/server/practice";
 
 interface RoundListProps {
   plan: PrepPlan;
+}
+
+// A round card that remembers it was opened, so coming back from the practice page highlights where you left off.
+function Round({ planId, id, children }: { planId: string; id: string; children: ReactNode }) {
+  return (
+    <LastOpenedItem as="div" className="rounded-lg" id={id} scope={`${LAST_OPENED_SCOPE.PREP_ROUNDS}:${planId}`}>
+      {children}
+    </LastOpenedItem>
+  );
 }
 
 // The primary round is whichever practice-session-backed round starts the
@@ -53,7 +65,7 @@ export async function RoundList({ plan }: RoundListProps) {
             </div>
           </div>
         )}
-        <Link className="card-interactive flex items-center gap-4 p-5" href={primaryHref}>
+        <Round id="primary" planId={plan.id}><Link className="card-interactive flex items-center gap-4 p-5" href={primaryHref}>
           {primaryDone ? (
             <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-primary" />
           ) : (
@@ -66,13 +78,13 @@ export async function RoundList({ plan }: RoundListProps) {
             </span>
           </div>
           <Badge variant="outline">{primaryDone ? "Completed" : "In progress"}</Badge>
-        </Link>
+        </Link></Round>
 
         {/* Quick plans never generate a report; non-technical targeted plans do. */}
         {plan.plan_type === "targeted" && readyForReport && (
-          <Button asChild className="mt-2" size="lg">
+          <Round id="report" planId={plan.id}><Button asChild className="mt-2" size="lg">
             <Link href={ROUTES.interviewPrepReport(plan.id)}>View readiness report</Link>
-          </Button>
+          </Button></Round>
         )}
       </div>
     );
@@ -91,7 +103,7 @@ export async function RoundList({ plan }: RoundListProps) {
         </div>
       </div>
 
-      <Link className="card-interactive flex items-center gap-4 p-5" href={primaryHref}>
+      <Round id="primary" planId={plan.id}><Link className="card-interactive flex items-center gap-4 p-5" href={primaryHref}>
         {primaryDone ? (
           <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-primary" />
         ) : (
@@ -104,10 +116,10 @@ export async function RoundList({ plan }: RoundListProps) {
           </span>
         </div>
         <Badge variant="outline">{primaryDone ? "Completed" : "In progress"}</Badge>
-      </Link>
+      </Link></Round>
 
       {primaryDone ? (
-        <Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.interviewPrepCoding(plan.id)}>
+        <Round id="coding" planId={plan.id}><Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.interviewPrepCoding(plan.id)}>
           {secondaryDone ? (
             <CheckCircle2 aria-hidden className="h-6 w-6 shrink-0 text-primary" />
           ) : (
@@ -123,7 +135,7 @@ export async function RoundList({ plan }: RoundListProps) {
             </span>
           </div>
           <Badge variant="outline">{secondaryDone ? "Completed" : "Start"}</Badge>
-        </Link>
+        </Link></Round>
       ) : (
         <div className={cn("card-base flex items-center gap-4 p-5 opacity-60")}>
           <Lock aria-hidden className="h-6 w-6 shrink-0 text-muted-foreground" />
@@ -135,9 +147,9 @@ export async function RoundList({ plan }: RoundListProps) {
       )}
 
       {readyForReport && (
-        <Button asChild className="mt-2" size="lg">
+        <Round id="report" planId={plan.id}><Button asChild className="mt-2" size="lg">
           <Link href={ROUTES.interviewPrepReport(plan.id)}>View readiness report</Link>
-        </Button>
+        </Button></Round>
       )}
     </div>
   );

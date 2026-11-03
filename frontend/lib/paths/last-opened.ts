@@ -55,7 +55,7 @@ export function scrollIfLastOpened(el: HTMLElement | null, pathId: string, isLas
 export const LAST_OPENED_ROW = "ring-1 ring-inset ring-primary/40 bg-primary/5";
 
 /** Scopes for lists that are not a path: the id remembered is the card the visitor opened. */
-export const LAST_OPENED_SCOPE = { PATHS: "paths", COURSES: "courses", ASSESSMENTS: "assessments", LABS: "labs", INTERVIEW_EXP: "interview-exp", FAQ: "interview-faq", INTERVIEW_PREP: "interview-prep" } as const;
+export const LAST_OPENED_SCOPE = { PATHS: "paths", COURSES: "courses", ASSESSMENTS: "assessments", LABS: "labs", INTERVIEW_EXP: "interview-exp", FAQ: "interview-faq", INTERVIEW_PREP: "interview-prep", LIBRARY: "library", PREP_ROUNDS: "interview-prep-rounds" } as const;
 
 /** For a card in a list: spread `props` on its root element; `isLast` says to highlight it. Clicking a link inside remembers the card. */
 export function useRememberOpened(scope: string, id: string) {
