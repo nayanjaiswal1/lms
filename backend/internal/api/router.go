@@ -372,6 +372,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Get("/csrf-token", authHandler.HandleCSRFToken)
 
 		// Social / OAuth — browser-redirect flow, no JSON body, no CSRF needed
+		r.Get("/accounts/device", authHandler.HandleDeviceAccounts)
 		r.Get("/google", authHandler.HandleOAuthRedirect("google"))
 		r.Get("/google/callback", authHandler.HandleOAuthCallback("google"))
 		r.Get("/github", authHandler.HandleOAuthRedirect("github"))
@@ -465,6 +466,10 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Post("/api/auth/logout-all", authHandler.HandleLogoutAll)
 		r.Get("/api/auth/sessions", authHandler.HandleSessionsList)
 		r.Delete("/api/auth/sessions/{id}", authHandler.HandleSessionRevoke)
+		r.Get("/api/auth/accounts", authHandler.HandleAccountsList)
+		r.With(featuresRouter.RequireFeature("multi_account")).Post("/api/auth/accounts/switch", authHandler.HandleAccountSwitch)
+		r.Post("/api/auth/accounts/signout-all", authHandler.HandleAccountsSignOutAll)
+		r.Delete("/api/auth/accounts/{user_id}", authHandler.HandleAccountRemove)
 		r.Post("/api/auth/change-password", authHandler.HandleChangePassword)
 		r.Get("/api/auth/mfa", authHandler.HandleMFAStatus)
 		r.Post("/api/auth/mfa/setup", authHandler.HandleMFASetup)

@@ -14,7 +14,7 @@ import { safeNextPath } from "@/lib/utils";
 export const metadata: Metadata = pageMeta("Sign in", "Sign in to your MindForge account to continue learning.");
 
 interface LoginPageProps {
-  searchParams: Promise<{ verified?: string; reset?: string; error?: string; next?: string }>;
+  searchParams: Promise<{ verified?: string; reset?: string; error?: string; next?: string; add?: string }>;
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
@@ -23,7 +23,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   // Cookie presence is not a session: a revoked/rotated-secret token still
   // passes the proxy's expiry check, and /dashboard bounces it back here.
   // Only redirect when the backend actually resolves the user.
-  if (await getCurrentUser()) {
+  // ?add=1 is "add another account": a signed-in user stays to sign in as someone else.
+  const adding = params.add === "1";
+  if (!adding && (await getCurrentUser())) {
     redirect(safeNextPath(params.next) ?? ROUTES.DASHBOARD);
   }
 
@@ -56,7 +58,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           Password updated! Sign in with your new password.
         </IconMessage>
       )}
-      <LoginForm next={params.next} oauthError={params.error} />
+      <LoginForm adding={adding} next={params.next} oauthError={params.error} />
     </AuthPageShell>
   );
 }

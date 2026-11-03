@@ -39,6 +39,7 @@ export function DiaryPageShell({ entry, tasks, historyEntries, calendar }: Diary
         <div className="diary-shell-editor">
           <DiaryEditor
             date={entry.entry_date}
+            entryId={entry.id}
             highlights={entry.highlights}
             historyContent={<DiaryHistoryFeed entries={historyEntries} />}
             initialContent={entry.content}

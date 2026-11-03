@@ -119,6 +119,7 @@ func (h *Handler) HandleSessionRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.unlinkFamily(r.Context(), familyID.String())
 	authevents.Emit(r.Context(), h.pool, r, claims.UserID, authevents.SessionRevoked)
 
 	if isCurrent {

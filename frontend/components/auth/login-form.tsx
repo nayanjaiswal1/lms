@@ -24,6 +24,8 @@ const INITIAL_STATE: LoginState = {};
 interface LoginFormProps {
   oauthError?: string;
   next?: string;
+  /** Adding another account to a signed-in browser: providers must show their account chooser. */
+  adding?: boolean;
 }
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -42,7 +44,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   config: "Authentication is not configured. Contact support.",
 };
 
-export function LoginForm({ oauthError, next }: LoginFormProps) {
+export function LoginForm({ oauthError, next, adding }: LoginFormProps) {
   const [state, formAction, isPending] = useActionState(loginAction, INITIAL_STATE);
   // Set the instant a provider link is followed — the OAuth redirect takes
   // over the page shortly after, but until it does every other control
@@ -72,7 +74,7 @@ export function LoginForm({ oauthError, next }: LoginFormProps) {
   return (
     <div className="form-stack">
       <PasskeyAutofill next={next} />
-      <SocialLoginButtons disabled={locked} onProviderSelect={() => setSocialPending(true)} />
+      <SocialLoginButtons adding={adding} disabled={locked} onProviderSelect={() => setSocialPending(true)} />
 
       <div className="divider-label">or continue with email</div>
 

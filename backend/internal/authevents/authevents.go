@@ -38,6 +38,9 @@ const (
 	MFAFailed              = "mfa_failed"
 	MFARecoveryUsed        = "mfa_recovery_used"
 	MFARecoveryRegenerated = "mfa_recovery_regenerated"
+	AccountLinked          = "account_linked"
+	AccountSwitched        = "account_switched"
+	AccountUnlinked        = "account_unlinked"
 	emitWriteTimeout       = 5 * time.Second
 )
 

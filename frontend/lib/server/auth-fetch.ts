@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cookies } from "next/headers";
+
 import { baseURL, clientIpHeaders, jsonBody } from "@/lib/server/api";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
 
@@ -21,6 +23,20 @@ interface AuthFetchResult {
   body: unknown;
 }
 
+// Sign-in flows need the browser's device_id (so the new session is linked to
+// this browser's account list) and any live refresh_token (so the session it
+// replaces joins that list too). Both are credentials-free for the backend:
+// device_id is only hashed, refresh_token is only looked up.
+async function deviceCookieHeader(): Promise<Record<string, string>> {
+  const store = await cookies();
+  const parts = ["device_id", "refresh_token"].flatMap((name) => {
+    const value = store.get(name)?.value;
+    return value ? [`${name}=${value}`] : [];
+  });
+  // eslint-disable-next-line no-restricted-syntax -- pre-session bootstrap: authHeaders() carries no refresh_token, and a sign-in has no access_token yet.
+  return parts.length > 0 ? { Cookie: parts.join("; ") } : {};
+}
+
 export async function authFetchWithCookies(
   path: string,
   payload?: unknown,
@@ -31,6 +47,7 @@ export async function authFetchWithCookies(
     headers: {
       "Content-Type": "application/json",
       ...(await clientIpHeaders()),
+      ...(await deviceCookieHeader()),
       ...init?.headers,
     },
     body: jsonBody(payload),

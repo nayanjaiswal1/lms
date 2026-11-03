@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AccountSwitcher, useDeviceAccounts } from "@/components/layout/account-switcher";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
 import { logoutAction } from "@/app/actions/logout-action";
 import { cn } from "@/lib/utils";
@@ -28,10 +29,11 @@ interface Props {
 
 export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) {
   const [pending, startTransition] = useTransition();
+  const { list, load } = useDeviceAccounts();
 
   return (
     <div className="border-t border-sidebar-border p-3">
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(open) => open && load()}>
         <DropdownMenuTrigger asChild>
           <Button aria-label="User menu"
             className={cn(
@@ -63,6 +65,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
               <span className="text-xs text-muted-foreground">{user.email}</span>
             </div>
           </DropdownMenuLabel>
+          <AccountSwitcher list={list} onChanged={load} onNavigate={onNavigate} />
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link className="flex items-center gap-2" href={ROUTES.SETTINGS_PROFILE} onClick={onNavigate}>
