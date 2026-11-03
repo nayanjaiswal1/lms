@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/shared/brand-mark";
@@ -23,12 +24,15 @@ interface Menu {
 // The Learn hub entry's label in the nav (the menu inherits it).
 const ALL_LEARN_LABEL = ALL_NAV_ITEMS.learn_hub.label;
 
+// Reachable from the sidebar and the page finder; kept off the strip to leave room for the finder.
+const OFF_STRIP = new Set<string>([ROUTES.GROUPS, ROUTES.USERS]);
+
 /**
  * Brand, dropdown menus and flat links for the "navigation in the top bar" layout. Everything the sidebar lists is
  * reachable here: the Learn and Instructor hubs open into their sections, other labelled groups become menus,
  * single items stay links. Dashboard is the brand mark.
  */
-export function TopNavStrip({ user }: { user: AuthUser | null }) {
+export function TopNavStrip({ user, children }: { user: AuthUser | null; children?: ReactNode }) {
   const pathname = usePathname();
   const mainGroups = withPlatformGroups(useVisibleNavGroups(), user);
   const learnSections = useVisibleNavGroups(LEARN_HUB_GROUPS);
@@ -45,7 +49,7 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   for (const group of mainGroups) {
     const rest: Item[] = [];
     for (const item of group.items) {
-      if (item.href === ROUTES.DASHBOARD) continue;
+      if (item.href === ROUTES.DASHBOARD || OFF_STRIP.has(item.href)) continue;
       if (item.href === ROUTES.LEARN && learnSections.length > 0) {
         menus.push({ label: item.label, sections: learnSections });
       } else if (item.href === ROUTES.TEACH && teachSections.length > 0) {
@@ -74,9 +78,9 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-4">
-      {/* Side groups share the spare width 2:3, so the finder sits left of the bar's middle. */}
-      <div className="flex min-w-0 flex-2 items-center gap-4">
+    <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
+      {/* Equal side columns keep the finder in the bar's true centre. */}
+      <div className="flex min-w-0 items-center gap-4">
       <Link aria-label="Go to your home page" className="shrink-0" href={homeHref(user?.default_landing_page)}>
         <BrandMark showName />
       </Link>
@@ -103,7 +107,10 @@ export function TopNavStrip({ user }: { user: AuthUser | null }) {
       <TopBackButton />
       </div>
       <TopNavFinder allItems={allItems} onPath={onPath} sections={learn?.sections ?? [{ items: allItems }]} />
-      <div className="flex min-w-0 flex-3 items-center justify-end">{user && <NotificationBell />}</div>
+      <div className="flex min-w-0 items-center justify-end gap-3">
+        {user && <NotificationBell />}
+        {children}
+      </div>
     </div>
   );
 }
