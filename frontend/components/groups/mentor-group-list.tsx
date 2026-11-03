@@ -4,6 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import type { Group } from "@/lib/server/groups";
 import { GroupAvatar } from "@/components/groups/group-avatar";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 
 export function MentorGroupList({ groups }: { groups: Group[] }) {
   if (groups.length === 0) {
@@ -18,7 +20,7 @@ export function MentorGroupList({ groups }: { groups: Group[] }) {
   return (
     <ol aria-label="Groups" className="flex flex-col gap-3">
       {groups.map((group) => (
-        <li key={group.id}>
+        <LastOpenedItem as="li" id={group.id} key={group.id} scope={LAST_OPENED_SCOPE.GROUPS}>
           <Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.group(group.id)}>
             <GroupAvatar groupId={group.id} imageUrl={group.image_url} name={group.name} />
             <div className="flex flex-1 flex-col gap-1">
@@ -39,7 +41,7 @@ export function MentorGroupList({ groups }: { groups: Group[] }) {
               )}
             </div>
           </Link>
-        </li>
+        </LastOpenedItem>
       ))}
     </ol>
   );

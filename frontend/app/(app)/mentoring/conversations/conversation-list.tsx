@@ -8,6 +8,8 @@ import type { MentorConversation } from "@/lib/server/mentoring";
 import { truncateId, formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import { loadMoreConversationsAction } from "./actions";
 
 export interface ConversationParty {
@@ -33,7 +35,7 @@ export function ConversationList({ page, currentUserId, parties }: ConversationL
           const mentor = parties[otherPartyId];
 
           return (
-            <li key={conv.id}>
+            <LastOpenedItem as="li" id={conv.id} key={conv.id} scope={LAST_OPENED_SCOPE.CONVERSATIONS}>
               <Link className="card-interactive flex items-center gap-4 p-5" href={ROUTES.mentorConversation(conv.id)}>
                 <ProfileAvatar avatarUrl={mentor?.avatar_url ?? null} name={mentor?.name ?? "User"} size="sm" />
                 <div className="min-w-0 flex-1">
@@ -41,7 +43,7 @@ export function ConversationList({ page, currentUserId, parties }: ConversationL
                   <p className="text-sm text-muted-foreground">Last activity {formatDateTime(conv.updated_at)}</p>
                 </div>
               </Link>
-            </li>
+            </LastOpenedItem>
           );
         })}
       </ol>

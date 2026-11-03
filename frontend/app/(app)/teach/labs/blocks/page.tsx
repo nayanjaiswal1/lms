@@ -9,6 +9,8 @@ import { BlockLibraryFilters } from "@/components/labs/builder/block-library-fil
 import { BLOCKS_ALL, blockLibraryParsers } from "@/lib/labs/builder/library-params";
 import { canManageBlocks, getBlocks, requireLabAuthor } from "@/lib/labs/builder/server";
 import ROUTES from "@/lib/routes";
+import { LastOpenedItem } from "@/components/shared/last-opened-item";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Block library" };
@@ -55,7 +57,7 @@ export default async function BlockLibraryPage({ searchParams }: BlockLibraryPag
       ) : (
         <ul className="card-base flex flex-col divide-y divide-border overflow-hidden p-0">
           {blocks.map((b) => (
-            <li key={b.id}>
+            <LastOpenedItem as="li" id={b.id} key={b.id} scope={LAST_OPENED_SCOPE.LAB_BLOCKS}>
               <Link
                 className="flex flex-col gap-1 px-4 py-2.5 transition-colors duration-fast hover:bg-muted sm:flex-row sm:items-center sm:gap-3"
                 href={ROUTES.labBuilderBlock(b.id)}
@@ -73,7 +75,7 @@ export default async function BlockLibraryPage({ searchParams }: BlockLibraryPag
                   {b.block_key}@{b.latest_version}
                 </span>
               </Link>
-            </li>
+            </LastOpenedItem>
           ))}
         </ul>
       )}
