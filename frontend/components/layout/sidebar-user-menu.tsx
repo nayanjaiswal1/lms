@@ -58,7 +58,7 @@ export function SidebarUserMenu({ user, onNavigate, collapsed = false }: Props) 
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56" side="top" sideOffset={8}>
+        <DropdownMenuContent align="end" className="w-72" side="top" sideOffset={8}>
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground">{user.name}</span>

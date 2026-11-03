@@ -35,7 +35,7 @@ export function TopUserMenu({ user }: { user: AuthUser }) {
           <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="sm" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56" sideOffset={8}>
+      <DropdownMenuContent align="end" className="w-72" sideOffset={8}>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-foreground">{user.name}</span>
