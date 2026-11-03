@@ -3,7 +3,7 @@ import type { Segment } from "@/lib/courses/markdown";
 import { LessonHtml } from "@/components/courses/lesson-html";
 import { LessonFigure } from "@/components/courses/lesson-figure";
 import { LessonCodeBlock } from "@/components/courses/lesson-code-block";
-import { LessonSqlRunner } from "@/components/courses/lesson-sql-runner";
+import { LessonSqlRunner } from "@/components/courses/lazy-sql";
 
 interface AnonModuleNotesProps {
   segments: Segment[];

@@ -6,6 +6,7 @@ import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import type { PathItem } from "@/lib/server/paths";
 import { revisionState, type RevisionPhase } from "@/lib/paths/revision";
+import { useToday } from "@/lib/paths/use-today";
 import { cn } from "@/lib/utils";
 
 const PHASE_CLASS: Record<RevisionPhase, string> = {
@@ -20,7 +21,9 @@ const PHASE_CLASS: Record<RevisionPhase, string> = {
 /** The list-view revision control: progress and next due date; opens the full revision panel. */
 export function RevisionChip({ item }: { item: PathItem }) {
   const { intervals } = useRevisionSchedule();
-  const state = revisionState(item, intervals);
+  const today = useToday();
+  if (!today) return null;
+  const state = revisionState(item, intervals, today);
   if (state.phase === "unsolved") return null;
 
   return (

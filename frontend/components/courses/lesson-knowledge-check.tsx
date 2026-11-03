@@ -4,7 +4,7 @@ import { useModuleGate } from "@/components/courses/module-gate-provider";
 import { useHideKnowledgeChecks } from "@/lib/courses/knowledge-check-settings";
 import type { KnowledgeCheckQuestion } from "@/lib/courses/markdown";
 import { LessonMcqQuestion } from "@/components/courses/lesson-mcq-question";
-import { LessonSqlCheckQuestion } from "@/components/courses/lesson-sql-check-question";
+import { LessonSqlCheckQuestion } from "@/components/courses/lazy-sql";
 
 interface LessonKnowledgeCheckProps {
   moduleId: string;

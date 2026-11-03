@@ -49,7 +49,7 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
             id={groupAnchorId(i)}
             value={group.label}
           >
-            <AccordionTrigger className="bg-muted px-4 py-3 text-sm normal-case tracking-normal text-foreground">
+            <AccordionTrigger headingLevel={2} className="bg-muted px-4 py-3 text-sm normal-case tracking-normal text-foreground">
               <span className="flex min-w-0 flex-1 items-center gap-2">
                 <GroupIcon className="h-4 w-4 shrink-0 text-primary" name={group.icon} />
                 <span className="font-semibold">{group.label}</span>

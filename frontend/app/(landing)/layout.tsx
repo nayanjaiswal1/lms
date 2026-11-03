@@ -7,9 +7,9 @@ import { LandingHeaderAuto } from "@/components/landing/landing-header-auto";
 // so the header, logo and audience switch stay put and only the page content changes.
 export default function LandingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="theme-landing min-h-dvh bg-background text-foreground">
+    <div className="theme-landing flex min-h-dvh flex-col bg-background text-foreground">
       <LandingHeaderAuto />
-      {children}
+      <div className="flex-1">{children}</div>
       <LandingFooter />
     </div>
   );
