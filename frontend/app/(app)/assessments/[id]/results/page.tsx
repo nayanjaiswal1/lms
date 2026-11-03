@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Users, Trophy, Clock, ShieldAlert, TrendingUp, TrendingDown } from "lucide-react";
 
 import { AttemptsTable } from "@/components/assessments/attempts-table";
-import { NextPageLink } from "@/components/shared/next-page-link";
+import { loadMoreAttemptsAction } from "./actions";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAssessment, getAssessmentAnalytics, getAssessmentAttempts, getAssessmentCandidates } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";
@@ -17,11 +17,10 @@ export const metadata: Metadata = {
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ cursor?: string }>;
 }
 
-export default async function ResultsPage({ params, searchParams }: PageProps) {
-  const [{ id }, { cursor }] = await Promise.all([params, searchParams]);
+export default async function ResultsPage({ params }: PageProps) {
+  const { id } = await params;
 
   let detail: Awaited<ReturnType<typeof getAssessment>>;
   try {
@@ -32,11 +31,9 @@ export default async function ResultsPage({ params, searchParams }: PageProps) {
   const isHiring = detail.assessment.parent_type === "hiring";
   const [analytics, attemptsPage, candidates] = await Promise.all([
     getAssessmentAnalytics(id),
-    getAssessmentAttempts(id, cursor),
+    getAssessmentAttempts(id),
     isHiring ? getAssessmentCandidates(id) : Promise.resolve<PublicCandidate[]>([]),
   ]);
-
-  const attempts = attemptsPage.items;
 
   return (
     <main className="page-container">
@@ -131,12 +128,11 @@ export default async function ResultsPage({ params, searchParams }: PageProps) {
       {!isHiring && (
         <section className="mt-10">
           <h2 className="section-title mb-4">Attempts</h2>
-          {attempts.length === 0 ? (
+          {attemptsPage.items.length === 0 ? (
             <p className="text-sm text-muted-foreground">No attempts yet.</p>
           ) : (
-            <AttemptsTable attempts={attempts} />
+            <AttemptsTable loadMore={loadMoreAttemptsAction.bind(null, id)} page={attemptsPage} />
           )}
-          <NextPageLink nextCursor={attemptsPage.next_cursor} />
         </section>
       )}
     </main>

@@ -5,6 +5,12 @@ export interface Page<T> {
   next_cursor?: string;
 }
 
+/** Some list endpoints (activity, MCP action log) name the array `entries`
+ *  instead of `items`; this puts them in the standard Page shape. */
+export function entriesToPage<T>(envelope: { entries?: T[] | null; next_cursor?: string }): Page<T> {
+  return { items: envelope.entries ?? [], next_cursor: envelope.next_cursor };
+}
+
 /** Backend pagination.MaxLimit — the largest page one request can ask for. */
 export const MAX_PAGE_LIMIT = 200;
 

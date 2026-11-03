@@ -1,10 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { apiAction, type ActionResult } from "@/lib/server/api";
-import type { TicketCategory, TicketPriority, TicketStatus } from "@/lib/constants";
-import type { Ticket, TicketMessage } from "@/lib/server/tickets";
+import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
+import { TICKET_KIND, type TicketCategory, type TicketPriority, type TicketStatus } from "@/lib/constants";
+import type { Page } from "@/lib/pagination";
+import { queuePath, type Ticket, type TicketMessage } from "@/lib/server/tickets";
+import { supportStatus } from "@/lib/tickets/format";
 import ROUTES from "@/lib/routes";
+
+export async function loadMoreMyTicketsAction(cursor: string): Promise<ActionResult<Page<Ticket>>> {
+  return apiActionPage<Ticket>("/api/tickets/me", cursor);
+}
+
+export async function loadMoreSupportQueueAction(cursor: string, status?: string): Promise<ActionResult<Page<Ticket>>> {
+  return apiActionPage<Ticket>(queuePath(TICKET_KIND.SUPPORT, { status: supportStatus(status) }), cursor);
+}
 
 export async function createSupportTicketAction(subject: string, message: string): Promise<ActionResult<Ticket>> {
   const result = await apiAction<Ticket>("POST", "/api/tickets", { subject, message });

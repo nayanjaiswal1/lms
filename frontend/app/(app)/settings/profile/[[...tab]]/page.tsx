@@ -1,6 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
-import { NextPageLink } from "@/components/shared/next-page-link";
 import { ArrowLeft, History } from 'lucide-react'
 import { fetchMyOverview, fetchMyProfile } from '@/lib/profile/server'
 import { getMyRank, getMyRewardProfile } from '@/lib/server/rewards'
@@ -39,16 +38,13 @@ type TabKey = typeof TABS[number]['key']
 
 export default async function SettingsProfilePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ tab?: string[] }>
-  searchParams: Promise<{ cursor?: string }>
 }) {
   const profile = await fetchMyProfile()
   if (!profile) redirect(ROUTES.LOGIN)
 
   const { tab: segments = [] } = await params
-  const { cursor } = await searchParams
   if (segments.length > 1) notFound()
   const rawTab = segments[0]
   if (rawTab === 'overview') redirect(ROUTES.SETTINGS_PROFILE)
@@ -62,7 +58,7 @@ export default async function SettingsProfilePage({
     ? await Promise.all([fetchMyOverview(), getMyRank('global'), getMyGroups()])
     : [null, null, []]
 
-  const activityPage = activeTab === 'activity' ? await getActivity({ cursor }) : null
+  const activityPage = activeTab === 'activity' ? await getActivity() : null
 
   const breakdown = {
     avatar: profile.avatar_url !== null,
@@ -159,7 +155,7 @@ export default async function SettingsProfilePage({
             <AchievementsCard achievements={rewardProfile?.achievements ?? null} stats={profile.stats} />
             <ProfileStats stats={profile.stats} />
             {activityPage && (
-              activityPage.entries.length === 0 ? (
+              activityPage.items.length === 0 ? (
                 <div className="card-base empty-state p-6">
                   <History aria-hidden="true" className="empty-state-icon" />
                   <div className="space-y-1">
@@ -168,10 +164,7 @@ export default async function SettingsProfilePage({
                   </div>
                 </div>
               ) : (
-                <>
-                  <ActivityTimeline entries={activityPage.entries} />
-                  <NextPageLink nextCursor={activityPage.next_cursor} />
-                </>
+                <ActivityTimeline page={activityPage} />
               )
             )}
           </>

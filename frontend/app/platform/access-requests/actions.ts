@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 
 import ROUTES from "@/lib/routes";
-import { apiAction, type ActionResult } from "@/lib/server/api";
-import type { SignupMode } from "@/lib/access-requests";
+import { apiAction, apiActionPage, type ActionResult } from "@/lib/server/api";
+import type { Page } from "@/lib/pagination";
+import type { AccessRequest, SignupMode } from "@/lib/access-requests";
+
+export async function loadMoreAccessRequestsAction(cursor: string): Promise<ActionResult<Page<AccessRequest>>> {
+  return apiActionPage<AccessRequest>("/api/admin/access-requests", cursor);
+}
 
 /** Approve queues an ordinary learner invite into the default org; decline just closes the request. */
 export async function reviewAccessRequestAction(id: string, decision: "approve" | "decline"): Promise<ActionResult> {

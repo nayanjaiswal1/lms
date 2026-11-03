@@ -1,9 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { apiAction, type ActionResult } from "@/lib/server/api";
+import { apiAction, apiActionEntriesPage, type ActionResult } from "@/lib/server/api";
+import type { Page } from "@/lib/pagination";
 import ROUTES from "@/lib/routes";
 import type { McpActionLogEntry } from "@/components/settings/mcp-action-log";
+
+export async function loadMoreMcpActionsAction(cursor: string): Promise<ActionResult<Page<McpActionLogEntry>>> {
+  return apiActionEntriesPage<McpActionLogEntry>("/api/mcp-action-log", cursor);
+}
 
 export async function revertMcpActionAction(entryId: string): Promise<ActionResult<McpActionLogEntry>> {
   const result = await apiAction<McpActionLogEntry>("POST", `/api/mcp-action-log/${entryId}/revert`);
