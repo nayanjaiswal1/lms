@@ -16,6 +16,7 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/jobs/handlers"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 var (
@@ -109,13 +110,21 @@ func reasonOrNone(reason string) string {
 	return reason
 }
 
-// ListPending returns open requests, newest first.
-func (r *Repo) ListPending(ctx context.Context) ([]Request, error) {
+// ListPending returns one page of open requests, newest first.
+func (r *Repo) ListPending(ctx context.Context, p pagination.Params) (pagination.Page[Request], error) {
+	var afterID *string
+	if p.AfterID != "" {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, email, name, reason, status, created_at, reviewed_at
-		   FROM access_requests WHERE status = 'pending' ORDER BY created_at DESC`)
+		   FROM access_requests
+		  WHERE status = 'pending'
+		    AND ($1::timestamptz IS NULL OR (created_at, id) < ($1::timestamptz, $2::uuid))
+		  ORDER BY created_at DESC, id DESC
+		  LIMIT $3`, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("accessrequests: list: %w", err)
+		return pagination.Page[Request]{}, fmt.Errorf("accessrequests: list: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Request, error) {
 		var q Request
@@ -123,9 +132,9 @@ func (r *Repo) ListPending(ctx context.Context) ([]Request, error) {
 		return q, err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("accessrequests: list scan: %w", err)
+		return pagination.Page[Request]{}, fmt.Errorf("accessrequests: list scan: %w", err)
 	}
-	return out, nil
+	return pagination.NewPage(out, p, func(q Request) (time.Time, string) { return q.CreatedAt, q.ID }), nil
 }
 
 // Approve marks a pending request approved and, in the same transaction,

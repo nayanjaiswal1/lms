@@ -28,18 +28,22 @@ func (h *Handler) CreateOrGetConversation(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, conv)
 }
 
-// ListMyConversations returns every DM conversation the caller is a party to.
+// ListMyConversations returns a page of the DM conversations the caller is a party to.
 func (h *Handler) ListMyConversations(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	conversations, err := h.service.ListMyConversations(r.Context(), claims.OrgID, claims.UserID)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.service.ListMyConversations(r.Context(), claims.OrgID, claims.UserID, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"conversations": conversations})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // ListConversationMessages returns the caller's DM thread for a conversation
@@ -49,12 +53,16 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	messages, err := h.service.ListConversationMessages(r.Context(), claims.OrgID, httputil.URLParam(r, "conversationID"), claims.UserID)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.service.ListConversationMessages(r.Context(), claims.OrgID, httputil.URLParam(r, "conversationID"), claims.UserID, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"messages": messages})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // SendConversationMessage posts a message on a DM thread. Body: {"body": "..."}.

@@ -1,11 +1,11 @@
 package courses
 
 import (
-	"strings"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mindforge/backend/internal/auth"
@@ -285,18 +285,22 @@ func (h *Handler) PreviewCoupon(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, preview)
 }
 
-// MyEnrollments returns all courses the authenticated student is enrolled in.
+// MyEnrollments returns a page of the courses the authenticated student is enrolled in.
 func (h *Handler) MyEnrollments(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	enrollments, err := h.repo.GetMyEnrollments(r.Context(), claims.UserID, claims.OrgID, r.URL.Query().Get("archived") == "true")
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.repo.GetMyEnrollments(r.Context(), claims.UserID, claims.OrgID, r.URL.Query().Get("archived") == "true", p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"enrollments": enrollments})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // ArchiveEnrollment hides or restores the caller's enrollment in My Courses; access and progress stay.

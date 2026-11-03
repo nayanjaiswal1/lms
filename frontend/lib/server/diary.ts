@@ -1,5 +1,6 @@
 import "server-only";
 
+import { fetchAllPages } from "@/lib/pagination";
 import { apiGet } from "@/lib/server/api";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { DIARY_VIEW_PERMISSION, DIARY_VIEWS, type DiaryView } from "@/lib/diary/views";
@@ -81,10 +82,6 @@ export interface DiaryTask {
   updated_at: string;
 }
 
-interface DiaryTaskListResponse {
-  tasks: DiaryTask[];
-}
-
 export interface DiaryEntryPreview {
   id: string;
   entry_date: string;
@@ -133,10 +130,10 @@ interface DiaryTaskFilter {
   done?: boolean;
 }
 
-export async function getDiaryTasks(filter?: DiaryTaskFilter): Promise<DiaryTaskListResponse> {
+export async function getDiaryTasks(filter?: DiaryTaskFilter): Promise<{ tasks: DiaryTask[] }> {
   const params = new URLSearchParams();
   if (filter?.tag) params.set("tag", filter.tag);
   if (filter?.done !== undefined) params.set("done", String(filter.done));
   const query = params.toString();
-  return apiGet<DiaryTaskListResponse>(`/api/diary/tasks${query ? `?${query}` : ""}`);
+  return { tasks: await fetchAllPages<DiaryTask>(apiGet, `/api/diary/tasks${query ? `?${query}` : ""}`) };
 }

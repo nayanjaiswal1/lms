@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 type Repo struct {
@@ -253,8 +254,8 @@ func scanTask(row scanner) (Task, error) {
 }
 
 // ListTasks returns userID's diary tasks, newest first, optionally narrowed
-// by tag (array-contains) and/or done state.
-func (r *Repo) ListTasks(ctx context.Context, userID, tag string, done *bool) ([]Task, error) {
+// by tag (array-contains) and/or done state, one keyset page at a time.
+func (r *Repo) ListTasks(ctx context.Context, userID, tag string, done *bool, p pagination.Params) (pagination.Page[Task], error) {
 	query := `SELECT ` + taskColumns + ` FROM diary_tasks WHERE user_id = $1`
 	args := []any{userID}
 	if tag != "" {
@@ -265,11 +266,16 @@ func (r *Repo) ListTasks(ctx context.Context, userID, tag string, done *bool) ([
 		args = append(args, *done)
 		query += fmt.Sprintf(" AND done = $%d", len(args))
 	}
-	query += " ORDER BY created_at DESC"
+	if p.After != nil {
+		args = append(args, *p.After, p.AfterID)
+		query += fmt.Sprintf(" AND (created_at, id) < ($%d::timestamptz, $%d::uuid)", len(args)-1, len(args))
+	}
+	args = append(args, p.Fetch())
+	query += fmt.Sprintf(" ORDER BY created_at DESC, id DESC LIMIT $%d", len(args))
 
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("diary: list tasks: %w", err)
+		return pagination.Page[Task]{}, fmt.Errorf("diary: list tasks: %w", err)
 	}
 	defer rows.Close()
 
@@ -277,18 +283,34 @@ func (r *Repo) ListTasks(ctx context.Context, userID, tag string, done *bool) ([
 	for rows.Next() {
 		t, err := scanTask(rows)
 		if err != nil {
-			return nil, fmt.Errorf("diary: scan task: %w", err)
+			return pagination.Page[Task]{}, fmt.Errorf("diary: scan task: %w", err)
 		}
 		out = append(out, t)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[Task]{}, fmt.Errorf("diary: list tasks rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(t Task) (time.Time, string) { return t.CreatedAt, t.ID }), nil
 }
 
 // ListOpenTasks returns userID's not-yet-done diary tasks — the closed
 // vocabulary Service.vocabulary resolves "task_done" highlights against.
 func (r *Repo) ListOpenTasks(ctx context.Context, userID string) ([]Task, error) {
 	done := false
-	return r.ListTasks(ctx, userID, "", &done)
+	p := pagination.Params{Limit: pagination.MaxLimit}
+	var all []Task
+	for {
+		page, err := r.ListTasks(ctx, userID, "", &done, p)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, page.Items...)
+		if page.NextCursor == "" {
+			return all, nil
+		}
+		last := page.Items[len(page.Items)-1]
+		p.After, p.AfterID = &last.CreatedAt, last.ID
+	}
 }
 
 // CreateTask inserts a new diary task. sourceEntryID is nil for a

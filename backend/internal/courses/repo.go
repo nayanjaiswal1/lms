@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/pagination"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -1121,7 +1123,12 @@ func (r *Repo) DeleteLessonNote(ctx context.Context, orgID, userID, moduleID str
 // (via a LATERAL subquery over course_modules/module_progress) — callers
 // that need progress alongside enrollments (e.g. the dashboard) get it in
 // one round trip instead of one GetCourseProgress call per enrollment.
-func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archived bool) ([]Enrollment, error) {
+// Newest enrollment first, one keyset page at a time (AllMyEnrollments for the whole set).
+func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archived bool, p pagination.Params) (pagination.Page[Enrollment], error) {
+	var afterID *string
+	if p.After != nil {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT e.id, e.user_id, e.course_id, e.group_id, e.enrolled_by, e.enrolled_at, e.completed_at, e.archived_at,
 		        c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
@@ -1143,9 +1150,10 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL
 		 ) mp ON true
 		 WHERE e.user_id = $1 AND c.org_id = $2 AND (e.archived_at IS NOT NULL) = $3
-		 ORDER BY e.enrolled_at DESC`, userID, orgID, archived)
+		   AND ($4::timestamptz IS NULL OR (e.enrolled_at, e.id) < ($4::timestamptz, $5::uuid))
+		 ORDER BY e.enrolled_at DESC, e.id DESC LIMIT $6`, userID, orgID, archived, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("courses: my enrollments: %w", err)
+		return pagination.Page[Enrollment]{}, fmt.Errorf("courses: my enrollments: %w", err)
 	}
 	defer rows.Close()
 	out := []Enrollment{}
@@ -1160,21 +1168,41 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 			&e.Course.CertificateThresholdPercent, &e.Course.CreatedAt, &e.Course.UpdatedAt,
 			&e.Progress.Completed, &e.Progress.Total, &e.Progress.Pct, &e.Progress.LastActivityAt,
 		); err != nil {
-			return nil, fmt.Errorf("courses: scan enrollment: %w", err)
+			return pagination.Page[Enrollment]{}, fmt.Errorf("courses: scan enrollment: %w", err)
 		}
 		out = append(out, e)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("courses: my enrollments rows: %w", err)
+		return pagination.Page[Enrollment]{}, fmt.Errorf("courses: my enrollments rows: %w", err)
 	}
-	ptrs := make([]*Course, len(out))
-	for i := range out {
-		ptrs[i] = &out[i].Course
+	page := pagination.NewPage(out, p, func(e Enrollment) (time.Time, string) { return e.EnrolledAt, e.ID })
+	ptrs := make([]*Course, len(page.Items))
+	for i := range page.Items {
+		ptrs[i] = &page.Items[i].Course
 	}
 	if err := r.attachInstructors(ctx, orgID, ptrs); err != nil {
-		return nil, err
+		return pagination.Page[Enrollment]{}, err
 	}
-	return out, nil
+	return page, nil
+}
+
+// AllMyEnrollments walks every page of GetMyEnrollments, for callers that rank or
+// dedupe against the learner's whole set.
+func (r *Repo) AllMyEnrollments(ctx context.Context, userID, orgID string, archived bool) ([]Enrollment, error) {
+	p := pagination.Params{Limit: pagination.MaxLimit}
+	var all []Enrollment
+	for {
+		page, err := r.GetMyEnrollments(ctx, userID, orgID, archived, p)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, page.Items...)
+		if page.NextCursor == "" {
+			return all, nil
+		}
+		last := page.Items[len(page.Items)-1]
+		p.After, p.AfterID = &last.EnrolledAt, last.ID
+	}
 }
 
 // SetEnrollmentArchived hides (or restores) an enrolled course in the learner's My Courses.

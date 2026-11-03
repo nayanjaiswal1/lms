@@ -389,7 +389,7 @@ func (s *Service) LogUnderstanding(ctx context.Context, orgID, userID, moduleID,
 // the student to recap, or makes several round-trips before it can respond
 // usefully.
 func (s *Service) GetLearningContext(ctx context.Context, orgID, userID string) (LearningContext, error) {
-	enrollments, err := s.repo.GetMyEnrollments(ctx, userID, orgID, false)
+	enrollments, err := s.repo.AllMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {
 		return LearningContext{}, fmt.Errorf("courses.GetLearningContext: %w", err)
 	}

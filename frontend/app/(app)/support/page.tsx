@@ -3,9 +3,10 @@ import Link from "next/link";
 import { LifeBuoy, ArrowRight, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
+import { NextPageLink } from "@/components/shared/next-page-link";
 import { CreateTicketDialog } from "@/components/tickets/create-ticket-dialog";
 import { TicketChatPanel } from "@/components/tickets/ticket-chat-panel";
-import { getMyTickets, getTicket } from "@/lib/server/tickets";
+import { getMyTicketsPage, getTicket } from "@/lib/server/tickets";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { TICKET_KIND } from "@/lib/constants";
@@ -19,16 +20,17 @@ export const metadata: Metadata = {
 };
 
 interface SupportPageProps {
-  searchParams: Promise<{ ticket?: string }>;
+  searchParams: Promise<{ ticket?: string; cursor?: string }>;
 }
 
 export default async function SupportPage({ searchParams }: SupportPageProps) {
-  const { ticket: ticketId } = await searchParams;
+  const params = await searchParams;
+  const { ticket: ticketId } = params;
   const permissions = await getMyPermissions();
   const canManage = permissions.includes(PERMISSIONS.SUPPORT.MANAGE);
 
-  const [tickets, currentUser, ticket] = await Promise.all([
-    getMyTickets(),
+  const [{ items: tickets, next_cursor }, currentUser, ticket] = await Promise.all([
+    getMyTicketsPage(undefined, params.cursor),
     getCurrentUser(),
     ticketId ? getTicket(ticketId).catch(() => null) : Promise.resolve(null),
   ]);
@@ -85,6 +87,7 @@ export default async function SupportPage({ searchParams }: SupportPageProps) {
           )}
         </div>
       )}
+      <NextPageLink nextCursor={next_cursor} searchParams={params} />
 
       <TicketChatPanel basePath={ROUTES.SUPPORT} canManage={canManage} currentUserId={currentUser?.id} ticket={ticket} />
     </main>

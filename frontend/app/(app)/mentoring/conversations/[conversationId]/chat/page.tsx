@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NextPageLink } from "@/components/shared/next-page-link";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { TicketThread } from "@/components/tickets/ticket-thread";
 import { TicketComposer } from "@/components/tickets/ticket-composer";
@@ -11,17 +12,19 @@ export const metadata = { title: "Conversation" };
 
 interface Props {
   params: Promise<{ conversationId: string }>;
+  searchParams: Promise<{ cursor?: string }>;
 }
 
-export default async function MentorConversationChatPage({ params }: Props) {
+export default async function MentorConversationChatPage({ params, searchParams }: Props) {
   const { conversationId } = await params;
+  const { cursor } = await searchParams;
 
-  const [messages, currentUser] = await Promise.all([
-    getConversationMessages(conversationId).catch(() => null),
+  const [page, currentUser] = await Promise.all([
+    getConversationMessages(conversationId, cursor).catch(() => null),
     getCurrentUser(),
   ]);
 
-  if (messages === null) notFound();
+  if (page === null) notFound();
 
   return (
     <main className="page-container-sm">
@@ -36,8 +39,9 @@ export default async function MentorConversationChatPage({ params }: Props) {
         <h1 className="page-title">Conversation</h1>
       </div>
 
+      <NextPageLink nextCursor={page.next_cursor} />
       <div className="mb-6">
-        <TicketThread currentUserId={currentUser?.id} messages={messages} />
+        <TicketThread currentUserId={currentUser?.id} messages={[...page.items].reverse()} />
       </div>
 
       <TicketComposer action={sendConversationMessageAction} placeholder="Write a message…" ticketId={conversationId} />

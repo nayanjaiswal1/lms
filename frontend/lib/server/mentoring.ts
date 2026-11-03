@@ -1,7 +1,7 @@
 import "server-only";
 
 import { apiAction, apiGet } from "@/lib/server/api";
-import type { Page } from "@/lib/pagination";
+import { fetchAllPages, withCursor, type Page } from "@/lib/pagination";
 import type { MentorChangeRequestStatus, MentorReportReason, MentorReportStatus } from "@/lib/constants";
 import type { Ticket } from "@/lib/server/tickets";
 
@@ -150,20 +150,18 @@ export interface DirectMessage {
   created_at: string;
 }
 
-export async function getMyConversations(): Promise<MentorConversation[]> {
-  const body = await apiGet<{ conversations: MentorConversation[] }>("/api/mentor-conversations");
-  return body.conversations ?? [];
+export function getMyConversations(cursor?: string): Promise<Page<MentorConversation>> {
+  return apiGet<Page<MentorConversation>>(withCursor("/api/mentor-conversations", cursor));
 }
 
-export async function getConversationMessages(conversationId: string): Promise<DirectMessage[]> {
-  const body = await apiGet<{ messages: DirectMessage[] }>(`/api/mentor-conversations/${conversationId}/messages`);
-  return body.messages ?? [];
+/** One page of a thread, newest first; the chat page reverses it for reading. */
+export function getConversationMessages(conversationId: string, cursor?: string): Promise<Page<DirectMessage>> {
+  return apiGet<Page<DirectMessage>>(withCursor(`/api/mentor-conversations/${conversationId}/messages`, cursor));
 }
 
 export async function getMentorChangeRequests(status?: MentorChangeRequestStatus): Promise<MentorChangeRequest[]> {
   const query = status ? `?status=${status}` : "";
-  const body = await apiGet<{ requests: MentorChangeRequest[] }>(`/api/mentor-change-requests${query}`);
-  return body.requests ?? [];
+  return fetchAllPages<MentorChangeRequest>(apiGet, `/api/mentor-change-requests${query}`);
 }
 
 interface MentorReport {

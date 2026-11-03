@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 // AssignedAssessment is an assessment visible to a student plus their progress.
@@ -24,7 +26,11 @@ type AssignedAssessment struct {
 
 // ListAssignedForUser returns assessments the user must take (assigned directly or
 // via group) that are in a takeable state, with the user's attempt summary.
-func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string) ([]AssignedAssessment, error) {
+func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string, p pagination.Params) (pagination.Page[AssignedAssessment], error) {
+	var afterID *string
+	if p.After != nil {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT a.id, a.org_id, a.title, a.slug, a.description, a.type, a.status,
 		        a.parent_type, a.parent_id, a.duration_minutes, a.pass_percentage,
@@ -56,9 +62,11 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string) ([
 		         OR (ca.assignee_type = 'group' AND ca.assignee_id IN
 		             (SELECT group_id FROM group_members WHERE user_id = $2 AND role = 'student')))
 		   )
-		 ORDER BY a.updated_at DESC`, orgID, userID)
+		   AND ($3::timestamptz IS NULL OR (a.updated_at, a.id) < ($3::timestamptz, $4::uuid))
+		 ORDER BY a.updated_at DESC, a.id DESC
+		 LIMIT $5`, orgID, userID, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("assessment: list assigned: %w", err)
+		return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: list assigned: %w", err)
 	}
 	defer rows.Close()
 
@@ -73,17 +81,20 @@ func (r *Repo) ListAssignedForUser(ctx context.Context, orgID, userID string) ([
 			&aa.CreatedBy, &aa.PublishedAt, &aa.CreatedAt, &aa.UpdatedAt, &aa.QuestionCount,
 			&aa.AttemptsUsed, &aa.BestPercentage, &aa.BestPassed, &aa.ActiveAttempt,
 			&aa.EvaluatingAttemptID); err != nil {
-			return nil, fmt.Errorf("assessment: scan assigned: %w", err)
+			return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: scan assigned: %w", err)
 		}
 		aa.Proctoring = DefaultProctoring()
 		if len(proctoring) > 0 {
 			if err := json.Unmarshal(proctoring, &aa.Proctoring); err != nil {
-				return nil, fmt.Errorf("assessment: decode proctoring: %w", err)
+				return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: decode proctoring: %w", err)
 			}
 		}
 		out = append(out, aa)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[AssignedAssessment]{}, fmt.Errorf("assessment: list assigned rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(a AssignedAssessment) (time.Time, string) { return a.UpdatedAt, a.ID }), nil
 }
 
 // CountFinalAttempts counts a user's spent attempts (anything past in-progress).

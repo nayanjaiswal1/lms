@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/pagination"
 	"github.com/mindforge/backend/internal/tickets"
 )
 
@@ -1007,27 +1008,35 @@ func (r *Repo) GetConversation(ctx context.Context, orgID, conversationID string
 	return c, nil
 }
 
-// ListMyConversations returns every direct conversation userID is a party to
-// (as either requester or counterpart) within orgID.
-func (r *Repo) ListMyConversations(ctx context.Context, orgID, userID string) ([]MentorConversation, error) {
+// ListMyConversations returns a page of the direct conversations userID is a
+// party to (as either requester or counterpart) within orgID, newest first.
+func (r *Repo) ListMyConversations(ctx context.Context, orgID, userID string, p pagination.Params) (pagination.Page[MentorConversation], error) {
+	var afterID *string
+	if p.After != nil {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+mentorConversationColumns+` FROM conversations
 		 WHERE org_id = $1 AND kind = 'direct' AND (requester_id = $2 OR counterpart_id = $2)
-		 ORDER BY created_at DESC`,
-		orgID, userID)
+		   AND ($3::timestamptz IS NULL OR (created_at, id) < ($3::timestamptz, $4::uuid))
+		 ORDER BY created_at DESC, id DESC LIMIT $5`,
+		orgID, userID, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("mentoring: list my conversations: %w", err)
+		return pagination.Page[MentorConversation]{}, fmt.Errorf("mentoring: list my conversations: %w", err)
 	}
 	defer rows.Close()
 	out := []MentorConversation{}
 	for rows.Next() {
 		c, err := scanMentorConversation(rows)
 		if err != nil {
-			return nil, fmt.Errorf("mentoring: scan conversation: %w", err)
+			return pagination.Page[MentorConversation]{}, fmt.Errorf("mentoring: scan conversation: %w", err)
 		}
 		out = append(out, c)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[MentorConversation]{}, fmt.Errorf("mentoring: list my conversations rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(c MentorConversation) (time.Time, string) { return c.CreatedAt, c.ID }), nil
 }
 
 const directMessageColumns = `id, org_id, thread_id, sender_id, body, created_at`
@@ -1053,26 +1062,35 @@ func (r *Repo) CreateDirectMessage(ctx context.Context, orgID, conversationID, s
 	return m, nil
 }
 
-// ListDirectMessages returns every message on conversationID's thread, oldest first.
-func (r *Repo) ListDirectMessages(ctx context.Context, orgID, conversationID string) ([]DirectMessage, error) {
+// ListDirectMessages returns a page of conversationID's thread, newest first;
+// the caller reads older messages by following the cursor.
+func (r *Repo) ListDirectMessages(ctx context.Context, orgID, conversationID string, p pagination.Params) (pagination.Page[DirectMessage], error) {
+	var afterID *string
+	if p.After != nil {
+		afterID = &p.AfterID
+	}
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+directMessageColumns+` FROM messages
 		 WHERE org_id = $1 AND thread_type = 'mentor_conversation' AND thread_id = $2
-		 ORDER BY created_at ASC`,
-		orgID, conversationID)
+		   AND ($3::timestamptz IS NULL OR (created_at, id) < ($3::timestamptz, $4::uuid))
+		 ORDER BY created_at DESC, id DESC LIMIT $5`,
+		orgID, conversationID, p.After, afterID, p.Fetch())
 	if err != nil {
-		return nil, fmt.Errorf("mentoring: list direct messages: %w", err)
+		return pagination.Page[DirectMessage]{}, fmt.Errorf("mentoring: list direct messages: %w", err)
 	}
 	defer rows.Close()
 	out := []DirectMessage{}
 	for rows.Next() {
 		m, err := scanDirectMessage(rows)
 		if err != nil {
-			return nil, fmt.Errorf("mentoring: scan direct message: %w", err)
+			return pagination.Page[DirectMessage]{}, fmt.Errorf("mentoring: scan direct message: %w", err)
 		}
 		out = append(out, m)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[DirectMessage]{}, fmt.Errorf("mentoring: list direct messages rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(m DirectMessage) (time.Time, string) { return m.CreatedAt, m.ID }), nil
 }
 
 const changeRequestColumns = `id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
@@ -1111,30 +1129,38 @@ func (r *Repo) CreateChangeRequest(ctx context.Context, cr ChangeRequest) (Chang
 
 // ListChangeRequests returns mentor reassignment change requests for orgID,
 // optionally filtered by status.
-func (r *Repo) ListChangeRequests(ctx context.Context, orgID string, status *string) ([]ChangeRequest, error) {
+func (r *Repo) ListChangeRequests(ctx context.Context, orgID string, status *string, p pagination.Params) (pagination.Page[ChangeRequest], error) {
 	args := []any{orgID}
 	where := "WHERE org_id = $1 AND kind = 'mentor_reassignment'"
 	if status != nil && *status != "" {
 		where += " AND status = $2"
 		args = append(args, *status)
 	}
+	if p.After != nil {
+		where += fmt.Sprintf(" AND (created_at, id) < ($%d::timestamptz, $%d::uuid)", len(args)+1, len(args)+2)
+		args = append(args, *p.After, p.AfterID)
+	}
+	args = append(args, p.Fetch())
 	rows, err := r.pool.Query(ctx,
 		`SELECT id, org_id, subject_id, requester_id, requested_change->>'reason' as reason, status,
 		        reviewed_by, review_note, reviewed_at, created_at
-		 FROM change_requests `+where+` ORDER BY created_at DESC`, args...)
+		 FROM change_requests `+where+fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)), args...)
 	if err != nil {
-		return nil, fmt.Errorf("mentoring: list change requests: %w", err)
+		return pagination.Page[ChangeRequest]{}, fmt.Errorf("mentoring: list change requests: %w", err)
 	}
 	defer rows.Close()
 	out := []ChangeRequest{}
 	for rows.Next() {
 		cr, err := scanChangeRequest(rows)
 		if err != nil {
-			return nil, fmt.Errorf("mentoring: scan change request: %w", err)
+			return pagination.Page[ChangeRequest]{}, fmt.Errorf("mentoring: scan change request: %w", err)
 		}
 		out = append(out, cr)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return pagination.Page[ChangeRequest]{}, fmt.Errorf("mentoring: list change requests rows: %w", err)
+	}
+	return pagination.NewPage(out, p, func(c ChangeRequest) (time.Time, string) { return c.CreatedAt, c.ID }), nil
 }
 
 // ListChangeRequestsByTicket returns every change request ever filed for

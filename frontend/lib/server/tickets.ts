@@ -1,6 +1,7 @@
 import "server-only";
 
 import { apiGet } from "@/lib/server/api";
+import { fetchAllPages, withCursor, type Page } from "@/lib/pagination";
 import type { TicketKind, TicketCategory, TicketPriority, TicketStatus } from "@/lib/constants";
 
 // Ticket mirrors tickets.Ticket (backend/internal/tickets/models.go). Fields
@@ -40,26 +41,40 @@ export interface TicketDetail extends Ticket {
   messages: TicketMessage[];
 }
 
-// getMyTickets returns the caller's own tickets. kind omitted returns both
-// support and mentorship tickets together — the merged "my tickets" view.
-export async function getMyTickets(kind?: TicketKind): Promise<Ticket[]> {
-  const query = kind ? `?kind=${kind}` : "";
-  const body = await apiGet<{ tickets: Ticket[] }>(`/api/tickets/me${query}`);
-  return body.tickets ?? [];
+// getMyTicketsPage returns one page of the caller's own tickets, newest first.
+// kind omitted returns support and mentorship tickets together — the merged
+// "my tickets" view.
+export function getMyTicketsPage(kind?: TicketKind, cursor?: string): Promise<Page<Ticket>> {
+  return apiGet<Page<Ticket>>(withCursor(`/api/tickets/me${kind ? `?kind=${kind}` : ""}`, cursor));
 }
 
-// getTicketQueue returns every ticket of kind in the org — the staff/mentor
-// queue. Requires kind's QueuePermission (support.manage or
+// getMyTickets reads every page — for callers that derive state from the whole set.
+export function getMyTickets(kind?: TicketKind): Promise<Ticket[]> {
+  return fetchAllPages<Ticket>(apiGet, `/api/tickets/me${kind ? `?kind=${kind}` : ""}`);
+}
+
+// getTicketQueuePage returns one page of the org's tickets of kind — the
+// staff/mentor queue. Requires kind's QueuePermission (support.manage or
 // mentoring.view_tickets); callers gate access before calling this.
-export async function getTicketQueue(
+export function getTicketQueuePage(
   kind: TicketKind,
   opts?: { status?: TicketStatus; mine?: boolean },
-): Promise<Ticket[]> {
+  cursor?: string,
+): Promise<Page<Ticket>> {
+  return apiGet<Page<Ticket>>(withCursor(queuePath(kind, opts), cursor));
+}
+
+// getTicketQueue reads every page — for the mentor queue and dashboard, which
+// filter and order the whole set.
+export function getTicketQueue(kind: TicketKind, opts?: { status?: TicketStatus; mine?: boolean }): Promise<Ticket[]> {
+  return fetchAllPages<Ticket>(apiGet, queuePath(kind, opts));
+}
+
+function queuePath(kind: TicketKind, opts?: { status?: TicketStatus; mine?: boolean }): string {
   const params = new URLSearchParams({ kind });
   if (opts?.status) params.set("status", opts.status);
   if (opts?.mine) params.set("mine", "true");
-  const body = await apiGet<{ tickets: Ticket[] }>(`/api/tickets?${params.toString()}`);
-  return body.tickets ?? [];
+  return `/api/tickets?${params.toString()}`;
 }
 
 // getTicket returns a single ticket's detail plus its full reply thread —

@@ -131,11 +131,11 @@ func rankNewCourses(candidates []Course, interests []string, targetRank int) []C
 // skipCourseIDs are courses already shown, so "show another" walks down the
 // ranking instead of repeating. Returns ErrNotFound when nothing is left.
 func (s *Service) GetNextTopic(ctx context.Context, orgID, userID string, skipCourseIDs []string) (NextTopic, error) {
-	active, err := s.repo.GetMyEnrollments(ctx, userID, orgID, false)
+	active, err := s.repo.AllMyEnrollments(ctx, userID, orgID, false)
 	if err != nil {
 		return NextTopic{}, fmt.Errorf("courses.GetNextTopic: %w", err)
 	}
-	archived, err := s.repo.GetMyEnrollments(ctx, userID, orgID, true)
+	archived, err := s.repo.AllMyEnrollments(ctx, userID, orgID, true)
 	if err != nil {
 		return NextTopic{}, fmt.Errorf("courses.GetNextTopic: %w", err)
 	}
