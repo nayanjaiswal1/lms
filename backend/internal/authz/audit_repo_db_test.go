@@ -54,7 +54,7 @@ func TestAuditRepoList_SubjectID(t *testing.T) {
 	ctx := context.Background()
 	orgID, subject := seedOrgAndUser(t, pool, "audit-subject")
 	_, other := seedOrgAndUser(t, pool, "audit-other")
-	seedMember(t, pool, orgID, subject, "member", "active", "member")
+	seedMember(t, pool, orgID, subject, "learner", "active", "member")
 	var memberID string
 	if err := pool.QueryRow(ctx, `SELECT id FROM org_members WHERE org_id = $1 AND user_id = $2`, orgID, subject).Scan(&memberID); err != nil {
 		t.Fatalf("member id: %v", err)
