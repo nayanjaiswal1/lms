@@ -29,10 +29,10 @@ export function TopUserMenu({ user }: { user: AuthUser }) {
       <DropdownMenuTrigger asChild>
         <Button
           aria-label="User menu"
-          className="shrink-0 rounded-full transition-opacity duration-fast hover:opacity-80"
+          className="touch-target shrink-0 rounded-full transition-opacity duration-fast hover:opacity-80"
           variant="unstyled"
         >
-          <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="sm" />
+          <ProfileAvatar avatarUrl={user.avatar_url} name={user.name} size="xs" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72" sideOffset={8}>
