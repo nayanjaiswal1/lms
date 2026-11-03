@@ -14,6 +14,8 @@ export interface StaleAccount {
 let stale: StaleAccount | null = null;
 /** Name of the account a switch is in flight to; the overlay stays up until the page unloads. */
 let switching: string | null = null;
+/** Manage-accounts dialog; its trigger lives in a menu that unmounts on select, so the open flag lives here. */
+let manageOpen = false;
 let channel: BroadcastChannel | null = null;
 const listeners = new Set<() => void>();
 
@@ -35,6 +37,15 @@ export function beginAccountSwitch(name: string): void {
 export function endAccountSwitch(): void {
   switching = null;
   listeners.forEach((l) => l());
+}
+
+export function setManageAccountsOpen(open: boolean): void {
+  manageOpen = open;
+  listeners.forEach((l) => l());
+}
+
+export function manageAccountsOpenSnapshot(): boolean {
+  return manageOpen;
 }
 
 export function switchingSnapshot(): string | null {

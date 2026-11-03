@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { logoutAction } from "@/app/actions/logout-action";
 import { useIsOrgFeatureEnabled } from "@/lib/feature-context";
-import { Check, LogOut, Plus, X } from "lucide-react";
-import { toast } from "sonner";
+import { Check, LogOut, Plus, Settings2 } from "lucide-react";
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -16,13 +14,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { AccessGate } from "@/components/shared/access-gate";
 import { ProfileAvatar } from "@/components/shared/profile-avatar";
-import {
-  listAccountsAction,
-  removeAccountAction,
-  signOutAllAccountsAction,
-  switchAccountAction,
-} from "@/app/actions/account-actions";
-import { announceAccountSwitch, beginAccountSwitch, endAccountSwitch } from "@/lib/client/account-sync";
+import { listAccountsAction } from "@/app/actions/account-actions";
+import { useAccountActions } from "@/components/layout/use-account-actions";
+import { setManageAccountsOpen } from "@/lib/client/account-sync";
 import {
   ACCOUNT_COPY,
   ADD_ACCOUNT_PARAM,
@@ -45,7 +39,7 @@ export function useDeviceAccounts() {
   return { list, load };
 }
 
-function AccountIdentity({ account }: { account: DeviceAccount }) {
+export function AccountIdentity({ account }: { account: DeviceAccount }) {
   return (
     <>
       <ProfileAvatar avatarUrl={account.avatar_url} name={account.name} size="sm" />
@@ -64,40 +58,21 @@ interface AccountSwitcherProps {
 
 /** Account list + per-account switch/remove items for the user dropdowns. Hidden when the org turned multi-account off. */
 export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
-  const [pending, startTransition] = useTransition();
+  const { pending, switchTo } = useAccountActions(onChanged);
 
   const current = list?.accounts.find((a) => a.current);
   const others = list?.accounts.filter((a) => !a.current) ?? [];
 
-  function switchTo(account: DeviceAccount) {
-    // The overlay (AccountSyncGuard) stays up until the hard navigation replaces the page: no flash of the old account.
-    beginAccountSwitch(account.name);
-    startTransition(async () => {
-      const result = await switchAccountAction(account.id);
-      if (!result.ok || !result.data) {
-        endAccountSwitch();
-        toast.error(result.error ?? ACCOUNT_COPY.switchFailed);
-        onChanged(); // a dead session drops out of the list
-        return;
-      }
-      announceAccountSwitch(account.id, result.data.name);
-      // Full navigation: every cached server render belongs to the old account.
-      window.location.assign(result.data.redirectTo);
-    });
-  }
-
-  function remove(id: string) {
-    startTransition(async () => {
-      const result = await removeAccountAction(id);
-      if (result.error) toast.error(result.error);
-      else onChanged();
-    });
-  }
-
   return (
     <AccessGate feature={FEATURES.MULTI_ACCOUNT} mode="hide">
       <DropdownMenuSeparator />
-      <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{ACCOUNT_COPY.menuLabel}</DropdownMenuLabel>
+      <div className="flex items-center justify-between pr-1">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">{ACCOUNT_COPY.menuLabel}</DropdownMenuLabel>
+        <DropdownMenuItem className="w-auto gap-1 px-2 py-1 text-xs text-primary focus:text-primary" onSelect={() => setManageAccountsOpen(true)}>
+          <Settings2 aria-hidden className="h-3.5 w-3.5" />
+          {ACCOUNT_COPY.manage}
+        </DropdownMenuItem>
+      </div>
       {list === null && (
         <div aria-hidden className="flex items-center gap-2 px-2 py-2">
           <Skeleton className="h-8 w-8 rounded-full" />
@@ -118,18 +93,6 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
           onSelect={() => switchTo(account)}
         >
           <AccountIdentity account={account} />
-          <button
-            aria-label={`${ACCOUNT_COPY.signOutOne}: ${account.name}`}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            disabled={pending}
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              remove(account.id);
-            }}
-          >
-            <X aria-hidden className="h-4 w-4" />
-          </button>
         </DropdownMenuItem>
       ))}
     </AccessGate>
@@ -138,16 +101,9 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
 
 /** Bottom row of both user menus: add an account (when multi-account is on) next to sign out of the current one. */
 export function AccountActionsRow({ list, onNavigate }: { list: DeviceAccountList | null; onNavigate?: () => void }) {
-  const [pending, startTransition] = useTransition();
+  const { pending, signOutCurrent, signOutAll } = useAccountActions(() => {});
   const multiAccount = useIsOrgFeatureEnabled(FEATURES.MULTI_ACCOUNT);
   const accountCount = list?.accounts.length ?? 0;
-
-  const signOutCurrent = () => startTransition(() => logoutAction());
-  const signOutAll = () =>
-    startTransition(async () => {
-      const result = await signOutAllAccountsAction();
-      if (result?.error) toast.error(result.error);
-    });
 
   return (
     <div className="flex gap-1">

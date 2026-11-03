@@ -10,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { AccountManageDialog } from "@/components/layout/account-manage-dialog";
 import { Loader2 } from "lucide-react";
 import { staleAccountSnapshot, subscribeAccountSync, switchingSnapshot } from "@/lib/client/account-sync";
 import { ACCOUNT_COPY } from "@/lib/accounts";
@@ -38,6 +39,7 @@ export function AccountSyncGuard({ userId }: { userId: string }) {
           </div>
         </output>
       )}
+      <AccountManageDialog />
       <AlertDialog open={stale !== null}>
         <AlertDialogContent>
           <AlertDialogHeader>
