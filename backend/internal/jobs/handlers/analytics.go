@@ -85,7 +85,7 @@ func (h *AnalyticsHandler) runDailyRollup(ctx context.Context, date string) erro
 	return nil
 }
 
-// runCleanup deletes expired rows from the four auth token tables.
+// runCleanup deletes expired rows from the auth token tables.
 // Each table runs in its own independent transaction so that a 42P01 error
 // (table does not exist) on one table does not abort the others — PostgreSQL
 // marks the whole transaction as aborted on any error, so we cannot share a
@@ -104,6 +104,12 @@ func (h *AnalyticsHandler) runCleanup(ctx context.Context) error {
 		{
 			table: "refresh_tokens",
 			query: `DELETE FROM refresh_tokens WHERE expires_at < NOW()`,
+		},
+		{
+			table: "device_accounts",
+			query: `DELETE FROM device_accounts d WHERE NOT EXISTS (
+				SELECT 1 FROM refresh_tokens t
+				WHERE t.family_id = d.family_id AND t.revoked_at IS NULL AND t.expires_at > NOW())`,
 		},
 		{
 			table: "auth_tokens (email_verify)",

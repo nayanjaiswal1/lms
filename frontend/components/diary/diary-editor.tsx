@@ -22,20 +22,22 @@ import {
 
 const SAVE_DEBOUNCE_MS = 1500;
 
-const draftKey = (date: string) => `diary-draft-${date}`;
+// Keyed by entry id (unique per account and day), so drafts never leak between
+// accounts that share this browser.
+const draftKey = (entryId: string) => `diary-draft-${entryId}`;
 
-function writeDraft(date: string, value: string) {
+function writeDraft(entryId: string, value: string) {
   try {
-    localStorage.setItem(draftKey(date), value);
+    localStorage.setItem(draftKey(entryId), value);
   } catch {
     // Storage unavailable (private mode, quota) — the debounced server save
     // still covers persistence, this is just a local safety net.
   }
 }
 
-function clearDraft(date: string) {
+function clearDraft(entryId: string) {
   try {
-    localStorage.removeItem(draftKey(date));
+    localStorage.removeItem(draftKey(entryId));
   } catch {
     // Nothing to clean up if storage was never written.
   }
@@ -77,6 +79,7 @@ function formatEntryHeadline(date: string): string {
 }
 
 interface DiaryEditorProps {
+  entryId: string;
   date: string;
   initialContent: string;
   highlights: DiaryHighlight[];
@@ -84,6 +87,7 @@ interface DiaryEditorProps {
 }
 
 export function DiaryEditor({
+  entryId,
   date,
   initialContent,
   highlights,
@@ -106,7 +110,7 @@ export function DiaryEditor({
   // highlight mirror below) — same reasoning as Sidebar's collapsed state.
   useEffect(() => {
     try {
-      const draft = localStorage.getItem(draftKey(date));
+      const draft = localStorage.getItem(draftKey(entryId));
       if (draft !== null && draft !== initialContent) setContent(draft);
     } catch {
       // Storage unavailable — nothing to restore.
@@ -114,31 +118,31 @@ export function DiaryEditor({
     // Only ever run once per mounted date; initialContent is this effect's
     // baseline, not a dependency to react to.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [date]);
+  }, [date, entryId]);
 
   function scheduleSave(value: string) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       startTransition(async () => {
         const result = await saveDiaryEntryAction(date, value);
-        if (result.ok) clearDraft(date);
+        if (result.ok) clearDraft(entryId);
       });
     }, SAVE_DEBOUNCE_MS);
   }
 
   function handleChange(value: string) {
     setContent(value);
-    writeDraft(date, value);
+    writeDraft(entryId, value);
     scheduleSave(value);
   }
 
   function saveContent(next: string) {
     setContent(next);
-    writeDraft(date, next);
+    writeDraft(entryId, next);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     startTransition(async () => {
       const result = await saveDiaryEntryAction(date, next);
-      if (result.ok) clearDraft(date);
+      if (result.ok) clearDraft(entryId);
     });
   }
 
@@ -177,7 +181,7 @@ export function DiaryEditor({
     if (saveTimer.current) clearTimeout(saveTimer.current);
     startApplying(async () => {
       const saveResult = await saveDiaryEntryAction(date, content);
-      if (saveResult.ok) clearDraft(date);
+      if (saveResult.ok) clearDraft(entryId);
       await applyAnalysisAction(date, editedHighlights);
       analyzeReview.close();
     });

@@ -1,5 +1,6 @@
 "use client";
 
+import { ADD_ACCOUNT_PARAM } from "@/lib/accounts";
 import type { MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,8 @@ interface SocialLoginButtonsProps {
   // providers until it is ticked, `true` sends it along so the backend may create
   // the account. Omitted on login, where a provider can only sign into an existing one.
   ageDeclared?: boolean;
+  // Adding another account while signed in: the backend asks the provider to show its account chooser.
+  adding?: boolean;
   // Fired the instant a provider link is followed, so the caller can lock
   // the rest of the form (email/password submit, the other provider button)
   // for the moment before the full-page OAuth redirect takes over — an <a>
@@ -63,7 +66,7 @@ function GoogleIcon() {
   );
 }
 
-export function SocialLoginButtons({ disabled, ageDeclared, onProviderSelect }: SocialLoginButtonsProps) {
+export function SocialLoginButtons({ disabled, ageDeclared, adding, onProviderSelect }: SocialLoginButtonsProps) {
   // Same-origin /api/... hrefs ride next.config.ts's rewrites() proxy to the
   // backend — a cross-site NEXT_PUBLIC_API_URL link would drop the auth
   // cookie (SameSite=Lax). NEXT_PUBLIC_API_URL is intentionally empty in the
@@ -74,7 +77,10 @@ export function SocialLoginButtons({ disabled, ageDeclared, onProviderSelect }: 
   // secret — it rides in the redirect URL — but a plain enabled/disabled flag
   // avoids keeping a duplicate copy of the ID in sync between backend/.env
   // and here).
-  const ageQuery = ageDeclared ? "?age_declared=1" : "";
+  const query = new URLSearchParams();
+  if (ageDeclared) query.set("age_declared", "1");
+  if (adding) query.set(ADD_ACCOUNT_PARAM, "1");
+  const ageQuery = query.size > 0 ? `?${query}` : "";
   const locked = disabled || ageDeclared === false;
   const googleDisabled = locked || process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== "true";
   const githubDisabled = locked || process.env.NEXT_PUBLIC_GITHUB_OAUTH_ENABLED !== "true";

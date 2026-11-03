@@ -60,6 +60,10 @@ export const FEATURES = {
   // Lesson compiler bottom-dock — code-level toggle (see alwaysOrgEnabled in
   // backend/internal/features/service.go), no admin UI yet
   LESSON_COMPILER_BOTTOM_DOCK: 'lesson_compiler_bottom_dock',
+
+  // Multi-account switcher — org-admin togglable, defaults on. Enforced on
+  // POST /api/auth/accounts/switch; removing an account stays available.
+  MULTI_ACCOUNT: 'multi_account',
 } as const;
 
 export type Feature = (typeof FEATURES)[keyof typeof FEATURES];
@@ -138,4 +142,5 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   ai_connector:     { label: 'AI Connector',        description: 'Connect your own Claude or ChatGPT to read lessons, save notes, and manage your calendar via MCP' },
   session_booking:  { label: 'Session Booking',     description: 'Book 1:1 and group mentor sessions against published availability, with session credits and cancellation rules' },
   lesson_compiler_bottom_dock: { label: 'Lesson Compiler Bottom Dock', description: 'Allow the lesson scratch compiler to dock to the bottom of the screen, not just the right side' },
+  multi_account:    { label: 'Multiple Accounts',   description: 'Stay signed in to several accounts in one browser and switch between them without a password' },
 };

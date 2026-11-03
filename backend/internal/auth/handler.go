@@ -851,7 +851,11 @@ func (h *Handler) HandleLogout(w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie("refresh_token"); err == nil {
 		tokenHash := HashToken(cookie.Value)
 		if _, err := h.pool.Exec(r.Context(),
-			`UPDATE refresh_tokens SET revoked_at = now()
+			`WITH unlinked AS (
+			   DELETE FROM device_accounts
+			   WHERE family_id = (SELECT family_id FROM refresh_tokens WHERE token_hash = $1)
+			 )
+			 UPDATE refresh_tokens SET revoked_at = now()
 			 WHERE token_hash = $1 AND revoked_at IS NULL`,
 			tokenHash,
 		); err != nil {
@@ -911,6 +915,9 @@ func revokeAllSessions(ctx context.Context, pool *pgxpool.Pool, userID string) e
 		userID,
 	); err != nil {
 		return fmt.Errorf("auth: revoke refresh tokens: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM device_accounts WHERE user_id = $1`, userID); err != nil {
+		return fmt.Errorf("auth: unlink device accounts: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE users SET session_version = session_version + 1 WHERE id = $1`,
@@ -1460,31 +1467,6 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return fail()
 	}
 
-	// Restore the org the user last switched to; fall back to the default org
-	// when none is saved or the membership is no longer active.
-	orgID, orgRole := h.cfg.DefaultOrgID, "learner"
-	if err := h.pool.QueryRow(r.Context(),
-		`SELECT m.org_id::text, m.role FROM org_members m
-		 WHERE m.user_id = $2 AND m.status = 'active'
-		   AND m.org_id = COALESCE((SELECT active_org_id FROM users WHERE id = $2 AND EXISTS (
-		         SELECT 1 FROM org_members x WHERE x.org_id = users.active_org_id AND x.user_id = users.id AND x.status = 'active')), $1)`,
-		h.cfg.DefaultOrgID, sub.ID,
-	).Scan(&orgID, &orgRole); err != nil {
-		orgID, orgRole = h.cfg.DefaultOrgID, "learner"
-	}
-
-	accessToken, err := CreateAccessToken(h.cfg, Claims{
-		UserID:         sub.ID,
-		OrgID:          orgID,
-		OrgRole:        orgRole,
-		AuthMethod:     authMethod,
-		SessionVersion: sub.SessionVersion,
-	})
-	if err != nil {
-		slog.Error("auth: "+op+" create access token", "error", err)
-		return fail()
-	}
-
 	rawRefresh, refreshHash, err := CreateRefreshToken()
 	if err != nil {
 		slog.Error("auth: "+op+" create refresh token", "error", err)
@@ -1508,15 +1490,12 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		return fail()
 	}
 
-	csrfToken, err := CreateCSRFToken(h.cfg)
-	if err != nil {
-		slog.Error("auth: "+op+" generate csrf token", "error", err)
+	if err := h.setSessionCookies(w, r.Context(), sub.ID, sub.SessionVersion, authMethod, rawRefresh); err != nil {
+		slog.Error("auth: "+op+" set session cookies", "error", err)
 		return fail()
 	}
 
-	SetAccessCookie(w, h.cfg, accessToken)
-	setRefreshCookie(w, h.cfg, rawRefresh)
-	setCSRFCookie(w, h.cfg, csrfToken)
+	h.linkAccountToDevice(w, r, sub.ID, familyID)
 
 	orgs, err := h.queryUserOrgs(r.Context(), sub.ID)
 	if err != nil {
@@ -1547,6 +1526,48 @@ func (h *Handler) mintSession(w http.ResponseWriter, r *http.Request, sub sessio
 		Orgs:                orgs,
 		OnboardingCompleted: onboarding,
 	}, true
+}
+
+// activeOrg resolves the org a fresh access token is scoped to: the org the
+// user last switched to, else the default org, when the membership is still
+// active.
+func (h *Handler) activeOrg(ctx context.Context, userID string) (orgID, orgRole string) {
+	orgID, orgRole = h.cfg.DefaultOrgID, "learner"
+	if err := h.pool.QueryRow(ctx,
+		`SELECT m.org_id::text, m.role FROM org_members m
+		 WHERE m.user_id = $2 AND m.status = 'active'
+		   AND m.org_id = COALESCE((SELECT active_org_id FROM users WHERE id = $2 AND EXISTS (
+		         SELECT 1 FROM org_members x WHERE x.org_id = users.active_org_id AND x.user_id = users.id AND x.status = 'active')), $1)`,
+		h.cfg.DefaultOrgID, userID,
+	).Scan(&orgID, &orgRole); err != nil {
+		return h.cfg.DefaultOrgID, "learner"
+	}
+	return orgID, orgRole
+}
+
+// setSessionCookies mints the access token for the user's active org and sets
+// the access/refresh/CSRF triple. Sign-in and account switching share it so the
+// cookie set cannot drift between them.
+func (h *Handler) setSessionCookies(w http.ResponseWriter, ctx context.Context, userID string, sessionVersion int, authMethod, rawRefresh string) error {
+	orgID, orgRole := h.activeOrg(ctx, userID)
+	accessToken, err := CreateAccessToken(h.cfg, Claims{
+		UserID:         userID,
+		OrgID:          orgID,
+		OrgRole:        orgRole,
+		AuthMethod:     authMethod,
+		SessionVersion: sessionVersion,
+	})
+	if err != nil {
+		return fmt.Errorf("create access token: %w", err)
+	}
+	csrfToken, err := CreateCSRFToken(h.cfg)
+	if err != nil {
+		return fmt.Errorf("create csrf token: %w", err)
+	}
+	SetAccessCookie(w, h.cfg, accessToken)
+	setRefreshCookie(w, h.cfg, rawRefresh)
+	setCSRFCookie(w, h.cfg, csrfToken)
+	return nil
 }
 
 // ─── cookie helpers ───────────────────────────────────────────────────────────

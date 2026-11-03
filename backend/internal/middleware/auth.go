@@ -14,6 +14,14 @@ import (
 	"github.com/mindforge/backend/internal/session"
 )
 
+// AccountHeader is sent by browser clients with the id of the account the page
+// was rendered for. A mismatch means the browser switched accounts in another
+// tab, so a stale tab must not act as the new account.
+const AccountHeader = "X-Account-Id"
+
+// AccountMismatchMessage is the 409 body for an AccountHeader mismatch.
+const AccountMismatchMessage = "You switched accounts in another tab. Reload this page."
+
 // lastActiveTouchTimeout bounds the background last_active_at write.
 const lastActiveTouchTimeout = 5 * time.Second
 
@@ -54,6 +62,11 @@ func RequireAuth(cfg *config.Config, cache *session.Cache, pool *pgxpool.Pool) f
 			claims, err := validateSession(r, cfg, cache)
 			if err != nil {
 				httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
+				return
+			}
+
+			if id := r.Header.Get(AccountHeader); id != "" && id != claims.UserID {
+				httputil.WriteError(w, http.StatusConflict, AccountMismatchMessage)
 				return
 			}
 
