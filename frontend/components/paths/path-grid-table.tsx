@@ -8,6 +8,7 @@ import { useOptimisticItems, usePathCaps, useProgressQueue } from "@/components/
 import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/paths/grid";
+import { useToday } from "@/lib/paths/use-today";
 import { claimScroll, getLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import type { PathItem } from "@/lib/server/paths";
 
@@ -34,7 +35,8 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   // what the rows show changes: a save, or the refreshed page data after it, usually repeats what the click
   // already put on screen, and rebuilding the table for that is what made it flicker.
   const lastOpenedId = useLastOpenedId(pathId);
-  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId), [live, intervals, lastOpenedId]);
+  const today = useToday();
+  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId, today), [live, intervals, lastOpenedId, today]);
   const shown = useMemo(() => JSON.stringify(next), [next]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what is shown (`shown`), not on `next`'s identity
   const rows = useMemo(() => next, [shown]);

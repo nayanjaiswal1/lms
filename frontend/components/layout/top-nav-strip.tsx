@@ -78,7 +78,7 @@ export function TopNavStrip({ user, children }: { user: AuthUser | null; childre
     <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4">
       {/* Equal side columns keep the finder in the bar's true centre. */}
       <div className="flex min-w-0 items-center gap-4">
-      <Link aria-label="Go to your home page" className="shrink-0" href={homeHref(user?.default_landing_page)}>
+      <Link className="shrink-0" href={homeHref(user?.default_landing_page)}>
         <BrandMark showName />
       </Link>
       <nav aria-label="Main navigation" className="shrink-0">

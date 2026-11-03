@@ -300,7 +300,16 @@ export async function proxy(request: NextRequest, event: NextFetchEvent): Promis
   request.headers.set("Content-Security-Policy", csp)
   const response = await authProxy(request, event)
   response.headers.set("Content-Security-Policy", csp)
+  // Next marks every dynamic page and its RSC payload `no-store`, which stops the browser restoring the page from the back/forward cache.
+  // The HTML is per-user and private either way; `no-cache` still revalidates on a normal visit. Next keeps a Cache-Control that is already set.
+  if (isPageRequest(request) && !response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "private, no-cache")
   return response
+}
+
+// A browser navigation to a page or the RSC fetch Next makes for one (navigation, prefetch); not an API call or asset.
+// Both come back `no-store` otherwise, and a `no-store` fetch response also disables the back/forward cache.
+function isPageRequest(request: NextRequest): boolean {
+  return request.method === "GET" && (request.headers.get("sec-fetch-dest") === "document" || request.headers.has("rsc"))
 }
 
 export const config = {
