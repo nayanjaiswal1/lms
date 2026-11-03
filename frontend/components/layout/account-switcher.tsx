@@ -42,7 +42,7 @@ export function useDeviceAccounts() {
 export function AccountIdentity({ account }: { account: DeviceAccount }) {
   return (
     <>
-      <ProfileAvatar avatarUrl={account.avatar_url} name={account.name} size="sm" />
+      <ProfileAvatar avatarUrl={account.avatar_url} name={account.name} size="xs" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-foreground">{account.name}</span>
         <span className="truncate text-xs text-muted-foreground">{account.email}</span>
