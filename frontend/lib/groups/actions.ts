@@ -28,6 +28,12 @@ export async function removeGroupMentorAction(groupId: string, userId: string): 
   return result;
 }
 
+export async function setGroupMemberRoleAction(groupId: string, userId: string, role: "student" | "mentor"): Promise<ActionResult> {
+  const result = await apiAction("PUT", `/api/groups/${groupId}/members/${userId}/role`, { role });
+  if (result.ok) revalidatePath(ROUTES.group(groupId));
+  return result;
+}
+
 export async function uploadGroupImageAction(
   groupId: string,
   formData: FormData,

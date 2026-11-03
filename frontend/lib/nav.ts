@@ -121,7 +121,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     exact: true,
   },
   courses: {
-    label:               "My Courses",
+    label:               "Courses",
     description:         "Pick up your enrolled courses",
     href:                ROUTES.COURSES,
     icon:                GraduationCap,

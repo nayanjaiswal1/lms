@@ -17,7 +17,7 @@ const groupPath = "/api/groups/{" + URLParamGroup + "}"
 // sessions, projects) mount their own routes under /api/groups/{groupID}/… and
 // guard them with Service.RequireAccess.
 //
-//   - groups.manage: create, edit, move, archive, image, mentors
+//   - groups.manage: create, edit, move, archive, image, mentors, roles
 //   - mentor or above on the group: roster add/remove
 //   - member or above: read the group and its roster
 func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
@@ -41,6 +41,7 @@ func (h *Handler) Mount(r chi.Router, authzSvc *authz.Service) {
 	r.With(manage, manager).Post(groupPath+"/archive", h.Archive)
 	r.With(manage, manager).Post(groupPath+"/image", h.UploadImage)
 	r.With(manage, manager).Delete(groupPath+"/image", h.DeleteImage)
+	r.With(manage, manager).Put(groupPath+"/members/{userID}/role", h.SetMemberRole)
 	r.With(manage, manager).Get(groupPath+"/mentors", h.ListMentors)
 	r.With(manage, manager).Post(groupPath+"/mentors", h.AddMentor)
 	r.With(manage, manager).Delete(groupPath+"/mentors/{userID}", h.RemoveMentor)

@@ -210,3 +210,36 @@ func TestAddStudentsEnrollsInAncestorCourses(t *testing.T) {
 		t.Fatalf("student added to a leaf must be enrolled in the root's course: enrolled=%v err=%v", enrolled, err)
 	}
 }
+
+func TestSetRoleDemotesMentorAndEnrolls(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	var course string
+	if err := f.pool.QueryRow(ctx,
+		`INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, 'Role course', 'groups-r') RETURNING id`,
+		f.org, f.manager).Scan(&course); err != nil {
+		t.Fatalf("seed course: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx,
+		`INSERT INTO content_assignments (content_type, content_id, assignee_type, assignee_id, assigned_by)
+		 VALUES ('course', $1, $2, $3, $4)`, course, AssigneeGroup, f.root, f.manager); err != nil {
+		t.Fatalf("seed course assignment: %v", err)
+	}
+	if err := f.svc.SetRole(ctx, f.org, f.root, f.rootMentor, f.manager, RoleStudent); err != nil {
+		t.Fatalf("demote: %v", err)
+	}
+	var role string
+	var lead, enrolled bool
+	if err := f.pool.QueryRow(ctx, `SELECT role, is_lead FROM group_members WHERE group_id = $1 AND user_id = $2`, f.root, f.rootMentor).Scan(&role, &lead); err != nil {
+		t.Fatalf("read row: %v", err)
+	}
+	if role != RoleStudent || lead {
+		t.Fatalf("want non-lead student, got role=%s lead=%v", role, lead)
+	}
+	if err := f.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM enrollments WHERE user_id = $1 AND course_id = $2)`, f.rootMentor, course).Scan(&enrolled); err != nil || !enrolled {
+		t.Fatalf("demoted mentor must be enrolled: %v %v", enrolled, err)
+	}
+	if err := f.svc.SetRole(ctx, f.org, f.root, f.outsider, f.manager, RoleStudent); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("non-participant: want ErrNotFound, got %v", err)
+	}
+}

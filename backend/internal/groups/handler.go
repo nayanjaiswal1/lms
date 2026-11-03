@@ -246,6 +246,29 @@ func (h *Handler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// SetMemberRole handles PUT /api/groups/{groupID}/members/{userID}/role.
+func (h *Handler) SetMemberRole(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Role string `json:"role"`
+	}
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if req.Role != RoleMentor && req.Role != RoleStudent {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"role": "Role must be student or mentor."})
+		return
+	}
+	if err := h.svc.SetRole(r.Context(), claims.OrgID, httputil.URLParam(r, URLParamGroup), httputil.URLParam(r, "userID"), claims.UserID, req.Role); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 // ListMentors handles GET /api/groups/{groupID}/mentors.
 func (h *Handler) ListMentors(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)

@@ -105,6 +105,13 @@ func (h *Handler) gather(ctx context.Context, userID, orgID string) (Overview, e
 	if err != nil {
 		return Overview{}, fmt.Errorf("activity: %w", err)
 	}
+	// The client reads .length on both lists, so an empty result must encode as [] not null.
+	if enrollments == nil {
+		enrollments = []courses.Enrollment{}
+	}
+	if recentActivity == nil {
+		recentActivity = []activity.Entry{}
+	}
 	return Overview{
 		Enrollments:    enrollments,
 		RecentActivity: recentActivity,
