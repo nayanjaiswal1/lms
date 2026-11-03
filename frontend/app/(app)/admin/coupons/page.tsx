@@ -5,17 +5,15 @@ import { getCoupons } from "@/lib/server/coupons";
 import { getCourses } from "@/lib/server/courses";
 import { CreateCouponDialog } from "./create-coupon-dialog";
 import { CouponTable } from "./coupon-table";
-import { NextPageLink } from "@/components/shared/next-page-link";
 import { PageHeader } from "@/components/shared/page-header";
 
-export default async function CouponsPage({ searchParams }: { searchParams: Promise<{ cursor?: string }> }) {
-  const { cursor } = await searchParams;
+export default async function CouponsPage() {
   const myPerms = await getMyPermissions();
   if (!myPerms.includes(PERMISSIONS.PAYMENTS.MANAGE_COUPONS)) {
     notFound();
   }
 
-  const [{ items: coupons, next_cursor }, courses] = await Promise.all([getCoupons(cursor), getCourses()]);
+  const [couponPage, courses] = await Promise.all([getCoupons(), getCourses()]);
   const paidCourses = courses.filter((c) => !c.is_free);
   const courseOptions = paidCourses.map((c) => ({ id: c.id, label: c.title }));
   const courseTitleById = new Map(paidCourses.map((c) => [c.id, c.title]));
@@ -26,16 +24,15 @@ export default async function CouponsPage({ searchParams }: { searchParams: Prom
         <CreateCouponDialog courseOptions={courseOptions} />
       </PageHeader>
 
-      {coupons.length === 0 ? (
+      {couponPage.items.length === 0 ? (
         <div className="empty-state mt-8">
           <p className="text-muted-foreground">No coupons yet.</p>
         </div>
       ) : (
         <div className="mt-6">
-          <CouponTable coupons={coupons} courseOptions={courseOptions} courseTitleById={courseTitleById} />
+          <CouponTable page={couponPage} courseOptions={courseOptions} courseTitleById={courseTitleById} />
         </div>
       )}
-      <NextPageLink nextCursor={next_cursor} />
     </div>
   );
 }

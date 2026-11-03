@@ -5,6 +5,12 @@ export interface Page<T> {
   next_cursor?: string;
 }
 
+/** Some list endpoints (activity, MCP action log) name the array `entries`
+ *  instead of `items`; this puts them in the standard Page shape. */
+export function entriesToPage<T>(envelope: { entries?: T[] | null; next_cursor?: string }): Page<T> {
+  return { items: envelope.entries ?? [], next_cursor: envelope.next_cursor };
+}
+
 /** Backend pagination.MaxLimit — the largest page one request can ask for. */
 export const MAX_PAGE_LIMIT = 200;
 
@@ -16,7 +22,7 @@ export function withCursor(path: string, cursor?: string): string {
 
 /** Reads every page of a small, bounded collection (a lesson's highlights, an
  *  org's FAQ list) that the UI renders whole. Unbounded user-generated feeds
- *  page through the UI with <NextPageLink> instead. */
+ *  scroll through the UI with useInfinitePage() instead. */
 export async function fetchAllPages<T>(get: (path: string) => Promise<Page<T>>, path: string): Promise<T[]> {
   const sep = path.includes("?") ? "&" : "?";
   const items: T[] = [];

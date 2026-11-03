@@ -1,4 +1,10 @@
+"use client";
+
 import { ActivityRow } from "@/components/activity/activity-row";
+import { loadMoreActivityAction } from "@/components/activity/actions";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage } from "@/lib/use-infinite-page";
 import type { ActivityEntry } from "@/lib/server/activity";
 
 function dayHeading(day: string): string {
@@ -27,11 +33,13 @@ function groupByDay(entries: ActivityEntry[]): { day: string; entries: ActivityE
   return groups;
 }
 
-export function ActivityTimeline({ entries }: { entries: ActivityEntry[] }) {
-  const groups = groupByDay(entries);
+export function ActivityTimeline({ page }: { page: Page<ActivityEntry> }) {
+  const { items, hasMore, loading, fetchNext } = useInfinitePage(page, loadMoreActivityAction);
+  const groups = groupByDay(items);
 
   return (
-    <div className="flex flex-col gap-8">
+    <>
+      <div className="flex flex-col gap-8">
       {groups.map((group) => (
         <section key={group.day}>
           <h2 className="subsection-title mb-3">{dayHeading(group.day)}</h2>
@@ -42,6 +50,8 @@ export function ActivityTimeline({ entries }: { entries: ActivityEntry[] }) {
           </div>
         </section>
       ))}
-    </div>
+      </div>
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
+    </>
   );
 }

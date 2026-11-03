@@ -2,7 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { withCursor, type Page } from "@/lib/pagination";
+import { entriesToPage, withCursor, type Page } from "@/lib/pagination";
 import { forwardSetCookies } from "@/lib/server/set-cookie";
 
 export interface ActionResult<T = undefined> {
@@ -319,4 +319,16 @@ function parseRetryAfter(res: Response): number | undefined {
 
 function retryAfterSeconds(res: Response): number {
   return parseRetryAfter(res) ?? 60;
+}
+
+/** Server-action page fetch for infinite scroll (lib/use-infinite-page.ts): never throws. */
+export function apiActionPage<T>(path: string, cursor: string): Promise<ActionResult<Page<T>>> {
+  return apiAction<Page<T>>("GET", withCursor(path, cursor));
+}
+
+/** apiActionPage() for endpoints that answer { entries, next_cursor } (see entriesToPage). */
+export async function apiActionEntriesPage<T>(path: string, cursor: string): Promise<ActionResult<Page<T>>> {
+  const res = await apiAction<{ entries?: T[]; next_cursor?: string }>("GET", withCursor(path, cursor));
+  if (!res.ok || !res.data) return { error: res.error ?? "Couldn't load more.", status: res.status };
+  return { ok: true, data: entriesToPage(res.data) };
 }
