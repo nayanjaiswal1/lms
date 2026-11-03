@@ -27,12 +27,16 @@ func (h *Handler) ListAssessmentAttempts(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	rows, err := h.repo.ListAssessmentAttempts(r.Context(), claims.OrgID, httputil.URLParam(r, "assessmentID"))
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.repo.ListAssessmentAttempts(r.Context(), claims.OrgID, httputil.URLParam(r, "assessmentID"), p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"attempts": rows})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // AttemptProctoringLog returns the full anti-cheat event log for an attempt

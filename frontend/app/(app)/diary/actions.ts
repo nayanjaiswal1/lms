@@ -65,17 +65,6 @@ export async function fixEnglishAction(
 
 // ─── Diary-owned tasks ──────────────────────────────────────────────────────
 
-export async function listDiaryTasksAction(
-  filter?: { tag?: string; done?: boolean },
-): Promise<ActionResult<{ tasks: DiaryTask[] }>> {
-  const params = new URLSearchParams();
-  if (filter?.tag) params.set("tag", filter.tag);
-  if (filter?.done !== undefined) params.set("done", String(filter.done));
-  const query = params.toString();
-  const result = await apiAction<{ tasks: DiaryTask[] }>("GET", `/api/diary/tasks${query ? `?${query}` : ""}`);
-  return result;
-}
-
 export async function createDiaryTaskAction(
   title: string,
   kind: DiaryTaskKind,

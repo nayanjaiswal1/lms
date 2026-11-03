@@ -61,12 +61,16 @@ func (h *Handler) ListMine(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	tickets, err := h.service.ListMine(r.Context(), claims.OrgID, claims.UserID, httputil.QueryStrPtr(r, "kind"))
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	tickets, err := h.service.ListMine(r.Context(), claims.OrgID, claims.UserID, httputil.QueryStrPtr(r, "kind"), p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"tickets": tickets})
+	httputil.WriteJSON(w, http.StatusOK, tickets)
 }
 
 // ListQueue returns every ticket of the required ?kind= in the org,
@@ -95,12 +99,16 @@ func (h *Handler) ListQueue(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("mine") == "true" {
 		assignedTo = &claims.UserID
 	}
-	tickets, err := h.service.ListQueue(r.Context(), claims.OrgID, kind, httputil.QueryStrPtr(r, "status"), assignedTo)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	tickets, err := h.service.ListQueue(r.Context(), claims.OrgID, kind, httputil.QueryStrPtr(r, "status"), assignedTo, p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"tickets": tickets})
+	httputil.WriteJSON(w, http.StatusOK, tickets)
 }
 
 // Get returns a single ticket's detail plus its full reply thread in one

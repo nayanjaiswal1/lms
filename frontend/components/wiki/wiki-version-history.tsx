@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { apiFetch } from "@/lib/client/api";
+import type { Page } from "@/lib/pagination";
 import { restoreVersionAction } from "@/lib/wiki/actions";
 import type { WikiPageVersionSummary } from "@/lib/server/wiki";
 
@@ -17,13 +18,14 @@ interface WikiVersionHistoryProps {
 
 export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryProps) {
   const router = useRouter();
-  const [versions, setVersions] = useState<WikiPageVersionSummary[] | null>(null);
+  const [history, setHistory] = useState<Page<WikiPageVersionSummary> | null>(null);
   const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
 
-  async function loadVersions() {
-    if (versions) return;
-    const data = await apiFetch<WikiPageVersionSummary[]>(`/wiki/pages/${pageId}/versions`);
-    setVersions(data ?? []);
+  async function loadVersions(cursor?: string) {
+    if (!cursor && history) return;
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    const data = await apiFetch<Page<WikiPageVersionSummary>>(`/wiki/pages/${pageId}/versions${query}`);
+    setHistory((prev) => ({ items: [...(prev?.items ?? []), ...(data?.items ?? [])], next_cursor: data?.next_cursor }));
   }
 
   async function handleRestore(version: number) {
@@ -35,7 +37,7 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
       return;
     }
     toast.success(`Restored version ${version}`);
-    setVersions(null);
+    setHistory(null);
     router.refresh();
   }
 
@@ -52,9 +54,9 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
           <SheetTitle>Version history</SheetTitle>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-          {versions === null && <p className="text-sm text-muted-foreground">Loading…</p>}
-          {versions?.length === 0 && <p className="text-sm text-muted-foreground">No earlier versions yet.</p>}
-          {versions?.map((v) => (
+          {history === null && <p className="text-sm text-muted-foreground">Loading…</p>}
+          {history?.items.length === 0 && <p className="text-sm text-muted-foreground">No earlier versions yet.</p>}
+          {history?.items.map((v) => (
             <div className="flex-between gap-2 rounded-md border border-border px-3 py-2 text-sm" key={v.version}>
               <div className="min-w-0">
                 <p className="truncate font-medium">Version {v.version} — {v.title}</p>
@@ -74,6 +76,11 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
               )}
             </div>
           ))}
+          {history?.next_cursor && (
+            <Button size="sm" variant="outline" onClick={() => void loadVersions(history.next_cursor)}>
+              Load older
+            </Button>
+          )}
         </div>
       </SheetContent>
     </Sheet>

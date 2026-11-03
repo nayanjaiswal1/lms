@@ -1,6 +1,7 @@
 import "server-only";
 
 import { apiGet, apiPost } from "@/lib/server/api";
+import { fetchAllPages, withCursor, type Page } from "@/lib/pagination";
 import type { PublicCandidate } from "@/lib/server/public";
 import type {
   AssignedAssessment,
@@ -30,8 +31,7 @@ export interface ProctoringEvent {
 // ─── Student reads ───────────────────────────────────────────────────────────
 
 export async function getMyAssessments(): Promise<AssignedAssessment[]> {
-  const data = await apiGet<{ assessments: AssignedAssessment[] }>("/api/my/assessments");
-  return data.assessments;
+  return fetchAllPages<AssignedAssessment>(apiGet, "/api/my/assessments");
 }
 
 export async function getAttemptResult(
@@ -98,9 +98,8 @@ export async function getAssessmentAnalytics(id: string): Promise<AssessmentAnal
   return apiGet(`/api/assessments/${id}/analytics`);
 }
 
-export async function getAssessmentAttempts(id: string): Promise<AttemptRow[]> {
-  const data = await apiGet<{ attempts: AttemptRow[] }>(`/api/assessments/${id}/attempts`);
-  return data.attempts;
+export async function getAssessmentAttempts(id: string, cursor?: string): Promise<Page<AttemptRow>> {
+  return apiGet<Page<AttemptRow>>(withCursor(`/api/assessments/${id}/attempts`, cursor));
 }
 
 export async function getAssessmentCandidates(id: string): Promise<PublicCandidate[]> {

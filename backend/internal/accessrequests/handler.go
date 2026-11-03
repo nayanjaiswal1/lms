@@ -173,12 +173,16 @@ func (rt *Router) putNotify(w http.ResponseWriter, r *http.Request) {
 }
 
 func (rt *Router) list(w http.ResponseWriter, r *http.Request) {
-	requests, err := rt.repo.ListPending(r.Context())
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := rt.repo.ListPending(r.Context(), p)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"requests": requests})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 // review resolves the reviewer and the request id shared by approve and decline.

@@ -11,6 +11,7 @@ import (
 
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 var (
@@ -436,11 +437,11 @@ func (s *Service) DeletePage(ctx context.Context, orgID, userID string, acc Acce
 
 // ─── Version history ─────────────────────────────────────────────────────────
 
-func (s *Service) ListVersions(ctx context.Context, orgID, userID string, acc Access, pageID string) ([]PageVersionSummary, error) {
+func (s *Service) ListVersions(ctx context.Context, orgID, userID string, acc Access, pageID string, p pagination.Params) (pagination.Page[PageVersionSummary], error) {
 	if _, err := s.GetPage(ctx, orgID, userID, acc, pageID); err != nil {
-		return nil, err
+		return pagination.Page[PageVersionSummary]{}, err
 	}
-	return s.repo.ListVersions(ctx, pageID)
+	return s.repo.ListVersions(ctx, pageID, p)
 }
 
 func (s *Service) GetVersion(ctx context.Context, orgID, userID string, acc Access, pageID string, version int) (PageVersionDetail, error) {

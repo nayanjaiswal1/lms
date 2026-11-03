@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Users, Trophy, Clock, ShieldAlert, TrendingUp, TrendingDown } from "lucide-react";
 
 import { AttemptsTable } from "@/components/assessments/attempts-table";
+import { NextPageLink } from "@/components/shared/next-page-link";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { getAssessment, getAssessmentAnalytics, getAssessmentAttempts, getAssessmentCandidates } from "@/lib/assessments/server";
 import ROUTES from "@/lib/routes";
@@ -16,10 +17,11 @@ export const metadata: Metadata = {
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ cursor?: string }>;
 }
 
-export default async function ResultsPage({ params }: PageProps) {
-  const { id } = await params;
+export default async function ResultsPage({ params, searchParams }: PageProps) {
+  const [{ id }, { cursor }] = await Promise.all([params, searchParams]);
 
   let detail: Awaited<ReturnType<typeof getAssessment>>;
   try {
@@ -28,11 +30,13 @@ export default async function ResultsPage({ params }: PageProps) {
     notFound();
   }
   const isHiring = detail.assessment.parent_type === "hiring";
-  const [analytics, attempts, candidates] = await Promise.all([
+  const [analytics, attemptsPage, candidates] = await Promise.all([
     getAssessmentAnalytics(id),
-    getAssessmentAttempts(id),
+    getAssessmentAttempts(id, cursor),
     isHiring ? getAssessmentCandidates(id) : Promise.resolve<PublicCandidate[]>([]),
   ]);
+
+  const attempts = attemptsPage.items;
 
   return (
     <main className="page-container">
@@ -132,6 +136,7 @@ export default async function ResultsPage({ params }: PageProps) {
           ) : (
             <AttemptsTable attempts={attempts} />
           )}
+          <NextPageLink nextCursor={attemptsPage.next_cursor} />
         </section>
       )}
     </main>

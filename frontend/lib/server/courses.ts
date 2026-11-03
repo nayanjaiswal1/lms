@@ -2,6 +2,7 @@ import "server-only";
 
 import { apiAction, apiGet, apiGetPublic, apiPost } from "@/lib/server/api";
 import type { BundleRef } from "@/lib/server/bundles";
+import { fetchAllPages } from "@/lib/pagination";
 
 export interface InstructorPreview {
   avatar_url: string | null;
@@ -200,11 +201,8 @@ export async function getCourseDetailBySlug(slug: string): Promise<CourseDetailF
 }
 
 // Active enrollments by default; `archived: true` returns only the archived ones.
-export async function getEnrollments(options: { archived?: boolean } = {}): Promise<Enrollment[]> {
-  const data = await apiGet<{ enrollments: Enrollment[] }>(
-    `/api/enrollments/me${options.archived ? "?archived=true" : ""}`,
-  );
-  return data.enrollments ?? [];
+export function getEnrollments(options: { archived?: boolean } = {}): Promise<Enrollment[]> {
+  return fetchAllPages<Enrollment>(apiGet, `/api/enrollments/me${options.archived ? "?archived=true" : ""}`);
 }
 
 export type NextTopicReason = "continue" | "start" | "interest" | "level";

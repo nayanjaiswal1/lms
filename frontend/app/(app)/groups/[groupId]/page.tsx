@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Users } from "lucide-react";
-import { getGroupInvitations, getGroupRoster, getOrgMembersAll } from "@/lib/server/groups";
+import type { Page } from "@/lib/pagination";
+import { getGroupInvitations, type GroupInvitation, getGroupRoster, getOrgMembersAll } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { getCourses } from "@/lib/server/courses";
 import { getImportJobStatusAction } from "@/app/(app)/groups/actions";
@@ -21,10 +22,10 @@ export default async function GroupPeoplePage({ params, searchParams }: Props) {
 
   if (!orgId) redirect(ROUTES.ORG_SELECT);
 
-  const [roster, orgMembers, invitations, courses, jobStatusResult] = await Promise.all([
+  const [roster, orgMembers, invitationsPage, courses, jobStatusResult] = await Promise.all([
     getGroupRoster(id).catch(() => ({ group: null, members: [], mentors: [] })),
     getOrgMembersAll(orgId).catch(() => []),
-    getGroupInvitations(id).catch(() => []),
+    getGroupInvitations(id).catch((): Page<GroupInvitation> => ({ items: [] })),
     getCourses().catch(() => []),
     jobId ? getImportJobStatusAction(id, jobId) : Promise.resolve(null),
   ]);
@@ -44,7 +45,8 @@ export default async function GroupPeoplePage({ params, searchParams }: Props) {
       groupId={id}
       currentMemberIds={currentMemberIds}
       currentMentorIds={currentMentorIds}
-      invitations={invitations}
+      invitations={invitationsPage.items}
+      invitationsNextCursor={invitationsPage.next_cursor}
       orgMembers={orgMembers}
     />
   );

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NextPageLink } from "@/components/shared/next-page-link";
 import { Badge } from "@/components/ui/badge";
 import { TicketChatPanel } from "@/components/tickets/ticket-chat-panel";
-import { getTicket, getTicketQueue } from "@/lib/server/tickets";
+import { getTicket, getTicketQueuePage } from "@/lib/server/tickets";
 import { getCurrentUser } from "@/lib/server/auth";
 import { TICKET_STATUS_VARIANT, TICKET_PRIORITY_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";
 import { SUPPORT_STATUS_OPTIONS, TICKET_KIND } from "@/lib/constants";
@@ -14,16 +15,19 @@ import { ResponsiveTable } from "@/components/ui/responsive-table";
 interface SupportQueueProps {
   ticketId?: string;
   status?: string;
+  cursor?: string;
+  /** The page's search params, kept on the next page link. */
+  searchParams?: Record<string, string | undefined>;
 }
 
 const STATUS_FILTERS = [{ label: "All", value: "" }, ...SUPPORT_STATUS_OPTIONS];
 
-export async function SupportQueue({ ticketId, status: rawStatus }: SupportQueueProps) {
+export async function SupportQueue({ ticketId, status: rawStatus, cursor, searchParams }: SupportQueueProps) {
   const status = STATUS_FILTERS.some((f) => f.value === rawStatus) ? rawStatus : undefined;
   const basePath = status ? `${ROUTES.SUPPORT_QUEUE}&status=${status}` : ROUTES.SUPPORT_QUEUE;
 
-  const [tickets, currentUser, ticket] = await Promise.all([
-    getTicketQueue(TICKET_KIND.SUPPORT, { status: status as TicketStatus | undefined }),
+  const [{ items: tickets, next_cursor }, currentUser, ticket] = await Promise.all([
+    getTicketQueuePage(TICKET_KIND.SUPPORT, { status: status as TicketStatus | undefined }, cursor),
     getCurrentUser(),
     ticketId ? getTicket(ticketId).catch(() => null) : Promise.resolve(null),
   ]);
@@ -90,6 +94,7 @@ export async function SupportQueue({ ticketId, status: rawStatus }: SupportQueue
           </table>
         </ResponsiveTable>
       )}
+      <NextPageLink nextCursor={next_cursor} searchParams={searchParams} />
 
       <TicketChatPanel basePath={basePath} canManage currentUserId={currentUser?.id} ticket={ticket} />
     </>

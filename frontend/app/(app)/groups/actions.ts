@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { apiAction, apiUpload, idempotencyHeader } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
-import { getGroupImportReport } from "@/lib/server/groups";
-import type { ImportMemberRow, ImportReport } from "@/lib/server/groups";
+import { getGroupImportReport, getGroupInvitations } from "@/lib/server/groups";
+import type { GroupInvitation, ImportMemberRow, ImportReport } from "@/lib/server/groups";
 import { getCurrentOrgId } from "@/lib/server/claims";
 import { fetchJob } from "@/lib/jobs/server";
+import type { Page } from "@/lib/pagination";
 import ROUTES from "@/lib/routes";
 
 interface CreateGroupInput {
@@ -142,6 +143,15 @@ export async function getImportJobStatusAction(groupId: string, jobId: string): 
 }
 
 // ─── Group invitations ──────────────────────────────────────────────────────
+
+// listGroupInvitationsAction loads the next (older) page of the invite history dialog.
+export async function listGroupInvitationsAction(groupId: string, cursor: string): Promise<ActionResult<Page<GroupInvitation>>> {
+  try {
+    return { ok: true, data: await getGroupInvitations(groupId, cursor) };
+  } catch {
+    return { error: "Could not load older invitations." };
+  }
+}
 
 export async function resendGroupInvitationAction(groupId: string, invitationId: string): Promise<ActionResult> {
   const result = await apiAction("POST", `/api/groups/${groupId}/invitations/${invitationId}/resend`);

@@ -40,6 +40,7 @@ interface AddPeoplePanelProps {
   currentMemberIds: string[];
   currentMentorIds: string[];
   invitations: GroupInvitation[];
+  invitationsNextCursor?: string;
 }
 
 // useAddPeopleForm owns search text, the checked rows, each row's picked
@@ -68,7 +69,7 @@ function useAddPeopleForm() {
   return { query, setQuery, submitting, setSubmitting, roleByUser, setRole, selected, toggleSelected, setSelected };
 }
 
-export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentMentorIds, invitations }: AddPeoplePanelProps) {
+export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentMentorIds, invitations, invitationsNextCursor }: AddPeoplePanelProps) {
   const [open, setOpen] = useQueryState("add-people", parseAsBoolean.withDefault(false));
   const [, setBulkImportOpen] = useQueryState("bulk-import", parseAsBoolean.withDefault(false));
   const [view, setView] = useQueryState("view", parseAsStringEnum<View>([...VIEWS]).withDefault("people"));
@@ -208,7 +209,7 @@ export function AddPeoplePanel({ groupId, orgMembers, currentMemberIds, currentM
         </DialogHeader>
 
         {view === "history" ? (
-          <InviteHistory groupId={groupId} invitations={invitations} />
+          <InviteHistory groupId={groupId} invitations={invitations} nextCursor={invitationsNextCursor} />
         ) : (
         <div className="flex w-full flex-col gap-4 min-w-0">
           <div className="flex items-center gap-2">

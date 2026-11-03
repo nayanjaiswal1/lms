@@ -39,7 +39,7 @@ func TestEnrollmentArchiveAndUnenroll(t *testing.T) {
 	}
 
 	count := func(archived bool) int {
-		list, err := repo.GetMyEnrollments(ctx, user, org, archived)
+		list, err := repo.AllMyEnrollments(ctx, user, org, archived)
 		if err != nil {
 			t.Fatalf("list: %v", err)
 		}

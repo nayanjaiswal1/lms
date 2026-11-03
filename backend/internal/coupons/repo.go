@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 type Repo struct {
@@ -310,46 +312,53 @@ func (r *Repo) Create(ctx context.Context, c Coupon, courseIDs []string) (Coupon
 	return created, nil
 }
 
-// List returns every coupon for orgID, newest first, with CourseIDs
+// List returns one page of orgID's coupons, newest first, with CourseIDs
 // populated. includeInactive controls whether deactivated coupons are
 // included.
-func (r *Repo) List(ctx context.Context, orgID string, includeInactive bool) ([]Coupon, error) {
+func (r *Repo) List(ctx context.Context, orgID string, includeInactive bool, p pagination.Params) (pagination.Page[Coupon], error) {
+	args := []any{orgID}
 	query := `SELECT ` + couponColumns + ` FROM coupons WHERE org_id = $1`
 	if !includeInactive {
 		query += ` AND is_active`
 	}
-	query += ` ORDER BY created_at DESC`
+	if p.After != nil {
+		query += ` AND (created_at, id) < ($2::timestamptz, $3::uuid)`
+		args = append(args, *p.After, p.AfterID)
+	}
+	query += fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, len(args)+1)
+	args = append(args, p.Fetch())
 
-	rows, err := r.pool.Query(ctx, query, orgID)
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("coupons: list: %w", err)
+		return pagination.Page[Coupon]{}, fmt.Errorf("coupons: list: %w", err)
 	}
 	var out []Coupon
 	for rows.Next() {
 		c, err := scanCoupon(rows)
 		if err != nil {
 			rows.Close()
-			return nil, fmt.Errorf("coupons: list: scan: %w", err)
+			return pagination.Page[Coupon]{}, fmt.Errorf("coupons: list: scan: %w", err)
 		}
 		out = append(out, c)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("coupons: list: %w", err)
+		return pagination.Page[Coupon]{}, fmt.Errorf("coupons: list: %w", err)
 	}
 
-	ids := make([]string, len(out))
-	for i, c := range out {
+	page := pagination.NewPage(out, p, func(c Coupon) (time.Time, string) { return c.CreatedAt, c.ID })
+	ids := make([]string, len(page.Items))
+	for i, c := range page.Items {
 		ids[i] = c.ID
 	}
 	scopes, err := r.courseIDsForMany(ctx, ids)
 	if err != nil {
-		return nil, fmt.Errorf("coupons.List: %w", err)
+		return pagination.Page[Coupon]{}, fmt.Errorf("coupons.List: %w", err)
 	}
-	for i := range out {
-		out[i].CourseIDs = scopes[out[i].ID]
+	for i := range page.Items {
+		page.Items[i].CourseIDs = scopes[page.Items[i].ID]
 	}
-	return out, nil
+	return page, nil
 }
 
 // Get fetches a single coupon by id, scoped to orgID, with CourseIDs populated.

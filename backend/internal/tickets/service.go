@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/pagination"
 )
 
 // ErrInvalid signals a request that failed validation before reaching the
@@ -93,15 +94,15 @@ func (s *Service) Get(ctx context.Context, orgID, ticketID, callerID string, can
 // ListQueue returns every ticket of kind in orgID, optionally filtered by
 // status and/or assignedTo — the staff queue. Callers must already hold
 // kind's QueuePermission (checked by the handler).
-func (s *Service) ListQueue(ctx context.Context, orgID, kind string, status, assignedTo *string) ([]Ticket, error) {
-	return s.repo.List(ctx, orgID, Filter{Kind: kind, Status: status, AssignedTo: assignedTo})
+func (s *Service) ListQueue(ctx context.Context, orgID, kind string, status, assignedTo *string, p pagination.Params) (pagination.Page[Ticket], error) {
+	return s.repo.List(ctx, orgID, Filter{Kind: kind, Status: status, AssignedTo: assignedTo}, p)
 }
 
 // ListMine returns every ticket userID has raised in orgID, most recent
 // first. kind nil returns both support and mentorship tickets — the merged
 // student-facing "my tickets" view.
-func (s *Service) ListMine(ctx context.Context, orgID, userID string, kind *string) ([]Ticket, error) {
-	return s.repo.ListMine(ctx, orgID, userID, kind)
+func (s *Service) ListMine(ctx context.Context, orgID, userID string, kind *string, p pagination.Params) (pagination.Page[Ticket], error) {
+	return s.repo.ListMine(ctx, orgID, userID, kind, p)
 }
 
 // SendMessage posts a reply on ticketID's thread. Only the ticket's own

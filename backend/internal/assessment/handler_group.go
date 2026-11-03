@@ -130,12 +130,16 @@ func (h *Handler) ListInvitations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	groupID := chi.URLParam(r, groups.URLParamGroup)
-	invitations, err := h.repo.ListGroupInvitations(r.Context(), claims.OrgID, groupID)
+	p, ok := httputil.PageParams(w, r)
+	if !ok {
+		return
+	}
+	page, err := h.repo.ListGroupInvitations(r.Context(), claims.OrgID, groupID, p)
 	if err != nil {
 		writeGroupError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"invitations": invitations})
+	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
 func (h *Handler) RevokeInvitation(w http.ResponseWriter, r *http.Request) {
