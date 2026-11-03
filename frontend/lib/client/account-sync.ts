@@ -12,6 +12,8 @@ export interface StaleAccount {
 }
 
 let stale: StaleAccount | null = null;
+/** Name of the account a switch is in flight to; the overlay stays up until the page unloads. */
+let switching: string | null = null;
 let channel: BroadcastChannel | null = null;
 const listeners = new Set<() => void>();
 
@@ -23,6 +25,20 @@ export function renderedAccountId(): string | null {
 export function markAccountStale(next: StaleAccount): void {
   stale = next;
   listeners.forEach((l) => l());
+}
+
+export function beginAccountSwitch(name: string): void {
+  switching = name;
+  listeners.forEach((l) => l());
+}
+
+export function endAccountSwitch(): void {
+  switching = null;
+  listeners.forEach((l) => l());
+}
+
+export function switchingSnapshot(): string | null {
+  return switching;
 }
 
 export function announceAccountSwitch(userId: string, name: string): void {

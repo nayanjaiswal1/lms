@@ -19,7 +19,25 @@ export const ACCOUNT_COPY = {
   staleTitle: "You switched accounts",
   staleBody: "This browser is now signed in as a different account. Reload to continue.",
   staleAction: "Reload",
+  staleNamed: (name: string) => `This browser is now signed in as ${name}. Reload to continue.`,
+  menuLabel: "Switch account",
+  current: "Signed in",
+  switchTo: "Switch to this account",
+  signOutOne: "Sign out of this account",
+  signOutAll: "Sign out of all accounts",
+  signOutAllConfirm: (n: number) => `Confirm: sign out of ${n} accounts`,
+  add: "Add another account",
+  limit: (max: number) => `Limit of ${max} accounts reached`,
+  switching: (name: string) => `Switching to ${name}…`,
+  addTitle: "Add an account",
+  addDescription: "Sign in with another account. You can switch between them from the user menu.",
+  addSignedInAs: (name: string) => `You are signed in as ${name}.`,
+  addCancelPrompt: "Changed your mind?",
+  addCancel: "Back to MindForge",
 } as const;
+
+/** Mirrors the backend cap (auth.MaxDeviceAccounts). */
+export const MAX_DEVICE_ACCOUNTS = 5;
 
 /** Query flag on /login and the OAuth start URLs: add an account instead of redirecting a signed-in user away. */
 export const ADD_ACCOUNT_PARAM = "add";

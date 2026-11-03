@@ -10,7 +10,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { staleAccountSnapshot, subscribeAccountSync } from "@/lib/client/account-sync";
+import { Loader2 } from "lucide-react";
+import { staleAccountSnapshot, subscribeAccountSync, switchingSnapshot } from "@/lib/client/account-sync";
 import { ACCOUNT_COPY } from "@/lib/accounts";
 
 /**
@@ -20,15 +21,29 @@ import { ACCOUNT_COPY } from "@/lib/accounts";
 export function AccountSyncGuard({ userId }: { userId: string }) {
   const stale = useSyncExternalStore(subscribeAccountSync, staleAccountSnapshot, () => null);
 
+  const switchingTo = useSyncExternalStore(subscribeAccountSync, switchingSnapshot, () => null);
+
   return (
     <>
       <meta content={userId} name="account-id" />
+      {/* Covers the page from the click until the hard navigation replaces it, so the old account never flashes. */}
+      {switchingTo !== null && (
+        <output
+          aria-live="polite"
+          className="fixed inset-0 z-modal flex items-center justify-center bg-background animate-in fade-in duration-normal"
+        >
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
+            {ACCOUNT_COPY.switching(switchingTo)}
+          </div>
+        </output>
+      )}
       <AlertDialog open={stale !== null}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{ACCOUNT_COPY.staleTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              {stale?.name ? `This browser is now signed in as ${stale.name}. Reload to continue.` : ACCOUNT_COPY.staleBody}
+              {stale?.name ? ACCOUNT_COPY.staleNamed(stale.name) : ACCOUNT_COPY.staleBody}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
