@@ -5,15 +5,17 @@ import "time"
 // Entry is one day's logged learning under a free-typed category ->
 // subcategory path (e.g. Backend / Redis).
 type Entry struct {
-	ID          string    `json:"id"`
-	UserID      string    `json:"user_id"`
-	EntryDate   string    `json:"entry_date"` // "2006-01-02"
-	Category    string    `json:"category"`
-	Subcategory string    `json:"subcategory"`
-	Title       string    `json:"title"`
-	Content     string    `json:"content"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID          string `json:"id"`
+	UserID      string `json:"user_id"`
+	EntryDate   string `json:"entry_date"` // "2006-01-02"
+	Category    string `json:"category"`
+	Subcategory string `json:"subcategory"`
+	Title       string `json:"title"`
+	Content     string `json:"content"`
+	// PathID links the entry to a learning path it logs study for; nil for a plain journal entry.
+	PathID    *string   `json:"path_id"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 	// Source distinguishes a real journal row ("journal") from a completed
 	// What Now? task projected onto the day it was finished ("task") — see
 	// Handler.ListEntries. Always "journal" for anything read via the repo.
@@ -31,6 +33,8 @@ type CreateEntryRequest struct {
 	Subcategory string  `json:"subcategory"`
 	Title       string  `json:"title"`
 	Content     string  `json:"content"`
+	// PathID must be a path the caller tracks; omitted for a plain entry.
+	PathID *string `json:"path_id,omitempty"`
 }
 
 // UpdateEntryRequest is the body for PATCH /api/journal/:id. Nil fields are
@@ -55,6 +59,9 @@ type ListEntriesFilter struct {
 // DefaultListLimit and MaxListLimit bound Repo.ListEntries — a daily journal
 // kept for years has no natural ceiling, and this is a most-recent-first
 // feed with no page UI, so a fixed cap is enough (not offset pagination).
+// MaxContentLength bounds an entry body, in bytes.
+const MaxContentLength = 20000
+
 const DefaultListLimit = 365
 const MaxListLimit = 1000
 

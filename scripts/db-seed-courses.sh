@@ -94,7 +94,7 @@ done
 
 # Hand-written fixtures that build on the generated courses, in dependency order: roadmaps, then
 # course translations, then icons/durations for everything seeded above. All idempotent.
-for extra in system-design-roadmaps.sql leetcode-150-roadmap.sql course-post-seed.sql path_icons.sql; do
+for extra in system-design-roadmaps.sql leetcode-150-roadmap.sql learning-plan-templates.sql course-post-seed.sql path_icons.sql; do
   info "Loading fixture: backend/db/fixtures/${extra}"
   psql_load "${FIXTURES_DIR}/${extra}" || FAILED+=("$extra")
 done

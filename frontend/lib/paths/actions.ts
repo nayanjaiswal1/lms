@@ -9,11 +9,14 @@ import ROUTES from "@/lib/routes";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type {
   AddItemInput,
+  BuddyAction,
+  BuddyInviteResult,
   CombinePathsInput,
   CreatePathInput,
   GenerateRoadmapInput,
   ImportedPathItem,
   LearningPath,
+  PathBuddy,
   PathItem,
   PathPreferences,
   UpdateItemInput,
@@ -244,4 +247,31 @@ async function markDone(pathId: string, tags: string[], guestId: string | null):
   }
   revalidatePath(ROUTES.PATHS, "layout");
   return { ok: true, data: { imported } };
+}
+
+// Study buddy: one buddy per path. Writes go through here so the panel refreshes from the server afterwards.
+export async function inviteBuddyAction(pathId: string, email?: string): Promise<ActionResult<BuddyInviteResult>> {
+  const result = await apiAction<BuddyInviteResult>("POST", `/api/paths/${pathId}/buddies`, email ? { email } : {});
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+export async function updateBuddyAction(
+  pathId: string,
+  buddyId: string,
+  change: { action: BuddyAction } | { shares_notes: boolean },
+): Promise<ActionResult> {
+  const result = await apiAction("PATCH", `/api/paths/${pathId}/buddies/${buddyId}`, change);
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+// Redeems an invite link token (from ?buddyToken=) for the signed-in user.
+export async function acceptBuddyTokenAction(token: string): Promise<ActionResult<PathBuddy>> {
+  return apiAction<PathBuddy>("POST", "/api/path-buddies/accept", { token });
+}
+
+// The day's free-text log; autosaved like notes, so no revalidatePath (it would remount the editors).
+export async function saveDailyLogAction(pathId: string, date: string, text: string): Promise<ActionResult> {
+  return apiAction("PUT", `/api/paths/${pathId}/daily-log`, { date, text });
 }

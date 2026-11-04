@@ -14,8 +14,10 @@ import {
   reorderBacklogAction,
   scheduleTaskAction,
 } from "@/lib/server/whatnow";
+import type { TodayResponse } from "@/lib/server/paths";
 import type { DayPlan, PlanTask, SchedulePatch } from "@/lib/server/whatnow";
 import { CaptureSheet } from "@/components/whatnow/capture-sheet";
+import { PlanPathsLane } from "@/components/whatnow/plan-paths-lane";
 import { PlanBacklog } from "@/components/whatnow/plan-backlog";
 import { PlanTimeline } from "@/components/whatnow/plan-timeline";
 import { whatnowApi } from "@/lib/whatnow/client";
@@ -99,6 +101,8 @@ interface PlanDayAppProps {
   initialPlan: DayPlan;
   initialInbox: PlanTask[];
   initialError?: string;
+  /** Today's planned items from the user's paths; null when they could not be loaded. */
+  pathsToday: TodayResponse | null;
 }
 
 export function PlanDayApp({
@@ -107,6 +111,7 @@ export function PlanDayApp({
   initialPlan,
   initialInbox,
   initialError,
+  pathsToday,
 }: PlanDayAppProps) {
   const [date, setDate] = useQueryState("date", parseAsString.withDefault(initialDate));
 
@@ -226,6 +231,7 @@ export function PlanDayApp({
           onUnschedule={(taskId) => void scheduleTask(taskId, { scheduled_start: null })}
         />
         <CaptureSheet onCaptured={() => void refreshInbox()} />
+        <PlanPathsLane today={pathsToday} />
       </div>
       <PlanTimeline
         date={date}

@@ -30,9 +30,11 @@ func NewService(repo *Repo, pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Se
 // annotation_card_generate job (internal/jobs/handlers/llm.go) then rewrites
 // it into an AI-authored card.
 func (s *Service) LogMistake(ctx context.Context, userID string, req LogRequest) (Entry, error) {
-	if !ValidCategories[req.Category] {
-		return Entry{}, fmt.Errorf("mistakes: invalid category %q", req.Category)
+	category, err := NormalizeCategory(req.Category)
+	if err != nil {
+		return Entry{}, err
 	}
+	req.Category = category
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

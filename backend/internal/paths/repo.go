@@ -821,13 +821,14 @@ func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItem
 	}
 	it, err := scanItem(r.pool.QueryRow(ctx,
 		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index,
-		                         day_offset, cue_text, estimated_minutes)
+		                         day_offset, cue_text, estimated_minutes, metadata)
 		 SELECT $7::uuid, s.id, $2, $3, $4, $5, NULLIF($6::text, ''), COALESCE((SELECT MAX(order_index) + 1 FROM path_items WHERE path_id = s.id), 0),
-		        $8, NULLIF($9::text, ''), $10
+		        $8, NULLIF($9::text, ''), $10,
+		        CASE WHEN NULLIF($11::text, '') IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('skill', $11::text) END
 		 FROM paths s WHERE s.id = $1 AND s.kind = 'list'
 		 RETURNING `+itemColumns,
 		pathID, req.Title, topicTag, req.Category, req.Difficulty, req.ExternalURL, id,
-		req.DayOffset, req.CueText, req.EstimatedMinutes,
+		req.DayOffset, req.CueText, req.EstimatedMinutes, req.Skill,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -987,6 +988,12 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPa
 	return out, rows.Err()
 }
 
+// subscribeSQL tracks a viewable plain path for $1 ($2 = path id, $3 = start date); shared with buddy accept.
+var subscribeSQL = `INSERT INTO user_paths (user_id, path_id, role, started_on)
+		 SELECT $1, s.id, 'subscriber', $3::date FROM paths s
+		 WHERE s.id = $2 AND s.kind = 'list' AND ` + fmt.Sprintf(canViewSQL, 1) + `
+		 ON CONFLICT (user_id, path_id) DO NOTHING`
+
 // Subscribe pins a path (typically a system path) as one the user tracks.
 // Returns ErrNotFound when the path does not exist or is not visible to the
 // user (see canViewSQL), so a leaked id/slug grants nothing across orgs, and
@@ -996,11 +1003,7 @@ func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 	if err != nil {
 		return err
 	}
-	tag, err := r.pool.Exec(ctx,
-		`INSERT INTO user_paths (user_id, path_id, role, started_on)
-		 SELECT $1, s.id, 'subscriber', $3::date FROM paths s
-		 WHERE s.id = $2 AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 1)+`
-		 ON CONFLICT (user_id, path_id) DO NOTHING`, userID, pathID, today)
+	tag, err := r.pool.Exec(ctx, subscribeSQL, userID, pathID, today)
 	if err != nil {
 		return fmt.Errorf("paths: subscribe: %w", err)
 	}

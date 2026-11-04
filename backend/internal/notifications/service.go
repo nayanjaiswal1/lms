@@ -102,6 +102,13 @@ func (s *Service) enqueueEmail(ctx context.Context, n New) error {
 	if n.Body != nil && *n.Body != "" {
 		body = *n.Body
 	}
+	templateData := map[string]any{"subject": n.Title}
+	if n.UnsubscribeLink != "" {
+		var headers map[string]string
+		body, headers = WithUnsubscribe(body, n.UnsubscribeLink)
+		templateData["headers"] = headers
+	}
+	templateData["body"] = body
 	timeout := emailJobTimeoutMS
 	orgID := n.OrgID
 	_, err = jobs.Enqueue(ctx, s.pool, s.jobsRegistry, jobs.EnqueueParams{
@@ -109,7 +116,7 @@ func (s *Service) enqueueEmail(ctx context.Context, n New) error {
 		Priority: jobs.PriorityNormal,
 		Payload: emailJobPayload{
 			Type: "notification", To: email, ToName: name,
-			TemplateData: map[string]any{"subject": n.Title, "body": body},
+			TemplateData: templateData,
 		},
 		OrgID:     &orgID,
 		TimeoutMS: &timeout,

@@ -198,6 +198,7 @@ type AddItemRequest struct {
 	DayOffset        *int    `json:"day_offset,omitempty"`
 	CueText          *string `json:"cue_text,omitempty"`
 	EstimatedMinutes *int    `json:"estimated_minutes,omitempty"`
+	Skill            *string `json:"skill,omitempty"` // free text stored in metadata.skill; any language, never an enum
 }
 
 // UpdateItemRequest is the body for PATCH /api/paths/:id/items/:itemId.
@@ -328,7 +329,7 @@ type UserPathPreferences struct {
 }
 
 // PathNotices are the closable notices on path pages; DismissNotice must name one.
-var PathNotices = map[string]bool{"preview": true}
+var PathNotices = map[string]bool{"preview": true, "how-to-learn": true}
 
 // UpdatePathPreferencesRequest is the body for PUT /api/paths/preferences; only the fields sent change.
 type UpdatePathPreferencesRequest struct {

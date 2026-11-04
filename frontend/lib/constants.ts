@@ -1114,3 +1114,68 @@ export const PATH_PLAN_COPY = {
   saving: "Saving…",
   cancel: "Cancel",
 } as const;
+
+/** Soft limits of the day-by-day plan: they warn, they never block. */
+export const LEARNING_LIMITS = {
+  dayMinutesSoft: 60,
+  /** Days behind before "shift my start date" is offered. */
+  missedDaysBeforeShift: 3,
+  activityWindowDays: 14,
+} as const;
+
+export const LEARNING_COPY = {
+  todayTitle: "Today",
+  todayEmpty: "Nothing planned for today.",
+  carriedOver: "carried over",
+  minutes: (n: number) => `${n} min`,
+  totalToday: (n: number) => `${n} min today`,
+  noteLabel: "What clicked? What will you use?",
+  notePlaceholder: "One line you could use tomorrow",
+  noteSaveFailed: "Couldn't save your note.",
+  logLabel: "Daily log",
+  logPlaceholder: "How did today go?",
+  logSaveFailed: "Couldn't save your daily log.",
+  tickFailed: "Couldn't save your progress.",
+  activeDays: (n: number, window: number) => `${n} of last ${window} days`,
+  overloaded: (list: string) => `Heads up: ${list} over ${LEARNING_LIMITS.dayMinutesSoft} min. A smaller day is easier to keep.`,
+  missed: (n: number) => `You are ${n} days behind. Nothing is lost; move Day 1 so the plan starts where you are.`,
+  shift: "Shift my start date",
+  shiftFailed: "Couldn't move your start date.",
+  fromPaths: "From your paths",
+  fromPathsEmpty: "Nothing due from your paths today.",
+  templateTitle: "Start from a template",
+  templateHint: "Pick a ready-made path, then plan it day by day.",
+  howTitle: "How to learn with this",
+  howSteps: [
+    "Set a cue time so the session has a place in your day.",
+    "Keep the load small; a short day you finish beats a long one you skip.",
+    "Write one recall line after each item: what clicked, what you will use.",
+    "Invite one study buddy to keep each other company.",
+  ],
+} as const;
+
+export const BUDDY_COPY = {
+  title: "Study buddy",
+  inviteIntro: "Learn this path alongside one person. You see each other's progress; notes stay private unless you share them.",
+  copyLink: "Copy invite link",
+  linkCopied: "Invite link copied.",
+  emailLabel: "Email (optional)",
+  emailInvalid: "Enter a valid email address.",
+  sendEmail: "Send by email",
+  emailNeutral: "If that person can join, they'll be notified.",
+  pending: "Invite sent. Waiting for a reply.",
+  cancel: "Cancel invite",
+  revoke: "Revoke",
+  accept: "Accept",
+  decline: "Decline",
+  shareNotes: "Share my notes",
+  buddyNotes: "Buddy's notes",
+  doneOf: (done: number, total: number) => `${done} of ${total} done`,
+  day: (n: number) => `Day ${n}`,
+  todayDone: "Done today",
+  todayOpen: "Still to do today",
+  last14: "Last 14 days",
+  failed: "Couldn't update your study buddy.",
+  invitedYou: (name: string, path: string) => `${name} invited you to study ${path} together`,
+  tokenInvalid: "That invite link is no longer valid.",
+} as const;

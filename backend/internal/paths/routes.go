@@ -28,6 +28,15 @@ func New(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 	r.With(authz.RequirePermission(authzSvc, PermUse)).Group(func(r chi.Router) {
 		r.Get("/api/paths/public", h.ListPublicPaths)
+		r.Get("/api/paths/today", h.Today)
+		r.Post("/api/path-buddies/preview", h.PreviewBuddyInvite)
+		r.Post("/api/path-buddies/accept", h.AcceptBuddyInvite)
+		r.Get("/api/paths/{id}/daily-log", h.GetDailyLog)
+		r.Put("/api/paths/{id}/daily-log", h.PutDailyLog)
+		r.Post("/api/paths/{id}/buddies", h.InviteBuddy)
+		r.Get("/api/paths/{id}/buddies", h.ListBuddies)
+		r.Get("/api/paths/{id}/buddies/progress", h.BuddyProgress)
+		r.Patch("/api/paths/{id}/buddies/{bid}", h.PatchBuddy)
 		r.Post("/api/paths", h.CreatePath)
 		r.Post("/api/paths/combine", h.CombinePaths)
 

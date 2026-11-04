@@ -222,3 +222,95 @@ export interface PathPreferences {
 export async function getPathPreferences(): Promise<PathPreferences> {
   return apiGet<PathPreferences>("/api/paths/preferences");
 }
+
+/** One scheduled item of a tracked path (GET /api/paths/today). */
+export interface PlanItem {
+  item_id: string;
+  topic_tag: string;
+  title: string;
+  cue?: string;
+  estimated_minutes?: number;
+  skill?: string;
+  day_offset: number;
+  done: boolean;
+  /** The user's own item notes as plain text, one line per block. */
+  notes?: string;
+}
+
+/** One tracked path's plan for the user's local date: today's items, and earlier ones still open ("carried over", never failed). */
+export interface DayPlan {
+  path_id: string;
+  path_slug: string;
+  path_title: string;
+  day: number;
+  local_date: string;
+  today: PlanItem[];
+  carried_over: PlanItem[];
+}
+
+export interface TodayResponse {
+  paths: DayPlan[];
+}
+
+export async function getTodayItems(): Promise<TodayResponse> {
+  return apiGet<TodayResponse>("/api/paths/today");
+}
+
+export type BuddyStatus = "pending" | "accepted" | "declined" | "cancelled" | "revoked";
+
+/** One study-buddy pair as the caller sees it. */
+export interface PathBuddy {
+  id: string;
+  path_id: string;
+  path_title: string;
+  role: "inviter" | "invitee";
+  status: BuddyStatus;
+  /** null for the inviter until the pair is accepted. */
+  display_name: string | null;
+  /** The caller shares their notes with the buddy. */
+  shares_notes: boolean;
+  other_shares_notes: boolean;
+  created_at: string;
+  responded_at: string | null;
+}
+
+export interface BuddyProgress {
+  buddy_id: string;
+  display_name: string;
+  done: number;
+  total: number;
+  current_day: number;
+  today_planned: number;
+  today_done: number;
+  /** 14 entries, oldest first. */
+  last_14_days: { date: string; done: number }[];
+  shares_notes: boolean;
+  /** Filled only when the buddy shares notes. */
+  notes: { item_title: string; notes: string }[];
+}
+
+/** The caller's live (pending or accepted) buddy on a path; null when there is none. */
+export async function getPathBuddy(pathId: string): Promise<PathBuddy | null> {
+  const { buddies } = await apiGet<{ buddies: PathBuddy[] }>(`/api/paths/${pathId}/buddies`);
+  return buddies.find((b) => b.status === "pending" || b.status === "accepted") ?? null;
+}
+
+export async function getBuddyProgress(pathId: string): Promise<BuddyProgress | null> {
+  const { buddies } = await apiGet<{ buddies: BuddyProgress[] }>(`/api/paths/${pathId}/buddies/progress`);
+  return buddies[0] ?? null;
+}
+
+export type BuddyAction = "accept" | "decline" | "cancel" | "revoke";
+
+/** "link": a token to share; "sent": the email invite went out (same answer whether or not the account exists). */
+export interface BuddyInviteResult {
+  status: "link" | "sent";
+  buddy_id?: string;
+  token?: string;
+  expires_at?: string;
+}
+
+/** The day's study log text for a path ("" when none). */
+export async function getDailyLog(pathId: string): Promise<string> {
+  return (await apiGet<{ text: string }>(`/api/paths/${pathId}/daily-log`)).text;
+}

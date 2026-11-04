@@ -22,6 +22,7 @@ import { ReplanBanner } from "@/components/paths/replan-banner";
 import { RevisionScheduleProvider } from "@/components/paths/revision-schedule-context";
 import { RevisionSettings } from "@/components/paths/revision-settings";
 import { StartDateControl } from "@/components/paths/start-date-control";
+import { TodayStrip } from "@/components/paths/today-strip";
 import { RoadmapGraph } from "@/components/paths/roadmap-graph";
 import { PATH_VIEW_MODES, ViewSwitch, type PathViewMode } from "@/components/paths/view-switch";
 import { GuestStore } from "@/lib/paths/guest-progress";
@@ -50,6 +51,10 @@ interface PathDetailBodyProps {
   menu: ReactNode;
   /** What to do about a path you do not track, shown under the header. */
   notice: ReactNode;
+  /** The study-buddy panel (owners and subscribers only); null for everyone else. */
+  buddy: ReactNode;
+  /** Today's study log text. */
+  dailyLog: string;
 }
 
 /** Everything below a path's title, the same for lists and roadmaps, signed in or out. */
@@ -84,7 +89,7 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
   );
 }
 
-function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice }: PathDetailBodyProps) {
+function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog }: PathDetailBodyProps) {
   const isRoadmap = path.kind === "roadmap";
   const views: readonly PathViewMode[] = isRoadmap ? PATH_VIEW_MODES : LIST_VIEWS;
   const search = useSearchParams();
@@ -207,6 +212,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       {tracked && isRoadmap && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
       {!tracked && <GuestNotices />}
       {tracked && planned && <StartDateControl key={path.id} pathId={path.id} startedOn={path.started_on ?? null} remindTime={path.remind_time ?? null} />}
+      {tracked && planned && <TodayStrip authoring={editing} initialLog={dailyLog} items={live} pathId={path.id} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{controls}</div>
@@ -236,7 +242,14 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       </div>
 
       <div className={sideBox ? "lg:grid lg:grid-cols-[15rem_1fr] lg:items-start lg:gap-6" : undefined}>
-        {sideBox && <PathSidebar groups={groups} title={options.find((o) => o.value === groupBy)?.label ?? "Contents"} />}
+        {sideBox ? (
+          <div className="flex flex-col gap-4 lg:self-stretch">
+            {buddy}
+            <PathSidebar groups={groups} title={options.find((o) => o.value === groupBy)?.label ?? "Contents"} />
+          </div>
+        ) : (
+          buddy && <div className="mb-4">{buddy}</div>
+        )}
         <div className="min-w-0">{content}</div>
       </div>
     </div>

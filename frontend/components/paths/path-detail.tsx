@@ -6,6 +6,8 @@ import { ForkPathButton } from "@/components/paths/fork-path-button";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
 import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { GeneratingNotice } from "@/components/paths/generating-notice";
+import { BuddyInviteBanner } from "@/components/paths/buddy-invite-banner";
+import { BuddyPanel } from "@/components/paths/buddy-panel";
 import { PathDetailBody } from "@/components/paths/path-detail-body";
 import { PresenceStrip } from "@/components/paths/presence-strip";
 import { RoadmapActionsMenu } from "@/components/paths/roadmap-actions-menu";
@@ -17,7 +19,7 @@ import { ExpandableText } from "@/components/shared/expandable-text";
 import { MetaChip } from "@/components/shared/meta-chip";
 import { formatDuration } from "@/lib/paths/duration";
 import ROUTES from "@/lib/routes";
-import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
+import type { BuddyProgress, LearningPath, PathBuddy, PathItem, PathPreferences } from "@/lib/server/paths";
 import type { PresenceStats } from "@/lib/server/presence";
 
 const PATH_NOTICE_KEY = "mf:path-notice-dismissed";
@@ -38,10 +40,15 @@ interface PathDetailProps {
   dismissedNotices: string[];
   /** Site origin for the MCP URL and exported skill. */
   origin: string;
+  /** The caller's study buddy on this path (null: none, or a guest). */
+  buddy?: PathBuddy | null;
+  buddyProgress?: BuddyProgress | null;
+  /** Today's study log text for a tracked path. */
+  dailyLog?: string;
 }
 
 /** /paths/<slug> for everyone: lists and roadmaps, signed in or out, share this page. Only the progress source and the actions differ. */
-export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin }: PathDetailProps) {
+export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddy = null, buddyProgress = null, dailyLog = "" }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
   const isRoadmap = path.kind === "roadmap";
@@ -112,9 +119,14 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
   ) : null;
   const notice = !tracked ? <PresenceStrip questions={items.length} stats={stats} /> : null;
 
+  const invited = buddy?.status === "pending" && buddy.role === "invitee";
+  // invitee: the banner answers the invite; owners and subscribers get the panel (viewers and guests never do)
+  const buddyPanel = tracked && !invited ? <BuddyPanel buddy={buddy} pathId={path.id} progress={buddyProgress} /> : null;
+
   return (
     <main className="page-container">
       {banner}
+      {invited && buddy && <BuddyInviteBanner buddyId={buddy.id} inviterName={(buddy.display_name ?? "")} pathId={path.id} pathName={path.name} />}
 
       {access !== "guest" && <Breadcrumb items={[{ href: ROUTES.PATHS, label: "Paths" }, { label: path.name }]} />}
 
@@ -141,6 +153,8 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
       {ready && (
         <div className="flex flex-col gap-6">
           <PathDetailBody
+            buddy={buddyPanel}
+            dailyLog={dailyLog}
             header={header}
             menu={menu}
             intervals={intervals}

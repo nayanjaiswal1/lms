@@ -34,6 +34,7 @@ type Router struct {
 	interviewPrepSvc *interviewprep.Service
 	systemDesignSvc  *systemdesign.Service
 	pathsRepo        *paths.Repo
+	buddies          *paths.Buddies
 	journalRepo      *journal.Repo
 	habitSvc         *habit.Service
 	wikiSvc          *wiki.Service
@@ -58,6 +59,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, cour
 		mistakesRepo: mistakesRepo, mistakesSvc: mistakesSvc, srsRepo: srsRepo,
 		interviewPrepSvc: interviewPrepSvc, systemDesignSvc: systemDesignSvc,
 		pathsRepo:   paths.NewRepo(pool),
+		buddies:     paths.NewBuddies(pool, nil),
 		journalRepo: journal.NewRepo(pool),
 		habitSvc:    habit.NewService(habit.NewRepo(pool)),
 		wikiSvc:     wiki.NewService(wiki.NewRepo(pool), coursesRepo),

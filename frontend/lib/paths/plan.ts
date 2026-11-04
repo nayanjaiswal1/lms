@@ -65,7 +65,7 @@ export function toIsoDate(date: Date): string {
 }
 
 /** Parses YYYY-MM-DD as a local date (not UTC, which would shift the day west of Greenwich). */
-function parseIsoDate(iso: string): Date {
+export function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
