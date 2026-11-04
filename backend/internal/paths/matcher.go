@@ -90,6 +90,22 @@ func groupTitle(raw string, used map[string]bool, fallback string) string {
 	return t
 }
 
+// Caps on AI output: a runaway response must not bloat the stored tree or fan out into thousands of
+// catalog lookups (linkResources queries once per item).
+const (
+	maxGeneratedItems   = 200
+	maxGeneratedDescLen = 1000
+)
+
+// ErrGeneratedInvalid marks an AI response that is unusable as a roadmap (bad JSON, no phases or modules),
+// as opposed to an infrastructure failure while matching it, so callers can word the failure differently.
+var ErrGeneratedInvalid = errors.New("paths: invalid AI roadmap")
+
+// optDesc is optText capped at maxGeneratedDescLen.
+func optDesc(s string) *string {
+	return optText(truncate(strings.TrimSpace(s), maxGeneratedDescLen))
+}
+
 func optText(s string) *string {
 	if s = strings.TrimSpace(s); s == "" {
 		return nil
@@ -111,26 +127,26 @@ func optPositive(n int) *int {
 func ParseAndMatchGenerated(ctx context.Context, pool *pgxpool.Pool, orgID *string, raw []byte) (roadmapTree, error) {
 	var gen generatedRoadmap
 	if err := json.Unmarshal(raw, &gen); err != nil {
-		return roadmapTree{}, fmt.Errorf("paths: parse AI response: %w", err)
+		return roadmapTree{}, fmt.Errorf("%w: parse response: %v", ErrGeneratedInvalid, err)
 	}
 	if len(gen.Phases) == 0 {
-		return roadmapTree{}, errors.New("paths: AI returned no phases")
+		return roadmapTree{}, fmt.Errorf("%w: no phases", ErrGeneratedInvalid)
 	}
 
 	t := roadmapTree{GroupMeta: map[string]GroupMeta{}}
 	phaseTitles := map[string]bool{}
 	for pi, gp := range gen.Phases {
 		phase := groupTitle(gp.Title, phaseTitles, fmt.Sprintf("Phase %d", pi+1))
-		t.GroupMeta[groupKey(phase)] = GroupMeta{Description: optText(gp.Description), EstimatedWeeks: optPositive(gp.EstimatedWeeks)}
+		t.GroupMeta[groupKey(phase)] = GroupMeta{Description: optDesc(gp.Description), EstimatedWeeks: optPositive(gp.EstimatedWeeks)}
 
 		milestoneTitles := map[string]bool{}
 		for mi, gm := range gp.Milestones {
 			milestone := groupTitle(gm.Title, milestoneTitles, fmt.Sprintf("Milestone %d", mi+1))
-			t.GroupMeta[groupKey(phase, milestone)] = GroupMeta{Description: optText(gm.Description), EstimatedHours: optPositive(gm.EstimatedHours)}
+			t.GroupMeta[groupKey(phase, milestone)] = GroupMeta{Description: optDesc(gm.Description), EstimatedHours: optPositive(gm.EstimatedHours)}
 
 			for _, mod := range gm.Modules {
 				title := truncate(strings.TrimSpace(mod.Title), 200)
-				if title == "" {
+				if title == "" || len(t.Items) >= maxGeneratedItems {
 					continue
 				}
 				itemType := mod.ModuleType
@@ -139,7 +155,7 @@ func ParseAndMatchGenerated(ctx context.Context, pool *pgxpool.Pool, orgID *stri
 				}
 				t.Items = append(t.Items, itemDraft{
 					Title:            title,
-					Description:      optText(mod.Description),
+					Description:      optDesc(mod.Description),
 					GroupPath:        []string{phase, milestone},
 					ItemType:         itemType,
 					EstimatedMinutes: optPositive(mod.EstimatedMinutes),
@@ -148,7 +164,7 @@ func ParseAndMatchGenerated(ctx context.Context, pool *pgxpool.Pool, orgID *stri
 		}
 	}
 	if len(t.Items) == 0 {
-		return roadmapTree{}, errors.New("paths: AI returned no modules")
+		return roadmapTree{}, fmt.Errorf("%w: no modules", ErrGeneratedInvalid)
 	}
 	if err := linkResources(ctx, pool, orgID, t.Items); err != nil {
 		return roadmapTree{}, err

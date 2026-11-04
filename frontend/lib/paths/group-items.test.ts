@@ -20,3 +20,15 @@ describe("metadata groupings", () => {
     ]);
   });
 });
+
+describe("planned-day grouping", () => {
+  const planned = (id: string, day_offset: number | null) => ({ id, title: id, day_offset }) as PathItem;
+  it("orders days earliest first as 1-based labels and puts unplanned items last", () => {
+    const groups = groupItems([planned("a", 6), planned("b", 0), planned("c", null), planned("d", 6)], "day");
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
+      ["Day 1", ["b"]],
+      ["Day 7", ["a", "d"]],
+      ["Unspecified", ["c"]],
+    ]);
+  });
+});

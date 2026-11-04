@@ -22,6 +22,9 @@ import (
 // annotation's card has been rewritten by the AI.
 const annotationCardAIKey = "card_ai"
 
+// roadmapPersistTimeout bounds catalog matching plus the tree write after the AI call returns.
+const roadmapPersistTimeout = 60 * time.Second
+
 // failureWriteTimeout bounds the write that records a failed generation.
 const failureWriteTimeout = 10 * time.Second
 
@@ -395,9 +398,18 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		return nil
 	}
 
+	// fail records the failure on the roadmap and returns a non-retryable error: every attempt past this
+	// point either paid for an AI call or can never succeed, and the user retries via Regenerate.
+	fail := func(reason string, cause error) error {
+		if markErr := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, reason); markErr != nil {
+			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
+		}
+		return jobs.Permanent(fmt.Errorf("handlers.llm: roadmap_generate (roadmap %s): %w", p.EntityID, cause))
+	}
+
 	// Tenant isolation: if the job is scoped to an org, verify the roadmap belongs to it.
 	if err := requireOrgScope(job, rm.OrgID, "roadmap_generate", fmt.Sprintf("roadmap %s", p.EntityID)); err != nil {
-		return err
+		return fail("Could not start generation. Please try regenerating.", err)
 	}
 
 	if !h.ai.Available() {
@@ -421,26 +433,25 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			reason = "AI generation timed out. Please try regenerating."
 		}
-		if markErr := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, reason); markErr != nil {
-			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
-		}
-		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-			return fmt.Errorf("handlers.llm: roadmap_generate: AI timed out (roadmap %s): %w", p.EntityID, err)
-		}
-		return fmt.Errorf("handlers.llm: roadmap_generate: AI call (roadmap %s): %w", p.EntityID, err)
+		return fail(reason, err)
 	}
 
-	tree, err := paths.ParseAndMatchGenerated(ctx, h.pool, rm.OrgID, []byte(resp.Content))
+	// Matching and the tree write get their own budget: the AI call may have used up most of the job's.
+	wctx, wcancel := context.WithTimeout(context.WithoutCancel(ctx), roadmapPersistTimeout)
+	defer wcancel()
+
+	tree, err := paths.ParseAndMatchGenerated(wctx, h.pool, rm.OrgID, []byte(resp.Content))
 	if err != nil {
-		if markErr := markGenerationFailed(ctx, repo.MarkFailed, rm.ID, "Could not parse the generated roadmap. Please try regenerating."); markErr != nil {
-			return fmt.Errorf("handlers.llm: roadmap_generate: mark failed (roadmap %s): %w", p.EntityID, markErr)
+		reason := "Could not match the roadmap to the catalog. Please try regenerating."
+		if errors.Is(err, paths.ErrGeneratedInvalid) {
+			reason = "Could not parse the generated roadmap. Please try regenerating."
 		}
-		return fmt.Errorf("handlers.llm: roadmap_generate: %w", err)
+		return fail(reason, err)
 	}
 
-	applied, err := repo.ReplaceTree(ctx, rm.ID, tree)
+	applied, err := repo.ReplaceTree(wctx, rm.ID, tree)
 	if err != nil {
-		return fmt.Errorf("handlers.llm: roadmap_generate: persist tree (roadmap %s): %w", p.EntityID, err)
+		return fail("Could not save the generated roadmap. Please try regenerating.", err)
 	}
 	if !applied {
 		slog.InfoContext(ctx, "handlers.llm: roadmap_generate: roadmap no longer generating, result discarded",
@@ -667,4 +678,21 @@ func buildRoadmapPrompt(rm paths.Path) string {
 		fmt.Fprintf(&b, "Focus areas: %s\n", ai.SanitizeTopic(strings.Join(rm.FocusAreas, ", "), 500))
 	}
 	return b.String()
+}
+
+// NewRoadmapDeadHook builds the dead-letter hook for HandlerLLM jobs. HandlerLLM is shared by several
+// tasks, so it acts only on roadmap_generate: a job that dies (timeout, crash, retries exhausted) before
+// reporting back must not leave the roadmap spinning in "generating". A dead job whose roadmap has since
+// been regenerated (a newer job is live) is ignored, so a late hook never fails the newer run.
+func NewRoadmapDeadHook(pool *pgxpool.Pool) jobs.DeadLetterHook {
+	repo := paths.NewRepo(pool)
+	return func(ctx context.Context, job jobs.Job) {
+		var p LLMPayload
+		if err := json.Unmarshal(job.Payload, &p); err != nil || p.Task != "roadmap_generate" || p.EntityID == "" {
+			return
+		}
+		if err := repo.MarkFailedIfIdle(ctx, p.EntityID, "Generation did not finish. Please try regenerating."); err != nil {
+			slog.ErrorContext(ctx, "handlers.llm: roadmap dead hook: mark failed", "roadmap_id", p.EntityID, "error", err)
+		}
+	}
 }

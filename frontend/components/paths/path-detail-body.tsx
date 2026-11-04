@@ -21,10 +21,11 @@ import { ProgressMeter } from "@/components/paths/progress-meter";
 import { ReplanBanner } from "@/components/paths/replan-banner";
 import { RevisionScheduleProvider } from "@/components/paths/revision-schedule-context";
 import { RevisionSettings } from "@/components/paths/revision-settings";
+import { StartDateControl } from "@/components/paths/start-date-control";
 import { RoadmapGraph } from "@/components/paths/roadmap-graph";
 import { PATH_VIEW_MODES, ViewSwitch, type PathViewMode } from "@/components/paths/view-switch";
 import { GuestStore } from "@/lib/paths/guest-progress";
-import { groupItems, groupOptions, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
+import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
@@ -89,7 +90,9 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const search = useSearchParams();
   // URL -> saved on the account -> default
   const [view, setView] = useQueryState("view", parseAsStringLiteral(PATH_VIEW_MODES).withDefault(saved?.view ?? "list"));
-  const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? "topic"));
+  // a path with planned days opens grouped by day unless the URL or the account says otherwise
+  const planned = useMemo(() => items.some(hasDay), [items]);
+  const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? (planned ? DAY_GROUP : "topic")));
   const [status] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
@@ -124,7 +127,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
 
   const options = useMemo(() => groupOptions(items, isRoadmap ? "Phase" : "Topic"), [items, isRoadmap]);
   // a saved or linked grouping this path's data no longer supports falls back to topic
-  const groupBy = options.some((o) => o.value === groupParam) ? groupParam : "topic";
+  const groupBy = options.some((o) => o.value === groupParam) ? groupParam : planned ? DAY_GROUP : "topic";
   const filters = status === "all" ? [] : [status];
   // the Categories box sits left of the content (lg+) when the path is grouped; the map has no groups to jump to
   const groups = useMemo(() => (groupBy === "none" ? [] : groupItems(visible, groupBy, path.group_meta)), [visible, groupBy, path.group_meta]);
@@ -203,6 +206,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       </div>
       {tracked && isRoadmap && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
       {!tracked && <GuestNotices />}
+      {tracked && planned && <StartDateControl key={path.id} pathId={path.id} startedOn={path.started_on ?? null} remindTime={path.remind_time ?? null} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{controls}</div>

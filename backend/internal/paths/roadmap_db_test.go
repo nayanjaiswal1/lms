@@ -96,13 +96,13 @@ func TestRoadmapGeneratePersist(t *testing.T) {
 		t.Fatalf("second ReplaceTree: applied=%v err=%v", applied, err)
 	}
 	// Regenerate: 404 for a stranger, ok for the owner, 409 while generating; failure is recorded.
-	if err := repo.SetGenerating(ctx, rm.ID, uuid.NewString()); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.SetGenerating(ctx, rm.ID, uuid.NewString()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("stranger regenerate: %v", err)
 	}
-	if err := repo.SetGenerating(ctx, rm.ID, user); err != nil {
+	if _, err := repo.SetGenerating(ctx, rm.ID, user); err != nil {
 		t.Fatalf("regenerate: %v", err)
 	}
-	if err := repo.SetGenerating(ctx, rm.ID, user); !errors.Is(err, ErrAlreadyGenerating) {
+	if _, err := repo.SetGenerating(ctx, rm.ID, user); !errors.Is(err, ErrAlreadyGenerating) {
 		t.Fatalf("regenerate twice: %v", err)
 	}
 	if err := repo.MarkFailed(ctx, rm.ID, "boom"); err != nil {
@@ -196,7 +196,7 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 		t.Fatalf("private roadmap in discover: %d", len(d))
 	}
 	svc := NewService(repo, pool, nil)
-	if _, err := svc.Fork(ctx, rm.ID, other, nil); !errors.Is(err, ErrNotFound) {
+	if _, _, err := svc.Fork(ctx, rm.ID, other, nil); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("fork private: %v", err)
 	}
 
@@ -222,7 +222,7 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 		t.Fatalf("subscribe to roadmap: %v", err)
 	}
 
-	forked, err := svc.Fork(ctx, rm.ID, other, nil)
+	forked, _, err := svc.Fork(ctx, rm.ID, other, nil)
 	if err != nil {
 		t.Fatalf("Fork: %v", err)
 	}
@@ -285,14 +285,14 @@ func TestRoadmapKindGuards(t *testing.T) {
 	if _, err := repo.UpdatePath(ctx, plain.ID, UpdatePathRequest{IsPublic: &public}); !errors.Is(err, ErrRoadmapOnly) {
 		t.Fatalf("publish a path: %v", err)
 	}
-	if err := repo.SetGenerating(ctx, plain.ID, user); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.SetGenerating(ctx, plain.ID, user); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("regenerate a path: %v", err)
 	}
 	if _, err := repo.Replan(ctx, plain.ID, user, time.Now()); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("replan a path: %v", err)
 	}
 	// a generating roadmap can't be archived
-	if err := repo.SetGenerating(ctx, rm.ID, user); err != nil {
+	if _, err := repo.SetGenerating(ctx, rm.ID, user); err != nil {
 		t.Fatalf("SetGenerating: %v", err)
 	}
 	if _, err := repo.UpdatePath(ctx, rm.ID, UpdatePathRequest{Status: &archived}); !errors.Is(err, ErrNotReady) {

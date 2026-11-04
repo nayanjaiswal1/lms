@@ -48,6 +48,10 @@ type Path struct {
 	ProgressPct    float64 `json:"progress_pct"`
 	IsBehind       bool    `json:"is_behind"`
 	WeeksRemaining int     `json:"weeks_remaining"`
+	// StartedOn ("YYYY-MM-DD") is the caller's own start date for this path; due_on of each item counts from it.
+	StartedOn *string `json:"started_on,omitempty"`
+	// RemindTime ("HH:MM", the caller's local time) is their opt-in daily reminder for this path.
+	RemindTime *string `json:"remind_time,omitempty"`
 }
 
 // GroupMeta describes one grouping level of a roadmap, keyed in Path.GroupMeta by the group path joined with "/".
@@ -156,6 +160,12 @@ type PathItem struct {
 	ResourceTitle    *string  `json:"resource_title,omitempty"`
 	ResourceSlug     *string  `json:"resource_slug,omitempty"`
 	EstimatedMinutes *int     `json:"estimated_minutes,omitempty"`
+
+	// Schedule (user-authored lists): the item falls DayOffset days after the path's start date. DueOn
+	// ("YYYY-MM-DD") is that date for the requesting user, nil when either is unset.
+	DayOffset *int    `json:"day_offset,omitempty"`
+	CueText   *string `json:"cue_text,omitempty"`
+	DueOn     *string `json:"due_on,omitempty"`
 }
 
 // CreatePathRequest is the body for POST /api/paths.
@@ -181,20 +191,32 @@ type CombinePathsRequest struct {
 
 // AddItemRequest is the body for POST /api/paths/:id/items.
 type AddItemRequest struct {
-	Title       string  `json:"title"`
-	Category    *string `json:"category,omitempty"`
-	Difficulty  *string `json:"difficulty,omitempty"`
-	ExternalURL *string `json:"external_url,omitempty"`
+	Title            string  `json:"title"`
+	Category         *string `json:"category,omitempty"`
+	Difficulty       *string `json:"difficulty,omitempty"`
+	ExternalURL      *string `json:"external_url,omitempty"`
+	DayOffset        *int    `json:"day_offset,omitempty"`
+	CueText          *string `json:"cue_text,omitempty"`
+	EstimatedMinutes *int    `json:"estimated_minutes,omitempty"`
 }
 
 // UpdateItemRequest is the body for PATCH /api/paths/:id/items/:itemId.
-// Nil fields are left unchanged.
+// Nil fields are left unchanged. DayOffset, CueText and EstimatedMinutes are Patches: an absent key
+// leaves the column alone, an explicit null clears it (ExternalURL and CueText "" clear too).
 type UpdateItemRequest struct {
-	Title       *string `json:"title,omitempty"`
-	Category    *string `json:"category,omitempty"`
-	Difficulty  *string `json:"difficulty,omitempty"`
-	ExternalURL *string `json:"external_url,omitempty"`
-	Description *string `json:"description,omitempty"` // roadmap items only
+	Title            *string       `json:"title,omitempty"`
+	Category         *string       `json:"category,omitempty"`
+	Difficulty       *string       `json:"difficulty,omitempty"`
+	ExternalURL      Patch[string] `json:"external_url"`
+	Description      *string       `json:"description,omitempty"` // roadmap items only
+	DayOffset        Patch[int]    `json:"day_offset"`
+	CueText          Patch[string] `json:"cue_text"`
+	EstimatedMinutes Patch[int]    `json:"estimated_minutes"`
+}
+
+// SetStartRequest is the body for PATCH /api/paths/:id/start.
+type SetStartRequest struct {
+	StartedOn string `json:"started_on"` // YYYY-MM-DD
 }
 
 // ProgressPatchRequest is the body for PATCH /api/progress/{topic_tag}; every

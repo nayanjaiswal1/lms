@@ -7,8 +7,12 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -47,14 +51,16 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNoRevision:       {Status: http.StatusConflict, Message: "Revision is switched off for this problem."},
 	ErrReviewDate:       {Status: http.StatusUnprocessableEntity, Message: "That date can't be in the future or before the previous step."},
 
-	ErrPathOnly:          {Status: http.StatusBadRequest, Message: "This isn't available for roadmaps."},
-	ErrRoadmapOnly:       {Status: http.StatusBadRequest, Message: "This is only available for roadmaps."},
-	ErrNotReady:          {Status: http.StatusConflict, Message: "This roadmap isn't ready yet."},
-	ErrAlreadyGenerating: {Status: http.StatusConflict, Message: "This roadmap is already generating."},
-	ErrNotBehind:         {Status: http.StatusConflict, Message: "This roadmap is on track, so there is nothing to re-plan."},
-	ErrNotActive:         {Status: http.StatusConflict, Message: "Only active roadmaps can be re-planned."},
-	ErrInvalidGoal:       {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"goal_description": "goal_description is required."}},
-	ErrGenerationLimit:   {Status: http.StatusTooManyRequests, Message: "You've reached today's limit for roadmap generations. Please try again tomorrow."},
+	ErrPathOnly:           {Status: http.StatusBadRequest, Message: "This isn't available for roadmaps."},
+	ErrRoadmapOnly:        {Status: http.StatusBadRequest, Message: "This is only available for roadmaps."},
+	ErrNotReady:           {Status: http.StatusConflict, Message: "This roadmap isn't ready yet."},
+	ErrAlreadyGenerating:  {Status: http.StatusConflict, Message: "This roadmap is already generating."},
+	ErrNotBehind:          {Status: http.StatusConflict, Message: "This roadmap is on track, so there is nothing to re-plan."},
+	ErrNotActive:          {Status: http.StatusConflict, Message: "Only active roadmaps can be re-planned."},
+	ErrInvalidGoal:        {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"goal_description": "goal_description is required."}},
+	jobs.ErrQuotaExceeded: {Status: http.StatusTooManyRequests, Message: "Too many background jobs are queued for your organization. Please try again shortly."},
+	ErrGenerationLimit:    {Status: http.StatusTooManyRequests, Message: "You've reached today's limit for roadmap generations. Please try again tomorrow."},
+	ErrGenerationBusy:     {Status: http.StatusConflict, Message: "Another generation is starting. Please try again in a moment."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
@@ -139,6 +145,12 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		resp.RevisionIntervals = settings.RevisionIntervals
+	}
+	if userID != "" {
+		if resp.Path.StartedOn, err = h.repo.StartedOn(r.Context(), userID, path.ID); err != nil {
+			writeDomainError(w, err)
+			return
+		}
 	}
 	resp.Path.ItemCount = len(items)
 	for _, it := range items {
@@ -355,19 +367,96 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if req.Title == "" {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"title": "title is required.",
-		})
+	if fields := ValidateItemFields(&req.Title, req.Difficulty, req.ExternalURL, req.CueText, req.Category, nil, req.DayOffset, req.EstimatedMinutes); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
 
-	item, err := h.repo.AddItem(r.Context(), pathID, TopicTag(req.Title, req.ExternalURL), req)
+	item, err := h.repo.AddItem(r.Context(), pathID, "", req)
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, item)
+}
+
+// Item field limits; the frontend mirrors them in PATH_ITEM_LIMITS.
+const (
+	maxItemTitleLen    = 200
+	maxItemCueLen      = 200
+	maxItemCategoryLen = 100
+	maxItemDescLen     = 2000
+	maxItemMinutes     = 1440
+)
+
+var validDifficulties = []string{"easy", "medium", "hard"}
+
+// ValidateItemFields is the one check for the fields AddItem and UpdateItem share (the HTTP handlers and the
+// MCP tools), run before any DB call.
+// A nil argument is "not being set" (title is nil on a partial update); it returns field -> message.
+func ValidateItemFields(title, difficulty, externalURL, cue, category, description *string, dayOffset, minutes *int) map[string]string {
+	fields := map[string]string{}
+	if title != nil {
+		switch n := utf8.RuneCountInString(strings.TrimSpace(*title)); {
+		case n == 0:
+			fields["title"] = "title is required."
+		case utf8.RuneCountInString(*title) > maxItemTitleLen:
+			fields["title"] = fmt.Sprintf("title must be %d characters or fewer.", maxItemTitleLen)
+		}
+	}
+	if difficulty != nil && !slices.Contains(validDifficulties, *difficulty) {
+		fields["difficulty"] = "difficulty must be one of: easy, medium, hard."
+	}
+	if externalURL != nil && *externalURL != "" {
+		if u, err := url.Parse(*externalURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			fields["external_url"] = "external_url must start with http:// or https://."
+		}
+	}
+	if cue != nil && utf8.RuneCountInString(*cue) > maxItemCueLen {
+		fields["cue_text"] = fmt.Sprintf("cue_text must be %d characters or fewer.", maxItemCueLen)
+	}
+	if category != nil && utf8.RuneCountInString(*category) > maxItemCategoryLen {
+		fields["category"] = fmt.Sprintf("category must be %d characters or fewer.", maxItemCategoryLen)
+	}
+	if description != nil && utf8.RuneCountInString(*description) > maxItemDescLen {
+		fields["description"] = fmt.Sprintf("description must be %d characters or fewer.", maxItemDescLen)
+	}
+	if dayOffset != nil && (*dayOffset < 0 || *dayOffset > maxDurationDays) {
+		fields["day_offset"] = fmt.Sprintf("day_offset must be between 0 and %d.", maxDurationDays)
+	}
+	if minutes != nil && (*minutes < 1 || *minutes > maxItemMinutes) {
+		fields["estimated_minutes"] = fmt.Sprintf("estimated_minutes must be between 1 and %d.", maxItemMinutes)
+	}
+	return fields
+}
+
+// SetStart handles PATCH /api/paths/:id/start — the caller's own start date; 404 when they don't track the path.
+func (h *Handler) SetStart(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req SetStartRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if _, err := time.Parse(time.DateOnly, req.StartedOn); err != nil {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"started_on": "started_on must be a date as YYYY-MM-DD.",
+		})
+		return
+	}
+	pathID := chi.URLParam(r, "id")
+	if err := h.repo.SetStartedOn(r.Context(), claims.UserID, pathID, req.StartedOn); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	path, err := h.repo.GetPath(r.Context(), pathID, claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
 // UpdateItem handles PATCH /api/paths/:id/items/:itemId.
@@ -385,6 +474,10 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 
 	var req UpdateItemRequest
 	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
 
@@ -886,6 +979,10 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
+	if fields := validateGenerateRequest(req); len(fields) > 0 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
 	path, err := h.service.Generate(r.Context(), claims.UserID, orgIDPtr(claims), req)
 	if err != nil {
 		writeDomainError(w, err)
@@ -894,13 +991,52 @@ func (h *Handler) Generate(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusCreated, path)
 }
 
+// Generate request limits; the frontend mirrors them in ROADMAP_LIMITS.
+const (
+	maxGoalLen      = 2000
+	maxRoleLen      = 200
+	maxFocusAreas   = 20
+	maxFocusAreaLen = 100
+	minTimeframe    = 1
+)
+
+var validSkillLevels = []string{"beginner", "intermediate", "advanced"}
+
+// validateGenerateRequest checks the generate body before any DB or AI call; it returns field -> message.
+func validateGenerateRequest(req GenerateRequest) map[string]string {
+	fields := map[string]string{}
+	if n := utf8.RuneCountInString(strings.TrimSpace(req.GoalDescription)); n == 0 {
+		fields["goal_description"] = "goal_description is required."
+	} else if n > maxGoalLen {
+		fields["goal_description"] = fmt.Sprintf("goal_description must be %d characters or fewer.", maxGoalLen)
+	}
+	if utf8.RuneCountInString(req.Title) > maxItemTitleLen {
+		fields["title"] = fmt.Sprintf("title must be %d characters or fewer.", maxItemTitleLen)
+	}
+	if utf8.RuneCountInString(req.TargetRole) > maxRoleLen {
+		fields["target_role"] = fmt.Sprintf("target_role must be %d characters or fewer.", maxRoleLen)
+	}
+	if req.SkillLevel != "" && !slices.Contains(validSkillLevels, req.SkillLevel) {
+		fields["skill_level"] = "skill_level must be one of: beginner, intermediate, advanced."
+	}
+	if req.TimeframeWeeks != 0 && (req.TimeframeWeeks < minTimeframe || req.TimeframeWeeks > MaxTimeframeWeeks) {
+		fields["timeframe_weeks"] = fmt.Sprintf("timeframe_weeks must be between %d and %d.", minTimeframe, MaxTimeframeWeeks)
+	}
+	if len(req.FocusAreas) > maxFocusAreas {
+		fields["focus_areas"] = fmt.Sprintf("focus_areas can have at most %d entries.", maxFocusAreas)
+	} else if slices.ContainsFunc(req.FocusAreas, func(a string) bool { return utf8.RuneCountInString(a) > maxFocusAreaLen }) {
+		fields["focus_areas"] = fmt.Sprintf("each focus area must be %d characters or fewer.", maxFocusAreaLen)
+	}
+	return fields
+}
+
 // Regenerate handles POST /api/paths/{id}/regenerate — owner only (404 otherwise), 409 while generating.
 func (h *Handler) Regenerate(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	path, err := h.service.Regenerate(r.Context(), chi.URLParam(r, "id"), claims.UserID, orgIDPtr(claims))
+	path, err := h.service.Regenerate(r.Context(), chi.URLParam(r, "id"), claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -922,18 +1058,22 @@ func (h *Handler) Replan(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, path)
 }
 
-// Fork handles POST /api/paths/{id}/fork — copies a public roadmap into a new roadmap owned by the caller.
+// Fork handles POST /api/paths/{id}/fork — copies a viewable list, or a public roadmap, into a new one owned by the caller: 201 for a new copy, 200 when the caller already had one.
 func (h *Handler) Fork(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	path, err := h.service.Fork(r.Context(), chi.URLParam(r, "id"), claims.UserID, orgIDPtr(claims))
+	path, created, err := h.service.Fork(r.Context(), chi.URLParam(r, "id"), claims.UserID, orgIDPtr(claims))
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, path)
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+	httputil.WriteJSON(w, status, path)
 }
 
 // ListDiscover handles GET /api/paths/discover — public, no auth: one page of the published roadmaps gallery.

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,18 +13,25 @@ import { TagInput } from "@/components/ui/tag-input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
 import { FormSelectField } from "@/components/ui/form-select-field";
-import { SKILL_LEVEL_OPTIONS } from "@/lib/constants";
+import { ROADMAP_LIMITS, SKILL_LEVEL_OPTIONS } from "@/lib/constants";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
 import { generateRoadmapAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { RoadmapProfileDefaults } from "@/lib/server/paths";
 
+const { GOAL_MAX, ROLE_MAX, FOCUS_AREAS_MAX, FOCUS_AREA_MAX, WEEKS_MAX } = ROADMAP_LIMITS;
+
 const RoadmapSchema = z.object({
-  goal_description: z.string().min(1, "Describe your goal.").max(2000),
-  target_role: z.string().max(200).optional(),
+  goal_description: z.string().min(1, "Describe your goal.").max(GOAL_MAX, `Keep it under ${GOAL_MAX} characters.`),
+  target_role: z.string().max(ROLE_MAX, `Keep it under ${ROLE_MAX} characters.`).optional(),
   skill_level: z.string().optional(),
-  timeframe_weeks: z.string().optional(),
-  focus_areas: z.array(z.string().max(100)).max(20),
+  timeframe_weeks: z
+    .string()
+    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= WEEKS_MAX), `Enter 1 to ${WEEKS_MAX} weeks.`)
+    .optional(),
+  focus_areas: z
+    .array(z.string().max(FOCUS_AREA_MAX, `Each focus area is at most ${FOCUS_AREA_MAX} characters.`))
+    .max(FOCUS_AREAS_MAX, `Add at most ${FOCUS_AREAS_MAX} focus areas.`),
 });
 
 type RoadmapFormData = z.infer<typeof RoadmapSchema>;
@@ -35,6 +43,7 @@ interface NewRoadmapFormProps {
 export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
   const router = useRouter();
   const focus = useFocusCheck();
+  const withKey = useIdempotencyKey();
   const [serverError, setServerError] = useState<string | undefined>();
 
   const form = useForm<RoadmapFormData>({
@@ -52,15 +61,19 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
     setServerError(undefined);
     if (!(await focus.confirm("a new roadmap", "Generate"))) return;
     const weeks = data.timeframe_weeks ? parseInt(data.timeframe_weeks, 10) : undefined;
-    const result = await generateRoadmapAction({
+    const input = {
       goal_description: data.goal_description,
       target_role: data.target_role || undefined,
       skill_level: data.skill_level || undefined,
       timeframe_weeks: weeks && !isNaN(weeks) ? weeks : undefined,
       focus_areas: data.focus_areas.length > 0 ? data.focus_areas : undefined,
-    });
+    };
+    const result = await withKey((key) => generateRoadmapAction(input, key));
     if (!result.ok || !result.data) {
-      setServerError(result.error ?? "Something went wrong.");
+      const fields = Object.entries(result.fieldErrors ?? {}).filter(([name]) => name in RoadmapSchema.shape);
+      for (const [name, message] of fields) form.setError(name as keyof RoadmapFormData, { message });
+      if (fields.length > 0) form.setFocus(fields[0][0] as keyof RoadmapFormData);
+      setServerError(fields.length > 0 ? undefined : (result.error ?? "Something went wrong."));
       return;
     }
     router.push(ROUTES.learningPath(result.data.slug));
@@ -104,6 +117,7 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
         <div className="stack-sm">
           <FormSelectField
             control={form.control}
+            disabled={pending}
             label="Current skill level"
             name="skill_level"
             options={SKILL_LEVEL_OPTIONS}
@@ -113,7 +127,7 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
             control={form.control}
             disabled={pending}
             label="Timeframe (weeks, optional)"
-            max={104}
+            max={WEEKS_MAX}
             min={1}
             name="timeframe_weeks"
             placeholder="e.g. 12"
@@ -141,7 +155,7 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
         />
 
         {serverError && (
-          <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{serverError}</p>
+          <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive" role="alert">{serverError}</p>
         )}
 
         <Button className="w-full sm:w-auto" disabled={pending} type="submit">
