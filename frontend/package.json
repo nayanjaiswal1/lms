@@ -96,7 +96,7 @@
     "eslint-plugin-boundaries": "^6.0.2",
     "postcss": "^8.5.1",
     "tailwindcss": "^4.0.7",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.1.0",
     "vite-plus": "1.1.0"
   },
