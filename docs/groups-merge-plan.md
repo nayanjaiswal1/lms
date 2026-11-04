@@ -166,7 +166,7 @@ No compatibility layer is needed (no data), so the work is cut by layer, not by 
 | 5 | Frontend | `/groups` pages and tabs, nav, routes, terminology, redirects, component renames/merges; delete old pages | 5-6 days |
 | 6 | Tests + docs | Tests below; update `rbac.md`, `learning.md`, `project-workspace*.md`, `REMAINING_PHASES.md`; delete dead code and imports | 1-2 days |
 
-Order inside the release: 1 → 2 → 3/4 (parallel) → 5 → 6. Run `go vet ./...`, `bun x tsc --noEmit`, `vp lint` after each file (post-edit hook).
+Order inside the release: 1 → 2 → 3/4 (parallel) → 5 → 6. Run `go vet ./...`, `bun x tsc --noEmit`, `bun x eslint <file>` after each file (post-edit hook).
 
 ## 7. Tests (logic that can break only)
 
