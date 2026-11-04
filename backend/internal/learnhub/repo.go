@@ -89,7 +89,7 @@ SELECT
 
 	(SELECT COUNT(*) FROM learning_annotations WHERE user_id = $1 AND annotation_type = 'highlight' AND saved_for_revision = TRUE),
 
-	(SELECT COUNT(*) FROM srs_cards WHERE user_id = $1 AND due_date <= CURRENT_DATE),
+	(SELECT COUNT(*) FROM srs_items WHERE user_id = $1 AND subject_type = 'card' AND due_at::date <= CURRENT_DATE),
 
 	COALESCE((SELECT SUM(item_count) FROM path_counts), 0),
 	COALESCE((SELECT SUM(solved_count) FROM path_counts), 0),

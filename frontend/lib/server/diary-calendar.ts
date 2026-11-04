@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getDiaryHistory } from "@/lib/server/diary";
+import { getDiaryHistory } from "@/lib/server/entries";
 import { monthRange, parseCalendarMonth } from "@/lib/diary/calendar-month";
 
 /** Days a month can have — one page of history covers any calendar month. */

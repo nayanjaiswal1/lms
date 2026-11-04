@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { createLinkAction, deleteLinkAction, type BoardTask, type LinkTargetType } from "@/lib/server/whatnow";
-import type { DiaryEntryPreview } from "@/lib/server/diary";
+import { createLinkAction, deleteLinkAction, type BoardTask, type LinkTargetType } from "@/lib/server/tasks";
+import type { DiaryEntryPreview } from "@/lib/server/entries";
 import type { Project } from "@/lib/server/projects";
 
 interface LinkChipsProps {

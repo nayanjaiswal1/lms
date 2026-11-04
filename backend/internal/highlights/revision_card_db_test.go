@@ -29,7 +29,7 @@ func TestToggleRevision_CreatesAndRemovesCard(t *testing.T) {
 
 	cards := func() int {
 		var n int
-		if err := pool.QueryRow(ctx, `SELECT count(*) FROM srs_cards WHERE annotation_id = $1`, h.ID).Scan(&n); err != nil {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM srs_items WHERE annotation_id = $1`, h.ID).Scan(&n); err != nil {
 			t.Fatalf("count cards: %v", err)
 		}
 		return n

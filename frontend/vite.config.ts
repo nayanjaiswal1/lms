@@ -566,7 +566,7 @@ export default defineConfig({
       },
       {
         // account-actions: the switch response sets session cookies and its body feeds resolveLoginDestination, so the raw Response is needed.
-        files: ["app/api/whatnow/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
+        files: ["app/api/tasks/**", "lib/workspace/phase5-actions.ts", "app/actions/account-actions.ts"],
         rules: {
           "no-restricted-imports": "off",
         },

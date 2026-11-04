@@ -5,7 +5,7 @@ import { useReducer } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { fixEnglishAction } from "@/app/(app)/diary/actions";
-import type { FixEnglishSegment } from "@/lib/server/diary";
+import type { FixEnglishSegment } from "@/lib/server/entries";
 
 interface ReviewState {
   status: "closed" | "loading" | "ready" | "error";

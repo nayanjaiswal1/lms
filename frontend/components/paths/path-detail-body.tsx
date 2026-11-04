@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus } from "lucide-react";
+import { List, Map as MapIcon, PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus, Table2 } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { GroupExpandProvider } from "@/components/paths/group-expand-context";
@@ -24,13 +24,20 @@ import { RevisionSettings } from "@/components/paths/revision-settings";
 import { StartDateControl } from "@/components/paths/start-date-control";
 import { TodayStrip } from "@/components/paths/today-strip";
 import { RoadmapGraph } from "@/components/paths/roadmap-graph";
-import { PATH_VIEW_MODES, ViewSwitch, type PathViewMode } from "@/components/paths/view-switch";
+import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { GuestStore } from "@/lib/paths/guest-progress";
 import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 
+const VIEW_OPTIONS = {
+  list: { value: "list", label: "List view", icon: List },
+  table: { value: "table", label: "Table view", icon: Table2 },
+  map: { value: "map", label: "Map view", icon: MapIcon },
+} as const satisfies Record<string, SegmentedOption<string>>;
+type PathViewMode = keyof typeof VIEW_OPTIONS;
+const PATH_VIEW_MODES = ["list", "table", "map"] as const;
 const LIST_VIEWS = ["list", "table"] as const;
 
 interface PathDetailBodyProps {
@@ -246,7 +253,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
               {panelOpen ? "Hide categories" : "Show categories"}
             </Button>
           )}
-          <ViewSwitch view={shownView} views={views} onChange={pickView} />
+          <Segmented ariaLabel="View" options={views.map((v) => VIEW_OPTIONS[v])} value={shownView} onChange={pickView} />
         </div>
       </div>
 

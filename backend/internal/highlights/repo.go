@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	// cardSourceType is the srs_cards.source_type of a highlight's revision card.
+	// cardSourceType is the srs_items.source_type of a highlight's revision card.
 	cardSourceType = "highlight"
 	// cardFrontPassageRunes caps how much of the passage the templated card
 	// front quotes.
@@ -38,7 +38,7 @@ func highlightCardFront(passage string) string {
 func ensureCardTx(ctx context.Context, tx pgx.Tx, userID, annotationID, passage string) (bool, error) {
 	var exists bool
 	if err := tx.QueryRow(ctx,
-		`SELECT EXISTS(SELECT 1 FROM srs_cards WHERE annotation_id = $1)`, annotationID,
+		`SELECT EXISTS(SELECT 1 FROM srs_items WHERE annotation_id = $1)`, annotationID,
 	).Scan(&exists); err != nil {
 		return false, fmt.Errorf("highlights: check card: %w", err)
 	}

@@ -23,7 +23,7 @@ func New(pool *pgxpool.Pool) *Handler {
 }
 
 const (
-	// tzOffsetBoundMin mirrors whatnow's ?tz= convention (UTC offset in
+	// tzOffsetBoundMin mirrors the tasks API's ?tz= convention (UTC offset in
 	// minutes east of UTC, clamped to the real range of UTC-14..UTC+14).
 	tzOffsetBoundMin = 14 * 60
 )

@@ -111,7 +111,7 @@ func (r *Repo) attachMistakeLinks(ctx context.Context, userID string, patterns [
 	rows, err := r.pool.Query(ctx,
 		`SELECT a.id, sc.id, c.slug
 		   FROM learning_annotations a
-		   LEFT JOIN srs_cards sc ON sc.annotation_id = a.id AND sc.user_id = a.user_id
+		   LEFT JOIN srs_items sc ON sc.annotation_id = a.id AND sc.user_id = a.user_id
 		   LEFT JOIN course_modules cm ON cm.id = a.source_id
 		   LEFT JOIN courses c ON c.id = cm.course_id
 		  WHERE a.user_id = $1 AND a.id = ANY($2)`, userID, ids)

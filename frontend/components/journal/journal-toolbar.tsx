@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { JournalCategoryChips } from "@/components/journal/journal-category-chips";
 import { JournalEntryForm } from "@/components/journal/journal-entry-form";
 import { cn } from "@/lib/utils";
-import type { JournalCategoryNode } from "@/lib/server/journal";
+import type { JournalCategoryNode } from "@/lib/server/entries";
 
 interface JournalToolbarProps {
   categories: JournalCategoryNode[];

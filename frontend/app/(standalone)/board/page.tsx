@@ -1,5 +1,5 @@
-import { getDiaryHistory } from "@/lib/server/diary";
-import { getBoardAction, listTemplatesAction } from "@/lib/server/whatnow";
+import { getDiaryHistory } from "@/lib/server/entries";
+import { getBoardAction, listTemplatesAction } from "@/lib/server/tasks";
 import { listProjectsAction } from "@/lib/server/projects";
 import { BoardApp } from "@/components/board/board-app";
 

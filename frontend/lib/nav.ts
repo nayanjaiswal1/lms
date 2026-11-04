@@ -238,8 +238,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     description:         "Daily notes and learning journal",
     href:                ROUTES.DIARY,
     icon:                PenLine,
-    // Either view is enough: /diary opens the saved one the caller can see.
-    requiredPermission:  [PERMISSIONS.CONTENT.DIARY, PERMISSIONS.CONTENT.LEARNING_JOURNAL],
+    requiredPermission:  PERMISSIONS.CONTENT.ENTRIES,
     mode:                "badge",
   },
   wiki: {

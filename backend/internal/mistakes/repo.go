@@ -77,7 +77,7 @@ var statusDerivationCTE = fmt.Sprintf(`
 		       (c.interval_days >= %[1]d) AS mastered,
 		       CASE WHEN c.interval_days >= %[1]d THEN c.last_reviewed_at END AS mastered_at
 		FROM learning_annotations la
-		LEFT JOIN srs_cards c ON c.annotation_id = la.id
+		LEFT JOIN srs_items c ON c.annotation_id = la.id
 		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'
 	)
 	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at, path_id, subject,

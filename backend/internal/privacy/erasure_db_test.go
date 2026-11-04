@@ -43,7 +43,7 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		t.Fatalf("seed org: %v", err)
 	}
 	for _, q := range []string{
-		`INSERT INTO diary_entries (user_id, content) VALUES ($1, 'private diary')`,
+		`INSERT INTO entries (user_id, entry_type, content) VALUES ($1, 'diary', 'private diary')`,
 		`INSERT INTO captures (user_id, type, storage_key, status) VALUES ($1, 'image', 'captures/u/abc.png', 'ready')`,
 		`INSERT INTO legal_acceptances (user_id, doc_type, version) VALUES ($1, 'terms', 'v1')`,
 	} {
@@ -60,7 +60,7 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	for _, section := range []string{"diary_entries", "captures"} {
+	for _, section := range []string{"entries", "captures"} {
 		if rows, _ := exported[section].([]map[string]any); len(rows) != 1 {
 			t.Fatalf("export is missing section %q: %v", section, exported[section])
 		}
@@ -77,7 +77,7 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		}
 		return n
 	}
-	if n := count(`SELECT count(*) FROM diary_entries WHERE user_id = $1`); n != 0 {
+	if n := count(`SELECT count(*) FROM entries WHERE user_id = $1`); n != 0 {
 		t.Errorf("diary rows survived erasure: %d", n)
 	}
 	if n := count(`SELECT count(*) FROM captures WHERE user_id = $1`); n != 0 {

@@ -7,14 +7,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { createDiaryTaskAction, toggleDiaryTaskAction, updateDiaryTaskDetailsAction } from "@/app/(app)/diary/actions";
-import type { DiaryTask, DiaryTaskKind } from "@/lib/server/diary";
+import { captureBoardTaskAction, patchBoardTaskAction, type BoardTask, type TaskKind } from "@/lib/server/tasks";
 
 interface DiaryTasksSectionProps {
-  tasks: DiaryTask[];
+  tasks: BoardTask[];
 }
 
-// Diary's own todo/buy checklist — diary_tasks, no dependency on What Now?.
+// Todo/buy checklist over the shared tasks store (same rows as /now and the board).
 // Checking a task crosses it out instead of removing it; tags filter which
 // tasks show. Split from Goals (see DiaryGoalsSection) so DiaryPageShell can
 // place the two independently in its layout grid — Tasks sits in its own
@@ -24,28 +23,28 @@ export function DiaryTasksSection({ tasks }: DiaryTasksSectionProps) {
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  const allTags = useMemo(() => Array.from(new Set(items.flatMap((t) => t.tags))).sort(), [items]);
-  const visible = activeTag ? items.filter((t) => t.tags.includes(activeTag)) : items;
+  const allTags = useMemo(() => Array.from(new Set(items.flatMap((t) => t.tags ?? []))).sort(), [items]);
+  const visible = activeTag ? items.filter((t) => (t.tags ?? []).includes(activeTag)) : items;
   const buyItems = visible.filter((t) => t.kind === "buy");
   const todoItems = visible.filter((t) => t.kind === "todo");
 
   function handleCheck(id: string, done: boolean) {
-    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, done } : t)));
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, status: done ? "done" as const : "inbox" as const } : t)));
     startTransition(async () => {
-      await toggleDiaryTaskAction(id, done);
+      await patchBoardTaskAction(id, { status: done ? "done" : "inbox" });
     });
   }
 
   function handleSaveDetails(id: string, title: string, description: string) {
-    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, title, description } : t)));
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, title, body: description } : t)));
     startTransition(async () => {
-      await updateDiaryTaskDetailsAction(id, title, description);
+      await patchBoardTaskAction(id, { title, body: description });
     });
   }
 
-  function handleAdd(kind: DiaryTaskKind, title: string) {
+  function handleAdd(kind: TaskKind, title: string) {
     startTransition(async () => {
-      const { ok, data } = await createDiaryTaskAction(title, kind, activeTag ? [activeTag] : []);
+      const { ok, data } = await captureBoardTaskAction(title, { kind, tags: activeTag ? [activeTag] : [] });
       if (ok && data) setItems((prev) => [...prev, data]);
     });
   }
@@ -100,7 +99,7 @@ export function DiaryTasksSection({ tasks }: DiaryTasksSectionProps) {
 
 interface TaskSectionProps {
   title: string;
-  items: DiaryTask[];
+  items: BoardTask[];
   onAdd: (title: string) => void;
   onCheck: (id: string, done: boolean) => void;
   onSaveDetails: (id: string, title: string, description: string) => void;
@@ -109,15 +108,15 @@ interface TaskSectionProps {
 // Clicking a task expands it into an editable title + description in place
 // — AI-captured titles are sometimes cut mid-sentence (the analyze pass ran
 // against text the writer hadn't finished typing yet). The section always renders (even
-// with zero items) so there's somewhere to add one manually — diary_tasks
+// with zero items) so there's somewhere to add one manually — tasks
 // aren't only AI-captured.
 function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectionProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ title: "", description: "" });
 
-  function startEdit(task: DiaryTask) {
+  function startEdit(task: BoardTask) {
     setEditingId(task.id);
-    setDraft({ title: task.title, description: task.description });
+    setDraft({ title: task.title, description: task.body ?? "" });
   }
 
   function confirmEdit() {
@@ -133,7 +132,7 @@ function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectio
         {items.map((task) => (
           <li className="flex items-start gap-2.5" key={task.id}>
             <Checkbox
-              checked={task.done}
+              checked={task.status === "done"}
               className="mt-0.5"
               id={`diary-task-${task.id}`}
               onCheckedChange={(checked) => onCheck(task.id, checked === true)}
@@ -167,11 +166,11 @@ function TaskSection({ title, items, onAdd, onCheck, onSaveDetails }: TaskSectio
                 variant="unstyled"
                 onClick={() => startEdit(task)}
               >
-                <span className={cn("block text-sm text-foreground", task.done && "text-muted-foreground line-through")}>
+                <span className={cn("block text-sm text-foreground", task.status === "done" && "text-muted-foreground line-through")}>
                   {task.title}
                 </span>
-                {task.description && (
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{task.description}</span>
+                {task.body && (
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{task.body}</span>
                 )}
               </Button>
             )}

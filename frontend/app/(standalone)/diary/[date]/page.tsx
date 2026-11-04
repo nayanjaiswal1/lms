@@ -1,9 +1,10 @@
-import { getEntryByDate, getDiaryHistory, getDiaryTasks } from "@/lib/server/diary";
+import { getEntryByDate, getDiaryHistory } from "@/lib/server/entries";
+import { getOpenTasks } from "@/lib/server/tasks";
 import { DiaryPageShell } from "@/components/diary/diary-page-shell";
 import { loadDiaryCalendar } from "@/lib/server/diary-calendar";
 import ROUTES from "@/lib/routes";
 import { requireAnyPermission } from "@/lib/server/permissions";
-import { DIARY_VIEW_PERMISSION } from "@/lib/diary/views";
+import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
 export const metadata = { title: "Diary" };
 
@@ -17,15 +18,15 @@ interface DiaryDatePageProps {
 // Invalid/nonexistent dates throw from getEntryByDate straight to
 // error.tsx, same as every other apiGet-backed page in this app.
 export default async function DiaryDatePage({ params, searchParams }: DiaryDatePageProps) {
-  await requireAnyPermission([DIARY_VIEW_PERMISSION.diary]);
+  await requireAnyPermission([PERMISSIONS.CONTENT.ENTRIES]);
   const [{ date }, { month }] = await Promise.all([params, searchParams]);
   const [entry, taskList, history] = await Promise.all([
     getEntryByDate(date),
-    getDiaryTasks({ done: false }),
+    getOpenTasks(),
     getDiaryHistory({ limit: 60 }),
   ]);
   // Today's entry is get-or-create, so it is not fetched just to cap the calendar (see loadDiaryCalendar).
   const calendar = await loadDiaryCalendar(month, entry.entry_date, { newestEntry: history.entries[0]?.entry_date }, ROUTES.diaryEntry(date));
 
-  return <DiaryPageShell calendar={calendar} entry={entry} historyEntries={history.entries} tasks={taskList.tasks} />;
+  return <DiaryPageShell calendar={calendar} entry={entry} historyEntries={history.entries} tasks={taskList} />;
 }

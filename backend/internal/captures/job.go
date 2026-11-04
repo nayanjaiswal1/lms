@@ -14,7 +14,7 @@ import (
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/config"
-	"github.com/mindforge/backend/internal/journal"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/storage"
 )
@@ -29,13 +29,13 @@ type JobPayload struct {
 
 // Processor turns a pending capture into a ready one: extract text (or
 // attach the image directly for vision), ask the AI to classify + structure
-// it, store the result. Never writes to learning_journal_entries or
-// srs_cards itself — that only happens when the user reviews and promotes
+// it, store the result. Never writes to entries or
+// srs_items itself — that only happens when the user reviews and promotes
 // (see Handler.Promote) — a capture landing in the inbox is never silently
 // turned into real data.
 type Processor struct {
 	repo    *Repo
-	journal *journal.Repo
+	journal *entries.Repo
 	storage storage.StorageClient
 	ai      ai.LLMProvider
 	cfg     *config.Config
@@ -45,7 +45,7 @@ type Processor struct {
 func NewProcessor(pool *pgxpool.Pool, storageClient storage.StorageClient, aiProvider ai.LLMProvider, cfg *config.Config) *Processor {
 	return &Processor{
 		repo:    NewRepo(pool),
-		journal: journal.NewRepo(pool),
+		journal: entries.NewRepo(pool),
 		storage: storageClient,
 		ai:      aiProvider,
 		cfg:     cfg,
@@ -140,10 +140,10 @@ func (pr *Processor) Process(ctx context.Context, captureID, userID string) erro
 	if parsed.Kind != KindQuestion {
 		parsed.Kind = KindNote
 	}
-	parsed.Category = journal.ClampField(parsed.Category, journal.MaxCategoryLength)
-	parsed.Subcategory = journal.ClampField(parsed.Subcategory, journal.MaxCategoryLength)
-	parsed.Title = journal.ClampField(parsed.Title, journal.MaxTitleLength)
-	parsed.Content = journal.ClampField(parsed.Content, 20000)
+	parsed.Category = entries.ClampField(parsed.Category, entries.MaxCategoryLength)
+	parsed.Subcategory = entries.ClampField(parsed.Subcategory, entries.MaxCategoryLength)
+	parsed.Title = entries.ClampField(parsed.Title, entries.MaxTitleLength)
+	parsed.Content = entries.ClampField(parsed.Content, 20000)
 	if parsed.Title == "" || parsed.Content == "" {
 		if markErr := pr.repo.MarkFailed(ctx, captureID, "AI response missing title/content. You can retry from the inbox."); markErr != nil {
 			return fmt.Errorf("captures.Process: mark failed (capture %s): %w", captureID, markErr)
@@ -224,11 +224,11 @@ func (pr *Processor) extract(ctx context.Context, cp Capture) (string, *ai.Image
 // user's existing category/subcategory pairs so the AI reuses one instead of
 // inventing a near-duplicate, then the extracted text (empty when an image
 // is attached instead — the prompt only needs one or the other).
-func buildCaptureUserPrompt(extractedText string, categories []journal.CategoryNode) string {
+func buildCaptureUserPrompt(extractedText string, categories []entries.CategoryNode) string {
 	var sb strings.Builder
 	if len(categories) > 0 {
 		sb.WriteString("Existing category / subcategory pairs:\n")
-		journal.WriteCategoryPairs(&sb, categories)
+		entries.WriteCategoryPairs(&sb, categories)
 		sb.WriteString("\n")
 	}
 	if extractedText != "" {

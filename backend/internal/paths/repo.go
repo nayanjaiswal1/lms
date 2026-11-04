@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -488,9 +489,9 @@ func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error)
 func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string) ([]PathItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+itemColumnsS+`,
-		        COALESCE(upp.status, 'todo'), upp.solved_at, upp.revision_at,
-		        COALESCE(upp.review_count, 0), COALESCE(upp.notes, '{}'::jsonb),
-		        COALESCE(upp.is_starred, false), si.metadata, `+reviewsSubquery+`, COALESCE(upp.no_revision, false),
+		        COALESCE(upp.status, 'todo'), upp.solved_at, `+srs.ProblemDueSQL+`,
+		        `+srs.ProblemReviewCountSQL+`, COALESCE(upp.notes, '{}'::jsonb),
+		        COALESCE(upp.is_starred, false), si.metadata, `+srs.ProblemReviewsSQL+`, COALESCE(upp.no_revision, false),
 		        (up.started_on + si.day_offset)::text
 		 FROM path_items si
 		 LEFT JOIN user_problem_progress upp
@@ -538,19 +539,19 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 		`WITH due AS (
 			SELECT si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
 			       si.external_url, si.order_index, si.created_at,
-			       upp.status, upp.solved_at, upp.revision_at, upp.review_count, upp.notes, upp.is_starred
+			       upp.status, upp.solved_at, d.due_at AS revision_at, `+srs.ProblemReviewCountSQL+` AS review_count, upp.notes, upp.is_starred
 			  FROM user_paths us
 			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL
 			  JOIN path_items si ON si.path_id = us.path_id
 			  JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
-			 WHERE us.user_id = $1 AND upp.revision_at IS NOT NULL
-			   AND upp.revision_at::date <= CURRENT_DATE + 1
+			  JOIN srs_items d ON d.user_id = upp.user_id AND d.subject_type = 'problem' AND d.subject_id = upp.topic_tag
+			 WHERE us.user_id = $1 AND d.due_at::date <= CURRENT_DATE + 1
 		),
 		next_todo AS (
 			SELECT DISTINCT ON (si.path_id)
 			       si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
 			       si.external_url, si.order_index, si.created_at,
-			       upp.status, upp.solved_at, upp.revision_at, upp.review_count, upp.notes, upp.is_starred
+			       upp.status, upp.solved_at, NULL::timestamptz AS revision_at, 0 AS review_count, upp.notes, upp.is_starred
 			  FROM user_paths us
 			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL AND (s.kind = 'list' OR s.status = 'active')
 			  JOIN path_items si ON si.path_id = us.path_id
@@ -937,6 +938,9 @@ func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
 			return fmt.Errorf("paths: delete item progress: %w", err)
 		}
+		if err := srs.DeleteTopics(ctx, tx, []string{topicTag}); err != nil {
+			return fmt.Errorf("paths: delete item progress: %w", err)
+		}
 	}
 	if kind == KindRoadmap {
 		if err := markDefined(ctx, tx, pathID); err != nil {
@@ -1063,13 +1067,13 @@ func upsertNotes(ctx context.Context, q rowQuerier, userID, topicTag string, not
 		`INSERT INTO user_problem_progress (user_id, topic_tag, notes)
 		 VALUES ($1, $2, $3)
 		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET notes = EXCLUDED.notes
-		 RETURNING topic_tag, status, solved_at, revision_at, review_count, notes, is_starred`,
+		 RETURNING topic_tag`,
 		userID, topicTag, notes,
-	).Scan(&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred)
+	).Scan(&it.TopicTag)
 	if err != nil {
 		return PathItem{}, fmt.Errorf("paths: upsert notes: %w", err)
 	}
-	return it, nil
+	return loadProgress(ctx, q, userID, topicTag)
 }
 
 // SetStarred sets the per-user bookmark flag for a topic_tag, independent of
@@ -1085,13 +1089,13 @@ func setStarred(ctx context.Context, q rowQuerier, userID, topicTag string, star
 		`INSERT INTO user_problem_progress (user_id, topic_tag, is_starred)
 		 VALUES ($1, $2, $3)
 		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET is_starred = EXCLUDED.is_starred
-		 RETURNING topic_tag, status, solved_at, revision_at, review_count, is_starred`,
+		 RETURNING topic_tag`,
 		userID, topicTag, starred,
-	).Scan(&it.TopicTag, &it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.IsStarred)
+	).Scan(&it.TopicTag)
 	if err != nil {
 		return PathItem{}, fmt.Errorf("paths: set starred: %w", err)
 	}
-	return it, nil
+	return loadProgress(ctx, q, userID, topicTag)
 }
 
 // rowQuerier is satisfied by both *pgxpool.Pool and pgx.Tx.

@@ -5,8 +5,9 @@ import (
 
 	"context"
 	"fmt"
-	"github.com/jackc/pgx/v5"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // maxDueRevisions bounds a due-revision list; the rest surface once these are done.
@@ -25,15 +26,16 @@ type DueRevision struct {
 // tracks; pathID narrows to one path. Items opted out of revision are skipped.
 func (r *Repo) DueRevisions(ctx context.Context, userID string, pathID *string, now time.Time) ([]DueRevision, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT DISTINCT ON (upp.revision_at, upp.topic_tag, p.id)
-		        upp.topic_tag, si.title, p.id::text, p.name, upp.revision_at
+		`SELECT DISTINCT ON (due.due_at, upp.topic_tag, p.id)
+		        upp.topic_tag, si.title, p.id::text, p.name, due.due_at
 		   FROM user_problem_progress upp
+		   JOIN srs_items due ON due.user_id = upp.user_id AND due.subject_type = 'problem' AND due.subject_id = upp.topic_tag
 		   JOIN path_items si ON si.topic_tag = upp.topic_tag
 		   JOIN paths p ON p.id = si.path_id AND p.deleted_at IS NULL
 		   JOIN user_paths up ON up.path_id = p.id AND up.user_id = upp.user_id
-		  WHERE upp.user_id = $1 AND upp.revision_at IS NOT NULL AND upp.revision_at <= $2
+		  WHERE upp.user_id = $1 AND due.due_at <= $2
 		    AND NOT upp.no_revision AND ($3::uuid IS NULL OR p.id = $3::uuid)
-		  ORDER BY upp.revision_at, upp.topic_tag, p.id
+		  ORDER BY due.due_at, upp.topic_tag, p.id
 		  LIMIT $4`, userID, now, pathID, maxDueRevisions)
 	if err != nil {
 		return nil, fmt.Errorf("paths: due revisions: %w", err)

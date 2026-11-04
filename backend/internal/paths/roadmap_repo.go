@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/mindforge/backend/internal/srs"
 )
 
 // roadmapTagPrefix starts the topic_tag of every roadmap item: "rm:<item id>", unique per item so a
@@ -232,10 +234,18 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	if tag.RowsAffected() == 0 {
 		return false, nil
 	}
-	if _, err := tx.Exec(ctx,
-		`DELETE FROM user_problem_progress
-		  WHERE topic_tag IN (SELECT topic_tag FROM path_items WHERE path_id = $1 AND topic_tag LIKE 'rm:%')`,
-		pathID); err != nil {
+	rows, err := tx.Query(ctx, `SELECT topic_tag FROM path_items WHERE path_id = $1 AND topic_tag LIKE 'rm:%'`, pathID)
+	if err != nil {
+		return false, fmt.Errorf("paths: replace tree: old tags: %w", err)
+	}
+	oldTags, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return false, fmt.Errorf("paths: replace tree: collect old tags: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = ANY($1)`, oldTags); err != nil {
+		return false, fmt.Errorf("paths: replace tree: drop old progress: %w", err)
+	}
+	if err := srs.DeleteTopics(ctx, tx, oldTags); err != nil {
 		return false, fmt.Errorf("paths: replace tree: drop old progress: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM path_items WHERE path_id = $1`, pathID); err != nil {

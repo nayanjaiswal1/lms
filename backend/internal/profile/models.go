@@ -125,7 +125,6 @@ type Stats struct {
 	ProblemsSolved     int     `json:"problems_solved"`
 	CertificatesEarned int     `json:"certificates_earned"`
 	CurrentStreakDays  int     `json:"current_streak_days"`
-	LearningHours      float64 `json:"learning_hours"`
 	RoadmapsCompleted  int     `json:"roadmaps_completed"`
 }
 

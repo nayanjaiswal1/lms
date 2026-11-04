@@ -5,13 +5,11 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { NotebookPen } from "lucide-react";
 
-import { JournalTopicsRail } from "@/components/journal/journal-topics-rail";
-import { JournalTopicsDrawer } from "@/components/journal/journal-topics-drawer";
-import type { JournalEntry } from "@/lib/server/journal";
+import { JournalTopicsNav } from "@/components/journal/journal-topics-nav";
+import type { JournalEntry } from "@/lib/server/entries";
 
 // The Journal's course-page-style layout: a topic tree (rail on desktop,
-// drawer on mobile — see components/courses/course-sidebar-rail.tsx /
-// -drawer.tsx) next to a reading pane for whichever entry is selected.
+// drawer on mobile) next to a reading pane for whichever entry is selected.
 // Selection lives in the URL (?entry=) so it's shareable/refresh-safe, same
 // as every other filter/sort/page state in this app.
 export function JournalTopicsView({ entries }: { entries: JournalEntry[] }) {
@@ -20,8 +18,7 @@ export function JournalTopicsView({ entries }: { entries: JournalEntry[] }) {
 
   return (
     <div className="flex flex-col items-start gap-6 lg:flex-row">
-      <JournalTopicsRail entries={entries} />
-      <JournalTopicsDrawer currentTitle={selected?.title ?? "Topics"} entries={entries} />
+      <JournalTopicsNav currentTitle={selected?.title ?? "Topics"} entries={entries} />
 
       <main className="min-w-0 flex-1">
         {selected ? (

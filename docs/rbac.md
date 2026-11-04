@@ -179,7 +179,7 @@ All inserts use `ON CONFLICT DO NOTHING` — safe to re-run.
 
 ### Permission Catalogue
 
-The count below drifts every time a permission is added — treat it as a snapshot, not a contract. For the exhaustive, current list, grep `INSERT INTO public.permissions` across `backend/db/migrations/*.sql` (55 codes from `001_baseline.sql`, +4 in 009, −2 in 010, which deletes the dead `content.interview_board` / `content.load_test`: 57 as of 2026-10-17). `content.paths`, `content.diary`, `content.captures`, `content.learning_journal`, `projects.create`, `projects.oversee` are also live codes (see the matrix below).
+The count below drifts every time a permission is added — treat it as a snapshot, not a contract. For the exhaustive, current list, grep `INSERT INTO public.permissions` across `backend/db/migrations/*.sql` (55 codes from `001_baseline.sql`, +4 in 009, −2 in 010, which deletes the dead `content.interview_board` / `content.load_test`: 57 as of 2026-10-17). `content.paths`, `content.entries`, `content.captures`, `content.entries`, `projects.create`, `projects.oversee` are also live codes (see the matrix below).
 
 | Module | Code | Name |
 |---|---|---|
@@ -253,7 +253,7 @@ The count below drifts every time a permission is added — treat it as a snapsh
 
 Snapshot as of migration `010_role_matrix_cleanup.sql` (2026-10-17). The source of truth is the golden file `backend/internal/authz/testdata/role_matrix.golden.json`, checked by `TestSystemRoleMatrix_Golden` against a fully migrated database: any migration that changes a system-role grant fails that test until the golden (regenerate with `UPDATE_GOLDEN=1 go test -run TestSystemRoleMatrix_Golden ./internal/authz`) and this section are updated.
 
-Learner codes = `practice.use`, `content.srs`, `content.paths`, `content.learning_journal`, `content.diary`, `content.captures`, `content.interview_exp`, `content.certificates`.
+Learner codes = `practice.use`, `content.srs`, `content.paths`, `content.entries`, `content.entries`, `content.captures`, `content.interview_exp`, `content.certificates`.
 
 **viewer (1):** `courses.view`. (`projects.view` removed in 010.)
 

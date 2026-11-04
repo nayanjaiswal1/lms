@@ -42,7 +42,7 @@
 | `GET /api/habits?month=` | `habit/routes.go:24` | Collection GET is a mandatory calendar-widget aggregate; no plain resource list exists | `GET /api/habits?from=&to=` returning resources |
 | `POST /api/courses/generate-outline` | `courses/routes.go:40` | AI action named after one wizard step | `POST /api/courses/outlines` (draft resource) |
 | `GET /api/whats-new` | `whatsnew/routes.go:24` | "sidebar's sparkle-icon panel"; fixed `LIMIT 20`, no params | `GET /api/changelog?since=&limit=&cursor=` + `GET /api/changelog/{id}` |
-| `GET /api/journal/graph` | `journal/routes.go:23` | Mind-map view blob, unfiltered | `GET /api/journal?include=similar` |
+| `GET /api/entries/graph` | `journal/routes.go:23` | Mind-map view blob, unfiltered | `GET /api/entries?include=similar` |
 | Dashboard/blob family | `workspace/routes.go:64`, `gitlab/routes.go:134,137-138`, `courses/routes.go:84,79` | `workspaces/{id}/dashboard`, `assignments/{id}/dashboard|leaderboard|burndown`, `purchase-status`, `next-topic` — fixed composites, no `include`/`fields` params | Named report resources or `?include=`/`?fields=` on the base resource |
 
 **Symptom across all of these**: no query params, no `include`, no paging — a client can only call the one page the backend imagined, not compose.
@@ -62,7 +62,7 @@
 - **messaging**: `PATCH|DELETE /api/messages/{id}`, `POST .../pin`, `POST .../reactions`, `POST /api/courses/{id}/faqs`, `PATCH|DELETE /api/faqs/{id}`, `PUT .../faqs/order`
 - **wiki**: `PATCH|DELETE /api/wiki/spaces/{id}`, `GET .../spaces/{id}/pages`, `DELETE /api/wiki/pages/{id}`, `GET|PUT .../pages/{id}/okf`, `GET .../spaces/{slug}/okf`, `GET .../versions/{version}`, `GET .../comments`, `DELETE .../templates/{id}`
 - **interviewexp**: `PATCH|DELETE /api/interview-exp/qna/{id}`, `PATCH|DELETE .../comments/{id}`
-- **others**: `GET /api/practice/technologies`, `PATCH /api/practice/sessions/{id}`, `PATCH /api/paths/{id}/items/{itemId}` (FE uses `/api/progress/*` instead), `POST /api/srs/cards`, `GET /api/journal/graph`, `GET /api/rewards/definitions`, `GET|PUT /api/admin/ops-alert-rules`, `GET /api/profile/user/{userID}`, `POST /api/auth/logout-all`, `GET /api/auth/csrf-token`, `POST /api/orgs/join`, `GET /api/me/permissions` (only consumed in-process by bootstrap), `PUT /api/admin/users/{id}/tier`
+- **others**: `GET /api/practice/technologies`, `PATCH /api/practice/sessions/{id}`, `PATCH /api/paths/{id}/items/{itemId}` (FE uses `/api/progress/*` instead), `POST /api/srs/cards`, `GET /api/entries/graph`, `GET /api/rewards/definitions`, `GET|PUT /api/admin/ops-alert-rules`, `GET /api/profile/user/{userID}`, `POST /api/auth/logout-all`, `GET /api/auth/csrf-token`, `POST /api/orgs/join`, `GET /api/me/permissions` (only consumed in-process by bootstrap), `PUT /api/admin/users/{id}/tier`
 
 ### Exact duplicates
 

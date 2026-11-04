@@ -153,7 +153,7 @@ On each review, student grades recall 0–5. SM-2 updates `ease_factor`, `interv
 
 The dashboard shows all cards `due_at <= now()` as a review session.
 
-Every review is also logged to `srs_reviews` (card_id, user_id, quality, interval_days, ease_factor, reviewed_at) — `srs_cards` itself only ever holds current scheduling state, so this is the only history of past reviews. Written atomically with the `srs_cards` update inside `srs.ReviewCard` (backend/internal/srs), shared by both `POST /api/srs/review` and the MCP `mark_revision_result` tool. Feeds the `card_reviewed` entries in the activity timeline — see [docs/activity.md](activity.md).
+Every review is also logged to `completions` (card_id, user_id, quality, interval_days, ease_factor, reviewed_at) — `srs_items` itself only ever holds current scheduling state, so this is the only history of past reviews. Written atomically with the `srs_items` update inside `srs.ReviewCard` (backend/internal/srs), shared by both `POST /api/srs/review` and the MCP `mark_revision_result` tool. Feeds the `card_reviewed` entries in the activity timeline — see [docs/activity.md](activity.md).
 
 ### Daily AI cards
 
@@ -161,7 +161,7 @@ Each `flashcards`-entitled student gets up to 6 new cards a day, written from wh
 
 ### Revision loop: mistakes and highlights
 
-Mistakes and "save for revision" highlights are `learning_annotations` rows; each owns at most one card, linked by `srs_cards.annotation_id` (unique, `ON DELETE CASCADE`).
+Mistakes and "save for revision" highlights are `learning_annotations` rows; each owns at most one card, linked by `srs_items.annotation_id` (unique, `ON DELETE CASCADE`).
 
 - Logging a mistake writes the annotation and a templated card in one transaction. Saving a highlight for revision does the same, with front `Explain in your own words: "<first ~200 chars>"` and back = the passage. Un-saving deletes the card only if it was never reviewed.
 - After commit, one `annotation_card_generate` LLM job per annotation rewrites the templated card with a prompt chosen by `annotation_type` (mistake vs highlight). It runs once (`meta.card_ai` flag); if the AI is unavailable or fails, the templated card stays. The old `mistake_card_generate` task name is still accepted until queued jobs drain.
@@ -169,7 +169,7 @@ Mistakes and "save for revision" highlights are `learning_annotations` rows; eac
 
 ### Weakest-first queue
 
-`GET /api/srs/due` (`content.srs` gate) returns every due card, uncapped, ranked weakest-first: score = overdue days + 3 × `lapses`, ties by lowest `ease_factor`. `lapses` (also a field on every card) is the count of that card's `srs_reviews` with `quality <= 1`. `GET /api/srs/struggling` returns up to 5 cards (due or not) with `lapses >= 4`, most lapses first. Both respond `{cards, total}`; both are computed on read, no AI. Answering goes through `POST /api/srs/review`, so SM-2 stays in one place.
+`GET /api/srs/due` (`content.srs` gate) returns every due card, uncapped, ranked weakest-first: score = overdue days + 3 × `lapses`, ties by lowest `ease_factor`. `lapses` (also a field on every card) is the count of that card's `completions` with `quality <= 1`. `GET /api/srs/struggling` returns up to 5 cards (due or not) with `lapses >= 4`, most lapses first. Both respond `{cards, total}`; both are computed on read, no AI. Answering goes through `POST /api/srs/review`, so SM-2 stays in one place.
 
 ---
 
@@ -299,7 +299,7 @@ attempt_answers (
   points              INT
 )
 
-srs_cards (
+srs_items (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   module_id     UUID NOT NULL REFERENCES course_modules(id) ON DELETE CASCADE,
@@ -312,9 +312,9 @@ srs_cards (
   created_at    TIMESTAMPTZ DEFAULT now()
 )
 
-srs_reviews (
+completions (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  card_id       UUID NOT NULL REFERENCES srs_cards(id) ON DELETE CASCADE,
+  card_id       UUID NOT NULL REFERENCES srs_items(id) ON DELETE CASCADE,
   user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   quality       INT NOT NULL,  -- 0-5 (SM-2 rating)
   ease_factor   FLOAT NOT NULL,

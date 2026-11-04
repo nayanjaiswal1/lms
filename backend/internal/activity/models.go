@@ -3,7 +3,7 @@
 // lab completions, SM-2 flashcard reviews) into one read-only, reverse-
 // chronological feed — "what did I do, and when" — for the dashboard widget
 // and the /activity page. It owns no writes and no tables of its own beyond
-// what srs.ReviewCard already writes to srs_reviews; every source table is
+// what srs.ReviewCard already writes to completions; every source table is
 // written by its own domain package as it always was.
 package activity
 

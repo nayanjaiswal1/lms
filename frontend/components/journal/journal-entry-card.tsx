@@ -19,12 +19,12 @@ import ROUTES from "@/lib/routes";
 import { journalTagSwatchClass } from "@/lib/journal/tag-color";
 import { cn } from "@/lib/utils";
 import { deleteJournalEntryAction } from "@/app/(app)/journal/actions";
-import type { JournalEntry } from "@/lib/server/journal";
+import type { JournalEntry } from "@/lib/server/entries";
 
 interface JournalEntryCardProps {
   entry: JournalEntry;
   // Merge-select mode (see useJournalMerge) — only meaningful for
-  // source: "journal" entries. When selectable, clicking the card toggles
+  // source: "entry" entries. When selectable, clicking the card toggles
   // selection instead of expanding it.
   selectable?: boolean;
   selected?: boolean;

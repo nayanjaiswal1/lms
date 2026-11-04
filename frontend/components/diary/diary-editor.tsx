@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { applyAnalysisAction, saveDiaryEntryAction } from "@/app/(app)/diary/actions";
 import { HIGHLIGHT_KIND_LABEL } from "@/lib/diary/highlight-labels";
-import type { DiaryHighlight } from "@/lib/server/diary";
+import type { DiaryHighlight } from "@/lib/server/entries";
 import {
   DiaryAnalyzeReviewPanel,
   resolveAnalyzeHighlights,

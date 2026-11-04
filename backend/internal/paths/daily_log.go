@@ -16,8 +16,8 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/httputil"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/usertz"
 )
 
@@ -60,7 +60,7 @@ func (h *Handler) GetDailyLog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e, err := h.journal.FindPathDayEntry(r.Context(), claims.UserID, pathID, date)
-	if err != nil && !errors.Is(err, journal.ErrNotFound) {
+	if err != nil && !errors.Is(err, entries.ErrNotFound) {
 		writeDomainError(w, err)
 		return
 	}
@@ -78,7 +78,7 @@ func (h *Handler) PutDailyLog(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Text = strings.TrimSpace(req.Text)
-	if len(req.Text) > journal.MaxContentLength {
+	if len(req.Text) > entries.MaxContentLength {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"text": "The log is too long."})
 		return
 	}
@@ -97,7 +97,7 @@ func (h *Handler) PutDailyLog(w http.ResponseWriter, r *http.Request) {
 		if err == nil {
 			err = h.journal.DeleteEntry(r.Context(), claims.UserID, e.ID)
 		}
-		if err != nil && !errors.Is(err, journal.ErrNotFound) {
+		if err != nil && !errors.Is(err, entries.ErrNotFound) {
 			writeDomainError(w, err)
 			return
 		}

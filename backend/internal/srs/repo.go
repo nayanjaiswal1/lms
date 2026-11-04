@@ -27,10 +27,12 @@ var ErrNotFound = errors.New("srs: not found")
 // the JSON all use one definition. Callers append WHERE/ORDER BY.
 const cardSelect = `SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
         c.interval_days, c.repetitions, c.ease_factor,
-        to_char(c.due_date, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, lapses.n
- FROM srs_cards c
+        to_char(c.due_at, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, lapses.n
+ FROM srs_items c
  CROSS JOIN LATERAL (
-   SELECT count(*)::int AS n FROM srs_reviews v WHERE v.card_id = c.id AND v.quality <= 1
+   SELECT count(*)::int AS n FROM completions v
+    WHERE v.user_id = c.user_id AND v.subject_type = 'srs_item' AND v.subject_id = c.id::text
+      AND (v.metadata->>'quality')::int <= 1
  ) lapses`
 
 // lapseWeight is how many overdue days one failed review is worth when
@@ -78,8 +80,8 @@ func collectCards(rows pgx.Rows) ([]Card, error) {
 func (r *Repo) GetDueCards(ctx context.Context, userID string) ([]Card, error) {
 	rows, err := r.pool.Query(ctx,
 		cardSelect+`
-		 WHERE c.user_id = $1 AND c.due_date <= CURRENT_DATE
-		 ORDER BY (CURRENT_DATE - c.due_date) + $2 * lapses.n DESC, c.ease_factor ASC`,
+		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.due_at::date <= CURRENT_DATE
+		 ORDER BY (CURRENT_DATE - c.due_at::date) + $2 * lapses.n DESC, c.ease_factor ASC`,
 		userID, lapseWeight)
 	if err != nil {
 		return nil, fmt.Errorf("srs: get due cards: %w", err)
@@ -92,7 +94,7 @@ func (r *Repo) GetDueCards(ctx context.Context, userID string) ([]Card, error) {
 func (r *Repo) GetStrugglingCards(ctx context.Context, userID string) ([]Card, error) {
 	rows, err := r.pool.Query(ctx,
 		cardSelect+`
-		 WHERE c.user_id = $1 AND lapses.n >= $2
+		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND lapses.n >= $2
 		 ORDER BY lapses.n DESC, c.ease_factor ASC
 		 LIMIT $3`, userID, strugglingMinLapses, strugglingLimit)
 	if err != nil {
@@ -108,8 +110,8 @@ func (r *Repo) GetStrugglingCards(ctx context.Context, userID string) ([]Card, e
 func (r *Repo) GetDueCardsBySource(ctx context.Context, userID, sourceType string) ([]Card, error) {
 	rows, err := r.pool.Query(ctx,
 		cardSelect+`
-		 WHERE c.user_id = $1 AND c.source_type = $2 AND c.due_date <= CURRENT_DATE
-		 ORDER BY c.due_date
+		 WHERE c.user_id = $1 AND c.subject_type = 'card' AND c.source_type = $2 AND c.due_at::date <= CURRENT_DATE
+		 ORDER BY c.due_at
 		 LIMIT 20`, userID, sourceType)
 	if err != nil {
 		return nil, fmt.Errorf("srs: get due cards by source: %w", err)
@@ -126,13 +128,13 @@ type rowQuerier interface {
 func insertCard(ctx context.Context, q rowQuerier, userID string, req CreateCardRequest) (Card, error) {
 	c, err := scanCard(q.QueryRow(ctx,
 		`WITH ins AS (
-		   INSERT INTO srs_cards (user_id, question_id, annotation_id, front, back, source_type)
+		   INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
 		   VALUES ($1, $2, $3, $4, $5, $6)
 		   RETURNING *
 		 )
 		 SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
 		        c.interval_days, c.repetitions, c.ease_factor,
-		        to_char(c.due_date, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
+		        to_char(c.due_at, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
 		 FROM ins c`,
 		userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType))
 	if err != nil {
@@ -157,9 +159,10 @@ func CreateCardTx(ctx context.Context, tx pgx.Tx, userID string, req CreateCardR
 // keeping.
 func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID string) error {
 	if _, err := tx.Exec(ctx,
-		`DELETE FROM srs_cards c
+		`DELETE FROM srs_items c
 		 WHERE c.annotation_id = $1
-		   AND NOT EXISTS (SELECT 1 FROM srs_reviews v WHERE v.card_id = c.id)`,
+		   AND NOT EXISTS (SELECT 1 FROM completions v
+		                    WHERE v.user_id = c.user_id AND v.subject_type = 'srs_item' AND v.subject_id = c.id::text)`,
 		annotationID); err != nil {
 		return fmt.Errorf("srs: delete unreviewed card: %w", err)
 	}
@@ -167,24 +170,26 @@ func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID
 }
 
 // UpdateCardAfterReview writes the new SM-2 scheduling values after a review
-// and logs the review to srs_reviews (backs the /api/activity timeline) in
+// and logs the review to completions (backs the /api/activity timeline) in
 // the same statement — a separate INSERT after this UPDATE could commit the
 // scheduling change while losing the history row on failure. nextDue is a
 // YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3].
 func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue string, quality int) error {
 	tag, err := r.pool.Exec(ctx,
 		`WITH upd AS (
-		   UPDATE srs_cards
+		   UPDATE srs_items
 		      SET interval_days    = $2,
 		          repetitions      = $3,
 		          ease_factor      = $4,
-		          due_date         = $5::date,
+		          due_at           = $5::date,
 		          last_reviewed_at = now()
-		    WHERE id = $1
+		    WHERE id = $1 AND subject_type = 'card'
 		   RETURNING id, user_id
 		 )
-		 INSERT INTO srs_reviews (card_id, user_id, quality, interval_days, ease_factor)
-		 SELECT id, user_id, $6, $2, $4 FROM upd`,
+		 INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, metadata)
+		 SELECT user_id, 'srs_item', id::text, CURRENT_DATE,
+		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8)
+		   FROM upd`,
 		cardID, newInterval, newReps, newEF, nextDue, quality)
 	if err != nil {
 		return fmt.Errorf("srs: update card after review: %w", err)
@@ -202,7 +207,7 @@ func (r *Repo) CardExists(ctx context.Context, userID, questionID string) (bool,
 	var exists bool
 	err := r.pool.QueryRow(ctx,
 		`SELECT EXISTS(
-		   SELECT 1 FROM srs_cards
+		   SELECT 1 FROM srs_items
 		   WHERE user_id = $1 AND question_id = $2
 		 )`, userID, questionID,
 	).Scan(&exists)
@@ -214,7 +219,7 @@ func (r *Repo) CardExists(ctx context.Context, userID, questionID string) (bool,
 
 // GetCard returns one card by ID, verifying it belongs to userID.
 func (r *Repo) GetCard(ctx context.Context, cardID, userID string) (Card, error) {
-	c, err := scanCard(r.pool.QueryRow(ctx, cardSelect+` WHERE c.id = $1 AND c.user_id = $2`, cardID, userID))
+	c, err := scanCard(r.pool.QueryRow(ctx, cardSelect+` WHERE c.id = $1 AND c.user_id = $2 AND c.subject_type = 'card'`, cardID, userID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Card{}, ErrNotFound
@@ -247,7 +252,7 @@ func MaybeCreateCard(ctx context.Context, pool *pgxpool.Pool, userID string, req
 // the set a freshly generated card must not duplicate.
 func (r *Repo) RecentFronts(ctx context.Context, userID string, limit int) ([]string, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT front FROM srs_cards WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2`, userID, limit)
+		`SELECT front FROM srs_items WHERE user_id = $1 AND subject_type = 'card' ORDER BY created_at DESC LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("srs: recent fronts: %w", err)
 	}
@@ -269,7 +274,7 @@ func (r *Repo) RecentFronts(ctx context.Context, userID string, limit int) ([]st
 func (r *Repo) CountBySourceSince(ctx context.Context, userID, sourceType string, since time.Time) (int, error) {
 	var n int
 	err := r.pool.QueryRow(ctx,
-		`SELECT count(*) FROM srs_cards WHERE user_id = $1 AND source_type = $2 AND created_at >= $3`,
+		`SELECT count(*) FROM srs_items WHERE user_id = $1 AND subject_type = 'card' AND source_type = $2 AND created_at >= $3`,
 		userID, sourceType, since).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("srs: count by source: %w", err)
@@ -288,7 +293,7 @@ func (r *Repo) CreateCards(ctx context.Context, userID string, cards []CreateCar
 
 	for _, c := range cards {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO srs_cards (user_id, question_id, annotation_id, front, back, source_type)
+			`INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
 			 VALUES ($1, $2, $3, $4, $5, $6)`,
 			userID, c.QuestionID, c.AnnotationID, c.Front, c.Back, c.SourceType,
 		); err != nil {

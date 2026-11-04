@@ -9,7 +9,7 @@ import { getDiscoverRoadmaps, getPathPreferences, getPublicPaths, getUserPaths, 
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
 import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
-import { PathsKindToggle, type KindFilter } from "@/components/paths/paths-kind-toggle";
+import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-toggle";
 import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
@@ -17,7 +17,13 @@ import { PathsSheet } from "@/components/paths/paths-sheet";
 import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { PageHeader } from "@/components/shared/page-header";
 
+type KindFilter = "all" | "list" | "roadmap";
 const KIND_HREFS: Record<KindFilter, string> = { all: ROUTES.PATHS, list: ROUTES.PATHS_LISTS, roadmap: ROUTES.ROADMAPS };
+const KIND_OPTIONS: SegmentedOption<KindFilter>[] = [
+  { value: "all", label: "All", href: KIND_HREFS.all },
+  { value: "list", label: "Lists", href: KIND_HREFS.list },
+  { value: "roadmap", label: "Roadmaps", href: KIND_HREFS.roadmap },
+];
 /** Discover cards shown before "See more": two rows of the two-column grid. */
 const DISCOVER_PREVIEW = 4;
 const HOW_NOTICE = "how-to-learn";
@@ -59,7 +65,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
         <PathsToolbar />
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <PathsKindToggle className="" hrefs={KIND_HREFS} kind={kind} />
+        <Segmented ariaLabel="Kind" itemWidth="6rem" options={KIND_OPTIONS} showLabels value={kind} />
         {userPaths.length > 0 && (
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{userPaths.length} total</span>

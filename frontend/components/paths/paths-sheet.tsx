@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProgressRing } from "@/components/shared/progress-ring";
 import ROUTES from "@/lib/routes";
 import { formatDuration } from "@/lib/paths/duration";
+import { percentOf } from "@/lib/paths/guest-progress";
 import { PathIcon } from "@/lib/paths/icons";
 import type { UserPathSummary } from "@/lib/server/paths";
 
@@ -29,7 +30,7 @@ export function PathsSheet({ paths }: PathsSheetProps) {
         <tbody>
           {paths.map((path) => {
             const isRoadmap = path.kind === "roadmap";
-            const pct = path.item_count === 0 ? 0 : Math.round((path.solved_count / path.item_count) * 100);
+            const pct = percentOf(path.solved_count, path.item_count);
             const status = isRoadmap && path.is_behind && path.status === "active" ? "behind plan" : path.status;
             return (
               <tr className="whitespace-nowrap border-b odd:bg-muted/40" key={path.id}>

@@ -4,8 +4,8 @@
 // doc-first gate, GitLab linking and a manager dashboard.
 //
 // It owns its own tables (workspace_projects and children, migrations
-// 036–040) and never writes the legacy project_requirements,
-// project_applications or project_tasks tables, which are unused orphans.
+// 036–040) and never writes the legacy project_requirements or
+// project_applications tables, which are unused orphans.
 package workspace
 
 import (

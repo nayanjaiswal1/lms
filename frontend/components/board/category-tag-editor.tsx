@@ -4,7 +4,7 @@ import { useTransition } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TagInput } from "@/components/ui/tag-input";
-import { patchBoardTaskAction, type BoardTask } from "@/lib/server/whatnow";
+import { patchBoardTaskAction, type BoardTask } from "@/lib/server/tasks";
 
 // Fixed category set for the board's own create/edit UI only — the backend
 // column stays free text so existing #hashtag categories from whatnow's

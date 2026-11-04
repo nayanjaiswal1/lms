@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/srs"
 )
 
 // ExternalSolve is a problem solved outside MindForge (a LeetCode import): its topic_tag (the
@@ -47,17 +49,35 @@ func MarkSolved(ctx context.Context, tx pgx.Tx, userID string, solves []External
 	if len(tags) == 0 {
 		return 0, nil
 	}
-	tag, err := tx.Exec(ctx,
-		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, revision_at, review_count, no_revision)
-		 SELECT $1, t.tag, 'done', t.solved_at, t.due, 0, t.no_revision
-		   FROM unnest($2::text[], $3::timestamptz[], $4::timestamptz[], $5::bool[]) AS t(tag, solved_at, due, no_revision)
+	rows, err := tx.Query(ctx,
+		`INSERT INTO user_problem_progress (user_id, topic_tag, status, solved_at, no_revision)
+		 SELECT $1, t.tag, 'done', t.solved_at, t.no_revision
+		   FROM unnest($2::text[], $3::timestamptz[], $4::bool[]) AS t(tag, solved_at, no_revision)
 		 ON CONFLICT (user_id, topic_tag) DO UPDATE SET
-		   status = 'done', solved_at = EXCLUDED.solved_at, revision_at = EXCLUDED.revision_at,
-		   review_count = 0, no_revision = EXCLUDED.no_revision
-		 WHERE user_problem_progress.status = 'todo'`,
-		userID, tags, solvedAt, due, noRevision)
+		   status = 'done', solved_at = EXCLUDED.solved_at, no_revision = EXCLUDED.no_revision
+		 WHERE user_problem_progress.status = 'todo'
+		 RETURNING topic_tag`,
+		userID, tags, solvedAt, noRevision)
 	if err != nil {
 		return 0, fmt.Errorf("paths: mark solved: %w", err)
 	}
-	return int(tag.RowsAffected()), nil
+	marked, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return 0, fmt.Errorf("paths: mark solved: collect: %w", err)
+	}
+	dueOf := make(map[string]*time.Time, len(tags))
+	for i, t := range tags {
+		dueOf[t] = due[i]
+	}
+	markedDue := make([]*time.Time, len(marked))
+	for i, t := range marked {
+		markedDue[i] = dueOf[t]
+	}
+	if err := srs.ClearProblems(ctx, tx, userID, marked); err != nil {
+		return 0, fmt.Errorf("paths: mark solved: %w", err)
+	}
+	if err := srs.SetProblemDues(ctx, tx, userID, marked, markedDue); err != nil {
+		return 0, fmt.Errorf("paths: mark solved: %w", err)
+	}
+	return len(marked), nil
 }
