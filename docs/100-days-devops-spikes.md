@@ -11,7 +11,7 @@ Image `mindforge/lab-ci:1` (`lab-images/lab-ci/`): Gitea 1.27.3 (sqlite, no SSH)
 - No internet in labs: `uses:` resolves with `DEFAULT_ACTIONS_URL = self`, i.e. against the lab's own `actions` org. It holds composite **stand-ins** for `actions/checkout`, `upload-artifact`, `download-artifact` and `cache/restore` + `cache/save` (tag `v4`, `v4.2.0`). Artifacts live under `~/.ci/artifacts/<run id>/<name>/` and caches under `~/.ci/cache/`, which verifiers read directly. nodejs is installed only because `hashFiles()` is evaluated by a node script inside act.
 - Helpers on PATH: `ci-up`, `ci-repo`, `ci-status`, `ci-logs`, `ci-latest` (JSON: every run of the branch head with jobs and steps), `ci-wait`.
 
-Gotchas (also in the author-100-days Lessons log):
+Gotchas:
 - The push that first adds a workflow file creates **two runs** for the same sha. Verifiers must use `any`/`all` over `.runs[]`, never `length==1`.
 - Matrix job names list the keys in **alphabetical** order: `test (fast, UTC)`.
 - A plain YAML scalar containing `: ` (`run: echo "commit message: ..."`) is invalid and Gitea silently ignores the whole workflow (`DetectWorkflows ... ignore invalid workflow` in `gitea/log`). Use `run: |`.
