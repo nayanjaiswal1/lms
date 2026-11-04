@@ -215,6 +215,8 @@ export interface PathPreferences {
   view: "list" | "table" | null;
   group_by: string | null;
   index_view: "cards" | "sheet" | null;
+  /** Show study buddies' progress on the path page; null = never chosen (off). */
+  show_buddies: boolean | null;
   /** Path-page notices the user closed. */
   dismissed_notices: string[];
 }
@@ -265,7 +267,6 @@ export interface PathBuddy {
   path_title: string;
   role: "inviter" | "invitee";
   status: BuddyStatus;
-  /** null for the inviter until the pair is accepted. */
   display_name: string | null;
   /** The caller shares their notes with the buddy. */
   shares_notes: boolean;
@@ -288,15 +289,33 @@ export interface BuddyProgress {
   recent_done: { title: string; date: string }[];
   /** First unfinished item; "" when the path is complete. */
   next_up: string;
+  /** Topic tags of the items the buddy finished, and of the first one they have not. */
+  done_tags: string[];
+  next_tag: string;
   shares_notes: boolean;
   /** Filled only when the buddy shares notes. */
   notes: { item_title: string; notes: string }[];
 }
 
-/** The caller's live (pending or accepted) buddies on a path, oldest invite last. */
-export async function getPathBuddies(pathId: string): Promise<PathBuddy[]> {
-  const { buddies } = await apiGet<{ buddies: PathBuddy[] }>(`/api/paths/${pathId}/buddies`);
-  return buddies.filter((b) => b.status === "pending" || b.status === "accepted");
+/** What a join link points at, shown before the request is sent. */
+export interface BuddyInvitePreview {
+  inviter_name: string;
+  path_title: string;
+  path_slug: string;
+  description: string;
+  items: number;
+}
+
+/** The caller's own join link on a path; token only while it is on. */
+export interface BuddyLink {
+  enabled: boolean;
+  token?: string;
+}
+
+/** The caller's live (pending or accepted) buddies on a path, plus their join link. */
+export async function getPathBuddies(pathId: string): Promise<{ buddies: PathBuddy[]; link: BuddyLink }> {
+  const { buddies, link } = await apiGet<{ buddies: PathBuddy[]; link: BuddyLink }>(`/api/paths/${pathId}/buddies`);
+  return { buddies: buddies.filter((b) => b.status === "pending" || b.status === "accepted"), link };
 }
 
 export async function getBuddyProgress(pathId: string): Promise<BuddyProgress[]> {
@@ -304,15 +323,7 @@ export async function getBuddyProgress(pathId: string): Promise<BuddyProgress[]>
   return buddies;
 }
 
-export type BuddyAction = "cancel" | "revoke";
-
-/** A single-use token to share as a link. */
-export interface BuddyInviteResult {
-  status: "link";
-  buddy_id?: string;
-  token?: string;
-  expires_at?: string;
-}
+export type BuddyAction = "accept" | "decline" | "cancel" | "revoke";
 
 /** The day's study log text for a path ("" when none). */
 export async function getDailyLog(pathId: string): Promise<string> {

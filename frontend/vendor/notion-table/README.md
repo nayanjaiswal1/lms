@@ -6,6 +6,7 @@ Notion-style editable table as a zero-dependency Web Component. Works in plain H
 - Fast: typing never re-renders; off-screen rows aren't painted (10k rows stay smooth)
 - Select columns: pick a value from a dropdown (native `<select>`, keyboard friendly)
 - Multiselect columns: tick several values from a checkbox popover
+- Avatars: round initials at the right edge of a read-only cell (`avatars` column key)
 - Tristate columns: a checkbox that cycles unchecked / checked / mixed
 - Column/row handle menu: search, color, insert, duplicate (Ctrl+D), clear, delete
 - Drag handles to reorder rows and columns

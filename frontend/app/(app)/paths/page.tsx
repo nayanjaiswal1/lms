@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import { PublicPathsCatalog } from "@/components/paths/public-paths-catalog";
+import { BuddyGuestInvite } from "@/components/paths/buddy-guest-invite";
+import { BuddyJoinDialog } from "@/components/paths/buddy-join-dialog";
 import { MyPaths } from "@/components/paths/my-paths";
 import { BUDDY_COPY } from "@/lib/constants";
-import { acceptBuddyTokenAction } from "@/lib/paths/actions";
+import { peekBuddyLinkAction, previewBuddyLinkAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
-import { getUserPaths } from "@/lib/server/paths";
 
 export const metadata: Metadata = { title: "Paths" };
 
@@ -14,22 +14,29 @@ type SearchParams = Promise<{ layout?: string; discover?: string; buddyToken?: s
 
 // One address for everyone: signed out sees the public catalogue.
 export default async function PathsPage({ searchParams }: { searchParams: SearchParams }) {
-  return <ViewerSwitch anonymous={<PublicPathsCatalog />} member={<Member searchParams={searchParams} />} />;
+  return <ViewerSwitch anonymous={<Anonymous searchParams={searchParams} />} member={<Member searchParams={searchParams} />} />;
+}
+
+async function Anonymous({ searchParams }: { searchParams: SearchParams }) {
+  const { buddyToken } = await searchParams;
+  // a join link needs an account: show who invited them, then offer to log in and come back to it
+  const peek = buddyToken ? await peekBuddyLinkAction(buddyToken) : null;
+  return (
+    <>
+      {buddyToken && peek?.ok && peek.data && <BuddyGuestInvite invite={peek.data} loginHref={`${ROUTES.LOGIN}?next=${encodeURIComponent(`${ROUTES.PATHS}?buddyToken=${encodeURIComponent(buddyToken)}`)}`} />}
+      <PublicPathsCatalog />
+    </>
+  );
 }
 
 async function Member({ searchParams }: { searchParams: SearchParams }) {
   const { layout, discover, buddyToken } = await searchParams;
-  // an invite link lands here: redeem it, then open the path
-  const accepted = buddyToken ? await acceptBuddyTokenAction(buddyToken) : null;
-  if (accepted?.ok && accepted.data) {
-    // accepting also subscribes, so the path is in the caller's list
-    const { path_id } = accepted.data;
-    const slug = (await getUserPaths()).find((p) => p.id === path_id)?.slug;
-    redirect(slug ? ROUTES.learningPath(slug) : ROUTES.PATHS);
-  }
+  // a shared join link lands here: confirm in a dialog, nothing is sent until the visitor joins
+  const preview = buddyToken ? await previewBuddyLinkAction(buddyToken) : null;
   return (
     <>
-      {accepted && (
+      {buddyToken && preview?.ok && preview.data && <BuddyJoinDialog preview={preview.data} token={buddyToken} />}
+      {preview && !preview.ok && (
         <p className="page-container text-sm text-destructive" role="alert">
           {BUDDY_COPY.tokenInvalid}
         </p>

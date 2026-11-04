@@ -324,6 +324,8 @@ type UserPathPreferences struct {
 	GroupBy *string `json:"group_by"` // "none" | "topic" | "difficulty" | "meta:<key>"
 	// IndexView is the layout of the /paths index.
 	IndexView *string `json:"index_view"` // "cards" | "sheet"
+	// ShowBuddies puts buddies' progress on the path page rows.
+	ShowBuddies *bool `json:"show_buddies"`
 	// DismissedNotices are the path-page notices (PathNotices) the user closed.
 	DismissedNotices []string `json:"dismissed_notices"`
 }
@@ -333,9 +335,10 @@ var PathNotices = map[string]bool{"preview": true, "how-to-learn": true}
 
 // UpdatePathPreferencesRequest is the body for PUT /api/paths/preferences; only the fields sent change.
 type UpdatePathPreferencesRequest struct {
-	View      *string `json:"view"`
-	GroupBy   *string `json:"group_by"`
-	IndexView *string `json:"index_view"`
+	View        *string `json:"view"`
+	GroupBy     *string `json:"group_by"`
+	IndexView   *string `json:"index_view"`
+	ShowBuddies *bool   `json:"show_buddies"`
 	// DismissNotice adds one notice to the closed ones.
 	DismissNotice *string `json:"dismiss_notice"`
 }

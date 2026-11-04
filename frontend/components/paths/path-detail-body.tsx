@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PanelLeftClose, PanelLeftOpen, PanelRightClose, Plus } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { GroupExpandProvider } from "@/components/paths/group-expand-context";
@@ -136,7 +136,9 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const filters = status === "all" ? [] : [status];
   // the Categories box sits left of the content (lg+) when the path is grouped; the map has no groups to jump to
   const groups = useMemo(() => (groupBy === "none" ? [] : groupItems(visible, groupBy, path.group_meta)), [visible, groupBy, path.group_meta]);
-  const sideBox = panelOpen && shownView !== "map" && groups.length > 0;
+  // the notes view needs the width: the Categories box steps aside while it is open
+  const notesShown = notes.open && shownView === "list";
+  const sideBox = panelOpen && !notesShown && shownView !== "map" && groups.length > 0;
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
   const controls = (
@@ -205,6 +207,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
             {tracked && (
               <RevisionSettings isEditMode={editing} isOwner={canEdit} items={live} slug={path.slug} toggleEditModeHref={href({ edit: editing ? null : "1", item: null })} />
             )}
+            {buddy}
             {menu}
           </div>
         </div>
@@ -218,12 +221,18 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
         <div className="flex flex-wrap items-center gap-2">{controls}</div>
         <div className="ml-auto flex items-center gap-4">
           {notes.open && shownView === "list" && (
-            <Button size="sm" type="button" variant="ghost" onClick={notes.closePanel}>
-              <PanelRightClose aria-hidden className="h-4 w-4" />
-              Hide notes
-            </Button>
+            <>
+              <Button size="sm" type="button" variant={notes.editing ? "secondary" : "outline"} onClick={notes.toggleEditing}>
+                <Pencil aria-hidden className="h-4 w-4" />
+                {notes.editing ? "Done editing notes" : "Edit notes"}
+              </Button>
+              <Button size="sm" type="button" variant="ghost" onClick={notes.closePanel}>
+                <PanelRightClose aria-hidden className="h-4 w-4" />
+                Hide notes
+              </Button>
+            </>
           )}
-          {shownView !== "map" && groupBy !== "none" && (
+          {shownView !== "map" && !notesShown && groupBy !== "none" && (
             <Button
               aria-expanded={panelOpen}
               aria-label={panelOpen ? "Hide categories" : "Show categories"}
@@ -244,12 +253,9 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       <div className={sideBox ? "lg:grid lg:grid-cols-[15rem_1fr] lg:items-start lg:gap-6" : undefined}>
         {sideBox ? (
           <div className="flex flex-col gap-4 lg:self-stretch">
-            {buddy}
             <PathSidebar groups={groups} title={options.find((o) => o.value === groupBy)?.label ?? "Contents"} />
           </div>
-        ) : (
-          buddy && <div className="mb-4">{buddy}</div>
-        )}
+        ) : null}
         <div className="min-w-0">{content}</div>
       </div>
     </div>

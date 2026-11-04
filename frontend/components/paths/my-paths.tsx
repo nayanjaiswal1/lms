@@ -36,7 +36,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
     getUserPaths(kind === "all" ? undefined : kind),
     kind === "roadmap" ? [] : getPublicPaths(),
     kind === "list" ? [] : getDiscoverRoadmaps(),
-    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, dismissed_notices: [] })),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, show_buddies: null, dismissed_notices: [] })),
   ]);
   // URL → saved on the account → default
   const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");

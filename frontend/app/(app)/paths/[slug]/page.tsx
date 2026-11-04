@@ -9,6 +9,8 @@ import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import { getBuddyProgress, getDailyLog, getPathBuddies, getPathItems, getPathPreferences, getUserPaths, type PathPreferences } from "@/lib/server/paths";
 import { PathDetail } from "@/components/paths/path-detail";
 
+const NO_BUDDIES = { buddies: [], link: { enabled: false } };
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   if (await getCurrentUser()) return { title: "Paths" };
   const { slug } = await params;
@@ -41,7 +43,7 @@ async function MemberPathPage({ slug }: { slug: string }) {
   const [userPaths, itemsResponse, saved] = await Promise.all([
     getUserPaths(),
     getPathItems(slug).catch(() => null),
-    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, dismissed_notices: [] })),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, show_buddies: null, dismissed_notices: [] })),
   ]);
   if (!itemsResponse) notFound();
   const { path, items, revision_intervals } = itemsResponse;
@@ -53,12 +55,14 @@ async function MemberPathPage({ slug }: { slug: string }) {
     const stats = await getPresenceStats("path", slug);
     return <PathDetail access="viewer" dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
   }
-  const [dailyLog, buddies] = await Promise.all([getDailyLog(path.id).catch(() => ""), getPathBuddies(path.id).catch(() => [])]);
+  const [dailyLog, buddyData] = await Promise.all([getDailyLog(path.id).catch(() => ""), getPathBuddies(path.id).catch(() => NO_BUDDIES)]);
+  const { buddies, link } = buddyData;
   const buddyProgress = buddies.some((b) => b.status === "accepted") ? await getBuddyProgress(path.id).catch(() => []) : [];
   return (
     <PathDetail
       access={mine.role === "owner" ? "owner" : "subscriber"}
       buddies={buddies}
+      buddyLink={link}
       buddyProgress={buddyProgress}
       dailyLog={dailyLog}
       dismissedNotices={saved.dismissed_notices}

@@ -101,6 +101,12 @@ const CSS = `
 .ext:hover { text-decoration: underline; }
 .ext svg { flex: none; width: .9em; height: .9em; opacity: .55; }
 .ext:hover svg, .ext:focus-visible svg { opacity: 1; }
+/* avatars: round initials kept at the right edge of a read-only cell, next to its text */
+.cell.has-avs { display: flex; align-items: center; gap: 8px; }
+.has-avs > .txt { flex: 1 1 auto; min-width: 0; }
+.avs { flex: none; display: flex; gap: 3px; margin-left: auto; }
+.av { display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--_on); color: var(--nt-on-fg, #fff); font-size: .72em; font-weight: 600; line-height: 1; cursor: default; }
+.av.outline { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px var(--_on); }
 .img { display: block; width: 1.4em; height: 1.4em; object-fit: contain; border-radius: 4px; background: #fff; }
 .add { all: unset; box-sizing: border-box; display: block; width: 100%; padding: var(--_pad); opacity: .65; cursor: pointer; }
 .add:hover, .add:focus-visible { background: var(--_hover); opacity: 1; }
@@ -664,6 +670,12 @@ function cell(text, col, c, role, edit = true, data = null) {
     a.append(Object.assign(document.createElement('span'), { textContent: text }));
     a.insertAdjacentHTML('beforeend', EXT);
     el.classList.add('ro');
+    if (hasAvatars(col, data)) {
+      a.className = 'ext txt';
+      el.append(a);
+      addAvatars(el, col, data);
+      return el;
+    }
     el.append(a);
     return el;
   }
@@ -704,8 +716,26 @@ function cell(text, col, c, role, edit = true, data = null) {
   if (col.readonly && role === 'cell') el.classList.add('ro');
   else if (edit) el.setAttribute('contenteditable', 'plaintext-only');
   if (col.type === 'number' && role === 'cell') el.setAttribute('inputmode', 'decimal');
+  if (col.readonly && role === 'cell' && hasAvatars(col, data)) {
+    el.append(Object.assign(document.createElement('span'), { className: 'txt', textContent: shown }));
+    addAvatars(el, col, data);
+    return el;
+  }
   el.textContent = shown;
   return el;
+}
+
+// `col.avatars` names the row field holding a list of {initial, title?, variant?}: round initials at the cell's right edge (display-only).
+const hasAvatars = (col, data) => Array.isArray(data?.[col.avatars]) && data[col.avatars].length > 0;
+function addAvatars(el, col, data) {
+  const box = Object.assign(document.createElement('span'), { className: 'avs' });
+  for (const a of data[col.avatars]) {
+    const av = Object.assign(document.createElement('span'), { className: a.variant === 'outline' ? 'av outline' : 'av', textContent: a.initial });
+    if (a.title) { av.title = a.title; av.setAttribute('role', 'img'); av.setAttribute('aria-label', a.title); }
+    box.append(av);
+  }
+  el.classList.add('has-avs');
+  el.append(box);
 }
 
 function focusEnd(el) {

@@ -1103,8 +1103,8 @@ type rowQuerier interface {
 func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`SELECT view, group_by, index_view, dismissed_notices FROM user_path_preferences WHERE user_id = $1`, userID,
-	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices)
+		`SELECT view, group_by, index_view, dismissed_notices, show_buddies FROM user_path_preferences WHERE user_id = $1`, userID,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices, &p.ShowBuddies)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return UserPathPreferences{}, fmt.Errorf("paths: get preferences: %w", err)
 	}
@@ -1116,22 +1116,23 @@ func (r *Repo) GetPathPreferences(ctx context.Context, userID string) (UserPathP
 
 // UpsertPathPreferences saves the fields that are non-nil and leaves the others as they were;
 // dismissNotice, when set, is added to the closed notices.
-func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView, dismissNotice *string) (UserPathPreferences, error) {
+func (r *Repo) UpsertPathPreferences(ctx context.Context, userID string, view, groupBy, indexView, dismissNotice *string, showBuddies *bool) (UserPathPreferences, error) {
 	var p UserPathPreferences
 	err := r.pool.QueryRow(ctx,
-		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view, dismissed_notices)
-		 VALUES ($1, $2, $3, $4, CASE WHEN $5::text IS NULL THEN '{}'::text[] ELSE ARRAY[$5::text] END)
+		`INSERT INTO user_path_preferences (user_id, view, group_by, index_view, dismissed_notices, show_buddies)
+		 VALUES ($1, $2, $3, $4, CASE WHEN $5::text IS NULL THEN '{}'::text[] ELSE ARRAY[$5::text] END, $6)
 		 ON CONFLICT (user_id) DO UPDATE SET
 		   view = COALESCE(EXCLUDED.view, user_path_preferences.view),
 		   group_by = COALESCE(EXCLUDED.group_by, user_path_preferences.group_by),
 		   index_view = COALESCE(EXCLUDED.index_view, user_path_preferences.index_view),
+		   show_buddies = COALESCE(EXCLUDED.show_buddies, user_path_preferences.show_buddies),
 		   dismissed_notices = CASE
 		     WHEN $5::text IS NULL OR $5::text = ANY(user_path_preferences.dismissed_notices) THEN user_path_preferences.dismissed_notices
 		     ELSE array_append(user_path_preferences.dismissed_notices, $5::text) END,
 		   updated_at = now()
-		 RETURNING view, group_by, index_view, dismissed_notices`,
-		userID, view, groupBy, indexView, dismissNotice,
-	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices)
+		 RETURNING view, group_by, index_view, dismissed_notices, show_buddies`,
+		userID, view, groupBy, indexView, dismissNotice, showBuddies,
+	).Scan(&p.View, &p.GroupBy, &p.IndexView, &p.DismissedNotices, &p.ShowBuddies)
 	if err != nil {
 		return UserPathPreferences{}, fmt.Errorf("paths: upsert preferences: %w", err)
 	}

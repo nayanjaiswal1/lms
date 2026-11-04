@@ -24,13 +24,16 @@ func TestNextStatus(t *testing.T) {
 	cases := []struct {
 		status, action, role, want string
 	}{
-		{buddyPending, actionCancel, roleInviter, buddyCancelled},
+		{buddyPending, actionAccept, roleInviter, buddyAccepted},
+		{buddyPending, actionDecline, roleInviter, buddyDeclined},
+		{buddyPending, actionCancel, roleInvitee, buddyCancelled},
+		{buddyPending, actionAccept, roleInvitee, ""}, // only the link owner answers a request
 		{buddyAccepted, actionRevoke, roleInviter, buddyRevoked},
 		{buddyAccepted, actionRevoke, roleInvitee, buddyRevoked},
-		{buddyPending, actionCancel, roleInvitee, ""}, // only the inviter cancels
+		{buddyPending, actionCancel, roleInviter, ""}, // the owner declines, the requester withdraws
 		{buddyPending, actionRevoke, roleInviter, ""},
 		{buddyRevoked, actionRevoke, roleInvitee, ""},
-		{buddyCancelled, actionCancel, roleInviter, ""},
+		{buddyCancelled, actionCancel, roleInvitee, ""},
 	}
 	for _, c := range cases {
 		got, ok := nextStatus(c.status, c.action, c.role)
@@ -40,8 +43,8 @@ func TestNextStatus(t *testing.T) {
 	}
 }
 
-// A link invite is single-use; once accepted the buddy sees progress, notes only after the owner opts in, and a
-// revoke ends all access. A stranger with no accepted pair reads nothing.
+// The join link is reusable and only sends a request: nothing is readable until the owner accepts, notes only after
+// opting in, a decline or revoke ends access, and switching the link off stops new requests. A stranger reads nothing.
 func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -74,22 +77,41 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inv, err := buddies.Invite(ctx, org, alice, p.ID)
-	if err != nil || inv.Token == "" {
-		t.Fatalf("link invite: %v %+v", err, inv)
+	link, err := buddies.SetLink(ctx, org, alice, p.ID, true)
+	if err != nil || link.Token == "" {
+		t.Fatalf("enable link: %v %+v", err, link)
+	}
+	if again, err := buddies.SetLink(ctx, org, alice, p.ID, true); err != nil || again.Token != link.Token {
+		t.Fatalf("link changed on second enable: %v %+v", err, again)
+	}
+	if _, err := buddies.Join(ctx, alice, link.Token); !errors.Is(err, ErrBuddyInvite) {
+		t.Fatalf("owner joined own link: %v", err)
+	}
+	state, err := buddies.Join(ctx, bob, link.Token)
+	if err != nil || state.Status != buddyPending {
+		t.Fatalf("join request: %v %+v", err, state)
 	}
 	if got, err := buddies.Progress(ctx, bob, p.ID, time.Now()); err != nil || len(got) != 0 {
 		t.Fatalf("progress before accept: %v %v", got, err)
 	}
-	if _, err := buddies.AcceptToken(ctx, alice, inv.Token); !errors.Is(err, ErrBuddyInvite) {
-		t.Fatalf("inviter redeemed own link: %v", err)
+	accept := actionAccept
+	if _, err := buddies.Respond(ctx, bob, p.ID, state.ID, PatchBuddyRequest{Action: &accept}); !errors.Is(err, ErrBuddyTransition) {
+		t.Fatalf("requester accepted own request: %v", err)
 	}
-	state, err := buddies.AcceptToken(ctx, bob, inv.Token)
-	if err != nil || state.Status != buddyAccepted {
+	if state, err = buddies.Respond(ctx, alice, p.ID, state.ID, PatchBuddyRequest{Action: &accept}); err != nil || state.Status != buddyAccepted {
 		t.Fatalf("accept: %v %+v", err, state)
 	}
-	if _, err := buddies.AcceptToken(ctx, eve, inv.Token); !errors.Is(err, ErrBuddyInvite) {
-		t.Fatalf("link reused: %v", err)
+	var tracked bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $2)`, bob, p.ID).Scan(&tracked); err != nil || !tracked {
+		t.Fatalf("accepted buddy not tracking the path: %v %v", tracked, err)
+	}
+	eveReq, err := buddies.Join(ctx, eve, link.Token)
+	if err != nil {
+		t.Fatalf("link not reusable: %v", err)
+	}
+	decline := actionDecline
+	if _, err := buddies.Respond(ctx, alice, p.ID, eveReq.ID, PatchBuddyRequest{Action: &decline}); err != nil {
+		t.Fatal(err)
 	}
 
 	got, err := buddies.Progress(ctx, bob, p.ID, time.Now())
@@ -122,32 +144,10 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 	if _, err := buddies.Respond(ctx, bob, p.ID, state.ID, PatchBuddyRequest{Action: &cancel}); !errors.Is(err, ErrBuddyTransition) {
 		t.Fatalf("cancel after revoke: %v", err)
 	}
-}
-
-// A path takes several buddies: open invites stack (each its own link) up to the cap, then the next one is refused.
-func TestBuddyInvitesStackUpToLimit(t *testing.T) {
-	pool := testdb.New(t)
-	repo := NewRepo(pool)
-	buddies := NewBuddies(pool, testNotifications(pool))
-	ctx := context.Background()
-	alice := seedRoadmapUser(t, ctx, repo, "cap-alice")
-	var org string
-	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('cap-org', 'Cap Org') RETURNING id`).Scan(&org); err != nil {
+	if _, err := buddies.SetLink(ctx, org, alice, p.ID, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id) VALUES ($1, $2)`, org, alice); err != nil {
-		t.Fatal(err)
-	}
-	p := newList(t, ctx, repo, alice, "cap-list")
-	tokens := map[string]bool{}
-	for i := 0; i < maxBuddiesPerPath; i++ {
-		inv, err := buddies.Invite(ctx, org, alice, p.ID)
-		if err != nil || tokens[inv.Token] {
-			t.Fatalf("invite %d: %v %+v", i, err, inv)
-		}
-		tokens[inv.Token] = true
-	}
-	if _, err := buddies.Invite(ctx, org, alice, p.ID); !errors.Is(err, ErrBuddyLimit) {
-		t.Fatalf("invite over the cap: %v", err)
+	if _, err := buddies.Join(ctx, eve, link.Token); !errors.Is(err, ErrBuddyInvite) {
+		t.Fatalf("join through a switched-off link: %v", err)
 	}
 }

@@ -956,8 +956,8 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	fields := map[string]string{}
-	if req.View == nil && req.GroupBy == nil && req.IndexView == nil && req.DismissNotice == nil {
-		fields["view"] = "send view, group_by, index_view and/or dismiss_notice."
+	if req.View == nil && req.GroupBy == nil && req.IndexView == nil && req.DismissNotice == nil && req.ShowBuddies == nil {
+		fields["view"] = "send view, group_by, index_view, show_buddies and/or dismiss_notice."
 	}
 	if req.DismissNotice != nil && !PathNotices[*req.DismissNotice] {
 		fields["dismiss_notice"] = "dismiss_notice must name a path notice."
@@ -975,7 +975,7 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
-	prefs, err := h.repo.UpsertPathPreferences(r.Context(), claims.UserID, req.View, req.GroupBy, req.IndexView, req.DismissNotice)
+	prefs, err := h.repo.UpsertPathPreferences(r.Context(), claims.UserID, req.View, req.GroupBy, req.IndexView, req.DismissNotice, req.ShowBuddies)
 	if err != nil {
 		writeDomainError(w, err)
 		return

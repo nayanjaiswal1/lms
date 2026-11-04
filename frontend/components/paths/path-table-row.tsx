@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { DifficultyBadge } from "@/components/paths/difficulty-badge";
 import { ModuleIcon, resourceHref } from "@/components/paths/module-meta";
 import { PathItemEditDialog } from "@/components/paths/path-item-edit-dialog";
+import { BuddyMarks } from "@/components/paths/buddy-marks";
 import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
 import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
@@ -102,7 +103,7 @@ export function PathTableRow({
     <li
       aria-current={onSelect && isActive ? "true" : undefined}
       className={cn(
-        "flex items-center gap-2.5 px-3 py-2",
+        "defer-render flex items-center gap-2.5 px-3 py-2",
         onSelect && "cursor-pointer",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
         isLastOpened && !isActive && LAST_OPENED_ROW,
@@ -176,6 +177,7 @@ export function PathTableRow({
                 <Star aria-hidden className={cn("h-4 w-4", item.is_starred && "fill-current")} />
               </Button>
             )}
+            {tracked && <BuddyMarks topicTag={item.topic_tag} />}
           </div>
         </div>
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}

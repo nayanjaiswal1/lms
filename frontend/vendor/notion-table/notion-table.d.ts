@@ -27,6 +27,8 @@ export interface Column {
   clickable?: boolean;
   /** Key of the row field holding a URL: the cell text is shown as a link with an external-link icon (display-only). */
   href?: string;
+  /** Key of the row field holding a list of {@link Avatar}s: round initials shown at the right edge of this read-only cell, next to its text. */
+  avatars?: string;
   /** `tristate` only: draw an outline star that fills when checked, instead of a box. */
   icon?: 'check' | 'star';
   /** The choices of a `select`/`multiselect`/`tristate` column. A row's value that isn't listed is still shown. */
@@ -57,6 +59,16 @@ export interface SelectionChangeDetail {
   rows: Row[];
   indexes: number[];
 }
+/** One round avatar in a cell (see `Column.avatars`). */
+export interface Avatar {
+  /** The letter(s) drawn in the circle. */
+  initial: string;
+  /** Hover text and accessible name, e.g. who it is. */
+  title?: string;
+  /** `outline` draws a ring instead of a filled circle. */
+  variant?: 'solid' | 'outline';
+}
+
 export interface CellClickDetail {
   row: Row;
   index: number;
