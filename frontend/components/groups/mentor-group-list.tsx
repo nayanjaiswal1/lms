@@ -5,7 +5,7 @@ import type { Group } from "@/lib/server/groups";
 import { GroupAvatar } from "@/components/groups/group-avatar";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 
 export function MentorGroupList({ groups }: { groups: Group[] }) {
   if (groups.length === 0) {

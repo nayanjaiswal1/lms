@@ -23,7 +23,8 @@ import {
 } from "@/lib/library/actions";
 import type { LibraryItem, LibraryItemPage, LibraryKind } from "@/lib/library/types";
 import ROUTES from "@/lib/routes";
-import { LAST_OPENED_ROW, LAST_OPENED_SCOPE, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
+import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 
 const DEBOUNCE_MS = 300;
 const KIND_FILTERS: { label: string; value: LibraryKind | "all" }[] = [

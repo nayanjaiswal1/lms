@@ -6,7 +6,7 @@ import { displayTitle, distinctSkills, humanizeSlug } from "@/lib/labs/catalog-p
 import { stackImage } from "@/lib/labs/stack-images"
 import ROUTES from "@/lib/routes"
 import { LastOpenedItem } from "@/components/shared/last-opened-item"
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened"
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope"
 import type { LabCatalogEntry } from "@/lib/labs"
 
 interface CatalogCardProps {
