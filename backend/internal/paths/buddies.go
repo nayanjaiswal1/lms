@@ -22,7 +22,7 @@ package paths
 //
 //	BuddyState    {"id","path_id","path_title","role":"inviter|invitee","status":"pending|accepted|declined|cancelled|revoked",
 //	               "display_name":string|null,"shares_notes":bool,"other_shares_notes":bool,"created_at","responded_at":string|null}
-//	BuddyProgress {"buddy_id","display_name","done":int,"total":int,"current_day":int,"today_planned":int,"today_done":int,
+//	BuddyProgress {"buddy_id","display_name","recent_done":[{"title","date"}] (<=5, newest first),"next_up":string,"done":int,"total":int,"current_day":int,"today_planned":int,"today_done":int,
 //	               "last_14_days":[{"date":"YYYY-MM-DD","done":int}] (14 entries, oldest first),
 //	               "shares_notes":bool,"notes":[{"item_title","notes"}] (always []; filled only when the buddy shares notes)}
 //
@@ -85,6 +85,7 @@ const (
 	// maxBuddiesPerPath caps accepted buddies plus open invites a member holds on one path.
 	maxBuddiesPerPath  = 10
 	maxSharedNotes     = 50
+	recentDoneLimit    = 5
 	progressWindowDays = 14
 	buddyPathLinkFmt   = "/paths/%s"
 
@@ -161,16 +162,25 @@ type SharedNote struct {
 
 // BuddyProgress is an accepted buddy's progress on the path; notes only with their consent.
 type BuddyProgress struct {
-	BuddyID      string       `json:"buddy_id"`
-	DisplayName  string       `json:"display_name"`
-	Done         int          `json:"done"`
-	Total        int          `json:"total"`
-	CurrentDay   int          `json:"current_day"`
-	TodayPlanned int          `json:"today_planned"`
-	TodayDone    int          `json:"today_done"`
-	Last14Days   []DayCount   `json:"last_14_days"`
-	SharesNotes  bool         `json:"shares_notes"`
-	Notes        []SharedNote `json:"notes"`
+	BuddyID      string     `json:"buddy_id"`
+	DisplayName  string     `json:"display_name"`
+	Done         int        `json:"done"`
+	Total        int        `json:"total"`
+	CurrentDay   int        `json:"current_day"`
+	TodayPlanned int        `json:"today_planned"`
+	TodayDone    int        `json:"today_done"`
+	Last14Days   []DayCount `json:"last_14_days"`
+	// RecentDone: the buddy's latest finished items (newest first); NextUp: the first unfinished item, "" when all done.
+	RecentDone  []DoneItem   `json:"recent_done"`
+	NextUp      string       `json:"next_up"`
+	SharesNotes bool         `json:"shares_notes"`
+	Notes       []SharedNote `json:"notes"`
+}
+
+// DoneItem is one finished item of the path and the buddy's local day it was finished.
+type DoneItem struct {
+	Title string `json:"title"`
+	Date  string `json:"date"`
 }
 
 // BuddyProgressResponse wraps the caller's accepted buddies' progress.
@@ -618,7 +628,7 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	}
 	local := now.In(loc)
 	today := local.Format(time.DateOnly)
-	bp := BuddyProgress{Last14Days: []DayCount{}, Notes: []SharedNote{}, SharesNotes: shares}
+	bp := BuddyProgress{Last14Days: []DayCount{}, RecentDone: []DoneItem{}, Notes: []SharedNote{}, SharesNotes: shares}
 	err = b.pool.QueryRow(ctx,
 		`SELECT COUNT(si.id), COUNT(si.id) FILTER (WHERE upp.status = 'done'),
 		        COALESCE(MAX(($3::date - up.started_on) + 1), 0),
@@ -658,6 +668,35 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	for i := progressWindowDays - 1; i >= 0; i-- {
 		d := local.AddDate(0, 0, -i).Format(time.DateOnly)
 		bp.Last14Days = append(bp.Last14Days, DayCount{Date: d, Done: counts[d]})
+	}
+	drows, err := b.pool.Query(ctx,
+		`SELECT si.title, (upp.solved_at AT TIME ZONE $3)::date::text
+		   FROM path_items si
+		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done' AND upp.solved_at IS NOT NULL
+		  WHERE si.path_id = $1
+		  ORDER BY upp.solved_at DESC LIMIT $4`, pathID, otherID, loc.String(), recentDoneLimit)
+	if err != nil {
+		return BuddyProgress{}, fmt.Errorf("paths: progress recent: %w", err)
+	}
+	for drows.Next() {
+		var d DoneItem
+		if err := drows.Scan(&d.Title, &d.Date); err != nil {
+			drows.Close()
+			return BuddyProgress{}, fmt.Errorf("paths: scan progress recent: %w", err)
+		}
+		bp.RecentDone = append(bp.RecentDone, d)
+	}
+	drows.Close()
+	if err := drows.Err(); err != nil {
+		return BuddyProgress{}, fmt.Errorf("paths: progress recent rows: %w", err)
+	}
+	err = b.pool.QueryRow(ctx,
+		`SELECT si.title FROM path_items si
+		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
+		  WHERE si.path_id = $1 AND COALESCE(upp.status, '') <> 'done'
+		  ORDER BY si.order_index LIMIT 1`, pathID, otherID).Scan(&bp.NextUp)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return BuddyProgress{}, fmt.Errorf("paths: progress next: %w", err)
 	}
 	if shares {
 		nrows, err := b.pool.Query(ctx,

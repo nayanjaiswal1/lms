@@ -284,6 +284,10 @@ export interface BuddyProgress {
   today_done: number;
   /** 14 entries, oldest first. */
   last_14_days: { date: string; done: number }[];
+  /** Latest finished items, newest first. */
+  recent_done: { title: string; date: string }[];
+  /** First unfinished item; "" when the path is complete. */
+  next_up: string;
   shares_notes: boolean;
   /** Filled only when the buddy shares notes. */
   notes: { item_title: string; notes: string }[];

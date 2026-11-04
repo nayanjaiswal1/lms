@@ -19,6 +19,23 @@ export function BuddyProgress({ progress }: { progress: BuddyProgressData }) {
       <p className="text-xs text-muted-foreground">
         {BUDDY_COPY.todayDone}: {progress.today_done} · {BUDDY_COPY.todayOpen}: {Math.max(progress.today_planned - progress.today_done, 0)}
       </p>
+      <p className="text-sm">
+        <span className="text-xs text-muted-foreground">{BUDDY_COPY.nextUp}: </span>
+        <span className="font-medium">{progress.next_up || BUDDY_COPY.pathComplete}</span>
+      </p>
+      {progress.recent_done.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{BUDDY_COPY.recentDone}</span>
+          <ul className="flex flex-col gap-0.5 text-sm">
+            {progress.recent_done.map((d) => (
+              <li key={`${d.date}-${d.title}`} className="flex justify-between gap-2">
+                <span className="min-w-0 truncate">{d.title}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{d.date}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-col gap-1">
         <span className="text-xs text-muted-foreground">{BUDDY_COPY.last14}</span>
         <ul className="flex flex-wrap gap-1">

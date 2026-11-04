@@ -93,7 +93,7 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 	}
 
 	got, err := buddies.Progress(ctx, bob, p.ID, time.Now())
-	if err != nil || len(got) != 1 || got[0].Done != 1 || got[0].TodayDone != 1 {
+	if err != nil || len(got) != 1 || got[0].Done != 1 || got[0].TodayDone != 1 || len(got[0].RecentDone) != 1 || got[0].RecentDone[0].Title != "one" || got[0].NextUp != "" {
 		t.Fatalf("progress: %v %+v", err, got)
 	}
 	if len(got[0].Notes) != 0 {

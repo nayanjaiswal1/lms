@@ -1170,6 +1170,9 @@ export const BUDDY_COPY = {
   todayDone: "Done today",
   todayOpen: "Still to do today",
   last14: "Last 14 days",
+  recentDone: "Recently finished",
+  nextUp: "Up next",
+  pathComplete: "Finished the whole path",
   failed: "Couldn't update your study buddy.",
   tokenInvalid: "That invite link is no longer valid.",
 } as const;
