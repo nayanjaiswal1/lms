@@ -11,6 +11,7 @@ CREATE TABLE path_buddy_links (
     PRIMARY KEY (path_id, owner_id)
 );
 
+-- migrate-lint: allow-destructive path_buddy_invites ships in 020 in this same PR, so it never existed on master or in production; no running pod reads it.
 -- Single-use invites are replaced by the link above; open ones can no longer be redeemed.
 UPDATE path_buddies SET status = 'cancelled', responded_at = now() WHERE status = 'pending' AND invitee_id IS NULL;
 DROP TABLE path_buddy_invites;
