@@ -20,8 +20,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           since=$(date -u -d '25 hours ago' +%FT%TZ)
-          n=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=master&since=$since&per_page=1" --jq length)
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$n" -gt 0 ]; then echo run=true >> "$GITHUB_OUTPUT"; else echo run=false >> "$GITHUB_OUTPUT"; fi
+          # curl, not gh: the self-hosted runner has no gh CLI. An empty commit list is "[]".
+          body=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/commits?sha=master&since=$since&per_page=1" | tr -d ' 
+')
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$body" != "[]" ]; then echo run=true >> "$GITHUB_OUTPUT"; else echo run=false >> "$GITHUB_OUTPUT"; fi
 
   env-gated-tests:
     needs: recent-commits

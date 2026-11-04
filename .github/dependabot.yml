@@ -5,11 +5,11 @@ updates:
     schedule: { interval: weekly }
     groups:
       go-minor-patch: { update-types: [minor, patch] }
-  - package-ecosystem: npm
+  - package-ecosystem: bun
     directory: /frontend
     schedule: { interval: weekly }
     groups:
-      npm-minor-patch: { update-types: [minor, patch] }
+      bun-minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
