@@ -1068,6 +1068,57 @@ html.dark[data-accent="amber"] {
    card-interactive hover lift is also suppressed.
    ───────────────────────────────────────────── */
 
+/* Friendly hand wave (study buddy icon): once on mount, again on hover/focus of the parent .group. */
+@keyframes hand-wave {
+  0%, 100% { transform: rotate(0deg); }
+  20%      { transform: rotate(18deg); }
+  40%      { transform: rotate(-12deg); }
+  60%      { transform: rotate(16deg); }
+  80%      { transform: rotate(-6deg); }
+}
+.hand-wave {
+  transform-origin: 70% 80%;
+  animation: hand-wave 900ms ease-in-out 1;
+}
+.group:hover .hand-wave,
+.group:focus-visible .hand-wave {
+  animation: hand-wave 900ms ease-in-out 1;
+}
+
+/* Long lists (a path can have 400+ rows and notes): the browser skips layout and paint of rows far off screen.
+   `auto` keeps each row's real height once it has been drawn, so the scrollbar does not jump. */
+.defer-render {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3.5rem;
+}
+
+/* Study-buddy mascot palette (an illustration, so identical in light and dark). */
+:root {
+  --buddy-skin: #e9b58c;
+  --buddy-skin-shade: #d49a70;
+  --buddy-hair: #33231c;
+  --buddy-hoodie: #e8a33d;
+  --buddy-hoodie-shade: #c98424;
+  --buddy-blush: #f28b82;
+  --buddy-mouth: #8e3b3b;
+}
+
+/* Study-buddy mascot: the arm swings from the shoulder, the eyes blink now and then. */
+@keyframes buddy-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97%           { transform: scaleY(0.1); }
+}
+.wave-arm {
+  transform-box: fill-box;
+  transform-origin: 30% 95%;
+  animation: hand-wave 1.6s ease-in-out infinite;
+}
+.buddy-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: buddy-blink 4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="full"]) *,
   html:not([data-motion="full"]) *::before,

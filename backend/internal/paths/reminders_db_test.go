@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/testdb"
 )
 
@@ -25,7 +24,7 @@ func TestValidRemindTime(t *testing.T) {
 func TestPathReminders(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
-	svc := NewReminders(pool, notifications.NewService(pool, nil))
+	svc := NewReminders(pool, testNotifications(pool), func(string) string { return "https://x.test/u" })
 	ctx := context.Background()
 	u := seedRoadmapUser(t, ctx, repo, "remind")
 	var org string
@@ -75,7 +74,7 @@ func TestPathReminders(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT title, body FROM notifications WHERE user_id = $1 AND type = $2`, u, NotifTypePathReminder).Scan(&title, &body); err != nil {
 		t.Fatal(err)
 	}
-	if title != "Day 3 is waiting: remind-list" || body != "1 item(s) for today; 1 carried over" {
+	if title != "Day 3 is waiting: remind-list" || body != "- b\n1 carried over" {
 		t.Fatalf("title %q body %q", title, body)
 	}
 	run("2026-03-10T08:30:00Z")

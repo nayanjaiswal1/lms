@@ -22,27 +22,36 @@ import (
 // so the public rate limit applies; no auth, since the signed token is the proof.
 const UnsubscribePath = "/api/public/digest/unsubscribe"
 
-// Message headers and footer making the digest one-click unsubscribable
-// (RFC 8058).
+// Preference keys under user_profiles.notifications that an unsubscribe link
+// can switch off. KeyRevisionDigest is the default for links with no key.
 const (
-	HeaderListUnsubscribe     = "List-Unsubscribe"
-	HeaderListUnsubscribePost = "List-Unsubscribe-Post"
-	ListUnsubscribePostValue  = "List-Unsubscribe=One-Click"
-	unsubscribeFooterPrefix   = "Unsubscribe: "
-	unsubscribedHTML          = "<!doctype html><meta charset=utf-8><p>You are unsubscribed from the daily learning recap</p>"
-	tokenSignedPrefix         = "revision_digest:"
+	KeyRevisionDigest = "revision_digest"
+	KeyPathReminder   = "path_reminder"
+	unsubscribeKeyArg = "k"
+	unsubscribedHTML  = "<!doctype html><meta charset=utf-8><p>You are unsubscribed from these emails</p>"
 )
 
-// Token returns the unsubscribe token for userID: base64url(userID "." hex
-// HMAC-SHA256). No expiry and no table: it can only switch the digest off, and
-// the secret is the only thing that can mint one.
-func Token(secret, userID string) string {
-	return base64.RawURLEncoding.EncodeToString([]byte(userID + "." + sign(secret, userID)))
+var unsubscribableKeys = map[string]bool{KeyRevisionDigest: true, KeyPathReminder: true}
+
+// Token returns the digest unsubscribe token for userID.
+func Token(secret, userID string) string { return TokenFor(secret, KeyRevisionDigest, userID) }
+
+// TokenFor returns the unsubscribe token for one preference key: base64url(userID
+// "." hex HMAC-SHA256 over key:userID). No expiry and no table: it can only
+// switch that one email off, and the secret is the only thing that can mint one.
+// The digest key signs "revision_digest:<id>", so links already sent stay valid.
+func TokenFor(secret, key, userID string) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(userID + "." + sign(secret, key, userID)))
 }
 
-// Verify returns the user a token was minted for, or ok=false if it is
-// malformed or its signature does not match.
+// Verify returns the user a digest token was minted for, or ok=false.
 func Verify(secret, token string) (userID string, ok bool) {
+	return VerifyFor(secret, KeyRevisionDigest, token)
+}
+
+// VerifyFor returns the user a token for key was minted for, or ok=false if it
+// is malformed or its signature does not match.
+func VerifyFor(secret, key, token string) (userID string, ok bool) {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil {
 		return "", false
@@ -51,31 +60,28 @@ func Verify(secret, token string) (userID string, ok bool) {
 	if !found || id == "" {
 		return "", false
 	}
-	if !hmac.Equal([]byte(sig), []byte(sign(secret, id))) {
+	if !hmac.Equal([]byte(sig), []byte(sign(secret, key, id))) {
 		return "", false
 	}
 	return id, true
 }
 
-func sign(secret, userID string) string {
+func sign(secret, key, userID string) string {
 	mac := hmac.New(sha256.New, []byte(secret))
-	mac.Write([]byte(tokenSignedPrefix + userID))
+	mac.Write([]byte(key + ":" + userID))
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// UnsubscribeURL is the absolute link for userID, built on the backend's
-// public base URL (the endpoint is served by the backend, not the frontend).
+// UnsubscribeURL is the absolute digest link for userID.
 func UnsubscribeURL(backendURL, secret, userID string) string {
-	return strings.TrimRight(backendURL, "/") + UnsubscribePath + "?t=" + url.QueryEscape(Token(secret, userID))
+	return UnsubscribeURLFor(backendURL, secret, KeyRevisionDigest, userID)
 }
 
-// WithUnsubscribe appends the footer link to body and returns the headers that
-// make mail clients show their own one-click unsubscribe button.
-func WithUnsubscribe(body, link string) (string, map[string]string) {
-	return body + "\n\n" + unsubscribeFooterPrefix + link, map[string]string{
-		HeaderListUnsubscribe:     "<" + link + ">",
-		HeaderListUnsubscribePost: ListUnsubscribePostValue,
-	}
+// UnsubscribeURLFor is the absolute link that switches key off for userID,
+// built on the backend's public base URL (the endpoint is served by the backend).
+func UnsubscribeURLFor(backendURL, secret, key, userID string) string {
+	return strings.TrimRight(backendURL, "/") + UnsubscribePath + "?t=" + url.QueryEscape(TokenFor(secret, key, userID)) +
+		"&" + unsubscribeKeyArg + "=" + url.QueryEscape(key)
 }
 
 // UnsubscribeHandler serves UnsubscribePath.
@@ -99,12 +105,16 @@ func (h *UnsubscribeHandler) RegisterPublicRoutes(r chi.Router) {
 // empty 200. Both perform the same idempotent write.
 func (h *UnsubscribeHandler) handle(page bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := Verify(h.secret, r.URL.Query().Get("t"))
-		if !ok {
+		key := r.URL.Query().Get(unsubscribeKeyArg)
+		if key == "" {
+			key = KeyRevisionDigest
+		}
+		userID, ok := VerifyFor(h.secret, key, r.URL.Query().Get("t"))
+		if !ok || !unsubscribableKeys[key] {
 			httputil.WriteError(w, http.StatusBadRequest, "invalid unsubscribe link")
 			return
 		}
-		if err := h.optOut(r.Context(), userID); err != nil {
+		if err := h.optOut(r.Context(), key, userID); err != nil {
 			slog.ErrorContext(r.Context(), "digest: unsubscribe failed", "error", err)
 			httputil.WriteError(w, http.StatusInternalServerError, "could not unsubscribe")
 			return
@@ -118,17 +128,18 @@ func (h *UnsubscribeHandler) handle(page bool) http.HandlerFunc {
 	}
 }
 
-// optOut flips notifications.revision_digest off, creating the profile row if
-// the user never had one. A token for a deleted user inserts nothing.
-func (h *UnsubscribeHandler) optOut(ctx context.Context, userID string) error {
+// optOut flips notifications.<key> off, creating the profile row if the user
+// never had one. A token for a deleted user inserts nothing. key is one of
+// unsubscribableKeys, never caller text, but it is still bound as a parameter.
+func (h *UnsubscribeHandler) optOut(ctx context.Context, key, userID string) error {
 	_, err := h.pool.Exec(ctx,
 		`INSERT INTO user_profiles (user_id, notifications)
-		 SELECT id, '{"revision_digest": false}'::jsonb FROM users WHERE id = $1
+		 SELECT id, jsonb_build_object($2::text, false) FROM users WHERE id = $1
 		 ON CONFLICT (user_id) DO UPDATE
-		 SET notifications = jsonb_set(coalesce(user_profiles.notifications,'{}'::jsonb),'{revision_digest}','false'::jsonb),
-		     updated_at = now()`, userID)
+		 SET notifications = jsonb_set(coalesce(user_profiles.notifications,'{}'::jsonb), ARRAY[$2::text], 'false'::jsonb),
+		     updated_at = now()`, userID, key)
 	if err != nil {
-		return fmt.Errorf("digest: unsubscribe user %s: %w", userID, err)
+		return fmt.Errorf("digest: unsubscribe user %s (%s): %w", userID, key, err)
 	}
 	return nil
 }

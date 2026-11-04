@@ -99,6 +99,8 @@ type Sources struct {
 	TasksTomorrow    []whatnow.Task
 	Habits           []HabitDay
 	StreakDays       int
+	// PathDays is one block per followed learning path with a plan for today.
+	PathDays []PathDay
 	// Mistakes are the student's top recurring mistake patterns (see
 	// groupMistakes); the only categories the AI may build mistake_fix on.
 	Mistakes []MistakePattern
@@ -107,6 +109,16 @@ type Sources struct {
 	Cadences    []Cadence
 	WindowStart time.Time
 	WindowEnd   time.Time
+}
+
+// PathDay is one followed path's day in the digest: what was planned and done today, the student's own notes and
+// today's path-linked study log, revisions due, and a preview of tomorrow. Carried-over items stay in Plan.CarriedOver;
+// nothing resets when a day is missed.
+type PathDay struct {
+	Plan     paths.DayPlan
+	Log      string
+	Due      []paths.DueRevision
+	Tomorrow []paths.PlanItem
 }
 
 // MistakeExample is one logged mistake: what the student wrote and the fix.

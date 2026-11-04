@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getDayPlanAction, getPlanInboxAction } from "@/lib/server/whatnow";
+import { getTodayItems } from "@/lib/server/paths";
 import { PlanDayApp } from "@/components/whatnow/plan-day-app";
 import { WhatNowSwitch } from "@/components/whatnow/whatnow-switch";
 import { isoDateParam } from "@/lib/whatnow/day-math";
@@ -28,9 +29,10 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
   const anchor = parseAnchor(params.date);
   const date = isoDateParam(anchor);
 
-  const [planResult, inboxResult] = await Promise.all([
+  const [planResult, inboxResult, pathsToday] = await Promise.all([
     getDayPlanAction(date),
     getPlanInboxAction(),
+    getTodayItems().catch(() => null),
   ]);
 
   return (
@@ -48,6 +50,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
           initialDateExplicit={Boolean(params.date)}
           initialError={planResult.error}
           initialInbox={inboxResult.data ?? []}
+          pathsToday={pathsToday}
           initialPlan={planResult.data ?? { date, scheduled: [], unscheduled: [] }}
         />
       </main>

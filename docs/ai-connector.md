@@ -86,7 +86,7 @@ enforces; see "Permission gate" below):
 | `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistake` (revert: `mistakes.Repo.Delete`) |
 | `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag filter |
 | `get_progress_summary` | `signals:write` | `practice.use` | `mistakes.Repo.Summary` — per-category counts and trend |
-| `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") |
+| `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") merged with `paths.Repo.DueRevisions` (source="path_item"); optional `path_id` |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
 | `list_interview_prep_plans` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.ListPlans` |
 | `get_interview_prep_plan` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.GetPlan` — plan + rounds, but not a conceptual/behavioral round's question text (see `get_interview_prep_round`) |
@@ -104,6 +104,8 @@ enforces; see "Permission gate" below):
 | `send_system_design_chat_message` | `system_design:manage` | `content.system_design` | `systemdesign.Service.SendChatMessage` |
 | `list_public_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListPublicPaths` — the system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) |
 | `list_my_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListUserPaths` — the connection's tab bar (owned + subscribed), with per-path solved counts |
+| `get_today_plan` | `paths:manage` | `content.paths` | `paths.TodayPlan` — today's items and carried-over items per tracked day-by-day path, in the user's timezone |
+| `get_buddy_progress` | `paths:manage` | `content.paths` | `paths.Buddies.Progress` — accepted study buddies' progress on one path; notes only if that buddy opted in |
 | `get_path_preview` | `paths:manage` | `content.paths` | `paths.Repo.GetPathPreview` — metadata by slug, plus whether the connection already tracks it |
 | `get_path_items` | `paths:manage` | `content.paths` | `paths.Repo.GetPathBySlug` + `UserHasAccess` + `ListItemsWithProgress` — same access check `GetPathItems` enforces |
 | `create_path` | `paths:manage` | `content.paths` | `paths.Repo.CreatePath` |
@@ -125,6 +127,7 @@ enforces; see "Permission gate" below):
 | `list_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
 | `find_similar_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
 | `create_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
+| `log_study_day` | `journal:manage` | `content.learning_journal` | `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
 | `update_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.UpdateEntry` |
 | `delete_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.DeleteEntry` |
 | `list_habits` | `habits:manage` | any active member | `habit.Service.MonthView` — the connection's own habits plus every completion for one month, `month` defaults to the current one |

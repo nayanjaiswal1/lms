@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -22,6 +23,8 @@ const (
 	NotifTypePathReminder = "path_reminder"
 	pathReminderTitleFmt  = "Day %d is waiting: %s"
 	pathReminderLinkFmt   = "/paths/%s"
+	// PrefPathReminder is the user_profiles.notifications key that switches path reminders (in-app and email) off.
+	PrefPathReminder = "path_reminder"
 )
 
 // SetRemindRequest is the body for PATCH /api/paths/:id/remind; null clears the reminder.
@@ -91,29 +94,34 @@ func (h *Handler) SetRemind(w http.ResponseWriter, r *http.Request) {
 type Reminders struct {
 	pool  *pgxpool.Pool
 	notif *notifications.Service
+	// unsubscribeLink returns the one-click opt-out URL for a user's path reminder emails.
+	unsubscribeLink func(userID string) string
 }
 
-// NewReminders constructs Reminders.
-func NewReminders(pool *pgxpool.Pool, notif *notifications.Service) *Reminders {
-	return &Reminders{pool: pool, notif: notif}
+// NewReminders constructs Reminders; unsubscribeLink builds the signed opt-out URL put in the email's footer
+// and List-Unsubscribe headers.
+func NewReminders(pool *pgxpool.Pool, notif *notifications.Service, unsubscribeLink func(userID string) string) *Reminders {
+	return &Reminders{pool: pool, notif: notif, unsubscribeLink: unsubscribeLink}
 }
 
 type reminderCandidate struct {
-	UserID, PathID, Slug, Title, OrgID, Timezone, StartedOn, RemindTime string
+	UserID, PathID, Slug, Title, OrgID, Timezone, RemindTime string
 }
 
-// reminderCandidates lists every opted-in tracked path with a start date; the org is the path's, else the
-// user's first active one (notifications need an org).
+// reminderCandidates lists every tracked path with a start date and a reminder time whose owner has not
+// switched path reminders off (user_profiles.notifications.path_reminder = false; absent = on); the org is
+// the path's, else the user's first active one (notifications need an org).
 func (s *Reminders) reminderCandidates(ctx context.Context) ([]reminderCandidate, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT up.user_id, p.id, p.slug, p.name, COALESCE(p.org_id, om.org_id)::text,
-		        COALESCE(NULLIF(prof.timezone, ''), 'UTC'), up.started_on::text, to_char(up.remind_time, 'HH24:MI')
+		        COALESCE(NULLIF(prof.timezone, ''), 'UTC'), to_char(up.remind_time, 'HH24:MI')
 		   FROM user_paths up
 		   JOIN paths p ON p.id = up.path_id AND p.deleted_at IS NULL
 		   LEFT JOIN user_profiles prof ON prof.user_id = up.user_id
 		   LEFT JOIN LATERAL (SELECT org_id FROM org_members
 		                       WHERE user_id = up.user_id AND status = 'active' ORDER BY joined_at LIMIT 1) om ON true
-		  WHERE up.remind_time IS NOT NULL AND up.started_on IS NOT NULL AND COALESCE(p.org_id, om.org_id) IS NOT NULL`)
+		  WHERE up.remind_time IS NOT NULL AND up.started_on IS NOT NULL AND COALESCE(p.org_id, om.org_id) IS NOT NULL
+		    AND COALESCE(prof.notifications->>$1::text, 'true') <> 'false'`, PrefPathReminder)
 	if err != nil {
 		return nil, fmt.Errorf("paths: reminder candidates: %w", err)
 	}
@@ -121,7 +129,7 @@ func (s *Reminders) reminderCandidates(ctx context.Context) ([]reminderCandidate
 	var out []reminderCandidate
 	for rows.Next() {
 		var c reminderCandidate
-		if err := rows.Scan(&c.UserID, &c.PathID, &c.Slug, &c.Title, &c.OrgID, &c.Timezone, &c.StartedOn, &c.RemindTime); err != nil {
+		if err := rows.Scan(&c.UserID, &c.PathID, &c.Slug, &c.Title, &c.OrgID, &c.Timezone, &c.RemindTime); err != nil {
 			return nil, fmt.Errorf("paths: scan reminder candidate: %w", err)
 		}
 		out = append(out, c)
@@ -129,32 +137,26 @@ func (s *Reminders) reminderCandidates(ctx context.Context) ([]reminderCandidate
 	return out, rows.Err()
 }
 
-// openDue counts the user's not-done scheduled items due on localDate and before it.
-func (s *Reminders) openDue(ctx context.Context, c reminderCandidate, localDate string) (today, overdue int, err error) {
-	err = s.pool.QueryRow(ctx,
-		`SELECT COUNT(*) FILTER (WHERE $3::date - $4::date = si.day_offset),
-		        COUNT(*) FILTER (WHERE $3::date - $4::date > si.day_offset)
-		   FROM path_items si
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		  WHERE si.path_id = $1 AND si.day_offset IS NOT NULL AND $3::date - $4::date >= si.day_offset
-		    AND COALESCE(upp.status, 'todo') <> 'done'`,
-		c.PathID, c.UserID, localDate, c.StartedOn).Scan(&today, &overdue)
-	if err != nil {
-		return 0, 0, fmt.Errorf("paths: open due items: %w", err)
+// reminderBody lists today's open item titles with their cues and notes how many earlier ones carried over.
+func reminderBody(plan DayPlan) string {
+	var lines []string
+	for _, it := range plan.Today {
+		if it.Done {
+			continue
+		}
+		line := "- " + it.Title
+		if it.Cue != "" {
+			line += " (" + it.Cue + ")"
+		}
+		lines = append(lines, line)
 	}
-	return today, overdue, nil
-}
-
-// reminderBody is neutral by design: what is waiting today and a note that earlier items carried over.
-func reminderBody(today, overdue int) string {
-	body := "Nothing new today"
-	if today > 0 {
-		body = fmt.Sprintf("%d item(s) for today", today)
+	if len(lines) == 0 {
+		lines = append(lines, "Nothing new today")
 	}
-	if overdue > 0 {
-		body += fmt.Sprintf("; %d carried over", overdue)
+	if n := len(plan.CarriedOver); n > 0 {
+		lines = append(lines, fmt.Sprintf("%d carried over", n))
 	}
-	return body
+	return strings.Join(lines, "\n")
 }
 
 // Run sends one reminder per user path whose chosen hour is the current local hour and that still has open
@@ -174,18 +176,17 @@ func (s *Reminders) Run(ctx context.Context, now time.Time) (sent int, err error
 		if local.Format("15") != c.RemindTime[:2] {
 			continue
 		}
-		localDate := local.Format(time.DateOnly)
-		today, overdue, err := s.openDue(ctx, c, localDate)
+		plans, err := dayPlansIn(ctx, s.pool, c.OrgID, c.UserID, c.PathID, local.Format(time.DateOnly))
 		if err != nil {
 			return sent, err
 		}
-		if today+overdue == 0 {
+		if len(plans) == 0 {
 			continue
 		}
-		started, _ := time.Parse(time.DateOnly, c.StartedOn)
-		localDay, _ := time.Parse(time.DateOnly, localDate)
-		day := int(localDay.Sub(started).Hours()/24) + 1
-		if err := s.notify(ctx, c, localDate, day, today, overdue); err != nil {
+		if open, carried := plans[0].Open(); open+carried == 0 {
+			continue
+		}
+		if err := s.notify(ctx, c, plans[0]); err != nil {
 			slog.ErrorContext(ctx, "paths: path reminder failed", "user_id", c.UserID, "path_id", c.PathID, "error", err)
 			continue
 		}
@@ -194,20 +195,21 @@ func (s *Reminders) Run(ctx context.Context, now time.Time) (sent int, err error
 	return sent, nil
 }
 
-func (s *Reminders) notify(ctx context.Context, c reminderCandidate, localDate string, day, today, overdue int) error {
+func (s *Reminders) notify(ctx context.Context, c reminderCandidate, plan DayPlan) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("paths: reminder begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	body := reminderBody(today, overdue)
+	body := reminderBody(plan)
 	link := fmt.Sprintf(pathReminderLinkFmt, c.Slug)
 	entity := "path"
 	if err := s.notif.Notify(ctx, tx, notifications.New{
 		OrgID: c.OrgID, UserID: c.UserID, Type: NotifTypePathReminder,
-		Title: fmt.Sprintf(pathReminderTitleFmt, day, c.Title), Body: &body, LinkURL: &link,
+		Title: fmt.Sprintf(pathReminderTitleFmt, plan.Day, c.Title), Body: &body, LinkURL: &link,
 		EntityType: &entity, EntityID: &c.PathID, Priority: notifications.PriorityLow,
-		DedupeKey: fmt.Sprintf("path-reminder:%s:%s", c.PathID, localDate),
+		DedupeKey: fmt.Sprintf("path-reminder:%s:%s", c.PathID, plan.LocalDate),
+		AlsoEmail: true, UnsubscribeLink: s.unsubscribeLink(c.UserID),
 	}); err != nil {
 		return fmt.Errorf("paths: reminder notify: %w", err)
 	}

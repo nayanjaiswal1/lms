@@ -30,7 +30,7 @@ const journalMatchThreshold = 0.3
 
 const similarEntriesLimit = 5
 
-const entryColumns = `id, user_id, entry_date, category, subcategory, title, content, created_at, updated_at`
+const entryColumns = `id, user_id, entry_date, category, subcategory, title, content, path_id::text, created_at, updated_at`
 
 // scanner is satisfied by both pgx.Row (QueryRow) and pgx.Rows (Query), so
 // scanEntry works for either without duplicating the Scan call shape.
@@ -41,7 +41,7 @@ type scanner interface {
 func scanEntry(row scanner) (Entry, error) {
 	var e Entry
 	var entryDate time.Time
-	err := row.Scan(&e.ID, &e.UserID, &entryDate, &e.Category, &e.Subcategory, &e.Title, &e.Content, &e.CreatedAt, &e.UpdatedAt)
+	err := row.Scan(&e.ID, &e.UserID, &entryDate, &e.Category, &e.Subcategory, &e.Title, &e.Content, &e.PathID, &e.CreatedAt, &e.UpdatedAt)
 	if err != nil {
 		return Entry{}, fmt.Errorf("journal.scanEntry: %w", err)
 	}
@@ -198,16 +198,58 @@ type queryRower interface {
 
 func createEntry(ctx context.Context, db queryRower, userID string, req CreateEntryRequest) (Entry, error) {
 	row := db.QueryRow(ctx,
-		`INSERT INTO learning_journal_entries (user_id, entry_date, category, subcategory, title, content)
-		 VALUES ($1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6)
+		`INSERT INTO learning_journal_entries (user_id, entry_date, category, subcategory, title, content, path_id)
+		 SELECT $1, COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, $7::uuid
+		  WHERE $7::uuid IS NULL OR EXISTS (SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $7::uuid)
 		 RETURNING `+entryColumns,
-		userID, req.EntryDate, req.Category, req.Subcategory, req.Title, req.Content,
+		userID, req.EntryDate, req.Category, req.Subcategory, req.Title, req.Content, req.PathID,
 	)
 	e, err := scanEntry(row)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Entry{}, ErrNotFound
+		}
 		return Entry{}, fmt.Errorf("journal: create entry: %w", err)
 	}
 	return e, nil
+}
+
+// FindPathDayEntry returns the caller's study-log entry for a path on a date (the newest if several), or
+// ErrNotFound.
+func (r *Repo) FindPathDayEntry(ctx context.Context, userID, pathID, date string) (Entry, error) {
+	e, err := scanEntry(r.pool.QueryRow(ctx,
+		`SELECT `+entryColumns+` FROM learning_journal_entries
+		  WHERE user_id = $1 AND path_id = $2::uuid AND entry_date = $3::date
+		  ORDER BY created_at DESC LIMIT 1`, userID, pathID, date))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Entry{}, ErrNotFound
+		}
+		return Entry{}, fmt.Errorf("journal: find path day entry: %w", err)
+	}
+	return e, nil
+}
+
+// StudyLogCategory is the journal category of path-linked study logs; the path title is the subcategory.
+const StudyLogCategory = "Study log"
+
+// UpsertPathDayEntry writes the caller's study log for a path on a date: replaces the content (and title, when
+// given) of the day's entry, or creates it. One log per path per day. pathTitle must come from a path the
+// caller tracks.
+func (r *Repo) UpsertPathDayEntry(ctx context.Context, userID, pathID, pathTitle, date string, title *string, content string) (Entry, error) {
+	existing, err := r.FindPathDayEntry(ctx, userID, pathID, date)
+	if err == nil {
+		return r.UpdateEntry(ctx, userID, existing.ID, UpdateEntryRequest{Content: &content, Title: title})
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return Entry{}, err
+	}
+	if title == nil {
+		title = &pathTitle
+	}
+	return r.CreateEntry(ctx, userID, CreateEntryRequest{
+		EntryDate: &date, Category: StudyLogCategory, Subcategory: pathTitle, Title: *title, Content: content, PathID: &pathID,
+	})
 }
 
 // UpdateEntry applies a partial update. Nil fields are left unchanged.

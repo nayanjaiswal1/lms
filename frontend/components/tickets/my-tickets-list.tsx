@@ -8,7 +8,7 @@ import { TICKET_KIND } from "@/lib/constants";
 import type { Page } from "@/lib/pagination";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import type { Ticket } from "@/lib/server/tickets";
 import { loadMoreMyTicketsAction } from "@/lib/tickets/actions";
 import { TICKET_STATUS_VARIANT, categoryLabel, formatDate } from "@/lib/tickets/format";

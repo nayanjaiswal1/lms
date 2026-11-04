@@ -2,18 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import type { JSONContent } from "@tiptap/react";
-import { apiAction, apiUpload, idempotencyHeader } from "@/lib/server/api";
+import { apiAction, apiActionPublic, apiUpload, idempotencyHeader } from "@/lib/server/api";
 import { getPathItems } from "@/lib/server/paths";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
 import type { ProgressUpdate } from "@/lib/paths/progress-ops";
 import type {
   AddItemInput,
+  BuddyAction,
+  BuddyInvitePreview,
+  BuddyLink,
   CombinePathsInput,
   CreatePathInput,
   GenerateRoadmapInput,
   ImportedPathItem,
   LearningPath,
+  PathBuddy,
   PathItem,
   PathPreferences,
   UpdateItemInput,
@@ -244,4 +248,41 @@ async function markDone(pathId: string, tags: string[], guestId: string | null):
   }
   revalidatePath(ROUTES.PATHS, "layout");
   return { ok: true, data: { imported } };
+}
+
+// Study buddy: a reusable join link the owner switches on or off. Writes go through here so the panel refreshes afterwards.
+export async function setBuddyLinkAction(pathId: string, enabled: boolean): Promise<ActionResult<BuddyLink>> {
+  const result = await apiAction<BuddyLink>("PUT", `/api/paths/${pathId}/buddies/link`, { enabled });
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+export async function updateBuddyAction(
+  pathId: string,
+  buddyId: string,
+  change: { action: BuddyAction } | { shares_notes: boolean },
+): Promise<ActionResult> {
+  const result = await apiAction("PATCH", `/api/paths/${pathId}/buddies/${buddyId}`, change);
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+// What a join link points at, for the confirm dialog; fails for an unknown, switched-off or own link.
+export async function previewBuddyLinkAction(token: string): Promise<ActionResult<BuddyInvitePreview>> {
+  return apiAction<BuddyInvitePreview>("POST", "/api/path-buddies/preview", { token });
+}
+
+// Who invited whom to what, for a visitor who is not signed in yet; nothing else about the path is exposed.
+export async function peekBuddyLinkAction(token: string): Promise<ActionResult<Pick<BuddyInvitePreview, "inviter_name" | "path_title">>> {
+  return apiActionPublic("POST", "/api/path-buddies/peek", { token });
+}
+
+// Sends a join request for a link token (from ?buddyToken=); the link owner accepts or declines it.
+export async function joinBuddyLinkAction(token: string): Promise<ActionResult<PathBuddy>> {
+  return apiAction<PathBuddy>("POST", "/api/path-buddies/join", { token });
+}
+
+// The day's free-text log; autosaved like notes, so no revalidatePath (it would remount the editors).
+export async function saveDailyLogAction(pathId: string, date: string, text: string): Promise<ActionResult> {
+  return apiAction("PUT", `/api/paths/${pathId}/daily-log`, { date, text });
 }

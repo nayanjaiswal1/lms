@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { listPrepPlans } from "@/lib/server/interview-prep";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { InterviewHubTabs } from "@/components/interview/interview-hub-tabs";
 import { PageHeader } from "@/components/shared/page-header";
 

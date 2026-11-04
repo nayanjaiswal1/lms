@@ -15,7 +15,7 @@ import { getPaymentsCurrency } from "@/lib/server/payments";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
 
 interface CourseCardProps {

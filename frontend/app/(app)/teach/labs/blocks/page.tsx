@@ -10,7 +10,7 @@ import { BLOCKS_ALL, blockLibraryParsers } from "@/lib/labs/builder/library-para
 import { canManageBlocks, getBlocks, requireLabAuthor } from "@/lib/labs/builder/server";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = { title: "Block library" };

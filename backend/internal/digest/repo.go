@@ -12,7 +12,9 @@ import (
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/mistakes"
+	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/whatnow"
@@ -42,12 +44,13 @@ type Repo struct {
 	whatnow  *whatnow.Repo
 	habits   *habit.Repo
 	mistakes *mistakes.Repo
+	journal  *journal.Repo
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{
 		pool: pool, activity: activity.NewRepo(pool), paths: paths.NewRepo(pool), srs: srs.NewRepo(pool),
-		calendar: calendar.NewRepo(pool), whatnow: whatnow.NewRepo(pool), habits: habit.NewRepo(pool), mistakes: mistakes.NewRepo(pool),
+		calendar: calendar.NewRepo(pool), whatnow: whatnow.NewRepo(pool), habits: habit.NewRepo(pool), mistakes: mistakes.NewRepo(pool), journal: journal.NewRepo(pool),
 	}
 }
 
@@ -152,8 +155,12 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 	if err != nil {
 		return Sources{}, err
 	}
+	pathDays, err := r.gatherPathDays(ctx, userID, orgID, now)
+	if err != nil {
+		return Sources{}, err
+	}
 	return Sources{
-		Mistakes: patterns,
+		Mistakes: patterns, PathDays: pathDays,
 		Activity: entries, NextTasks: tasks, DueCards: dueCards, RecallCard: pickRecallCard(dueCards, LocalMidnight(now, loc)),
 		CalendarTomorrow: cal, TasksTomorrow: planned, Habits: habits, StreakDays: streak,
 		Loc: loc, Cadences: cadences, WindowStart: start, WindowEnd: end,
@@ -320,7 +327,7 @@ func (r *Repo) InsertDigest(ctx context.Context, registry *jobs.Registry, d Dige
 
 	// The stored body stays link-free; only the emailed copy carries the
 	// unsubscribe footer and headers.
-	emailBody, headers := WithUnsubscribe(d.Body, unsubscribeURL)
+	emailBody, headers := notifications.WithUnsubscribe(d.Body, unsubscribeURL)
 	orgID := d.OrgID
 	idemKey := fmt.Sprintf("revision_digest_email:%s:%s", d.UserID, d.DigestDate)
 	_, err = jobs.Enqueue(ctx, r.pool, registry, jobs.EnqueueParams{
@@ -337,4 +344,46 @@ func (r *Repo) InsertDigest(ctx context.Context, registry *jobs.Registry, d Dige
 		return fmt.Errorf("digest: enqueue email: %w", err)
 	}
 	return nil
+}
+
+// gatherPathDays builds one PathDay per followed path that has items today or carried over, reusing the shared
+// paths.TodayAndOverdue so the digest, reminders and MCP agree on what is due.
+func (r *Repo) gatherPathDays(ctx context.Context, userID, orgID string, now time.Time) ([]PathDay, error) {
+	plans, err := r.paths.TodayPlan(ctx, orgID, userID, now)
+	if err != nil {
+		return nil, fmt.Errorf("digest: gather path plans: %w", err)
+	}
+	if len(plans) == 0 {
+		return nil, nil
+	}
+	tomorrow, err := r.paths.TodayPlan(ctx, orgID, userID, now.AddDate(0, 0, 1))
+	if err != nil {
+		return nil, fmt.Errorf("digest: gather path tomorrow: %w", err)
+	}
+	next := make(map[string][]paths.PlanItem, len(tomorrow))
+	for _, t := range tomorrow {
+		next[t.PathID] = t.Today
+	}
+	due, err := r.paths.DueRevisions(ctx, userID, nil, now)
+	if err != nil {
+		return nil, fmt.Errorf("digest: gather path revisions: %w", err)
+	}
+	out := make([]PathDay, 0, len(plans))
+	for _, p := range plans {
+		d := PathDay{Plan: p, Tomorrow: next[p.PathID]}
+		for _, v := range due {
+			if v.PathID == p.PathID {
+				d.Due = append(d.Due, v)
+			}
+		}
+		e, err := r.journal.FindPathDayEntry(ctx, userID, p.PathID, p.LocalDate)
+		if err != nil && !errors.Is(err, journal.ErrNotFound) {
+			return nil, fmt.Errorf("digest: gather path log: %w", err)
+		}
+		if err == nil {
+			d.Log = e.Content
+		}
+		out = append(out, d)
+	}
+	return out, nil
 }

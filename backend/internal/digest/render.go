@@ -18,6 +18,7 @@ const (
 	headingDone     = "## Done today"
 	headingLearned  = "## What you learned"
 	headingFix      = "## Fix your recurring mistake"
+	headingPathDay  = "## Your plan: "
 	headingTomorrow = "## Tomorrow"
 	headingStreak   = "## Streak"
 )
@@ -147,6 +148,14 @@ func PromptContext(sources Sources) string {
 		b.WriteString("\n")
 	}
 
+	for _, d := range sources.PathDays {
+		fmt.Fprintf(&b, "Learning path %q, day %d:\n", d.Plan.PathTitle, d.Plan.Day)
+		for _, l := range pathDayLines(d) {
+			fmt.Fprintf(&b, "%s\n", l)
+		}
+		b.WriteString("\n")
+	}
+
 	if len(sources.DueCards) > 0 {
 		fmt.Fprintf(&b, "Flashcards due for review (%d):\n", len(sources.DueCards))
 		for _, c := range sources.DueCards {
@@ -233,6 +242,10 @@ func Render(sources Sources, ai AISections, appURL string) (subject, body string
 		learnedLines = learnedFallback(sources)
 	}
 	add(headingLearned, append(learnedLines, "", reflectionPrompt)...)
+
+	for _, d := range sources.PathDays {
+		add(headingPathDay+d.Plan.PathTitle, pathDayLines(d)...)
+	}
 
 	fixLines, drill := mistakeSection(sources, ai, link)
 	add(headingFix, fixLines...)
@@ -521,4 +534,49 @@ func streakLine(s Sources, doneCount int) string {
 		action = actionPathTask
 	}
 	return fmt.Sprintf(streakQuietFormat, s.StreakDays, action)
+}
+
+// pathDayLines renders one path's block: planned vs done today, the student's notes, today's study log, items
+// carried over (never a reset or a broken streak), revisions due and tomorrow's preview.
+func pathDayLines(d PathDay) []string {
+	var lines []string
+	done := 0
+	for _, it := range d.Plan.Today {
+		if it.Done {
+			done++
+		}
+	}
+	lines = append(lines, fmt.Sprintf("Day %d: %d of %d planned items done today.", d.Plan.Day, done, len(d.Plan.Today)))
+	for _, it := range d.Plan.Today {
+		mark := "[ ] "
+		if it.Done {
+			mark = "[x] "
+		}
+		lines = append(lines, "- "+mark+it.Title)
+		if it.Notes != "" {
+			lines = append(lines, "    Your note: "+it.Notes)
+		}
+	}
+	if d.Log != "" {
+		lines = append(lines, "Your study log: "+d.Log)
+	}
+	if n := len(d.Plan.CarriedOver); n > 0 {
+		lines = append(lines, fmt.Sprintf("%d carried over, ready when you are:", n))
+		for _, it := range d.Plan.CarriedOver {
+			lines = append(lines, "- "+it.Title)
+		}
+	}
+	if len(d.Due) > 0 {
+		lines = append(lines, "Due for revision:")
+		for _, v := range d.Due {
+			lines = append(lines, "- "+v.Title)
+		}
+	}
+	if len(d.Tomorrow) > 0 {
+		lines = append(lines, "Tomorrow:")
+		for _, it := range d.Tomorrow {
+			lines = append(lines, "- "+it.Title)
+		}
+	}
+	return lines
 }

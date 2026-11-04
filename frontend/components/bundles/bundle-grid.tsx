@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { getBundles, getManagedBundles } from "@/lib/server/bundles";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 
 interface BundleGridProps {
   canManage: boolean;

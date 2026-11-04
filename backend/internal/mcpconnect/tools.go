@@ -20,6 +20,7 @@ import (
 	"github.com/mindforge/backend/internal/practice"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/systemdesign"
+	"github.com/mindforge/backend/internal/usertz"
 	"github.com/mindforge/backend/internal/wiki"
 )
 
@@ -701,28 +702,38 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_learning_context",
-		Description: "Call this FIRST, before anything else, at the start of any conversation about the student's courses, practice, or progress — including English practice. Returns their enrolled courses with completion percentages and their most recent lesson reflections (what they recently understood or struggled with, across every course). This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
+		Description: "Call this FIRST, before anything else, at the start of any conversation about the student's courses, practice, or progress, in any subject. Returns their enrolled courses with completion percentages, their most recent lesson reflections (what they recently understood or struggled with, across every course), and today_plan: for each learning path they follow, today's items plus carried-over items not yet done (missed days carry over, nothing resets). This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.coursesSvc.GetLearningContext(ctx, id.OrgID, id.UserID)
+			lc, err := rt.coursesSvc.GetLearningContext(ctx, id.OrgID, id.UserID)
+			if err != nil {
+				return nil, err
+			}
+			plan, err := rt.pathsRepo.TodayPlan(ctx, id.OrgID, id.UserID, time.Now())
+			if err != nil {
+				return nil, err
+			}
+			return learningContext{LearningContext: lc, TodayPlan: plan}, nil
 		},
 	},
 	{
 		Name:        "log_mistake",
-		Description: "Record a distinct mistake the student made (grammar, concept, spelling, etc.) as a structured, timestamped event. Call this once per distinct error after correcting any piece of student writing or work — never explain a mistake in chat and let it disappear, and never create a course module just to store one; this is the only place mistakes are recorded. Before re-explaining a rule, check get_mistake_history first — if the student has seen it 3+ times with no improvement, change the example or analogy instead of repeating the same explanation.",
+		Description: "Record a distinct mistake the student made, in any subject (a grammar rule, a wrong concept, a misread problem, a slip in a proof) as a structured, timestamped event. Call this once per distinct error after correcting any piece of student writing or work — never explain a mistake in chat and let it disappear, and never create a course module just to store one; this is the only place mistakes are recorded. Before re-explaining a rule, check get_mistake_history first — if the student has seen it 3+ times with no improvement, change the example or analogy instead of repeating the same explanation.",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"category":         map[string]any{"type": "string", "description": "One of: tense, article, preposition, subject_verb_agreement, spelling, sentence_fragment, run_on, vocabulary, punctuation, other."},
+				"category":         map[string]any{"type": "string", "description": "Free-text label for the kind of mistake, up to 60 characters, in whatever language the student uses (e.g. \"tense\", \"off-by-one\", \"unit conversion\")."},
 				"sub_topic":        map[string]any{"type": "string", "description": "The specific rule, e.g. \"present perfect vs simple past\"."},
 				"original_text":    map[string]any{"type": "string", "description": "What the student wrote or said."},
 				"corrected_text":   map[string]any{"type": "string", "description": "The corrected version."},
 				"context_tag":      map[string]any{"type": "string", "description": "Free label grouping the activity, e.g. image-description, presentation-practice, journal-writing, interview-prep."},
 				"source_module_id": map[string]any{"type": "string", "description": "Optional — set only if this happened while working through a specific lesson."},
+				"path_id":          map[string]any{"type": "string", "description": "Optional — the learning path (from get_today_plan) this mistake belongs to."},
+				"subject":          map[string]any{"type": "string", "description": "Optional free-text subject, e.g. \"English\", \"Calculus\", \"Go\"."},
 			},
 			"required": []string{"category", "sub_topic", "original_text", "corrected_text"},
 		},
@@ -732,8 +743,8 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if !mistakes.ValidCategories[category] {
-				return nil, fmt.Errorf("mcpconnect: invalid category %q", category)
+			if category, err = mistakes.NormalizeCategory(category); err != nil {
+				return nil, err
 			}
 			subTopic, err := argString(args, "sub_topic")
 			if err != nil {
@@ -754,6 +765,8 @@ var tools = []mcpTool{
 				CorrectedText:  correctedText,
 				ContextTag:     optString(args, "context_tag"),
 				SourceModuleID: optString(args, "source_module_id"),
+				PathID:         optString(args, "path_id"),
+				Subject:        optString(args, "subject"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
@@ -762,13 +775,15 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_mistake_history",
-		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category and/or context_tag — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days).",
+		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category, context_tag, path_id and/or subject — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days).",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"category":    map[string]any{"type": "string", "description": "Optional — one of: tense, article, preposition, subject_verb_agreement, spelling, sentence_fragment, run_on, vocabulary, punctuation, other."},
+				"category":    map[string]any{"type": "string", "description": "Optional — exact category label as logged."},
+				"path_id":     map[string]any{"type": "string", "description": "Optional — only mistakes logged against this learning path."},
+				"subject":     map[string]any{"type": "string", "description": "Optional — only mistakes logged under this subject."},
 				"context_tag": map[string]any{"type": "string", "description": "Optional — filter to one activity, e.g. journal-writing."},
 			},
 		},
@@ -776,27 +791,156 @@ var tools = []mcpTool{
 			return rt.mistakesRepo.List(ctx, id.UserID, mistakes.ListFilter{
 				Category:   optString(args, "category"),
 				ContextTag: optString(args, "context_tag"),
+				PathID:     optString(args, "path_id"),
+				Subject:    optString(args, "subject"),
 			})
 		},
 	},
 	{
 		Name:        "get_progress_summary",
-		Description: "Get the student's mistake counts and trend (worsening/stable/improving) per category — call this to answer \"what am I actually struggling with\" or to pick which weak area to focus a session on.",
+		Description: "Get the student's mistake counts and trend (worsening/stable/improving) per category — call this to answer \"what am I actually struggling with\" or to pick which weak area to focus a session on. Optionally narrow to one learning path or subject.",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.mistakesRepo.Summary(ctx, id.UserID)
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"path_id": map[string]any{"type": "string", "description": "Optional — only this learning path."},
+				"subject": map[string]any{"type": "string", "description": "Optional — only this free-text subject."},
+			},
+		},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			return rt.mistakesRepo.Summary(ctx, id.UserID, mistakes.ListFilter{PathID: optString(args, "path_id"), Subject: optString(args, "subject")})
 		},
 	},
 	{
 		Name:        "get_due_revisions",
-		Description: "Get the student's mistakes that are due for spaced revision right now. Call this FIRST, before starting any new practice or writing session, and surface anything due before jumping into new content.",
+		Description: "Get everything due for spaced revision right now: mistake cards (source \"mistake\", answer them with mark_revision_result) and learning-path items (source \"path_item\", re-test with a one-line recall, then call mark_problem_reviewed). Call this FIRST, before starting any new practice or study session, and surface anything due before jumping into new content. Optionally narrow to one path_id.",
 		Scope:       ScopeSignals,
 		Permission:  srs.PermUse,
+		InputSchema: map[string]any{
+			"type":       "object",
+			"properties": map[string]any{"path_id": map[string]any{"type": "string", "description": "Optional — only revisions of this learning path (mistake cards are omitted)."}},
+		},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID := optString(args, "path_id")
+			out := []dueRevision{}
+			if pathID == nil {
+				cards, err := rt.srsRepo.GetDueCardsBySource(ctx, id.UserID, "mistake")
+				if err != nil {
+					return nil, err
+				}
+				for i := range cards {
+					out = append(out, dueRevision{Source: "mistake", Card: &cards[i]})
+				}
+			}
+			items, err := rt.pathsRepo.DueRevisions(ctx, id.UserID, pathID, time.Now())
+			if err != nil {
+				return nil, err
+			}
+			for i := range items {
+				out = append(out, dueRevision{Source: "path_item", Item: &items[i]})
+			}
+			return out, nil
+		},
+	},
+	{
+		Name:        "get_today_plan",
+		Description: "Get today's study plan: for each learning path the student follows with a start date, the items scheduled for today (done or not) and the carried-over items from earlier days not yet done, in the student's own timezone. Missed days simply carry over; there is no streak to break. Each item has topic_tag, title, cue, estimated_minutes, skill (free text) and the student's own notes. Use it to say what to do next, and ask for a one-line recall before marking an item done.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.srsRepo.GetDueCardsBySource(ctx, id.UserID, "mistake")
+			return rt.pathsRepo.TodayPlan(ctx, id.OrgID, id.UserID, time.Now())
+		},
+	},
+	{
+		Name:        "log_study_day",
+		Description: "Write the student's study log for a learning path on a date: creates the path-linked journal entry for that day, or replaces its content if one already exists (one log per path per day). Use it to record what they covered and understood; for notes on a single item use update_problem_notes instead.",
+		Scope:       ScopeJournal,
+		Permission:  journal.PermUse,
+		InputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"path_id": map[string]any{"type": "string", "description": "A learning path the student follows (from get_today_plan)."},
+				"date":    map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today in the student's timezone."},
+				"title":   map[string]any{"type": "string", "description": "Short title; defaults to the path title."},
+				"content": map[string]any{"type": "string", "description": "What was studied and understood."},
+			},
+			"required": []string{"path_id", "content"},
+		},
+		TargetType: "journal_entry",
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			date, err := rt.studyDate(ctx, id, args)
+			if err != nil {
+				return nil, err
+			}
+			e, err := rt.journalRepo.FindPathDayEntry(ctx, id.UserID, pathID, date)
+			if errors.Is(err, journal.ErrNotFound) {
+				return nil, nil
+			}
+			if err != nil {
+				return nil, err
+			}
+			return e, nil
+		},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			content, err := argString(args, "content")
+			if err != nil {
+				return nil, err
+			}
+			if len(content) > journal.MaxContentLength {
+				return nil, fmt.Errorf("mcpconnect: content must be at most %d characters", journal.MaxContentLength)
+			}
+			date, err := rt.studyDate(ctx, id, args)
+			if err != nil {
+				return nil, err
+			}
+			title := optString(args, "title")
+			if title != nil && len(*title) > journal.MaxTitleLength {
+				return nil, fmt.Errorf("mcpconnect: title must be at most %d characters", journal.MaxTitleLength)
+			}
+			pathTitle, err := rt.pathsRepo.TrackedPathTitle(ctx, id.UserID, pathID)
+			if err != nil {
+				return nil, err
+			}
+			return rt.journalRepo.UpsertPathDayEntry(ctx, id.UserID, pathID, pathTitle, date, title, content)
+		},
+		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
+			if entry.BeforeState == nil {
+				return rt.journalRepo.DeleteEntry(ctx, id.UserID, entry.TargetID)
+			}
+			var before journal.Entry
+			if err := decodeBeforeState(entry, &before); err != nil {
+				return err
+			}
+			_, err := rt.journalRepo.UpdateEntry(ctx, id.UserID, entry.TargetID, journal.UpdateEntryRequest{Title: &before.Title, Content: &before.Content})
+			return err
+		},
+	},
+	{
+		Name:        "get_buddy_progress",
+		Description: "Get the progress of the student's accepted study buddies on one learning path: items done of total, current day, today's planned vs done, a 14-day done-count grid, and the buddy's item notes only if they chose to share them. Returns an empty list when the student has no accepted buddy on the path.",
+		Scope:       ScopePaths,
+		Permission:  paths.PermUse,
+		InputSchema: map[string]any{
+			"type":       "object",
+			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
+			"required":   []string{"path_id"},
+		},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pathID, err := argString(args, "path_id")
+			if err != nil {
+				return nil, err
+			}
+			return rt.buddies.Progress(ctx, id.UserID, pathID, time.Now())
 		},
 	},
 	{
@@ -1780,7 +1924,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_problem_progress",
-		Description: "Set a problem's solve status by topic_tag — shared across every path containing it, so marking \"two-sum\" done updates it everywhere it appears. status is one of: todo, done, revisit. path_id is required when status is \"done\", to resolve which path's revision schedule dates the first revision.",
+		Description: "Set the status of an item of any subject (a problem, a lesson, a reading, a practice task) by topic_tag — shared across every path containing it, so marking it done updates it everywhere it appears. status is one of: todo, done, revisit. path_id is required when status is \"done\", to resolve which path's revision schedule dates the first revision. Before marking an item done, ask the student for a one-line recall of what they learned (and save it with update_problem_notes) so it is not ticked off without being retained.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1818,7 +1962,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "mark_problem_reviewed",
-		Description: "Record that the student revised an already-solved problem: stores the revision (dated reviewed_at, default now — it may be a past date, not a future one) and dates the next step per the given path's revision schedule. Fails if the problem isn't solved or every step is already done.",
+		Description: "Record that the student revised an already-done item of any subject (ask for a one-line recall first and save it with update_problem_notes): stores the revision (dated reviewed_at, default now — it may be a past date, not a future one) and dates the next step per the given path's revision schedule. Fails if the problem isn't solved or every step is already done.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1855,7 +1999,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_problem_revision",
-		Description: "Directly reschedule an already-solved or revisit problem's next revision date, bypassing the growth scheme. No-ops on a \"todo\" problem.",
+		Description: "Directly reschedule an already-done or revisit item's (any subject) next revision date, bypassing the growth scheme. No-ops on a \"todo\" problem.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1883,7 +2027,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_problem_notes",
-		Description: "Write the student's free-form note for a problem by topic_tag, independent of solve status. notes_markdown is plain markdown — it's converted to the in-app note editor's TipTap format server-side, so write prose, not JSON.",
+		Description: "Write the student's free-form note for an item of any subject by topic_tag, independent of status. This is where the one-line recall the student gives before an item is marked done belongs. notes_markdown is plain markdown — it's converted to the in-app note editor's TipTap format server-side, so write prose, not JSON.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1933,7 +2077,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "toggle_problem_starred",
-		Description: "Set or clear the student's personal bookmark on a problem by topic_tag, independent of solve status.",
+		Description: "Set or clear the student's personal bookmark on an item of any subject by topic_tag, independent of solve status.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -2983,4 +3127,47 @@ func validatePathItemArgs(title *string, args map[string]any) error {
 		return fmt.Errorf("invalid %s: %s", field, msg)
 	}
 	return nil
+}
+
+
+// learningContext is get_learning_context's reply: the course context plus today's plan.
+type learningContext struct {
+	courses.LearningContext
+	TodayPlan []paths.DayPlan `json:"today_plan"`
+}
+
+// dueRevision is one get_due_revisions row; Source says which of Card (mistake) or Item (path_item) is set.
+type dueRevision struct {
+	Source string
+	Card   *srs.Card
+	Item   *paths.DueRevision
+}
+
+// MarshalJSON flattens the card or item next to the source tag, so a mistake row keeps its old card shape.
+func (d dueRevision) MarshalJSON() ([]byte, error) {
+	var inner any = d.Item
+	if d.Card != nil {
+		inner = d.Card
+	}
+	b, err := json.Marshal(inner)
+	if err != nil {
+		return nil, err
+	}
+	tag, _ := json.Marshal(d.Source)
+	return append(append([]byte(`{"source":`), tag...), append([]byte(`,`), b[1:]...)...), nil
+}
+
+// studyDate is the date argument of log_study_day, or the student's local today.
+func (rt *Router) studyDate(ctx context.Context, id mcpIdentity, args map[string]any) (string, error) {
+	if d := optString(args, "date"); d != nil {
+		if _, err := time.Parse(time.DateOnly, *d); err != nil {
+			return "", fmt.Errorf("mcpconnect: date must be YYYY-MM-DD")
+		}
+		return *d, nil
+	}
+	loc, err := usertz.Location(ctx, rt.pool, id.UserID)
+	if err != nil {
+		return "", err
+	}
+	return time.Now().In(loc).Format(time.DateOnly), nil
 }

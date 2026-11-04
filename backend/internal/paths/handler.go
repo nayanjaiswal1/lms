@@ -20,12 +20,16 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/journal"
+	"github.com/mindforge/backend/internal/notifications"
 )
 
 type Handler struct {
 	repo    *Repo
 	service *Service
 	guests  GuestForgetter
+	buddies *Buddies
+	journal *journal.Repo
 }
 
 // GuestForgetter drops a guest's anonymous community-stats row once they import their progress into an
@@ -39,7 +43,7 @@ func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
 func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 	repo := NewRepo(pool)
-	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry)}
+	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notifications.NewService(pool, jobsRegistry)), journal: journal.NewRepo(pool)}
 }
 
 // maxDiscoverPageSize caps the Discover gallery page size.
@@ -60,6 +64,10 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrInvalidGoal:        {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"goal_description": "goal_description is required."}},
 	jobs.ErrQuotaExceeded: {Status: http.StatusTooManyRequests, Message: "Too many background jobs are queued for your organization. Please try again shortly."},
 	ErrGenerationLimit:    {Status: http.StatusTooManyRequests, Message: "You've reached today's limit for roadmap generations. Please try again tomorrow."},
+	ErrBuddyTransition:    {Status: http.StatusConflict, Message: "That isn't possible in the invite's current state."},
+	ErrBuddyInvite:        {Status: http.StatusNotFound, Message: "This invite isn't valid."},
+	ErrBuddyLimit:         {Status: http.StatusConflict, Message: "You have reached the study buddy limit for this path."},
+	ErrBuddyExists:        {Status: http.StatusConflict, Message: "You are already paired on this path."},
 	ErrGenerationBusy:     {Status: http.StatusConflict, Message: "Another generation is starting. Please try again in a moment."},
 }
 
@@ -372,6 +380,11 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.Skill != nil && utf8.RuneCountInString(*req.Skill) > maxItemSkillLen {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"skill": "skill is too long."})
+		return
+	}
+
 	item, err := h.repo.AddItem(r.Context(), pathID, "", req)
 	if err != nil {
 		writeDomainError(w, err)
@@ -385,6 +398,7 @@ const (
 	maxItemTitleLen    = 200
 	maxItemCueLen      = 200
 	maxItemCategoryLen = 100
+	maxItemSkillLen    = 60
 	maxItemDescLen     = 2000
 	maxItemMinutes     = 1440
 )
@@ -942,8 +956,8 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	fields := map[string]string{}
-	if req.View == nil && req.GroupBy == nil && req.IndexView == nil && req.DismissNotice == nil {
-		fields["view"] = "send view, group_by, index_view and/or dismiss_notice."
+	if req.View == nil && req.GroupBy == nil && req.IndexView == nil && req.DismissNotice == nil && req.ShowBuddies == nil {
+		fields["view"] = "send view, group_by, index_view, show_buddies and/or dismiss_notice."
 	}
 	if req.DismissNotice != nil && !PathNotices[*req.DismissNotice] {
 		fields["dismiss_notice"] = "dismiss_notice must name a path notice."
@@ -961,7 +975,7 @@ func (h *Handler) UpdatePathPreferences(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
-	prefs, err := h.repo.UpsertPathPreferences(r.Context(), claims.UserID, req.View, req.GroupBy, req.IndexView, req.DismissNotice)
+	prefs, err := h.repo.UpsertPathPreferences(r.Context(), claims.UserID, req.View, req.GroupBy, req.IndexView, req.DismissNotice, req.ShowBuddies)
 	if err != nil {
 		writeDomainError(w, err)
 		return

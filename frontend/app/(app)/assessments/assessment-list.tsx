@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { BarChart3, Briefcase, GraduationCap } from "lucide-react";
 
