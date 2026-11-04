@@ -8,6 +8,7 @@ export function GET(request: Request) {
   const connectorUrl = getConnectorUrl();
   const brandName = sanitizeBrandName(new URL(request.url).searchParams.get("name"));
   return new Response(buildAgentSetupDoc(connectorUrl, isLocalConnectorUrl(connectorUrl), brandName), {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
+    // text/plain, not text/markdown: ChatGPT's page reader rejects text/markdown.
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
 }
