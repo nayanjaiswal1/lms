@@ -23,7 +23,7 @@ import ROUTES from "@/lib/routes";
 //         or role-restricted admin features).
 // ─────────────────────────────────────────────
 
-export type GateMode = "lock" | "badge" | "hide";
+type GateMode = "lock" | "badge" | "hide";
 
 interface AccessGateProps {
   feature:   Feature;

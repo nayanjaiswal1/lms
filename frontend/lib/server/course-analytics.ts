@@ -45,7 +45,7 @@ interface Paged {
   offset: number;
 }
 
-export interface HardQuestion {
+interface HardQuestion {
   assessment_question_id: string;
   question_id: string;
   title: string;
@@ -61,7 +61,7 @@ export interface HardestQuestions extends Paged {
   questions: HardQuestion[];
 }
 
-export interface CourseStudent {
+interface CourseStudent {
   user_id: string;
   name: string;
   email: string;
@@ -78,7 +78,7 @@ export interface CourseStudents extends Paged {
   students: CourseStudent[];
 }
 
-export interface OrgCourseSummary {
+interface OrgCourseSummary {
   course_id: string;
   title: string;
   slug: string;

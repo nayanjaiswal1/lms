@@ -38,10 +38,6 @@ type Analysis struct {
 	Budget labblock.Budget `json:"budget"`
 }
 
-// Validate is the composition validator: rules 1-8 of docs/debug-labs.md §B2
-// over manifests only, in milliseconds, with no side effects.
-func Validate(r *labblock.Recipe) []labblock.Issue { return Analyze(r).Issues }
-
 // issueSet collects issues de-duplicated by (code, block, message) - the same
 // finding is reported once even when several pool combinations trigger it.
 type issueSet struct {

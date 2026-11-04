@@ -47,18 +47,6 @@ const (
 	AttendeeRoleViewer = "viewer"
 )
 
-var validAttendeeRoles = map[string]struct{}{
-	AttendeeRoleOwner:  {},
-	AttendeeRoleEditor: {},
-	AttendeeRoleViewer: {},
-}
-
-// IsValidAttendeeRole reports whether role is a valid calendar_event_attendees.role.
-func IsValidAttendeeRole(role string) bool {
-	_, ok := validAttendeeRoles[role]
-	return ok
-}
-
 // External-invite role values — mirrors calendar_event_invites.role, a
 // subset of the attendee roles (an external invite can never grant 'owner').
 var validInviteRoles = map[string]struct{}{
@@ -138,17 +126,6 @@ const (
 	EventStatusScheduled = "scheduled"
 	EventStatusCancelled = "cancelled"
 )
-
-var validEventStatuses = map[string]struct{}{
-	EventStatusScheduled: {},
-	EventStatusCancelled: {},
-}
-
-// IsValidEventStatus reports whether status is a valid calendar_events.status value.
-func IsValidEventStatus(status string) bool {
-	_, ok := validEventStatuses[status]
-	return ok
-}
 
 // Edit/delete scope values accepted by the ?scope= query param on
 // PATCH/DELETE /events/{id}.

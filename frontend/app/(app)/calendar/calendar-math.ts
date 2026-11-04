@@ -7,7 +7,7 @@
 
 import type { CalendarView } from "@/lib/calendar/types";
 
-export const MINUTES_PER_SLOT = 15;
+const MINUTES_PER_SLOT = 15;
 export const PX_PER_HOUR = 56;
 
 export function isSameDay(a: Date, b: Date): boolean {
@@ -26,7 +26,7 @@ function endOfDay(date: Date): Date {
   return d;
 }
 
-export function addDays(date: Date, days: number): Date {
+function addDays(date: Date, days: number): Date {
   const d = new Date(date);
   d.setDate(d.getDate() + days);
   return d;
@@ -39,7 +39,7 @@ function addMonths(date: Date, months: number): Date {
 }
 
 // Weeks start on Sunday.
-export function startOfWeek(date: Date): Date {
+function startOfWeek(date: Date): Date {
   return addDays(startOfDay(date), -date.getDay());
 }
 

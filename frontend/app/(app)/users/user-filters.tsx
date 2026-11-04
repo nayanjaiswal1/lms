@@ -14,7 +14,7 @@ import { ORG_MEMBER_STATUS_OPTIONS } from "@/lib/constants";
 import type { RoleOption } from "@/app/(app)/users/user-table";
 
 export const STATUS_FILTERS = ["all", ...ORG_MEMBER_STATUS_OPTIONS.map((o) => o.value)] as const;
-export const STATUS_FILTER_LABEL: Record<(typeof STATUS_FILTERS)[number], string> = {
+const STATUS_FILTER_LABEL: Record<(typeof STATUS_FILTERS)[number], string> = {
   all: "All statuses",
   ...Object.fromEntries(ORG_MEMBER_STATUS_OPTIONS.map((o) => [o.value, o.label])),
 } as Record<(typeof STATUS_FILTERS)[number], string>;

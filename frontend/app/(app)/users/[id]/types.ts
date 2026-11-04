@@ -11,7 +11,7 @@ interface CourseSummary {
   status: string;
 }
 
-export interface EnrollmentProgress {
+interface EnrollmentProgress {
   completed: number;
   total: number;
   pct: number;

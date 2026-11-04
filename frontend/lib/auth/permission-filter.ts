@@ -5,7 +5,7 @@ export interface PermissionGated {
   hideForPermission?: string | string[];
 }
 
-export const holdsAny = (perms: ReadonlySet<string>, codes: string | string[]): boolean =>
+const holdsAny = (perms: ReadonlySet<string>, codes: string | string[]): boolean =>
   (Array.isArray(codes) ? codes : [codes]).some((p) => perms.has(p));
 
 export const isPermitted = (item: PermissionGated, perms: ReadonlySet<string>): boolean =>

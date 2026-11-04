@@ -12,7 +12,7 @@ export function entriesToPage<T>(envelope: { entries?: T[] | null; next_cursor?:
 }
 
 /** Backend pagination.MaxLimit — the largest page one request can ask for. */
-export const MAX_PAGE_LIMIT = 200;
+const MAX_PAGE_LIMIT = 200;
 
 /** Appends ?cursor= (and keeps any existing query) when a cursor is given. */
 export function withCursor(path: string, cursor?: string): string {

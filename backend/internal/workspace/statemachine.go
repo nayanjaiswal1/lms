@@ -93,11 +93,6 @@ func IsRollupType(itemType string) bool {
 	return itemType == ItemTypeEpic || itemType == ItemTypeFeature
 }
 
-// IsOpenItemStatus reports whether a status still counts as open work.
-func IsOpenItemStatus(status string) bool {
-	return status != ItemDone && status != ItemWontDo
-}
-
 // HasPath reports whether target is reachable from start over edges — the
 // shared DFS used for blocks-link cycle checks once the graph is loaded
 // under the project graph lock.

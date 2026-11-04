@@ -61,11 +61,3 @@ func pingUntilReady(ctx context.Context, ping func(context.Context) error, inter
 		}
 	}
 }
-
-// Ping verifies the pool can reach the database.
-func Ping(ctx context.Context, pool *pgxpool.Pool) error {
-	if err := pool.Ping(ctx); err != nil {
-		return fmt.Errorf("db: ping: %w", err)
-	}
-	return nil
-}

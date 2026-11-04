@@ -3,7 +3,6 @@ import "server-only";
 import { apiGet } from "@/lib/server/api";
 import { getBootstrap } from "@/lib/server/bootstrap";
 import type {
-  Org,
   OrgSummary,
   OnboardingState,
   MemberPage,
@@ -16,10 +15,6 @@ import type {
 
 export async function getMyOrgs(): Promise<OrgSummary[]> {
   return apiGet<OrgSummary[]>("/api/orgs/me");
-}
-
-export async function getOrgById(orgId: string): Promise<Org> {
-  return apiGet<Org>(`/api/orgs/${orgId}`);
 }
 
 /** The current session's org_type, or null if unset/unauthenticated — feeds TerminologyProvider. */

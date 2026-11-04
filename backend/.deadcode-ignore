@@ -1,0 +1,6 @@
+# Test doubles that satisfy authz repo/cache interfaces; the methods are required by the interface but not called by these tests.
+^internal/authz/service_test\.go:.*: unreachable func: (repoAdapter|cacheAdapter)\.
+# NoopClient/NoopPrivateClient exist only to satisfy the storage client interfaces when object storage is unconfigured.
+^internal/storage/noop\.go:.*: unreachable func: Noop(Private)?Client\.
+# errStorageUnavailable.Error is required by the error interface; it is only reached via errors.Is/As.
+^internal/storage/storage\.go:.*: unreachable func: errStorageUnavailable\.Error

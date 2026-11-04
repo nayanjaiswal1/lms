@@ -100,7 +100,7 @@ export function rankNextSteps(input: NextStepInput): NextStep[] {
   return steps;
 }
 
-export interface WeekDay {
+interface WeekDay {
   date: string;
   active: boolean;
 }

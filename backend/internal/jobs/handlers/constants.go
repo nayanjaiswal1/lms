@@ -28,7 +28,6 @@ const (
 	HandlerGitlabTemplateSync     = "gitlab.template_sync"
 	HandlerGitlabOriginalityScan  = "gitlab.originality_scan"
 	HandlerGitlabHandoff          = "gitlab.handoff"
-	HandlerProjectHandoff         = "project.handoff"
 
 	// Batch 8: AI MR review (docs/project-marketplace.md Phase C).
 	HandlerGitlabAIReviewMR = "gitlab.ai_review_mr"

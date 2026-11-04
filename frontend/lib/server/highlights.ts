@@ -22,7 +22,7 @@ export interface Highlight {
   updated_at: string
 }
 
-export interface Explanation {
+interface Explanation {
   id: string
   text_hash: string
   selected_text: string

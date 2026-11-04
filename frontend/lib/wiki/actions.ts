@@ -4,7 +4,7 @@ import type { JSONContent } from "@tiptap/react";
 
 import { apiAction, apiUpload } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
-import type { WikiComment, WikiPage, WikiSpace, WikiTemplate } from "@/lib/server/wiki";
+import type { WikiComment, WikiPage, WikiSpace } from "@/lib/server/wiki";
 
 export async function createSpaceAction(payload: {
   name: string;
@@ -66,14 +66,6 @@ export async function updateCommentAction(id: string, content: string): Promise<
 
 export async function deleteCommentAction(id: string): Promise<ActionResult> {
   return apiAction("DELETE", `/api/wiki/comments/${id}`);
-}
-
-export async function createTemplateAction(payload: {
-  name: string;
-  description?: string;
-  content: JSONContent;
-}): Promise<ActionResult<WikiTemplate>> {
-  return apiAction<WikiTemplate>("POST", "/api/wiki/templates", payload);
 }
 
 

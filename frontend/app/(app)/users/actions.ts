@@ -84,30 +84,6 @@ export async function resetUserPasswordAction(email: string): Promise<ActionResu
 // these cover the coarse owner/admin/instructor/mentor/learner role, and
 // bringing new people into the org in the first place.
 
-export async function updateMemberAction(
-  prev: MemberActionState,
-  formData: FormData,
-): Promise<MemberActionState> {
-  const orgId = formData.get("org_id") as string | null;
-  const memberId = formData.get("member_id") as string | null;
-  const role = formData.get("role") as string | null;
-  const status = formData.get("status") as string | null;
-
-  if (!orgId || !memberId) return { error: "Missing required fields." };
-
-  const body: Record<string, string> = {};
-  if (role) body.role = role;
-  if (status) body.status = status;
-
-  const result = await apiAction("PATCH", `/api/orgs/${orgId}/members/${memberId}`, body);
-  if (!result.ok) {
-    return { error: result.error ?? "Failed to update member." };
-  }
-
-  revalidatePath(ROUTES.USERS);
-  return {};
-}
-
 export async function revokeInviteAction(
   prev: MemberActionState,
   formData: FormData,

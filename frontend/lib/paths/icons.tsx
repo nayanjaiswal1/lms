@@ -6,7 +6,7 @@ import {
 import type { LearningPath } from "@/lib/server/paths";
 
 /** The icon names a path or group may carry; mirrors `pathIcons` in backend/internal/paths/icons.go. */
-export const PATH_ICONS: Record<string, LucideIcon> = {
+const PATH_ICONS: Record<string, LucideIcon> = {
   "book-open": BookOpen, brain: Brain, briefcase: Briefcase, calculator: Calculator, cloud: Cloud, code: Code,
   cpu: Cpu, database: Database, flame: Flame, "git-branch": GitBranch, globe: Globe, "graduation-cap": GraduationCap,
   layers: Layers, link: Link, "list-checks": ListChecks, lock: Lock, map: MapIcon, network: Network,

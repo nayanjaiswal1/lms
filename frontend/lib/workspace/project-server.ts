@@ -28,7 +28,7 @@ export async function getProjects(groupId?: string): Promise<ProjectAssignment[]
   return apiGet<ProjectAssignment[]>(groupId ? `/api/groups/${groupId}/projects` : BASE);
 }
 
-export async function getProject(projectId: string): Promise<ProjectAssignment> {
+async function getProject(projectId: string): Promise<ProjectAssignment> {
   return apiGet<ProjectAssignment>(`${BASE}/${projectId}`);
 }
 

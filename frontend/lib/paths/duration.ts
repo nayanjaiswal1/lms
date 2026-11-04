@@ -4,7 +4,7 @@ export type DurationUnit = (typeof DURATION_UNIT_OPTIONS)[number]["value"];
 
 const DAYS_PER_UNIT: Record<DurationUnit, number> = { days: 1, weeks: 7, months: 30 };
 /** Longest duration the backend accepts (paths_duration_days_check). */
-export const MAX_DURATION_DAYS = 1095;
+const MAX_DURATION_DAYS = 1095;
 
 /** `value` of `unit` in days, whole days; 0 when it is not a positive number. */
 export function toDays(value: string | number, unit: DurationUnit): number {
