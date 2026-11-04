@@ -594,7 +594,7 @@ func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePa
 	if err != nil {
 		return Path{}, fmt.Errorf("paths: begin create path tx: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
 	today, err := localToday(ctx, tx, userID)
 	if err != nil {
@@ -635,7 +635,7 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	if err != nil {
 		return Path{}, fmt.Errorf("paths: begin combine tx: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
 	var roadmaps int
 	if err := tx.QueryRow(ctx,

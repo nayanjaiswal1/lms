@@ -301,7 +301,7 @@ func (r *Repo) MergeEntries(ctx context.Context, userID, keepID, otherID string)
 	if err != nil {
 		return Entry{}, Entry{}, fmt.Errorf("entries: begin merge tx: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
 	keepRow := tx.QueryRow(ctx, `SELECT `+entryColumns+` FROM entries WHERE id = $1 AND user_id = $2 AND entry_type = 'journal' FOR UPDATE`, keepID, userID)
 	keepBefore, err := scanEntry(keepRow)

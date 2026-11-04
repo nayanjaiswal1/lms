@@ -47,7 +47,7 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 	if txErr != nil {
 		return 0, 0, fmt.Errorf("rewards: begin tx: %w", txErr)
 	}
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
 	var courseID, refID, refType *string
 	if req.CourseID != nil && *req.CourseID != "" {
