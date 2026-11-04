@@ -2,7 +2,7 @@
 
 Multi-tenant learning platform (LeetCode + KodeKloud + Udemy + Notion, SaaS). Stack: Go (`backend/go.mod`) + Chi v5 + pgx/v5 · Next.js (`frontend/package.json`) + React 19 + Tailwind v4 + shadcn/ui · PostgreSQL · Docker Compose.
 
-Post-edit hook (`.claude/settings.json`): `.go` → `go vet ./...`; `.ts/.tsx` → `bun x tsc --noEmit` + `vp lint`. Fix errors before next file.
+Post-edit hook (`.claude/settings.json`): `.go` → `go vet ./...`; `.ts/.tsx` → `bun x tsc --noEmit` + `bun x eslint <file>`. Fix errors before next file.
 
 Docs index: [docs/README.md](docs/README.md) (read on demand). Model-tier guidance: [docs/model-routing.md](docs/model-routing.md).
 
