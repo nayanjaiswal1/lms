@@ -224,6 +224,7 @@ export default defineConfig({
       "typescript/no-dynamic-delete": "error",
       "typescript/no-empty-object-type": "error",
       "typescript/no-explicit-any": "error",
+      "typescript/no-floating-promises": "error",
       "typescript/no-extra-non-null-assertion": "error",
       "typescript/no-extraneous-class": "error",
       "typescript/no-invalid-void-type": "error",
