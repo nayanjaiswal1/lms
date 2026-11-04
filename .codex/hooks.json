@@ -4,10 +4,7 @@
       {
         "matcher": "Write|Edit",
         "hooks": [
-          {
-            "type": "command",
-            "command": "bash 'C:\\Users\\jaisw\\OneDrive\\Desktop\\dream\\mindforge\\.codex\\hooks\\post-edit.sh'"
-          }
+          { "type": "command", "command": "bash .claude/hooks/post-edit.sh" }
         ]
       }
     ]
