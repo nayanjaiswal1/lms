@@ -54,15 +54,15 @@ func TestStreaksOmitsInactiveHabits(t *testing.T) {
 }
 
 func TestHasContentAndRender(t *testing.T) {
-	if HasContent(map[string]int{"annotation:highlight": 5}, nil) {
+	if HasContent(map[string]int{"annotation:highlight": 5}, nil, nil) {
 		t.Error("untracked kinds and no streaks must not count as content")
 	}
 	counts := map[string]int{activity.KindModuleCompleted: 4, activity.KindCardReviewed: 1}
 	streaks := []HabitStreak{{Name: "Read", Streak: 1, Cadence: habit.CadenceDaily}, {Name: "Gym", Streak: 3, Cadence: habit.CadenceWeekly}}
-	if !HasContent(counts, nil) || !HasContent(nil, streaks) {
+	if !HasContent(counts, nil, nil) || !HasContent(nil, streaks, nil) {
 		t.Fatal("activity or streaks alone must count as content")
 	}
-	body := Render(counts, streaks)
+	body := Render(counts, streaks, nil)
 	for _, want := range []string{"Lessons completed: 4", "Flashcards reviewed: 1", "Read: 1 day\n", "Gym: 3 weeks"} {
 		if !strings.Contains(body+"\n", want) {
 			t.Errorf("body missing %q:\n%s", want, body)

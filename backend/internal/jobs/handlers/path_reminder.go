@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/paths"
@@ -18,8 +20,11 @@ type PathReminderHandler struct {
 }
 
 // NewPathReminderHandler constructs a PathReminderHandler.
-func NewPathReminderHandler(pool *pgxpool.Pool, notif *notifications.Service) *PathReminderHandler {
-	return &PathReminderHandler{reminders: paths.NewReminders(pool, notif)}
+func NewPathReminderHandler(pool *pgxpool.Pool, notif *notifications.Service, cfg *config.Config) *PathReminderHandler {
+	link := func(userID string) string {
+		return digest.UnsubscribeURLFor(cfg.BackendURL, cfg.DigestUnsubscribeSecret, digest.KeyPathReminder, userID)
+	}
+	return &PathReminderHandler{reminders: paths.NewReminders(pool, notif, link)}
 }
 
 // Handle sends the due path reminders.

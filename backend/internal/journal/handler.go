@@ -200,7 +200,7 @@ func (h *Handler) CreateEntry(w http.ResponseWriter, r *http.Request) {
 	if req.Subcategory == "" || len(req.Subcategory) > MaxCategoryLength {
 		fieldErrors["subcategory"] = "subcategory is required and must be at most 60 characters."
 	}
-	if req.Content == "" || len(req.Content) > 20000 {
+	if req.Content == "" || len(req.Content) > MaxContentLength {
 		fieldErrors["content"] = "content is required and must be at most 20000 characters."
 	}
 	entryDate, dateErr := normalizeEntryDate(req.EntryDate)
@@ -261,7 +261,7 @@ func (h *Handler) UpdateEntry(w http.ResponseWriter, r *http.Request) {
 		}
 		req.Subcategory = &trimmed
 	}
-	if req.Content != nil && (*req.Content == "" || len(*req.Content) > 20000) {
+	if req.Content != nil && (*req.Content == "" || len(*req.Content) > MaxContentLength) {
 		fieldErrors["content"] = "content must be 1-20000 characters."
 	}
 	entryDate, dateErr := normalizeEntryDate(req.EntryDate)

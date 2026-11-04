@@ -75,8 +75,10 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	fields := map[string]string{}
-	if !ValidCategories[req.Category] {
-		fields["category"] = "category must be a recognized mistake category."
+	if category, err := NormalizeCategory(req.Category); err != nil {
+		fields["category"] = err.Error()
+	} else {
+		req.Category = category
 	}
 	if req.SubTopic == "" {
 		fields["sub_topic"] = "sub_topic is required."
@@ -106,7 +108,7 @@ func (h *Handler) HandleSummary(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	summary, err := h.repo.Summary(r.Context(), claims.UserID)
+	summary, err := h.repo.Summary(r.Context(), claims.UserID, ListFilter{})
 	if err != nil {
 		writeDomainError(w, err)
 		return

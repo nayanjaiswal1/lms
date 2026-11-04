@@ -6,7 +6,8 @@ import {
   COURSE_CARD_HOVER_DELAY_MS,
   COURSE_CARD_LEAVE_DELAY_MS,
 } from "@/lib/constants";
-import { LAST_OPENED_ROW, LAST_OPENED_SCOPE, useRememberOpened } from "@/lib/paths/last-opened";
+import { LAST_OPENED_ROW, useRememberOpened } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { cn } from "@/lib/utils";
 
 interface ExpandableCourseCardProps {

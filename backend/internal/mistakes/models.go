@@ -12,39 +12,34 @@ package mistakes
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var ErrNotFound = errors.New("mistakes: not found")
 
-const (
-	CategoryTense                = "tense"
-	CategoryArticle              = "article"
-	CategoryPreposition          = "preposition"
-	CategorySubjectVerbAgreement = "subject_verb_agreement"
-	CategorySpelling             = "spelling"
-	CategorySentenceFragment     = "sentence_fragment"
-	CategoryRunOn                = "run_on"
-	CategoryVocabulary           = "vocabulary"
-	CategoryPunctuation          = "punctuation"
-	CategoryOther                = "other"
-)
+// MaxCategoryLen bounds a free-text mistake category (the learner's own
+// subject decides the vocabulary: "tense", "off-by-one", "sandhi", ...).
+const MaxCategoryLen = 60
 
-// ValidCategories is the same list as the mistake_entries_category_check DB
-// constraint, exposed for handler/MCP-tool input validation so a bad value
-// surfaces as a clean 422/tool-error instead of a raw constraint-violation
-// wrapped into a generic 500.
-var ValidCategories = map[string]bool{
-	CategoryTense:                true,
-	CategoryArticle:              true,
-	CategoryPreposition:          true,
-	CategorySubjectVerbAgreement: true,
-	CategorySpelling:             true,
-	CategorySentenceFragment:     true,
-	CategoryRunOn:                true,
-	CategoryVocabulary:           true,
-	CategoryPunctuation:          true,
-	CategoryOther:                true,
+// SuggestedCategories are the English-practice seed values offered as
+// defaults; they are suggestions only, any trimmed 1..MaxCategoryLen text is
+// accepted.
+var SuggestedCategories = []string{
+	"tense", "article", "preposition", "subject_verb_agreement", "spelling",
+	"sentence_fragment", "run_on", "vocabulary", "punctuation", "other",
+}
+
+// NormalizeCategory trims s and checks its length (in runes), so a bad value
+// surfaces as a clean 422/tool-error before any DB call.
+func NormalizeCategory(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if n := utf8.RuneCountInString(s); n < 1 || n > MaxCategoryLen {
+		return "", fmt.Errorf("mistakes: category must be 1 to %d characters", MaxCategoryLen)
+	}
+	return s, nil
 }
 
 // Status is derived at read time, never stored (see Repo.List): "new" is the
@@ -68,6 +63,8 @@ type Entry struct {
 	CorrectedText  string     `json:"corrected_text"`
 	ContextTag     *string    `json:"context_tag,omitempty"`
 	SourceModuleID *string    `json:"source_module_id,omitempty"`
+	PathID         *string    `json:"path_id,omitempty"`
+	Subject        *string    `json:"subject,omitempty"`
 	ResolvedAt     *time.Time `json:"resolved_at,omitempty"`
 	CreatedAt      time.Time  `json:"created_at"`
 	Status         string     `json:"status"`
@@ -81,12 +78,17 @@ type LogRequest struct {
 	CorrectedText  string  `json:"corrected_text"`
 	ContextTag     *string `json:"context_tag,omitempty"`
 	SourceModuleID *string `json:"source_module_id,omitempty"`
+	// PathID and Subject optionally scope the mistake to one path / free-text subject.
+	PathID  *string `json:"path_id,omitempty"`
+	Subject *string `json:"subject,omitempty"`
 }
 
 // ListFilter narrows GET /api/mistakes / get_mistake_history.
 type ListFilter struct {
 	Category   *string
 	ContextTag *string
+	PathID     *string
+	Subject    *string
 	From       *time.Time
 	To         *time.Time
 	// Limit caps the returned rows; zero means DefaultListLimit.

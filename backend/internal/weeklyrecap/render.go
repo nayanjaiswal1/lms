@@ -6,6 +6,7 @@ import (
 
 	"github.com/mindforge/backend/internal/activity"
 	"github.com/mindforge/backend/internal/habit"
+	"github.com/mindforge/backend/internal/paths"
 )
 
 // Subject is the recap email subject.
@@ -23,6 +24,12 @@ var kindOrder = []struct{ Kind, Label string }{
 	{activity.KindReflection, "Reflections written"},
 }
 
+// keepPacePrompt closes every path block: the pace is the student's call, nothing is graded.
+const keepPacePrompt = "Keep the pace, or lighten it? Reply or change the plan in the app."
+
+// weekWindow is the number of days WeekSummary.DaysActive is counted over.
+const weekWindow = 7
+
 var cadenceUnit = map[habit.Cadence]string{
 	habit.CadenceDaily:   "day",
 	habit.CadenceWeekly:  "week",
@@ -31,8 +38,8 @@ var cadenceUnit = map[habit.Cadence]string{
 
 // HasContent reports whether a recap is worth sending: any activity in the
 // window or any active streak.
-func HasContent(counts map[string]int, streaks []HabitStreak) bool {
-	return len(streaks) > 0 || total(counts) > 0
+func HasContent(counts map[string]int, streaks []HabitStreak, weeks []paths.WeekSummary) bool {
+	return len(streaks) > 0 || len(weeks) > 0 || total(counts) > 0
 }
 
 func total(counts map[string]int) int {
@@ -44,7 +51,7 @@ func total(counts map[string]int) int {
 }
 
 // Render builds the plain-text body, matching the digest email's format.
-func Render(counts map[string]int, streaks []HabitStreak) string {
+func Render(counts map[string]int, streaks []HabitStreak, weeks []paths.WeekSummary) string {
 	var b strings.Builder
 	b.WriteString("Here is your last 7 days.\n\n")
 
@@ -56,6 +63,17 @@ func Render(counts map[string]int, streaks []HabitStreak) string {
 			}
 		}
 		b.WriteString("\n")
+	}
+
+	for _, w := range weeks {
+		fmt.Fprintf(&b, "%s: studied on %d of the last %d days.\n", w.PathTitle, w.DaysActive, weekWindow)
+		for _, n := range w.Notes {
+			fmt.Fprintf(&b, "- %s: %s\n", n.Title, n.Notes)
+		}
+		if w.MostSlipped != "" {
+			fmt.Fprintf(&b, "Most slipped: %s\n", w.MostSlipped)
+		}
+		b.WriteString(keepPacePrompt + "\n\n")
 	}
 
 	if len(streaks) > 0 {

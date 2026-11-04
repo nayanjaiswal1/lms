@@ -9,7 +9,7 @@ import { truncateId, formatDateTime } from "@/lib/tickets/format";
 import { useInfinitePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { loadMoreConversationsAction } from "./actions";
 
 export interface ConversationParty {

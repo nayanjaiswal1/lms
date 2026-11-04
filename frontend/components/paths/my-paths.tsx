@@ -3,6 +3,7 @@ import { ListChecks } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { PathCardMenu } from "@/components/paths/path-card-menu";
+import { LEARNING_COPY } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
 import { getDiscoverRoadmaps, getPathPreferences, getPublicPaths, getUserPaths, type PathPreferences } from "@/lib/server/paths";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
@@ -13,11 +14,13 @@ import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-t
 import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PathsSheet } from "@/components/paths/paths-sheet";
+import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { PageHeader } from "@/components/shared/page-header";
 
 const KIND_HREFS: Record<KindFilter, string> = { all: ROUTES.PATHS, list: ROUTES.PATHS_LISTS, roadmap: ROUTES.ROADMAPS };
 /** Discover cards shown before "See more": two rows of the two-column grid. */
 const DISCOVER_PREVIEW = 4;
+const HOW_NOTICE = "how-to-learn";
 
 interface MyPathsProps {
   kind: KindFilter;
@@ -33,7 +36,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
     getUserPaths(kind === "all" ? undefined : kind),
     kind === "roadmap" ? [] : getPublicPaths(),
     kind === "list" ? [] : getDiscoverRoadmaps(),
-    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, dismissed_notices: [] })),
+    getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, show_buddies: null, dismissed_notices: [] })),
   ]);
   // URL → saved on the account → default
   const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");
@@ -76,6 +79,17 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
               ? "State a goal and AI will build a personalized phase-by-phase learning path."
               : "Start with a built-in path like Striver\u2019s A2Z or NeetCode 150, or create your own."}
           </p>
+          <p className="text-sm text-muted-foreground">{LEARNING_COPY.templateHint}</p>
+          <DismissibleNotice account={{ dismissed: preferences.dismissed_notices.includes(HOW_NOTICE) }} className="mt-4 w-full max-w-xl text-left" guestStorageKey={`mf:${HOW_NOTICE}`} notice={HOW_NOTICE}>
+            <div className="rounded-lg border border-border bg-muted/40 p-4">
+              <h3 className="mb-2 text-sm font-medium">{LEARNING_COPY.howTitle}</h3>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+                {LEARNING_COPY.howSteps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </div>
+          </DismissibleNotice>
         </div>
       ) : (
         <>
@@ -102,7 +116,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
 
       {discoverPaths.length > 0 && (
         <div className="mt-8">
-          <h2 className="section-title mb-1 text-lg">Discover more paths</h2>
+          <h2 className="section-title mb-1 text-lg">{userPaths.length === 0 ? LEARNING_COPY.templateTitle : "Discover more paths"}</h2>
           <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
           <ul className="card-grid-2 gap-4">
             {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (

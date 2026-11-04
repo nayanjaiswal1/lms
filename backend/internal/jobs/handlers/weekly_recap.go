@@ -12,6 +12,7 @@ import (
 	"github.com/mindforge/backend/internal/activity"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 )
 
@@ -117,11 +118,12 @@ type WeeklyRecapUserHandler struct {
 	pool     *pgxpool.Pool
 	activity *activity.Repo
 	habits   *habit.Repo
+	paths    *paths.Repo
 	registry *jobs.Registry
 }
 
 func NewWeeklyRecapUserHandler(pool *pgxpool.Pool, registry *jobs.Registry) *WeeklyRecapUserHandler {
-	return &WeeklyRecapUserHandler{pool: pool, activity: activity.NewRepo(pool), habits: habit.NewRepo(pool), registry: registry}
+	return &WeeklyRecapUserHandler{pool: pool, activity: activity.NewRepo(pool), habits: habit.NewRepo(pool), paths: paths.NewRepo(pool), registry: registry}
 }
 
 func (h *WeeklyRecapUserHandler) Handle(ctx context.Context, job jobs.Job) error {
@@ -145,7 +147,11 @@ func (h *WeeklyRecapUserHandler) Handle(ctx context.Context, job jobs.Job) error
 		return fmt.Errorf("handlers.weekly_recap_user: habits (user %s): %w", p.UserID, err)
 	}
 	streaks := weeklyrecap.Streaks(habits, completions, today)
-	if !weeklyrecap.HasContent(counts, streaks) {
+	weeks, err := h.paths.WeekSummaries(ctx, p.OrgID, p.UserID, now)
+	if err != nil {
+		return fmt.Errorf("handlers.weekly_recap_user: path weeks (user %s): %w", p.UserID, err)
+	}
+	if !weeklyrecap.HasContent(counts, streaks, weeks) {
 		return nil
 	}
 
@@ -159,7 +165,7 @@ func (h *WeeklyRecapUserHandler) Handle(ctx context.Context, job jobs.Job) error
 		Priority: jobs.PriorityNormal,
 		Payload: EmailPayload{
 			Type: emailTypeNotification, To: email, ToName: name,
-			TemplateData: map[string]any{"subject": weeklyrecap.Subject, "body": weeklyrecap.Render(counts, streaks)},
+			TemplateData: map[string]any{"subject": weeklyrecap.Subject, "body": weeklyrecap.Render(counts, streaks, weeks)},
 		},
 		OrgID:          &p.OrgID,
 		IdempotencyKey: &idemKey,

@@ -5,7 +5,7 @@ import { formatDuration } from "@/lib/paths/duration";
 import { PathSummary } from "@/components/paths/path-summary";
 import { PathIcon } from "@/lib/paths/icons";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import type { LearningPath } from "@/lib/server/paths";

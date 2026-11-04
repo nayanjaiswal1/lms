@@ -83,7 +83,7 @@ func (r *Repo) gatherMistakes(ctx context.Context, userID string, now time.Time,
 	if len(entries) == 0 {
 		return nil, nil
 	}
-	summary, err := r.mistakes.Summary(ctx, userID)
+	summary, err := r.mistakes.Summary(ctx, userID, mistakes.ListFilter{})
 	if err != nil {
 		return nil, fmt.Errorf("digest: gather mistake summary: %w", err)
 	}

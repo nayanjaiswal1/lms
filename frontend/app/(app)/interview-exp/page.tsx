@@ -4,7 +4,7 @@ import { MessageSquare } from "lucide-react";
 
 import ROUTES from "@/lib/routes";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { listPosts } from "@/lib/server/interview-exp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

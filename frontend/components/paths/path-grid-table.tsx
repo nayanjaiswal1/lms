@@ -2,8 +2,9 @@
 
 import { useCallback, useMemo, useState } from "react";
 import "@/vendor/notion-table/notion-table";
-import type { CellChangeDetail, CellClickDetail, NotionTable } from "@/vendor/notion-table/notion-table";
+import type { Avatar, CellChangeDetail, CellClickDetail, NotionTable } from "@/vendor/notion-table/notion-table";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { useBuddyMarks } from "@/components/paths/buddy-marks-context";
 import { useOptimisticItems, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
@@ -28,6 +29,7 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   const { intervals, pathId } = useRevisionSchedule();
   const queue = useProgressQueue();
   const { tracked } = usePathCaps();
+  const { show: showBuddies, marksFor } = useBuddyMarks();
   const [target, setTarget] = useState<PanelTarget | null>(null);
   // The problems with their queued (not yet saved) changes applied, so a click shows its result at once.
   const live = useOptimisticItems(items);
@@ -36,7 +38,12 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   // already put on screen, and rebuilding the table for that is what made it flicker.
   const lastOpenedId = useLastOpenedId(pathId);
   const today = useToday();
-  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId, today), [live, intervals, lastOpenedId, today]);
+  const buddyAvatars = useMemo(
+    () => (tag: string): Avatar[] =>
+      showBuddies ? marksFor(tag).map((m) => ({ initial: m.name.slice(0, 1).toUpperCase(), title: m.label, variant: m.kind === "done" ? "solid" : "outline" })) : [],
+    [showBuddies, marksFor],
+  );
+  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId, today, buddyAvatars), [live, intervals, lastOpenedId, today, buddyAvatars]);
   const shown = useMemo(() => JSON.stringify(next), [next]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what is shown (`shown`), not on `next`'s identity
   const rows = useMemo(() => next, [shown]);

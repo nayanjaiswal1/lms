@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Check, Circle, ExternalLink, Flame, RotateCcw, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
-import { LAST_OPENED_ROW, LAST_OPENED_SCOPE, useRememberOpened } from "@/lib/paths/last-opened";
+import { LAST_OPENED_ROW, useRememberOpened } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { updateFaqStarredAction, updateFaqStatusAction } from "@/lib/interview-exp/actions";
 import type { FaqItem, FaqStatus } from "@/lib/server/interview-exp";
 

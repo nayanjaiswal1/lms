@@ -264,7 +264,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerLLM, handlers.NewLLMHandler(pool, aiProvider, cfg))
 	jobsRegistry.OnDead(handlers.HandlerLLM, handlers.NewRoadmapDeadHook(pool))
 	jobsRegistry.Register(handlers.HandlerRoadmapStaleSweep, handlers.NewRoadmapStaleSweepHandler(pool))
-	jobsRegistry.Register(handlers.HandlerPathReminder, handlers.NewPathReminderHandler(pool, notificationsSvcForJobs))
+	jobsRegistry.Register(handlers.HandlerPathReminder, handlers.NewPathReminderHandler(pool, notificationsSvcForJobs, cfg))
 	jobsRegistry.Register(handlers.HandlerAnalytics, handlers.NewAnalyticsHandler(pool))
 	jobsRegistry.Register(handlers.HandlerRetentionPurge, handlers.NewRetentionPurgeHandler(pool, cfg))
 	handlers.RegisterLeetcodeSync(jobsRegistry, pool, leetcode.NewService(pool))

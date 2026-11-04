@@ -215,10 +215,117 @@ export interface PathPreferences {
   view: "list" | "table" | null;
   group_by: string | null;
   index_view: "cards" | "sheet" | null;
+  /** Show study buddies' progress on the path page; null = never chosen (off). */
+  show_buddies: boolean | null;
   /** Path-page notices the user closed. */
   dismissed_notices: string[];
 }
 
 export async function getPathPreferences(): Promise<PathPreferences> {
   return apiGet<PathPreferences>("/api/paths/preferences");
+}
+
+/** One scheduled item of a tracked path (GET /api/paths/today). */
+export interface PlanItem {
+  item_id: string;
+  topic_tag: string;
+  title: string;
+  cue?: string;
+  estimated_minutes?: number;
+  skill?: string;
+  day_offset: number;
+  done: boolean;
+  /** The user's own item notes as plain text, one line per block. */
+  notes?: string;
+}
+
+/** One tracked path's plan for the user's local date: today's items, and earlier ones still open ("carried over", never failed). */
+export interface DayPlan {
+  path_id: string;
+  path_slug: string;
+  path_title: string;
+  day: number;
+  local_date: string;
+  today: PlanItem[];
+  carried_over: PlanItem[];
+}
+
+export interface TodayResponse {
+  paths: DayPlan[];
+}
+
+export async function getTodayItems(): Promise<TodayResponse> {
+  return apiGet<TodayResponse>("/api/paths/today");
+}
+
+export type BuddyStatus = "pending" | "accepted" | "cancelled" | "revoked";
+
+/** One study-buddy pair as the caller sees it. */
+export interface PathBuddy {
+  id: string;
+  path_id: string;
+  path_title: string;
+  role: "inviter" | "invitee";
+  status: BuddyStatus;
+  display_name: string | null;
+  /** The caller shares their notes with the buddy. */
+  shares_notes: boolean;
+  other_shares_notes: boolean;
+  created_at: string;
+  responded_at: string | null;
+}
+
+export interface BuddyProgress {
+  buddy_id: string;
+  display_name: string;
+  done: number;
+  total: number;
+  current_day: number;
+  today_planned: number;
+  today_done: number;
+  /** 14 entries, oldest first. */
+  last_14_days: { date: string; done: number }[];
+  /** Latest finished items, newest first. */
+  recent_done: { title: string; date: string }[];
+  /** First unfinished item; "" when the path is complete. */
+  next_up: string;
+  /** Topic tags of the items the buddy finished, and of the first one they have not. */
+  done_tags: string[];
+  next_tag: string;
+  shares_notes: boolean;
+  /** Filled only when the buddy shares notes. */
+  notes: { item_title: string; notes: string }[];
+}
+
+/** What a join link points at, shown before the request is sent. */
+export interface BuddyInvitePreview {
+  inviter_name: string;
+  path_title: string;
+  path_slug: string;
+  description: string;
+  items: number;
+}
+
+/** The caller's own join link on a path; token only while it is on. */
+export interface BuddyLink {
+  enabled: boolean;
+  token?: string;
+}
+
+/** The caller's live (pending or accepted) buddies on a path, plus their join link. */
+export async function getPathBuddies(pathId: string): Promise<{ buddies: PathBuddy[]; link: BuddyLink }> {
+  const { buddies, link } = await apiGet<{ buddies: PathBuddy[]; link: BuddyLink }>(`/api/paths/${pathId}/buddies`);
+  return { buddies: buddies.filter((b) => b.status === "pending" || b.status === "accepted"), link };
+}
+
+export async function getBuddyProgress(pathId: string): Promise<BuddyProgress[]> {
+  const { buddies } = await apiGet<{ buddies: BuddyProgress[] }>(`/api/paths/${pathId}/buddies/progress`);
+  return buddies;
+}
+
+export type BuddyAction = "accept" | "decline" | "cancel" | "revoke";
+
+/** The day's study log text for a path ("" when none). */
+export async function getDailyLog(pathId: string): Promise<string> {
+  return (await apiGet<{ text: string }>(`/api/paths/${pathId}/daily-log`)).text;
 }

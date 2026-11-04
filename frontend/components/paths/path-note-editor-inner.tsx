@@ -36,9 +36,9 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable }: Path
     timer.current = setTimeout(() => void save(content), AUTOSAVE_DEBOUNCE_MS);
   }
 
-  // editable is a reactive TipTap option — toggling the panel-wide edit
-  // button flips this prop and re-renders the same editor instance in
-  // place (no remount), same pattern as WikiEditorInner.
+  // TipTap's useEditor keeps the editor's own editable state when options change, so the prop alone never
+  // switches it: the panel-wide edit button flips `editable` and it is applied from the ref below (commit phase), on the same editor
+  // instance (no remount, so unsaved typing survives). No update event: nothing changed in the note.
   const editor = useEditor({
     editable,
     immediatelyRender: false,
@@ -56,7 +56,12 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable }: Path
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className="flex flex-col gap-1"
+      ref={() => {
+        if (editor.isEditable !== editable) editor.setEditable(editable, false);
+      }}
+    >
       <div className={cn(editable && "-mx-6 bg-muted/40 px-6 py-3")}>
         <div className={cn("prose-content", styles.content)}>
           <EditorContent editor={editor} />

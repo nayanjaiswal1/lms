@@ -25,7 +25,7 @@ export function PathNoteBlock({ item, isActive, isMounted, editable }: PathNoteB
   return (
     <section
       className={cn(
-        "scroll-mt-20 rounded-md transition-colors duration-normal",
+        "defer-render scroll-mt-20 rounded-md transition-colors duration-normal",
         isEmpty && !editable ? "px-6 py-3" : "p-6",
         isActive && "ring-1 ring-inset ring-primary bg-primary/5",
       )}

@@ -4,7 +4,7 @@ import { BookOpen, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Course, EnrollmentProgress } from "@/lib/server/courses";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
-import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened";
+import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import ROUTES from "@/lib/routes";
 
 interface CourseRowCardV2Props {

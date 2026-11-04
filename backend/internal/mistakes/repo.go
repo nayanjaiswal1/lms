@@ -25,9 +25,18 @@ func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, userID string, req LogRe
 		"category":       req.Category,
 		"corrected_text": req.CorrectedText,
 	}
-	metaBytes, _ := json.Marshal(meta)
+	if req.PathID != nil {
+		meta["path_id"] = *req.PathID
+	}
+	if req.Subject != nil {
+		meta["subject"] = *req.Subject
+	}
+	metaBytes, err := json.Marshal(meta)
+	if err != nil {
+		return Entry{}, fmt.Errorf("mistakes: marshal meta: %w", err)
+	}
 
-	err := tx.QueryRow(ctx,
+	err = tx.QueryRow(ctx,
 		`INSERT INTO learning_annotations (user_id, source_type, source_id, annotation_type, text, meta)
 		 VALUES ($1, 'module', $2, 'mistake', $3, $4::jsonb)
 		 RETURNING id, user_id, text, created_at`,
@@ -39,6 +48,8 @@ func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, userID string, req LogRe
 	e.Category = req.Category
 	e.CorrectedText = req.CorrectedText
 	e.SourceModuleID = req.SourceModuleID
+	e.PathID = req.PathID
+	e.Subject = req.Subject
 	e.Status = StatusNew
 	return e, nil
 }
@@ -58,6 +69,8 @@ var statusDerivationCTE = fmt.Sprintf(`
 	WITH ordered AS (
 		SELECT la.*,
 		       (la.meta->>'category')::text AS category,
+		       (la.meta->>'path_id')::text AS path_id,
+		       (la.meta->>'subject')::text AS subject,
 		       ROW_NUMBER() OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS rn,
 		       LAG(la.created_at)    OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_created_at,
 		       LAG(la.created_at, 2) OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_prev_created_at,
@@ -67,7 +80,7 @@ var statusDerivationCTE = fmt.Sprintf(`
 		LEFT JOIN srs_cards c ON c.annotation_id = la.id
 		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'
 	)
-	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at,
+	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at, path_id, subject,
 	       CASE
 	         WHEN mastered THEN '`+StatusResolved+`'
 	         WHEN rn = 1 THEN '`+StatusNew+`'
@@ -99,7 +112,12 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 	if f.Category != nil {
 		addFilter("category =", *f.Category)
 	}
-	// Note: ContextTag no longer exists in learning_annotations schema; filter removed
+	if f.PathID != nil {
+		addFilter("path_id =", *f.PathID)
+	}
+	if f.Subject != nil {
+		addFilter("subject =", *f.Subject)
+	}
 	if f.From != nil {
 		addFilter("created_at >=", *f.From)
 	}
@@ -124,7 +142,7 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 		var e Entry
 		var correctedText *string
 		if err := rows.Scan(&e.ID, &e.UserID, &e.Category, &e.OriginalText, &correctedText,
-			&e.SourceModuleID, &e.ResolvedAt, &e.CreatedAt, &e.Status); err != nil {
+			&e.SourceModuleID, &e.ResolvedAt, &e.CreatedAt, &e.PathID, &e.Subject, &e.Status); err != nil {
 			return nil, fmt.Errorf("mistakes: scan entry: %w", err)
 		}
 		if correctedText != nil {
@@ -137,7 +155,7 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 
 // Summary aggregates per-category counts and a trailing-window trend in one
 // round trip — cheap enough to call on every dashboard load.
-func (r *Repo) Summary(ctx context.Context, userID string) ([]CategorySummary, error) {
+func (r *Repo) Summary(ctx context.Context, userID string, f ListFilter) ([]CategorySummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT (meta->>'category')::text as category,
 		        COUNT(*),
@@ -147,8 +165,10 @@ func (r *Repo) Summary(ctx context.Context, userID string) ([]CategorySummary, e
 		        COUNT(*) FILTER (WHERE created_at <= now() - interval '7 days' AND created_at > now() - interval '14 days') AS prior
 		 FROM learning_annotations
 		 WHERE user_id = $1 AND annotation_type = 'mistake'
+		   AND ($2::text IS NULL OR meta->>'path_id' = $2)
+		   AND ($3::text IS NULL OR meta->>'subject' = $3)
 		 GROUP BY (meta->>'category')::text
-		 ORDER BY COUNT(*) DESC`, userID)
+		 ORDER BY COUNT(*) DESC`, userID, f.PathID, f.Subject)
 	if err != nil {
 		return nil, fmt.Errorf("mistakes: summary: %w", err)
 	}

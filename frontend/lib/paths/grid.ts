@@ -1,5 +1,5 @@
 import { DIFFICULTY_OPTIONS } from "@/lib/constants";
-import type { Column, Row } from "@/vendor/notion-table/notion-table";
+import type { Avatar, Column, Row } from "@/vendor/notion-table/notion-table";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 import { META_PREFIX, type GroupBy } from "@/lib/paths/group-items";
 import { revisionState, type RevisionPhase } from "@/lib/paths/revision";
@@ -27,7 +27,7 @@ const GRID_COLUMNS: Column[] = [
   { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, readonly: true },
-  { key: "title", label: "Problem", readonly: true, href: "url" },
+  { key: "title", label: "Problem", readonly: true, href: "url", avatars: "buddies" },
   { key: "difficulty", label: "Difficulty", width: 110, readonly: true },
   // Clicking a revision cell opens the revision panel (see PathGridTable).
   { key: "revision", label: "Revision", readonly: true, clickable: true, toneKey: "revisionTone", width: 170 },
@@ -78,7 +78,14 @@ const REVISION_TONE: Record<RevisionPhase, string> = {
 };
 
 /** `today` dates the revision cells. `lastOpenedId` is the problem the visitor left from: its row gets a background so it is easy to spot on return. */
-export function toGridRows(items: PathItem[], intervals: number[], lastOpenedId: string | null = null, today: Date | null = null): GridRow[] {
+/** `buddyAvatars` lists the study buddies to draw at the right edge of a problem's title cell (by topic tag): filled = finished it. Empty when none or when buddies are hidden. */
+export function toGridRows(
+  items: PathItem[],
+  intervals: number[],
+  lastOpenedId: string | null = null,
+  today: Date | null = null,
+  buddyAvatars: (topicTag: string) => Avatar[] = () => [],
+): GridRow[] {
   return items.map((item) => {
     // `today` is null until the browser knows the visitor's day; the revision cell stays empty until then.
     const revision = today ? revisionState(item, intervals, today) : null;
@@ -88,6 +95,7 @@ export function toGridRows(items: PathItem[], intervals: number[], lastOpenedId:
       day: typeof item.metadata?.day === "number" ? item.metadata.day : "",
       topic: item.category ?? "",
       title: item.title,
+      buddies: buddyAvatars(item.topic_tag),
       difficulty: item.difficulty ? DIFFICULTY_LABEL[item.difficulty] : "",
       revision: revision?.label ?? "",
       revisionTone: revision ? REVISION_TONE[revision.phase] : "",

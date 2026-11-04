@@ -60,6 +60,9 @@ type New struct {
 	Priority  string
 	DedupeKey string
 	AlsoEmail bool
+	// UnsubscribeLink, when set with AlsoEmail, adds the footer and the one-click
+	// List-Unsubscribe headers to the emailed copy only.
+	UnsubscribeLink string
 }
 
 // ListView is GET /api/notifications' response body.
