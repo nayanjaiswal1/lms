@@ -9,6 +9,7 @@ import (
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
 )
 
@@ -30,15 +31,20 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/paths", h.CreatePath)
 		r.Post("/api/paths/combine", h.CombinePaths)
 
-		// Roadmaps (kind = 'roadmap'): generation and re-planning spend LLM quota, hence practice.use too.
-		r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Post("/api/paths/generate", h.Generate)
-		r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Post("/api/paths/{id}/regenerate", h.Regenerate)
-		r.With(authz.RequirePermission(authzSvc, practice.PermUse)).Post("/api/paths/{id}/replan", h.Replan)
+		// Roadmaps (kind = 'roadmap'): generation spends LLM quota, hence practice.use too, and is
+		// idempotent so a double submit never burns a second generation. Re-planning is deterministic
+		// (no AI call), so content.paths alone gates it.
+		idem := middleware.Idempotency(h.repo.pool)
+		r.With(authz.RequirePermission(authzSvc, practice.PermUse), idem).Post("/api/paths/generate", h.Generate)
+		r.With(authz.RequirePermission(authzSvc, practice.PermUse), idem).Post("/api/paths/{id}/regenerate", h.Regenerate)
+		r.Post("/api/paths/{id}/replan", h.Replan)
 		r.Post("/api/paths/{id}/fork", h.Fork)
 		r.Post("/api/paths/import/excel", h.ImportExcel)
 		r.Get("/api/paths/{slug}", h.GetPathPreview)
 		r.Patch("/api/paths/{id}", h.UpdatePath)
 		r.Delete("/api/paths/{id}", h.DeletePath)
+		r.Patch("/api/paths/{id}/start", h.SetStart)
+		r.Patch("/api/paths/{id}/remind", h.SetRemind)
 		r.Post("/api/paths/{id}/items", h.AddItem)
 		r.Patch("/api/paths/{id}/items/{itemID}", h.UpdateItem)
 		r.Delete("/api/paths/{id}/items/{itemID}", h.DeleteItem)

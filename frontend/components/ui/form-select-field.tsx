@@ -20,6 +20,7 @@ interface FormSelectFieldProps<TValues extends FieldValues> {
   placeholder?: string;
   description?: string;
   serverError?: string;
+  disabled?: boolean;
 }
 
 export function FormSelectField<TValues extends FieldValues>({
@@ -30,6 +31,7 @@ export function FormSelectField<TValues extends FieldValues>({
   placeholder,
   description,
   serverError,
+  disabled,
 }: FormSelectFieldProps<TValues>) {
   return (
     <FormField
@@ -38,7 +40,7 @@ export function FormSelectField<TValues extends FieldValues>({
       render={({ field }) => (
         <FormItem>
           <FormLabel>{label}</FormLabel>
-          <Select value={field.value} onValueChange={field.onChange}>
+          <Select disabled={disabled} value={field.value} onValueChange={field.onChange}>
             <FormControl>
               <SelectTrigger>
                 <SelectValue placeholder={placeholder} />

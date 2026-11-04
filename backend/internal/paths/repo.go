@@ -9,8 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/usertz"
 )
 
 type Repo struct {
@@ -72,7 +75,8 @@ func scanPath(row pgx.Row) (Path, error) {
 
 // itemColumnsTpl lists the path_items columns every PathItem read carries (progress joins add their own).
 const itemColumnsTpl = `{a}id, {a}path_id, {a}title, {a}topic_tag, {a}category, {a}difficulty, {a}external_url, {a}order_index, {a}created_at,
-	{a}group_path, {a}description, {a}item_type, {a}resource_type, {a}resource_id::text, {a}estimated_minutes`
+	{a}group_path, {a}description, {a}item_type, {a}resource_type, {a}resource_id::text, {a}estimated_minutes,
+	{a}day_offset, {a}cue_text`
 
 var (
 	itemColumns  = strings.ReplaceAll(itemColumnsTpl, "{a}", "")
@@ -81,7 +85,8 @@ var (
 
 func (it *PathItem) dest() []any {
 	return []any{&it.ID, &it.PathID, &it.Title, &it.TopicTag, &it.Category, &it.Difficulty, &it.ExternalURL, &it.OrderIndex, &it.CreatedAt,
-		&it.GroupPath, &it.Description, &it.ItemType, &it.ResourceType, &it.ResourceID, &it.EstimatedMinutes}
+		&it.GroupPath, &it.Description, &it.ItemType, &it.ResourceType, &it.ResourceID, &it.EstimatedMinutes,
+		&it.DayOffset, &it.CueText}
 }
 
 func (it *PathItem) normalize() {
@@ -181,8 +186,48 @@ func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	if err != nil {
 		return fmt.Errorf("paths: count progress: %w", err)
 	}
+	if userID != "" {
+		if s.RemindTime, err = r.RemindTime(ctx, userID, s.ID); err != nil {
+			return err
+		}
+		if s.StartedOn, err = r.StartedOn(ctx, userID, s.ID); err != nil {
+			return err
+		}
+	}
 	s.applyPace(time.Now())
 	return nil
+}
+
+// StartedOn returns userID's start date ("YYYY-MM-DD") for pathID, nil when unset or they don't track it.
+func (r *Repo) StartedOn(ctx context.Context, userID, pathID string) (*string, error) {
+	var d *string
+	err := r.pool.QueryRow(ctx, `SELECT started_on::text FROM user_paths WHERE user_id = $1 AND path_id = $2`, userID, pathID).Scan(&d)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("paths: get start date: %w", err)
+	}
+	return d, nil
+}
+
+// SetStartedOn changes userID's own start date for pathID; ErrNotFound when they don't track it. Only
+// their user_paths row changes, so other members' due dates are unaffected.
+func (r *Repo) SetStartedOn(ctx context.Context, userID, pathID, date string) error {
+	tag, err := r.pool.Exec(ctx, `UPDATE user_paths SET started_on = $3::date WHERE user_id = $1 AND path_id = $2`, userID, pathID, date)
+	if err != nil {
+		return fmt.Errorf("paths: set start date: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// localToday is userID's current date in their timezone ("YYYY-MM-DD"; UTC when none is saved).
+func localToday(ctx context.Context, q usertz.Querier, userID string) (string, error) {
+	loc, err := usertz.Location(ctx, q, userID)
+	if err != nil {
+		return "", fmt.Errorf("paths: local date: %w", err)
+	}
+	return time.Now().In(loc).Format(time.DateOnly), nil
 }
 
 // nullable turns "" into SQL NULL, for an optional user id compared against a uuid column.
@@ -445,10 +490,12 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 		`SELECT `+itemColumnsS+`,
 		        COALESCE(upp.status, 'todo'), upp.solved_at, upp.revision_at,
 		        COALESCE(upp.review_count, 0), COALESCE(upp.notes, '{}'::jsonb),
-		        COALESCE(upp.is_starred, false), si.metadata, `+reviewsSubquery+`, COALESCE(upp.no_revision, false)
+		        COALESCE(upp.is_starred, false), si.metadata, `+reviewsSubquery+`, COALESCE(upp.no_revision, false),
+		        (up.started_on + si.day_offset)::text
 		 FROM path_items si
 		 LEFT JOIN user_problem_progress upp
 		   ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
+		 LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $2
 		 WHERE si.path_id = $1
 		 ORDER BY si.order_index`, pathID, nullable(userID))
 	if err != nil {
@@ -461,7 +508,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 		var it PathItem
 		if err := rows.Scan(append(it.dest(),
 			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
-			&it.Metadata, &it.Reviews, &it.NoRevision,
+			&it.Metadata, &it.Reviews, &it.NoRevision, &it.DueOn,
 		)...); err != nil {
 			return nil, fmt.Errorf("paths: scan item: %w", err)
 		}
@@ -548,6 +595,10 @@ func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePa
 	}
 	defer tx.Rollback(ctx)
 
+	today, err := localToday(ctx, tx, userID)
+	if err != nil {
+		return Path{}, err
+	}
 	row := tx.QueryRow(ctx,
 		`INSERT INTO paths (name, slug, description, category, is_system, created_by, icon, duration_days)
 		 VALUES ($1, $2, $3, $4, false, $5, NULLIF($6, ''), NULLIF($7::int, 0))
@@ -560,11 +611,12 @@ func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePa
 	}
 
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO user_paths (user_id, path_id, role) VALUES ($1, $2, 'owner')`,
-		userID, s.ID,
+		`INSERT INTO user_paths (user_id, path_id, role, started_on) VALUES ($1, $2, 'owner', $3::date)`,
+		userID, s.ID, today,
 	); err != nil {
 		return Path{}, fmt.Errorf("paths: insert owner row: %w", err)
 	}
+	s.StartedOn = &today
 
 	if err := tx.Commit(ctx); err != nil {
 		return Path{}, fmt.Errorf("paths: commit create path tx: %w", err)
@@ -594,7 +646,7 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	}
 
 	rows, err := tx.Query(ctx,
-		`SELECT title, topic_tag, category, difficulty, external_url, path_id, order_index
+		`SELECT title, topic_tag, category, difficulty, external_url, path_id, order_index, day_offset, cue_text, estimated_minutes
 		 FROM path_items WHERE path_id = ANY($1::uuid[])`, req.PathIDs)
 	if err != nil {
 		return Path{}, fmt.Errorf("paths: query source items: %w", err)
@@ -604,11 +656,13 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 		category, difficulty, externalURL *string
 		pathID                            string
 		orderIndex                        int
+		dayOffset, estimatedMinutes       *int
+		cueText                           *string
 	}
 	var all []sourceItem
 	for rows.Next() {
 		var it sourceItem
-		if err := rows.Scan(&it.title, &it.topicTag, &it.category, &it.difficulty, &it.externalURL, &it.pathID, &it.orderIndex); err != nil {
+		if err := rows.Scan(&it.title, &it.topicTag, &it.category, &it.difficulty, &it.externalURL, &it.pathID, &it.orderIndex, &it.dayOffset, &it.cueText, &it.estimatedMinutes); err != nil {
 			rows.Close()
 			return Path{}, fmt.Errorf("paths: scan source item: %w", err)
 		}
@@ -645,6 +699,10 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 		deduped = append(deduped, it)
 	}
 
+	today, err := localToday(ctx, tx, userID)
+	if err != nil {
+		return Path{}, err
+	}
 	row := tx.QueryRow(ctx,
 		`INSERT INTO paths (name, slug, is_system, created_by, source_path_ids)
 		 VALUES ($1, $2, false, $3, $4)
@@ -657,17 +715,20 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	}
 
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO user_paths (user_id, path_id, role) VALUES ($1, $2, 'owner')`,
-		userID, s.ID,
+		`INSERT INTO user_paths (user_id, path_id, role, started_on) VALUES ($1, $2, 'owner', $3::date)`,
+		userID, s.ID, today,
 	); err != nil {
 		return Path{}, fmt.Errorf("paths: insert owner row: %w", err)
 	}
+	s.StartedOn = &today
 
 	for i, it := range deduped {
 		if _, err := tx.Exec(ctx,
-			`INSERT INTO path_items (path_id, title, topic_tag, category, difficulty, external_url, order_index)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			`INSERT INTO path_items (path_id, title, topic_tag, category, difficulty, external_url, order_index,
+			                         day_offset, cue_text, estimated_minutes)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 			s.ID, it.title, it.topicTag, it.category, it.difficulty, it.externalURL, i,
+			it.dayOffset, it.cueText, it.estimatedMinutes,
 		); err != nil {
 			return Path{}, fmt.Errorf("paths: insert combined item: %w", err)
 		}
@@ -679,15 +740,94 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	return s, nil
 }
 
+// ForkList copies a list userID can view (canViewSQL) into a new list they own: same name, description,
+// category, icon, duration and items (title, category, difficulty, url, description, minutes, day offset, cue),
+// each item under a fresh id-as-topic_tag so no progress carries over. The copy starts today in the
+// caller's timezone. created is false when the caller already had a copy (returned as is). ErrNotFound when
+// the source is not a visible list. One transaction.
+func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, created bool, err error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Path{}, false, fmt.Errorf("paths: fork list: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	// Serialise this user's forks of this list so the lookup below and the insert are one step: two parallel
+	// forks cannot both miss and create two copies.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1::text || $2::text))`, userID, sourceID); err != nil {
+		return Path{}, false, fmt.Errorf("paths: fork list: lock: %w", err)
+	}
+	// Idempotent: forking again returns the copy the caller already has, but only while the source is still
+	// visible to them, and only a fork (forked_from) counts, never a combine of the one list.
+	var existing string
+	err = tx.QueryRow(ctx,
+		`SELECT p.id::text FROM paths p JOIN paths s ON s.id = p.forked_from
+		  WHERE p.created_by = $2 AND p.forked_from = $1 AND p.kind = 'list' AND p.deleted_at IS NULL
+		    AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 2)+`
+		  ORDER BY p.created_at LIMIT 1`, sourceID, userID).Scan(&existing)
+	if err == nil {
+		tx.Rollback(ctx) //nolint:errcheck // read-only; release the connection before GetPath takes another
+		p, err = r.GetPath(ctx, existing, userID)
+		return p, false, err
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Path{}, false, fmt.Errorf("paths: fork list: find existing copy: %w", err)
+	}
+
+	today, err := localToday(ctx, tx, userID)
+	if err != nil {
+		return Path{}, false, err
+	}
+	s, err := scanPath(tx.QueryRow(ctx,
+		`INSERT INTO paths (name, slug, description, category, is_system, created_by, source_path_ids, forked_from, icon, duration_days)
+		 SELECT s.name, COALESCE(NULLIF(trim(both '-' from lower(regexp_replace(left(s.name, 60), '[^a-zA-Z0-9]+', '-', 'g'))), ''), 'list') || '-' || $2::text, s.description, s.category, false, $3, ARRAY[s.id], s.id, s.icon, s.duration_days
+		   FROM paths s WHERE s.id = $1 AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 3)+`
+		 RETURNING `+pathColumns, sourceID, randomHex(4), userID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Path{}, false, ErrNotFound
+		}
+		return Path{}, false, fmt.Errorf("paths: fork list: insert path: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO user_paths (user_id, path_id, role, started_on) VALUES ($1, $2, 'owner', $3::date)`,
+		userID, s.ID, today); err != nil {
+		return Path{}, false, fmt.Errorf("paths: fork list: insert owner row: %w", err)
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, description,
+		                         order_index, estimated_minutes, day_offset, cue_text)
+		 SELECT n.nid, $2, n.title, n.nid::text, n.category, n.difficulty, n.external_url, n.description,
+		        n.order_index, n.estimated_minutes, n.day_offset, n.cue_text
+		   FROM (SELECT gen_random_uuid() AS nid, title, category, difficulty, external_url, description, order_index,
+		                estimated_minutes, day_offset, cue_text FROM path_items WHERE path_id = $1) n`,
+		sourceID, s.ID); err != nil {
+		return Path{}, false, fmt.Errorf("paths: fork list: copy items: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Path{}, false, fmt.Errorf("paths: fork list: commit: %w", err)
+	}
+	s.StartedOn = &today
+	return s, true, nil
+}
+
 // AddItem inserts a new item into a plain path (ErrPathOnly for a roadmap, whose items come from
-// generation). Caller must verify ownership first.
+// generation). An empty topicTag makes the tag the item's own id, so the same title in two lists never
+// shares progress. Caller must verify ownership first.
 func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItemRequest) (PathItem, error) {
+	id := uuid.NewString()
+	if topicTag == "" {
+		topicTag = id
+	}
 	it, err := scanItem(r.pool.QueryRow(ctx,
-		`INSERT INTO path_items (path_id, title, topic_tag, category, difficulty, external_url, order_index)
-		 SELECT s.id, $2, $3, $4, $5, $6, COALESCE((SELECT MAX(order_index) + 1 FROM path_items WHERE path_id = s.id), 0)
+		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index,
+		                         day_offset, cue_text, estimated_minutes)
+		 SELECT $7::uuid, s.id, $2, $3, $4, $5, NULLIF($6::text, ''), COALESCE((SELECT MAX(order_index) + 1 FROM path_items WHERE path_id = s.id), 0),
+		        $8, NULLIF($9::text, ''), $10
 		 FROM paths s WHERE s.id = $1 AND s.kind = 'list'
 		 RETURNING `+itemColumns,
-		pathID, req.Title, topicTag, req.Category, req.Difficulty, req.ExternalURL,
+		pathID, req.Title, topicTag, req.Category, req.Difficulty, req.ExternalURL, id,
+		req.DayOffset, req.CueText, req.EstimatedMinutes,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -736,11 +876,16 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 		 SET title        = COALESCE($3, title),
 		     category     = COALESCE($4, category),
 		     difficulty   = COALESCE($5, difficulty),
-		     external_url = COALESCE($6, external_url),
-		     description  = COALESCE($7, description)
+		     external_url = CASE WHEN $6::bool THEN NULLIF($7::text, '') ELSE external_url END,
+		     description  = COALESCE($8, description),
+		     day_offset   = CASE WHEN $9::bool THEN $10::int ELSE day_offset END,
+		     cue_text     = CASE WHEN $11::bool THEN NULLIF($12::text, '') ELSE cue_text END,
+		     estimated_minutes = CASE WHEN $13::bool THEN $14::int ELSE estimated_minutes END
 		 WHERE id = $1 AND path_id = $2
 		 RETURNING `+itemColumns,
-		itemID, pathID, req.Title, req.Category, req.Difficulty, req.ExternalURL, req.Description,
+		itemID, pathID, req.Title, req.Category, req.Difficulty, req.ExternalURL.Set, req.ExternalURL.Value, req.Description,
+		req.DayOffset.Set, req.DayOffset.Value, req.CueText.Set, req.CueText.Value,
+		req.EstimatedMinutes.Set, req.EstimatedMinutes.Value,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -760,30 +905,39 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 // DeleteItem removes an item from a path. Deleting a roadmap item also drops its progress, flips the
 // roadmap to mode 'defined' and re-derives its completion. Caller must verify ownership first.
 func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
+	// item ids are uuids; a malformed one is simply not found (and must not reach the uuid-typed comparison)
+	if _, err := uuid.Parse(itemID); err != nil {
+		return ErrNotFound
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("paths: delete item: begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var topicTag string
-	var kind string
+	var topicTag, kind string
 	var ownerID *string
+	var ownTag bool
 	err = tx.QueryRow(ctx,
 		`DELETE FROM path_items si USING paths s
 		  WHERE si.id = $1 AND si.path_id = $2 AND s.id = si.path_id
-		  RETURNING si.topic_tag, s.kind, s.created_by::text`, itemID, pathID).Scan(&topicTag, &kind, &ownerID)
+		  RETURNING si.topic_tag, s.kind, s.created_by::text, si.topic_tag = si.id::text`, itemID, pathID).Scan(&topicTag, &kind, &ownerID, &ownTag)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
 		return fmt.Errorf("paths: delete item: %w", err)
 	}
-	if kind == KindRoadmap {
-		// the topic_tag is unique to this item, so its progress (and revisions, by cascade) goes with it
+	// A roadmap item's topic_tag is unique to it; a list item authored here is tagged by its own id. Either way the
+	// progress (and revisions, by cascade) of every user goes with it. A list item with a shared catalog tag
+	// (combined or seeded) keeps its progress, which other lists still use.
+	// The MCP delete_path_item revert re-adds the item under its old tag, so it comes back without that progress.
+	if kind == KindRoadmap || ownTag {
 		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
 			return fmt.Errorf("paths: delete item progress: %w", err)
 		}
+	}
+	if kind == KindRoadmap {
 		if err := markDefined(ctx, tx, pathID); err != nil {
 			return err
 		}
@@ -803,7 +957,7 @@ func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 // added — this backs the tab bar. kind ("list" | "roadmap") narrows the list; "" returns both.
 func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPathSummary, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT `+pathColumnsS+`, us.role,
+		`SELECT `+pathColumnsS+`, us.role, us.started_on::text, to_char(us.remind_time, 'HH24:MI'),
 		        COUNT(si.id),
 		        COALESCE(array_agg(DISTINCT si.category) FILTER (WHERE si.category IS NOT NULL), '{}'),
 		        COUNT(si.id) FILTER (WHERE upp.status = 'done')
@@ -812,7 +966,7 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPa
 		 LEFT JOIN path_items si ON si.path_id = s.id
 		 LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
 		 WHERE us.user_id = $1 AND ($2 = '' OR s.kind = $2)
-		 GROUP BY s.id, us.role, us.added_at
+		 GROUP BY s.id, us.role, us.added_at, us.started_on, us.remind_time
 		 ORDER BY us.added_at`, userID, kind)
 	if err != nil {
 		return nil, fmt.Errorf("paths: list user paths: %w", err)
@@ -823,7 +977,7 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPa
 	out := []UserPathSummary{}
 	for rows.Next() {
 		var u UserPathSummary
-		if err := rows.Scan(append(u.dest(), &u.Role, &u.ItemCount, &u.Topics, &u.SolvedCount)...); err != nil {
+		if err := rows.Scan(append(u.dest(), &u.Role, &u.StartedOn, &u.RemindTime, &u.ItemCount, &u.Topics, &u.SolvedCount)...); err != nil {
 			return nil, fmt.Errorf("paths: scan user path: %w", err)
 		}
 		u.normalize()
@@ -838,11 +992,15 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPa
 // user (see canViewSQL), so a leaked id/slug grants nothing across orgs, and
 // ErrPathOnly for a roadmap (roadmaps are private to their owner).
 func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
+	today, err := localToday(ctx, r.pool, userID)
+	if err != nil {
+		return err
+	}
 	tag, err := r.pool.Exec(ctx,
-		`INSERT INTO user_paths (user_id, path_id, role)
-		 SELECT $1, s.id, 'subscriber' FROM paths s
+		`INSERT INTO user_paths (user_id, path_id, role, started_on)
+		 SELECT $1, s.id, 'subscriber', $3::date FROM paths s
 		 WHERE s.id = $2 AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 1)+`
-		 ON CONFLICT (user_id, path_id) DO NOTHING`, userID, pathID)
+		 ON CONFLICT (user_id, path_id) DO NOTHING`, userID, pathID, today)
 	if err != nil {
 		return fmt.Errorf("paths: subscribe: %w", err)
 	}

@@ -2,6 +2,10 @@ package paths
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -68,5 +72,75 @@ func TestTruncateKeepsRunes(t *testing.T) {
 	}
 	if got := truncate("ééé", 3); got != "é" { // 2 bytes each: cutting at 3 would split the second rune
 		t.Errorf("truncate split a rune: %q", got)
+	}
+}
+
+func TestValidateGenerateRequest(t *testing.T) {
+	long := func(n int) string { return strings.Repeat("x", n) }
+	ok := GenerateRequest{GoalDescription: "learn go"}
+	cases := []struct {
+		name  string
+		mod   func(*GenerateRequest)
+		field string // "" = valid
+	}{
+		{"minimal is valid", func(*GenerateRequest) {}, ""},
+		{"blank goal", func(r *GenerateRequest) { r.GoalDescription = "   " }, "goal_description"},
+		{"goal too long", func(r *GenerateRequest) { r.GoalDescription = long(maxGoalLen + 1) }, "goal_description"},
+		{"title too long", func(r *GenerateRequest) { r.Title = long(maxItemTitleLen + 1) }, "title"},
+		{"role too long", func(r *GenerateRequest) { r.TargetRole = long(maxRoleLen + 1) }, "target_role"},
+		{"unknown skill level", func(r *GenerateRequest) { r.SkillLevel = "guru" }, "skill_level"},
+		{"known skill level", func(r *GenerateRequest) { r.SkillLevel = "advanced" }, ""},
+		{"negative weeks", func(r *GenerateRequest) { r.TimeframeWeeks = -3 }, "timeframe_weeks"},
+		{"too many weeks", func(r *GenerateRequest) { r.TimeframeWeeks = MaxTimeframeWeeks + 1 }, "timeframe_weeks"},
+		{"max weeks", func(r *GenerateRequest) { r.TimeframeWeeks = MaxTimeframeWeeks }, ""},
+		{"too many focus areas", func(r *GenerateRequest) { r.FocusAreas = make([]string, maxFocusAreas+1) }, "focus_areas"},
+		{"focus area too long", func(r *GenerateRequest) { r.FocusAreas = []string{long(maxFocusAreaLen + 1)} }, "focus_areas"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := ok
+			tc.mod(&req)
+			fields := validateGenerateRequest(req)
+			if tc.field == "" {
+				if len(fields) != 0 {
+					t.Fatalf("want valid, got %v", fields)
+				}
+				return
+			}
+			if _, bad := fields[tc.field]; !bad || len(fields) != 1 {
+				t.Fatalf("want only %q flagged, got %v", tc.field, fields)
+			}
+		})
+	}
+}
+
+// AI output is capped so one runaway response can't bloat the tree or fan out into thousands of lookups.
+func TestParseGeneratedCapsItemsAndDescriptions(t *testing.T) {
+	var mods []string
+	for i := 0; i < maxGeneratedItems+50; i++ {
+		mods = append(mods, fmt.Sprintf(`{"title":"m%d","module_type":"reading"}`, i))
+	}
+	raw := fmt.Sprintf(`{"phases":[{"title":"P","description":%q,"milestones":[{"title":"M","modules":[%s]}]}]}`,
+		strings.Repeat("d", maxGeneratedDescLen*3), strings.Join(mods, ","))
+	tree, err := ParseAndMatchGenerated(context.Background(), nil, nil, []byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tree.Items) != maxGeneratedItems {
+		t.Errorf("items = %d, want %d", len(tree.Items), maxGeneratedItems)
+	}
+	if d := tree.GroupMeta["P"].Description; d == nil || len(*d) != maxGeneratedDescLen {
+		t.Errorf("phase description not capped: %v", d)
+	}
+	if _, err := ParseAndMatchGenerated(context.Background(), nil, nil, []byte(`nope`)); !errors.Is(err, ErrGeneratedInvalid) {
+		t.Errorf("bad JSON must wrap ErrGeneratedInvalid, got %v", err)
+	}
+}
+
+// A concurrent generation start is retryable, so it must map to 409 with a message, not a 500.
+func TestGenerationBusyIsConflict(t *testing.T) {
+	spec, ok := domainErrors[ErrGenerationBusy]
+	if !ok || spec.Status != http.StatusConflict || spec.Message == "" {
+		t.Fatalf("ErrGenerationBusy spec = %+v (mapped %v), want 409 with a message", spec, ok)
 	}
 }

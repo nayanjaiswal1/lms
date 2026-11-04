@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { deletePathAction, regenerateRoadmapAction, updatePathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { ActionResult } from "@/lib/server/api";
@@ -35,8 +36,11 @@ interface RoadmapActionsMenuProps {
 /** The owner's roadmap actions (regenerate, share, archive, delete) behind one three-dot button. */
 export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapActionsMenuProps) {
   const router = useRouter();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const withKey = useIdempotencyKey();
+  const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null);
   const [pending, setPending] = useState(false);
+  const setConfirmDelete = (open: boolean) => setConfirm(open ? "delete" : null);
+  const setConfirmRegenerate = (open: boolean) => setConfirm(open ? "regenerate" : null);
 
   async function run(action: Promise<ActionResult<unknown>>, success: string, failure: string) {
     const result = await action;
@@ -52,6 +56,21 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
     if (ok) router.push(ROUTES.ROADMAPS);
   }
 
+  async function regenerate() {
+    if (pending) return;
+    setPending(true);
+    const ok = await run(
+      withKey((key) => regenerateRoadmapAction(pathId, key)),
+      "Regenerating your roadmap…",
+      "Couldn't start regeneration.",
+    );
+    setPending(false);
+    if (ok) {
+      setConfirm(null);
+      router.refresh();
+    }
+  }
+
   return (
     <>
       <DropdownMenu>
@@ -61,9 +80,7 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onSelect={() => void run(regenerateRoadmapAction(pathId), "Regenerating your roadmap…", "Couldn't start regeneration.")}
-          >
+          <DropdownMenuItem onSelect={() => setConfirmRegenerate(true)}>
             <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
             Regenerate
           </DropdownMenuItem>
@@ -99,7 +116,30 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+      <AlertDialog open={confirm === "regenerate"} onOpenChange={setConfirmRegenerate}>
+        <AlertDialogContent className="modal-responsive">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Regenerate this roadmap?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The AI rebuilds every phase and item, so your progress on this roadmap will be reset. This can&apos;t be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={pending}
+              onClick={(e) => {
+                e.preventDefault();
+                void regenerate();
+              }}
+            >
+              {pending ? "Starting…" : "Regenerate"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirm === "delete"} onOpenChange={setConfirmDelete}>
         <AlertDialogContent className="modal-responsive">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this roadmap?</AlertDialogTitle>

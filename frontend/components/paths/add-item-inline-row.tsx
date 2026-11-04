@@ -6,8 +6,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DIFFICULTY_OPTIONS } from "@/lib/constants";
+import { PlanFields } from "@/components/paths/path-item-fields";
+import { DIFFICULTY_OPTIONS, PATH_PLAN_COPY } from "@/lib/constants";
 import { addPathItemAction } from "@/lib/paths/actions";
+import { readItemForm, type FieldErrors } from "@/lib/paths/plan";
 import type { Difficulty } from "@/lib/server/paths";
 
 interface AddItemInlineRowProps {
@@ -17,6 +19,7 @@ interface AddItemInlineRowProps {
 
 interface State {
   error?: string;
+  fieldErrors?: FieldErrors;
 }
 
 export function AddItemInlineRow({ pathId, cancelHref }: AddItemInlineRowProps) {
@@ -24,31 +27,38 @@ export function AddItemInlineRow({ pathId, cancelHref }: AddItemInlineRowProps) 
 
   const [state, formAction, pending] = useActionState<State | null, FormData>(
     async (_prev, fd) => {
-      const title = (fd.get("title") as string)?.trim() ?? "";
-      if (!title) return { error: "Title is required." };
+      const { values, errors } = readItemForm(fd);
+      if (Object.keys(errors).length > 0) return { fieldErrors: errors };
 
       const category = (fd.get("category") as string)?.trim();
       const difficulty = (fd.get("difficulty") as string)?.trim();
-      const externalUrl = (fd.get("external_url") as string)?.trim();
 
       const result = await addPathItemAction(pathId, {
-        title,
+        title: values.title,
         category: category || undefined,
         difficulty: (difficulty as Difficulty) || undefined,
-        external_url: externalUrl || undefined,
+        external_url: values.external_url ?? undefined,
+        day_offset: values.day_offset ?? undefined,
+        cue_text: values.cue_text ?? undefined,
+        estimated_minutes: values.estimated_minutes ?? undefined,
       });
-      if (!result.ok) return { error: result.error };
+      if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors };
       router.push(cancelHref);
       return null;
     },
     null,
   );
 
+  const fieldErrors = state?.fieldErrors;
+  // a closed section hides its own errors, so it opens when one of its fields failed
+  const hasPlanError = Boolean(fieldErrors?.day_offset ?? fieldErrors?.cue_text ?? fieldErrors?.estimated_minutes);
+  const first = fieldErrors?.title ?? fieldErrors?.external_url;
+
   return (
     <div className="rounded-md border border-primary/30 bg-primary/5 p-3">
-      <form action={formAction} className="flex flex-col gap-2 md:flex-row md:items-start" id="inline-add-item-form">
-        <Input required className="md:flex-1" disabled={pending} name="title" placeholder="Problem title" />
-        <Input className="md:w-56" disabled={pending} name="external_url" placeholder="Problem URL" type="url" />
+      <form action={formAction} className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start" id="inline-add-item-form">
+        <Input aria-label="Problem title" required className="md:flex-1" disabled={pending} name="title" placeholder="Problem title" />
+        <Input aria-label="Problem URL" className="md:w-56" disabled={pending} name="external_url" placeholder="Problem URL" type="url" />
         <Input className="md:w-40" disabled={pending} name="category" placeholder="Category" />
         <Select disabled={pending} name="difficulty">
           <SelectTrigger className="md:w-32">
@@ -70,7 +80,20 @@ export function AddItemInlineRow({ pathId, cancelHref }: AddItemInlineRowProps) 
             <Link href={cancelHref}>Cancel</Link>
           </Button>
         </div>
+        <details className="md:basis-full" open={hasPlanError || undefined}>
+          <summary className="cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
+            {PATH_PLAN_COPY.disclosure}
+          </summary>
+          <div className="mt-2">
+            <PlanFields disabled={pending} errors={fieldErrors} idPrefix="add-item" />
+          </div>
+        </details>
       </form>
+      {first && (
+        <p className="mt-2 text-sm text-destructive" role="alert">
+          {first}
+        </p>
+      )}
       {state?.error && <p className="text-sm text-destructive mt-2">{state.error}</p>}
     </div>
   );

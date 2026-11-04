@@ -262,6 +262,9 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerBulkInvite, handlers.NewInviteHandler(pool, cfg))
 	jobsRegistry.OnDead(handlers.HandlerBulkInvite, handlers.NewInviteDeadHook(pool))
 	jobsRegistry.Register(handlers.HandlerLLM, handlers.NewLLMHandler(pool, aiProvider, cfg))
+	jobsRegistry.OnDead(handlers.HandlerLLM, handlers.NewRoadmapDeadHook(pool))
+	jobsRegistry.Register(handlers.HandlerRoadmapStaleSweep, handlers.NewRoadmapStaleSweepHandler(pool))
+	jobsRegistry.Register(handlers.HandlerPathReminder, handlers.NewPathReminderHandler(pool, notificationsSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerAnalytics, handlers.NewAnalyticsHandler(pool))
 	jobsRegistry.Register(handlers.HandlerRetentionPurge, handlers.NewRetentionPurgeHandler(pool, cfg))
 	handlers.RegisterLeetcodeSync(jobsRegistry, pool, leetcode.NewService(pool))
@@ -465,6 +468,10 @@ func cronJobs() []jobs.CronJobDef {
 		// ai_weekly_summary_project has no cron entry of its own — it's
 		// enqueued per project by the fan-out above, not scheduled directly.
 		{Handler: handlers.HandlerWorkspaceAIWeeklySummary, Schedule: "0 6 * * 1", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
+		// Backstop for roadmaps left in "generating" by a lost generation job.
+		{Handler: handlers.HandlerRoadmapStaleSweep, Schedule: "*/5 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 60000},
+		// Hourly: each user's remind_time hour is matched against their own timezone.
+		{Handler: handlers.HandlerPathReminder, Schedule: "0 * * * *", Priority: jobs.PriorityBackground, TimeoutMS: 120000},
 	}
 }
 
