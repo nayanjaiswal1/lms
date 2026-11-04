@@ -250,8 +250,8 @@ async function markDone(pathId: string, tags: string[], guestId: string | null):
 }
 
 // Study buddy: one buddy per path. Writes go through here so the panel refreshes from the server afterwards.
-export async function inviteBuddyAction(pathId: string, email?: string): Promise<ActionResult<BuddyInviteResult>> {
-  const result = await apiAction<BuddyInviteResult>("POST", `/api/paths/${pathId}/buddies`, email ? { email } : {});
+export async function inviteBuddyAction(pathId: string): Promise<ActionResult<BuddyInviteResult>> {
+  const result = await apiAction<BuddyInviteResult>("POST", `/api/paths/${pathId}/buddies`);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }

@@ -1156,18 +1156,13 @@ export const LEARNING_COPY = {
 
 export const BUDDY_COPY = {
   title: "Study buddy",
-  inviteIntro: "Learn this path alongside one person. You see each other's progress; notes stay private unless you share them.",
+  inviteIntro: "Learn this path alongside others. You see each other's progress; notes stay private unless you share them.",
   copyLink: "Copy invite link",
   linkCopied: "Invite link copied.",
-  emailLabel: "Email (optional)",
-  emailInvalid: "Enter a valid email address.",
-  sendEmail: "Send by email",
-  emailNeutral: "If that person can join, they'll be notified.",
-  pending: "Invite sent. Waiting for a reply.",
+  pending: "Invite link created. Waiting for someone to join.",
+  addAnother: "Invite another person",
   cancel: "Cancel invite",
   revoke: "Revoke",
-  accept: "Accept",
-  decline: "Decline",
   shareNotes: "Share my notes",
   buddyNotes: "Buddy's notes",
   doneOf: (done: number, total: number) => `${done} of ${total} done`,
@@ -1176,6 +1171,5 @@ export const BUDDY_COPY = {
   todayOpen: "Still to do today",
   last14: "Last 14 days",
   failed: "Couldn't update your study buddy.",
-  invitedYou: (name: string, path: string) => `${name} invited you to study ${path} together`,
   tokenInvalid: "That invite link is no longer valid.",
 } as const;

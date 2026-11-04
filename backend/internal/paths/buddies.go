@@ -6,9 +6,8 @@ package paths
 //
 //	GET   /api/paths/today
 //	      -> TodayResponse     {"paths":[DayPlan]}  (DayPlan/PlanItem: see today.go)
-//	POST  /api/paths/{id}/buddies                     body InviteRequest {"email":"x@y.z"}  (empty/absent email = link invite)
-//	      -> 201 InviteResponse  link:  {"status":"link","buddy_id":"..","token":"..","expires_at":".."}
-//	      -> 200 InviteResponse  email: {"status":"sent"}  (identical whether or not the account exists)
+//	POST  /api/paths/{id}/buddies                     no body: creates a single-use link invite (up to 10 buddies+invites per path)
+//	      -> 201 InviteResponse  {"status":"link","buddy_id":"..","token":"..","expires_at":".."}
 //	GET   /api/paths/{id}/buddies
 //	      -> BuddiesResponse   {"buddies":[BuddyState]}
 //	PATCH /api/paths/{id}/buddies/{bid}               body PatchBuddyRequest {"action":"accept|decline|cancel|revoke"}
@@ -28,9 +27,10 @@ package paths
 //	               "shares_notes":bool,"notes":[{"item_title","notes"}] (always []; filled only when the buddy shares notes)}
 //
 // Privacy: there is no user search or list endpoint. A user only ever reads another user through an accepted pair.
-// display_name is null for the inviter until the pair is accepted (so an email invite never confirms an account),
-// the invitee sees the inviter's name and the path title before accepting, and an inviter whose invite was
-// declined still sees "pending". Declined and cancelled invites notify nobody. Nothing ranks buddies.
+// Invites are links only: nothing is ever sent to, or looked up for, an address the inviter types, so the feature
+// cannot be used to probe accounts or message arbitrary people. display_name is null for the inviter until the
+// pair is accepted; the invitee sees the inviter's name and the path title before accepting. Cancelled invites
+// notify nobody. Nothing ranks buddies.
 
 import (
 	"context"
@@ -41,8 +41,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/mail"
-	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -60,17 +58,14 @@ import (
 const (
 	buddyPending   = "pending"
 	buddyAccepted  = "accepted"
-	buddyDeclined  = "declined"
 	buddyCancelled = "cancelled"
 	buddyRevoked   = "revoked"
 )
 
 // Buddy PATCH actions.
 const (
-	actionAccept  = "accept"
-	actionDecline = "decline"
-	actionCancel  = "cancel"
-	actionRevoke  = "revoke"
+	actionCancel = "cancel"
+	actionRevoke = "revoke"
 )
 
 // Roles of the caller in a pair.
@@ -81,19 +76,18 @@ const (
 
 // Notification types and limits.
 const (
-	NotifTypeBuddyInvite   = "path_buddy_invite"
 	NotifTypeBuddyAccepted = "path_buddy_accepted"
 	NotifTypeBuddyRevoked  = "path_buddy_revoked"
 
-	buddyInviteTTL     = 7 * 24 * time.Hour
-	buddyTokenBytes    = 32
-	maxBuddyEmailLen   = 254
-	maxBuddyStates     = 100
+	buddyInviteTTL  = 7 * 24 * time.Hour
+	buddyTokenBytes = 32
+	maxBuddyStates  = 100
+	// maxBuddiesPerPath caps accepted buddies plus open invites a member holds on one path.
+	maxBuddiesPerPath  = 10
 	maxSharedNotes     = 50
 	progressWindowDays = 14
 	buddyPathLinkFmt   = "/paths/%s"
 
-	statusSent = "sent"
 	statusLink = "link"
 )
 
@@ -103,16 +97,13 @@ var (
 	// ErrBuddyInvite: the invite token is unknown, used, expired or not usable by the caller; one error for all so
 	// a probe learns nothing.
 	ErrBuddyInvite = errors.New("paths: buddy invite invalid")
+	// ErrBuddyLimit: the member already has maxBuddiesPerPath buddies and open invites on this path.
+	ErrBuddyLimit = errors.New("paths: buddy limit reached")
 	// ErrBuddyExists: the two users are already paired (or have an open invite) on this path.
 	ErrBuddyExists = errors.New("paths: buddy pair exists")
 )
 
-// InviteRequest is the body of POST /api/paths/{id}/buddies.
-type InviteRequest struct {
-	Email string `json:"email"`
-}
-
-// InviteResponse is the invite result; token/buddy_id/expires_at are set for link invites only.
+// InviteResponse is the link-invite result.
 type InviteResponse struct {
 	Status    string     `json:"status"`
 	BuddyID   string     `json:"buddy_id,omitempty"`
@@ -195,11 +186,7 @@ type TodayResponse struct {
 // nextStatus is the pair state machine: the status an action leads to, and whether the caller's role may take it.
 func nextStatus(status, action, role string) (string, bool) {
 	switch {
-	case action == actionAccept && role == roleInvitee && status == buddyPending:
-		return buddyAccepted, true
-	case action == actionDecline && role == roleInvitee && status == buddyPending:
-		return buddyDeclined, true
-	case action == actionCancel && role == roleInviter && (status == buddyPending || status == buddyDeclined):
+	case action == actionCancel && role == roleInviter && status == buddyPending:
 		return buddyCancelled, true
 	case action == actionRevoke && status == buddyAccepted:
 		return buddyRevoked, true
@@ -235,26 +222,24 @@ func hashToken(token string) string {
 // displayNameSQL is the public name of user alias u (profile display name, else account name).
 const displayNameSQL = `COALESCE(NULLIF(%[1]sp.display_name, ''), %[1]su.name)`
 
-// Invite creates a link invite (email == "") or an email invite for a path inviterID tracks. An email invite
-// stores an addressed row only when the account exists, is an active member of the org and can see the path;
-// otherwise it stores an unaddressed one, so the caller cannot tell the cases apart.
-func (b *Buddies) Invite(ctx context.Context, claimOrgID, inviterID, pathID, email string) (InviteResponse, error) {
+// Invite creates a single-use link invite for a path inviterID tracks. A path can have several buddies, so open
+// invites stack up to maxBuddiesPerPath together with accepted buddies; expired ones are cancelled first.
+func (b *Buddies) Invite(ctx context.Context, claimOrgID, inviterID, pathID string) (InviteResponse, error) {
 	tx, err := b.pool.Begin(ctx)
 	if err != nil {
 		return InviteResponse{}, fmt.Errorf("paths: invite begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var title, slug, orgID, inviterName string
+	var orgID string
 	err = tx.QueryRow(ctx,
-		`SELECT p.name, p.slug, COALESCE(p.org_id, $3::uuid)::text, `+fmt.Sprintf(displayNameSQL, "i")+`
+		`SELECT COALESCE(p.org_id, $3::uuid)::text
 		   FROM paths p
 		   JOIN user_paths up ON up.path_id = p.id AND up.user_id = $2
-		   JOIN users iu ON iu.id = $2
-		   LEFT JOIN user_profiles ip ON ip.user_id = $2
 		  WHERE p.id = $1 AND p.deleted_at IS NULL AND p.kind = 'list'
-		    AND EXISTS (SELECT 1 FROM org_members m WHERE m.org_id = COALESCE(p.org_id, $3::uuid) AND m.user_id = $2 AND m.status = 'active')`,
-		pathID, inviterID, nullable(claimOrgID)).Scan(&title, &slug, &orgID, &inviterName)
+		    AND EXISTS (SELECT 1 FROM org_members m WHERE m.org_id = COALESCE(p.org_id, $3::uuid) AND m.user_id = $2 AND m.status = 'active')
+		  FOR UPDATE OF up`,
+		pathID, inviterID, nullable(claimOrgID)).Scan(&orgID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return InviteResponse{}, ErrNotFound
 	}
@@ -262,57 +247,25 @@ func (b *Buddies) Invite(ctx context.Context, claimOrgID, inviterID, pathID, ema
 		return InviteResponse{}, fmt.Errorf("paths: invite path: %w", err)
 	}
 
-	if email == "" {
-		return b.linkInvite(ctx, tx, orgID, inviterID, pathID)
-	}
-
-	// An older unaddressed, token-less invite (the neutral kind) is replaced by this one.
-	if _, err := tx.Exec(ctx,
-		`UPDATE path_buddies SET status = 'cancelled', responded_at = now()
-		  WHERE path_id = $1 AND inviter_id = $2 AND invitee_id IS NULL AND status = 'pending'
-		    AND NOT EXISTS (SELECT 1 FROM path_buddy_invites i WHERE i.buddy_id = path_buddies.id)`, pathID, inviterID); err != nil {
-		return InviteResponse{}, fmt.Errorf("paths: invite replace: %w", err)
-	}
-	inviteeID, err := b.matchInvitee(ctx, tx, email, inviterID, orgID, pathID)
-	if err != nil {
-		return InviteResponse{}, err
-	}
-	var buddyID string
-	if inviteeID != "" {
-		err = tx.QueryRow(ctx,
-			`INSERT INTO path_buddies (org_id, path_id, inviter_id, invitee_id) VALUES ($1, $2, $3, $4)
-			 ON CONFLICT DO NOTHING RETURNING id::text`, orgID, pathID, inviterID, inviteeID).Scan(&buddyID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			inviteeID, err = "", nil // already paired: fall through to the neutral row
-		}
-		if err != nil {
-			return InviteResponse{}, fmt.Errorf("paths: invite insert: %w", err)
-		}
-	}
-	if inviteeID == "" {
-		if err := tx.QueryRow(ctx,
-			`INSERT INTO path_buddies (org_id, path_id, inviter_id) VALUES ($1, $2, $3) RETURNING id::text`,
-			orgID, pathID, inviterID).Scan(&buddyID); err != nil {
-			return InviteResponse{}, fmt.Errorf("paths: invite neutral insert: %w", err)
-		}
-	} else {
-		if err := b.notify(ctx, tx, orgID, inviteeID, inviterID, NotifTypeBuddyInvite,
-			fmt.Sprintf("%s invited you to study %s together", inviterName, title), slug, buddyID); err != nil {
-			return InviteResponse{}, err
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return InviteResponse{}, fmt.Errorf("paths: invite commit: %w", err)
-	}
-	return InviteResponse{Status: statusSent}, nil
+	return b.linkInvite(ctx, tx, orgID, inviterID, pathID)
 }
 
 func (b *Buddies) linkInvite(ctx context.Context, tx pgx.Tx, orgID, inviterID, pathID string) (InviteResponse, error) {
 	if _, err := tx.Exec(ctx,
 		`UPDATE path_buddies SET status = 'cancelled', responded_at = now()
 		  WHERE path_id = $1 AND inviter_id = $2 AND invitee_id IS NULL AND status = 'pending'
-		    AND EXISTS (SELECT 1 FROM path_buddy_invites i WHERE i.buddy_id = path_buddies.id)`, pathID, inviterID); err != nil {
-		return InviteResponse{}, fmt.Errorf("paths: link invite replace: %w", err)
+		    AND NOT EXISTS (SELECT 1 FROM path_buddy_invites i WHERE i.buddy_id = path_buddies.id AND i.used_at IS NULL AND i.expires_at > now())`,
+		pathID, inviterID); err != nil {
+		return InviteResponse{}, fmt.Errorf("paths: link invite expire: %w", err)
+	}
+	var live int
+	if err := tx.QueryRow(ctx,
+		`SELECT COUNT(*) FROM path_buddies WHERE path_id = $1 AND status IN ('pending', 'accepted') AND (inviter_id = $2 OR invitee_id = $2)`,
+		pathID, inviterID).Scan(&live); err != nil {
+		return InviteResponse{}, fmt.Errorf("paths: link invite count: %w", err)
+	}
+	if live >= maxBuddiesPerPath {
+		return InviteResponse{}, ErrBuddyLimit
 	}
 	token, hash, err := newInviteToken()
 	if err != nil {
@@ -333,27 +286,6 @@ func (b *Buddies) linkInvite(ctx context.Context, tx pgx.Tx, orgID, inviterID, p
 		return InviteResponse{}, fmt.Errorf("paths: link invite commit: %w", err)
 	}
 	return InviteResponse{Status: statusLink, BuddyID: buddyID, Token: token, ExpiresAt: &expires}, nil
-}
-
-// matchInvitee returns the id of the active org member with this email who can see the path, or "".
-func (b *Buddies) matchInvitee(ctx context.Context, tx pgx.Tx, email, inviterID, orgID, pathID string) (string, error) {
-	var id string
-	err := tx.QueryRow(ctx,
-		`SELECT u.id::text FROM users u
-		  WHERE u.email = $1 AND u.status = 'active' AND u.id <> $2
-		    AND EXISTS (SELECT 1 FROM org_members m WHERE m.org_id = $3 AND m.user_id = u.id AND m.status = 'active')`,
-		email, inviterID, orgID).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	if err != nil {
-		return "", fmt.Errorf("paths: invite match: %w", err)
-	}
-	ok, err := canAccessBuddyPath(ctx, tx, id, orgID, pathID)
-	if err != nil || !ok {
-		return "", err
-	}
-	return id, nil
 }
 
 // canAccessBuddyPath reports whether userID is an active member of orgID and may view the plain path.
@@ -433,27 +365,21 @@ func (b *Buddies) Respond(ctx context.Context, userID, pathID, buddyID string, r
 		if !ok {
 			return BuddyState{}, ErrBuddyTransition
 		}
-		if next == buddyAccepted {
-			if err := b.acceptTx(ctx, tx, row, userID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE path_buddies SET status = $2, responded_at = now() WHERE id = $1`, row.ID, next); err != nil {
+			return BuddyState{}, fmt.Errorf("paths: buddy status: %w", err)
+		}
+		if next == buddyRevoked {
+			other := row.InviterID
+			if role == roleInviter && row.InviteeID != nil {
+				other = *row.InviteeID
+			}
+			name, err := displayName(ctx, tx, userID)
+			if err != nil {
 				return BuddyState{}, err
 			}
-		} else {
-			if _, err := tx.Exec(ctx, `UPDATE path_buddies SET status = $2, responded_at = now() WHERE id = $1`, row.ID, next); err != nil {
-				return BuddyState{}, fmt.Errorf("paths: buddy status: %w", err)
-			}
-			if next == buddyRevoked {
-				other := row.InviterID
-				if role == roleInviter && row.InviteeID != nil {
-					other = *row.InviteeID
-				}
-				name, err := displayName(ctx, tx, userID)
-				if err != nil {
-					return BuddyState{}, err
-				}
-				if err := b.notify(ctx, tx, row.OrgID, other, userID, NotifTypeBuddyRevoked,
-					fmt.Sprintf("%s stopped studying %s with you", name, row.PathTitle), row.PathSlug, row.ID); err != nil {
-					return BuddyState{}, err
-				}
+			if err := b.notify(ctx, tx, row.OrgID, other, userID, NotifTypeBuddyRevoked,
+				fmt.Sprintf("%s stopped studying %s with you", name, row.PathTitle), row.PathSlug, row.ID); err != nil {
+				return BuddyState{}, err
 			}
 		}
 	}
@@ -607,7 +533,7 @@ func buddyStates(ctx context.Context, q Querier, userID, pathID, buddyID string)
 		   LEFT JOIN user_profiles op ON op.user_id = ou.id
 		  WHERE b.path_id = $2 AND (b.inviter_id = $1 OR b.invitee_id = $1)
 		    AND ($3::uuid IS NULL OR b.id = $3::uuid)
-		    AND ($3::uuid IS NOT NULL OR b.status IN ('pending', 'accepted', 'declined'))
+		    AND ($3::uuid IS NOT NULL OR b.status IN ('pending', 'accepted'))
 		  ORDER BY b.created_at DESC LIMIT $4`, userID, pathID, nullable(buddyID), maxBuddyStates)
 	if err != nil {
 		return nil, fmt.Errorf("paths: buddy states: %w", err)
@@ -625,9 +551,6 @@ func buddyStates(ctx context.Context, q Querier, userID, pathID, buddyID string)
 		s.Role = roleInvitee
 		if isInviter {
 			s.Role = roleInviter
-			if s.Status == buddyDeclined {
-				s.Status, s.RespondedAt = buddyPending, nil
-			}
 		}
 		if !isInviter || s.Status == buddyAccepted {
 			s.DisplayName = name
@@ -792,27 +715,12 @@ func (h *Handler) InviteBuddy(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var req InviteRequest
-	if !httputil.DecodeJSONAllowEmpty(w, r, &req) {
-		return
-	}
-	email := strings.TrimSpace(req.Email)
-	if email != "" {
-		if _, err := mail.ParseAddress(email); err != nil || len(email) > maxBuddyEmailLen {
-			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"email": "Enter a valid email address."})
-			return
-		}
-	}
-	res, err := h.buddies.Invite(r.Context(), claims.OrgID, claims.UserID, chi.URLParam(r, "id"), email)
+	res, err := h.buddies.Invite(r.Context(), claims.OrgID, claims.UserID, chi.URLParam(r, "id"))
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	status := http.StatusOK
-	if res.Status == statusLink {
-		status = http.StatusCreated
-	}
-	httputil.WriteJSON(w, status, res)
+	httputil.WriteJSON(w, http.StatusCreated, res)
 }
 
 // ListBuddies handles GET /api/paths/{id}/buddies.
@@ -845,7 +753,7 @@ func (h *Handler) PatchBuddy(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Action != nil {
 		switch *req.Action {
-		case actionAccept, actionDecline, actionCancel, actionRevoke:
+		case actionCancel, actionRevoke:
 		default:
 			httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"action": "Unknown action."})
 			return

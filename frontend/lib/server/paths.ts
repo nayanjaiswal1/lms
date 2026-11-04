@@ -256,7 +256,7 @@ export async function getTodayItems(): Promise<TodayResponse> {
   return apiGet<TodayResponse>("/api/paths/today");
 }
 
-export type BuddyStatus = "pending" | "accepted" | "declined" | "cancelled" | "revoked";
+export type BuddyStatus = "pending" | "accepted" | "cancelled" | "revoked";
 
 /** One study-buddy pair as the caller sees it. */
 export interface PathBuddy {
@@ -289,22 +289,22 @@ export interface BuddyProgress {
   notes: { item_title: string; notes: string }[];
 }
 
-/** The caller's live (pending or accepted) buddy on a path; null when there is none. */
-export async function getPathBuddy(pathId: string): Promise<PathBuddy | null> {
+/** The caller's live (pending or accepted) buddies on a path, oldest invite last. */
+export async function getPathBuddies(pathId: string): Promise<PathBuddy[]> {
   const { buddies } = await apiGet<{ buddies: PathBuddy[] }>(`/api/paths/${pathId}/buddies`);
-  return buddies.find((b) => b.status === "pending" || b.status === "accepted") ?? null;
+  return buddies.filter((b) => b.status === "pending" || b.status === "accepted");
 }
 
-export async function getBuddyProgress(pathId: string): Promise<BuddyProgress | null> {
+export async function getBuddyProgress(pathId: string): Promise<BuddyProgress[]> {
   const { buddies } = await apiGet<{ buddies: BuddyProgress[] }>(`/api/paths/${pathId}/buddies/progress`);
-  return buddies[0] ?? null;
+  return buddies;
 }
 
-export type BuddyAction = "accept" | "decline" | "cancel" | "revoke";
+export type BuddyAction = "cancel" | "revoke";
 
-/** "link": a token to share; "sent": the email invite went out (same answer whether or not the account exists). */
+/** A single-use token to share as a link. */
 export interface BuddyInviteResult {
-  status: "link" | "sent";
+  status: "link";
   buddy_id?: string;
   token?: string;
   expires_at?: string;

@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/server/auth";
 import { getPublicPathAnon } from "@/lib/server/paths-public";
 import { getPresenceStats } from "@/lib/server/presence";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
-import { getBuddyProgress, getDailyLog, getPathBuddy, getPathItems, getPathPreferences, getUserPaths, type PathPreferences } from "@/lib/server/paths";
+import { getBuddyProgress, getDailyLog, getPathBuddies, getPathItems, getPathPreferences, getUserPaths, type PathPreferences } from "@/lib/server/paths";
 import { PathDetail } from "@/components/paths/path-detail";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -48,20 +48,17 @@ async function MemberPathPage({ slug }: { slug: string }) {
   const mine = userPaths.find((p) => p.slug === slug);
   // A private list opened from a shared link: subscribe first.
   if (!mine && !path.is_public) redirect(ROUTES.pathJoin(slug));
-  // an invitee may still be a viewer, so the buddy is read for everyone signed in
-  const buddy = await getPathBuddy(path.id).catch(() => null);
-  const buddyProgress = buddy?.status === "accepted" ? await getBuddyProgress(path.id).catch(() => null) : null;
-
   if (!mine) {
     // Public but not tracked: anyone may look around without starting it.
     const stats = await getPresenceStats("path", slug);
-    return <PathDetail access="viewer" buddy={buddy} dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
+    return <PathDetail access="viewer" dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
   }
-  const dailyLog = await getDailyLog(path.id).catch(() => "");
+  const [dailyLog, buddies] = await Promise.all([getDailyLog(path.id).catch(() => ""), getPathBuddies(path.id).catch(() => [])]);
+  const buddyProgress = buddies.some((b) => b.status === "accepted") ? await getBuddyProgress(path.id).catch(() => []) : [];
   return (
     <PathDetail
       access={mine.role === "owner" ? "owner" : "subscriber"}
-      buddy={buddy}
+      buddies={buddies}
       buddyProgress={buddyProgress}
       dailyLog={dailyLog}
       dismissedNotices={saved.dismissed_notices}

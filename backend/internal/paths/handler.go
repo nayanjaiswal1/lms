@@ -66,6 +66,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrGenerationLimit:    {Status: http.StatusTooManyRequests, Message: "You've reached today's limit for roadmap generations. Please try again tomorrow."},
 	ErrBuddyTransition:    {Status: http.StatusConflict, Message: "That isn't possible in the invite's current state."},
 	ErrBuddyInvite:        {Status: http.StatusNotFound, Message: "This invite isn't valid."},
+	ErrBuddyLimit:         {Status: http.StatusConflict, Message: "You have reached the study buddy limit for this path."},
 	ErrBuddyExists:        {Status: http.StatusConflict, Message: "You are already paired on this path."},
 	ErrGenerationBusy:     {Status: http.StatusConflict, Message: "Another generation is starting. Please try again in a moment."},
 }

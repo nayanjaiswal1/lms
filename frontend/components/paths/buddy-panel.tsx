@@ -14,63 +14,78 @@ import type { BuddyAction, BuddyProgress as BuddyProgressData, PathBuddy } from 
 
 interface BuddyPanelProps {
   pathId: string;
-  /** null: no buddy yet. */
-  buddy: PathBuddy | null;
-  /** Present once the invite is accepted. */
-  progress: BuddyProgressData | null;
+  /** Live (pending or accepted) buddies; empty when none yet. */
+  buddies: PathBuddy[];
+  /** One entry per accepted buddy. */
+  progress: BuddyProgressData[];
 }
 
-/** Sidebar box for owners and subscribers: invite one person, then see how they are doing. */
-export function BuddyPanel({ pathId, buddy, progress }: BuddyPanelProps) {
-  const [shares, setShares] = useState(buddy?.shares_notes ?? false);
-  const buddyId = buddy?.id;
+interface BuddyCardProps {
+  pathId: string;
+  buddy: PathBuddy;
+  progress: BuddyProgressData | undefined;
+}
+
+async function act(pathId: string, buddyId: string, action: BuddyAction) {
+  const result = await updateBuddyAction(pathId, buddyId, { action });
+  if (!result.ok) toast.error(result.error ?? BUDDY_COPY.failed);
+}
+
+function PendingInvite({ pathId, buddy }: Pick<BuddyCardProps, "pathId" | "buddy">) {
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-3">
+      <p className="text-sm text-muted-foreground">{BUDDY_COPY.pending}</p>
+      <Button type="button" variant="outline" onClick={() => void act(pathId, buddy.id, "cancel")}>
+        {BUDDY_COPY.cancel}
+      </Button>
+    </div>
+  );
+}
+
+function AcceptedBuddy({ pathId, buddy, progress }: BuddyCardProps) {
+  const [shares, setShares] = useState(buddy.shares_notes);
   const saver = useMemo(
     () =>
       new DebouncedSaver<{ shares_notes: boolean }>(
         async (change) => {
-          if (!buddyId) return { ok: true };
-          const result = await updateBuddyAction(pathId, buddyId, { shares_notes: Boolean(change.shares_notes) });
+          const result = await updateBuddyAction(pathId, buddy.id, { shares_notes: Boolean(change.shares_notes) });
           return { ok: Boolean(result.ok), error: result.error };
         },
         { onError: (message) => toast.error(message || BUDDY_COPY.failed) },
       ),
-    [pathId, buddyId],
+    [pathId, buddy.id],
   );
-
   function toggle(next: boolean) {
     setShares(next);
-    saver.queue({ shares_notes: next }, { shares_notes: buddy?.shares_notes ?? false });
+    saver.queue({ shares_notes: next }, { shares_notes: buddy.shares_notes });
   }
-  async function act(action: BuddyAction) {
-    if (!buddy) return;
-    const result = await updateBuddyAction(pathId, buddy.id, { action });
-    if (!result.ok) toast.error(result.error ?? BUDDY_COPY.failed);
-  }
+  return (
+    <div className="flex flex-col gap-3 border-t border-border pt-3">
+      <p className="text-sm font-medium">{buddy.display_name}</p>
+      {progress && <BuddyProgress progress={progress} />}
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor={`share-${buddy.id}`}>{BUDDY_COPY.shareNotes}</Label>
+        <Switch checked={shares} id={`share-${buddy.id}`} onCheckedChange={toggle} />
+      </div>
+      <Button type="button" variant="outline" onClick={() => void act(pathId, buddy.id, "revoke")}>
+        {BUDDY_COPY.revoke}
+      </Button>
+    </div>
+  );
+}
 
+/** Sidebar box for owners and subscribers: invite people by link, then see how each of them is doing. */
+export function BuddyPanel({ pathId, buddies, progress }: BuddyPanelProps) {
   return (
     <section aria-label={BUDDY_COPY.title} className="card-base flex flex-col gap-3 p-4">
       <h2 className="section-title text-base">{BUDDY_COPY.title}</h2>
-      {!buddy && <BuddyInviteForm pathId={pathId} />}
-      {buddy?.status === "pending" && (
-        <>
-          <p className="text-sm text-muted-foreground">{BUDDY_COPY.pending}</p>
-          <Button type="button" variant="outline" onClick={() => void act("cancel")}>
-            {BUDDY_COPY.cancel}
-          </Button>
-        </>
-      )}
-      {buddy?.status === "accepted" && (
-        <>
-          <p className="text-sm font-medium">{buddy.display_name}</p>
-          {progress && <BuddyProgress progress={progress} />}
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor={`share-${buddy.id}`}>{BUDDY_COPY.shareNotes}</Label>
-            <Switch checked={shares} id={`share-${buddy.id}`} onCheckedChange={toggle} />
-          </div>
-          <Button type="button" variant="outline" onClick={() => void act("revoke")}>
-            {BUDDY_COPY.revoke}
-          </Button>
-        </>
+      <BuddyInviteForm label={buddies.length > 0 ? BUDDY_COPY.addAnother : BUDDY_COPY.copyLink} pathId={pathId} showIntro={buddies.length === 0} />
+      {buddies.map((buddy) =>
+        buddy.status === "accepted" ? (
+          <AcceptedBuddy key={buddy.id} buddy={buddy} pathId={pathId} progress={progress.find((p) => p.buddy_id === buddy.id)} />
+        ) : (
+          <PendingInvite key={buddy.id} buddy={buddy} pathId={pathId} />
+        ),
       )}
     </section>
   );

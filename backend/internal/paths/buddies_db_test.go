@@ -10,7 +10,6 @@ import (
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/testdb"
-	"github.com/mindforge/backend/internal/testdomain"
 )
 
 // testNotifications builds a notifications service whose email.send job is registered, since reminders and invites
@@ -25,16 +24,12 @@ func TestNextStatus(t *testing.T) {
 	cases := []struct {
 		status, action, role, want string
 	}{
-		{buddyPending, actionAccept, roleInvitee, buddyAccepted},
-		{buddyPending, actionDecline, roleInvitee, buddyDeclined},
 		{buddyPending, actionCancel, roleInviter, buddyCancelled},
-		{buddyDeclined, actionCancel, roleInviter, buddyCancelled},
 		{buddyAccepted, actionRevoke, roleInviter, buddyRevoked},
 		{buddyAccepted, actionRevoke, roleInvitee, buddyRevoked},
-		{buddyPending, actionAccept, roleInviter, ""}, // inviter cannot accept their own invite
+		{buddyPending, actionCancel, roleInvitee, ""}, // only the inviter cancels
 		{buddyPending, actionRevoke, roleInviter, ""},
-		{buddyAccepted, actionAccept, roleInvitee, ""},
-		{buddyRevoked, actionAccept, roleInvitee, ""},
+		{buddyRevoked, actionRevoke, roleInvitee, ""},
 		{buddyCancelled, actionCancel, roleInviter, ""},
 	}
 	for _, c := range cases {
@@ -79,7 +74,7 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inv, err := buddies.Invite(ctx, org, alice, p.ID, "")
+	inv, err := buddies.Invite(ctx, org, alice, p.ID)
 	if err != nil || inv.Token == "" {
 		t.Fatalf("link invite: %v %+v", err, inv)
 	}
@@ -123,40 +118,36 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 	if got, _ := buddies.Progress(ctx, bob, p.ID, time.Now()); len(got) != 0 {
 		t.Fatalf("progress after revoke: %+v", got)
 	}
-	accept := actionAccept
-	if _, err := buddies.Respond(ctx, bob, p.ID, state.ID, PatchBuddyRequest{Action: &accept}); !errors.Is(err, ErrBuddyTransition) {
-		t.Fatalf("accept after revoke: %v", err)
+	cancel := actionCancel
+	if _, err := buddies.Respond(ctx, bob, p.ID, state.ID, PatchBuddyRequest{Action: &cancel}); !errors.Is(err, ErrBuddyTransition) {
+		t.Fatalf("cancel after revoke: %v", err)
 	}
 }
 
-// Inviting the same member twice never creates a second live pair, and never reveals whether the email matched.
-func TestBuddyInviteDuplicateIsNeutral(t *testing.T) {
+// A path takes several buddies: open invites stack (each its own link) up to the cap, then the next one is refused.
+func TestBuddyInvitesStackUpToLimit(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
 	buddies := NewBuddies(pool, testNotifications(pool))
 	ctx := context.Background()
-	alice := seedRoadmapUser(t, ctx, repo, "dup-alice")
-	bob := seedRoadmapUser(t, ctx, repo, "dup-bob")
+	alice := seedRoadmapUser(t, ctx, repo, "cap-alice")
 	var org string
-	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('dup-org', 'Dup Org') RETURNING id`).Scan(&org); err != nil {
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('cap-org', 'Cap Org') RETURNING id`).Scan(&org); err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range []string{alice, bob} {
-		if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id) VALUES ($1, $2)`, org, u); err != nil {
-			t.Fatal(err)
+	if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id) VALUES ($1, $2)`, org, alice); err != nil {
+		t.Fatal(err)
+	}
+	p := newList(t, ctx, repo, alice, "cap-list")
+	tokens := map[string]bool{}
+	for i := 0; i < maxBuddiesPerPath; i++ {
+		inv, err := buddies.Invite(ctx, org, alice, p.ID)
+		if err != nil || tokens[inv.Token] {
+			t.Fatalf("invite %d: %v %+v", i, err, inv)
 		}
+		tokens[inv.Token] = true
 	}
-	p := newList(t, ctx, repo, alice, "dup-list")
-	for i := 0; i < 2; i++ {
-		if r, err := buddies.Invite(ctx, org, alice, p.ID, "dup-bob@"+testdomain.Domain); err != nil || r.Status != statusSent {
-			t.Fatalf("invite %d: %v %+v", i, err, r)
-		}
-	}
-	var live int
-	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM path_buddies WHERE path_id = $1 AND invitee_id = $2 AND status IN ('pending','accepted')`, p.ID, bob).Scan(&live); err != nil || live != 1 {
-		t.Fatalf("live pairs = %d, %v", live, err)
-	}
-	if r, err := buddies.Invite(ctx, org, alice, p.ID, "nobody@"+testdomain.Domain); err != nil || r.Status != statusSent {
-		t.Fatalf("unknown email must look identical: %v %+v", err, r)
+	if _, err := buddies.Invite(ctx, org, alice, p.ID); !errors.Is(err, ErrBuddyLimit) {
+		t.Fatalf("invite over the cap: %v", err)
 	}
 }
