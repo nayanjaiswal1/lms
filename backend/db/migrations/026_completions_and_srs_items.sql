@@ -1,3 +1,4 @@
+-- migrate-lint: allow-destructive data copied into completions/srs_items in this transaction before the old tables are dropped; app code switches in the same deploy
 -- One generic completion log (habit check-ins, problem revisions, SRS card
 -- reviews) and one SRS table (cards and problem revision schedules). Replaces
 -- habit_completions, user_problem_reviews, srs_reviews, srs_cards and the

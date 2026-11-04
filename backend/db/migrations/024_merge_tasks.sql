@@ -1,3 +1,4 @@
+-- migrate-lint: allow-destructive data copied into tasks in this transaction before the old table is dropped; app code switches in the same deploy
 -- Merge whatnow_tasks and diary_tasks into one generic `tasks` store.
 -- Guarded so a re-run on an already-merged database is a no-op.
 DO $$

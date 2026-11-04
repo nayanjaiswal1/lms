@@ -1,3 +1,4 @@
+-- migrate-lint: allow-destructive data copied into entries in this transaction before the old tables are dropped; app code switches in the same deploy
 -- Merge learning_journal_entries and diary_entries into one generic `entries` store.
 -- entry_type separates the kinds: 'journal' (many titled entries per day) and
 -- 'diary' (one free-form page per day). Ids are preserved. Guarded so a re-run
