@@ -38,3 +38,7 @@ All code is production code. No phases, no "fix later". Banned:
 Not banned: comment recording a deliberate shipped simplification (`ponytail:` marker naming its ceiling), or note that a route is intentionally absent until it ships (e.g. `frontend/lib/nav.ts`).
 
 Rule: if proper implementation takes longer, do it anyway. On request to bypass/workaround: refuse, implement correctly; if unclear, ask. External dependency (Redis, SMTP) → wire now.
+
+## Prompt checklist
+
+Search for an existing helper first · delete what you replace · paginate lists · return `[]` not `null` · tenant-scope every query.

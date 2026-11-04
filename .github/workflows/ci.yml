@@ -58,6 +58,16 @@ jobs:
           bash scripts/lint-migrations.sh FETCH_HEAD
       - run: go build ./...
       - run: go vet ./...
+      # Only issues new vs the base branch fail; the existing errcheck backlog is not a gate.
+      - name: errcheck (new issues only)
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.5.0 run --new-from-rev=FETCH_HEAD ./...
+      # Report-only until the existing backlog is cleared.
+      - name: deadcode (report only)
+        continue-on-error: true
+        run: go run golang.org/x/tools/cmd/deadcode@latest -test ./...
       # The runner's Docker daemon backs internal/testdb (Postgres container).
       - run: go test ./...
       - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
@@ -78,6 +88,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run type-check
       - run: bun run lint
+      # Report-only until the existing backlog is cleared.
+      - name: knip (report only)
+        continue-on-error: true
+        run: bun x knip --no-config-hints
       - run: bun audit --audit-level=critical
 
   # Deploy path: chart renders for every environment, scripts parse and point at real files, no kustomize.
