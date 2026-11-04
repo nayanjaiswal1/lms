@@ -1482,9 +1482,11 @@ var tools = []mcpTool{
 			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			extURL := optString(args, "external_url")
-			return rt.pathsRepo.AddItem(ctx, pathID, paths.TopicTag(title, extURL), paths.AddItemRequest{
-				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: extURL,
+			if err := validatePathItemArgs(&title, args); err != nil {
+				return nil, err
+			}
+			return rt.pathsRepo.AddItem(ctx, pathID, "", paths.AddItemRequest{
+				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
@@ -1539,10 +1541,17 @@ var tools = []mcpTool{
 			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return rt.pathsRepo.UpdateItem(ctx, pathID, itemID, paths.UpdateItemRequest{
-				Title: optString(args, "title"), Category: optString(args, "category"),
-				Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
-			})
+			title := optString(args, "title")
+			if err := validatePathItemArgs(title, args); err != nil {
+				return nil, err
+			}
+			req := paths.UpdateItemRequest{
+				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"),
+			}
+			if u := optString(args, "external_url"); u != nil {
+				req.ExternalURL = paths.Patch[string]{Set: true, Value: u}
+			}
+			return rt.pathsRepo.UpdateItem(ctx, pathID, itemID, req)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			pathID, ok := entryArgString(entry, "path_id")
@@ -1554,7 +1563,8 @@ var tools = []mcpTool{
 				return err
 			}
 			_, err := rt.pathsRepo.UpdateItem(ctx, pathID, entry.TargetID, paths.UpdateItemRequest{
-				Title: &before.Title, Category: before.Category, Difficulty: before.Difficulty, ExternalURL: before.ExternalURL,
+				Title: &before.Title, Category: before.Category, Difficulty: before.Difficulty,
+				ExternalURL: paths.Patch[string]{Set: true, Value: before.ExternalURL},
 			})
 			return err
 		},
@@ -1590,7 +1600,8 @@ var tools = []mcpTool{
 		},
 		// Re-adds the item under its original topic_tag, so solve progress and
 		// notes (keyed by topic_tag, not item id) attach to it again. It lands
-		// at the end of the path with a new id.
+		// at the end of the path with a new id. Progress keyed by the item's own id
+		// (items authored in the app) is deleted with the item and is not restored.
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			pathID, ok := entryArgString(entry, "path_id")
 			if !ok {
@@ -1605,6 +1616,7 @@ var tools = []mcpTool{
 			}
 			_, err := rt.pathsRepo.AddItem(ctx, pathID, before.TopicTag, paths.AddItemRequest{
 				Title: before.Title, Category: before.Category, Difficulty: before.Difficulty, ExternalURL: before.ExternalURL,
+				DayOffset: before.DayOffset, CueText: before.CueText, EstimatedMinutes: before.EstimatedMinutes,
 			})
 			return err
 		},
@@ -2961,4 +2973,14 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 
 	rt.logAction(ctx, id, tool, args, before, result)
 	return json.Marshal(result)
+}
+
+// validatePathItemArgs runs the same field checks as the HTTP item handlers (title when given, difficulty,
+// external_url) so an MCP caller cannot store a javascript: link or an oversized title.
+func validatePathItemArgs(title *string, args map[string]any) error {
+	fields := paths.ValidateItemFields(title, optString(args, "difficulty"), optString(args, "external_url"), nil, optString(args, "category"), optString(args, "description"), nil, nil)
+	for field, msg := range fields {
+		return fmt.Errorf("invalid %s: %s", field, msg)
+	}
+	return nil
 }

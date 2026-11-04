@@ -22,12 +22,28 @@ export interface ItemGroup {
 const DIFFICULTY_ORDER = ["easy", "medium", "hard"] as const;
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "Easy", medium: "Medium", hard: "Hard" };
 const UNSPECIFIED = "Unspecified";
+/** Groups by the item's planned day (`day_offset`), earliest first. */
+export const DAY_GROUP = "day";
 
 const metaValue = (item: PathItem, key: string): string | number | null => {
   const value = item.metadata?.[key];
   return typeof value === "string" || typeof value === "number" ? value : null;
 };
 const metaLabel = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
+
+export const hasDay = (item: PathItem) => typeof item.day_offset === "number";
+
+/** Planned-day groups ("Day 1" = offset 0), earliest first, unplanned items last. */
+function groupByDay(items: PathItem[]): ItemGroup[] {
+  const days = new Map<number, PathItem[]>();
+  const unplanned: PathItem[] = [];
+  for (const item of items) {
+    if (typeof item.day_offset !== "number") unplanned.push(item);
+    else days.set(item.day_offset, [...(days.get(item.day_offset) ?? []), item]);
+  }
+  const out = [...days.entries()].sort(([a], [b]) => a - b).map(([day, rows]) => ({ label: `Day ${day + 1}`, items: rows }));
+  return unplanned.length ? [...out, { label: UNSPECIFIED, items: unplanned }] : out;
+}
 
 /** The groupings a path's data supports: the built-ins plus one per metadata key its items carry, so new data needs no code. */
 export function groupOptions(items: PathItem[], topicLabel: string): GroupOption[] {
@@ -37,6 +53,7 @@ export function groupOptions(items: PathItem[], topicLabel: string): GroupOption
     { value: "none", label: "None" },
     { value: "topic", label: topicLabel },
     { value: "difficulty", label: "Difficulty" },
+    ...(items.some(hasDay) ? [{ value: DAY_GROUP, label: "Plan day" }] : []),
     ...[...keys].map((key) => ({ value: META_PREFIX + key, label: metaLabel(key) })),
   ];
 }
@@ -59,6 +76,7 @@ function groupByMeta(items: PathItem[], key: string, meta: Record<string, GroupM
 
 /** Buckets items by topic or difficulty; difficulty groups follow easy → hard, topics keep first-seen order. */
 export function groupItems(items: PathItem[], groupBy: GroupBy, meta: Record<string, GroupMeta> = {}): ItemGroup[] {
+  if (groupBy === DAY_GROUP) return groupByDay(items);
   if (groupBy.startsWith(META_PREFIX)) return groupByMeta(items, groupBy.slice(META_PREFIX.length), meta);
 
   const groups = new Map<string, PathItem[]>();

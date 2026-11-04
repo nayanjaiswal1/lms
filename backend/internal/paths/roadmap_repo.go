@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -41,6 +42,24 @@ type execQuerier interface {
 // CreateRoadmap inserts a roadmap, its owner row and, when tree is given (fork), its items and group
 // metadata — all in one transaction. A roadmap created with a tree is already generated.
 func (r *Repo) CreateRoadmap(ctx context.Context, nr newRoadmap, tree *roadmapTree) (Path, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return Path{}, fmt.Errorf("paths: create roadmap: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	s, err := createRoadmapTx(ctx, tx, nr, tree)
+	if err != nil {
+		return Path{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Path{}, fmt.Errorf("paths: create roadmap: commit: %w", err)
+	}
+	return s, nil
+}
+
+// createRoadmapTx is CreateRoadmap's body on a caller-owned transaction (the caller commits).
+func createRoadmapTx(ctx context.Context, tx pgx.Tx, nr newRoadmap, tree *roadmapTree) (Path, error) {
 	focus := nr.FocusAreas
 	if focus == nil {
 		focus = []string{}
@@ -56,12 +75,6 @@ func (r *Repo) CreateRoadmap(ctx context.Context, nr newRoadmap, tree *roadmapTr
 	if nr.SourcePathID != nil {
 		source = []string{*nr.SourcePathID}
 	}
-
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return Path{}, fmt.Errorf("paths: create roadmap: begin: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
 
 	s, err := scanPath(tx.QueryRow(ctx,
 		`INSERT INTO paths (name, slug, description, is_system, created_by, source_path_ids, kind, org_id, mode, status,
@@ -82,11 +95,6 @@ func (r *Repo) CreateRoadmap(ctx context.Context, nr newRoadmap, tree *roadmapTr
 		if err := insertItems(ctx, tx, s.ID, tree.Items); err != nil {
 			return Path{}, err
 		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return Path{}, fmt.Errorf("paths: create roadmap: commit: %w", err)
-	}
-	if tree != nil {
 		s.ItemCount = len(tree.Items)
 	}
 	return s, nil
@@ -125,13 +133,26 @@ func nullIfEmpty(s string) *string {
 	return &s
 }
 
+// liveGenerationJobSQL is true for a roadmap aliased p that still has a generation job pending, queued or
+// running. A generating roadmap with such a job is in progress, not stuck, so nothing may fail it.
+const liveGenerationJobSQL = `EXISTS (SELECT 1 FROM jobs j
+	WHERE j.payload->>'task' = '` + generateTask + `' AND j.payload->>'entity_id' = p.id::text
+	  AND j.status IN ('pending', 'queued', 'running') AND j.deleted_at IS NULL)`
+
 // CountRecentGenerations counts the generation jobs (create + regenerate) the user enqueued in the last
-// 24h, for the daily cap.
-func (r *Repo) CountRecentGenerations(ctx context.Context, userID string) (int, error) {
+// day, on q so the caller can count inside its advisory-lock transaction. A roadmap already flipped to
+// generating whose job is not enqueued yet (the commit-then-enqueue window) counts as one too, so a
+// parallel request cannot slip under the cap in that window.
+func CountRecentGenerations(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, userID string) (int, error) {
 	var n int
-	err := r.pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM jobs
-		  WHERE created_by = $1 AND payload->>'task' = $2 AND created_at > now() - interval '1 day'`,
+	err := q.QueryRow(ctx,
+		`SELECT (SELECT COUNT(*) FROM jobs
+		          WHERE created_by = $1 AND payload->>'task' = $2 AND created_at > now() - interval '1 day')
+		      + (SELECT COUNT(*) FROM paths p
+		          WHERE p.created_by = $1 AND p.kind = 'roadmap' AND p.status = 'generating' AND p.deleted_at IS NULL
+		            AND NOT `+liveGenerationJobSQL+`)`,
 		userID, generateTask).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("paths: count recent generations: %w", err)
@@ -139,30 +160,54 @@ func (r *Repo) CountRecentGenerations(ctx context.Context, userID string) (int, 
 	return n, nil
 }
 
-// SetGenerating flips an owned roadmap back to status generating for a regenerate run. ErrNotFound unless
+// SetGenerating flips an owned roadmap back to status generating for a regenerate run and returns the
+// roadmap's own org_id (the job must be scoped to it, not to the caller's current org). ErrNotFound unless
 // userID owns it (404, never 403); ErrAlreadyGenerating if it is already generating.
-func (r *Repo) SetGenerating(ctx context.Context, id, userID string) error {
-	tag, err := r.pool.Exec(ctx,
+func (r *Repo) SetGenerating(ctx context.Context, id, userID string) (*string, error) {
+	return setGenerating(ctx, r.pool, id, userID)
+}
+
+// setGenerating is SetGenerating on any querier, so a caller can run it inside its own transaction.
+func setGenerating(ctx context.Context, q rowQuerier, id, userID string) (*string, error) {
+	var orgID *string
+	err := q.QueryRow(ctx,
 		`UPDATE paths SET status = 'generating', updated_at = now()
-		  WHERE id = $1 AND created_by = $2 AND kind = 'roadmap' AND deleted_at IS NULL AND status <> 'generating'`,
-		id, userID)
-	if err != nil {
-		return fmt.Errorf("paths: set generating: %w", err)
+		  WHERE id = $1 AND created_by = $2 AND kind = 'roadmap' AND deleted_at IS NULL AND status <> 'generating'
+		  RETURNING org_id`,
+		id, userID).Scan(&orgID)
+	if err == nil {
+		return orgID, nil
 	}
-	if tag.RowsAffected() > 0 {
-		return nil
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("paths: set generating: %w", err)
 	}
 	var status string
-	err = r.pool.QueryRow(ctx,
+	err = q.QueryRow(ctx,
 		`SELECT status FROM paths WHERE id = $1 AND created_by = $2 AND kind = 'roadmap' AND deleted_at IS NULL`,
 		id, userID).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
 	if err != nil {
-		return fmt.Errorf("paths: set generating: check status: %w", err)
+		return nil, fmt.Errorf("paths: set generating: check status: %w", err)
 	}
-	return ErrAlreadyGenerating
+	return nil, ErrAlreadyGenerating
+}
+
+// FailStaleGenerating marks roadmaps stuck in generating since before cutoff as failed (a lost job or a
+// crashed worker never reports back) and returns how many it fixed. A roadmap whose job is still live is
+// skipped: a queued job can wait past the cutoff behind a backlog, and failing the roadmap would discard
+// the paid result. A running job that hangs is the orphan reaper's to kill, which fires the dead hook.
+func (r *Repo) FailStaleGenerating(ctx context.Context, cutoff time.Time, reason string) (int64, error) {
+	tag, err := r.pool.Exec(ctx,
+		`UPDATE paths p SET status = 'failed', generation_error = $2, updated_at = now()
+		  WHERE kind = 'roadmap' AND status = 'generating' AND deleted_at IS NULL AND updated_at < $1
+		    AND NOT `+liveGenerationJobSQL,
+		cutoff, reason)
+	if err != nil {
+		return 0, fmt.Errorf("paths: fail stale generating: %w", err)
+	}
+	return tag.RowsAffected(), nil
 }
 
 // ReplaceTree stores a generated tree: in one transaction it flips the roadmap generating -> active, sets
@@ -213,6 +258,18 @@ func (r *Repo) MarkFailed(ctx context.Context, pathID, reason string) error {
 		  WHERE id = $1 AND kind = 'roadmap' AND status = 'generating'`, pathID, reason)
 	if err != nil {
 		return fmt.Errorf("paths: mark failed: %w", err)
+	}
+	return nil
+}
+
+// MarkFailedIfIdle is MarkFailed for a dead job's hook: it does nothing while another generation job for the
+// roadmap is still live (the user regenerated after this one started), since that job owns the outcome.
+func (r *Repo) MarkFailedIfIdle(ctx context.Context, pathID, reason string) error {
+	_, err := r.pool.Exec(ctx,
+		`UPDATE paths p SET status = 'failed', generation_error = $2, updated_at = now()
+		  WHERE id = $1 AND kind = 'roadmap' AND status = 'generating' AND NOT `+liveGenerationJobSQL, pathID, reason)
+	if err != nil {
+		return fmt.Errorf("paths: mark failed if idle: %w", err)
 	}
 	return nil
 }

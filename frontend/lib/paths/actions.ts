@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { JSONContent } from "@tiptap/react";
-import { apiAction, apiUpload } from "@/lib/server/api";
+import { apiAction, apiUpload, idempotencyHeader } from "@/lib/server/api";
 import { getPathItems } from "@/lib/server/paths";
 import type { ActionResult } from "@/lib/server/api";
 import ROUTES from "@/lib/routes";
@@ -16,6 +16,7 @@ import type {
   LearningPath,
   PathItem,
   PathPreferences,
+  UpdateItemInput,
   UpdatePathInput,
   UserPathSettings,
 } from "@/lib/server/paths";
@@ -53,6 +54,29 @@ export async function addPathItemAction(
   return result;
 }
 
+export async function updatePathItemAction(
+  pathId: string,
+  itemId: string,
+  input: UpdateItemInput,
+): Promise<ActionResult<PathItem>> {
+  const result = await apiAction<PathItem>("PATCH", `/api/paths/${pathId}/items/${itemId}`, input);
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+// Sets the caller's "Day 1" for a path; every item's due date follows from it.
+export async function startPathAction(pathId: string, startedOn: string): Promise<ActionResult> {
+  const result = await apiAction("PATCH", `/api/paths/${pathId}/start`, { started_on: startedOn });
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+// Sets (HH:MM, the caller's local time) or clears (null) the caller's daily reminder for a path.
+export async function remindPathAction(pathId: string, remindTime: string | null): Promise<ActionResult> {
+  const result = await apiAction("PATCH", `/api/paths/${pathId}/remind`, { remind_time: remindTime });
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
 
 export async function deletePathItemAction(pathId: string, itemId: string): Promise<ActionResult> {
   const result = await apiAction("DELETE", `/api/paths/${pathId}/items/${itemId}`);
@@ -142,14 +166,17 @@ export async function savePathPreferencesAction(
 
 // Roadmaps (paths with kind "roadmap"): generation is an async job, so these return the shell/updated path and the
 // detail page polls until its status leaves "generating".
-export async function generateRoadmapAction(input: GenerateRoadmapInput): Promise<ActionResult<LearningPath>> {
-  const result = await apiAction<LearningPath>("POST", "/api/paths/generate", input);
+export async function generateRoadmapAction(
+  input: GenerateRoadmapInput,
+  idempotencyKey: string,
+): Promise<ActionResult<LearningPath>> {
+  const result = await apiAction<LearningPath>("POST", "/api/paths/generate", input, idempotencyHeader(idempotencyKey));
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }
 
-export async function regenerateRoadmapAction(pathId: string): Promise<ActionResult<LearningPath>> {
-  const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/regenerate`);
+export async function regenerateRoadmapAction(pathId: string, idempotencyKey: string): Promise<ActionResult<LearningPath>> {
+  const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/regenerate`, undefined, idempotencyHeader(idempotencyKey));
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }
@@ -160,8 +187,8 @@ export async function replanRoadmapAction(pathId: string): Promise<ActionResult<
   return result;
 }
 
-// Copies a public roadmap (path + items) into a new roadmap owned by the caller.
-export async function forkRoadmapAction(pathId: string): Promise<ActionResult<LearningPath>> {
+// Copies a viewable path or roadmap (path + items) into a new one owned by the caller.
+export async function forkPathAction(pathId: string): Promise<ActionResult<LearningPath>> {
   const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/fork`);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;

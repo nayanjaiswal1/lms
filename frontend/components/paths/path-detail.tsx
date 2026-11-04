@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { Activity, Briefcase, CalendarDays, Gauge, Sparkles, TriangleAlert } from "lucide-react";
+import { Activity, Briefcase, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DeleteRoadmapButton } from "@/components/paths/delete-roadmap-button";
+import { ForkPathButton } from "@/components/paths/fork-path-button";
 import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
 import { DismissibleNotice } from "@/components/paths/dismissible-notice";
+import { GeneratingNotice } from "@/components/paths/generating-notice";
 import { PathDetailBody } from "@/components/paths/path-detail-body";
 import { PresenceStrip } from "@/components/paths/presence-strip";
 import { RoadmapActionsMenu } from "@/components/paths/roadmap-actions-menu";
@@ -12,7 +14,6 @@ import { TrackPathButton } from "@/components/paths/track-path-button";
 import { UseWithAi } from "@/components/paths/use-with-ai";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { ExpandableText } from "@/components/shared/expandable-text";
-import { IconMessage } from "@/components/shared/icon-message";
 import { MetaChip } from "@/components/shared/meta-chip";
 import { formatDuration } from "@/lib/paths/duration";
 import ROUTES from "@/lib/routes";
@@ -79,6 +80,8 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
   const menu =
     ready && isRoadmap && owner ? (
       <RoadmapActionsMenu archived={status === "archived"} isPublic={Boolean(path.is_public)} pathId={path.id} />
+    ) : ready && !isRoadmap && !owner && access !== "guest" ? (
+      <ForkPathButton pathId={path.id} />
     ) : null;
 
   // top of the page for someone who does not track the path: what to do about it, and who else is on it
@@ -111,25 +114,16 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
 
   return (
     <main className="page-container">
-      {/* ponytail: meta-refresh polls the server component while generating, so no client
-          interval/useEffect is needed; the tag disappears once status leaves 'generating'. */}
-      {status === "generating" && <meta content="3" httpEquiv="refresh" />}
-
       {banner}
 
       {access !== "guest" && <Breadcrumb items={[{ href: ROUTES.PATHS, label: "Paths" }, { label: path.name }]} />}
 
       {!ready && header}
 
-      {status === "generating" && (
-        <IconMessage className="ai-surface p-6" icon={Sparkles} size="md" tone="ai" variant="plain">
-          AI is building your personalized roadmap: phases, milestones, and modules tailored to your goal. This page
-          refreshes automatically.
-        </IconMessage>
-      )}
+      {status === "generating" && <GeneratingNotice owner={owner} pathId={path.id} />}
 
       {status === "failed" && owner && (
-        <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-6">
+        <div className="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-6" role="alert">
           <div className="flex items-center gap-2 text-destructive">
             <TriangleAlert aria-hidden className="h-5 w-5" />
             <span className="font-medium">Generation failed</span>
@@ -138,7 +132,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
             {path.generation_error ?? "Something went wrong while generating this roadmap."}
           </p>
           <div className="flex flex-wrap gap-2">
-            <RegenerateRoadmapButton pathId={path.id} />
+            <RegenerateRoadmapButton label="Retry" pathId={path.id} />
             <DeleteRoadmapButton pathId={path.id} />
           </div>
         </div>

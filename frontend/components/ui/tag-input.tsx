@@ -12,6 +12,10 @@ interface TagInputProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** Set by <FormControl>: id for the label, error state and message link. */
+  id?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }
 
 // Chip-style multi-value text input: Enter or "," commits the current draft
@@ -19,7 +23,16 @@ interface TagInputProps {
 // tag-chip primitive existed in components/ui/ before this — everything else
 // here (Input, Badge) is single-value, so this composes both rather than
 // growing either one to cover a second shape.
-export function TagInput({ value, onChange, placeholder, disabled, className }: TagInputProps) {
+export function TagInput({
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  className,
+  id,
+  "aria-invalid": invalid,
+  "aria-describedby": describedBy,
+}: TagInputProps) {
   const [draft, setDraft] = useState("");
 
   function commitDraft() {
@@ -69,6 +82,9 @@ export function TagInput({ value, onChange, placeholder, disabled, className }: 
         </Badge>
       ))}
       <input
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+        id={id}
         className="min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         disabled={disabled}
         placeholder={value.length === 0 ? placeholder : undefined}

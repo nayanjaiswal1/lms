@@ -2,16 +2,19 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { useTransition } from "react";
-import { Check, Circle, ExternalLink, RotateCcw, Star, Trash2 } from "lucide-react";
+import { useOptimistic, useState, useTransition } from "react";
+import { Check, Circle, ExternalLink, Pencil, RotateCcw, Star, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DifficultyBadge } from "@/components/paths/difficulty-badge";
 import { ModuleIcon, resourceHref } from "@/components/paths/module-meta";
+import { PathItemEditDialog } from "@/components/paths/path-item-edit-dialog";
 import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
 import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { deletePathItemAction } from "@/lib/paths/actions";
 import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
+import { applyItemPatch, dueLabel, safeHref } from "@/lib/paths/plan";
+import { useToday } from "@/lib/paths/use-today";
 import { pathRowId } from "@/lib/paths/row-id";
 import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 
@@ -61,7 +64,11 @@ export function PathTableRow({
 }: PathTableRowProps) {
   const [isPending, startTransition] = useTransition();
   const queue = useProgressQueue();
-  const item = useOptimisticItem(serverItem);
+  const [editing, setEditing] = useState(false);
+  const today = useToday();
+  const synced = useOptimisticItem(serverItem);
+  // an owner's edit shows at once; it falls back to the server's copy if the save fails
+  const [item, applyEdit] = useOptimistic(synced, (current, patch: Partial<PathItem>) => applyItemPatch(current, patch));
   const { tracked } = usePathCaps();
   const StatusIcon = STATUS_ICON[item.status];
   const resource = tracked ? resourceHref(item) : null;
@@ -90,7 +97,8 @@ export function PathTableRow({
   const showRevision = tracked && item.status !== "todo" && Boolean(item.solved_at);
 
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- role/tabIndex/onKeyDown below already make this a real keyboard-operable button; jsx-a11y can't resolve the conditional `role` expression statically.
+    <>
+    {/*oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- role/tabIndex/onKeyDown below already make this a real keyboard-operable button; jsx-a11y can't resolve the conditional `role` expression statically. */}
     <li
       aria-current={onSelect && isActive ? "true" : undefined}
       className={cn(
@@ -131,10 +139,10 @@ export function PathTableRow({
       <div className="flex min-w-0 flex-1 flex-col pl-1 leading-tight">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            {item.external_url ? (
+            {safeHref(item.external_url) ? (
               <a
                 className="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium text-foreground hover:text-primary"
-                href={item.external_url}
+                href={safeHref(item.external_url)}
                 rel="noopener noreferrer"
                 target="_blank"
                 onClick={(e) => {
@@ -171,6 +179,13 @@ export function PathTableRow({
           </div>
         </div>
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
+        {(typeof item.day_offset === "number" || item.cue_text) && (
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+            {typeof item.day_offset === "number" && <Badge variant="outline">Day {item.day_offset + 1}</Badge>}
+            {item.due_on && item.status !== "done" && today && <span>{dueLabel(item.due_on, today)}</span>}
+            {item.cue_text && <span className="min-w-0 break-words">{item.cue_text}</span>}
+          </div>
+        )}
         {item.resource_title &&
           (resource ? (
             <Link className="ai-badge inline-flex w-fit items-center gap-1 text-xs" href={resource} onClick={(e) => { e.stopPropagation(); setLastOpened(pathId, serverItem.id); }}>
@@ -192,6 +207,20 @@ export function PathTableRow({
 
       {isOwner && isEditMode && (
         <Button
+          aria-label={`Edit ${item.title}`}
+          className="touch-target shrink-0 text-muted-foreground hover:text-foreground"
+          type="button"
+          variant="unstyled"
+          onClick={(e) => {
+            e.stopPropagation();
+            setEditing(true);
+          }}
+        >
+          <Pencil aria-hidden className="h-4 w-4" />
+        </Button>
+      )}
+      {isOwner && isEditMode && (
+        <Button
           aria-label={`Delete ${item.title}`}
           className="touch-target shrink-0 text-muted-foreground hover:text-destructive"
           disabled={isPending}
@@ -203,5 +232,7 @@ export function PathTableRow({
         </Button>
       )}
     </li>
+    {editing && <PathItemEditDialog item={item} pathId={pathId} onClose={() => setEditing(false)} onOptimistic={applyEdit} />}
+    </>
   );
 }

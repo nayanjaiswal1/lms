@@ -335,6 +335,15 @@ export const SKILL_LEVEL_OPTIONS = [
   { label: "Advanced",     value: SKILL_LEVEL.ADVANCED },
 ] as const;
 
+/** Server limits on the roadmap generate request (backend paths.GenerateRequest); the form mirrors them. */
+export const ROADMAP_LIMITS = {
+  GOAL_MAX: 2000,
+  ROLE_MAX: 200,
+  FOCUS_AREAS_MAX: 20,
+  FOCUS_AREA_MAX: 100,
+  WEEKS_MAX: 104,
+} as const;
+
 // ─────────────────────────────────────────────
 
 const LEARNING_STYLE = {
@@ -1065,3 +1074,43 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
  * asks "add one more?". Not a cap: the learner can always continue. Tune from completion data.
  */
 export const FOCUS_IN_PROGRESS_LIMIT = 3;
+
+// Path item planning (day / cue / minutes). Mirrors the backend limits in backend/internal/paths; the server is authoritative.
+export const PATH_ITEM_LIMITS = {
+  titleMax: 200,
+  cueMax: 200,
+  categoryMax: 100,
+  descriptionMax: 2000,
+  /** Largest day_offset; the UI shows offset + 1 as "Day N". */
+  dayOffsetMax: 1095,
+  minutesMax: 1440,
+} as const;
+
+export const PATH_PLAN_COPY = {
+  disclosure: "Plan this item (day, cue, minutes)",
+  day: "Day",
+  cue: "Cue",
+  cuePlaceholder: "after breakfast, at my desk",
+  minutes: "Minutes",
+  titleRequired: "Title is required.",
+  titleTooLong: `Title must be ${PATH_ITEM_LIMITS.titleMax} characters or fewer.`,
+  urlInvalid: "Link must start with http:// or https://.",
+  dayInvalid: `Day must be a whole number from 1 to ${PATH_ITEM_LIMITS.dayOffsetMax + 1}.`,
+  cueTooLong: `Cue must be ${PATH_ITEM_LIMITS.cueMax} characters or fewer.`,
+  minutesInvalid: `Minutes must be a whole number from 1 to ${PATH_ITEM_LIMITS.minutesMax}.`,
+  startsLabel: "Day 1 starts",
+  restart: "Restart from today",
+  startSaveFailed: "Couldn't save your start date.",
+  remindLabel: "Remind me at",
+  remindClear: "Clear reminder",
+  remindSaveFailed: "Couldn't save your reminder.",
+  fork: "Fork this path",
+  forking: "Forking…",
+  forked: "Copied to your paths.",
+  forkFailed: "Couldn't fork this path.",
+  editItem: "Edit item",
+  editTitle: "Edit item",
+  save: "Save changes",
+  saving: "Saving…",
+  cancel: "Cancel",
+} as const;

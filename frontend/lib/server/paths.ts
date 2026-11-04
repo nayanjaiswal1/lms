@@ -55,6 +55,10 @@ export interface LearningPath {
   icon?: string | null;
   /** How long the path takes, in days; null/absent = open ended. */
   duration_days?: number | null;
+  /** The caller's "Day 1" (YYYY-MM-DD); null until they pick one. */
+  started_on?: string | null;
+  /** The caller's daily reminder time (HH:MM, local); null/absent = no reminder. */
+  remind_time?: string | null;
 }
 
 export interface UserPathSummary extends LearningPath {
@@ -111,6 +115,12 @@ export interface PathItem {
   resource_title?: string | null;
   resource_slug?: string | null;
   estimated_minutes?: number | null;
+  /** Planned day, 0-based: shown as "Day N" with N = day_offset + 1. */
+  day_offset?: number | null;
+  /** When or where the item fits the day, e.g. "after breakfast". */
+  cue_text?: string | null;
+  /** started_on + day_offset for the viewer (YYYY-MM-DD). */
+  due_on?: string | null;
   /** Free-form per-item data; `day` is the planned day in a roadmap-style path. */
   metadata?: Record<string, unknown> | null;
   status: ProgressStatus;
@@ -155,6 +165,18 @@ export interface AddItemInput {
   category?: string;
   difficulty?: Difficulty;
   external_url?: string;
+  day_offset?: number;
+  cue_text?: string;
+  estimated_minutes?: number;
+}
+
+/** Edit request: a cleared planning field is sent as null. */
+export interface UpdateItemInput {
+  title?: string;
+  external_url?: string | null;
+  day_offset?: number | null;
+  cue_text?: string | null;
+  estimated_minutes?: number | null;
 }
 
 export interface ImportedPathItem {

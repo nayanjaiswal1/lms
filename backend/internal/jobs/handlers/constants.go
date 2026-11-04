@@ -71,4 +71,8 @@ const (
 	// project+ISO week — same fan-out shape as digest.nightly/digest.user.
 	HandlerWorkspaceAIWeeklySummary        = "workspace.ai_weekly_summary"
 	HandlerWorkspaceAIWeeklySummaryProject = "workspace.ai_weekly_summary_project"
+
+	// Fails roadmaps stuck in "generating" after a lost generation job.
+	HandlerRoadmapStaleSweep = "roadmap.stale_sweep"
+	HandlerPathReminder      = "paths.reminder"
 )

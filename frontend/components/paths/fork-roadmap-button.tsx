@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { FocusCheckDialog } from "@/components/shared/focus-check-dialog";
 import { Button } from "@/components/ui/button";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
-import { forkRoadmapAction, importGuestProgressAction } from "@/lib/paths/actions";
+import { forkPathAction, importGuestProgressAction } from "@/lib/paths/actions";
 import { clearGuest, readGuestDone, readGuestId } from "@/lib/paths/guest-progress";
 import { positionsOf } from "@/lib/paths/progress-link";
 import ROUTES from "@/lib/routes";
@@ -39,7 +39,7 @@ export function ForkRoadmapButton({ pathId, title, slug, refs = [] }: ForkRoadma
       setPending(false);
       return;
     }
-    const result = await forkRoadmapAction(pathId);
+    const result = await forkPathAction(pathId);
     if (!result.ok || !result.data) {
       setPending(false);
       toast.error(result.error ?? "Couldn't copy this roadmap.");
