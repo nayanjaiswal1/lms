@@ -136,6 +136,33 @@ func TestUpdateItemClearsDayOffset(t *testing.T) {
 	}
 }
 
+// Type and group move together with the rest of the edit; an absent group leaves the item where it is.
+func TestUpdateItemTypeAndGroup(t *testing.T) {
+	repo := NewRepo(testdb.New(t))
+	ctx := context.Background()
+	u := seedRoadmapUser(t, ctx, repo, "auth-group")
+	p := newList(t, ctx, repo, u, "auth-group-list")
+	it, err := repo.AddItem(ctx, p.ID, "", AddItemRequest{Title: "grouped"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	typ, group := ItemTypeLab, []string{"Phase", "Milestone"}
+	got, err := repo.UpdateItem(ctx, p.ID, it.ID, UpdateItemRequest{ItemType: &typ, GroupPath: &group})
+	if err != nil || got.ItemType == nil || *got.ItemType != ItemTypeLab || len(got.GroupPath) != 2 || got.GroupPath[1] != "Milestone" {
+		t.Fatalf("set: type = %v, group = %v, err %v", got.ItemType, got.GroupPath, err)
+	}
+	title := "renamed"
+	got, err = repo.UpdateItem(ctx, p.ID, it.ID, UpdateItemRequest{Title: &title})
+	if err != nil || len(got.GroupPath) != 2 {
+		t.Fatalf("absent group: %v, err %v; want unchanged", got.GroupPath, err)
+	}
+	none := []string{}
+	got, err = repo.UpdateItem(ctx, p.ID, it.ID, UpdateItemRequest{GroupPath: &none})
+	if err != nil || len(got.GroupPath) != 0 {
+		t.Fatalf("empty group: %v, err %v; want none", got.GroupPath, err)
+	}
+}
+
 // Fork copies items under new tags and carries no progress.
 func TestForkListCopiesItemsWithoutProgress(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
@@ -232,7 +259,7 @@ func TestForkListIdempotencyScope(t *testing.T) {
 	}
 	// a pre-existing combine of the same single list (source_path_ids set, forked_from NULL)
 	if _, err := repo.pool.Exec(ctx,
-		`INSERT INTO paths (name, slug, is_system, created_by, kind, source_path_ids) VALUES ('combo', 'fork-scope-combo', false, $1, 'list', ARRAY[$2::uuid])`,
+		`INSERT INTO paths (name, slug, is_system, created_by, source_path_ids) VALUES ('combo', 'fork-scope-combo', false, $1, ARRAY[$2::uuid])`,
 		dst, p.ID); err != nil {
 		t.Fatal(err)
 	}

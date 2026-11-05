@@ -68,7 +68,7 @@ export const finderLevels = (scope: FinderGroup[]): string[] =>
   scope.length > 0 ? [ALL_LABEL, ...scope.map((g) => g.label), PAGES_LABEL] : [];
 
 /**
- * What the › after a breadcrumb step offers: the menu pages directly under `parent` (/paths -> /paths/roadmaps) plus
+ * What the › after a breadcrumb step offers: the menu pages directly under `parent` (/paths -> /paths/new) plus
  * the courses, paths, modules and path items whose parent it is (/paths -> your paths).
  */
 export const siblingsOf = (parent: string, items: NavItem[], scope: FinderGroup[]): Pick<NavItem, "label" | "description" | "href" | "icon">[] => {

@@ -28,7 +28,7 @@ func (r *Repo) Replan(ctx context.Context, id, userID string, now time.Time) (Pa
 	var meta map[string]GroupMeta
 	err = tx.QueryRow(ctx,
 		`SELECT status, timeframe_weeks, COALESCE(generated_at, created_at), group_meta
-		   FROM paths WHERE id = $1 AND created_by = $2 AND kind = 'roadmap' AND deleted_at IS NULL FOR UPDATE`,
+		   FROM paths WHERE id = $1 AND created_by = $2 AND goal_description IS NOT NULL AND deleted_at IS NULL FOR UPDATE`,
 		id, userID).Scan(&status, &timeframe, &start, &meta)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Path{}, ErrNotFound

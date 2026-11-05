@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Globe, Lock, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Globe, Lock, MoreVertical, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -22,22 +22,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EditPathDialog } from "@/components/paths/edit-path-dialog";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
-import { deletePathAction, regenerateRoadmapAction, updatePathAction } from "@/lib/paths/actions";
+import { deletePathAction, regeneratePathAction, updatePathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { ActionResult } from "@/lib/server/api";
+import type { LearningPath } from "@/lib/server/paths";
 
-interface RoadmapActionsMenuProps {
-  pathId: string;
-  isPublic: boolean;
-  archived: boolean;
+interface PathActionsMenuProps {
+  path: LearningPath;
+  /** Built from a goal: only those can be regenerated. */
+  generated: boolean;
 }
 
-/** The owner's roadmap actions (regenerate, share, archive, delete) behind one three-dot button. */
-export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapActionsMenuProps) {
+/** The owner's path actions (regenerate, share, archive, delete) behind one three-dot button. */
+export function PathActionsMenu({ path, generated }: PathActionsMenuProps) {
+  const { id: pathId } = path;
+  const isPublic = Boolean(path.is_public);
+  const archived = path.status === "archived";
   const router = useRouter();
   const withKey = useIdempotencyKey();
-  const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<"regenerate" | "delete" | "edit" | null>(null);
   const [pending, setPending] = useState(false);
   const setConfirmDelete = (open: boolean) => setConfirm(open ? "delete" : null);
   const setConfirmRegenerate = (open: boolean) => setConfirm(open ? "regenerate" : null);
@@ -51,17 +56,17 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
 
   async function remove() {
     setPending(true);
-    const ok = await run(deletePathAction(pathId), "Roadmap deleted.", "Couldn't delete this roadmap.");
+    const ok = await run(deletePathAction(pathId), "Path deleted.", "Couldn't delete this path.");
     setPending(false);
-    if (ok) router.push(ROUTES.ROADMAPS);
+    if (ok) router.push(ROUTES.PATHS);
   }
 
   async function regenerate() {
     if (pending) return;
     setPending(true);
     const ok = await run(
-      withKey((key) => regenerateRoadmapAction(pathId, key)),
-      "Regenerating your roadmap…",
+      withKey((key) => regeneratePathAction(pathId, key)),
+      "Regenerating your path…",
       "Couldn't start regeneration.",
     );
     setPending(false);
@@ -75,20 +80,26 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button aria-label="Roadmap actions" className="touch-target" size="icon" variant="ghost">
+          <Button aria-label="Path actions" className="touch-target" size="icon" variant="ghost">
             <MoreVertical aria-hidden className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setConfirmRegenerate(true)}>
-            <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
-            Regenerate
+          <DropdownMenuItem onSelect={() => setConfirm("edit")}>
+            <Pencil aria-hidden className="mr-2 h-4 w-4" />
+            Edit details
           </DropdownMenuItem>
+          {generated && (
+            <DropdownMenuItem onSelect={() => setConfirmRegenerate(true)}>
+              <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
+              Regenerate
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={() =>
               void run(
                 updatePathAction(pathId, { is_public: !isPublic }),
-                isPublic ? "Roadmap is now private." : "Roadmap shared to Discover.",
+                isPublic ? "Path is now private." : "Path shared to Discover.",
                 "Couldn't update sharing.",
               )
             }
@@ -100,8 +111,8 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
             onSelect={() =>
               void run(
                 updatePathAction(pathId, { status: archived ? "active" : "archived" }),
-                archived ? "Roadmap reactivated." : "Roadmap archived.",
-                "Couldn't update this roadmap.",
+                archived ? "Path reactivated." : "Path archived.",
+                "Couldn't update this path.",
               )
             }
           >
@@ -116,12 +127,14 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
         </DropdownMenuContent>
       </DropdownMenu>
 
+      {confirm === "edit" && <EditPathDialog path={path} onClose={() => setConfirm(null)} />}
+
       <AlertDialog open={confirm === "regenerate"} onOpenChange={setConfirmRegenerate}>
         <AlertDialogContent className="modal-responsive">
           <AlertDialogHeader>
-            <AlertDialogTitle>Regenerate this roadmap?</AlertDialogTitle>
+            <AlertDialogTitle>Regenerate this path?</AlertDialogTitle>
             <AlertDialogDescription>
-              The AI rebuilds every phase and item, so your progress on this roadmap will be reset. This can&apos;t be undone.
+              The AI rebuilds every phase and item, so your progress on this path will be reset. This can&apos;t be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -142,7 +155,7 @@ export function RoadmapActionsMenu({ pathId, isPublic, archived }: RoadmapAction
       <AlertDialog open={confirm === "delete"} onOpenChange={setConfirmDelete}>
         <AlertDialogContent className="modal-responsive">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this roadmap?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this path?</AlertDialogTitle>
             <AlertDialogDescription>This removes it from your list. This can&apos;t be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

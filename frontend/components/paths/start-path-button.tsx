@@ -11,22 +11,22 @@ import { clearGuest, readGuestDone, readGuestId } from "@/lib/paths/guest-progre
 import { positionsOf } from "@/lib/paths/progress-link";
 import ROUTES from "@/lib/routes";
 
-interface ForkRoadmapButtonProps {
+interface StartPathButtonProps {
   pathId: string;
-  /** Roadmap name, for the "add one more?" check. */
+  /** Path name, for the "add one more?" check. */
   title: string;
-  /** The source roadmap's slug and item refs in path order: lets progress ticked as a guest be imported. */
+  /** The source path's slug and item refs in path order: lets progress ticked as a guest be imported. */
   slug?: string;
   refs?: string[];
 }
 
 const noSubscribe = () => () => {};
 
-export function ForkRoadmapButton({ pathId, title, slug, refs = [] }: ForkRoadmapButtonProps) {
+export function StartPathButton({ pathId, title, slug, refs = [] }: StartPathButtonProps) {
   const router = useRouter();
   const focus = useFocusCheck();
   const [pending, setPending] = useState(false);
-  // How many items this browser ticked as a guest on the source roadmap (0 on the server render).
+  // How many items this browser ticked as a guest on the source path (0 on the server render).
   const guestCount = useSyncExternalStore(
     noSubscribe,
     () => (slug ? readGuestDone("path", slug, refs).length : 0),
@@ -42,7 +42,7 @@ export function ForkRoadmapButton({ pathId, title, slug, refs = [] }: ForkRoadma
     const result = await forkPathAction(pathId);
     if (!result.ok || !result.data) {
       setPending(false);
-      toast.error(result.error ?? "Couldn't copy this roadmap.");
+      toast.error(result.error ?? "Couldn't copy this path.");
       return;
     }
     if (slug && guestCount > 0) {
@@ -52,14 +52,14 @@ export function ForkRoadmapButton({ pathId, title, slug, refs = [] }: ForkRoadma
       else toast.error(imported.error ?? "Couldn't import your progress.");
     }
     setPending(false);
-    toast.success("Roadmap added to your list.");
+    toast.success("Path added to your list.");
     router.push(ROUTES.learningPath(result.data.slug));
   }
 
   return (
     <>
       <Button disabled={pending} size="sm" onClick={handleFork}>
-        {pending ? "Copying…" : guestCount > 0 ? `Start & import ${guestCount} items` : "Start this roadmap"}
+        {pending ? "Copying…" : guestCount > 0 ? `Start & import ${guestCount} items` : "Start this path"}
       </Button>
       <FocusCheckDialog {...focus.dialog} />
     </>

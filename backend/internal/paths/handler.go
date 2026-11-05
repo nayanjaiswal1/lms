@@ -55,12 +55,11 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNoRevision:       {Status: http.StatusConflict, Message: "Revision is switched off for this problem."},
 	ErrReviewDate:       {Status: http.StatusUnprocessableEntity, Message: "That date can't be in the future or before the previous step."},
 
-	ErrPathOnly:           {Status: http.StatusBadRequest, Message: "This isn't available for roadmaps."},
-	ErrRoadmapOnly:        {Status: http.StatusBadRequest, Message: "This is only available for roadmaps."},
-	ErrNotReady:           {Status: http.StatusConflict, Message: "This roadmap isn't ready yet."},
-	ErrAlreadyGenerating:  {Status: http.StatusConflict, Message: "This roadmap is already generating."},
-	ErrNotBehind:          {Status: http.StatusConflict, Message: "This roadmap is on track, so there is nothing to re-plan."},
-	ErrNotActive:          {Status: http.StatusConflict, Message: "Only active roadmaps can be re-planned."},
+	ErrGeneratedPath:      {Status: http.StatusBadRequest, Message: "This isn't available for generated paths."},
+	ErrNotReady:           {Status: http.StatusConflict, Message: "This path isn't ready yet."},
+	ErrAlreadyGenerating:  {Status: http.StatusConflict, Message: "This path is already generating."},
+	ErrNotBehind:          {Status: http.StatusConflict, Message: "This path is on track, so there is nothing to re-plan."},
+	ErrNotActive:          {Status: http.StatusConflict, Message: "Only active paths can be re-planned."},
 	ErrInvalidGoal:        {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"goal_description": "goal_description is required."}},
 	jobs.ErrQuotaExceeded: {Status: http.StatusTooManyRequests, Message: "Too many background jobs are queued for your organization. Please try again shortly."},
 	ErrGenerationLimit:    {Status: http.StatusTooManyRequests, Message: "You've reached today's limit for roadmap generations. Please try again tomorrow."},
@@ -68,6 +67,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrBuddyInvite:        {Status: http.StatusNotFound, Message: "This invite isn't valid."},
 	ErrBuddyLimit:         {Status: http.StatusConflict, Message: "You have reached the study buddy limit for this path."},
 	ErrBuddyExists:        {Status: http.StatusConflict, Message: "You are already paired on this path."},
+	ErrGroupExists:        {Status: http.StatusConflict, Message: "A group with that name already exists here."},
 	ErrGenerationBusy:     {Status: http.StatusConflict, Message: "Another generation is starting. Please try again in a moment."},
 }
 
@@ -108,9 +108,9 @@ func (h *Handler) ListPublicPaths(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetPathItems handles GET /api/paths/:slug/items. It is mounted with optional auth (see
-// RegisterOptionalAuthRoutes): an anonymous caller may only read a roadmap published to Discover or a public system list;
-// a signed-in caller reads what they track plus published roadmaps (read-only, nothing of the
-// owner's progress). A roadmap that isn't the caller's and isn't published is 404, never 403.
+// RegisterOptionalAuthRoutes): an anonymous caller may only read a path published to Discover or a public system list;
+// a signed-in caller reads what they track plus published paths (read-only, nothing of the
+// owner's progress). A path that isn't the caller's and isn't published is 404, never 403.
 func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 	var userID string
 	if claims, ok := auth.GetClaims(r.Context()); ok {
@@ -122,7 +122,7 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hasAccess := false
-	if userID != "" || (path.IsPublic && (path.Kind == KindRoadmap || path.IsSystem)) {
+	if userID != "" || (path.IsPublic) {
 		if hasAccess, err = h.repo.UserHasAccess(r.Context(), userID, path.ID); err != nil {
 			writeDomainError(w, err)
 			return
@@ -132,10 +132,8 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case userID == "":
 			httputil.WriteError(w, http.StatusUnauthorized, "Authentication required.")
-		case path.Kind == KindRoadmap:
-			httputil.WriteError(w, http.StatusNotFound, "Not found.")
 		default:
-			httputil.WriteError(w, http.StatusForbidden, "Access denied.")
+			httputil.WriteError(w, http.StatusNotFound, "Not found.")
 		}
 		return
 	}
@@ -167,24 +165,19 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	resp.Path.applyPace(time.Now())
-	if path.Kind == KindRoadmap && (path.CreatedBy == nil || *path.CreatedBy != userID) {
+	if path.CreatedBy == nil || *path.CreatedBy != userID {
 		resp.Path.redactForReader()
 	}
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
-// ListUserPaths handles GET /api/user/paths[?kind=path|roadmap] (default both); roadmap rows carry status and pace.
+// ListUserPaths handles GET /api/user/paths; generated paths carry pace.
 func (h *Handler) ListUserPaths(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
-	kind := r.URL.Query().Get("kind")
-	if kind != "" && kind != KindList && kind != KindRoadmap {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"kind": "kind must be one of: path, roadmap."})
-		return
-	}
-	paths, err := h.repo.ListUserPaths(r.Context(), claims.UserID, kind)
+	paths, err := h.repo.ListUserPaths(r.Context(), claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -282,6 +275,18 @@ func (h *Handler) UpdatePath(w http.ResponseWriter, r *http.Request) {
 	}
 	if fields := validateIcons(req.Icon, req.GroupIcons); len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
+	if req.SkillLevel != nil && *req.SkillLevel != "" && !slices.Contains(validSkillLevels, *req.SkillLevel) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"skill_level": "skill_level must be one of: beginner, intermediate, advanced.",
+		})
+		return
+	}
+	if req.TargetRole != nil && utf8.RuneCountInString(*req.TargetRole) > maxItemTitleLen {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"target_role": fmt.Sprintf("target_role must be %d characters or fewer.", maxItemTitleLen),
+		})
 		return
 	}
 
@@ -444,6 +449,26 @@ func ValidateItemFields(title, difficulty, externalURL, cue, category, descripti
 	return fields
 }
 
+// validateItemPlacement adds to fields the errors of an item's type and group (phase, milestone).
+func validateItemPlacement(fields map[string]string, itemType *string, groupPath *[]string) {
+	if itemType != nil && !validItemTypes[*itemType] {
+		fields["item_type"] = "item_type must be one of: course, lab, dsa_problem, project, reading, quiz."
+	}
+	if groupPath == nil {
+		return
+	}
+	if len(*groupPath) > 2 {
+		fields["group_path"] = "group_path holds at most a phase and a milestone."
+		return
+	}
+	for _, g := range *groupPath {
+		if strings.TrimSpace(g) == "" || strings.Contains(g, "/") || utf8.RuneCountInString(g) > maxItemTitleLen {
+			fields["group_path"] = fmt.Sprintf("group names must be 1 to %d characters and contain no \"/\".", maxItemTitleLen)
+			return
+		}
+	}
+}
+
 // SetStart handles PATCH /api/paths/:id/start — the caller's own start date; 404 when they don't track the path.
 func (h *Handler) SetStart(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -490,7 +515,9 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value); len(fields) > 0 {
+	fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value)
+	validateItemPlacement(fields, req.ItemType, req.GroupPath)
+	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}

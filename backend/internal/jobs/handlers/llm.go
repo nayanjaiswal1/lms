@@ -392,7 +392,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		}
 		return fmt.Errorf("handlers.llm: roadmap_generate: fetch roadmap %s: %w", p.EntityID, err)
 	}
-	if rm.Kind != paths.KindRoadmap || rm.Status == nil || *rm.Status != paths.StatusGenerating {
+	if rm.Status != paths.StatusGenerating {
 		slog.InfoContext(ctx, "handlers.llm: roadmap_generate: not awaiting generation, skipping",
 			"roadmap_id", p.EntityID)
 		return nil
@@ -672,7 +672,7 @@ func buildRoadmapPrompt(rm paths.Path) string {
 		fmt.Fprintf(&b, "Current skill level: %s\n", ai.SanitizeTopic(*rm.SkillLevel, 100))
 	}
 	if rm.TimeframeWeeks != nil && *rm.TimeframeWeeks > 0 {
-		fmt.Fprintf(&b, "Target timeframe: %d weeks\n", *rm.TimeframeWeeks)
+		fmt.Fprintf(&b, "Target timeframe: %d weeks (%d days)\n", *rm.TimeframeWeeks, *rm.TimeframeWeeks*7)
 	}
 	if len(rm.FocusAreas) > 0 {
 		fmt.Fprintf(&b, "Focus areas: %s\n", ai.SanitizeTopic(strings.Join(rm.FocusAreas, ", "), 500))

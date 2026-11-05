@@ -261,7 +261,7 @@ func (b *Buddies) SetLink(ctx context.Context, claimOrgID, ownerID, pathID strin
 		`SELECT COALESCE(p.org_id, $3::uuid)::text
 		   FROM paths p
 		   JOIN user_paths up ON up.path_id = p.id AND up.user_id = $2
-		  WHERE p.id = $1 AND p.deleted_at IS NULL AND p.kind = 'list'
+		  WHERE p.id = $1 AND p.deleted_at IS NULL
 		    AND EXISTS (SELECT 1 FROM org_members m WHERE m.org_id = COALESCE(p.org_id, $3::uuid) AND m.user_id = $2 AND m.status = 'active')
 		  FOR UPDATE OF up`,
 		pathID, ownerID, nullable(claimOrgID)).Scan(&orgID)
@@ -319,7 +319,7 @@ func canAccessBuddyPath(ctx context.Context, q Querier, userID, orgID, pathID st
 	var ok bool
 	err := q.QueryRow(ctx,
 		`SELECT EXISTS (SELECT 1 FROM org_members m WHERE m.org_id = $3 AND m.user_id = $1 AND m.status = 'active')
-		    AND EXISTS (SELECT 1 FROM paths s WHERE s.id = $2 AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 1)+`)`,
+		    AND EXISTS (SELECT 1 FROM paths s WHERE s.id = $2 AND `+fmt.Sprintf(canViewSQL, 1)+`)`,
 		userID, pathID, orgID).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("paths: buddy access: %w", err)
@@ -363,7 +363,7 @@ func (b *Buddies) Respond(ctx context.Context, userID, pathID, buddyID string, r
 	var row buddyRow
 	err = tx.QueryRow(ctx,
 		`SELECT b.id::text, b.org_id::text, b.path_id::text, p.name, p.slug, b.inviter_id::text, b.invitee_id::text, b.status
-		   FROM path_buddies b JOIN paths p ON p.id = b.path_id
+		   FROM path_buddies b JOIN paths p ON p.id = b.path_id AND p.deleted_at IS NULL
 		  WHERE b.id = $1 AND b.path_id = $2 AND (b.inviter_id = $3 OR b.invitee_id = $3)
 		  FOR UPDATE OF b`, buddyID, pathID, userID).
 		Scan(&row.ID, &row.OrgID, &row.PathID, &row.PathTitle, &row.PathSlug, &row.InviterID, &row.InviteeID, &row.Status)

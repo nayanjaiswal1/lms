@@ -57,8 +57,8 @@ func TestUpdatePathIcons(t *testing.T) {
 func TestBackfillIconsAreAllowed(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `INSERT INTO paths (name, slug, category, is_system, kind) VALUES
-		('Blind 75', 'ic-blind', 'dsa', true, 'list'), ('Plain', 'ic-plain', NULL, true, 'list')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO paths (name, slug, category, is_system) VALUES
+		('Blind 75', 'ic-blind', 'dsa', true), ('Plain', 'ic-plain', NULL, true)`); err != nil {
 		t.Fatalf("seed paths: %v", err)
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO path_items (path_id, title, topic_tag, category, order_index)
@@ -104,12 +104,12 @@ func TestApplyPathDurations(t *testing.T) {
 		{"d-7", "System Design Mental Models — 12 Week Roadmap", "System Design Mental Models Roadmap", 84},
 	}
 	for _, c := range cases {
-		if _, err := pool.Exec(ctx, `INSERT INTO paths (name, slug, is_system, kind) VALUES ($1, $2, true, 'list')`, c.name, c.slug); err != nil {
+		if _, err := pool.Exec(ctx, `INSERT INTO paths (name, slug, is_system) VALUES ($1, $2, true)`, c.name, c.slug); err != nil {
 			t.Fatalf("seed %s: %v", c.slug, err)
 		}
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO paths (name, slug, description, is_system, kind) VALUES
-		('LeetCode 150 Roadmap', 'd-desc', '90-day plan covering 150 problems.', true, 'list')`); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO paths (name, slug, description, is_system) VALUES
+		('LeetCode 150 Roadmap', 'd-desc', '90-day plan covering 150 problems.', true)`); err != nil {
 		t.Fatalf("seed d-desc: %v", err)
 	}
 	cases = append(cases, struct {

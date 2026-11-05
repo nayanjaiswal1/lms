@@ -29,17 +29,15 @@ var (
 	// ErrNotFound is returned when a path or item does not exist, or the
 	// requesting user does not have the access needed to see or modify it.
 	ErrNotFound = errors.New("paths: not found")
-	// ErrPathOnly: the operation (subscribe, combine, add item...) is not available for roadmaps.
-	ErrPathOnly = errors.New("paths: not available for roadmaps")
-	// ErrRoadmapOnly: the operation (status, publish, regenerate, replan, fork) is only available for roadmaps.
-	ErrRoadmapOnly = errors.New("paths: only available for roadmaps")
-	// ErrNotReady: the roadmap is still generating or failed, so it can't be archived or reactivated.
-	ErrNotReady = errors.New("paths: roadmap is not ready")
+	// ErrGeneratedPath: the operation (combine) is not available for a path generated from a goal.
+	ErrGeneratedPath = errors.New("paths: not available for generated paths")
+	// ErrNotReady: the path is still generating or failed, so it can't be archived or reactivated.
+	ErrNotReady = errors.New("paths: path is not ready")
 )
 
 // pathColumnsTpl lists every paths column Path carries; {a} is the table alias prefix.
 const pathColumnsTpl = `{a}id, {a}name, {a}slug, {a}description, {a}category, {a}is_system, {a}created_by, {a}created_at, {a}updated_at,
-	COALESCE({a}source_path_ids, '{}'), {a}kind, {a}org_id, {a}is_public, {a}mode, {a}status, {a}goal_description,
+	COALESCE({a}source_path_ids, '{}'), {a}org_id, {a}is_public, {a}mode, {a}status, {a}goal_description,
 	{a}target_role, {a}skill_level, {a}timeframe_weeks, {a}focus_areas, {a}generation_error, {a}generated_at, {a}group_meta, {a}icon,
 	COALESCE({a}duration_days, {a}timeframe_weeks * 7)`
 
@@ -51,7 +49,7 @@ var (
 // dest is the scan target list matching pathColumnsTpl.
 func (s *Path) dest() []any {
 	return []any{&s.ID, &s.Name, &s.Slug, &s.Description, &s.Category, &s.IsSystem, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt,
-		&s.SourcePathIDs, &s.Kind, &s.OrgID, &s.IsPublic, &s.Mode, &s.Status, &s.GoalDescription,
+		&s.SourcePathIDs, &s.OrgID, &s.IsPublic, &s.Mode, &s.Status, &s.GoalDescription,
 		&s.TargetRole, &s.SkillLevel, &s.TimeframeWeeks, &s.FocusAreas, &s.GenerationError, &s.GeneratedAt, &s.GroupMeta, &s.Icon, &s.DurationDays}
 }
 
@@ -239,25 +237,21 @@ func nullable(s string) any {
 	return s
 }
 
-// roadmapPublicSQL is the predicate for a roadmap anyone may read: opted in and finished generating.
-const roadmapPublicSQL = `(s.kind = 'roadmap' AND s.is_public AND s.status IN ('active', 'completed') AND s.deleted_at IS NULL)`
-
-// publicPathSQL is the single "anyone may read this, signed in or not" rule for a path aliased s: a public
-// roadmap, or a system list opted in with is_public. Presence (stats, guest pings, public MCP), the anonymous
-// items read and canViewSQL all use it; user-made lists never match.
-const publicPathSQL = `(` + roadmapPublicSQL + ` OR (s.kind = 'list' AND s.is_system AND s.is_public AND s.deleted_at IS NULL))`
+// publicPathSQL is the single "anyone may read this, signed in or not" rule for a path aliased s: opted in
+// with is_public and finished generating. Presence (stats, guest pings, public MCP), the anonymous items
+// read, Discover and canViewSQL all use it.
+const publicPathSQL = `(s.is_public AND s.status IN ('active', 'completed') AND s.deleted_at IS NULL)`
 
 // canViewSQL is the single visibility rule for a path aliased s, with the
 // viewer's user id at placeholder $%d: system paths are public; otherwise the
-// viewer must already own/subscribe, or (plain paths only) share an active org
-// with the path's creator (org-scoped sharing); a roadmap is private to its
-// owner unless published to Discover. Everything else is treated as not found.
+// viewer must already own/subscribe, or share an active org with the path's
+// creator (org-scoped sharing), or the path is published. Everything else is treated as not found.
 const canViewSQL = `(s.deleted_at IS NULL AND (s.is_system = true
 		OR EXISTS(SELECT 1 FROM user_paths us WHERE us.user_id = $%[1]d AND us.path_id = s.id)
 		OR ` + publicPathSQL + `
-		OR (s.kind = 'list' AND EXISTS(SELECT 1 FROM org_members a JOIN org_members b ON b.org_id = a.org_id
+		OR EXISTS(SELECT 1 FROM org_members a JOIN org_members b ON b.org_id = a.org_id
 		          WHERE a.user_id = $%[1]d AND a.status = 'active'
-		            AND b.user_id = s.created_by AND b.status = 'active'))))`
+		            AND b.user_id = s.created_by AND b.status = 'active')))`
 
 // GetPathPreview returns a path's shareable metadata by slug, plus whether
 // userID already has a user_paths row for it — visible regardless of
@@ -285,10 +279,9 @@ func (r *Repo) GetPathPreview(ctx context.Context, userID, slug string) (PathPre
 	return p, nil
 }
 
-// UpdatePath applies a partial update: name and description for any path; Status (active | archived)
-// and IsPublic for roadmaps only (ErrRoadmapOnly otherwise; ErrNotReady while a roadmap is generating or
-// failed). Reactivating a roadmap whose items are all done re-derives it as completed. Caller must verify
-// ownership first. Nil fields are left unchanged.
+// UpdatePath applies a partial update: name, description, Status (active | archived) and IsPublic
+// (ErrNotReady while the path is generating or failed). Reactivating a path whose items are all done
+// re-derives it as completed. Caller must verify ownership first. Nil fields are left unchanged.
 func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequest) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -296,22 +289,19 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var kind string
-	var status, ownerID *string
+	var status string
+	var ownerID *string
 	var groupMeta map[string]GroupMeta
 	err = tx.QueryRow(ctx,
-		`SELECT kind, status, created_by::text, group_meta FROM paths WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, pathID,
-	).Scan(&kind, &status, &ownerID, &groupMeta)
+		`SELECT status, created_by::text, group_meta FROM paths WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, pathID,
+	).Scan(&status, &ownerID, &groupMeta)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Path{}, ErrNotFound
 		}
 		return Path{}, fmt.Errorf("paths: update path: lock: %w", err)
 	}
-	if kind == KindList && (req.Status != nil || req.IsPublic != nil) {
-		return Path{}, ErrRoadmapOnly
-	}
-	if req.Status != nil && (status == nil || (*status != StatusActive && *status != StatusCompleted && *status != StatusArchived)) {
+	if req.Status != nil && status != StatusActive && status != StatusCompleted && status != StatusArchived {
 		return Path{}, ErrNotReady
 	}
 
@@ -321,7 +311,7 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		newMeta = mergeGroupIcons(groupMeta, req.GroupIcons)
 	}
 
-	// An un-archived roadmap is stored as active; syncRoadmapStatus then derives completed from its items.
+	// An un-archived path is stored as active; syncPathStatus then derives completed from its items.
 	row := tx.QueryRow(ctx,
 		`UPDATE paths
 		 SET name        = COALESCE($2, name),
@@ -331,17 +321,19 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		     icon        = CASE WHEN $6::text IS NULL THEN icon ELSE NULLIF($6, '') END,
 		     duration_days = CASE WHEN $8::int IS NULL THEN duration_days ELSE NULLIF($8, 0) END,
 		     group_meta  = COALESCE($7, group_meta),
+		     target_role = CASE WHEN $9::text IS NULL THEN target_role ELSE NULLIF($9, '') END,
+		     skill_level = CASE WHEN $10::text IS NULL THEN skill_level ELSE NULLIF($10, '') END,
 		     updated_at  = now()
 		 WHERE id = $1
 		 RETURNING `+pathColumns,
-		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays,
+		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays, req.TargetRole, req.SkillLevel,
 	)
 	s, err := scanPath(row)
 	if err != nil {
 		return Path{}, fmt.Errorf("paths: update path: %w", err)
 	}
 	if req.Status != nil && *req.Status == StatusActive && ownerID != nil {
-		if err := syncRoadmapStatus(ctx, tx, *ownerID, `si.path_id = $2`, pathID); err != nil {
+		if err := syncPathStatus(ctx, tx, *ownerID, `si.path_id = $2`, pathID); err != nil {
 			return Path{}, err
 		}
 		if err := tx.QueryRow(ctx, `SELECT status FROM paths WHERE id = $1`, pathID).Scan(&s.Status); err != nil {
@@ -354,21 +346,12 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 	return s, nil
 }
 
-// DeletePath deletes a path the caller owns — a plain path permanently (cascades to
-// path_items and every user's user_paths row via FK ON DELETE CASCADE), a roadmap
-// softly (hidden everywhere, rows kept). The is_system guard is defense-in-depth: IsOwner
-// should already have rejected system paths, since they have no owner row.
+// DeletePath softly deletes a path the caller owns: hidden everywhere, rows kept. The is_system guard is
+// defense-in-depth: IsOwner should already have rejected system paths, since they have no owner row.
 func (r *Repo) DeletePath(ctx context.Context, pathID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE paths SET deleted_at = now(), updated_at = now(), is_public = false
-		  WHERE id = $1 AND kind = 'roadmap' AND deleted_at IS NULL`, pathID)
-	if err != nil {
-		return fmt.Errorf("paths: soft delete roadmap: %w", err)
-	}
-	if tag.RowsAffected() > 0 {
-		return nil
-	}
-	tag, err = r.pool.Exec(ctx, `DELETE FROM paths WHERE id = $1 AND is_system = false AND kind = 'list'`, pathID)
+		  WHERE id = $1 AND is_system = false AND deleted_at IS NULL`, pathID)
 	if err != nil {
 		return fmt.Errorf("paths: delete path: %w", err)
 	}
@@ -406,7 +389,7 @@ func (r *Repo) SnapshotPath(ctx context.Context, pathID string) (PathSnapshot, e
 }
 
 // RestorePath puts a SnapshotPath capture back in one transaction, replacing what DeletePath left
-// (nothing for a plain path, the hidden row for a roadmap). user_paths rows of since-deleted users are skipped.
+// (the hidden row). user_paths rows of since-deleted users are skipped.
 func (r *Repo) RestorePath(ctx context.Context, s PathSnapshot) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -447,7 +430,7 @@ func (r *Repo) IsSubscribed(ctx context.Context, userID, pathID string) (bool, e
 
 // UserHasAccess reports whether userID ("" = anonymous) may read a path's items: the path is
 // system-seeded (public preview), the user owns/subscribes to it, or it is a
-// roadmap published to Discover (read-only).
+// path published to Discover (read-only).
 func (r *Repo) UserHasAccess(ctx context.Context, userID, pathID string) (bool, error) {
 	var hasAccess bool
 	err := r.pool.QueryRow(ctx,
@@ -466,7 +449,7 @@ func (r *Repo) UserHasAccess(ctx context.Context, userID, pathID string) (bool, 
 	return hasAccess, nil
 }
 
-// IsOwner reports whether userID owns pathID (a deleted roadmap has no owner).
+// IsOwner reports whether userID owns pathID (a deleted path has no owner).
 func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error) {
 	var isOwner bool
 	err := r.pool.QueryRow(ctx,
@@ -553,7 +536,7 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 			       si.external_url, si.order_index, si.created_at,
 			       upp.status, upp.solved_at, NULL::timestamptz AS revision_at, 0 AS review_count, upp.notes, upp.is_starred
 			  FROM user_paths us
-			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL AND (s.kind = 'list' OR s.status = 'active')
+			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL AND s.status = 'active'
 			  JOIN path_items si ON si.path_id = us.path_id
 			  LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
 			 WHERE us.user_id = $1 AND COALESCE(upp.status, 'todo') = 'todo'
@@ -628,7 +611,7 @@ func (r *Repo) CreatePath(ctx context.Context, userID, slug string, req CreatePa
 // CombinePaths creates a new owned path whose items are the union of every
 // source path's items, deduped by topic_tag (first occurrence — in PathIDs
 // order, then by each source's own order_index — wins). Caller must verify
-// access to every source path first. Roadmaps can't be combined (ErrPathOnly).
+// access to every source path first. Generated paths can't be combined (ErrGeneratedPath).
 // See docs/paths.md "Combine".
 func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req CombinePathsRequest) (Path, error) {
 	tx, err := r.pool.Begin(ctx)
@@ -637,13 +620,13 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
-	var roadmaps int
+	var generated int
 	if err := tx.QueryRow(ctx,
-		`SELECT COUNT(*) FROM paths WHERE id = ANY($1::uuid[]) AND kind <> 'list'`, req.PathIDs).Scan(&roadmaps); err != nil {
+		`SELECT COUNT(*) FROM paths WHERE id = ANY($1::uuid[]) AND goal_description IS NOT NULL`, req.PathIDs).Scan(&generated); err != nil {
 		return Path{}, fmt.Errorf("paths: check combine sources: %w", err)
 	}
-	if roadmaps > 0 {
-		return Path{}, ErrPathOnly
+	if generated > 0 {
+		return Path{}, ErrGeneratedPath
 	}
 
 	rows, err := tx.Query(ctx,
@@ -745,7 +728,7 @@ func (r *Repo) CombinePaths(ctx context.Context, userID, slug string, req Combin
 // category, icon, duration and items (title, category, difficulty, url, description, minutes, day offset, cue),
 // each item under a fresh id-as-topic_tag so no progress carries over. The copy starts today in the
 // caller's timezone. created is false when the caller already had a copy (returned as is). ErrNotFound when
-// the source is not a visible list. One transaction.
+// the source is not a visible hand-made list. One transaction.
 func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, created bool, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -763,8 +746,8 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 	var existing string
 	err = tx.QueryRow(ctx,
 		`SELECT p.id::text FROM paths p JOIN paths s ON s.id = p.forked_from
-		  WHERE p.created_by = $2 AND p.forked_from = $1 AND p.kind = 'list' AND p.deleted_at IS NULL
-		    AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 2)+`
+		  WHERE p.created_by = $2 AND p.forked_from = $1 AND p.goal_description IS NULL AND p.deleted_at IS NULL
+		    AND s.goal_description IS NULL AND `+fmt.Sprintf(canViewSQL, 2)+`
 		  ORDER BY p.created_at LIMIT 1`, sourceID, userID).Scan(&existing)
 	if err == nil {
 		tx.Rollback(ctx) //nolint:errcheck // read-only; release the connection before GetPath takes another
@@ -782,7 +765,7 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 	s, err := scanPath(tx.QueryRow(ctx,
 		`INSERT INTO paths (name, slug, description, category, is_system, created_by, source_path_ids, forked_from, icon, duration_days)
 		 SELECT s.name, COALESCE(NULLIF(trim(both '-' from lower(regexp_replace(left(s.name, 60), '[^a-zA-Z0-9]+', '-', 'g'))), ''), 'list') || '-' || $2::text, s.description, s.category, false, $3, ARRAY[s.id], s.id, s.icon, s.duration_days
-		   FROM paths s WHERE s.id = $1 AND s.kind = 'list' AND `+fmt.Sprintf(canViewSQL, 3)+`
+		   FROM paths s WHERE s.id = $1 AND s.goal_description IS NULL AND `+fmt.Sprintf(canViewSQL, 3)+`
 		 RETURNING `+pathColumns, sourceID, randomHex(4), userID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -812,60 +795,58 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 	return s, true, nil
 }
 
-// AddItem inserts a new item into a plain path (ErrPathOnly for a roadmap, whose items come from
-// generation). An empty topicTag makes the tag the item's own id, so the same title in two lists never
+// AddItem inserts a new item into a path (a generated path flips to mode 'defined'). An empty topicTag makes the tag the item's own id, so the same title in two lists never
 // shares progress. Caller must verify ownership first.
 func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItemRequest) (PathItem, error) {
 	id := uuid.NewString()
 	if topicTag == "" {
 		topicTag = id
 	}
-	it, err := scanItem(r.pool.QueryRow(ctx,
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return PathItem{}, fmt.Errorf("paths: add item: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	it, err := scanItem(tx.QueryRow(ctx,
 		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index,
 		                         day_offset, cue_text, estimated_minutes, metadata)
 		 SELECT $7::uuid, s.id, $2, $3, $4, $5, NULLIF($6::text, ''), COALESCE((SELECT MAX(order_index) + 1 FROM path_items WHERE path_id = s.id), 0),
 		        $8, NULLIF($9::text, ''), $10,
 		        CASE WHEN NULLIF($11::text, '') IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('skill', $11::text) END
-		 FROM paths s WHERE s.id = $1 AND s.kind = 'list'
+		 FROM paths s WHERE s.id = $1 AND s.deleted_at IS NULL
 		 RETURNING `+itemColumns,
 		pathID, req.Title, topicTag, req.Category, req.Difficulty, req.ExternalURL, id,
 		req.DayOffset, req.CueText, req.EstimatedMinutes, req.Skill,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return PathItem{}, r.pathOrRoadmapErr(ctx, pathID)
+			return PathItem{}, ErrNotFound
 		}
 		return PathItem{}, fmt.Errorf("paths: add item: %w", err)
+	}
+	if err := markDefined(ctx, tx, pathID); err != nil {
+		return PathItem{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return PathItem{}, fmt.Errorf("paths: add item: commit: %w", err)
 	}
 	it.Status = "todo"
 	return it, nil
 }
 
-// pathOrRoadmapErr explains why a plain-path-only statement matched nothing.
-func (r *Repo) pathOrRoadmapErr(ctx context.Context, pathID string) error {
-	var kind string
-	err := r.pool.QueryRow(ctx, `SELECT kind FROM paths WHERE id = $1 AND deleted_at IS NULL`, pathID).Scan(&kind)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
-	}
-	if err != nil {
-		return fmt.Errorf("paths: path kind: %w", err)
-	}
-	return ErrPathOnly
-}
-
-// markDefined flips a roadmap to mode 'defined' once its owner edits it by hand (a no-op for a plain path).
+// markDefined flips a generated path to mode 'defined' once its owner edits it by hand (a no-op for a hand-made path).
 func markDefined(ctx context.Context, tx pgx.Tx, pathID string) error {
 	if _, err := tx.Exec(ctx,
-		`UPDATE paths SET mode = 'defined', updated_at = now() WHERE id = $1 AND kind = 'roadmap' AND mode <> 'defined'`,
+		`UPDATE paths SET mode = 'defined', updated_at = now() WHERE id = $1 AND mode = 'generated'`,
 		pathID); err != nil {
-		return fmt.Errorf("paths: mark roadmap defined: %w", err)
+		return fmt.Errorf("paths: mark path defined: %w", err)
 	}
 	return nil
 }
 
-// UpdateItem applies a partial update to an item (Description is roadmap-only). Editing a roadmap item
-// flips the roadmap to mode 'defined'. Caller must verify ownership first. Nil fields in req are left unchanged.
+// UpdateItem applies a partial update to an item. Editing an item of a generated path
+// flips it to mode 'defined'. Caller must verify ownership first. Nil fields in req are left unchanged.
 func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req UpdateItemRequest) (PathItem, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -882,12 +863,14 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 		     description  = COALESCE($8, description),
 		     day_offset   = CASE WHEN $9::bool THEN $10::int ELSE day_offset END,
 		     cue_text     = CASE WHEN $11::bool THEN NULLIF($12::text, '') ELSE cue_text END,
-		     estimated_minutes = CASE WHEN $13::bool THEN $14::int ELSE estimated_minutes END
+		     estimated_minutes = CASE WHEN $13::bool THEN $14::int ELSE estimated_minutes END,
+		     item_type    = COALESCE($15, item_type),
+		     group_path   = COALESCE($16::text[], group_path)
 		 WHERE id = $1 AND path_id = $2
 		 RETURNING `+itemColumns,
 		itemID, pathID, req.Title, req.Category, req.Difficulty, req.ExternalURL.Set, req.ExternalURL.Value, req.Description,
 		req.DayOffset.Set, req.DayOffset.Value, req.CueText.Set, req.CueText.Value,
-		req.EstimatedMinutes.Set, req.EstimatedMinutes.Value,
+		req.EstimatedMinutes.Set, req.EstimatedMinutes.Value, req.ItemType, req.GroupPath,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -904,8 +887,8 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 	return it, nil
 }
 
-// DeleteItem removes an item from a path. Deleting a roadmap item also drops its progress, flips the
-// roadmap to mode 'defined' and re-derives its completion. Caller must verify ownership first.
+// DeleteItem removes an item from a path, drops its progress when the item's tag is its own, flips a generated
+// path to mode 'defined' and re-derives the path's completion. Caller must verify ownership first.
 func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 	// item ids are uuids; a malformed one is simply not found (and must not reach the uuid-typed comparison)
 	if _, err := uuid.Parse(itemID); err != nil {
@@ -917,24 +900,24 @@ func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var topicTag, kind string
+	var topicTag string
 	var ownerID *string
 	var ownTag bool
 	err = tx.QueryRow(ctx,
 		`DELETE FROM path_items si USING paths s
 		  WHERE si.id = $1 AND si.path_id = $2 AND s.id = si.path_id
-		  RETURNING si.topic_tag, s.kind, s.created_by::text, si.topic_tag = si.id::text`, itemID, pathID).Scan(&topicTag, &kind, &ownerID, &ownTag)
+		  RETURNING si.topic_tag, s.created_by::text, si.topic_tag = si.id::text`, itemID, pathID).Scan(&topicTag, &ownerID, &ownTag)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
 		return fmt.Errorf("paths: delete item: %w", err)
 	}
-	// A roadmap item's topic_tag is unique to it; a list item authored here is tagged by its own id. Either way the
+	// A generated item's topic_tag (rm:<id>) is unique to it, and so is an item authored here (tagged by its own id). Either way the
 	// progress (and revisions, by cascade) of every user goes with it. A list item with a shared catalog tag
 	// (combined or seeded) keeps its progress, which other lists still use.
 	// The MCP delete_path_item revert re-adds the item under its old tag, so it comes back without that progress.
-	if kind == KindRoadmap || ownTag {
+	if ownTag || strings.HasPrefix(topicTag, roadmapTagPrefix) {
 		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
 			return fmt.Errorf("paths: delete item progress: %w", err)
 		}
@@ -942,14 +925,12 @@ func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 			return fmt.Errorf("paths: delete item progress: %w", err)
 		}
 	}
-	if kind == KindRoadmap {
-		if err := markDefined(ctx, tx, pathID); err != nil {
+	if err := markDefined(ctx, tx, pathID); err != nil {
+		return err
+	}
+	if ownerID != nil {
+		if err := syncPathStatus(ctx, tx, *ownerID, `si.path_id = $2`, pathID); err != nil {
 			return err
-		}
-		if ownerID != nil {
-			if err := syncRoadmapStatus(ctx, tx, *ownerID, `si.path_id = $2`, pathID); err != nil {
-				return err
-			}
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -958,9 +939,8 @@ func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
 	return nil
 }
 
-// ListUserPaths returns every path or roadmap the user owns or subscribes to, in the order they were
-// added — this backs the tab bar. kind ("list" | "roadmap") narrows the list; "" returns both.
-func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPathSummary, error) {
+// ListUserPaths returns every path the user owns or subscribes to, in the order they were added.
+func (r *Repo) ListUserPaths(ctx context.Context, userID string) ([]UserPathSummary, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+pathColumnsS+`, us.role, us.started_on::text, to_char(us.remind_time, 'HH24:MI'),
 		        COUNT(si.id),
@@ -970,9 +950,9 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPa
 		 JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL
 		 LEFT JOIN path_items si ON si.path_id = s.id
 		 LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
-		 WHERE us.user_id = $1 AND ($2 = '' OR s.kind = $2)
+		 WHERE us.user_id = $1
 		 GROUP BY s.id, us.role, us.added_at, us.started_on, us.remind_time
-		 ORDER BY us.added_at`, userID, kind)
+		 ORDER BY us.added_at`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("paths: list user paths: %w", err)
 	}
@@ -992,16 +972,15 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID, kind string) ([]UserPa
 	return out, rows.Err()
 }
 
-// subscribeSQL tracks a viewable plain path for $1 ($2 = path id, $3 = start date); shared with buddy accept.
+// subscribeSQL tracks a viewable path for $1 ($2 = path id, $3 = start date); shared with buddy accept.
 var subscribeSQL = `INSERT INTO user_paths (user_id, path_id, role, started_on)
 		 SELECT $1, s.id, 'subscriber', $3::date FROM paths s
-		 WHERE s.id = $2 AND s.kind = 'list' AND ` + fmt.Sprintf(canViewSQL, 1) + `
+		 WHERE s.id = $2 AND ` + fmt.Sprintf(canViewSQL, 1) + `
 		 ON CONFLICT (user_id, path_id) DO NOTHING`
 
 // Subscribe pins a path (typically a system path) as one the user tracks.
 // Returns ErrNotFound when the path does not exist or is not visible to the
-// user (see canViewSQL), so a leaked id/slug grants nothing across orgs, and
-// ErrPathOnly for a roadmap (roadmaps are private to their owner).
+// user (see canViewSQL), so a leaked id/slug grants nothing across orgs.
 func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 	today, err := localToday(ctx, r.pool, userID)
 	if err != nil {
@@ -1012,17 +991,6 @@ func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 		return fmt.Errorf("paths: subscribe: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		var kind string
-		err := r.pool.QueryRow(ctx, `SELECT kind FROM paths WHERE id = $1 AND deleted_at IS NULL`, pathID).Scan(&kind)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return fmt.Errorf("paths: subscribe recheck: %w", err)
-		}
-		if kind == KindRoadmap {
-			return ErrPathOnly
-		}
 		exists, err := r.IsSubscribed(ctx, userID, pathID)
 		if err != nil {
 			return fmt.Errorf("paths: subscribe recheck: %w", err)
@@ -1035,20 +1003,16 @@ func (r *Repo) Subscribe(ctx context.Context, userID, pathID string) error {
 }
 
 // Unsubscribe stops tracking a path the user subscribes to (does not affect
-// paths the user owns). ErrPathOnly for a roadmap, which has no subscribers.
+// paths the user owns).
 func (r *Repo) Unsubscribe(ctx context.Context, userID, pathID string) error {
 	tag, err := r.pool.Exec(ctx,
 		`DELETE FROM user_paths us USING paths s
-		  WHERE us.user_id = $1 AND us.path_id = $2 AND us.role = 'subscriber' AND s.id = us.path_id AND s.kind = 'list'`,
+		  WHERE us.user_id = $1 AND us.path_id = $2 AND us.role = 'subscriber' AND s.id = us.path_id`,
 		userID, pathID)
 	if err != nil {
 		return fmt.Errorf("paths: unsubscribe: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		var kind string
-		if err := r.pool.QueryRow(ctx, `SELECT kind FROM paths WHERE id = $1`, pathID).Scan(&kind); err == nil && kind == KindRoadmap {
-			return ErrPathOnly
-		}
 		return ErrNotFound
 	}
 	return nil

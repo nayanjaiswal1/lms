@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
 import type { FieldErrors, ItemFormValues } from "@/lib/paths/plan";
@@ -27,6 +28,41 @@ export function ItemField({ id, label, error, className, ...input }: ItemFieldPr
     </div>
   );
 }
+
+interface ItemSelectProps {
+  id: string;
+  name: string;
+  label: string;
+  options: readonly { label: string; value: string }[];
+  defaultValue?: string | null;
+  disabled?: boolean;
+}
+
+/** A labelled select that submits with the form; "None" (no value) is always offered. */
+export function ItemSelect({ id, name, label, options, defaultValue, disabled }: ItemSelectProps) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <Label className="text-xs text-muted-foreground" htmlFor={id}>
+        {label}
+      </Label>
+      <Select defaultValue={defaultValue ?? NONE} disabled={disabled} name={name}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>{PATH_PLAN_COPY.noneOption}</SelectItem>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+const NONE = "none";
 
 interface PlanFieldsProps {
   idPrefix: string;

@@ -59,6 +59,7 @@ export function PathTable({
         <PathItemGroups
           activeItemId={activeItemId}
           groups={groupItems(items, groupBy, groupMeta)}
+          groupMeta={groupMeta}
           hideCategory={groupBy === "topic"}
           isEditMode={isEditMode}
           isOwner={isOwner}

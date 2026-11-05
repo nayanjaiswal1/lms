@@ -24,7 +24,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 // change which rows count.
 //
 //   - enrollments: courses.Repo.GetMyEnrollments's WHERE (user + course org, not archived)
-//   - roadmap: the user's roadmap paths (kind = 'roadmap', not deleted), then picks the same
+//   - roadmap: the user's generated paths (goal_description set, not deleted), then picks the same
 //     roadmap the frontend used to pick via `find(status==='active') ??
 //     roadmaps[0]` out of a DESC-by-created_at list — ORDER BY
 //     (status='active') DESC, created_at DESC LIMIT 1 is exactly that.
@@ -42,7 +42,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 const statsQuery = `
 WITH target_roadmap AS (
 	SELECT id FROM paths
-	 WHERE created_by = $1 AND kind = 'roadmap' AND deleted_at IS NULL
+	 WHERE created_by = $1 AND goal_description IS NOT NULL AND deleted_at IS NULL
 	 ORDER BY (status = 'active') DESC, created_at DESC
 	 LIMIT 1
 ),
@@ -50,7 +50,7 @@ path_counts AS (
 	SELECT COUNT(si.id) AS item_count,
 	       COUNT(si.id) FILTER (WHERE upp.status = 'done') AS solved_count
 	  FROM user_paths us
-	  JOIN paths s ON s.id = us.path_id AND s.kind = 'list'
+	  JOIN paths s ON s.id = us.path_id AND s.goal_description IS NULL AND s.deleted_at IS NULL
 	  LEFT JOIN path_items si ON si.path_id = s.id
 	  LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
 	 WHERE us.user_id = $1

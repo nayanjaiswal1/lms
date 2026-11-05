@@ -26,6 +26,7 @@ import { TodayStrip } from "@/components/paths/today-strip";
 import { RoadmapGraph } from "@/components/paths/roadmap-graph";
 import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { GuestStore } from "@/lib/paths/guest-progress";
+import { isGenerated } from "@/lib/paths/generated";
 import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
@@ -54,7 +55,7 @@ interface PathDetailBodyProps {
   medianProgress: number | null;
   /** The path's title block; the actions and the progress sit at its right. */
   header: ReactNode;
-  /** The owner's roadmap actions (a three-dot menu), top right. */
+  /** The owner's path actions (a three-dot menu), top right. */
   menu: ReactNode;
   /** What to do about a path you do not track, shown under the header. */
   notice: ReactNode;
@@ -64,10 +65,10 @@ interface PathDetailBodyProps {
   dailyLog: string;
 }
 
-/** Everything below a path's title, the same for lists and roadmaps, signed in or out. */
+/** Everything below a path's title, the same for every path, signed in or out. */
 export function PathDetailBody(props: PathDetailBodyProps) {
   const { path, items, intervals, tracked } = props;
-  const ordered = useMemo(() => phaseGroups(items, path.kind), [items, path.kind]);
+  const ordered = useMemo(() => phaseGroups(items), [items]);
   return (
     <RevisionScheduleProvider intervals={intervals} pathId={path.id}>
       <ProgressScope items={ordered} slug={path.slug} tracked={tracked}>
@@ -97,8 +98,8 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
 }
 
 function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog }: PathDetailBodyProps) {
-  const isRoadmap = path.kind === "roadmap";
-  const views: readonly PathViewMode[] = isRoadmap ? PATH_VIEW_MODES : LIST_VIEWS;
+  const generated = isGenerated(path);
+  const views: readonly PathViewMode[] = generated ? PATH_VIEW_MODES : LIST_VIEWS;
   const search = useSearchParams();
   // URL -> saved on the account -> default
   const [view, setView] = useQueryState("view", parseAsStringLiteral(PATH_VIEW_MODES).withDefault(saved?.view ?? "list"));
@@ -111,7 +112,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const [panelOpen, setPanelOpen] = useState(true);
   const notes = useNotesPanel();
   const shownView = views.includes(view) ? view : views[0];
-  const canEdit = tracked && isOwner && !isRoadmap;
+  const canEdit = tracked && isOwner;
   const editing = canEdit && edit === "1";
 
   const live = useOptimisticItems(items);
@@ -137,7 +138,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     if (tracked) pathPreferencesSaver.queue({ group_by: next }, { group_by: saved?.group_by ?? null });
   }
 
-  const options = useMemo(() => groupOptions(items, isRoadmap ? "Phase" : "Topic"), [items, isRoadmap]);
+  const options = useMemo(() => groupOptions(items, generated ? "Phase" : "Topic"), [items, generated]);
   // a saved or linked grouping this path's data no longer supports falls back to topic
   const groupBy = options.some((o) => o.value === groupParam) ? groupParam : planned ? DAY_GROUP : "topic";
   const filters = status === "all" ? [] : [status];
@@ -211,15 +212,21 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
                 </Link>
               </Button>
             )}
-            {tracked && (
-              <RevisionSettings isEditMode={editing} isOwner={canEdit} items={live} slug={path.slug} toggleEditModeHref={href({ edit: editing ? null : "1", item: null })} />
+            {tracked && canEdit && (
+              <Button asChild size="sm" variant={editing ? "secondary" : "outline"}>
+                <Link href={href({ edit: editing ? null : "1", item: null })}>
+                  <Pencil aria-hidden className="h-4 w-4" />
+                  {editing ? "Done editing" : "Edit items"}
+                </Link>
+              </Button>
             )}
+            {tracked && <RevisionSettings items={live} slug={path.slug} />}
             {buddy}
             {menu}
           </div>
         </div>
       </div>
-      {tracked && isRoadmap && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
+      {tracked && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
       {!tracked && <GuestNotices />}
       {tracked && planned && <StartDateControl key={path.id} pathId={path.id} startedOn={path.started_on ?? null} remindTime={path.remind_time ?? null} />}
       {tracked && planned && <TodayStrip authoring={editing} initialLog={dailyLog} items={live} pathId={path.id} />}

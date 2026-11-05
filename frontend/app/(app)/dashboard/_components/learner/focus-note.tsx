@@ -34,7 +34,7 @@ export function FocusNote({ count, nearest }: FocusNoteProps) {
       </p>
       <div className="flex shrink-0 flex-wrap gap-2">
         <Button asChild size="sm">
-          <Link href={nearest.href}>Continue {nearest.kind === "course" ? "course" : nearest.kind === "roadmap" ? "roadmap" : "list"}</Link>
+          <Link href={nearest.href}>Continue {nearest.kind}</Link>
         </Button>
         <Button disabled={pending} size="sm" variant="ghost" onClick={mute}>
           {pending ? "Saving…" : "Don't remind me"}

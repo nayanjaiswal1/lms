@@ -4,6 +4,7 @@ import { CalendarDays, Layers, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
 import { percentOf } from "@/lib/paths/guest-progress";
 import { PathSummary } from "@/components/paths/path-summary";
+import { isGenerated } from "@/lib/paths/generated";
 import { PathIcon } from "@/lib/paths/icons";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
@@ -24,8 +25,8 @@ interface PathRowCardProps {
 // The one path card, for members and anonymous visitors: cover tile left, stats + CTA right,
 // chips along the bottom. The title link is stretched over the whole card.
 export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardProps) {
-  const isRoadmap = path.kind === "roadmap";
-  const unit = isRoadmap ? "modules" : "questions";
+  const generated = isGenerated(path);
+  const unit = generated ? "modules" : "questions";
   const tracked = solvedCount !== undefined;
   const pct = tracked ? percentOf(solvedCount, path.item_count) : 0;
   const summary = path.goal_description ?? path.description;
@@ -40,7 +41,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
       {menu && <div className="absolute right-2 top-2 z-10">{menu}</div>}
       <div className="flex items-start gap-4">
         <div className="flex-center size-14 shrink-0 rounded-lg bg-primary/10">
-          <PathIcon className="size-7 text-primary" kind={path.kind} name={path.icon} />
+          <PathIcon className="size-7 text-primary" generated={generated} name={path.icon} />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -48,7 +49,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
             {titleLink}
           </h3>
           <p className="flex items-center gap-1.5 text-sm leading-4 tabular-nums text-muted-foreground">
-            {isRoadmap ? <Layers aria-hidden className="h-3.5 w-3.5" /> : <ListChecks aria-hidden className="h-3.5 w-3.5" />}
+            {generated ? <Layers aria-hidden className="h-3.5 w-3.5" /> : <ListChecks aria-hidden className="h-3.5 w-3.5" />}
             {tracked ? `${solvedCount}/${path.item_count}` : path.item_count} {unit}
             {path.duration_days ? (
               <>
@@ -67,10 +68,10 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
         {path.category && <span className="rounded-full border bg-muted px-2.5 py-1">{path.category}</span>}
         {path.target_role && <span className="rounded-full border bg-muted px-2.5 py-1">{path.target_role}</span>}
         {path.skill_level && <span className="rounded-full border bg-muted px-2.5 py-1 capitalize">{path.skill_level}</span>}
-        {isRoadmap && path.status && path.status !== "active" && (
+        {path.status !== "active" && (
           <span className="rounded-full border px-2.5 py-1 capitalize">{path.status}</span>
         )}
-        {isRoadmap && path.is_behind && path.status === "active" && (
+        {path.is_behind && path.status === "active" && (
           <span className="rounded-full border px-2.5 py-1">behind plan</span>
         )}
         {tracked && <span className="rounded-full border bg-muted px-2.5 py-1">{pct}% complete</span>}

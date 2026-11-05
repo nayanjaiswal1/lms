@@ -3,7 +3,6 @@ import {
   Layers, Link, ListChecks, Lock, Map as MapIcon, Network, Puzzle, Rocket, Server, Settings, Shield, Sigma,
   Sparkles, Star, Target, Terminal, Trophy, Workflow, type LucideIcon,
 } from "lucide-react";
-import type { LearningPath } from "@/lib/server/paths";
 
 /** The icon names a path or group may carry; mirrors `pathIcons` in backend/internal/paths/icons.go. */
 const PATH_ICONS: Record<string, LucideIcon> = {
@@ -18,9 +17,9 @@ interface IconProps {
   className?: string;
 }
 
-/** A path's icon, or its kind's default when none is set (or the name is not one we draw). */
-export function PathIcon({ name, kind, className }: IconProps & { name: string | null | undefined; kind: LearningPath["kind"] }) {
-  const Icon = (name && PATH_ICONS[name]) || (kind === "roadmap" ? MapIcon : ListChecks);
+/** A path's icon, or the default for its type when none is set (or the name is not one we draw). */
+export function PathIcon({ name, generated, className }: IconProps & { name: string | null | undefined; generated: boolean }) {
+  const Icon = (name && PATH_ICONS[name]) || (generated ? MapIcon : ListChecks);
   return <Icon aria-hidden className={className} />;
 }
 

@@ -9,8 +9,7 @@ import (
 	"github.com/mindforge/backend/internal/testdb"
 )
 
-// The public predicate admits a public system list and nothing else made of lists (a private system list, a
-// user-made list flagged public); a list's items come back in order with their category as the group.
+// The public predicate admits a published list, system or user-made, and not an unpublished one; a list's items come back in order with their category as the group.
 func TestPresencePublicSystemLists(t *testing.T) {
 	pool := testdb.New(t)
 	ctx := context.Background()
@@ -38,10 +37,11 @@ func TestPresencePublicSystemLists(t *testing.T) {
 	}
 	k := NewPresenceKind(pool)
 
-	for _, slug := range []string{"t-closed-list", "t-user-list"} {
-		if _, err := k.Resolve(ctx, slug); !errors.Is(err, presence.ErrNotFound) {
-			t.Errorf("Resolve(%s) = %v, want not found", slug, err)
-		}
+	if _, err := k.Resolve(ctx, "t-closed-list"); !errors.Is(err, presence.ErrNotFound) {
+		t.Errorf("Resolve(t-closed-list) = %v, want not found", err)
+	}
+	if _, err := k.Resolve(ctx, "t-user-list"); err != nil {
+		t.Errorf("Resolve(t-user-list) = %v, want a published user-made list to resolve", err)
 	}
 	d, err := k.Detail(ctx, "t-open-list")
 	if err != nil {

@@ -79,7 +79,7 @@ func (r *Repo) RestoreProgress(ctx context.Context, userID, topicTag string, bef
 			return PathItem{}, fmt.Errorf("paths: restore progress: %w", err)
 		}
 	}
-	if err := syncRoadmapTags(ctx, tx, userID, []string{topicTag}); err != nil {
+	if err := syncPathTags(ctx, tx, userID, []string{topicTag}); err != nil {
 		return PathItem{}, err
 	}
 	it, err := loadProgress(ctx, tx, userID, topicTag)
@@ -391,7 +391,7 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 		_, err = setStarred(ctx, tx, userID, topicTag, *p.Starred)
 	}
 	if err == nil && p.Status != nil {
-		err = syncRoadmapTags(ctx, tx, userID, []string{topicTag})
+		err = syncPathTags(ctx, tx, userID, []string{topicTag})
 	}
 	if err != nil {
 		return PathItem{}, err
@@ -627,7 +627,7 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 			}
 		}
 	}
-	if err := syncRoadmapTags(ctx, tx, userID, order); err != nil {
+	if err := syncPathTags(ctx, tx, userID, order); err != nil {
 		return nil, err
 	}
 	items := make([]PathItem, 0, len(order))
@@ -702,7 +702,7 @@ func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) err
 	if err := srs.ClearProblems(ctx, tx, userID, reset); err != nil {
 		return fmt.Errorf("paths: reset progress: %w", err)
 	}
-	if err := syncRoadmapTags(ctx, tx, userID, reset); err != nil {
+	if err := syncPathTags(ctx, tx, userID, reset); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
