@@ -660,7 +660,7 @@ return only the JSON object.`
 
 // DiaryFixEnglishSystemPrompt is used by the digital diary's on-demand "Fix
 // English" review — a grammar/spelling diff the writer accepts or rejects
-// span by span, read at internal/diary.Service.FixEnglish.
+// span by span, read at internal/entries.Service.FixEnglish.
 const DiaryFixEnglishSystemPrompt = `You are a careful copy editor correcting grammar, spelling, and awkward
 phrasing in a personal diary entry, while preserving the writer's own voice and meaning.
 
@@ -738,7 +738,7 @@ are genuinely no material gaps, return an empty list rather than inventing minor
 Respond with strict JSON only: {"gaps": ["<one gap per string, each a single concise sentence>"]}.`
 
 // DiaryAnalyzeSystemPrompt is used by the digital diary's Preview step
-// (internal/diary.Service.Preview) to detect habit/task/goal mentions in the
+// (internal/entries.Service.Preview) to detect habit/task/goal mentions in the
 // writer's entry text, so the writer can review/edit the result before
 // Apply writes anything into the real habit, diary-owned task, or
 // newly-created habit records.

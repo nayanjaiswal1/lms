@@ -11,7 +11,7 @@ import {
 } from "@/lib/server/paths";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { NewRoadmapForm } from "@/components/paths/new-roadmap-form";
-import { PathsKindToggle } from "@/components/paths/paths-kind-toggle";
+import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { TrackOrCombinePanel } from "@/components/paths/track-or-combine-panel";
 import { PageHeader } from "@/components/shared/page-header";
 
@@ -37,7 +37,10 @@ async function NewRoadmapPanel() {
   return <NewRoadmapForm defaults={defaults} />;
 }
 
-const NEW_HREFS = { all: ROUTES.PATHS_NEW, list: ROUTES.PATHS_NEW, roadmap: ROUTES.ROADMAP_NEW };
+const KIND_OPTIONS: SegmentedOption<"list" | "roadmap">[] = [
+  { value: "list", label: "Lists", href: ROUTES.PATHS_NEW },
+  { value: "roadmap", label: "Roadmaps", href: ROUTES.ROADMAP_NEW },
+];
 
 /** The create flow for one kind tab; each tab is its own route. */
 export function NewPath({ isRoadmap }: { isRoadmap: boolean }) {
@@ -52,7 +55,7 @@ export function NewPath({ isRoadmap }: { isRoadmap: boolean }) {
             : "Track built-in lists, combine 2+ into one deduped path, or leave every path unchecked to build your own from scratch."
         }
       />
-      <PathsKindToggle hrefs={NEW_HREFS} kind={isRoadmap ? "roadmap" : "list"} values={["list", "roadmap"]} />
+      <Segmented ariaLabel="Kind" className="mb-4" itemWidth="6rem" options={KIND_OPTIONS} showLabels value={isRoadmap ? "roadmap" : "list"} />
       {isRoadmap ? <NewRoadmapPanel /> : <NewPathPanel />}
     </main>
   );

@@ -7,12 +7,13 @@ import { DiaryTasksSection } from "@/components/diary/diary-tasks-section";
 import { DiaryCalendar } from "@/components/diary/diary-calendar";
 import { DiaryHistoryFeed } from "@/components/diary/diary-history-feed";
 import { cn } from "@/lib/utils";
-import type { DiaryEntry, DiaryEntryPreview, DiaryTask } from "@/lib/server/diary";
+import type { DiaryDay, DiaryEntryPreview } from "@/lib/server/entries";
+import type { BoardTask } from "@/lib/server/tasks";
 import type { CalendarMonth } from "@/lib/diary/calendar-month";
 
 interface DiaryPageShellProps {
-  entry: DiaryEntry;
-  tasks: DiaryTask[];
+  entry: DiaryDay;
+  tasks: BoardTask[];
   historyEntries: DiaryEntryPreview[];
   calendar: { entries: DiaryEntryPreview[]; month: CalendarMonth; latest: CalendarMonth; basePath: string };
 }

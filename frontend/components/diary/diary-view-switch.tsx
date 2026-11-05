@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { NotebookPen, PenLine } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/shared/segmented";
 import { saveDiaryViewAction } from "@/app/(app)/diary/actions";
 import type { DiaryView } from "@/lib/diary/views";
 import ROUTES from "@/lib/routes";
@@ -15,8 +15,6 @@ const OPTIONS: Record<DiaryView, { label: string; href: string; icon: typeof Pen
   diary: { label: "Diary", href: ROUTES.DIARY, icon: PenLine },
   journal: { label: "Journal", href: ROUTES.JOURNAL, icon: NotebookPen },
 };
-
-const ITEM_WIDTH = "6.5rem";
 
 interface DiaryViewSwitchProps {
   views: DiaryView[];
@@ -48,30 +46,7 @@ export function DiaryViewSwitch({ views }: DiaryViewSwitchProps) {
     <div
       className={cn("flex justify-center px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8", current === "diary" && "diary-paper")}
     >
-      <fieldset aria-label="Diary view" className="segmented">
-        <span
-          aria-hidden
-          className="segmented-pill"
-          style={{ "--i": views.indexOf(active), width: ITEM_WIDTH } as React.CSSProperties}
-        />
-        {views.map((view) => {
-          const { label, icon: Icon } = OPTIONS[view];
-          return (
-            <Button
-              aria-pressed={view === active}
-              className="segmented-item gap-1.5 text-sm font-medium"
-              key={view}
-              style={{ width: ITEM_WIDTH }}
-              type="button"
-              variant="unstyled"
-              onClick={() => choose(view)}
-            >
-              <Icon aria-hidden className="h-4 w-4" />
-              {label}
-            </Button>
-          );
-        })}
-      </fieldset>
+      <Segmented ariaLabel="Diary view" itemWidth="6.5rem" options={views.map((v) => ({ value: v, label: OPTIONS[v].label, icon: OPTIONS[v].icon }))} showLabels value={active} onChange={choose} />
     </div>
   );
 }

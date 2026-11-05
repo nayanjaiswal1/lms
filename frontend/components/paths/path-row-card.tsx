@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CalendarDays, Layers, ListChecks } from "lucide-react";
 import { formatDuration } from "@/lib/paths/duration";
+import { percentOf } from "@/lib/paths/guest-progress";
 import { PathSummary } from "@/components/paths/path-summary";
 import { PathIcon } from "@/lib/paths/icons";
 import { LastOpenedItem } from "@/components/shared/last-opened-item";
@@ -26,7 +27,7 @@ export function PathRowCard({ path, solvedCount, children, menu }: PathRowCardPr
   const isRoadmap = path.kind === "roadmap";
   const unit = isRoadmap ? "modules" : "questions";
   const tracked = solvedCount !== undefined;
-  const pct = tracked && path.item_count > 0 ? Math.round((solvedCount / path.item_count) * 100) : 0;
+  const pct = tracked ? percentOf(solvedCount, path.item_count) : 0;
   const summary = path.goal_description ?? path.description;
   const titleLink = (
     <Link className="after:absolute after:inset-0 after:content-['']" href={ROUTES.learningPath(path.slug)}>

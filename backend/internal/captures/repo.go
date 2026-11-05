@@ -267,7 +267,7 @@ func (r *Repo) Dismiss(ctx context.Context, userID, id string) error {
 // journal.Repo.FindSimilarEntries.
 func (r *Repo) FindSimilarQuestionCards(ctx context.Context, userID, front string) ([]SimilarMatch, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, front FROM srs_cards
+		`SELECT id, front FROM srs_items
 		 WHERE user_id = $1 AND source_type = 'capture' AND similarity(front, $2) > $3
 		 ORDER BY similarity(front, $2) DESC LIMIT $4`,
 		userID, front, captureMatchThreshold, similarMatchesLimit,

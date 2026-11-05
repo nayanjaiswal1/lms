@@ -47,7 +47,7 @@ func (r *Repo) AddXPAndGetTotal(ctx context.Context, req AwardXPRequest) (newTot
 	if txErr != nil {
 		return 0, 0, fmt.Errorf("rewards: begin tx: %w", txErr)
 	}
-	defer tx.Rollback(ctx)
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
 
 	var courseID, refID, refType *string
 	if req.CourseID != nil && *req.CourseID != "" {
@@ -224,17 +224,18 @@ func (r *Repo) GrantAchievement(ctx context.Context, userID, orgID, defID string
 }
 
 // GetCountForBadgeCheck returns the current stat value for a given trigger event.
+// Counts are derived from their source tables; only course/streak use user_stats.
 func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) (int, error) {
-	var col string
+	var q string
 	switch event {
 	case "problem_solved":
-		col = "problems_solved"
-	case "course_completed":
-		col = "courses_completed"
+		q = `SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done'`
 	case "certificate_earned":
-		col = "certificates_earned"
+		q = `SELECT COUNT(*) FROM certificates WHERE user_id = $1`
+	case "course_completed":
+		q = `SELECT COALESCE(MAX(courses_completed), 0) FROM user_stats WHERE user_id = $1`
 	case "streak_milestone":
-		col = "current_streak_days"
+		q = `SELECT COALESCE(MAX(current_streak_days), 0) FROM user_stats WHERE user_id = $1`
 	case "quiz_perfect", "quiz_passed":
 		var count int
 		err := r.pool.QueryRow(ctx,
@@ -245,11 +246,8 @@ func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) 
 		return 0, nil
 	}
 	var count int
-	err := r.pool.QueryRow(ctx,
-		fmt.Sprintf(`SELECT COALESCE(%s, 0) FROM user_stats WHERE user_id = $1`, col),
-		userID).Scan(&count)
-	if err != nil {
-		return 0, err
+	if err := r.pool.QueryRow(ctx, q, userID).Scan(&count); err != nil {
+		return 0, fmt.Errorf("rewards: badge count %s: %w", event, err)
 	}
 	return count, nil
 }

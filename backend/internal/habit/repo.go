@@ -111,7 +111,7 @@ func (r *Repo) GetTx(ctx context.Context, db DBTX, habitID, userID string) (Habi
 // Update applies whichever fields of req are non-nil to a user-owned habit —
 // each field its own single-column UPDATE, scoped to this one row, so
 // changing a habit's color/icon/tags today never touches any other habit's
-// row or any habit_completions row (past months stay exactly as they were).
+// row or any completions row (past months stay exactly as they were).
 // Returns ErrNotFound if the habit doesn't exist or belongs to another user.
 func (r *Repo) Update(ctx context.Context, habitID, userID string, req UpdateRequest) error {
 	ok, err := r.owned(ctx, habitID, userID)
@@ -143,10 +143,15 @@ func (r *Repo) Update(ctx context.Context, habitID, userID string, req UpdateReq
 	return nil
 }
 
-// Delete removes a user-owned habit and cascades its completions. Returns
-// ErrNotFound when the habit does not exist or belongs to another user.
+// Delete removes a user-owned habit and its completions in one transaction.
+// Returns ErrNotFound when the habit does not exist or belongs to another user.
 func (r *Repo) Delete(ctx context.Context, habitID, userID string) error {
-	tag, err := r.pool.Exec(ctx,
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("habit: delete: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
+	tag, err := tx.Exec(ctx,
 		`DELETE FROM habits WHERE id = $1 AND user_id = $2`, habitID, userID)
 	if err != nil {
 		return fmt.Errorf("habit: delete: %w", err)
@@ -154,11 +159,19 @@ func (r *Repo) Delete(ctx context.Context, habitID, userID string) error {
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM completions WHERE user_id = $1 AND subject_type = 'habit' AND subject_id = $2`,
+		userID, habitID); err != nil {
+		return fmt.Errorf("habit: delete completions: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("habit: delete: commit: %w", err)
+	}
 	return nil
 }
 
 // ListForRange returns userID's habits, ordered for display, and every
-// completion of theirs whose period_start falls within [rangeStart, rangeEnd].
+// completion of theirs whose occurred_on falls within [rangeStart, rangeEnd].
 func (r *Repo) ListForRange(ctx context.Context, userID string, rangeStart, rangeEnd time.Time) ([]Habit, []Completion, error) {
 	hrows, err := r.pool.Query(ctx,
 		`SELECT id, user_id, name, cadence, sort_order, color, target_count, weekdays, type, custom_fields, icon, tags, created_at
@@ -186,11 +199,10 @@ func (r *Repo) ListForRange(ctx context.Context, userID string, rangeStart, rang
 	}
 
 	crows, err := r.pool.Query(ctx,
-		`SELECT hc.habit_id, hc.period_start, hc.count, hc.metadata
-		 FROM habit_completions hc
-		 JOIN habits h ON h.id = hc.habit_id
-		 WHERE h.user_id = $1 AND hc.period_start BETWEEN $2 AND $3
-		 ORDER BY hc.period_start`,
+		`SELECT subject_id, occurred_on, count, metadata
+		 FROM completions
+		 WHERE user_id = $1 AND subject_type = 'habit' AND occurred_on BETWEEN $2 AND $3
+		 ORDER BY occurred_on`,
 		userID, rangeStart, rangeEnd)
 	if err != nil {
 		return nil, nil, fmt.Errorf("habit: list completions: %w", err)
@@ -251,12 +263,12 @@ func (r *Repo) SetCompletionTx(ctx context.Context, db DBTX, habitID, userID str
 		return ErrNotFound
 	}
 	if _, err := db.Exec(ctx,
-		`INSERT INTO habit_completions (habit_id, period_start, count)
-		 VALUES ($1, $2, 1)
-		 ON CONFLICT (habit_id, period_start) DO UPDATE
-		 SET count = LEAST(habit_completions.count + 1,
-		     (SELECT target_count FROM habits WHERE id = $1))`,
-		habitID, periodStart,
+		`INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, count)
+		 VALUES ($1, 'habit', $2, $3, 1)
+		 ON CONFLICT (user_id, subject_id, occurred_on) WHERE subject_type = 'habit' DO UPDATE
+		 SET count = LEAST(completions.count + 1,
+		     (SELECT target_count FROM habits WHERE id = $4))`,
+		userID, habitID, periodStart, habitID,
 	); err != nil {
 		return fmt.Errorf("habit: set completion: %w", err)
 	}
@@ -269,10 +281,9 @@ func (r *Repo) GetCompletion(ctx context.Context, habitID, userID string, period
 	c := Completion{HabitID: habitID, PeriodStart: periodStart.Format("2006-01-02")}
 	var metadataRaw []byte
 	err := r.pool.QueryRow(ctx,
-		`SELECT hc.count, hc.metadata FROM habit_completions hc
-		 JOIN habits h ON h.id = hc.habit_id
-		 WHERE hc.habit_id = $1 AND h.user_id = $2 AND hc.period_start = $3`,
-		habitID, userID, periodStart,
+		`SELECT count, metadata FROM completions
+		 WHERE user_id = $1 AND subject_type = 'habit' AND subject_id = $2 AND occurred_on = $3`,
+		userID, habitID, periodStart,
 	).Scan(&c.Count, &metadataRaw)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -308,10 +319,11 @@ func (r *Repo) RestoreCompletion(ctx context.Context, habitID, userID string, pe
 		return fmt.Errorf("habit: encode completion metadata: %w", err)
 	}
 	if _, err := r.pool.Exec(ctx,
-		`INSERT INTO habit_completions (habit_id, period_start, count, metadata)
-		 VALUES ($1, $2, $3, $4::jsonb)
-		 ON CONFLICT (habit_id, period_start) DO UPDATE SET count = EXCLUDED.count, metadata = EXCLUDED.metadata`,
-		habitID, periodStart, before.Count, metadataJSON,
+		`INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, count, metadata)
+		 VALUES ($1, 'habit', $2, $3, $4, $5::jsonb)
+		 ON CONFLICT (user_id, subject_id, occurred_on) WHERE subject_type = 'habit'
+		 DO UPDATE SET count = EXCLUDED.count, metadata = EXCLUDED.metadata`,
+		userID, habitID, periodStart, before.Count, metadataJSON,
 	); err != nil {
 		return fmt.Errorf("habit: restore completion: %w", err)
 	}
@@ -330,8 +342,9 @@ func (r *Repo) ClearCompletion(ctx context.Context, habitID, userID string, peri
 		return ErrNotFound
 	}
 	if _, err := r.pool.Exec(ctx,
-		`DELETE FROM habit_completions WHERE habit_id = $1 AND period_start = $2`,
-		habitID, periodStart,
+		`DELETE FROM completions
+		 WHERE user_id = $1 AND subject_type = 'habit' AND subject_id = $2 AND occurred_on = $3`,
+		userID, habitID, periodStart,
 	); err != nil {
 		return fmt.Errorf("habit: clear completion: %w", err)
 	}
@@ -365,10 +378,11 @@ func (r *Repo) UpsertCompletionMetadataTx(ctx context.Context, db DBTX, habitID,
 		return fmt.Errorf("habit: encode completion metadata: %w", err)
 	}
 	if _, err := db.Exec(ctx,
-		`INSERT INTO habit_completions (habit_id, period_start, count, metadata)
-		 VALUES ($1, $2, 1, $3::jsonb)
-		 ON CONFLICT (habit_id, period_start) DO UPDATE SET metadata = EXCLUDED.metadata`,
-		habitID, periodStart, metadataJSON,
+		`INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, count, metadata)
+		 VALUES ($1, 'habit', $2, $3, 1, $4::jsonb)
+		 ON CONFLICT (user_id, subject_id, occurred_on) WHERE subject_type = 'habit'
+		 DO UPDATE SET metadata = EXCLUDED.metadata`,
+		userID, habitID, periodStart, metadataJSON,
 	); err != nil {
 		return fmt.Errorf("habit: set completion metadata: %w", err)
 	}

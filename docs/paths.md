@@ -173,7 +173,7 @@ PUT    /api/paths/settings                body: {path_id, revision_intervals}  -
 
 Each user sets, per path, an ordered list of revision steps in days (`user_paths.revision_intervals`, 1-10 steps of 1-365 days; default `[1, 3, 5, 7]`). Each step is the wait **after the previous milestone**: marking a problem done starts the clock, so with `[1, 3, 5, 7]` the 1st revision is due 1 day after solving, the 2nd 3 days after the 1st revision was actually done, then 5, then 7. After the last step the problem is complete (`revision_at` is NULL) and further revisions are refused (409).
 
-- **History:** every revision is a row in `user_problem_reviews (user_id, topic_tag, review_no, reviewed_at)`; `user_problem_progress.review_count` is its count and `revision_at` the next due date. Marking `todo` clears the history; `revisit` keeps it and is due now; solving again from `revisit` resumes the schedule.
+- **History:** every revision is a row in `completions (user_id, topic_tag, review_no, reviewed_at)`; `user_problem_progress.review_count` is its count and `revision_at` the next due date. Marking `todo` clears the history; `revisit` keeps it and is due now; solving again from `revisit` resumes the schedule.
 - **Dates:** a revision can be dated today or any past day, never in the future and never before the previous milestone (422 otherwise). Editing the latest revision re-dates the next step. Comparisons are by UTC calendar day.
 - **Changing the schedule** (`PUT /api/paths/settings`) re-dates the next revision of every solved problem in that path; revisions already made are kept. Progress is per `topic_tag`, so the schedule of the path an action is made from applies to it.
 - **No revision needed:** `PATCH /api/progress/:topic_tag {no_revision: true}` (`user_problem_progress.no_revision`, solved problems only) takes a problem out of revising: no due date, history kept, new revisions refused (409). `{no_revision: false, path_id}` resumes the schedule from the latest milestone. Marking the problem `todo` clears it.
@@ -322,13 +322,13 @@ user_problem_progress (
   status      TEXT NOT NULL DEFAULT 'todo',  -- 'todo' | 'done' | 'revisit'
   solved_at   TIMESTAMPTZ,
   revision_at TIMESTAMPTZ,                  -- next revision due; NULL when none/complete
-  review_count INT NOT NULL DEFAULT 0,      -- revisions done = rows in user_problem_reviews
+  review_count INT NOT NULL DEFAULT 0,      -- revisions done = rows in completions
   notes       JSONB NOT NULL DEFAULT '{}',  -- TipTap doc JSON
   PRIMARY KEY (user_id, topic_tag)
 )
 
 -- One row per revision actually done (review_no 1 = first revision after solving)
-user_problem_reviews (
+completions (
   user_id     UUID NOT NULL,
   topic_tag   TEXT NOT NULL,
   review_no   INT NOT NULL,

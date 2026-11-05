@@ -12,7 +12,7 @@ import (
 // jobs/handlers/srs_daily.go). Cards are stored like any other card, so SM-2
 // scheduling and the review UI need nothing special.
 const (
-	// SourceAIDaily is the srs_cards.source_type of generated daily cards.
+	// SourceAIDaily is the srs_items.source_type of generated daily cards.
 	SourceAIDaily = "ai_daily"
 	// DailyCardCount is how many new cards a student gets per day.
 	DailyCardCount = 6

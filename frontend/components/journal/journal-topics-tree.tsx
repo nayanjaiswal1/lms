@@ -8,7 +8,7 @@ import { ChevronDown, FileText, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { journalTagSwatchClass } from "@/lib/journal/tag-color";
-import type { JournalEntry } from "@/lib/server/journal";
+import type { JournalEntry } from "@/lib/server/entries";
 
 interface JournalTopicsTreeProps {
   entries: JournalEntry[];

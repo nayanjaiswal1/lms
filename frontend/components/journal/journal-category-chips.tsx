@@ -4,7 +4,7 @@ import { useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { journalTagSwatchClass } from "@/lib/journal/tag-color";
 import { cn } from "@/lib/utils";
-import type { JournalCategoryNode } from "@/lib/server/journal";
+import type { JournalCategoryNode } from "@/lib/server/entries";
 
 interface JournalCategoryChipsProps {
   categories: JournalCategoryNode[];

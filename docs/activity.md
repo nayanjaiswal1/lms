@@ -14,9 +14,9 @@ No new unified event-log table. Every source below already carries its own
 per-user timestamp; `backend/internal/activity` aggregates them at read time
 with one `UNION ALL` query, the same pattern `frontend/app/(app)/dashboard/page.tsx`
 already uses to merge assessments and calendar events into one sorted
-timeline. The one genuine gap was flashcard reviews — `srs_cards` only ever
+timeline. The one genuine gap was flashcard reviews — `srs_items` only ever
 held *current* scheduling state, no history — so the activity-feed schema in `001_baseline.sql`
-added `srs_reviews`, written atomically alongside every `srs_cards` update
+added `completions`, written atomically alongside every `srs_items` update
 inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 `mark_revision_result` tool). See [docs/learning.md](learning.md#spaced-repetition-sm-2).
 
@@ -30,7 +30,7 @@ inside `srs.ReviewCard` (shared by `POST /api/srs/review` and the MCP
 | `reflection` | `lesson_reflections` | `created_at` | written by the MCP `log_understanding` tool (or the in-app Reflect box) |
 | `path_problem_solved` | `user_problem_progress` | `solved_at` | keyed by `topic_tag`, shared across every path containing it |
 | `lab_completed` | `lab_sessions` | `completed_at` | |
-| `card_reviewed` | `srs_reviews` | `reviewed_at` | new table, see above |
+| `card_reviewed` | `completions` | `reviewed_at` | new table, see above |
 | `annotation:highlight`, `annotation:mistake` | `learning_annotations` | `created_at` | unified branch with `annotation_type` filter; replaced separate `highlights`/`mistake_entries` branches |
 
 ## API
@@ -77,7 +77,7 @@ days are cut in the user's saved `user_profiles.timezone` (IANA, via
 
 `module_progress`/`enrollments` (via `courses.org_id`), `assessment_attempts`,
 and `lesson_reflections` are all filtered to the caller's active org.
-`user_problem_progress` (paths) and `srs_cards`/`srs_reviews` have no
+`user_problem_progress` (paths) and `srs_items`/`completions` have no
 `org_id` — they're per-user personal data by design, not per-tenant, so they
 appear in the feed regardless of which org the session is currently scoped
 to. This is intentional, not a leak: don't "fix" it by adding an org filter

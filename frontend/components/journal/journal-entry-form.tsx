@@ -17,7 +17,7 @@ import {
   MIN_STRUCTURE_LENGTH,
   useJournalStructure,
 } from "@/components/journal/use-journal-structure";
-import type { JournalCategoryNode, JournalEntry } from "@/lib/server/journal";
+import type { JournalCategoryNode, JournalEntry } from "@/lib/server/entries";
 
 const Schema = z.object({
   entry_date: z.string().optional(),

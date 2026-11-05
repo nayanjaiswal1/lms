@@ -52,7 +52,6 @@ export interface Stats {
   problems_solved: number
   certificates_earned: number
   current_streak_days: number
-  learning_hours: number
   roadmaps_completed: number
 }
 

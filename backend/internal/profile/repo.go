@@ -192,62 +192,31 @@ func (r *Repo) GetSocialLinks(ctx context.Context, userID string) (*SocialLinks,
 
 // ─── GetStats ─────────────────────────────────────────────────────────────────
 
-// GetStats returns aggregated stats for userID. When no user_stats row exists a
-// zeroed Stats is returned. The tests_attempted and tests_passed counts are also
-// computed from assessment_attempts (the authoritative source), and roadmaps_completed from
-// completed roadmap paths, and merged via
-// MAX so stored counters are never understated.
+// GetStats returns aggregated stats for userID. Enrollment/completion/streak
+// counters come from user_stats (zero when no row exists); every other count is
+// derived from its source table so it can never drift.
 func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 	var s Stats
 
-	const storedQ = `
-		SELECT
-			courses_enrolled, courses_completed,
-			tests_attempted, tests_passed,
-			problems_solved, certificates_earned,
-			current_streak_days, learning_hours, roadmaps_completed
+	err := r.pool.QueryRow(ctx, `
+		SELECT courses_enrolled, courses_completed, current_streak_days
 		FROM user_stats
-		WHERE user_id = $1`
-
-	err := r.pool.QueryRow(ctx, storedQ, userID).Scan(
-		&s.CoursesEnrolled, &s.CoursesCompleted,
-		&s.TestsAttempted, &s.TestsPassed,
-		&s.ProblemsSolved, &s.CertificatesEarned,
-		&s.CurrentStreakDays, &s.LearningHours, &s.RoadmapsCompleted,
-	)
+		WHERE user_id = $1`, userID).Scan(&s.CoursesEnrolled, &s.CoursesCompleted, &s.CurrentStreakDays)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("profile: get stats: %w", err)
 	}
 
-	// Merge with real counts derived from assessment_attempts.
-	const attemptsQ = `
-		SELECT
-			COUNT(*),
-			COUNT(*) FILTER (WHERE passed = true)
-		FROM assessment_attempts
-		WHERE user_id = $1 AND status = 'evaluated'`
-
-	var realAttempted, realPassed int
-	if err := r.pool.QueryRow(ctx, attemptsQ, userID).Scan(&realAttempted, &realPassed); err != nil {
-		return nil, fmt.Errorf("profile: get attempt stats: %w", err)
-	}
-
 	// Completed roadmaps are the user's roadmap paths whose status was derived as completed.
-	var realRoadmaps int
-	if err := r.pool.QueryRow(ctx,
-		`SELECT COUNT(*) FROM paths WHERE created_by = $1 AND kind = 'roadmap' AND status = 'completed' AND deleted_at IS NULL`,
-		userID).Scan(&realRoadmaps); err != nil {
-		return nil, fmt.Errorf("profile: get roadmap stats: %w", err)
-	}
-	if realRoadmaps > s.RoadmapsCompleted {
-		s.RoadmapsCompleted = realRoadmaps
-	}
-
-	if realAttempted > s.TestsAttempted {
-		s.TestsAttempted = realAttempted
-	}
-	if realPassed > s.TestsPassed {
-		s.TestsPassed = realPassed
+	err = r.pool.QueryRow(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated'),
+			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated' AND passed = true),
+			(SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done'),
+			(SELECT COUNT(*) FROM certificates WHERE user_id = $1),
+			(SELECT COUNT(*) FROM paths WHERE created_by = $1 AND kind = 'roadmap' AND status = 'completed' AND deleted_at IS NULL)`,
+		userID).Scan(&s.TestsAttempted, &s.TestsPassed, &s.ProblemsSolved, &s.CertificatesEarned, &s.RoadmapsCompleted)
+	if err != nil {
+		return nil, fmt.Errorf("profile: get derived stats: %w", err)
 	}
 
 	return &s, nil

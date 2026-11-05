@@ -21,9 +21,9 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
-	"github.com/mindforge/backend/internal/diary"
 	"github.com/mindforge/backend/internal/digest"
 	"github.com/mindforge/backend/internal/entitlements"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/feedback"
 	"github.com/mindforge/backend/internal/focuswall"
@@ -35,7 +35,6 @@ import (
 	"github.com/mindforge/backend/internal/interviewexp"
 	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labs"
@@ -72,9 +71,9 @@ import (
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/systemdesign"
+	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
 	"github.com/mindforge/backend/internal/useroverview"
-	"github.com/mindforge/backend/internal/whatnow"
 	"github.com/mindforge/backend/internal/whatsnew"
 	"github.com/mindforge/backend/internal/wiki"
 	"github.com/mindforge/backend/internal/workspace"
@@ -235,12 +234,8 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// Anonymous community stats and the sign-in-free MCP for public paths (internal/presence).
 	presenceSvc := paths.NewPresenceService(pool, rdb, cfg.PresenceIDSecret)
 	pathsRouter.SetGuestForgetter(presenceSvc)
-	journalRouter := journal.New(pool, aiProvider)
+	entriesRouter := entries.New(pool, aiProvider)
 	capturesRouter := captures.New(pool, store, jobsRegistry, cfg.CaptureStorageQuotaBytes)
-	// Digital Diary — one free-form prose entry per day; AI analysis writes
-	// detected habit/task mentions into the existing habit/whatnow domains
-	// rather than owning duplicate data (see internal/diary/service.go).
-	diaryRouter := diary.New(pool, aiProvider, authzHandler.Service())
 	interviewExpRouter := interviewexp.New(pool)
 	// Wiki — shares coursesRepo (read-only) with systemDesignRouter/wiki.New's
 	// other callers, to validate course_id on space create and check
@@ -255,7 +250,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// (PurchaseChecker) — it already sits above coursesRepo, so no new import
 	// cycle is introduced.
 	certificatesRouter := certificates.New(pool, coursesRepo, assessment.NewExecutor(cfg), mentoringRouter.Service, mentoringRouter.Service)
-	whatnowRouter := whatnow.New(pool)
+	tasksRouter := tasks.New(pool)
 	projectRouter := project.New(pool)
 	activityRouter := activity.New(pool)
 	learnHubHandler := learnhub.New(pool)
@@ -551,19 +546,14 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// LeetCode sync — link a LeetCode account and mark its solved problems done on every sheet.
 		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
 
-		// Learning Journal — personal day-by-day log of what the user
-		// learned, under a free-typed category.
-		journalRouter.RegisterRoutes(r, authzHandler.Service())
+		// Entries — learning journal (titled, categorised) and the one-page-a-day
+		// diary with AI-detected habit/task mentions and Fix English.
+		entriesRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Knowledge Captures — screenshot/PDF/link inbox: extract, AI-classify
 		// as a note or drillable question, dedup against the journal/SRS
 		// cards, promote on review. See docs/captures.md.
 		capturesRouter.RegisterRoutes(r, authzHandler.Service())
-
-		// Digital Diary — one free-form "Today" prose entry per day, with
-		// AI-detected habit/task mentions and an on-demand Fix English
-		// grammar review.
-		diaryRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Interview Experiences — crowd-sourced company/position-tagged Q&A
 		// board: multi-user continuation, nested discussion, voting. Unlike
@@ -578,7 +568,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// What Now? — deterministic task-triage: capture, pick-now scoring,
 		// plan-today, breakdown, stuck resolution, weekly recap. Also backs
 		// the Linked Task Board (board/links/templates routes).
-		whatnowRouter.RegisterRoutes(r)
+		tasksRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Project — lightweight personal project list, used as a task_links
 		// target on the Linked Task Board.

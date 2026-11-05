@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import ROUTES from "@/lib/routes";
-import { getJournalCategories, getJournalEntry } from "@/lib/server/journal";
+import { getJournalCategories, getJournalEntry } from "@/lib/server/entries";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { JournalEntryForm } from "@/components/journal/journal-entry-form";
 import { PageHeader } from "@/components/shared/page-header";
