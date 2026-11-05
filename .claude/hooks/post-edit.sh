@@ -17,6 +17,9 @@ if [[ -z "$file" ]]; then
   exit 0
 fi
 
+# Cap CPU use of local checks (override: MF_CPUS=8). Go honours GOMAXPROCS; bun/tsc are single-process.
+export GOMAXPROCS="${MF_CPUS:-2}"
+
 BACKEND_DIR="$(dirname "$0")/../../backend"
 FRONTEND_DIR="$(dirname "$0")/../../frontend"
 
@@ -41,7 +44,11 @@ scoped() {
 
 if [[ "$file" == *.go ]]; then
   cd "$BACKEND_DIR" 2>/dev/null || exit 0
-  go vet ./... 2>&1 | scoped
+  # Vet only the edited package, not the whole module.
+  # pwd -W gives the C:/ form on Git Bash so it matches the tool's Windows path.
+  root=$(pwd -W 2>/dev/null || pwd)
+  pkg=$(dirname "$(printf '%s' "$file" | tr '\\' /)"); pkg="${pkg#"$root"/}"
+  go vet -p "$GOMAXPROCS" "./$pkg" 2>&1 | scoped
 elif [[ "$file" == *.ts ]] || [[ "$file" == *.tsx ]]; then
   cd "$FRONTEND_DIR" 2>/dev/null || exit 0
   bun x tsc --noEmit 2>&1 | scoped

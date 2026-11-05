@@ -25,15 +25,15 @@ func TestCountByKind_WindowAndGrouping(t *testing.T) {
 	}
 	var cardID string
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO srs_cards (user_id, front, back, source_type, due_date) VALUES ($1, 'f', 'b', 'manual', CURRENT_DATE) RETURNING id`,
+		`INSERT INTO srs_items (user_id, front, back, source_type) VALUES ($1, 'f', 'b', 'manual') RETURNING id`,
 		userID).Scan(&cardID); err != nil {
 		t.Fatalf("seed card: %v", err)
 	}
 	now := time.Now().UTC()
 	for _, at := range []time.Time{now.Add(-time.Hour), now.Add(-2 * time.Hour), now.Add(-30 * 24 * time.Hour)} {
 		if _, err := pool.Exec(ctx,
-			`INSERT INTO srs_reviews (card_id, user_id, quality, interval_days, ease_factor, reviewed_at) VALUES ($1, $2, 0, 1, 2.5, $3)`,
-			cardID, userID, at); err != nil {
+			`INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, completed_at) VALUES ($1, 'srs_item', $2, $3::timestamptz::date, $3)`,
+			userID, cardID, at); err != nil {
 			t.Fatalf("seed review: %v", err)
 		}
 	}

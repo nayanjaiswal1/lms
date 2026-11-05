@@ -6,7 +6,7 @@ import { GitMerge, NotebookPen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { JournalEntryCard } from "@/components/journal/journal-entry-card";
 import { useJournalMerge } from "@/components/journal/use-journal-merge";
-import type { JournalEntry } from "@/lib/server/journal";
+import type { JournalEntry } from "@/lib/server/entries";
 
 // Matches globals.css --duration-slow / --ease-smooth so the mount cascade
 // reads as the same motion language as the rest of the app. Two-level
@@ -73,7 +73,7 @@ export function JournalTimeline({ entries }: JournalTimelineProps) {
         variants={listVariants}
       >
         {groups.map((group) => {
-          const mergeableCount = group.entries.filter((e) => e.source === "journal").length;
+          const mergeableCount = group.entries.filter((e) => e.source === "entry").length;
           const inMergeMode = merge.mergeDay === group.date;
           return (
             <motion.li
@@ -106,7 +106,7 @@ export function JournalTimeline({ entries }: JournalTimelineProps) {
                     <motion.div key={entry.id} variants={cardVariants}>
                       <JournalEntryCard
                         entry={entry}
-                        selectable={inMergeMode && entry.source === "journal"}
+                        selectable={inMergeMode && entry.source === "entry"}
                         selected={merge.selectedIds.includes(entry.id)}
                         onToggleSelect={() => merge.toggleSelect(entry.id)}
                       />

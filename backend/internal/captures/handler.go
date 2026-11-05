@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/privacy"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
@@ -42,7 +42,7 @@ const (
 // Handler exposes the captures domain over HTTP.
 type Handler struct {
 	repo    *Repo
-	journal *journal.Repo
+	journal *entries.Repo
 	srs     *srs.Repo
 	storage storage.StorageClient
 	jobs    *jobs.Registry
@@ -56,7 +56,7 @@ func NewHandler(pool *pgxpool.Pool, storageClient storage.StorageClient, jobsReg
 	return &Handler{
 		quotaBytes: quotaBytes,
 		repo:       NewRepo(pool),
-		journal:    journal.NewRepo(pool),
+		journal:    entries.NewRepo(pool),
 		srs:        srs.NewRepo(pool),
 		storage:    storageClient,
 		jobs:       jobsRegistry,
@@ -441,7 +441,7 @@ func (h *Handler) Dismiss(w http.ResponseWriter, r *http.Request) {
 // Promote handles POST /api/captures/:id/promote — turns a "ready" capture
 // into a real journal entry (kind=note) or SRS card (kind=question). If
 // req.MergeIntoID names an existing journal entry, it's merged via
-// journal.Repo.MergeEntries instead of creating a new one (an existing SRS
+// entries.Repo.MergeEntries instead of creating a new one (an existing SRS
 // card is only ever linked, never merged — the point of a question-kind
 // duplicate is "you already have this card," not two answers combined).
 func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
@@ -515,7 +515,7 @@ func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
 	default: // KindNote
 		if req.MergeIntoID != "" {
 			// A capture isn't itself a journal row, so there's nothing for
-			// journal.Repo.MergeEntries (which folds two existing entries
+			// entries.Repo.MergeEntries (which folds two existing entries
 			// together) to operate on here — "merge into" just means
 			// appending the capture's content onto the existing entry.
 			existing, err := h.journal.GetEntry(r.Context(), claims.UserID, req.MergeIntoID)
@@ -523,7 +523,7 @@ func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
 				writeDomainError(w, err)
 				return
 			}
-			updated, err := h.journal.UpdateEntry(r.Context(), claims.UserID, existing.ID, journal.UpdateEntryRequest{
+			updated, err := h.journal.UpdateEntry(r.Context(), claims.UserID, existing.ID, entries.UpdateEntryRequest{
 				Content: strPtr(existing.Content + "\n\n---\n\n" + content),
 			})
 			if err != nil {
@@ -538,7 +538,7 @@ func (h *Handler) Promote(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		entry, err := h.journal.CreateEntry(r.Context(), claims.UserID, journal.CreateEntryRequest{
+		entry, err := h.journal.CreateEntry(r.Context(), claims.UserID, entries.CreateEntryRequest{
 			Category:    category,
 			Subcategory: subcategory,
 			Title:       title,

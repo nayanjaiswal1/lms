@@ -11,9 +11,9 @@ import (
 
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/interviewprep"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
@@ -831,7 +831,7 @@ var tools = []mcpTool{
 		Name:        "log_study_day",
 		Description: "Write the student's study log for a learning path on a date: creates the path-linked journal entry for that day, or replaces its content if one already exists (one log per path per day). Use it to record what they covered and understood; for notes on a single item use update_problem_notes instead.",
 		Scope:       ScopeJournal,
-		Permission:  journal.PermUse,
+		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -853,7 +853,7 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			e, err := rt.journalRepo.FindPathDayEntry(ctx, id.UserID, pathID, date)
-			if errors.Is(err, journal.ErrNotFound) {
+			if errors.Is(err, entries.ErrNotFound) {
 				return nil, nil
 			}
 			if err != nil {
@@ -870,16 +870,16 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if len(content) > journal.MaxContentLength {
-				return nil, fmt.Errorf("mcpconnect: content must be at most %d characters", journal.MaxContentLength)
+			if len(content) > entries.MaxContentLength {
+				return nil, fmt.Errorf("mcpconnect: content must be at most %d characters", entries.MaxContentLength)
 			}
 			date, err := rt.studyDate(ctx, id, args)
 			if err != nil {
 				return nil, err
 			}
 			title := optString(args, "title")
-			if title != nil && len(*title) > journal.MaxTitleLength {
-				return nil, fmt.Errorf("mcpconnect: title must be at most %d characters", journal.MaxTitleLength)
+			if title != nil && len(*title) > entries.MaxTitleLength {
+				return nil, fmt.Errorf("mcpconnect: title must be at most %d characters", entries.MaxTitleLength)
 			}
 			pathTitle, err := rt.pathsRepo.TrackedPathTitle(ctx, id.UserID, pathID)
 			if err != nil {
@@ -891,11 +891,11 @@ var tools = []mcpTool{
 			if entry.BeforeState == nil {
 				return rt.journalRepo.DeleteEntry(ctx, id.UserID, entry.TargetID)
 			}
-			var before journal.Entry
+			var before entries.Entry
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			_, err := rt.journalRepo.UpdateEntry(ctx, id.UserID, entry.TargetID, journal.UpdateEntryRequest{Title: &before.Title, Content: &before.Content})
+			_, err := rt.journalRepo.UpdateEntry(ctx, id.UserID, entry.TargetID, entries.UpdateEntryRequest{Title: &before.Title, Content: &before.Content})
 			return err
 		},
 	},
@@ -2085,7 +2085,7 @@ var tools = []mcpTool{
 		Name:        "list_journal_entries",
 		Description: "List the student's personal learning journal entries, most recent day first, each with its full content. Optionally filter by category, subcategory, or a free-text search over title/content. Defaults to the 20 most recent entries — pass limit for more (up to 1000); don't raise it just to browse, since every entry's full text counts against context.",
 		Scope:       ScopeJournal,
-		Permission:  journal.PermUse,
+		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -2096,7 +2096,7 @@ var tools = []mcpTool{
 			},
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			return rt.journalRepo.ListEntries(ctx, id.UserID, journal.ListEntriesFilter{
+			return rt.journalRepo.ListEntries(ctx, id.UserID, entries.ListEntriesFilter{
 				Category:    optStringOr(args, "category", ""),
 				Subcategory: optStringOr(args, "subcategory", ""),
 				Search:      optStringOr(args, "search", ""),
@@ -2108,7 +2108,7 @@ var tools = []mcpTool{
 		Name:        "find_similar_journal_entries",
 		Description: "Check whether the student has already logged something with a closely-matching title in their learning journal — call this before create_journal_entry to avoid logging a near-duplicate under a slightly different title.",
 		Scope:       ScopeJournal,
-		Permission:  journal.PermUse,
+		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
 			"properties": map[string]any{"title": map[string]any{"type": "string"}},
@@ -2126,7 +2126,7 @@ var tools = []mcpTool{
 		Name:        "create_journal_entry",
 		Description: "Add a new entry to the student's personal learning journal — what they learned, under a free-typed category -> subcategory path (e.g. \"Backend\" / \"Redis\", \"DSA\" / \"Graphs\", \"English\" / \"Modal Verbs\"). entry_date defaults to today if omitted. The response includes similar_entries — any of the student's own past entries with a closely-matching title — mention it to the student rather than logging a silent duplicate.",
 		Scope:       ScopeJournal,
-		Permission:  journal.PermUse,
+		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -2156,7 +2156,7 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			entry, err := rt.journalRepo.CreateEntry(ctx, id.UserID, journal.CreateEntryRequest{
+			entry, err := rt.journalRepo.CreateEntry(ctx, id.UserID, entries.CreateEntryRequest{
 				EntryDate: optString(args, "entry_date"), Category: category, Subcategory: subcategory, Title: title, Content: content,
 			})
 			if err != nil {
@@ -2166,7 +2166,7 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return journal.CreateEntryResponse{Entry: entry, SimilarEntries: similar}, nil
+			return entries.CreateEntryResponse{Entry: entry, SimilarEntries: similar}, nil
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			return rt.journalRepo.DeleteEntry(ctx, id.UserID, entry.TargetID)
@@ -2176,7 +2176,7 @@ var tools = []mcpTool{
 		Name:        "update_journal_entry",
 		Description: "Edit an existing journal entry the student owns. Only the given fields change.",
 		Scope:       ScopeJournal,
-		Permission:  journal.PermUse,
+		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
@@ -2202,7 +2202,7 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return rt.journalRepo.UpdateEntry(ctx, id.UserID, entryID, journal.UpdateEntryRequest{
+			return rt.journalRepo.UpdateEntry(ctx, id.UserID, entryID, entries.UpdateEntryRequest{
 				EntryDate:   optString(args, "entry_date"),
 				Category:    optString(args, "category"),
 				Subcategory: optString(args, "subcategory"),
@@ -2211,11 +2211,11 @@ var tools = []mcpTool{
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			var before journal.Entry
+			var before entries.Entry
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			_, err := rt.journalRepo.UpdateEntry(ctx, id.UserID, entry.TargetID, journal.UpdateEntryRequest{
+			_, err := rt.journalRepo.UpdateEntry(ctx, id.UserID, entry.TargetID, entries.UpdateEntryRequest{
 				EntryDate: &before.EntryDate, Category: &before.Category, Subcategory: &before.Subcategory,
 				Title: &before.Title, Content: &before.Content,
 			})
@@ -2227,7 +2227,7 @@ var tools = []mcpTool{
 		Destructive: true,
 		Description: "Permanently delete a journal entry the student owns.",
 		Scope:       ScopeJournal,
-		Permission:  journal.PermUse,
+		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type":       "object",
 			"properties": map[string]any{"entry_id": map[string]any{"type": "string"}},
@@ -2255,11 +2255,11 @@ var tools = []mcpTool{
 		// safe here since nothing else in the schema references a journal
 		// entry by id (unlike paths' topic_tag orphan risk on delete_path_item).
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			var before journal.Entry
+			var before entries.Entry
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
 			}
-			_, err := rt.journalRepo.CreateEntry(ctx, id.UserID, journal.CreateEntryRequest{
+			_, err := rt.journalRepo.CreateEntry(ctx, id.UserID, entries.CreateEntryRequest{
 				EntryDate: &before.EntryDate, Category: before.Category, Subcategory: before.Subcategory,
 				Title: before.Title, Content: before.Content,
 			})
@@ -3102,7 +3102,6 @@ func validatePathItemArgs(title *string, args map[string]any) error {
 	}
 	return nil
 }
-
 
 // learningContext is get_learning_context's reply: the course context plus today's plan.
 type learningContext struct {

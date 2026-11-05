@@ -18,9 +18,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/notifications"
 )
 
@@ -29,7 +29,7 @@ type Handler struct {
 	service *Service
 	guests  GuestForgetter
 	buddies *Buddies
-	journal *journal.Repo
+	journal *entries.Repo
 }
 
 // GuestForgetter drops a guest's anonymous community-stats row once they import their progress into an
@@ -43,7 +43,7 @@ func (h *Handler) SetGuestForgetter(g GuestForgetter) { h.guests = g }
 
 func NewHandler(pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Handler {
 	repo := NewRepo(pool)
-	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notifications.NewService(pool, jobsRegistry)), journal: journal.NewRepo(pool)}
+	return &Handler{repo: repo, service: NewService(repo, pool, jobsRegistry), buddies: NewBuddies(pool, notifications.NewService(pool, jobsRegistry)), journal: entries.NewRepo(pool)}
 }
 
 // maxDiscoverPageSize caps the Discover gallery page size.

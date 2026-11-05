@@ -4,8 +4,8 @@ import { useState, useTransition, type KeyboardEvent } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { captureBoardTaskAction, type BoardTask, type TaskTemplate } from "@/lib/server/whatnow";
-import type { DiaryEntryPreview } from "@/lib/server/diary";
+import { captureBoardTaskAction, type BoardTask, type TaskTemplate } from "@/lib/server/tasks";
+import type { DiaryEntryPreview } from "@/lib/server/entries";
 import type { Project } from "@/lib/server/projects";
 
 import { BoardList } from "@/components/board/board-list";

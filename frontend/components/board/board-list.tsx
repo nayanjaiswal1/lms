@@ -1,5 +1,5 @@
-import type { BoardTask } from "@/lib/server/whatnow";
-import type { DiaryEntryPreview } from "@/lib/server/diary";
+import type { BoardTask } from "@/lib/server/tasks";
+import type { DiaryEntryPreview } from "@/lib/server/entries";
 import type { Project } from "@/lib/server/projects";
 
 import { BoardTaskRow } from "@/components/board/board-task-row";

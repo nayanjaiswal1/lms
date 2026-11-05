@@ -23,7 +23,7 @@ func TestGetDueCards_RanksLapsesUncapped(t *testing.T) {
 	seed := func(front, due string) string {
 		var id string
 		if err := pool.QueryRow(ctx,
-			`INSERT INTO srs_cards (user_id, front, back, source_type, due_date)
+			`INSERT INTO srs_items (user_id, front, back, source_type, due_at)
 			 VALUES ($1, $2, 'b', 'manual', $3::date) RETURNING id`, userID, front, due).Scan(&id); err != nil {
 			t.Fatalf("seed card %s: %v", front, err)
 		}
@@ -34,7 +34,7 @@ func TestGetDueCards_RanksLapsesUncapped(t *testing.T) {
 	future := seed("future", "2999-01-01")
 	for i := 0; i < 2; i++ {
 		if _, err := pool.Exec(ctx,
-			`INSERT INTO srs_reviews (card_id, user_id, quality, interval_days, ease_factor) VALUES ($1, $2, 0, 1, 2.5)`,
+			`INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, metadata) VALUES ($2, 'srs_item', $1, CURRENT_DATE, '{"quality":0}')`,
 			weak, userID); err != nil {
 			t.Fatalf("seed review: %v", err)
 		}

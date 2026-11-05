@@ -6,9 +6,9 @@ import (
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/interviewprep"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
@@ -35,7 +35,7 @@ type Router struct {
 	systemDesignSvc  *systemdesign.Service
 	pathsRepo        *paths.Repo
 	buddies          *paths.Buddies
-	journalRepo      *journal.Repo
+	journalRepo      *entries.Repo
 	habitSvc         *habit.Service
 	wikiSvc          *wiki.Service
 	perms            *authz.Service
@@ -60,7 +60,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, cour
 		interviewPrepSvc: interviewPrepSvc, systemDesignSvc: systemDesignSvc,
 		pathsRepo:   paths.NewRepo(pool),
 		buddies:     paths.NewBuddies(pool, nil),
-		journalRepo: journal.NewRepo(pool),
+		journalRepo: entries.NewRepo(pool),
 		habitSvc:    habit.NewService(habit.NewRepo(pool)),
 		wikiSvc:     wiki.NewService(wiki.NewRepo(pool), coursesRepo),
 		perms:       perms,

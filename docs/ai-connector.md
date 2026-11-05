@@ -124,12 +124,12 @@ enforces; see "Permission gate" below):
 | `update_problem_revision` | `paths:manage` | `content.paths` | `paths.Repo.UpdateRevision` — direct reschedule of the next revision date |
 | `update_problem_notes` | `paths:manage` | `content.paths` | `paths.Repo.UpsertNotes` — TipTap doc JSON, same shape as `lesson_notes`/`wiki_pages.content` |
 | `toggle_problem_starred` | `paths:manage` | `content.paths` | `paths.Repo.SetStarred` |
-| `list_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
-| `find_similar_journal_entries` | `journal:manage` | `content.learning_journal` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
-| `create_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
-| `log_study_day` | `journal:manage` | `content.learning_journal` | `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
-| `update_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.UpdateEntry` |
-| `delete_journal_entry` | `journal:manage` | `content.learning_journal` | `journal.Repo.DeleteEntry` |
+| `list_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
+| `find_similar_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
+| `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
+| `log_study_day` | `journal:manage` | `content.entries` | `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
+| `update_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.UpdateEntry` |
+| `delete_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.DeleteEntry` |
 | `list_habits` | `habits:manage` | any active member | `habit.Service.MonthView` — the connection's own habits plus every completion for one month, `month` defaults to the current one |
 | `create_habit` | `habits:manage` | any active member | `habit.Service.Create` |
 | `update_habit` | `habits:manage` | any active member | `habit.Service.Get` + `Update` — color/icon/tags only, the only attributes changeable after creation |
@@ -176,7 +176,7 @@ for both `tools/call` and `tools/list`:
 | `interview_prep:manage` | `practice.use` | `/api/interview-prep*` |
 | `system_design:manage` | `content.system_design` | `/api/modules/{id}/design/*` |
 | `paths:manage` | `content.paths` | `/api/paths*`, `/api/user/paths`, `/api/progress/*` |
-| `journal:manage` | `content.learning_journal` | `/api/journal*` |
+| `journal:manage` | `content.entries` | `/api/entries*` |
 | `wiki:read`, `wiki:write` | `content.wiki`, or membership of any project workspace in the org | `requireWikiOrProjectAccess` (shared `wiki.IsProjectMember`); the per-space ACL still applies inside each tool |
 
 "Any active member" tools use the `permActiveMember` sentinel; an empty
@@ -202,7 +202,7 @@ Covers `internal/paths` end to end: browsing/creating/combining paths, adding/ed
 
 ### `journal:manage` — the personal learning journal, one scope like `paths:manage`
 
-Covers `internal/journal` end to end: list/create/update/delete entries in the connection's own day-by-day learning log, plus `find_similar_journal_entries` for checking before logging a near-duplicate — see `docs/learning-journal.md`. One combined scope, same reasoning as `paths:manage`: every tool is already scoped to the connection's own `user_id` (ownership is baked into `journal.Repo`'s `WHERE id = $1 AND user_id = $2`, not a separate check). Unlike paths, every mutation gets a full `Revert` — `journal.Repo.GetEntry` exists from day one (a single-column ownership check needs no join-table lookup the way paths' does), and a reverted `delete_journal_entry` is safe to recreate since nothing else in the schema references a journal entry by id. v1 has no bespoke AI endpoint of its own — no auto-structuring, gap-detection, or "needs review" nudges — a connected client's own reasoning over `list_journal_entries`/`find_similar_journal_entries` is the only "AI" in this feature.
+Covers `internal/entries` end to end: list/create/update/delete entries in the connection's own day-by-day learning log, plus `find_similar_journal_entries` for checking before logging a near-duplicate — see `docs/learning-journal.md`. One combined scope, same reasoning as `paths:manage`: every tool is already scoped to the connection's own `user_id` (ownership is baked into `journal.Repo`'s `WHERE id = $1 AND user_id = $2`, not a separate check). Unlike paths, every mutation gets a full `Revert` — `journal.Repo.GetEntry` exists from day one (a single-column ownership check needs no join-table lookup the way paths' does), and a reverted `delete_journal_entry` is safe to recreate since nothing else in the schema references a journal entry by id. v1 has no bespoke AI endpoint of its own — no auto-structuring, gap-detection, or "needs review" nudges — a connected client's own reasoning over `list_journal_entries`/`find_similar_journal_entries` is the only "AI" in this feature.
 
 ### `habits:manage` — the habit tracker, one scope like `journal:manage`
 

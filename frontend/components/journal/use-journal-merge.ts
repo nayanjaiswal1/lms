@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { mergeJournalEntriesAction, undoJournalMergeAction } from "@/app/(app)/journal/actions";
-import type { JournalEntry } from "@/lib/server/journal";
+import type { JournalEntry } from "@/lib/server/entries";
 
 interface PendingUndo {
   keepId: string;
@@ -18,7 +18,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 // Drives JournalTimeline's "merge two cards for a day" flow: pick a day,
-// select exactly two of its real (source: "journal") entries, confirm —
+// select exactly two of its real (source: "entry") entries, confirm —
 // their content combines destructively into one entry and the other is
 // deleted (backend transaction, see MergeEntries). A single-slot Ctrl+Z
 // undoes only the most recent merge — not a general undo/redo stack.

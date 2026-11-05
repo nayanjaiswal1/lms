@@ -10,14 +10,14 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/activity"
 	"github.com/mindforge/backend/internal/calendar"
+	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/jobs"
-	"github.com/mindforge/backend/internal/journal"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
-	"github.com/mindforge/backend/internal/whatnow"
+	"github.com/mindforge/backend/internal/tasks"
 )
 
 // emailSendHandler is jobs/handlers' HandlerEmailSend ("email.send"),
@@ -41,16 +41,16 @@ type Repo struct {
 	paths    *paths.Repo
 	srs      *srs.Repo
 	calendar *calendar.Repo
-	whatnow  *whatnow.Repo
+	tasks    *tasks.Repo
 	habits   *habit.Repo
 	mistakes *mistakes.Repo
-	journal  *journal.Repo
+	journal  *entries.Repo
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{
 		pool: pool, activity: activity.NewRepo(pool), paths: paths.NewRepo(pool), srs: srs.NewRepo(pool),
-		calendar: calendar.NewRepo(pool), whatnow: whatnow.NewRepo(pool), habits: habit.NewRepo(pool), mistakes: mistakes.NewRepo(pool), journal: journal.NewRepo(pool),
+		calendar: calendar.NewRepo(pool), tasks: tasks.NewRepo(pool), habits: habit.NewRepo(pool), mistakes: mistakes.NewRepo(pool), journal: entries.NewRepo(pool),
 	}
 }
 
@@ -170,7 +170,7 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 // tomorrowPlan fetches what is scheduled for the user's next local day, plus
 // their habits with today's completions — shared by GatherSources and
 // HasPlanTomorrow so both read the same data the same way.
-func (r *Repo) tomorrowPlan(ctx context.Context, userID, orgID string, now time.Time, loc *time.Location) ([]calendar.Event, []whatnow.Task, []HabitDay, error) {
+func (r *Repo) tomorrowPlan(ctx context.Context, userID, orgID string, now time.Time, loc *time.Location) ([]calendar.Event, []tasks.Task, []HabitDay, error) {
 	tomorrowStart := LocalMidnight(now, loc).AddDate(0, 0, 1)
 	tomorrowEnd := tomorrowStart.AddDate(0, 0, 1)
 	events, err := r.calendar.ListRange(ctx, orgID, userID, tomorrowStart, tomorrowEnd)
@@ -181,12 +181,12 @@ func (r *Repo) tomorrowPlan(ctx context.Context, userID, orgID string, now time.
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	planned, err := r.whatnow.ListScheduledForDay(ctx, userID, tomorrowStart, tomorrowEnd)
+	planned, err := r.tasks.ListScheduledForDay(ctx, userID, tomorrowStart, tomorrowEnd)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("digest: gather scheduled tasks: %w", err)
 	}
 
-	// habit_completions.period_start is a DATE, so the range is the local
+	// completions.occurred_on is a DATE, so the range is the local
 	// calendar dates today..tomorrow expressed as UTC midnights.
 	today := dateOnly(now.In(loc))
 	habits, completions, err := r.habits.ListForRange(ctx, userID, today, today.AddDate(0, 0, 1))
@@ -377,7 +377,7 @@ func (r *Repo) gatherPathDays(ctx context.Context, userID, orgID string, now tim
 			}
 		}
 		e, err := r.journal.FindPathDayEntry(ctx, userID, p.PathID, p.LocalDate)
-		if err != nil && !errors.Is(err, journal.ErrNotFound) {
+		if err != nil && !errors.Is(err, entries.ErrNotFound) {
 			return nil, fmt.Errorf("digest: gather path log: %w", err)
 		}
 		if err == nil {

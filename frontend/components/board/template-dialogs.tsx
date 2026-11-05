@@ -26,7 +26,7 @@ import {
   instantiateTemplateAction,
   type TaskTemplate,
   type TemplateFieldKind,
-} from "@/lib/server/whatnow";
+} from "@/lib/server/tasks";
 
 interface TemplateControlsProps {
   templates: TaskTemplate[];

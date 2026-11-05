@@ -9,7 +9,7 @@ import {
   MIN_STRUCTURE_LENGTH,
   useJournalStructure,
 } from "@/components/journal/use-journal-structure";
-import type { JournalCategoryNode } from "@/lib/server/journal";
+import type { JournalCategoryNode } from "@/lib/server/entries";
 
 interface JournalPasteCaptureProps {
   categories: JournalCategoryNode[];

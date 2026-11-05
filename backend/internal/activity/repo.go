@@ -25,7 +25,7 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 // Org scoping: module_progress/enrollments (via courses.org_id),
 // assessment_attempts, and lesson_reflections all carry org_id and are
 // filtered to the caller's active org. user_problem_progress (paths) and
-// srs_cards/srs_reviews have no org_id — they're per-user personal data by
+// srs_items/completions have no org_id — they're per-user personal data by
 // design, not per-tenant, so they appear regardless of the caller's active
 // org; that is intentional, not a leak.
 //
@@ -89,10 +89,10 @@ WITH ev AS (
 	 WHERE ls.user_id = $1 AND ls.org_id = $2 AND ls.completed_at IS NOT NULL
 
 	UNION ALL
-	SELECT sr.reviewed_at, '` + KindCardReviewed + `', '` + KindCardReviewed + `:'||sr.id,
-	       sc.front, 'Next review in ' || sr.interval_days || 'd', sr.card_id::text, 'srs_card', NULL
-	  FROM srs_reviews sr JOIN srs_cards sc ON sc.id = sr.card_id
-	 WHERE sr.user_id = $1
+	SELECT sr.completed_at, '` + KindCardReviewed + `', '` + KindCardReviewed + `:'||sr.id,
+	       sc.front, 'Next review in ' || (sr.metadata->>'interval_days') || 'd', sr.subject_id, 'srs_card', NULL
+	  FROM completions sr JOIN srs_items sc ON sc.id::text = sr.subject_id AND sc.user_id = sr.user_id
+	 WHERE sr.user_id = $1 AND sr.subject_type = 'srs_item'
 
 	UNION ALL
 	SELECT la.created_at, 'annotation:' || la.annotation_type, 'annotation:' || la.annotation_type || ':' || la.id,

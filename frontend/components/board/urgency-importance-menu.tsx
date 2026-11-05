@@ -11,7 +11,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { patchBoardTaskAction, type BoardTask } from "@/lib/server/whatnow";
+import { patchBoardTaskAction, type BoardTask } from "@/lib/server/tasks";
 import { cn } from "@/lib/utils";
 
 interface UrgencyImportanceMenuProps {

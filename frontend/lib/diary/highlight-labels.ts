@@ -1,4 +1,4 @@
-import type { HighlightKind } from "@/lib/server/diary";
+import type { HighlightKind } from "@/lib/server/entries";
 
 // Single source of truth for how each AI-detected highlight kind is labeled
 // in the UI (editor <mark> tooltip and the analyze review panel). A "goal"

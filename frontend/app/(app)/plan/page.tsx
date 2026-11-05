@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { getDayPlanAction, getPlanInboxAction } from "@/lib/server/whatnow";
+import { getDayPlanAction, getPlanInboxAction } from "@/lib/server/tasks";
 import { getTodayItems } from "@/lib/server/paths";
-import { PlanDayApp } from "@/components/whatnow/plan-day-app";
-import { WhatNowSwitch } from "@/components/whatnow/whatnow-switch";
-import { isoDateParam } from "@/lib/whatnow/day-math";
+import { PlanDayApp } from "@/components/tasks/plan-day-app";
+import { TaskSwitch } from "@/components/tasks/task-switch";
+import { isoDateParam } from "@/lib/tasks/day-math";
 import { TimeBlockingGuide } from "@/app/(app)/plan/time-blocking-guide";
 
 export const metadata: Metadata = {
@@ -54,7 +54,7 @@ export default async function PlanPage({ searchParams }: PlanPageProps) {
           initialPlan={planResult.data ?? { date, scheduled: [], unscheduled: [] }}
         />
       </main>
-      <WhatNowSwitch />
+      <TaskSwitch />
     </div>
   );
 }

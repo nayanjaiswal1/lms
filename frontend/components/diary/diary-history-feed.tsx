@@ -6,7 +6,7 @@ import Link from "next/link";
 import { NotebookPen } from "lucide-react";
 
 import { apiFetch } from "@/lib/client/api";
-import type { DiaryEntry, DiaryEntryPreview } from "@/lib/server/diary";
+import type { DiaryDay, DiaryEntryPreview } from "@/lib/server/entries";
 import ROUTES from "@/lib/routes";
 
 interface DiaryHistoryFeedProps {
@@ -50,7 +50,7 @@ export function DiaryHistoryFeed({ entries }: DiaryHistoryFeedProps) {
       return;
     }
     setOpen({ date, content: null });
-    const entry = await apiFetch<DiaryEntry>(`/diary/${date}`);
+    const entry = await apiFetch<DiaryDay>(`/diary/${date}`);
     setOpen({ date, content: entry?.content ?? "" });
   }
 

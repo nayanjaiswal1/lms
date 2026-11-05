@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { structureJournalEntryAction } from "@/app/(app)/journal/actions";
-import type { StructureJournalEntryResult } from "@/lib/server/journal";
+import type { StructureJournalEntryResult } from "@/lib/server/entries";
 
 // Ignores accidental short input (a word, a link) — only a real note-sized
 // chunk of text is worth an AI call. Shared by JournalPasteCapture (paste)

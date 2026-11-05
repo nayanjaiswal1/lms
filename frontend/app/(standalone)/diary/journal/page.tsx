@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { NotebookPen } from "lucide-react";
 
-import { getJournalCategories, getJournalEntries } from "@/lib/server/journal";
+import { getJournalCategories, getJournalEntries } from "@/lib/server/entries";
 import { JournalPasteCapture } from "@/components/journal/journal-paste-capture";
 import { JournalTimeline } from "@/components/journal/journal-timeline";
 import { JournalTopicsView } from "@/components/journal/journal-topics-view";
@@ -9,13 +9,13 @@ import { JournalToolbar } from "@/components/journal/journal-toolbar";
 import { JournalViewTabs } from "@/components/journal/journal-view-tabs";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { PageHeader } from "@/components/shared/page-header";
-import { DIARY_VIEW_PERMISSION } from "@/lib/diary/views";
+import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { requireAnyPermission } from "@/lib/server/permissions";
 
 export const metadata: Metadata = { title: "Learning Journal" };
 
-// Backend defaults/caps this against journal.DefaultListLimit/MaxListLimit
-// (internal/journal/models.go) — kept in sync manually, there's no shared
+// Backend defaults/caps this against entries.DefaultListLimit/MaxListLimit
+// (internal/entries/models.go) — kept in sync manually, there's no shared
 // constants source between the two languages for this.
 const DEFAULT_LIMIT = 365;
 const LOAD_MORE_STEP = 365;
@@ -26,7 +26,7 @@ interface JournalPageProps {
 }
 
 export default async function JournalPage({ searchParams }: JournalPageProps) {
-  await requireAnyPermission([DIARY_VIEW_PERMISSION.journal]);
+  await requireAnyPermission([PERMISSIONS.CONTENT.ENTRIES]);
   const { category, subcategory, q, limit: limitParam, view } = await searchParams;
   const isTopics = view === "topics";
   const limit = Number(limitParam) || DEFAULT_LIMIT;

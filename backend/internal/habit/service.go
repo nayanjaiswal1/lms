@@ -256,7 +256,7 @@ func (s *Service) Delete(ctx context.Context, userID, habitID string) error {
 
 // Update validates and applies a partial change to a habit's color, icon,
 // and/or tags — see UpdateRequest and Repo.Update for why changing these
-// "current" attributes never rewrites any other habit_completions row, so
+// "current" attributes never rewrites any other completions row, so
 // previous months' tracking data stays exactly as it was.
 func (s *Service) Update(ctx context.Context, userID, habitID string, req UpdateRequest) error {
 	if req.Color != nil && !validColor(*req.Color) {

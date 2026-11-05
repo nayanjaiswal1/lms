@@ -18,7 +18,7 @@ import (
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/srs"
-	"github.com/mindforge/backend/internal/whatnow"
+	"github.com/mindforge/backend/internal/tasks"
 )
 
 // Cadence identifies which revision window a digest is covering. A single
@@ -96,7 +96,7 @@ type Sources struct {
 	// section; nil when nothing is due.
 	RecallCard       *srs.Card
 	CalendarTomorrow []calendar.Event
-	TasksTomorrow    []whatnow.Task
+	TasksTomorrow    []tasks.Task
 	Habits           []HabitDay
 	StreakDays       int
 	// PathDays is one block per followed learning path with a plan for today.

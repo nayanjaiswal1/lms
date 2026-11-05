@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { createDiaryGoalAction, deleteDiaryGoalAction, toggleDiaryGoalAction } from "@/app/(app)/diary/actions";
-import type { DiaryGoal } from "@/lib/server/diary";
+import type { DiaryGoal } from "@/lib/server/entries";
 import type { HabitCadence } from "@/lib/server/habits";
 
 interface DiaryGoalsSectionProps {

@@ -101,11 +101,15 @@ spec:
               (async () => {
                 for (;;) {
                   try {
-                    const index = await call('/packages');
-                    const have = new Set((await call('/runtimes')).map((r) => r.language));
-                    for (const lang of langs.filter((l) => !have.has(l))) {
+                    // r.runtime is the package name when it differs from the runtime language (package node provides javascript)
+                    const have = new Set((await call('/runtimes')).map((r) => r.runtime || r.language));
+                    const missing = langs.filter((l) => !have.has(l));
+                    // GET /packages makes Piston download the index from GitHub and a timeout kills it, so only ask while something is missing
+                    const index = missing.length ? await call('/packages') : [];
+                    for (const lang of missing) {
                       const version = index.filter((p) => p.language === lang).map((p) => p.language_version)
                         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
+                      if (!version) { console.log('no package named', lang); continue; }
                       console.log('installing', lang, version);
                       await call('/packages', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: lang, version }) });
                     }

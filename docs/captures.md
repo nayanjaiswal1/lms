@@ -41,10 +41,10 @@ status=ready — surfaced in the inbox (GET /api/captures?status=ready)
         │  user reviews (GET /api/captures/{id} — includes live-computed similar matches)
         ▼
 POST /api/captures/{id}/promote
-  kind=note     → learning_journal_entries, via the journal's own CreateEntry/UpdateEntry
+  kind=note     → entries (entry_type=journal), via the journal's own CreateEntry/UpdateEntry
                   (title-trigram dedup already built there — see journal.md)
-  kind=question → srs_cards (source_type='capture') — a personal SM-2 card, no course
-                  needed (srs_cards was never actually locked to course modules)
+  kind=question → srs_items (source_type='capture') — a personal SM-2 card, no course
+                  needed (srs_items was never actually locked to course modules)
         │
         ▼
 status=promoted — capture stays around linking to whatever it became (provenance),
@@ -61,8 +61,8 @@ On any stage failure the capture moves to `status=failed` with `error_message` s
 Three real "build new infra" temptations turned out to already have a smaller answer once the actual code was read, not just the docs:
 
 - **No Tesseract/OCR.** The two configured LLM providers (`internal/ai`) both accept image input natively. `CompletionRequest.Image` (base64 + media type) is a small addition to the shared provider interface, implemented for both Anthropic (image content block) and Gemini (OpenAI-compatible `image_url`) — one AI call reads *and* structures the screenshot, instead of a separate OCR pass feeding a second text call. PDFs still need `pdftotext` (poppler-utils) since sending a whole PDF as a vision input isn't reliable across providers for text-heavy documents — that's the one new system binary in the Docker image.
-- **No pgvector/embeddings.** `journal.Repo.FindSimilarEntries` already does pg_trgm title-similarity dedup, with its own code comment already flagging embeddings as the upgrade path *if* trigram proves insufficient in practice. Captures reuses that exact mechanism for `kind=note` (via the normal `CreateEntry`/`StructureEntry` path), and adds the same trigram technique to `srs_cards.front` for `kind=question` (`idx_srs_cards_front_trgm_capture`, partial index, capture-sourced cards only). The AI-generated title is already clean, normalized text, not raw OCR noise — same bet journal already made.
-- **No new SM-2 schema.** `srs_cards` looked course-locked in `learning.md`, but the actual table (`001_baseline.sql`) never had a `module_id` column — `question_id`/`annotation_id` are both nullable and `source_type` is a free string already used for `'mistake'`-sourced cards outside any course. `source_type = 'capture'` needed zero migration.
+- **No pgvector/embeddings.** `journal.Repo.FindSimilarEntries` already does pg_trgm title-similarity dedup, with its own code comment already flagging embeddings as the upgrade path *if* trigram proves insufficient in practice. Captures reuses that exact mechanism for `kind=note` (via the normal `CreateEntry`/`StructureEntry` path), and adds the same trigram technique to `srs_items.front` for `kind=question` (`idx_srs_items_front_trgm_capture`, partial index, capture-sourced cards only). The AI-generated title is already clean, normalized text, not raw OCR noise — same bet journal already made.
+- **No new SM-2 schema.** `srs_items` looked course-locked in `learning.md`, but the actual table (`001_baseline.sql`) never had a `module_id` column — `question_id`/`annotation_id` are both nullable and `source_type` is a free string already used for `'mistake'`-sourced cards outside any course. `source_type = 'capture'` needed zero migration.
 
 What *is* new infra, deliberately: the `captures` table/domain itself, the `captures.process` async job, `ai.CompletionRequest.Image` on the shared provider interface, `netguard.GuardedTransport` promoted from gitlab-only to a shared helper (captures' link fetch needed the identical SSRF defense), and `storage.StorageClient.Download` (the job reads an uploaded image/PDF back server-side, which nothing needed before).
 
@@ -89,7 +89,7 @@ POST   /api/captures/{id}/promote   {category?, subcategory?, title?, content?, 
 
 Every item in a `POST /api/captures` batch is validated up front (URL format, HTML has extractable text, mime-sniffed file type) before anything is created — one bad item 422s the whole call with none of the batch persisted, rather than leaving a partial set of created-but-unreturned rows behind. A failure *after* validation (storage/DB error) is a genuine infra fault, not something the caller could fix by retrying with different input.
 
-Gated on the `content.captures` permission (same roles as `content.learning_journal`: member, mentor, org_admin, tenant_admin).
+Gated on the `content.captures` permission (same roles as `content.entries`: member, mentor, org_admin, tenant_admin).
 
 ---
 
@@ -106,14 +106,14 @@ captures (
   extracted_text    text,                       -- null for image (vision-only path)
   kind              text,                       -- note | question, set once ready
   category, subcategory, title, content         text,
-  journal_entry_id  uuid REFERENCES learning_journal_entries,
-  srs_card_id       uuid REFERENCES srs_cards,
+  journal_entry_id  uuid REFERENCES entries (entry_type=journal),
+  srs_card_id       uuid REFERENCES srs_items,
   error_message     text,
   created_at, processed_at
 )
 ```
 
-Indexes: `(user_id, status, created_at DESC)` for the inbox; `idx_srs_cards_front_trgm_capture` (partial, `source_type = 'capture'`) added to the existing `srs_cards` table for the question-kind dedup.
+Indexes: `(user_id, status, created_at DESC)` for the inbox; `idx_srs_items_front_trgm_capture` (partial, `source_type = 'capture'`) added to the existing `srs_items` table for the question-kind dedup.
 
 See `backend/db/migrations/001_baseline.sql`.
 

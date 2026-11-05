@@ -36,21 +36,21 @@ Category chips are two rows: the top row picks a category, and once one is picke
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/journal` | List the caller's entries, optional `?category=`, `?subcategory=` (only meaningful alongside `category`), and `?q=` filters |
-| GET | `/api/journal/categories` | The caller's category → subcategories tree: `[{category, subcategories: [...]}]`, ordered by category then subcategory |
-| GET | `/api/journal/{id}` | Get one entry |
-| POST | `/api/journal` | Create an entry — response includes `similar_entries` (see below) |
-| PATCH | `/api/journal/{id}` | Partial update, nil fields unchanged |
-| DELETE | `/api/journal/{id}` | Delete an entry |
+| GET | `/api/entries` | List the caller's entries, optional `?category=`, `?subcategory=` (only meaningful alongside `category`), and `?q=` filters |
+| GET | `/api/entries/categories` | The caller's category → subcategories tree: `[{category, subcategories: [...]}]`, ordered by category then subcategory |
+| GET | `/api/entries/{id}` | Get one entry |
+| POST | `/api/entries` | Create an entry — response includes `similar_entries` (see below) |
+| PATCH | `/api/entries/{id}` | Partial update, nil fields unchanged |
+| DELETE | `/api/entries/{id}` | Delete an entry |
 
-Gated on permission `content.learning_journal`. No `org_id` scoping — entries are user-owned only, same as `paths`/`habits`.
+Gated on permission `content.entries`. No `org_id` scoping — entries are user-owned only, same as `paths`/`habits`.
 
 ---
 
 ## Database Schema
 
 ```sql
-learning_journal_entries (
+entries (entry_type=journal) (
   id, user_id, entry_date date, category, subcategory, title, content,
   created_at, updated_at
 )

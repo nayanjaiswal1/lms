@@ -57,7 +57,7 @@ func TestCaptures_LinkPromotedToJournalEntry(t *testing.T) {
 		t.Fatalf("seed user: %v", err)
 	}
 	if err := pool.QueryRow(ctx,
-		`INSERT INTO learning_journal_entries (user_id, category, subcategory, title, content) VALUES ($1, 'go', 'general', 't', 'c') RETURNING id`,
+		`INSERT INTO entries (user_id, entry_type, category, subcategory, title, content) VALUES ($1, 'journal', 'go', 'general', 't', 'c') RETURNING id`,
 		userID,
 	).Scan(&journalID); err != nil {
 		t.Fatalf("seed journal entry: %v", err)

@@ -129,10 +129,6 @@ export function PublicProfileCard({ profile }: Props) {
                 label: "Streak",
                 value: `${stats.current_streak_days} ${stats.current_streak_days === 1 ? "day" : "days"}`,
               },
-              {
-                label: "Learning Hours",
-                value: `${stats.learning_hours.toFixed(1)} hrs`,
-              },
             ].map(({ label, value }) => (
               <div className="bg-muted rounded-lg p-3" key={label}>
                 <p className="text-lg font-bold text-foreground">{value}</p>

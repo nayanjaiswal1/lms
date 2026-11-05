@@ -5,7 +5,6 @@ import {
   GraduationCap,
   Code,
   Award,
-  Clock,
   Flame,
   Map,
 } from "lucide-react"
@@ -23,10 +22,6 @@ interface StatConfig {
   value: (s: Stats) => string
   icon: React.ComponentType<{ size?: number; className?: string }>
   comingSoon: (s: Stats) => boolean
-}
-
-function fmtHours(h: number): string {
-  return `${h.toFixed(1)} hrs`
 }
 
 function fmtStreak(days: number): string {
@@ -68,12 +63,6 @@ const STAT_CONFIGS: StatConfig[] = [
     label:      "Certificates",
     icon:       Award,
     value:      (s) => String(s.certificates_earned),
-    comingSoon: () => false,
-  },
-  {
-    label:      "Learning Hours",
-    icon:       Clock,
-    value:      (s) => fmtHours(s.learning_hours),
     comingSoon: () => false,
   },
   {

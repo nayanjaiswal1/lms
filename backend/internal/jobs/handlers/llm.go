@@ -575,7 +575,7 @@ func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayl
 
 	var cardID string
 	err = h.pool.QueryRow(ctx,
-		`SELECT id FROM srs_cards WHERE annotation_id = $1`, p.EntityID,
+		`SELECT id FROM srs_items WHERE annotation_id = $1`, p.EntityID,
 	).Scan(&cardID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -637,7 +637,7 @@ func (h *LLMHandler) handleAnnotationCardGenerate(ctx context.Context, p LLMPayl
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 	if _, err := tx.Exec(ctx,
-		`UPDATE srs_cards SET front = $1, back = $2 WHERE id = $3`,
+		`UPDATE srs_items SET front = $1, back = $2 WHERE id = $3`,
 		card.Front, card.Back, cardID,
 	); err != nil {
 		return fmt.Errorf("handlers.llm: annotation_card_generate: save card %s: %w", cardID, err)

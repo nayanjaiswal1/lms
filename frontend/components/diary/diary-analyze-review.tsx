@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { analyzePreviewAction } from "@/app/(app)/diary/actions";
 import { HIGHLIGHT_KIND_LABEL } from "@/lib/diary/highlight-labels";
-import type { DiaryHighlight } from "@/lib/server/diary";
+import type { DiaryHighlight } from "@/lib/server/entries";
 
 interface ReviewItem {
   highlight: DiaryHighlight;
