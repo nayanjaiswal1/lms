@@ -40,6 +40,8 @@ export function Segmented<T extends string>({ options, value, ariaLabel, onChang
           "aria-pressed": o.value === value,
           className: cn("segmented-item", showLabels && "gap-1.5 px-3 text-sm font-medium"),
           style: size,
+          // undefined (not a closure) when unset, so server components can render this without passing a handler to a client prop
+          onClick: onChange && (() => onChange(o.value)),
           title: showLabels ? undefined : o.label,
         };
         const content = (
@@ -49,11 +51,11 @@ export function Segmented<T extends string>({ options, value, ariaLabel, onChang
           </>
         );
         return o.href ? (
-          <Link {...common} href={o.href} key={o.value} replace scroll={false} onClick={() => onChange?.(o.value)}>
+          <Link {...common} href={o.href} key={o.value} replace scroll={false}>
             {content}
           </Link>
         ) : (
-          <Button {...common} key={o.value} type="button" variant="unstyled" onClick={() => onChange?.(o.value)}>
+          <Button {...common} key={o.value} type="button" variant="unstyled">
             {content}
           </Button>
         );
