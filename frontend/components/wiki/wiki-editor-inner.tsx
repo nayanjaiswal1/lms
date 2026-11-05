@@ -3,26 +3,13 @@
 import { useRef, useState } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
-import { Table } from "@tiptap/extension-table";
-import TableRow from "@tiptap/extension-table-row";
-import TableCell from "@tiptap/extension-table-cell";
-import TableHeader from "@tiptap/extension-table-header";
-import TaskList from "@tiptap/extension-task-list";
-import TaskItem from "@tiptap/extension-task-item";
-import TiptapImage from "@tiptap/extension-image";
-import TiptapLink from "@tiptap/extension-link";
-import Placeholder from "@tiptap/extension-placeholder";
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
-import { createLowlight, common } from "lowlight";
 import { toast } from "sonner";
+import { buildDocumentExtensions } from "@/components/shared/tiptap-extensions";
 import { WikiEditorToolbar } from "@/components/wiki/wiki-editor-toolbar";
 import { updatePageAction } from "@/lib/wiki/actions";
 import { cn } from "@/lib/utils";
 import styles from "@/components/shared/tiptap-editor.module.css";
 
-const lowlight = createLowlight(common);
 const AUTOSAVE_DEBOUNCE_MS = 2000;
 
 interface WikiEditorInnerProps {
@@ -54,20 +41,7 @@ export function WikiEditorInner({ pageId, initialTitle, initialContent, editable
   const editor = useEditor({
     editable,
     immediatelyRender: false,
-    extensions: [
-      StarterKit.configure({ codeBlock: false }),
-      Underline,
-      Table.configure({ resizable: true }),
-      TableRow,
-      TableHeader,
-      TableCell,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      TiptapImage,
-      TiptapLink.configure({ openOnClick: !editable, autolink: true }),
-      Placeholder.configure({ placeholder: "Write something…" }),
-      CodeBlockLowlight.configure({ lowlight }),
-    ],
+    extensions: buildDocumentExtensions(editable),
     content: initialContent,
     onUpdate: editable ? ({ editor: e }) => scheduleSave(title, e.getJSON()) : undefined,
   });
