@@ -49,7 +49,7 @@ frontend:
 # ─── Testing & linting ───────────────────────────────────────────────────────
 
 test-backend:
-	@cd backend && go test ./...
+	@cd backend && go test -p $${MF_CPUS:-2} ./...
 
 lint-frontend:
 	@cd frontend && bun run lint:strict
