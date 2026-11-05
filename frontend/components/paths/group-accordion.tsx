@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 interface GroupAccordionProps {
   groups: ItemGroup[];
   /** Renders one group's items (list rows in the list view, a grid in the table view). */
-  children: (items: PathItem[]) => ReactNode;
+  children: (items: PathItem[], group: ItemGroup) => ReactNode;
   /** Labels of the groups that start open; every group when omitted. */
   defaultOpen?: string[];
   /** Put the done / total count at the right end of the header, before the chevron, instead of beside the title. */
@@ -56,7 +56,7 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
                 <GroupCount className={cn("bg-background", countAtEnd && "ml-auto")} items={group.items} />
               </span>
             </AccordionTrigger>
-            <AccordionContent className="p-0">{children(group.items)}</AccordionContent>
+            <AccordionContent className="p-0">{children(group.items, group)}</AccordionContent>
           </AccordionItem>
         </Fragment>
       ))}

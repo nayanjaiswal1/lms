@@ -3,15 +3,15 @@
 -- The first is a subject-neutral 7-day template to copy; the second is a worked English example of the same shape.
 -- Idempotent: fixed ids, upserted, so student progress on items is never orphaned.
 
-INSERT INTO paths (id, name, slug, description, category, is_system, created_by, org_id, is_public, kind,
+INSERT INTO paths (id, name, slug, description, category, is_system, created_by, org_id, is_public,
   mode, status, goal_description, skill_level, timeframe_weeks, icon, duration_days)
 VALUES
 ('00000000-0000-0000-0000-000000007101', 'Learning plan template: 7 days', 'learning-plan-template-7-day', NULL, NULL, false,
- '00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', true, 'roadmap', 'defined', 'active',
+ '00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', true, 'defined', 'active',
  'A neutral one-week plan for any subject: learn, practise, recall, review. Subscribe, set a start date, then rename the items to your topic.',
  'beginner', '1', 'calendar', 7),
 ('00000000-0000-0000-0000-000000007102', 'English speaking practice: 7 days', 'english-speaking-practice-7-day', NULL, NULL, false,
- '00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', true, 'roadmap', 'defined', 'active',
+ '00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', true, 'defined', 'active',
  'A worked example of the day-by-day template for English: vocabulary, grammar, listening, speaking and review, about 30 minutes a day.',
  'beginner', '1', 'calendar', 7)
 ON CONFLICT (id) DO UPDATE SET

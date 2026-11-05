@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { Download, RotateCcw, Settings2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,15 +21,12 @@ import { downloadExport } from "@/lib/paths/progress-export";
 import type { PathItem } from "@/lib/server/paths";
 
 interface RevisionSettingsProps {
-  isOwner: boolean;
-  isEditMode: boolean;
-  toggleEditModeHref: string;
   slug: string;
   /** The sheet's problems as shown now (queued changes included): what Export and the reset backup contain. */
   items: PathItem[];
 }
 
-export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref, slug, items }: RevisionSettingsProps) {
+export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
   const [open, setOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const { pathId, intervals } = useRevisionSchedule();
@@ -47,11 +43,6 @@ export function RevisionSettings({ isOwner, isEditMode, toggleEditModeHref, slug
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {isOwner && (
-            <DropdownMenuItem asChild>
-              <Link href={toggleEditModeHref}>{isEditMode ? "Done editing" : "Edit problems"}</Link>
-            </DropdownMenuItem>
-          )}
           <DropdownMenuItem onSelect={() => setOpen(true)}>Revision schedule</DropdownMenuItem>
           {notesPanel.open && (
             <>

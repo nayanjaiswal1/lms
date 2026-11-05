@@ -19,7 +19,7 @@ import {
 import { deletePathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 
-export function DeleteRoadmapButton({ pathId }: { pathId: string }) {
+export function DeletePathButton({ pathId }: { pathId: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -28,10 +28,10 @@ export function DeleteRoadmapButton({ pathId }: { pathId: string }) {
     const result = await deletePathAction(pathId);
     setPending(false);
     if (!result.ok) {
-      toast.error(result.error ?? "Couldn't delete this roadmap.");
+      toast.error(result.error ?? "Couldn't delete this path.");
       return;
     }
-    router.push(ROUTES.ROADMAPS);
+    router.push(ROUTES.PATHS);
   }
 
   return (
@@ -44,7 +44,7 @@ export function DeleteRoadmapButton({ pathId }: { pathId: string }) {
       </AlertDialogTrigger>
       <AlertDialogContent className="modal-responsive">
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete this roadmap?</AlertDialogTitle>
+          <AlertDialogTitle>Delete this path?</AlertDialogTitle>
           <AlertDialogDescription>
             This removes it from your list. This can&apos;t be undone.
           </AlertDialogDescription>

@@ -1351,7 +1351,7 @@ var tools = []mcpTool{
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.pathsRepo.ListUserPaths(ctx, id.UserID, "")
+			return rt.pathsRepo.ListUserPaths(ctx, id.UserID)
 		},
 	},
 	{
@@ -1435,15 +1435,16 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_path",
-		Description: "Rename or redescribe a path the student owns. Only the given fields change.",
+		Description: "Rename, redescribe or set the length (duration_days) of a path the student owns. Only the given fields change.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"path_id":     map[string]any{"type": "string"},
-				"name":        map[string]any{"type": "string"},
-				"description": map[string]any{"type": "string"},
+				"path_id":       map[string]any{"type": "string"},
+				"name":          map[string]any{"type": "string"},
+				"description":   map[string]any{"type": "string"},
+				"duration_days": map[string]any{"type": "integer", "description": "How many days the path takes (1 to 1095); 0 clears it."},
 			},
 			"required": []string{"path_id"},
 		},
@@ -1467,7 +1468,7 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			return rt.pathsRepo.UpdatePath(ctx, pathID, paths.UpdatePathRequest{
-				Name: optString(args, "name"), Description: optString(args, "description"),
+				Name: optString(args, "name"), Description: optString(args, "description"), DurationDays: optIntPtr(args, "duration_days"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
@@ -1484,7 +1485,11 @@ var tools = []mcpTool{
 			if before.Description != nil {
 				desc = *before.Description
 			}
-			_, err := rt.pathsRepo.UpdatePath(ctx, entry.TargetID, paths.UpdatePathRequest{Name: &before.Name, Description: &desc})
+			days := 0
+			if before.DurationDays != nil {
+				days = *before.DurationDays
+			}
+			_, err := rt.pathsRepo.UpdatePath(ctx, entry.TargetID, paths.UpdatePathRequest{Name: &before.Name, Description: &desc, DurationDays: &days})
 			return err
 		},
 	},
@@ -1573,17 +1578,21 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "add_path_item",
-		Description: "Add a new problem/topic to a path the student owns.",
+		Description: "Add a new problem/topic to a path the student owns. For a day-by-day plan set day_offset (0-based) on each item, plus estimated_minutes and cue_text if useful; the path then shows grouped by day.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"path_id":      map[string]any{"type": "string"},
-				"title":        map[string]any{"type": "string"},
-				"category":     map[string]any{"type": "string"},
-				"difficulty":   map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
-				"external_url": map[string]any{"type": "string"},
+				"path_id":           map[string]any{"type": "string"},
+				"title":             map[string]any{"type": "string"},
+				"category":          map[string]any{"type": "string"},
+				"difficulty":        map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
+				"external_url":      map[string]any{"type": "string"},
+				"day_offset":        map[string]any{"type": "integer", "description": "Planned day, 0-based: day 1 is 0, day 14 is 13. Items with a day show grouped by day in the path."},
+				"cue_text":          map[string]any{"type": "string", "description": "When or where the item fits that day, e.g. \"after breakfast\"."},
+				"estimated_minutes": map[string]any{"type": "integer", "description": "Minutes the item takes (1 or more)."},
+				"skill":             map[string]any{"type": "string", "description": "What the item practises, free text in any language."},
 			},
 			"required": []string{"path_id", "title"},
 		},
@@ -1605,6 +1614,7 @@ var tools = []mcpTool{
 			}
 			return rt.pathsRepo.AddItem(ctx, pathID, "", paths.AddItemRequest{
 				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
+				DayOffset: optIntPtr(args, "day_offset"), CueText: optString(args, "cue_text"), EstimatedMinutes: optIntPtr(args, "estimated_minutes"), Skill: optString(args, "skill"),
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
@@ -1617,18 +1627,21 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_path_item",
-		Description: "Edit the title/category/difficulty/external_url of an item in a path the student owns.",
+		Description: "Edit the title/category/difficulty/external_url and the day plan (day_offset, cue_text, estimated_minutes) of an item in a path the student owns. Only the given fields change.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"path_id":      map[string]any{"type": "string"},
-				"item_id":      map[string]any{"type": "string"},
-				"title":        map[string]any{"type": "string"},
-				"category":     map[string]any{"type": "string"},
-				"difficulty":   map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
-				"external_url": map[string]any{"type": "string"},
+				"path_id":           map[string]any{"type": "string"},
+				"item_id":           map[string]any{"type": "string"},
+				"title":             map[string]any{"type": "string"},
+				"category":          map[string]any{"type": "string"},
+				"difficulty":        map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
+				"external_url":      map[string]any{"type": "string"},
+				"day_offset":        map[string]any{"type": "integer", "description": "Planned day, 0-based: day 1 is 0, day 14 is 13. Items with a day show grouped by day in the path."},
+				"cue_text":          map[string]any{"type": "string", "description": "When or where the item fits that day, e.g. \"after breakfast\"."},
+				"estimated_minutes": map[string]any{"type": "integer", "description": "Minutes the item takes (1 or more)."},
 			},
 			"required": []string{"path_id", "item_id"},
 		},
@@ -1669,6 +1682,15 @@ var tools = []mcpTool{
 			if u := optString(args, "external_url"); u != nil {
 				req.ExternalURL = paths.Patch[string]{Set: true, Value: u}
 			}
+			if d := optIntPtr(args, "day_offset"); d != nil {
+				req.DayOffset = paths.Patch[int]{Set: true, Value: d}
+			}
+			if c := optString(args, "cue_text"); c != nil {
+				req.CueText = paths.Patch[string]{Set: true, Value: c}
+			}
+			if m := optIntPtr(args, "estimated_minutes"); m != nil {
+				req.EstimatedMinutes = paths.Patch[int]{Set: true, Value: m}
+			}
 			return rt.pathsRepo.UpdateItem(ctx, pathID, itemID, req)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
@@ -1682,7 +1704,10 @@ var tools = []mcpTool{
 			}
 			_, err := rt.pathsRepo.UpdateItem(ctx, pathID, entry.TargetID, paths.UpdateItemRequest{
 				Title: &before.Title, Category: before.Category, Difficulty: before.Difficulty,
-				ExternalURL: paths.Patch[string]{Set: true, Value: before.ExternalURL},
+				ExternalURL:      paths.Patch[string]{Set: true, Value: before.ExternalURL},
+				DayOffset:        paths.Patch[int]{Set: true, Value: before.DayOffset},
+				CueText:          paths.Patch[string]{Set: true, Value: before.CueText},
+				EstimatedMinutes: paths.Patch[int]{Set: true, Value: before.EstimatedMinutes},
 			})
 			return err
 		},
@@ -2986,6 +3011,16 @@ func optStringOr(args map[string]any, key, def string) string {
 	return def
 }
 
+// optIntPtr returns args[key] as an int, or nil if absent or not a number (JSON numbers decode as float64).
+func optIntPtr(args map[string]any, key string) *int {
+	v, ok := args[key].(float64)
+	if !ok {
+		return nil
+	}
+	n := int(v)
+	return &n
+}
+
 // optInt returns args[key] as an int, or def if absent — JSON-RPC numeric
 // arguments decode as float64, so this is the numeric counterpart to
 // optStringOr (e.g. create_interview_prep_plan's question_count).
@@ -3096,7 +3131,7 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 // validatePathItemArgs runs the same field checks as the HTTP item handlers (title when given, difficulty,
 // external_url) so an MCP caller cannot store a javascript: link or an oversized title.
 func validatePathItemArgs(title *string, args map[string]any) error {
-	fields := paths.ValidateItemFields(title, optString(args, "difficulty"), optString(args, "external_url"), nil, optString(args, "category"), optString(args, "description"), nil, nil)
+	fields := paths.ValidateItemFields(title, optString(args, "difficulty"), optString(args, "external_url"), optString(args, "cue_text"), optString(args, "category"), optString(args, "description"), optIntPtr(args, "day_offset"), optIntPtr(args, "estimated_minutes"))
 	for field, msg := range fields {
 		return fmt.Errorf("invalid %s: %s", field, msg)
 	}

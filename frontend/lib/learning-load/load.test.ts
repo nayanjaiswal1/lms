@@ -6,22 +6,23 @@ import type { UserPathSummary } from "@/lib/server/paths";
 
 const course = (id: string, completed: number, total: number, completedAt: string | null = null) =>
   ({ id, completed_at: completedAt, course: { id, title: id, slug: id }, progress: { completed, total, pct: total ? (completed / total) * 100 : 0 } }) as unknown as Enrollment;
-const path = (id: string, p: Partial<UserPathSummary>) => ({ id, name: id, slug: id, item_count: 10, solved_count: 0, role: "subscriber", ...p }) as UserPathSummary;
+const path = (id: string, p: Partial<UserPathSummary>) => ({ id, name: id, slug: id, item_count: 10, solved_count: 0, role: "subscriber", status: "active", ...p }) as UserPathSummary;
 
 describe("buildLoadItems", () => {
-  it("counts unfinished courses, active roadmaps and unfinished lists, nearest to done first", () => {
+  it("counts unfinished courses and unfinished active paths, nearest to done first", () => {
     const items = buildLoadItems(
       [course("c-half", 5, 10), course("c-done", 10, 10), course("c-cert", 3, 10, "2026-01-01"), course("c-new", 0, 0)],
       [
-        path("r-active", { kind: "roadmap", status: "active", progress_pct: 80 }),
-        path("r-archived", { kind: "roadmap", status: "archived" }),
-        path("l-open", { kind: "list", solved_count: 2 }),
-        path("l-finished", { kind: "list", solved_count: 10 }),
-        path("l-owned", { kind: "list", solved_count: 1, role: "owner" }),
+        path("r-active", { solved_count: 8, role: "owner" }),
+        path("r-archived", { status: "archived", solved_count: 8, role: "owner" }),
+        path("l-open", { solved_count: 2 }),
+        path("l-finished", { solved_count: 10 }),
+        path("l-owned", { solved_count: 1, role: "owner" }),
       ],
     );
     expect(items.map((i) => i.id)).toEqual(["r-active", "c-half", "l-open", "l-owned", "c-new"]);
-    expect(items.find((i) => i.id === "l-owned")?.pause).toBeNull();
+    expect(items.find((i) => i.id === "l-owned")?.pause).toBe("archive");
+    expect(items.find((i) => i.id === "l-open")?.pause).toBe("untrack");
     expect(items.find((i) => i.id === "r-active")?.pause).toBe("archive");
   });
 });

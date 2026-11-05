@@ -1,4 +1,5 @@
-import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
+import { DIFFICULTY_OPTIONS, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY } from "@/lib/constants";
+import type { Difficulty, ItemType } from "@/lib/server/paths";
 
 /** The planning fields of a path item as the forms hold them. `day` is 1-based (the API's day_offset + 1). */
 interface PlanValues {
@@ -10,6 +11,12 @@ interface PlanValues {
 export interface ItemFormValues extends PlanValues {
   title: string;
   external_url: string | null;
+  /** Only present when the form has a details field (the edit dialog). */
+  description?: string;
+  category?: string;
+  difficulty?: Difficulty;
+  item_type?: ItemType;
+  group_path?: string[];
 }
 
 export type FieldErrors = Partial<Record<keyof ItemFormValues, string>>;
@@ -27,7 +34,7 @@ function wholeNumber(raw: string, min: number, max: number): number | null | und
   return Number.isInteger(n) && n >= min && n <= max ? n : undefined;
 }
 
-/** Reads and checks the item form (title, link, day, cue, minutes); the server stays authoritative. */
+/** Reads and checks the item form (title, link, details, day, cue, minutes); the server stays authoritative. */
 export function readItemForm(fd: FormData): { values: ItemFormValues; errors: FieldErrors } {
   const errors: FieldErrors = {};
   const title = text(fd, "title");
@@ -46,10 +53,32 @@ export function readItemForm(fd: FormData): { values: ItemFormValues; errors: Fi
   const minutes = wholeNumber(text(fd, "estimated_minutes"), 1, PATH_ITEM_LIMITS.minutesMax);
   if (minutes === undefined) errors.estimated_minutes = PATH_PLAN_COPY.minutesInvalid;
 
+  const description = fd.has("description") ? text(fd, "description") : undefined;
+  if (description !== undefined && Array.from(description).length > PATH_ITEM_LIMITS.descriptionMax) errors.description = PATH_PLAN_COPY.descriptionTooLong;
+
+  const extra: Partial<ItemFormValues> = {};
+  if (fd.has("category")) {
+    extra.category = text(fd, "category");
+    if (Array.from(extra.category).length > PATH_ITEM_LIMITS.categoryMax) errors.category = PATH_PLAN_COPY.categoryTooLong;
+  }
+  const difficulty = DIFFICULTY_OPTIONS.find((o) => o.value === text(fd, "difficulty"));
+  if (difficulty) extra.difficulty = difficulty.value;
+  const type = PATH_ITEM_TYPE_OPTIONS.find((o) => o.value === text(fd, "item_type"));
+  if (type) extra.item_type = type.value;
+  if (fd.has("phase")) {
+    const phase = text(fd, "phase");
+    const milestone = text(fd, "milestone");
+    if (phase.includes("/") || milestone.includes("/")) errors.group_path = PATH_PLAN_COPY.groupInvalid;
+    else if (milestone && !phase) errors.group_path = PATH_PLAN_COPY.milestoneNeedsPhase;
+    else extra.group_path = phase ? (milestone ? [phase, milestone] : [phase]) : [];
+  }
+
   return {
     errors,
     values: {
       title,
+      ...extra,
+      ...(description === undefined ? {} : { description }),
       external_url: link || null,
       day_offset: day === null || day === undefined ? null : day - 1,
       cue_text: cue || null,

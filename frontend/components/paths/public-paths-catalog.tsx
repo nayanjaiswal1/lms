@@ -5,12 +5,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PageHeader } from "@/components/shared/page-header";
-import { listPublicListsAnon, listPublicRoadmapsAnon } from "@/lib/server/paths-public";
+import { listPublicListsAnon, listDiscoverPathsAnon } from "@/lib/server/paths-public";
 import ROUTES from "@/lib/routes";
 
 async function CatalogList() {
-  const [lists, roadmaps] = await Promise.all([listPublicListsAnon(), listPublicRoadmapsAnon()]);
-  const paths = [...lists, ...roadmaps];
+  const [lists, shared] = await Promise.all([listPublicListsAnon(), listDiscoverPathsAnon()]);
+  const paths = [...lists, ...shared];
 
   if (paths.length === 0) {
     return (
@@ -25,14 +25,14 @@ async function CatalogList() {
     <ol aria-label="Public paths" className="card-grid-2 gap-4">
       {paths.map((path) => (
         <PathRowCard key={path.id} path={path}>
-          <PathCtaLink href={ROUTES.learningPath(path.slug)}>{path.kind === "list" ? "View list" : "View roadmap"}</PathCtaLink>
+          <PathCtaLink href={ROUTES.learningPath(path.slug)}>View path</PathCtaLink>
         </PathRowCard>
       ))}
     </ol>
   );
 }
 
-/** /paths for a signed-out visitor: the public lists and roadmaps, free to open. */
+/** /paths for a signed-out visitor: the public paths, free to open. */
 export function PublicPathsCatalog() {
   return (
     <main className="page-container">
@@ -40,7 +40,7 @@ export function PublicPathsCatalog() {
         title="Paths"
         description={
           <p className="page-description">
-            Problem lists and learning roadmaps, free to view. Tick items off right here, or{" "}
+            Problem lists and learning paths, free to view. Tick items off right here, or{" "}
             <Link className="underline" href={ROUTES.REGISTER}>
               sign up
             </Link>{" "}

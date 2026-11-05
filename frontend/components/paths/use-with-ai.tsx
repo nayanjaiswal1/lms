@@ -10,13 +10,13 @@ import { buildSkillMarkdown } from "@/lib/paths/skill-template";
 interface UseWithAiProps {
   name: string;
   slug: string;
-  kind: "list" | "roadmap";
+  generated: boolean;
   /** Site origin, e.g. https://mindforge.example. */
   origin: string;
 }
 
 /** Popover button: the sign-in-free MCP URL to paste into an AI assistant, and a downloadable SKILL.md. */
-export function UseWithAi({ name, slug, kind, origin }: UseWithAiProps) {
+export function UseWithAi({ name, slug, generated, origin }: UseWithAiProps) {
   const publicMcpUrl = `${origin}/mcp/public`;
 
   async function copyUrl() {
@@ -25,7 +25,7 @@ export function UseWithAi({ name, slug, kind, origin }: UseWithAiProps) {
   }
 
   function exportSkill() {
-    const md = buildSkillMarkdown({ name, slug, kind, pageUrl: `${origin}/paths/${slug}`, publicMcpUrl, mcpUrl: `${origin}/mcp` });
+    const md = buildSkillMarkdown({ name, slug, generated, pageUrl: `${origin}/paths/${slug}`, publicMcpUrl, mcpUrl: `${origin}/mcp` });
     const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
     const a = document.createElement("a");
     a.href = url;

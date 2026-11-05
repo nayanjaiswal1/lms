@@ -6,8 +6,8 @@
 interface SkillInput {
   name: string;
   slug: string;
-  /** A system list is tracked by subscribing; a roadmap by starting (copying) it. */
-  kind: "list" | "roadmap";
+  /** A hand-made path is tracked by subscribing; a generated one by starting (copying) it. */
+  generated: boolean;
   /** The page of the path, e.g. https://host/paths/<slug>; it shows the guest view when signed out. */
   pageUrl: string;
   /** The sign-in-free MCP endpoint, e.g. https://host/mcp/public. */
@@ -22,12 +22,12 @@ function oneLine(s: string, max: number): string {
 
 export function buildSkillMarkdown(input: SkillInput): string {
   const name = oneLine(input.name, 120);
-  const { slug, kind, pageUrl, publicMcpUrl, mcpUrl } = input;
+  const { slug, generated, pageUrl, publicMcpUrl, mcpUrl } = input;
   const connect =
-    kind === "list"
+    !generated
       ? `1. Call list_my_paths() to see whether the user already tracks this path. If not, find its id with list_public_paths() and call subscribe_to_path(path_id), then read the items with get_path_items(slug).`
-      : `1. Ask the user to press "Start this roadmap" on ${pageUrl} so they have their own copy. Then call list_my_paths() to find it, and get_path_items(slug) to read the items with their status.`;
-  const start = kind === "list" ? "track the path" : "start the roadmap";
+      : `1. Ask the user to press "Start this path" on ${pageUrl} so they have their own copy. Then call list_my_paths() to find it, and get_path_items(slug) to read the items with their status.`;
+  const start = generated ? "start the path" : "track the path";
   return `---
 name: mindforge-${slug}
 description: Help the user study the MindForge path "${name}": build a day-by-day plan, set reminders and track progress. Use when the user wants to work through this path.

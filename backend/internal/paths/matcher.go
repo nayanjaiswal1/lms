@@ -27,18 +27,23 @@ type itemDraft struct {
 	ResourceType     *string
 	ResourceID       *string
 	EstimatedMinutes *int
+	// DayOffset is the planned day, 0-based; nil when the item has no day.
+	DayOffset *int
 }
 
 // roadmapTree is a roadmap's content: items in display order plus the metadata of the two grouping levels.
 type roadmapTree struct {
 	Items     []itemDraft
 	GroupMeta map[string]GroupMeta
+	// Title is the AI's name for the path; empty when the source has none (a fork keeps its own name).
+	Title string
 }
 
 // ─── AI generation response shape ──────────────────────────────────────────
 // Mirrors ai.RoadmapSystemPrompt's required JSON exactly.
 
 type generatedRoadmap struct {
+	Title  string           `json:"title"`
 	Phases []generatedPhase `json:"phases"`
 }
 
@@ -61,6 +66,8 @@ type generatedModule struct {
 	Description      string `json:"description"`
 	ModuleType       string `json:"module_type"`
 	EstimatedMinutes int    `json:"estimated_minutes"`
+	// Day is the 1-based planned day; 0 or absent = no day.
+	Day int `json:"day"`
 }
 
 var validItemTypes = map[string]bool{
@@ -93,8 +100,9 @@ func groupTitle(raw string, used map[string]bool, fallback string) string {
 // Caps on AI output: a runaway response must not bloat the stored tree or fan out into thousands of
 // catalog lookups (linkResources queries once per item).
 const (
-	maxGeneratedItems   = 200
-	maxGeneratedDescLen = 1000
+	maxGeneratedItems    = 200
+	maxGeneratedDescLen  = 1000
+	maxGeneratedTitleLen = 80
 )
 
 // ErrGeneratedInvalid marks an AI response that is unusable as a roadmap (bad JSON, no phases or modules),
@@ -111,6 +119,15 @@ func optText(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// dayOffsetOf turns the AI's 1-based day into a 0-based day_offset; out of range (or absent) means no day.
+func dayOffsetOf(day int) *int {
+	if day < 1 || day > maxDurationDays+1 {
+		return nil
+	}
+	d := day - 1
+	return &d
 }
 
 func optPositive(n int) *int {
@@ -133,7 +150,7 @@ func ParseAndMatchGenerated(ctx context.Context, pool *pgxpool.Pool, orgID *stri
 		return roadmapTree{}, fmt.Errorf("%w: no phases", ErrGeneratedInvalid)
 	}
 
-	t := roadmapTree{GroupMeta: map[string]GroupMeta{}}
+	t := roadmapTree{GroupMeta: map[string]GroupMeta{}, Title: truncate(strings.TrimSpace(gen.Title), maxGeneratedTitleLen)}
 	phaseTitles := map[string]bool{}
 	for pi, gp := range gen.Phases {
 		phase := groupTitle(gp.Title, phaseTitles, fmt.Sprintf("Phase %d", pi+1))
@@ -159,6 +176,7 @@ func ParseAndMatchGenerated(ctx context.Context, pool *pgxpool.Pool, orgID *stri
 					GroupPath:        []string{phase, milestone},
 					ItemType:         itemType,
 					EstimatedMinutes: optPositive(mod.EstimatedMinutes),
+					DayOffset:        dayOffsetOf(mod.Day),
 				})
 			}
 		}

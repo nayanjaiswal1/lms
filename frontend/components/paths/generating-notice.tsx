@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { RegenerateRoadmapButton } from "@/components/paths/regenerate-roadmap-button";
+import { RegeneratePathButton } from "@/components/paths/regenerate-path-button";
 import { IconMessage } from "@/components/shared/icon-message";
 import { POLL_TOTAL_MS, pollDelay } from "@/lib/paths/generation-poll";
 
@@ -13,7 +13,7 @@ interface GeneratingNoticeProps {
   owner: boolean;
 }
 
-/** Shown while a roadmap generates: refreshes the page with backoff, and stops (with a manual way out) after POLL_TOTAL_MS. */
+/** Shown while a path generates: refreshes the page with backoff, and stops (with a manual way out) after POLL_TOTAL_MS. */
 export function GeneratingNotice({ pathId, owner }: GeneratingNoticeProps) {
   const router = useRouter();
   const [timedOut, setTimedOut] = useState(false);
@@ -40,13 +40,13 @@ export function GeneratingNotice({ pathId, owner }: GeneratingNoticeProps) {
     return (
       <output className="block">
       <IconMessage className="ai-surface p-6" icon={Sparkles} size="md" tone="ai" variant="plain">
-        <p>Taking longer than expected. Refresh to check again{owner ? ", or regenerate the roadmap" : ""}.</p>
+        <p>Taking longer than expected. Refresh to check again{owner ? ", or regenerate the path" : ""}.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => router.refresh()}>
             <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
             Refresh
           </Button>
-          {owner && <RegenerateRoadmapButton label="Regenerate" pathId={pathId} />}
+          {owner && <RegeneratePathButton label="Regenerate" pathId={pathId} />}
         </div>
       </IconMessage>
       </output>
@@ -56,7 +56,7 @@ export function GeneratingNotice({ pathId, owner }: GeneratingNoticeProps) {
   return (
     <output className="block">
       <IconMessage className="ai-surface p-6" icon={Sparkles} size="md" tone="ai" variant="plain">
-        AI is building your personalized roadmap: phases, milestones, and modules tailored to your goal. This page
+        AI is building your personalized path: phases, milestones, and modules tailored to your goal. This page
         refreshes automatically.
       </IconMessage>
     </output>

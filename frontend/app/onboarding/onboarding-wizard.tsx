@@ -82,7 +82,7 @@ export function OnboardingWizard() {
             <div className="flex flex-col gap-1">
               <h1>Let&apos;s forge your path</h1>
               <p className="text-sm text-muted-foreground">
-                Two questions — we&apos;ll shape your roadmap around the answers. Nothing else to fill in.
+                Two questions — we&apos;ll shape your learning path around the answers. Nothing else to fill in.
               </p>
             </div>
             <div className="flex items-center gap-4">

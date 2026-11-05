@@ -22,7 +22,7 @@ import type { LoadItem, LoadItemKind } from "@/lib/learning-load/load";
 import type { FocusCheckRequest } from "@/lib/learning-load/use-focus-check";
 import { unsubscribePathAction, updatePathAction } from "@/lib/paths/actions";
 
-const KIND_LABEL: Record<LoadItemKind, string> = { course: "Course", roadmap: "Roadmap", list: "List" };
+const KIND_LABEL: Record<LoadItemKind, string> = { course: "Course", path: "Path" };
 const PAUSE_LABEL = { archive: "Pause", untrack: "Stop tracking" } as const;
 
 interface FocusCheckDialogProps {

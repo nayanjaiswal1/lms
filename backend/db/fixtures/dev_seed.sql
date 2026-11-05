@@ -1092,7 +1092,7 @@ END $$;
 -- Public Discover roadmaps — pulled from system-design-12-week.vercel.app
 -- and system-design-24-week.vercel.app, owned by the dev student account,
 -- is_public so they render on the anonymous /paths/discover gallery.
--- A roadmap is a path (kind = 'roadmap'): the nested phase->milestone->module
+-- A roadmap is a path generated from a goal: the nested phase->milestone->module
 -- tree below is staged as JSON in a temp table, then expanded by the DO block
 -- after it into path_items (group_path = [phase, milestone], topic_tag
 -- 'rm:<item id>') plus paths.group_meta and the owner's user_paths row.
@@ -1465,10 +1465,10 @@ DECLARE
   pt text; mt text; iid uuid; idx integer; meta jsonb; inserted integer;
 BEGIN
   FOR r IN SELECT * FROM _seed_roadmap_src LOOP
-    INSERT INTO paths (id, name, slug, is_system, created_by, kind, org_id, is_public, mode, status,
+    INSERT INTO paths (id, name, slug, is_system, created_by, org_id, is_public, mode, status,
                         goal_description, target_role, skill_level, timeframe_weeks, focus_areas, generated_at)
     VALUES (r.id, r.title, trim(both '-' from regexp_replace(lower(r.title), '[^a-z0-9]+', '-', 'g')), false,
-            r.user_id, 'roadmap', r.org_id, r.is_public, r.mode, r.status,
+            r.user_id, r.org_id, r.is_public, r.mode, r.status,
             r.goal_description, r.target_role, r.skill_level, r.timeframe_weeks, r.focus_areas, r.generated_at)
     ON CONFLICT (id) DO NOTHING;
     GET DIAGNOSTICS inserted = ROW_COUNT;

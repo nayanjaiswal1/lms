@@ -25,13 +25,12 @@ type Path struct {
 	SolvedCount int      `json:"solved_count"`
 	Topics      []string `json:"topics,omitempty"`
 
-	// Kind is KindList or KindRoadmap. The fields below are roadmap-only (nil / zero on a plain path),
-	// except IsPublic, which opts a roadmap into the Discover gallery.
-	Kind            string               `json:"kind"`
+	// Status is one of the Status* constants. The goal fields below are set together on a path generated from a
+	// goal (see Generated) and nil on a hand-made one. IsPublic opts any path into the Discover gallery.
 	OrgID           *string              `json:"org_id,omitempty"`
 	IsPublic        bool                 `json:"is_public"`
 	Mode            *string              `json:"mode,omitempty"`
-	Status          *string              `json:"status,omitempty"`
+	Status          string               `json:"status"`
 	GoalDescription *string              `json:"goal_description,omitempty"`
 	TargetRole      *string              `json:"target_role,omitempty"`
 	SkillLevel      *string              `json:"skill_level,omitempty"`
@@ -40,7 +39,7 @@ type Path struct {
 	GenerationError *string              `json:"generation_error,omitempty"`
 	GeneratedAt     *time.Time           `json:"generated_at,omitempty"`
 	GroupMeta       map[string]GroupMeta `json:"group_meta"`
-	Icon            *string              `json:"icon,omitempty"` // allow-listed icon name; nil = the kind's default
+	Icon            *string              `json:"icon,omitempty"` // allow-listed icon name; nil = the default for the path
 	// DurationDays is how long the path takes; a roadmap without one reports timeframe_weeks * 7. Nil = open ended.
 	DurationDays *int `json:"duration_days,omitempty"`
 	// Schedule status, computed per response by applyPace (active roadmaps with a timeframe only).
@@ -62,10 +61,10 @@ type GroupMeta struct {
 	Icon           *string `json:"icon,omitempty"`            // allow-listed icon name
 }
 
-const (
-	KindList    = "list"
-	KindRoadmap = "roadmap"
+// Generated reports whether the path was built from a goal (by the AI or from a template), as opposed to hand-made.
+func (s Path) Generated() bool { return s.GoalDescription != nil }
 
+const (
 	ModeGenerated = "generated"
 	ModeDefined   = "defined"
 
@@ -126,6 +125,9 @@ type UpdatePathRequest struct {
 	GroupIcons map[string]string `json:"group_icons,omitempty"`
 	// DurationDays sets the duration in days (0 clears it).
 	DurationDays *int `json:"duration_days,omitempty"`
+	// TargetRole and SkillLevel describe who the path is for ("" clears).
+	TargetRole *string `json:"target_role,omitempty"`
+	SkillLevel *string `json:"skill_level,omitempty"`
 }
 
 // PathItem is one problem within a path, joined with the requesting user's
@@ -213,6 +215,9 @@ type UpdateItemRequest struct {
 	DayOffset        Patch[int]    `json:"day_offset"`
 	CueText          Patch[string] `json:"cue_text"`
 	EstimatedMinutes Patch[int]    `json:"estimated_minutes"`
+	ItemType         *string       `json:"item_type,omitempty"`
+	// GroupPath is [], [phase] or [phase, milestone]; nil leaves the item's group alone.
+	GroupPath *[]string `json:"group_path,omitempty"`
 }
 
 // SetStartRequest is the body for PATCH /api/paths/:id/start.

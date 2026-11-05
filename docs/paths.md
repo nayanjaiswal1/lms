@@ -1,6 +1,6 @@
 # Learning Paths
 
-One data model for everything a learner works through: **lists** (`kind = 'list'`: curated problem lists such as NeetCode 150) and **roadmaps** (`kind = 'roadmap'`: AI-generated phase → milestone → module learning plans). UI, tab behavior, progress model, subscribe/fork, the overlap view, and the roadmap flow all live here. Both kinds share one progress model (`user_problem_progress`), notes, stars and spaced revision.
+One data model for everything a learner works through: a **path** is an ordered list of items with progress. A path is built by hand (a curated problem list such as NeetCode 150, or your own) or **generated** from a goal by the AI (phase → milestone → module learning plan); a generated path is a path whose generation fields (`goal_description`, `mode`, …) are set, nothing more. UI, progress model, subscribe/fork, the overlap view, and the generate flow all live here. Every path shares one progress model (`user_problem_progress`), notes, stars and spaced revision.
 
 ---
 
@@ -105,7 +105,7 @@ Select 2+ pinned tabs → "Combine" → name prompt → new path that is the uni
 
 ## Visibility & Sharing
 
-A **roadmap is private to its owner** (`created_by`) unless the owner sets `is_public`; a published roadmap (status active/completed) is readable by anyone, read-only, and forkable by signed-in users. Roadmaps cannot be subscribed to or combined.
+A path is visible to its owner and subscribers, and to users sharing an active org with its creator (`canViewSQL`), unless the owner sets `is_public`; a published path (status active/completed) is readable by anyone, read-only, and forkable by signed-in users. A generated path cannot be combined.
 
 **Not yet implemented:** visibility levels, subscriber count, and per-path sharing controls. Current implementation:
 - All system-seeded paths are discoverable in the browser
@@ -121,38 +121,38 @@ Everything is gated on `content.paths` (`paths.PermUse`); generate / regenerate 
 ```
 -- Browse
 GET    /api/paths/public                  system-seeded lists
-GET    /api/paths/discover                PUBLIC, no auth: published roadmaps gallery (bare Path[]; ?limit<=50&offset)
-GET    /api/paths/:slug                   path preview (visible: system; owned/subscribed; same-org lists; published roadmaps)
+GET    /api/paths/discover                PUBLIC, no auth: published paths gallery (bare Path[]; ?limit<=50&offset)
+GET    /api/paths/:slug                   path preview (visible: system; owned/subscribed; same-org paths; published paths)
 GET    /api/paths/:slug/items             {path, items, revision_intervals}. Optional auth: anonymous reads a published
-                                           roadmap read-only (all items todo); a private roadmap is 404 for non-owners
+                                           path read-only (all items todo); a path the caller cannot see is 404
 
 -- Manage own paths
-POST   /api/paths                         body: {name, description?, category?}  (kind 'list')
-PATCH  /api/paths/:id                     body: {name?, description?} (owner); roadmaps also {status?: active|archived, is_public?}
-                                           (422 bad status, 400 on a list, 409 while a roadmap is generating/failed)
-DELETE /api/paths/:id                     owner; list = hard delete, roadmap = soft delete (deleted_at)
-POST   /api/paths/:id/items               list only (400 on a roadmap)
-PATCH  /api/paths/:id/items/:itemId       body: {title?, category?, difficulty?, external_url?, description?}; on a roadmap flips mode to 'defined'
-DELETE /api/paths/:id/items/:itemId       on a roadmap also drops the item's progress, flips mode to 'defined', re-derives completion
-POST   /api/paths/combine                 lists only (400 if any source is a roadmap)
+POST   /api/paths                         body: {name, description?, category?}
+PATCH  /api/paths/:id                     body: {name?, description?, status?: active|archived, is_public?, icon?, duration_days?} (owner)
+                                           (422 bad status, 409 while generating/failed)
+DELETE /api/paths/:id                     owner; soft delete (deleted_at), the row is hidden everywhere
+POST   /api/paths/:id/items               any path; on a generated path flips mode to 'defined'
+PATCH  /api/paths/:id/items/:itemId       body: {title?, category?, difficulty?, external_url?, description?}; on a generated path flips mode to 'defined'
+DELETE /api/paths/:id/items/:itemId       drops the item's own progress, flips a generated path to mode 'defined', re-derives completion
+POST   /api/paths/combine                 hand-made paths only (400 if any source is generated)
 POST   /api/paths/import/excel            parse an .xlsx into draft items
-POST   /api/paths/:id/subscribe           lists only (400 on a roadmap)
-DELETE /api/paths/:id/subscribe           lists only
+POST   /api/paths/:id/subscribe           any visible path
+DELETE /api/paths/:id/subscribe           subscribers only
 
--- Roadmaps
+-- Generated paths
 POST   /api/paths/generate                body: {title?, goal_description, target_role?, skill_level?, timeframe_weeks?, focus_areas?[]}
-                                           -> 201 Path (kind roadmap, status generating) + async job. 3 generations/day per user
+                                           -> 201 Path (status generating) + async job. 3 generations/day per user
                                            (generate + regenerate), 429 beyond. Needs practice.use
 POST   /api/paths/:id/regenerate          owner only (404 otherwise); 409 while generating; 429 over the daily cap. Needs practice.use
 POST   /api/paths/:id/replan              owner only; 409 unless active and behind schedule. Needs practice.use
-POST   /api/paths/:id/fork                copies a published roadmap into a new one the caller owns -> 201 Path
+POST   /api/paths/:id/fork                copies a visible path into a new one the caller owns -> 201 Path
                                            (404 unless published)
 
 -- User's paths
-GET    /api/user/paths[?kind=list|roadmap]  owned + subscribed (default both); each row has role, item_count, solved_count and,
-                                           for active roadmaps with a timeframe, expected_pct / progress_pct / is_behind / weeks_remaining
+GET    /api/user/paths                     owned + subscribed; each row has role, item_count, solved_count and,
+                                           for active generated paths with a timeframe, expected_pct / progress_pct / is_behind / weeks_remaining
 
--- Progress (upsert by topic_tag — cross-path; roadmap items use topic_tag "rm:<item id>")
+-- Progress (upsert by topic_tag — cross-path; generated items use topic_tag "rm:<item id>")
 PATCH  /api/progress/:topic_tag            partial body, one transaction: {status?, path_id?, revision_at?, notes?, starred?, no_revision?}
                                            status "done" without revision_at needs path_id (its schedule sets the first revision);
                                            revision_at alone reschedules a done/revisit item; notes = TipTap JSON (<= 100 KB)
@@ -227,17 +227,17 @@ The path page renders a split view (`PathSplitView`): the existing checklist tab
 
 ---
 
-## Roadmaps (`kind = 'roadmap'`)
+## Generated paths (`goal_description` set)
 
-The user states a goal ("become a job-ready backend engineer in 12 weeks") and the AI generates a structured plan: **phases → milestones → modules**. A roadmap is a path whose items carry `group_path` (`[]`, `[phase]` or `[phase, milestone]`) and whose grouping metadata (description, `estimated_weeks` per phase, `estimated_hours` per milestone) lives in `paths.group_meta`, keyed by the group path joined with `/` (e.g. `"Foundations"`, `"Foundations/Linux basics"`; a `/` inside a title is replaced by `-`, a repeated title gets ` (2)`). A module is a `path_item`; where it matches something in MindForge (course, lab, coding question) `resource_type`/`resource_id` link to it, and `resource_title`/`resource_slug` are resolved at read time, never stored.
+The user states a goal ("become a job-ready backend engineer in 12 weeks") and the AI generates a structured plan: **phases → milestones → modules**. A generated path is a path whose items carry `group_path` (`[]`, `[phase]` or `[phase, milestone]`) and whose grouping metadata (description, `estimated_weeks` per phase, `estimated_hours` per milestone) lives in `paths.group_meta`, keyed by the group path joined with `/` (e.g. `"Foundations"`, `"Foundations/Linux basics"`; a `/` inside a title is replaced by `-`, a repeated title gets ` (2)`). A module is a `path_item`; where it matches something in MindForge (course, lab, coding question) `resource_type`/`resource_id` link to it, and `resource_title`/`resource_slug` are resolved at read time, never stored.
 
-- **Progress**: each roadmap item's `topic_tag` is `rm:<item id>` (unique per item, so a fork never shares progress). Completing a module is the normal progress write (`PATCH /api/progress/:topic_tag` or `POST /api/progress/bulk` with status done/todo), so roadmap items get notes, stars and spaced revision for free.
-- **Mode**: `generated` (AI-authored) or `defined` (the owner has since edited or deleted a module, or it is a fork; there is no from-scratch builder).
-- **Status**: `generating` → `active` (or `failed` with `generation_error`) → `completed` / `archived`. `completed` is derived: every progress write on a roadmap item re-checks "all items done" and flips active ⇄ completed in the same transaction (also on item delete and on reactivating from archived). The owner only sets `active`/`archived`.
-- **Generation** is async through the job queue (task `roadmap_generate`, entity = path id, handler in `internal/jobs/handlers/llm.go`); the frontend polls until `status` leaves `generating`. The AI is called once per (re)generation: a retry for a roadmap no longer `generating` is skipped, and the tree is persisted (group_meta + items) in one transaction guarded by `status = 'generating'`. Failure sets `failed` + `generation_error`; the old tree stays until a new one is stored. Regenerate replaces the whole tree (and the old items' progress).
+- **Progress**: each generated item's `topic_tag` is `rm:<item id>` (unique per item, so a fork never shares progress). Completing a module is the normal progress write (`PATCH /api/progress/:topic_tag` or `POST /api/progress/bulk` with status done/todo), so roadmap items get notes, stars and spaced revision for free.
+- **Mode**: `generated` (AI-authored) or `defined` (the owner has since edited, added or deleted a module, or it is a fork).
+- **Status**: `generating` → `active` (or `failed` with `generation_error`) → `completed` / `archived`. `completed` is derived: every progress write on an item re-checks "all items done" and flips active ⇄ completed in the same transaction (also on item delete and on reactivating from archived). The owner only sets `active`/`archived`.
+- **Generation** is async through the job queue (task `roadmap_generate`, entity = path id, handler in `internal/jobs/handlers/llm.go`); the frontend polls until `status` leaves `generating`. The AI is called once per (re)generation: a retry for a path no longer `generating` is skipped, and the tree is persisted (group_meta + items) in one transaction guarded by `status = 'generating'`. Failure sets `failed` + `generation_error`; the old tree stays until a new one is stored. Regenerate replaces the whole tree (and the old items' progress).
 - **Daily cap**: 3 generations per user per 24h (generate + regenerate), counted from the jobs table (`paths.maxGenerationsPerDay`).
 - **Ownership**: regenerate/replan answer 404 (not 403) to non-owners.
-- **Discover / fork**: an owner may publish an `active`/`completed` roadmap (`is_public`). Forking clones path + items into a new roadmap owned by the caller (status active, mode `defined`, new `rm:` tags, `source_path_ids` = the source). Catalog links are never copied: `RematchForOrg` (`matcher.go`) re-runs the generation matcher against the caller's org, because courses/labs/questions are org-scoped catalogs. Titles of unpublished catalog entries are hidden from non-owners.
+- **Discover / fork**: an owner may publish an `active`/`completed` path (`is_public`). Forking a generated path clones path + items into a new path owned by the caller (status active, mode `defined`, new `rm:` tags, `source_path_ids` = the source). Catalog links are never copied: `RematchForOrg` (`matcher.go`) re-runs the generation matcher against the caller's org, because courses/labs/questions are org-scoped catalogs. Titles of unpublished catalog entries are hidden from non-owners.
 
 ### Catalog matching
 
@@ -254,7 +254,7 @@ Below the threshold, or with no org context, the item stays unlinked: a wrong li
 
 ### Auto-adjust (deterministic, no AI)
 
-Active roadmaps with a `timeframe_weeks` carry `expected_pct`, `progress_pct`, `is_behind`, `weeks_remaining` (`ComputePace`, `paths/pace.go`): `elapsed = now - COALESCE(generated_at, created_at)`, `expected_pct = min(100, elapsed / timeframe * 100)`, `is_behind = done < total AND expected_pct - progress_pct > 15`. `POST /api/paths/:id/replan` (owner, active and behind, else 409) in one transaction: `pace = max(120, completed_minutes / max(elapsed_weeks, 1))` (minutes default 60), `timeframe_weeks = clamp(ceil(elapsed) + ceil(remaining_minutes / pace), 1, 104)`, and the remaining weeks are split over phases with unfinished items, proportional to remaining minutes (min 1), written to `group_meta[phase].estimated_weeks`. Items and progress are untouched; a second call answers 409 (now on pace).
+Active generated paths with a `timeframe_weeks` carry `expected_pct`, `progress_pct`, `is_behind`, `weeks_remaining` (`ComputePace`, `paths/pace.go`): `elapsed = now - COALESCE(generated_at, created_at)`, `expected_pct = min(100, elapsed / timeframe * 100)`, `is_behind = done < total AND expected_pct - progress_pct > 15`. `POST /api/paths/:id/replan` (owner, active and behind, else 409) in one transaction: `pace = max(120, completed_minutes / max(elapsed_weeks, 1))` (minutes default 60), `timeframe_weeks = clamp(ceil(elapsed) + ceil(remaining_minutes / pace), 1, 104)`, and the remaining weeks are split over phases with unfinished items, proportional to remaining minutes (min 1), written to `group_meta[phase].estimated_weeks`. Items and progress are untouched; a second call answers 409 (now on pace).
 
 ---
 
@@ -269,23 +269,22 @@ paths (
   category         TEXT,
   is_system        BOOLEAN DEFAULT false,             -- true = platform-seeded
   created_by       UUID REFERENCES users(id) ON DELETE SET NULL,
-  source_path_ids  UUID[],                            -- combined lists: the sources; forked roadmaps: the origin
+  source_path_ids  UUID[],                            -- combined lists: the sources; forked paths: the origin
   created_at       TIMESTAMPTZ DEFAULT now(),
   updated_at       TIMESTAMPTZ DEFAULT now(),
-  -- migration 023: roadmaps
-  kind             TEXT NOT NULL DEFAULT 'list',      -- 'list' | 'roadmap'
-  org_id           UUID REFERENCES organizations(id) ON DELETE SET NULL,  -- roadmap: creator's org at creation (catalog matching)
-  is_public        BOOLEAN NOT NULL DEFAULT false,    -- roadmap: shown in Discover
-  mode             TEXT,                              -- roadmap: 'generated' | 'defined'
-  status           TEXT,                              -- roadmap: generating | active | completed | archived | failed
+  -- generated paths (migration 023; 027 dropped `kind`)
+  org_id           UUID REFERENCES organizations(id) ON DELETE SET NULL,  -- generated: creator's org at creation (catalog matching)
+  is_public        BOOLEAN NOT NULL DEFAULT false,    -- shown in Discover
+  mode             TEXT,                              -- 'generated' | 'defined'; NULL on a hand-made path
+  status           TEXT NOT NULL DEFAULT 'active',    -- generating | active | completed | archived | failed
   goal_description TEXT, target_role TEXT, skill_level TEXT,
   timeframe_weeks  INT,                               -- 1..104
   focus_areas      JSONB NOT NULL DEFAULT '[]',
   generation_error TEXT, generated_at TIMESTAMPTZ, deleted_at TIMESTAMPTZ,
   group_meta       JSONB NOT NULL DEFAULT '{}'        -- {"Phase": {description, estimated_weeks}, "Phase/Milestone": {description, estimated_hours}}
 )
--- CHECK: roadmap-only columns are NULL when kind = 'list'; mode, status, goal_description NOT NULL when kind = 'roadmap'
--- Indexes: (created_by, status) and (created_at DESC WHERE is_public) on live roadmaps
+-- CHECK: (goal_description IS NOT NULL) = (mode IS NOT NULL): the generation fields come together
+-- Indexes: (created_by, status) and (created_at DESC WHERE is_public) on live paths
 
 path_items (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -298,7 +297,7 @@ path_items (
   order_index  INT NOT NULL DEFAULT 0,
   metadata     JSONB NOT NULL DEFAULT '{}',   -- free-form per-item data, e.g. {"day": 3}
   created_at   TIMESTAMPTZ DEFAULT now(),
-  -- migration 023: roadmap items (topic_tag = 'rm:<id>', unique)
+  -- generated items (topic_tag = 'rm:<id>', unique)
   group_path   TEXT[] NOT NULL DEFAULT '{}',  -- [] | [phase] | [phase, milestone]
   description  TEXT,
   item_type    TEXT,                          -- course | lab | dsa_problem | project | reading | quiz

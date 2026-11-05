@@ -23,8 +23,8 @@ const (
 )
 
 var (
-	ErrNotBehind = errors.New("paths: roadmap not behind schedule")
-	ErrNotActive = errors.New("paths: roadmap not active")
+	ErrNotBehind = errors.New("paths: path not behind schedule")
+	ErrNotActive = errors.New("paths: path not active")
 )
 
 // Pace is the deterministic schedule status of a roadmap (no AI involved).
@@ -55,9 +55,9 @@ func ComputePace(total, done, timeframeWeeks int, start, now time.Time) Pace {
 	return p
 }
 
-// applyPace fills the schedule fields from ItemCount / SolvedCount; only active roadmaps with a timeframe get them.
+// applyPace fills the schedule fields from ItemCount / SolvedCount; only active generated paths with a timeframe get them.
 func (s *Path) applyPace(now time.Time) {
-	if s.Kind != KindRoadmap || s.Status == nil || *s.Status != StatusActive || s.TimeframeWeeks == nil {
+	if !s.Generated() || s.Status != StatusActive || s.TimeframeWeeks == nil {
 		return
 	}
 	start := s.CreatedAt
