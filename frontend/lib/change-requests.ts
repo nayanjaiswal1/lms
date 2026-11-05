@@ -39,7 +39,7 @@ export const GATED_MESSAGES = {
   duplicate: "Already awaiting approval.",
 } as const;
 
-export type GatedOutcome = keyof typeof GATED_MESSAGES | "error";
+type GatedOutcome = keyof typeof GATED_MESSAGES | "error";
 
 /** Result of a form action that may be routed through platform approval. */
 export interface GatedState {

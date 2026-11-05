@@ -1,6 +1,6 @@
 import { Reveal } from "@/components/landing/landing-motion";
 
-export interface Stat {
+interface Stat {
   value: string;
   unit?: string;
   label: string;

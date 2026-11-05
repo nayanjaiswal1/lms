@@ -45,8 +45,8 @@ const ConsoleHeaderSlotContext = createContext<ConsoleHeaderSlots>({
 })
 export const useConsoleHeaderSlots = () => useContext(ConsoleHeaderSlotContext)
 
-export const LAB_CONSOLE_DEFAULT_HEIGHT = 340
-export const LAB_CONSOLE_COLLAPSED_HEIGHT = 44
+const LAB_CONSOLE_DEFAULT_HEIGHT = 340
+const LAB_CONSOLE_COLLAPSED_HEIGHT = 44
 
 const MIN_SIZE = 220
 const MAX_SIZE_RATIO = 0.85

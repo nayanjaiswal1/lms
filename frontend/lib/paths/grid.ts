@@ -4,7 +4,7 @@ import type { ProgressStatus, PathItem } from "@/lib/server/paths";
 import { META_PREFIX, type GroupBy } from "@/lib/paths/group-items";
 import { revisionState, type RevisionPhase } from "@/lib/paths/revision";
 
-export const STATUS_LABEL: Record<ProgressStatus, string> = {
+const STATUS_LABEL: Record<ProgressStatus, string> = {
   todo: "To do",
   done: "Done",
   revisit: "Revisit",

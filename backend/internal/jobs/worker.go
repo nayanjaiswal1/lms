@@ -43,11 +43,6 @@ func NewWorkerPool(
 	}
 }
 
-// SlotsBusy returns the number of goroutines currently executing a job handler.
-func (p *WorkerPool) SlotsBusy() int {
-	return int(p.busy.Load())
-}
-
 // Start launches cfg.WorkerPoolSize worker goroutines plus background maintenance
 // goroutines (Redis registration, health logging). It blocks until all worker
 // goroutines have exited after the context is cancelled, or until the drain

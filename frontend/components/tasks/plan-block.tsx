@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { CSSProperties } from "react";
 import type { PlanTask } from "@/lib/server/tasks";
 
-export interface ResizeHandlers {
+interface ResizeHandlers {
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;

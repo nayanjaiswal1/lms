@@ -2,7 +2,7 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-export interface LabUsageRow {
+interface LabUsageRow {
   lab_id: string;
   lab_title: string;
   image: string;
@@ -10,7 +10,7 @@ export interface LabUsageRow {
   container_seconds: number;
 }
 
-export interface CourseLabUsageRow {
+interface CourseLabUsageRow {
   course_id: string;
   course_title: string;
   sessions: number;
@@ -18,7 +18,7 @@ export interface CourseLabUsageRow {
   container_seconds: number;
 }
 
-export interface StudentLabUsageRow {
+interface StudentLabUsageRow {
   user_id: string;
   name: string;
   email: string;
@@ -26,7 +26,7 @@ export interface StudentLabUsageRow {
   container_seconds: number;
 }
 
-export interface OrgLabUsage {
+interface OrgLabUsage {
   total_container_seconds: number;
   total_sessions: number;
   by_lab: LabUsageRow[];

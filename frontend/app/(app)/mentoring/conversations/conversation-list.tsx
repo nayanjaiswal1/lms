@@ -12,7 +12,7 @@ import { LastOpenedItem } from "@/components/shared/last-opened-item";
 import { LAST_OPENED_SCOPE } from "@/lib/paths/last-opened-scope";
 import { loadMoreConversationsAction } from "./actions";
 
-export interface ConversationParty {
+interface ConversationParty {
   name: string;
   avatar_url: string | null;
 }

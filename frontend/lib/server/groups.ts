@@ -190,10 +190,6 @@ export async function getGroup(groupId: string): Promise<Group> {
   return (await getGroupRoster(groupId)).group;
 }
 
-export async function getGroupMembers(groupId: string): Promise<GroupMember[]> {
-  return (await getGroupRoster(groupId)).members;
-}
-
 export async function getGroupInvitations(groupId: string, cursor?: string): Promise<Page<GroupInvitation>> {
   return apiGetPage<GroupInvitation>(`/api/groups/${groupId}/invitations`, cursor);
 }

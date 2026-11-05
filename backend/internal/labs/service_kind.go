@@ -77,9 +77,6 @@ func WithVariantOverride(ctx context.Context, variantKey string) context.Context
 // BundleKeyPrefix is the private-store prefix every lab bundle lives under.
 const BundleKeyPrefix = storage.BundleKeyPrefix
 
-// BundleKey is the content-addressed private-store key for a bundle.
-func BundleKey(sha string) string { return storage.BundleKey(sha) }
-
 // StoreBundle uploads data to the private store under its content-addressed
 // key and returns (key, sha256). Immutable and idempotent: identical bytes
 // always land on the same key. Callers (the builder, later) must call this

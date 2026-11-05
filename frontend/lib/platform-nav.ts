@@ -26,7 +26,7 @@ interface PlatformNavGroup {
 // Highlights (ROUTES.PLATFORM_HIGHLIGHTS) has no row here — it's reached via
 // the "Confusing Content" tab on the tenant /highlights page (platform staff
 // only), merged with Saved Highlights into one sidebar entry instead of two.
-export const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
+const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
   {
     label: "Platform",
     items: [

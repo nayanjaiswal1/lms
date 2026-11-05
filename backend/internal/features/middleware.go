@@ -2,7 +2,6 @@ package features
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"slices"
 
@@ -12,17 +11,6 @@ import (
 
 // resolveFunc is Service.Resolve's shape, so the gate can be tested without a DB.
 type resolveFunc func(ctx context.Context, userID, orgID string) (FeatureConfig, error)
-
-// Has reports whether key is in the caller's resolved entitlements: the same
-// answer the UI uses to show or lock the feature (org toggle, pricing tier,
-// per-member override and permission grants).
-func (s *Service) Has(ctx context.Context, userID, orgID, key string) (bool, error) {
-	cfg, err := s.Resolve(ctx, userID, orgID)
-	if err != nil {
-		return false, fmt.Errorf("features: has %s: %w", key, err)
-	}
-	return slices.Contains(cfg.Entitlements, key), nil
-}
 
 // RequireFeature rejects the request with 403 unless the caller is entitled to
 // key. Mount it on a route group after auth middleware so a feature that is

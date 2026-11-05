@@ -6,7 +6,7 @@ import { SessionCard } from "@/components/sessions/session-card";
 import { cn } from "@/lib/utils";
 import ROUTES from "@/lib/routes";
 
-export type SessionsWhen = "upcoming" | "past";
+type SessionsWhen = "upcoming" | "past";
 
 interface SessionsSectionProps {
   currentUserId: string;

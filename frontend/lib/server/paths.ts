@@ -240,7 +240,7 @@ export interface PlanItem {
 }
 
 /** One tracked path's plan for the user's local date: today's items, and earlier ones still open ("carried over", never failed). */
-export interface DayPlan {
+interface DayPlan {
   path_id: string;
   path_slug: string;
   path_title: string;
@@ -258,7 +258,7 @@ export async function getTodayItems(): Promise<TodayResponse> {
   return apiGet<TodayResponse>("/api/paths/today");
 }
 
-export type BuddyStatus = "pending" | "accepted" | "cancelled" | "revoked";
+type BuddyStatus = "pending" | "accepted" | "cancelled" | "revoked";
 
 /** One study-buddy pair as the caller sees it. */
 export interface PathBuddy {

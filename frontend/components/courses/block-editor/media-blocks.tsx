@@ -205,7 +205,3 @@ export function VideoBlockEditor({ block, onChange, onFile }: VideoProps) {
     </div>
   );
 }
-
-// ─── Re-export for convenience ────────────────────────────────────────────────
-
-export { Button };

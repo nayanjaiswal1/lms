@@ -56,7 +56,7 @@ export interface ProjectTeam {
   updated_at: string;
 }
 
-export interface ProjectTeamMember {
+interface ProjectTeamMember {
   team_id: string;
   user_id: string;
   assignment_id: string;
@@ -93,7 +93,7 @@ interface TeamActivityMergeRequest {
   approvals_count: number;
 }
 
-export interface TeamActivityPipeline {
+interface TeamActivityPipeline {
   // GitLab's pipeline status enum (created/pending/running/success/failed/
   // canceled/skipped/manual/scheduled/...) isn't pinned to a union here — the
   // backend has no CHECK constraint on it either, so a new GitLab status
@@ -177,7 +177,7 @@ export interface AssignmentBurndownView {
 // assignment detail page can render every team's roster and activity feed
 // straight from this one dashboard response instead of fanning out
 // getProjectTeamMembers/getTeamActivity across every team itself.
-export interface TeamDashboardSummary {
+interface TeamDashboardSummary {
   team_id: string;
   team_name: string;
   member_count: number;
@@ -206,7 +206,7 @@ type CIStatus = "none" | "pending" | "running" | "success" | "failed" | "cancele
 
 // Batch 7 (Phase B) — the SDLC gate a checkpoint represents. "milestone" is
 // the original default kind.
-export type CheckpointKind = "requirement_doc" | "design_review" | "architecture_review" | "mr_review" | "milestone";
+type CheckpointKind = "requirement_doc" | "design_review" | "architecture_review" | "mr_review" | "milestone";
 
 export interface ProjectCheckpoint {
   id: string;
@@ -304,7 +304,7 @@ export interface OriginalityReportView extends ProjectOriginalityReport {
 }
 
 export type HandoffMode = "fork" | "transfer";
-export type HandoffStatus = "pending" | "running" | "complete" | "failed";
+type HandoffStatus = "pending" | "running" | "complete" | "failed";
 
 export interface ProjectHandoff {
   id: string;

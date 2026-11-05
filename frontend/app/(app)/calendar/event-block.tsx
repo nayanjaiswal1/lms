@@ -23,7 +23,7 @@ export function layerMetaFor(layer: CalendarLayer) {
   return CALENDAR_LAYER_OPTIONS.find((l) => l.value === layer) ?? CALENDAR_LAYER_OPTIONS[0];
 }
 
-export interface ResizeHandlers {
+interface ResizeHandlers {
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;

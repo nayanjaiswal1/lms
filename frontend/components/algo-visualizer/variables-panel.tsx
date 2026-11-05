@@ -2,7 +2,7 @@ interface VariablesPanelProps {
   locals: Record<string, unknown>;
 }
 
-export function formatValue(v: unknown): string {
+function formatValue(v: unknown): string {
   switch (typeof v) {
     case "string":
       return `'${v}'`;

@@ -188,32 +188,6 @@ func argIntSlice(args map[string]any, key string) ([]int, error) {
 	return out, nil
 }
 
-// argIntRequired returns args[key] as an int, erroring if absent — the
-// required counterpart to optInt.
-func argIntRequired(args map[string]any, key string) (int, error) {
-	v, ok := args[key].(float64)
-	if !ok {
-		return 0, fmt.Errorf("missing required argument %q", key)
-	}
-	return int(v), nil
-}
-
-// argRawJSON re-marshals args[key] (already JSON-RPC-decoded) back into raw
-// JSON bytes, for arguments the callee stores as opaque jsonb rather than a
-// typed struct — the same round-trip argScene uses for an Excalidraw scene
-// (e.g. update_problem_notes' TipTap notes document).
-func argRawJSON(args map[string]any, key string) (json.RawMessage, error) {
-	raw, ok := args[key]
-	if !ok {
-		return nil, fmt.Errorf("missing required argument %q", key)
-	}
-	b, err := json.Marshal(raw)
-	if err != nil {
-		return nil, fmt.Errorf("%q: %w", key, err)
-	}
-	return b, nil
-}
-
 // requirePathOwner errors unless userID owns pathID — the same ownership
 // check every mutating paths HTTP handler (UpdatePath, DeletePath, AddItem,
 // UpdateItem, DeleteItem) makes before writing.

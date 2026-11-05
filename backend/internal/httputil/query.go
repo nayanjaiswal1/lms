@@ -90,20 +90,6 @@ func QueryBool(r *http.Request, key string) bool {
 	return r.URL.Query().Get(key) == "true"
 }
 
-// QueryFloat returns the query parameter parsed as a float64, or def when
-// absent, empty, or unparseable.
-func QueryFloat(r *http.Request, key string, def float64) float64 {
-	s := r.URL.Query().Get(key)
-	if s == "" {
-		return def
-	}
-	f, err := strconv.ParseFloat(s, 64)
-	if err != nil {
-		return def
-	}
-	return f
-}
-
 // QueryFloatPositive returns the query parameter parsed as a float64, or def
 // when absent, empty, unparseable, or <= 0.
 func QueryFloatPositive(r *http.Request, key string, def float64) float64 {
