@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { LandingPage } from "@/components/landing/landing-page";
 import { getPublicCourses } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getPublicPricingTiers } from "@/lib/server/pricing";
-import { getCurrentUser } from "@/lib/server/auth";
 import { JsonLd } from "@/components/seo/json-ld";
 import { pageMeta } from "@/lib/seo";
-import ROUTES from "@/lib/routes";
 import { absoluteUrl, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 // This page now lives under the (landing) route group, a descendant of the root layout,
@@ -20,11 +17,6 @@ const ORGANIZATION_LD = { "@context": "https://schema.org", "@type": "Organizati
 const WEBSITE_LD = { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL };
 
 export default async function RootPage() {
-  // Resolve the user, not just the cookie: a stale token must fall through to
-  // the landing page instead of looping through /dashboard -> /login.
-  const user = await getCurrentUser();
-  if (user) redirect(user.default_landing_page || ROUTES.DASHBOARD);
-
   // Degrade, don't crash: the public landing must stay up when the API is
   // down, slow, or miswired — LandingPage already handles total=0 ("New
   // courses shipping weekly") and an empty tiers array (pricing section
