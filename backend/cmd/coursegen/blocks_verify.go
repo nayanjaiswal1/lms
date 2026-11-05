@@ -493,25 +493,10 @@ func resolveRecipeFile(path string, versions map[string]*labblock.ResolvedBlock)
 	return ri, nil
 }
 
-// verifyAttempts is how many times a failing recipe is verified before it is reported failed: a clean-room sandbox
-// that shares a CI host with image builds can miss a timing-sensitive check (rounding, concurrency) once under load,
-// while a real content bug fails every attempt.
-const verifyAttempts = 2
-
 func verifyRecipe(rt labs.ContainerRuntime, ri recipeInput, payloads map[string][]byte, parallel int, outDir string) (*labbuild.Report, []labbuild.VariantArtifact, error) {
 	if ri.analysis == nil {
 		return &labbuild.Report{Error: "the recipe does not resolve against the block tree", Issues: ri.issues}, nil, nil
 	}
-	for attempt := 1; ; attempt++ {
-		rep, arts, err := verifyRecipeOnce(rt, ri, payloads, parallel, outDir)
-		if err != nil || rep.Passed() || attempt == verifyAttempts {
-			return rep, arts, err
-		}
-		fmt.Printf("   attempt %d/%d failed; retrying\n", attempt, verifyAttempts)
-	}
-}
-
-func verifyRecipeOnce(rt labs.ContainerRuntime, ri recipeInput, payloads map[string][]byte, parallel int, outDir string) (*labbuild.Report, []labbuild.VariantArtifact, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), verifyTimeout)
 	defer cancel()
 	opts := labbuild.LocalOptions{
