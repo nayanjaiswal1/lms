@@ -392,7 +392,7 @@ func (h *LLMHandler) handleRoadmapGenerate(ctx context.Context, job jobs.Job, p 
 		}
 		return fmt.Errorf("handlers.llm: roadmap_generate: fetch roadmap %s: %w", p.EntityID, err)
 	}
-	if rm.Kind != paths.KindRoadmap || rm.Status == nil || *rm.Status != paths.StatusGenerating {
+	if rm.Status != paths.StatusGenerating {
 		slog.InfoContext(ctx, "handlers.llm: roadmap_generate: not awaiting generation, skipping",
 			"roadmap_id", p.EntityID)
 		return nil

@@ -21,6 +21,7 @@ import { getEnrollments } from "@/lib/server/courses";
 import type { Enrollment } from "@/lib/server/courses";
 import { getFeatureConfig } from "@/lib/server/features";
 import { getPathItems, getUserPaths } from "@/lib/server/paths";
+import { isGenerated } from "@/lib/paths/generated";
 import type { PathItem, UserPathSummary } from "@/lib/server/paths";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { getDueCards, getStrugglingCards } from "@/lib/server/srs";
@@ -146,7 +147,7 @@ export const loadTracks = cache(async () => {
   if (!enabled || !perms.includes(PERMISSIONS.CONTENT.PATHS)) return null;
 
   const [tracked, today] = await Promise.all([loadTrackedPaths(), loadToday()]);
-  const relevant = tracked.filter((s) => s.kind !== "roadmap" || s.status === "active");
+  const relevant = tracked.filter((s) => s.status === "active");
   const scanned = relevant.slice(0, REVISION_SCAN_LIMIT);
   const itemsBySlug = new Map(
     await Promise.all(scanned.map(async (s) => [s.slug, (await getPathItems(s.slug).catch(() => null))?.items ?? null] as const)),
@@ -154,8 +155,8 @@ export const loadTracks = cache(async () => {
   const items = (s: UserPathSummary) => itemsBySlug.get(s.slug) ?? null;
 
   const rows = [
-    ...relevant.filter((s) => s.kind === "roadmap").slice(0, TRACK_ROWS_PER_KIND).map((r) => roadmapRow(r, items(r))),
-    ...relevant.filter((s) => s.kind === "list" && s.solved_count < s.item_count).slice(0, TRACK_ROWS_PER_KIND).map((s) => listRow(s, items(s))),
+    ...relevant.filter(isGenerated).slice(0, TRACK_ROWS_PER_KIND).map((r) => roadmapRow(r, items(r))),
+    ...relevant.filter((s) => !isGenerated(s) && s.solved_count < s.item_count).slice(0, TRACK_ROWS_PER_KIND).map((s) => listRow(s, items(s))),
   ];
   const revisions: RevisionDue[] = scanned
     .map((s) => ({ slug: s.slug, name: s.name, count: revisionsDue(items(s) ?? [], today) }))

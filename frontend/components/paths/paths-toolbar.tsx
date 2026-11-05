@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ROUTES from "@/lib/routes";
 
-// "Create path" covers lists and AI roadmaps: /paths/new has the Lists | Roadmaps toggle.
+// "Create path" covers hand-made and AI-generated paths: /paths/new has the Create manually | Generate with AI toggle.
 export function PathsToolbar() {
   return (
     <div className="flex flex-wrap gap-2">

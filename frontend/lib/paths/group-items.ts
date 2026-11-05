@@ -98,10 +98,9 @@ export function groupItems(items: PathItem[], groupBy: GroupBy, meta: Record<str
 }
 
 /**
- * A roadmap's items, in order, with the phase as the topic so one grouping (and one table column) serves both kinds.
- * A list's items are returned as they are.
+ * A path's items, in order, with the phase (first group_path entry) as the topic, so one grouping (and one table
+ * column) serves generated and hand-made items alike. An item without a phase keeps its own category.
  */
-export function phaseGroups(items: PathItem[], kind: "list" | "roadmap"): PathItem[] {
-  const ordered = [...items].sort((a, b) => a.order_index - b.order_index);
-  return kind === "roadmap" ? ordered.map((i) => ({ ...i, category: i.group_path?.[0] ?? i.category })) : ordered;
+export function phaseGroups(items: PathItem[]): PathItem[] {
+  return [...items].sort((a, b) => a.order_index - b.order_index).map((i) => ({ ...i, category: i.group_path?.[0] ?? i.category }));
 }

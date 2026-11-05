@@ -232,7 +232,7 @@ func TestForkListIdempotencyScope(t *testing.T) {
 	}
 	// a pre-existing combine of the same single list (source_path_ids set, forked_from NULL)
 	if _, err := repo.pool.Exec(ctx,
-		`INSERT INTO paths (name, slug, is_system, created_by, kind, source_path_ids) VALUES ('combo', 'fork-scope-combo', false, $1, 'list', ARRAY[$2::uuid])`,
+		`INSERT INTO paths (name, slug, is_system, created_by, source_path_ids) VALUES ('combo', 'fork-scope-combo', false, $1, ARRAY[$2::uuid])`,
 		dst, p.ID); err != nil {
 		t.Fatal(err)
 	}

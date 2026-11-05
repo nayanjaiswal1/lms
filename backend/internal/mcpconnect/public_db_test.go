@@ -42,8 +42,8 @@ func TestPublicMCPExposesOnlyPublicSubjects(t *testing.T) {
 	}{{"open-road", true}, {"secret-road", false}} {
 		var id string
 		if err := pool.QueryRow(ctx,
-			`INSERT INTO paths (name, slug, created_by, kind, mode, status, goal_description, is_public)
-			 VALUES ($1, $1, $2, 'roadmap', 'defined', 'active', 'learn <b>things</b>', $3) RETURNING id`,
+			`INSERT INTO paths (name, slug, created_by, mode, status, goal_description, is_public)
+			 VALUES ($1, $1, $2, 'defined', 'active', 'learn <b>things</b>', $3) RETURNING id`,
 			rm.slug, owner, rm.public).Scan(&id); err != nil {
 			t.Fatalf("seed roadmap: %v", err)
 		}

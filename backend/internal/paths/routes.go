@@ -40,7 +40,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Post("/api/paths", h.CreatePath)
 		r.Post("/api/paths/combine", h.CombinePaths)
 
-		// Roadmaps (kind = 'roadmap'): generation spends LLM quota, hence practice.use too, and is
+		// Generated paths: generation spends LLM quota, hence practice.use too, and is
 		// idempotent so a double submit never burns a second generation. Re-planning is deterministic
 		// (no AI call), so content.paths alone gates it.
 		idem := middleware.Idempotency(h.repo.pool)

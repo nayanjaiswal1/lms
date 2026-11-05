@@ -56,10 +56,7 @@ const ROUTES = {
   REVIEW:              "/review",
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
-  // Roadmaps are paths with kind "roadmap" (plain problem lists are kind "list"): same URL space, one path segment per kind (/paths/lists, /paths/roadmaps, /paths/new/roadmap)
-  PATHS_LISTS:         "/paths/lists",
-  ROADMAPS:            "/paths/roadmaps",
-  ROADMAP_NEW:         "/paths/new/roadmap",
+  PATHS_GENERATE:      "/paths/new/generate",
   // The journal is the second view of /diary (diary/layout.tsx switches between them); /journal redirects here.
   JOURNAL:             "/diary/journal",
   JOURNAL_NEW:         "/journal/new",

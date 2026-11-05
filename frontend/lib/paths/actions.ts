@@ -14,7 +14,7 @@ import type {
   BuddyLink,
   CombinePathsInput,
   CreatePathInput,
-  GenerateRoadmapInput,
+  GeneratePathInput,
   ImportedPathItem,
   LearningPath,
   PathBuddy,
@@ -168,10 +168,10 @@ export async function savePathPreferencesAction(
   return apiAction<PathPreferences>("PUT", "/api/paths/preferences", input);
 }
 
-// Roadmaps (paths with kind "roadmap"): generation is an async job, so these return the shell/updated path and the
+// Generated paths: generation is an async job, so these return the shell/updated path and the
 // detail page polls until its status leaves "generating".
-export async function generateRoadmapAction(
-  input: GenerateRoadmapInput,
+export async function generatePathAction(
+  input: GeneratePathInput,
   idempotencyKey: string,
 ): Promise<ActionResult<LearningPath>> {
   const result = await apiAction<LearningPath>("POST", "/api/paths/generate", input, idempotencyHeader(idempotencyKey));
@@ -179,19 +179,19 @@ export async function generateRoadmapAction(
   return result;
 }
 
-export async function regenerateRoadmapAction(pathId: string, idempotencyKey: string): Promise<ActionResult<LearningPath>> {
+export async function regeneratePathAction(pathId: string, idempotencyKey: string): Promise<ActionResult<LearningPath>> {
   const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/regenerate`, undefined, idempotencyHeader(idempotencyKey));
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }
 
-export async function replanRoadmapAction(pathId: string): Promise<ActionResult<LearningPath>> {
+export async function replanPathAction(pathId: string): Promise<ActionResult<LearningPath>> {
   const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/replan`);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }
 
-// Copies a viewable path or roadmap (path + items) into a new one owned by the caller.
+// Copies a viewable path (path + items) into a new one owned by the caller.
 export async function forkPathAction(pathId: string): Promise<ActionResult<LearningPath>> {
   const result = await apiAction<LearningPath>("POST", `/api/paths/${pathId}/fork`);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
@@ -202,7 +202,7 @@ export async function forkPathAction(pathId: string): Promise<ActionResult<Learn
 const IMPORT_CHUNK = 100;
 
 /**
- * Marks as done, on the caller's own copy of a roadmap, the items a guest ticked in the browser. `positions` are
+ * Marks as done, on the caller's own copy of a path, the items a guest ticked in the browser. `positions` are
  * 1-based places in path order (a fork keeps the source's order); `guestId` lets the server drop the guest's
  * anonymous community-stats row. Each chunk of 100 is one all-or-nothing request.
  */
@@ -213,7 +213,7 @@ export async function importGuestProgressAction(
   guestId: string | null,
 ): Promise<ActionResult<{ imported: number }>> {
   const items = await getPathItems(forkSlug).catch(() => null);
-  if (!items) return { error: "Couldn't read your copy of the roadmap to import progress." };
+  if (!items) return { error: "Couldn't read your copy of the path to import progress." };
   const tags = positions.filter((p) => p >= 1 && p <= items.items.length).map((p) => items.items[p - 1].topic_tag);
   return markDone(forkId, tags, guestId);
 }

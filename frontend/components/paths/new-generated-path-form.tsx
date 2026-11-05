@@ -15,13 +15,13 @@ import { FormInputField } from "@/components/ui/form-input-field";
 import { FormSelectField } from "@/components/ui/form-select-field";
 import { ROADMAP_LIMITS, SKILL_LEVEL_OPTIONS } from "@/lib/constants";
 import { useFocusCheck } from "@/lib/learning-load/use-focus-check";
-import { generateRoadmapAction } from "@/lib/paths/actions";
+import { generatePathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
-import type { RoadmapProfileDefaults } from "@/lib/server/paths";
+import type { GenerateProfileDefaults } from "@/lib/server/paths";
 
 const { GOAL_MAX, ROLE_MAX, FOCUS_AREAS_MAX, FOCUS_AREA_MAX, WEEKS_MAX } = ROADMAP_LIMITS;
 
-const RoadmapSchema = z.object({
+const GenerateSchema = z.object({
   goal_description: z.string().min(1, "Describe your goal.").max(GOAL_MAX, `Keep it under ${GOAL_MAX} characters.`),
   target_role: z.string().max(ROLE_MAX, `Keep it under ${ROLE_MAX} characters.`).optional(),
   skill_level: z.string().optional(),
@@ -34,20 +34,20 @@ const RoadmapSchema = z.object({
     .max(FOCUS_AREAS_MAX, `Add at most ${FOCUS_AREAS_MAX} focus areas.`),
 });
 
-type RoadmapFormData = z.infer<typeof RoadmapSchema>;
+type GenerateFormData = z.infer<typeof GenerateSchema>;
 
-interface NewRoadmapFormProps {
-  defaults: RoadmapProfileDefaults | null;
+interface NewGeneratedPathFormProps {
+  defaults: GenerateProfileDefaults | null;
 }
 
-export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
+export function NewGeneratedPathForm({ defaults }: NewGeneratedPathFormProps) {
   const router = useRouter();
   const focus = useFocusCheck();
   const withKey = useIdempotencyKey();
   const [serverError, setServerError] = useState<string | undefined>();
 
-  const form = useForm<RoadmapFormData>({
-    resolver: zodResolver(RoadmapSchema),
+  const form = useForm<GenerateFormData>({
+    resolver: zodResolver(GenerateSchema),
     defaultValues: {
       goal_description: defaults?.career_goal ?? defaults?.learning_goal ?? "",
       target_role: "",
@@ -57,9 +57,9 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
     },
   });
 
-  async function onSubmit(data: RoadmapFormData) {
+  async function onSubmit(data: GenerateFormData) {
     setServerError(undefined);
-    if (!(await focus.confirm("a new roadmap", "Generate"))) return;
+    if (!(await focus.confirm("a new path", "Generate"))) return;
     const weeks = data.timeframe_weeks ? parseInt(data.timeframe_weeks, 10) : undefined;
     const input = {
       goal_description: data.goal_description,
@@ -68,11 +68,11 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
       timeframe_weeks: weeks && !isNaN(weeks) ? weeks : undefined,
       focus_areas: data.focus_areas.length > 0 ? data.focus_areas : undefined,
     };
-    const result = await withKey((key) => generateRoadmapAction(input, key));
+    const result = await withKey((key) => generatePathAction(input, key));
     if (!result.ok || !result.data) {
-      const fields = Object.entries(result.fieldErrors ?? {}).filter(([name]) => name in RoadmapSchema.shape);
-      for (const [name, message] of fields) form.setError(name as keyof RoadmapFormData, { message });
-      if (fields.length > 0) form.setFocus(fields[0][0] as keyof RoadmapFormData);
+      const fields = Object.entries(result.fieldErrors ?? {}).filter(([name]) => name in GenerateSchema.shape);
+      for (const [name, message] of fields) form.setError(name as keyof GenerateFormData, { message });
+      if (fields.length > 0) form.setFocus(fields[0][0] as keyof GenerateFormData);
       setServerError(fields.length > 0 ? undefined : (result.error ?? "Something went wrong."));
       return;
     }
@@ -159,7 +159,7 @@ export function NewRoadmapForm({ defaults }: NewRoadmapFormProps) {
         )}
 
         <Button className="w-full sm:w-auto" disabled={pending} type="submit">
-          {pending ? "Starting generation…" : "Generate my roadmap"}
+          {pending ? "Starting generation…" : "Generate my path"}
         </Button>
       </form>
     </Form>

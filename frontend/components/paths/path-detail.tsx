@@ -1,23 +1,24 @@
 import Link from "next/link";
 import { Activity, Briefcase, CalendarDays, Gauge, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DeleteRoadmapButton } from "@/components/paths/delete-roadmap-button";
+import { DeletePathButton } from "@/components/paths/delete-path-button";
 import { ForkPathButton } from "@/components/paths/fork-path-button";
-import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
+import { StartPathButton } from "@/components/paths/start-path-button";
 import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { GeneratingNotice } from "@/components/paths/generating-notice";
 import { BuddyMarksProvider } from "@/components/paths/buddy-marks-context";
 import { BuddyPanel } from "@/components/paths/buddy-panel";
 import { PathDetailBody } from "@/components/paths/path-detail-body";
 import { PresenceStrip } from "@/components/paths/presence-strip";
-import { RoadmapActionsMenu } from "@/components/paths/roadmap-actions-menu";
-import { RegenerateRoadmapButton } from "@/components/paths/regenerate-roadmap-button";
+import { PathActionsMenu } from "@/components/paths/path-actions-menu";
+import { RegeneratePathButton } from "@/components/paths/regenerate-path-button";
 import { TrackPathButton } from "@/components/paths/track-path-button";
 import { UseWithAi } from "@/components/paths/use-with-ai";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
 import { ExpandableText } from "@/components/shared/expandable-text";
 import { MetaChip } from "@/components/shared/meta-chip";
 import { formatDuration } from "@/lib/paths/duration";
+import { isGenerated } from "@/lib/paths/generated";
 import ROUTES from "@/lib/routes";
 import type { BuddyLink, BuddyProgress, LearningPath, PathBuddy, PathItem, PathPreferences } from "@/lib/server/paths";
 import type { PresenceStats } from "@/lib/server/presence";
@@ -52,12 +53,12 @@ interface PathDetailProps {
 export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "" }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
-  const isRoadmap = path.kind === "roadmap";
-  const status = path.status ?? "active";
+  const generated = isGenerated(path);
+  const status = path.status;
   const ready = status !== "generating" && !(status === "failed" && owner);
 
   // the "Use with your AI" button sits at the end of the title, for a path you do not track
-  const ai = !tracked ? <UseWithAi key="ai" kind={path.kind} name={path.name} origin={origin} slug={path.slug} /> : null;
+  const ai = !tracked ? <UseWithAi key="ai" generated={generated} name={path.name} origin={origin} slug={path.slug} /> : null;
 
   const description = path.goal_description ?? path.description;
   const header = (
@@ -67,7 +68,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
         {ai}
       </div>
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
-        {isRoadmap && owner && (
+        {owner && status !== "active" && (
           <MetaChip className="capitalize" icon={Activity}>
             {status}
           </MetaChip>
@@ -84,11 +85,11 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
     </div>
   );
 
-  // the owner's roadmap actions, top right of the page
+  // the owner's path actions, top right of the page
   const menu =
-    ready && isRoadmap && owner ? (
-      <RoadmapActionsMenu archived={status === "archived"} isPublic={Boolean(path.is_public)} pathId={path.id} />
-    ) : ready && !isRoadmap && !owner && access !== "guest" ? (
+    ready && owner ? (
+      <PathActionsMenu archived={status === "archived"} generated={generated} isPublic={Boolean(path.is_public)} pathId={path.id} />
+    ) : ready && !owner && access !== "guest" ? (
       <ForkPathButton pathId={path.id} />
     ) : null;
 
@@ -110,8 +111,8 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
               <Button asChild size="sm">
                 <Link href={ROUTES.REGISTER}>Sign up free</Link>
               </Button>
-            ) : isRoadmap ? (
-              <ForkRoadmapButton pathId={path.id} title={path.name} refs={items.map((i) => i.topic_tag)} slug={path.slug} />
+            ) : generated ? (
+              <StartPathButton pathId={path.id} title={path.name} refs={items.map((i) => i.topic_tag)} slug={path.slug} />
             ) : (
               <TrackPathButton name={path.name} pathId={path.id} />
             )}
@@ -143,11 +144,11 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
             <span className="font-medium">Generation failed</span>
           </div>
           <p className="text-sm text-muted-foreground">
-            {path.generation_error ?? "Something went wrong while generating this roadmap."}
+            {path.generation_error ?? "Something went wrong while generating this path."}
           </p>
           <div className="flex flex-wrap gap-2">
-            <RegenerateRoadmapButton label="Retry" pathId={path.id} />
-            <DeleteRoadmapButton pathId={path.id} />
+            <RegeneratePathButton label="Retry" pathId={path.id} />
+            <DeletePathButton pathId={path.id} />
           </div>
         </div>
       )}

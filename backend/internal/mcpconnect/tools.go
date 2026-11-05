@@ -1351,7 +1351,7 @@ var tools = []mcpTool{
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.pathsRepo.ListUserPaths(ctx, id.UserID, "")
+			return rt.pathsRepo.ListUserPaths(ctx, id.UserID)
 		},
 	},
 	{

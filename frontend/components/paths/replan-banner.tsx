@@ -4,15 +4,15 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { replanRoadmapAction } from "@/lib/paths/actions";
+import { replanPathAction } from "@/lib/paths/actions";
 import type { LearningPath } from "@/lib/server/paths";
 
 const COPY = {
   title: "You're behind schedule",
   button: "Re-plan remaining work",
   pending: "Re-planning…",
-  success: "Roadmap re-planned around your pace.",
-  failure: "Couldn't re-plan this roadmap.",
+  success: "Path re-planned around your pace.",
+  failure: "Couldn't re-plan this path.",
 } as const;
 
 export function ReplanBanner({ path }: { path: LearningPath }) {
@@ -20,7 +20,7 @@ export function ReplanBanner({ path }: { path: LearningPath }) {
 
   async function handleClick() {
     setPending(true);
-    const result = await replanRoadmapAction(path.id);
+    const result = await replanPathAction(path.id);
     setPending(false);
     if (!result.ok) {
       toast.error(result.error ?? COPY.failure);

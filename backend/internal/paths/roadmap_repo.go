@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -79,9 +78,9 @@ func createRoadmapTx(ctx context.Context, tx pgx.Tx, nr newRoadmap, tree *roadma
 	}
 
 	s, err := scanPath(tx.QueryRow(ctx,
-		`INSERT INTO paths (name, slug, description, is_system, created_by, source_path_ids, kind, org_id, mode, status,
+		`INSERT INTO paths (name, slug, description, is_system, created_by, source_path_ids, org_id, mode, status,
 		                     goal_description, target_role, skill_level, timeframe_weeks, focus_areas, group_meta, generated_at)
-		 VALUES ($1, $2, $3, false, $4, $5, 'roadmap', $6, $7, $8, $9, $10, $11, $12, $13, $14,
+		 VALUES ($1, $2, $3, false, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
 		         CASE WHEN $15 THEN now() END)
 		 RETURNING `+pathColumns,
 		nr.Name, nr.Slug, nr.Description, nr.UserID, source, nr.OrgID, nr.Mode, nr.Status,
@@ -153,7 +152,7 @@ func CountRecentGenerations(ctx context.Context, q interface {
 		`SELECT (SELECT COUNT(*) FROM jobs
 		          WHERE created_by = $1 AND payload->>'task' = $2 AND created_at > now() - interval '1 day')
 		      + (SELECT COUNT(*) FROM paths p
-		          WHERE p.created_by = $1 AND p.kind = 'roadmap' AND p.status = 'generating' AND p.deleted_at IS NULL
+		          WHERE p.created_by = $1 AND p.status = 'generating' AND p.deleted_at IS NULL
 		            AND NOT `+liveGenerationJobSQL+`)`,
 		userID, generateTask).Scan(&n)
 	if err != nil {
@@ -174,7 +173,7 @@ func setGenerating(ctx context.Context, q rowQuerier, id, userID string) (*strin
 	var orgID *string
 	err := q.QueryRow(ctx,
 		`UPDATE paths SET status = 'generating', updated_at = now()
-		  WHERE id = $1 AND created_by = $2 AND kind = 'roadmap' AND deleted_at IS NULL AND status <> 'generating'
+		  WHERE id = $1 AND created_by = $2 AND goal_description IS NOT NULL AND deleted_at IS NULL AND status <> 'generating'
 		  RETURNING org_id`,
 		id, userID).Scan(&orgID)
 	if err == nil {
@@ -185,7 +184,7 @@ func setGenerating(ctx context.Context, q rowQuerier, id, userID string) (*strin
 	}
 	var status string
 	err = q.QueryRow(ctx,
-		`SELECT status FROM paths WHERE id = $1 AND created_by = $2 AND kind = 'roadmap' AND deleted_at IS NULL`,
+		`SELECT status FROM paths WHERE id = $1 AND created_by = $2 AND goal_description IS NOT NULL AND deleted_at IS NULL`,
 		id, userID).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -203,7 +202,7 @@ func setGenerating(ctx context.Context, q rowQuerier, id, userID string) (*strin
 func (r *Repo) FailStaleGenerating(ctx context.Context, cutoff time.Time, reason string) (int64, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE paths p SET status = 'failed', generation_error = $2, updated_at = now()
-		  WHERE kind = 'roadmap' AND status = 'generating' AND deleted_at IS NULL AND updated_at < $1
+		  WHERE status = 'generating' AND deleted_at IS NULL AND updated_at < $1
 		    AND NOT `+liveGenerationJobSQL,
 		cutoff, reason)
 	if err != nil {
@@ -226,7 +225,7 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	tag, err := tx.Exec(ctx,
 		`UPDATE paths SET group_meta = $2, status = 'active', mode = 'generated', generated_at = now(),
 		                   generation_error = NULL, updated_at = now()
-		  WHERE id = $1 AND kind = 'roadmap' AND status = 'generating' AND deleted_at IS NULL`,
+		  WHERE id = $1 AND status = 'generating' AND deleted_at IS NULL`,
 		pathID, t.GroupMeta)
 	if err != nil {
 		return false, fmt.Errorf("paths: replace tree: update roadmap: %w", err)
@@ -234,7 +233,7 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	if tag.RowsAffected() == 0 {
 		return false, nil
 	}
-	rows, err := tx.Query(ctx, `SELECT topic_tag FROM path_items WHERE path_id = $1 AND topic_tag LIKE 'rm:%'`, pathID)
+	rows, err := tx.Query(ctx, `SELECT topic_tag FROM path_items WHERE path_id = $1 AND (topic_tag LIKE 'rm:%' OR topic_tag = id::text)`, pathID)
 	if err != nil {
 		return false, fmt.Errorf("paths: replace tree: old tags: %w", err)
 	}
@@ -265,7 +264,7 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 func (r *Repo) MarkFailed(ctx context.Context, pathID, reason string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE paths SET status = 'failed', generation_error = $2, updated_at = now()
-		  WHERE id = $1 AND kind = 'roadmap' AND status = 'generating'`, pathID, reason)
+		  WHERE id = $1 AND status = 'generating'`, pathID, reason)
 	if err != nil {
 		return fmt.Errorf("paths: mark failed: %w", err)
 	}
@@ -277,7 +276,7 @@ func (r *Repo) MarkFailed(ctx context.Context, pathID, reason string) error {
 func (r *Repo) MarkFailedIfIdle(ctx context.Context, pathID, reason string) error {
 	_, err := r.pool.Exec(ctx,
 		`UPDATE paths p SET status = 'failed', generation_error = $2, updated_at = now()
-		  WHERE id = $1 AND kind = 'roadmap' AND status = 'generating' AND NOT `+liveGenerationJobSQL, pathID, reason)
+		  WHERE id = $1 AND status = 'generating' AND NOT `+liveGenerationJobSQL, pathID, reason)
 	if err != nil {
 		return fmt.Errorf("paths: mark failed if idle: %w", err)
 	}
@@ -288,7 +287,7 @@ func (r *Repo) MarkFailedIfIdle(ctx context.Context, pathID, reason string) erro
 // fork flow. ErrNotFound unless the roadmap is public and finished generating.
 func (r *Repo) loadPublicRoadmap(ctx context.Context, id string) (Path, []itemDraft, error) {
 	src, err := scanPath(r.pool.QueryRow(ctx,
-		`SELECT `+pathColumnsS+` FROM paths s WHERE s.id = $1 AND `+roadmapPublicSQL, id))
+		`SELECT `+pathColumnsS+` FROM paths s WHERE s.id = $1 AND s.goal_description IS NOT NULL AND `+publicPathSQL, id))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Path{}, nil, ErrNotFound
@@ -318,7 +317,7 @@ func (r *Repo) loadPublicRoadmap(ctx context.Context, id string) (Path, []itemDr
 func (r *Repo) ListDiscover(ctx context.Context, limit, offset int) ([]Path, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+pathColumnsS+`, (SELECT COUNT(*) FROM path_items si WHERE si.path_id = s.id)
-		   FROM paths s WHERE `+roadmapPublicSQL+`
+		   FROM paths s WHERE NOT s.is_system AND `+publicPathSQL+`
 		  ORDER BY s.created_at DESC, s.id LIMIT $1 OFFSET $2`, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("paths: list discover: %w", err)
@@ -342,10 +341,10 @@ func (s *Path) redactForReader() {
 	s.OrgID, s.GenerationError, s.CreatedBy = nil, nil, nil
 }
 
-// syncRoadmapStatus re-derives completed <-> active for the roadmaps (owned by ownerID) whose items match
+// syncPathStatus re-derives completed <-> active for the paths (owned by ownerID) whose items match
 // itemFilter (a predicate on path_items alias si with one argument at $2): completed when every item is
-// done, active again when one is not. Archived, generating and failed roadmaps are left alone.
-func syncRoadmapStatus(ctx context.Context, q execQuerier, ownerID, itemFilter string, arg any) error {
+// done, active again when one is not. Archived, generating and failed paths are left alone.
+func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter string, arg any) error {
 	_, err := q.Exec(ctx,
 		`UPDATE paths s SET status = c.target, updated_at = now()
 		   FROM (SELECT si.path_id,
@@ -355,28 +354,22 @@ func syncRoadmapStatus(ctx context.Context, q execQuerier, ownerID, itemFilter s
 		             ON upp.topic_tag = si.topic_tag AND upp.user_id = $1 AND upp.status = 'done'
 		          WHERE `+itemFilter+`
 		          GROUP BY si.path_id) c
-		  WHERE c.path_id = s.id AND s.kind = 'roadmap' AND s.created_by = $1
+		  WHERE c.path_id = s.id AND s.created_by = $1
 		    AND s.status IN ('active', 'completed') AND s.status <> c.target`,
 		ownerID, arg)
 	if err != nil {
-		return fmt.Errorf("paths: sync roadmap status: %w", err)
+		return fmt.Errorf("paths: sync path status: %w", err)
 	}
 	return nil
 }
 
-// syncRoadmapTags re-derives completion of the roadmaps that own the given topic_tags (non-roadmap tags are ignored).
-func syncRoadmapTags(ctx context.Context, q execQuerier, userID string, topicTags []string) error {
-	var tags []string
-	for _, t := range topicTags {
-		if strings.HasPrefix(t, roadmapTagPrefix) {
-			tags = append(tags, t)
-		}
-	}
-	if len(tags) == 0 {
+// syncPathTags re-derives completion of the paths that contain the given topic_tags.
+func syncPathTags(ctx context.Context, q execQuerier, userID string, topicTags []string) error {
+	if len(topicTags) == 0 {
 		return nil
 	}
-	return syncRoadmapStatus(ctx, q, userID,
-		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, tags)
+	return syncPathStatus(ctx, q, userID,
+		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, topicTags)
 }
 
 // resolveResources fills ResourceTitle / ResourceSlug of linked items from the catalog tables, at read

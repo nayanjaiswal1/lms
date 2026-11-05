@@ -41,7 +41,7 @@ async function Member({ searchParams }: { searchParams: SearchParams }) {
           {BUDDY_COPY.tokenInvalid}
         </p>
       )}
-      <MyPaths discover={discover} kind="all" layout={layout} />
+      <MyPaths discover={discover} layout={layout} />
     </>
   );
 }

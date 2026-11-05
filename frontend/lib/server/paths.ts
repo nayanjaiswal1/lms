@@ -3,8 +3,7 @@ import "server-only";
 import type { JSONContent } from "@tiptap/react";
 import { apiGet } from "@/lib/server/api";
 
-type PathKind = "list" | "roadmap";
-type RoadmapStatus = "generating" | "active" | "completed" | "archived" | "failed";
+type PathStatus = "generating" | "active" | "completed" | "archived" | "failed";
 export type ItemType = "course" | "lab" | "dsa_problem" | "project" | "reading" | "quiz";
 
 /** Metadata of one grouping level; `LearningPath.group_meta` keys it by group path joined with "/". */
@@ -34,10 +33,9 @@ export interface LearningPath {
   updated_at: string;
   item_count: number;
   topics?: string[];
-  kind: PathKind;
   is_public?: boolean;
-  /** Roadmap-only fields: null/absent on a plain path. */
-  status?: RoadmapStatus | null;
+  status: PathStatus;
+  /** Generation fields: set together on a path built from a goal, null/absent on a hand-made one. */
   mode?: "generated" | "defined" | null;
   goal_description?: string | null;
   target_role?: string | null;
@@ -51,7 +49,7 @@ export interface LearningPath {
   is_behind?: boolean;
   weeks_remaining?: number;
   group_meta?: Record<string, GroupMeta>;
-  /** Allow-listed icon name; null/absent = the kind's default. */
+  /** Allow-listed icon name; null/absent = the default icon. */
   icon?: string | null;
   /** How long the path takes, in days; null/absent = open ended. */
   duration_days?: number | null;
@@ -73,14 +71,14 @@ interface PathPreview extends LearningPath {
 export interface UpdatePathInput {
   name?: string;
   description?: string;
-  /** Roadmap owners only: archive / reactivate (completed is derived). */
+  /** Archive / reactivate (completed is derived). */
   status?: "active" | "archived";
   is_public?: boolean;
   /** Days; 0 clears it. */
   duration_days?: number;
 }
 
-export interface GenerateRoadmapInput {
+export interface GeneratePathInput {
   title?: string;
   goal_description: string;
   target_role?: string;
@@ -89,8 +87,8 @@ export interface GenerateRoadmapInput {
   focus_areas?: string[];
 }
 
-// Subset of the onboarding profile used to pre-fill the new-roadmap form.
-export interface RoadmapProfileDefaults {
+// Subset of the onboarding profile used to pre-fill the generate-a-path form.
+export interface GenerateProfileDefaults {
   career_goal: string | null;
   learning_goal: string | null;
   skill_level: string | null;
@@ -105,7 +103,7 @@ export interface PathItem {
   difficulty: Difficulty | null;
   external_url: string | null;
   order_index: number;
-  /** Roadmap items: [] / [phase] / [phase, milestone]. */
+  /** Generated-path items: [] / [phase] / [phase, milestone]. */
   group_path?: string[];
   description?: string | null;
   item_type?: ItemType | null;
@@ -189,17 +187,17 @@ export async function getPublicPaths(): Promise<LearningPath[]> {
   return apiGet<LearningPath[]>("/api/paths/public");
 }
 
-export async function getUserPaths(kind?: PathKind): Promise<UserPathSummary[]> {
-  return apiGet<UserPathSummary[]>(kind ? `/api/user/paths?kind=${kind}` : "/api/user/paths");
+export async function getUserPaths(): Promise<UserPathSummary[]> {
+  return apiGet<UserPathSummary[]>("/api/user/paths");
 }
 
-/** The Discover gallery of public roadmaps. */
-export async function getDiscoverRoadmaps(): Promise<LearningPath[]> {
+/** The Discover gallery of published paths. */
+export async function getDiscoverPaths(): Promise<LearningPath[]> {
   return apiGet<LearningPath[]>("/api/paths/discover");
 }
 
-export async function getRoadmapProfileDefaults(): Promise<RoadmapProfileDefaults> {
-  return apiGet<RoadmapProfileDefaults>("/api/user/onboarding");
+export async function getGenerateProfileDefaults(): Promise<GenerateProfileDefaults> {
+  return apiGet<GenerateProfileDefaults>("/api/user/onboarding");
 }
 
 export async function getPathPreview(slug: string): Promise<PathPreview> {

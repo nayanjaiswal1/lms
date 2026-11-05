@@ -41,8 +41,8 @@ func seedGeneratingRoadmap(t *testing.T, pool *pgxpool.Pool) (roadmapID, orgID s
 	require.NoError(t, pool.QueryRow(ctx,
 		`INSERT INTO organizations (name, slug) VALUES ('rm-job-org', 'rm-job-org') RETURNING id`).Scan(&orgID))
 	require.NoError(t, pool.QueryRow(ctx,
-		`INSERT INTO paths (name, slug, is_system, created_by, kind, org_id, mode, status, goal_description, focus_areas)
-		 VALUES ('R', 'rm-job-r', false, $1, 'roadmap', $2, 'generated', 'generating', 'learn go', '[]') RETURNING id`,
+		`INSERT INTO paths (name, slug, is_system, created_by, org_id, mode, status, goal_description, focus_areas)
+		 VALUES ('R', 'rm-job-r', false, $1, $2, 'generated', 'generating', 'learn go', '[]') RETURNING id`,
 		userID, orgID).Scan(&roadmapID))
 	return roadmapID, orgID
 }

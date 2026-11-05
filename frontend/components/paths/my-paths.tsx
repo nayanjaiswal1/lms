@@ -5,50 +5,42 @@ import { Button } from "@/components/ui/button";
 import { PathCardMenu } from "@/components/paths/path-card-menu";
 import { LEARNING_COPY } from "@/lib/constants";
 import ROUTES from "@/lib/routes";
-import { getDiscoverRoadmaps, getPathPreferences, getPublicPaths, getUserPaths, type PathPreferences } from "@/lib/server/paths";
-import { ForkRoadmapButton } from "@/components/paths/fork-roadmap-button";
+import { getDiscoverPaths, getPathPreferences, getPublicPaths, getUserPaths, type PathPreferences } from "@/lib/server/paths";
+import { StartPathButton } from "@/components/paths/start-path-button";
 import { TrackPathButton } from "@/components/paths/track-path-button";
 import { PathsToolbar } from "@/components/paths/paths-toolbar";
-import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { IndexViewToggle, type IndexView } from "@/components/paths/index-view-toggle";
 import { PathCtaLink } from "@/components/paths/path-cta-link";
 import { PathRowCard } from "@/components/paths/path-row-card";
 import { PathsSheet } from "@/components/paths/paths-sheet";
 import { DismissibleNotice } from "@/components/paths/dismissible-notice";
 import { PageHeader } from "@/components/shared/page-header";
+import { isGenerated } from "@/lib/paths/generated";
 
-type KindFilter = "all" | "list" | "roadmap";
-const KIND_HREFS: Record<KindFilter, string> = { all: ROUTES.PATHS, list: ROUTES.PATHS_LISTS, roadmap: ROUTES.ROADMAPS };
-const KIND_OPTIONS: SegmentedOption<KindFilter>[] = [
-  { value: "all", label: "All", href: KIND_HREFS.all },
-  { value: "list", label: "Lists", href: KIND_HREFS.list },
-  { value: "roadmap", label: "Roadmaps", href: KIND_HREFS.roadmap },
-];
 /** Discover cards shown before "See more": two rows of the two-column grid. */
 const DISCOVER_PREVIEW = 4;
 const HOW_NOTICE = "how-to-learn";
 
 interface MyPathsProps {
-  kind: KindFilter;
   /** `?layout=` override (URL → saved → default). */
   layout?: string;
   /** `?discover=1`: the whole Discover list instead of the preview. */
   discover?: string;
 }
 
-/** The signed-in /paths index for one kind tab; each tab is its own route (/paths, /paths/lists, /paths/roadmaps). */
-export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
-  const [userPaths, publicLists, publicRoadmaps, preferences] = await Promise.all([
-    getUserPaths(kind === "all" ? undefined : kind),
-    kind === "roadmap" ? [] : getPublicPaths(),
-    kind === "list" ? [] : getDiscoverRoadmaps(),
+/** The signed-in /paths index. */
+export async function MyPaths({ layout, discover }: MyPathsProps) {
+  const [userPaths, publicLists, sharedPaths, preferences] = await Promise.all([
+    getUserPaths(),
+    getPublicPaths(),
+    getDiscoverPaths(),
     getPathPreferences().catch((): PathPreferences => ({ view: null, group_by: null, index_view: null, show_buddies: null, dismissed_notices: [] })),
   ]);
   // URL → saved on the account → default
   const indexView: IndexView = layout === "cards" || layout === "sheet" ? layout : (preferences.index_view ?? "cards");
   const trackedIds = new Set(userPaths.map((s) => s.id));
-  // one "Discover" for everything not started yet: built-in lists and roadmaps other learners shared
-  const discoverPaths = [...publicLists, ...publicRoadmaps].filter((s) => !trackedIds.has(s.id));
+  // one "Discover" for everything not started yet: built-in lists and paths other learners shared
+  const discoverPaths = [...publicLists, ...sharedPaths].filter((s) => !trackedIds.has(s.id));
 
   const showDiscover = discover === "1";
   const discoverHref = (on: boolean) => {
@@ -56,20 +48,19 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
     if (layout === "cards" || layout === "sheet") qs.set("layout", layout);
     if (on) qs.set("discover", "1");
     const query = qs.toString();
-    return query ? `${KIND_HREFS[kind]}?${query}` : KIND_HREFS[kind];
+    return query ? `${ROUTES.PATHS}?${query}` : ROUTES.PATHS;
   };
 
   return (
     <main className="page-container">
-      <PageHeader title="Paths" description="Track problem lists and AI-built learning roadmaps, with notes and spaced revision on every item.">
+      <PageHeader title="Paths" description="Track problem lists and AI-built learning paths, with notes and spaced revision on every item.">
         <PathsToolbar />
       </PageHeader>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Segmented ariaLabel="Kind" itemWidth="6rem" options={KIND_OPTIONS} showLabels value={kind} />
         {userPaths.length > 0 && (
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted-foreground">{userPaths.length} total</span>
-            <IndexViewToggle basePath={KIND_HREFS[kind]} saved={preferences.index_view} view={indexView} />
+            <IndexViewToggle saved={preferences.index_view} view={indexView} />
           </div>
         )}
       </div>
@@ -77,13 +68,9 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
       {userPaths.length === 0 ? (
         <div className="empty-state">
           <ListChecks aria-hidden className="empty-state-icon" />
-          <p className="text-muted-foreground font-medium">
-            {kind === "roadmap" ? "You have no roadmaps yet." : "You\u2019re not tracking any path yet."}
-          </p>
+          <p className="text-muted-foreground font-medium">You\u2019re not tracking any path yet.</p>
           <p className="text-sm text-muted-foreground">
-            {kind === "roadmap"
-              ? "State a goal and AI will build a personalized phase-by-phase learning path."
-              : "Start with a built-in path like Striver\u2019s A2Z or NeetCode 150, or create your own."}
+            Start with a built-in path like Striver\u2019s A2Z or NeetCode 150, create your own, or state a goal and let AI build one.
           </p>
           <p className="text-sm text-muted-foreground">{LEARNING_COPY.templateHint}</p>
           <DismissibleNotice account={{ dismissed: preferences.dismissed_notices.includes(HOW_NOTICE) }} className="mt-4 w-full max-w-xl text-left" guestStorageKey={`mf:${HOW_NOTICE}`} notice={HOW_NOTICE}>
@@ -106,7 +93,7 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
             {userPaths.map((path) => (
               <PathRowCard
                 key={path.id}
-                menu={path.kind === "roadmap" ? undefined : <PathCardMenu path={path} />}
+                menu={<PathCardMenu path={path} />}
                 path={path}
                 solvedCount={path.solved_count}
               >
@@ -123,12 +110,12 @@ export async function MyPaths({ kind, layout, discover }: MyPathsProps) {
       {discoverPaths.length > 0 && (
         <div className="mt-8">
           <h2 className="section-title mb-1 text-lg">{userPaths.length === 0 ? LEARNING_COPY.templateTitle : "Discover more paths"}</h2>
-          <p className="mb-3 text-sm text-muted-foreground">Lists and roadmaps you haven&apos;t started yet.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Paths you haven&apos;t started yet.</p>
           <ul className="card-grid-2 gap-4">
             {(showDiscover ? discoverPaths : discoverPaths.slice(0, DISCOVER_PREVIEW)).map((path) => (
               <PathRowCard key={path.id} path={path}>
-                {path.kind === "roadmap" ? (
-                  <ForkRoadmapButton pathId={path.id} title={path.name} />
+                {isGenerated(path) ? (
+                  <StartPathButton pathId={path.id} title={path.name} />
                 ) : (
                   <TrackPathButton name={path.name} pathId={path.id} />
                 )}

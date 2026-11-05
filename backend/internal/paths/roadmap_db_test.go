@@ -69,7 +69,7 @@ func TestRoadmapGeneratePersist(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPath: %v", err)
 	}
-	if got.Kind != KindRoadmap || *got.Status != StatusActive || got.ItemCount != 3 || got.GeneratedAt == nil {
+	if !got.Generated() || got.Status != StatusActive || got.ItemCount != 3 || got.GeneratedAt == nil {
 		t.Fatalf("persisted roadmap = %+v", got)
 	}
 	if got.GroupMeta["P1"].EstimatedWeeks == nil || *got.GroupMeta["P1"].EstimatedWeeks != 4 {
@@ -109,7 +109,7 @@ func TestRoadmapGeneratePersist(t *testing.T) {
 		t.Fatalf("MarkFailed: %v", err)
 	}
 	failed, _ := repo.GetPath(ctx, rm.ID, user)
-	if *failed.Status != StatusFailed || failed.GenerationError == nil || *failed.GenerationError != "boom" || failed.ItemCount != 3 {
+	if failed.Status != StatusFailed || failed.GenerationError == nil || *failed.GenerationError != "boom" || failed.ItemCount != 3 {
 		t.Fatalf("failed roadmap = %+v", failed)
 	}
 }
@@ -127,7 +127,7 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 		if err != nil {
 			t.Fatalf("GetPath: %v", err)
 		}
-		return *s.Status
+		return s.Status
 	}
 	setStatus(t, ctx, repo, user, rm.ID, items[0].TopicTag, "done")
 	if got := status(); got != StatusActive {
@@ -155,7 +155,7 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 		t.Fatalf("DeleteItem: %v", err)
 	}
 	s, _ := repo.GetPath(ctx, rm.ID, user)
-	if *s.Status != StatusCompleted || *s.Mode != ModeDefined || s.ItemCount != 2 {
+	if s.Status != StatusCompleted || *s.Mode != ModeDefined || s.ItemCount != 2 {
 		t.Fatalf("after delete = %+v", s)
 	}
 	// an archived roadmap is left alone, and reactivating a fully done one re-derives completed.
@@ -165,11 +165,11 @@ func TestRoadmapCompletionDerivation(t *testing.T) {
 	}
 	active := StatusActive
 	back, err := repo.UpdatePath(ctx, rm.ID, UpdatePathRequest{Status: &active})
-	if err != nil || *back.Status != StatusCompleted {
+	if err != nil || back.Status != StatusCompleted {
 		t.Fatalf("reactivate = %+v, %v", back, err)
 	}
 	// progress is per-item: the stats count shows in the list.
-	list, err := repo.ListUserPaths(ctx, user, KindRoadmap)
+	list, err := repo.ListUserPaths(ctx, user)
 	if err != nil || len(list) != 1 || list[0].Role != "owner" || list[0].SolvedCount != 2 || list[0].ItemCount != 2 {
 		t.Fatalf("list = %+v, %v", list, err)
 	}
@@ -218,15 +218,18 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 	if err != nil || len(d) != 1 || d[0].ItemCount != 3 || d[0].OrgID != nil || d[0].CreatedBy != nil {
 		t.Fatalf("discover = %+v, %v", d, err)
 	}
-	if err := repo.Subscribe(ctx, other, rm.ID); !errors.Is(err, ErrPathOnly) {
-		t.Fatalf("subscribe to roadmap: %v", err)
+	if err := repo.Subscribe(ctx, other, rm.ID); err != nil {
+		t.Fatalf("subscribe to a public generated path: %v", err)
+	}
+	if err := repo.Unsubscribe(ctx, other, rm.ID); err != nil {
+		t.Fatalf("unsubscribe: %v", err)
 	}
 
 	forked, _, err := svc.Fork(ctx, rm.ID, other, nil)
 	if err != nil {
 		t.Fatalf("Fork: %v", err)
 	}
-	if forked.ID == rm.ID || forked.IsPublic || *forked.Status != StatusActive || *forked.Mode != ModeDefined ||
+	if forked.ID == rm.ID || forked.IsPublic || forked.Status != StatusActive || *forked.Mode != ModeDefined ||
 		forked.CreatedBy == nil || *forked.CreatedBy != other || forked.Slug == rm.Slug {
 		t.Fatalf("fork = %+v", forked)
 	}
@@ -253,7 +256,7 @@ func TestRoadmapPublicReadAndFork(t *testing.T) {
 	if d, _ := repo.ListDiscover(ctx, 10, 0); len(d) != 0 {
 		t.Fatalf("deleted roadmap still in discover: %d", len(d))
 	}
-	if l, _ := repo.ListUserPaths(ctx, owner, ""); len(l) != 0 {
+	if l, _ := repo.ListUserPaths(ctx, owner); len(l) != 0 {
 		t.Fatalf("deleted roadmap still listed: %d", len(l))
 	}
 }
@@ -269,21 +272,18 @@ func TestRoadmapKindGuards(t *testing.T) {
 		t.Fatalf("CreatePath: %v", err)
 	}
 
-	if _, err := repo.AddItem(ctx, rm.ID, "x", AddItemRequest{Title: "x"}); !errors.Is(err, ErrPathOnly) {
-		t.Fatalf("AddItem on roadmap: %v", err)
+	if _, err := repo.AddItem(ctx, rm.ID, "", AddItemRequest{Title: "x"}); err != nil {
+		t.Fatalf("AddItem on a generated path: %v", err)
 	}
-	if _, err := repo.CombinePaths(ctx, user, Slugify("c"), CombinePathsRequest{Name: "c", PathIDs: []string{plain.ID, rm.ID}}); !errors.Is(err, ErrPathOnly) {
-		t.Fatalf("Combine with roadmap: %v", err)
+	if got, _ := repo.GetPath(ctx, rm.ID, user); got.Mode == nil || *got.Mode != ModeDefined {
+		t.Fatalf("hand edit must flip a generated path to defined: %+v", got.Mode)
 	}
-	if err := repo.Unsubscribe(ctx, user, rm.ID); !errors.Is(err, ErrPathOnly) {
-		t.Fatalf("Unsubscribe roadmap: %v", err)
+	if _, err := repo.CombinePaths(ctx, user, Slugify("c"), CombinePathsRequest{Name: "c", PathIDs: []string{plain.ID, rm.ID}}); !errors.Is(err, ErrGeneratedPath) {
+		t.Fatalf("Combine with a generated path: %v", err)
 	}
-	archived, public := StatusArchived, true
-	if _, err := repo.UpdatePath(ctx, plain.ID, UpdatePathRequest{Status: &archived}); !errors.Is(err, ErrRoadmapOnly) {
-		t.Fatalf("status on path: %v", err)
-	}
-	if _, err := repo.UpdatePath(ctx, plain.ID, UpdatePathRequest{IsPublic: &public}); !errors.Is(err, ErrRoadmapOnly) {
-		t.Fatalf("publish a path: %v", err)
+	archived := StatusArchived
+	if p, err := repo.UpdatePath(ctx, plain.ID, UpdatePathRequest{Status: &archived}); err != nil || p.Status != StatusArchived {
+		t.Fatalf("archive a hand-made path: %+v %v", p.Status, err)
 	}
 	if _, err := repo.SetGenerating(ctx, plain.ID, user); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("regenerate a path: %v", err)
@@ -298,13 +298,12 @@ func TestRoadmapKindGuards(t *testing.T) {
 	if _, err := repo.UpdatePath(ctx, rm.ID, UpdatePathRequest{Status: &archived}); !errors.Is(err, ErrNotReady) {
 		t.Fatalf("archive while generating: %v", err)
 	}
-	// plain paths still hard-delete
+	// a hand-made path is soft-deleted too
 	if err := repo.DeletePath(ctx, plain.ID); err != nil {
 		t.Fatalf("delete path: %v", err)
 	}
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM paths WHERE id = $1`, plain.ID).Scan(&n); err != nil || n != 0 {
-		t.Fatalf("plain path row survived delete: %d %v", n, err)
+	if _, err := repo.GetPathBySlug(ctx, plain.Slug); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("deleted path by slug: %v", err)
 	}
 }
 
