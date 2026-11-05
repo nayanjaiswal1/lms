@@ -7,11 +7,15 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
+
+// redisStartTimeout bounds container start-up on a loaded CI runner.
+const redisStartTimeout = 2 * time.Minute
 
 // New starts a Redis container for one test and returns a client to it; both
 // are torn down when the test ends.
@@ -22,7 +26,7 @@ func New(t *testing.T) *redis.Client {
 		ContainerRequest: testcontainers.ContainerRequest{
 			Image:        "redis:7-alpine",
 			ExposedPorts: []string{"6379/tcp"},
-			WaitingFor:   wait.ForListeningPort("6379/tcp"),
+			WaitingFor:   wait.ForLog("Ready to accept connections").WithStartupTimeout(redisStartTimeout),
 		},
 		Started: true,
 	})
