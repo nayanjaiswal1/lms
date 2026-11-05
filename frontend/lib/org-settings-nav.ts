@@ -19,7 +19,7 @@ const { MANAGE_ORG, MANAGE_SECURITY, VIEW_AUDIT_LOG } = PERMISSIONS.ADMIN;
 
 // Domains, Authentication and Integrations decide who gets in and which
 // credentials the org holds, so only owners (MANAGE_SECURITY) see them.
-export const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
+const ORG_SETTINGS_NAV: OrgSettingsNavItem[] = [
   { label: "Overview",       href: ROUTES.ORG_SETTINGS,              icon: LayoutDashboard, requiredPermission: MANAGE_ORG, exact: true },
   { label: "Domains",        href: ROUTES.ORG_SETTINGS_DOMAINS,      icon: Globe,           requiredPermission: MANAGE_SECURITY },
   { label: "Authentication", href: ROUTES.ORG_SETTINGS_AUTH,         icon: Shield,          requiredPermission: MANAGE_SECURITY },

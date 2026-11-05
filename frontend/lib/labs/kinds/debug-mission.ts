@@ -22,7 +22,7 @@ export const ACTIVITY_TYPE = {
   FILE_OPEN: "file_open",
 } as const
 
-export type ActivityType = (typeof ACTIVITY_TYPE)[keyof typeof ACTIVITY_TYPE]
+type ActivityType = (typeof ACTIVITY_TYPE)[keyof typeof ACTIVITY_TYPE]
 
 export interface ActivityEventInput {
   type: ActivityType
@@ -30,7 +30,7 @@ export interface ActivityEventInput {
   value: number
 }
 
-export interface ActivityEvent extends ActivityEventInput {
+interface ActivityEvent extends ActivityEventInput {
   occurred_at: string
 }
 
@@ -56,9 +56,6 @@ export const MISSION_BUILD_STEPS = [
   { label: "Wiring up the services", atSeconds: 14 },
   { label: "Starting your IDE", atSeconds: 24 },
 ] as const
-
-// Evidence files are read-only in the IDE (labs.missionIDESettings).
-export const MISSION_EVIDENCE_DIR = "evidence"
 
 /** mm:ss, or h:mm:ss from an hour up — the mission clock face. */
 export function formatMissionClock(totalSeconds: number): string {

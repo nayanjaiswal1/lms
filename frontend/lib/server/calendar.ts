@@ -22,12 +22,12 @@ import ROUTES from "@/lib/routes";
 // values synthesized from assessment due-windows (see Event.IsVirtual in
 // backend/internal/calendar/models.go). Never send "assessment" when creating
 // or updating an event; check is_virtual to gate the UI instead.
-export type CalendarEventType = "mentor_session" | "live_class" | "deadline" | "custom" | "task" | "assessment";
+type CalendarEventType = "mentor_session" | "live_class" | "deadline" | "custom" | "task" | "assessment";
 export type CalendarEventPriority = "low" | "medium" | "high" | "urgent";
-export type CalendarVisibility = "private" | "shared" | "public";
+type CalendarVisibility = "private" | "shared" | "public";
 export type AttendeeRole = "owner" | "editor" | "viewer";
 export type RsvpStatus = "pending" | "accepted" | "declined";
-export type CalendarEventStatus = "scheduled" | "cancelled";
+type CalendarEventStatus = "scheduled" | "cancelled";
 export type CalendarEventScope = "single" | "series";
 
 export interface Attendee {

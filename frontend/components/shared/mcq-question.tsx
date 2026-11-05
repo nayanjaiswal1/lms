@@ -9,7 +9,7 @@ import { PromptRenderer } from "@/components/shared/prompt-renderer";
 // Generic student-facing MCQ content — no correct-answer field, so this
 // shape is safe to pass straight from any question source (assessment
 // attempts, course final tests, ...) without a feature-specific import.
-export interface MCQQuestionContent {
+interface MCQQuestionContent {
   prompt: string;
   multiple: boolean;
   options: { id: string; text: string }[];

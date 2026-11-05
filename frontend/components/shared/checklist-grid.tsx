@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // Permission module → icon. Falls back to Layers for any module not in this
 // fixed catalogue (see docs/rbac.md § Permission Catalogue). Exported so
 // role-table.tsx can show the same per-module icon on its permission badges.
-export const MODULE_ICONS: Record<string, LucideIcon> = {
+const MODULE_ICONS: Record<string, LucideIcon> = {
   courses: BookOpen,
   assessments: ClipboardCheck,
   practice: Dumbbell,

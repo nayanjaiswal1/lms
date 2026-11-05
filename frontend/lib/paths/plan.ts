@@ -1,7 +1,7 @@
 import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
 
 /** The planning fields of a path item as the forms hold them. `day` is 1-based (the API's day_offset + 1). */
-export interface PlanValues {
+interface PlanValues {
   day_offset: number | null;
   cue_text: string | null;
   estimated_minutes: number | null;

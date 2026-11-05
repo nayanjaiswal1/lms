@@ -591,7 +591,7 @@ export interface PersonRef {
   name: string;
 }
 
-export interface AttentionItem {
+interface AttentionItem {
   item: ItemRef;
   detail: string;
   since: string | null;
@@ -749,7 +749,7 @@ export interface HealthReport {
   reasons: string[];
 }
 
-export interface DashboardHeader {
+interface DashboardHeader {
   status: ProjectStatus;
   days_left: number | null;
   release_target: string | null;
@@ -808,16 +808,6 @@ export interface UpdateReleaseInput {
   target_at?: string | null;
   clear_target?: boolean;
   status?: ReleaseStatus;
-}
-
-export interface SetItemReleaseInput {
-  version: number;
-  release_id: string | null;
-}
-
-export interface SetItemSprintInput {
-  version: number;
-  sprint_id: string | null;
 }
 
 interface ReleaseNoteItem {

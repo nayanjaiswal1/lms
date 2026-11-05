@@ -7,7 +7,7 @@ export type SaveState = "idle" | "saving" | "saved" | "error"
 let state: SaveState = "idle"
 const listeners = new Set<() => void>()
 
-export function setSaveState(next: SaveState): void {
+function setSaveState(next: SaveState): void {
   state = next
   for (const listener of listeners) listener()
 }

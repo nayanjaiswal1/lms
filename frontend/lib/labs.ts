@@ -177,7 +177,7 @@ export type GetSessionResponse = {
 } & LabKindBlocks
 
 // One catalog row (GET /api/labs/catalog) — the caller's best status included.
-export type LabCatalogStatus = 'not_started' | 'in_progress' | 'completed'
+type LabCatalogStatus = 'not_started' | 'in_progress' | 'completed'
 
 export interface LabCatalogEntry {
   lab_id: string

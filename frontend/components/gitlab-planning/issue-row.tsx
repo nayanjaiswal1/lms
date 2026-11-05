@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-export const STATUS_ICON: Record<AeStatusIcon, { icon: typeof Zap; tone: AeMTone }> = {
+const STATUS_ICON: Record<AeStatusIcon, { icon: typeof Zap; tone: AeMTone }> = {
   critical: { icon: CircleAlert, tone: "error" },
   in_progress: { icon: LoaderCircle, tone: "secondary" },
   open: { icon: CircleDot, tone: "muted" },

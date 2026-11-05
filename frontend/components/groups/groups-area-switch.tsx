@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import ROUTES from "@/lib/routes";
 
-export type GroupsArea = "groups" | "projects";
+type GroupsArea = "groups" | "projects";
 
 // Equal-width tabs so the sliding pill (translateX(i * 100%)) lines up with the active one.
 const TAB_WIDTH = { width: "6rem" } as const;

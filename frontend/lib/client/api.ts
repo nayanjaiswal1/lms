@@ -3,7 +3,7 @@ import { markAccountStale, renderedAccountId } from "@/lib/client/account-sync"
 
 // csrf_token is deliberately not httpOnly (double-submit cookie pattern) so
 // client components can read and echo it back — see backend RequireCSRF.
-export function csrfToken(): string {
+function csrfToken(): string {
   return (
     document.cookie
       .split("; ")

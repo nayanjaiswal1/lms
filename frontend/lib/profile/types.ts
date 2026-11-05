@@ -102,7 +102,7 @@ export interface ResumeExtract {
   social_links?: { linkedin?: string | null; github?: string | null; portfolio?: string | null }
 }
 
-export interface PublicCertificate {
+interface PublicCertificate {
   course_title: string
   issued_at: string
   cert_uuid: string

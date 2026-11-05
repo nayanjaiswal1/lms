@@ -2,7 +2,7 @@ import "server-only";
 
 import { apiGet } from "@/lib/server/api";
 
-export interface TestCase {
+interface TestCase {
   stdin: string;
   expected: string;
   hidden: boolean;

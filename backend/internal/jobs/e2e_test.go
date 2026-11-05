@@ -31,11 +31,6 @@ func setupTestDB(t *testing.T) *pgxpool.Pool {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-// randomSuffix returns a nanosecond-resolution string suffix for unique naming.
-func randomSuffix() string {
-	return fmt.Sprintf("%d", time.Now().UnixNano())
-}
-
 // createTestOrg inserts a minimal organization and registers a cleanup. Returns the org UUID.
 // The slug must satisfy the constraint ^[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]$.
 // We produce "ta" + last-12-digits of UnixNano which is 14 chars total — always valid.

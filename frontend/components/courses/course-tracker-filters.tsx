@@ -5,7 +5,7 @@ import { FilterChip, type FilterOption } from "@/components/shared/filter-chip";
 import { MODULE_TYPE_LABEL } from "@/lib/courses/module-types";
 
 export const COURSE_STATUS_VALUES = ["all", "todo", "done"] as const;
-export type CourseStatus = (typeof COURSE_STATUS_VALUES)[number];
+type CourseStatus = (typeof COURSE_STATUS_VALUES)[number];
 
 const STATUS_LABEL: Record<CourseStatus, string> = { all: "All", todo: "To do", done: "Done" };
 const ALL_TYPES = "all";

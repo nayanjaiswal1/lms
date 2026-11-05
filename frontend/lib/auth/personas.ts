@@ -2,7 +2,7 @@ import { PERMISSIONS } from "@/lib/auth/permission-codes";
 
 // A persona is a dashboard "lens", derived only from permission codes (never
 // role names). Order below is resolution priority, highest first.
-export const PERSONAS = {
+const PERSONAS = {
   admin: { label: "Admin", marker: PERMISSIONS.ADMIN.MANAGE_ORG },
   teach: { label: "Teach", marker: PERMISSIONS.COURSES.CREATE },
   mentor: { label: "Mentor", marker: PERMISSIONS.MENTORING.MANAGE_BATCHES },
@@ -16,7 +16,7 @@ export type ResolvedPersona = Persona | "viewer";
 
 const ORDER = Object.keys(PERSONAS) as Persona[];
 
-export function isPersona(value: unknown): value is Persona {
+function isPersona(value: unknown): value is Persona {
   return typeof value === "string" && value in PERSONAS;
 }
 

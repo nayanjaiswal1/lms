@@ -30,8 +30,8 @@ export interface Inside {
   entries: FinderEntry[] | null;
 }
 
-export const ALL_LABEL = "All";
-export const PAGES_LABEL = "Pages";
+const ALL_LABEL = "All";
+const PAGES_LABEL = "Pages";
 const RESULTS_LABEL = "Results";
 const ENTRY_ICON: Record<FinderEntry["kind"], LucideIcon> = {
   course: GraduationCap,

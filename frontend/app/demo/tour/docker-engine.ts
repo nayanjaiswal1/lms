@@ -1,4 +1,4 @@
-export interface DemoContainer {
+interface DemoContainer {
   id: string;
   name: string;
   image: string;

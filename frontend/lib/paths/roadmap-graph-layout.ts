@@ -27,7 +27,7 @@ export interface PhaseBox {
   milestones: MilestoneBox[];
 }
 
-export interface Connector {
+interface Connector {
   id: string;
   path: string;
 }

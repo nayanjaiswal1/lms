@@ -118,7 +118,6 @@ const DIFFICULTY = {
   MEDIUM: "medium",
   HARD:   "hard",
 } as const;
-export type Difficulty = (typeof DIFFICULTY)[keyof typeof DIFFICULTY];
 
 /** Units a path's duration can be entered in; days per unit is in lib/paths/duration.ts. */
 export const DURATION_UNIT_OPTIONS = [
@@ -250,7 +249,6 @@ export const WHATS_NEW_ICON = {
   ZAP:             "zap",
   STAR:            "star",
 } as const;
-export type WhatsNewIcon = (typeof WHATS_NEW_ICON)[keyof typeof WHATS_NEW_ICON];
 
 export const WHATS_NEW_ICON_OPTIONS = [
   { label: "Sparkles",  value: WHATS_NEW_ICON.SPARKLES },
@@ -327,7 +325,6 @@ const SKILL_LEVEL = {
   INTERMEDIATE: "intermediate",
   ADVANCED:     "advanced",
 } as const;
-export type SkillLevel = (typeof SKILL_LEVEL)[keyof typeof SKILL_LEVEL];
 
 export const SKILL_LEVEL_OPTIONS = [
   { label: "Beginner",     value: SKILL_LEVEL.BEGINNER },
@@ -370,7 +367,6 @@ const LEARNING_GOAL = {
   CRACK_INTERVIEWS: "crack_interviews",
   UPSKILL_TEAM:     "upskill_team",
 } as const;
-export type LearningGoal = (typeof LEARNING_GOAL)[keyof typeof LEARNING_GOAL];
 
 export const LEARNING_GOAL_OPTIONS = [
   { label: "Get First Job",       value: LEARNING_GOAL.GET_FIRST_JOB },
@@ -487,14 +483,14 @@ export const MENTOR_REPORT_REASON_OPTIONS = [
   { label: "Other",                  value: MENTOR_REPORT_REASON.OTHER },
 ] as const;
 
-export const MENTOR_REPORT_STATUS = {
+const MENTOR_REPORT_STATUS = {
   OPEN:      "open",
   REVIEWING: "reviewing",
   RESOLVED:  "resolved",
   DISMISSED: "dismissed",
 } as const;
 
-export const MENTOR_CHANGE_REQUEST_STATUS = {
+const MENTOR_CHANGE_REQUEST_STATUS = {
   PENDING:  "pending",
   APPROVED: "approved",
   DENIED:   "denied",
@@ -597,29 +593,6 @@ export const PROJECT_VISIBILITY_OPTIONS = [
   { label: "Internal", value: PROJECT_VISIBILITY.INTERNAL },
 ] as const;
 
-const PROJECT_TEAM_MEMBER_ROLE = {
-  LEAD:   "lead",
-  MEMBER: "member",
-} as const;
-
-export const PROJECT_TEAM_MEMBER_ROLE_OPTIONS = [
-  { label: "Lead",   value: PROJECT_TEAM_MEMBER_ROLE.LEAD },
-  { label: "Member", value: PROJECT_TEAM_MEMBER_ROLE.MEMBER },
-] as const;
-
-// GitLab's own numeric access-level scale (project_team_members.gitlab_access_level).
-const GITLAB_ACCESS_LEVEL = {
-  REPORTER:   20,
-  DEVELOPER:  30,
-  MAINTAINER: 40,
-} as const;
-
-export const GITLAB_ACCESS_LEVEL_OPTIONS = [
-  { label: "Reporter",   value: String(GITLAB_ACCESS_LEVEL.REPORTER) },
-  { label: "Developer",  value: String(GITLAB_ACCESS_LEVEL.DEVELOPER) },
-  { label: "Maintainer", value: String(GITLAB_ACCESS_LEVEL.MAINTAINER) },
-] as const;
-
 /** ProjectTeam.provision_status value that allows a re-provision. */
 export const PROVISION_FAILED = "failed";
 
@@ -656,28 +629,6 @@ export const CHECKPOINT_KIND_OPTIONS = [
   { label: "Design review",        value: "design_review" },
   { label: "Architecture review",  value: "architecture_review" },
   { label: "MR review",            value: "mr_review" },
-] as const;
-
-// project_tasks.status label + badge-variant maps (Batch 7 / Phase B).
-export const TASK_STATUS_LABEL: Record<string, string> = {
-  todo:        "To do",
-  in_progress: "In progress",
-  review:      "In review",
-  done:        "Done",
-};
-
-export const TASK_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-  todo:        "outline",
-  in_progress: "secondary",
-  review:      "secondary",
-  done:        "default",
-};
-
-export const TASK_STATUS_OPTIONS = [
-  { label: "To do",       value: "todo" },
-  { label: "In progress", value: "in_progress" },
-  { label: "In review",   value: "review" },
-  { label: "Done",        value: "done" },
 ] as const;
 
 // project_team_checkpoints.status / ci_status label + badge-variant maps —
@@ -1042,12 +993,12 @@ export const UI_FONT_SIZE_PRESETS = [
 ] as const;
 
 /** "ink", "amber" or a custom lowercase #rrggbb. */
-export type UiAccent = string;
-export type UiNav = (typeof UI_NAV_OPTIONS)[number]["value"];
+type UiAccent = string;
+type UiNav = (typeof UI_NAV_OPTIONS)[number]["value"];
 export type UiFont = (typeof UI_FONT_OPTIONS)[number]["value"];
-export type UiLeading = (typeof UI_LEADING_OPTIONS)[number]["value"];
-export type UiRadius = (typeof UI_RADIUS_OPTIONS)[number]["value"];
-export type UiMotion = (typeof UI_MOTION_OPTIONS)[number]["value"];
+type UiLeading = (typeof UI_LEADING_OPTIONS)[number]["value"];
+type UiRadius = (typeof UI_RADIUS_OPTIONS)[number]["value"];
+type UiMotion = (typeof UI_MOTION_OPTIONS)[number]["value"];
 
 export interface UiPreferences {
   fontSize: number;

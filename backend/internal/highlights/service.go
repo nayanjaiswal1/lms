@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/jobs"
@@ -161,22 +160,6 @@ func (s *Service) List(ctx context.Context, userID string, f ListFilter, p pagin
 		return pagination.Page[Highlight]{}, ErrInvalidSource
 	}
 	return s.repo.List(ctx, userID, f, p)
-}
-
-// OrphanBySource is a package-level function for other domains to call when
-// deleting content that may have associated highlights. Safe to call with a
-// pool directly — no Handler/Service/Repo instantiation needed.
-// Call pattern:  highlights.OrphanBySource(ctx, pool, "wiki_page", page.ID)
-func OrphanBySource(ctx context.Context, pool *pgxpool.Pool, sourceType, sourceID string) error {
-	_, err := pool.Exec(ctx,
-		`UPDATE highlights
-		 SET source_orphaned = TRUE, updated_at = now()
-		 WHERE source_type = $1 AND source_id = $2 AND source_orphaned = FALSE`,
-		sourceType, sourceID)
-	if err != nil {
-		return fmt.Errorf("highlights: orphan by source: %w", err)
-	}
-	return nil
 }
 
 // TopExplanations returns the most-served cached explanations for analytics.

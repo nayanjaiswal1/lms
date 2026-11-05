@@ -25,7 +25,7 @@ export function setLastOpened(pathId: string, itemId: string): void {
   listeners.forEach((l) => l());
 }
 
-export function subscribeLastOpened(listener: () => void): () => void {
+function subscribeLastOpened(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

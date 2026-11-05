@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 export type Scene = "dawn" | "day" | "evening" | "focus";
 
-export function timeScene(now: Date = new Date()): Exclude<Scene, "focus"> {
+function timeScene(now: Date = new Date()): Exclude<Scene, "focus"> {
   const h = now.getHours();
   if (h >= 5 && h < 11) return "dawn";
   if (h >= 11 && h < 17) return "day";

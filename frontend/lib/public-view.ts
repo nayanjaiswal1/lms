@@ -10,7 +10,7 @@ interface PublicViewRoute {
   except?: readonly string[];
 }
 
-export const PUBLIC_VIEW_ROUTES: readonly PublicViewRoute[] = [
+const PUBLIC_VIEW_ROUTES: readonly PublicViewRoute[] = [
   { pattern: "/courses" },
   { pattern: "/courses/browse" },
   { pattern: "/paths" },

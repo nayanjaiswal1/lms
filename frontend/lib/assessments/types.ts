@@ -237,12 +237,6 @@ export const SESSION_SUPERSEDED_MESSAGE =
 
 // ─── Evaluation types ─────────────────────────────────────────────────────────
 
-export interface EvaluationStatus {
-  attempt_id: string;
-  status: string;
-  has_result: boolean;
-}
-
 export interface EvaluationRow {
   id: string;
   question_id: string | null;
@@ -355,7 +349,7 @@ export interface AttemptRow {
 }
 
 // GradingQueueItem mirrors GET /api/assessments/grading-queue items (oldest first).
-export interface GradingQueueItem {
+interface GradingQueueItem {
   attempt_id: string;
   assessment_id: string;
   assessment_title: string;
