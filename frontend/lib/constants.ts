@@ -1044,6 +1044,8 @@ export const PATH_PLAN_COPY = {
   cuePlaceholder: "after breakfast, at my desk",
   minutes: "Minutes",
   titleRequired: "Title is required.",
+  descriptionLabel: "Details",
+  descriptionTooLong: `Details must be ${PATH_ITEM_LIMITS.descriptionMax} characters or fewer.`,
   titleTooLong: `Title must be ${PATH_ITEM_LIMITS.titleMax} characters or fewer.`,
   urlInvalid: "Link must start with http:// or https://.",
   dayInvalid: `Day must be a whole number from 1 to ${PATH_ITEM_LIMITS.dayOffsetMax + 1}.`,

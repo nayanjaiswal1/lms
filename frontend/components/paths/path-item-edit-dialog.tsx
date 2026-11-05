@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ItemField, PlanFields } from "@/components/paths/path-item-fields";
 import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
@@ -22,7 +24,7 @@ interface State {
   fieldErrors?: FieldErrors;
 }
 
-/** Owner-only editor for an item's title, link, day, cue and minutes. Mount it only while open. */
+/** Owner-only editor for an item's title, link, details, day, cue and minutes. Mount it only while open. */
 export function PathItemEditDialog({ pathId, item, onClose, onOptimistic }: PathItemEditDialogProps) {
   const [state, formAction, pending] = useActionState<State | null, FormData>(async (_prev, fd) => {
     const { values, errors } = readItemForm(fd);
@@ -62,6 +64,24 @@ export function PathItemEditDialog({ pathId, item, onClose, onOptimistic }: Path
             name="external_url"
             type="url"
           />
+          <div className="flex min-w-0 flex-col gap-1">
+            <Label className="text-xs text-muted-foreground" htmlFor={`${prefix}-description`}>
+              {PATH_PLAN_COPY.descriptionLabel}
+            </Label>
+            <Textarea
+              aria-invalid={errors?.description ? true : undefined}
+              defaultValue={item.description ?? undefined}
+              disabled={pending}
+              id={`${prefix}-description`}
+              name="description"
+              rows={4}
+            />
+            {errors?.description && (
+              <p className="text-xs text-destructive" role="alert">
+                {errors.description}
+              </p>
+            )}
+          </div>
           <PlanFields defaults={item} disabled={pending} errors={errors} idPrefix={prefix} />
           {state?.error && (
             <p className="text-sm text-destructive" role="alert">

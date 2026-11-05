@@ -88,7 +88,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
   // the owner's path actions, top right of the page
   const menu =
     ready && owner ? (
-      <PathActionsMenu archived={status === "archived"} generated={generated} isPublic={Boolean(path.is_public)} pathId={path.id} />
+      <PathActionsMenu generated={generated} path={path} />
     ) : ready && !owner && access !== "guest" ? (
       <ForkPathButton pathId={path.id} />
     ) : null;

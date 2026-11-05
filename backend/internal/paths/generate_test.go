@@ -30,7 +30,7 @@ func TestParseGeneratedSanitizes(t *testing.T) {
 	raw := `{"phases":[
 	  {"title":"Basics / Setup","description":"d","estimated_weeks":2,"milestones":[
 	    {"title":"M","estimated_hours":4,"modules":[
-	      {"title":"Intro to Go","description":"learn the basics","module_type":"course","estimated_minutes":45},
+	      {"title":"Intro to Go","description":"learn the basics","module_type":"course","estimated_minutes":45,"day":3},
 	      {"title":"  ","module_type":"course"},
 	      {"title":"Weird Type","module_type":"not_a_real_type"}]}]},
 	  {"title":"Basics / Setup","milestones":[{"title":"M","modules":[{"title":"Again","module_type":"quiz"}]}]}]}`
@@ -44,6 +44,9 @@ func TestParseGeneratedSanitizes(t *testing.T) {
 	first, weird, again := tree.Items[0], tree.Items[1], tree.Items[2]
 	if first.GroupPath[0] != "Basics - Setup" || first.GroupPath[1] != "M" || first.ItemType != ItemTypeCourse {
 		t.Errorf("first = %+v", first)
+	}
+	if first.DayOffset == nil || *first.DayOffset != 2 {
+		t.Errorf("day 3 must become day_offset 2: %+v", first.DayOffset)
 	}
 	if first.EstimatedMinutes == nil || *first.EstimatedMinutes != 45 || first.Description == nil || first.ResourceType != nil {
 		t.Errorf("first fields = %+v", first)

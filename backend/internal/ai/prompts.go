@@ -311,6 +311,7 @@ roadmap for one learner, based on their goal, current skill level, and available
 
 Return a JSON object with this exact shape:
 {
+  "title": "Short name for this path, e.g. English Speaking in 2 Weeks",
   "phases": [
     {
       "title": "Phase title",
@@ -326,7 +327,8 @@ Return a JSON object with this exact shape:
               "title": "Module title",
               "description": "1-2 sentence description of the concrete work involved",
               "module_type": "course|lab|dsa_problem|project|reading|quiz",
-              "estimated_minutes": 45
+              "estimated_minutes": 45,
+              "day": 3
             }
           ]
         }
@@ -336,6 +338,8 @@ Return a JSON object with this exact shape:
 }
 
 Rules:
+- "title" names the path in 3-8 words, under 60 characters, in the language of the goal. It is a name,
+  not a sentence: never copy the goal text, never start with "Roadmap" or "I want".
 - Sequence phases so each builds on the previous one's skills — do not reorder by convenience.
 - Use "course" for structured multi-topic learning, "lab" for hands-on sandboxed practice
   (terminal/infra/coding environments), "dsa_problem" for individual data structures & algorithms
@@ -346,6 +350,10 @@ Rules:
   real in-platform content after generation.
 - Do NOT fabricate specific resource names (e.g. no "Complete the 'Docker Basics' course") —
   describe what the learner should be able to do, not a named resource.
+- "day" is the 1-based day of the plan a module belongs to (day 1 is the first day). Set it on every
+  module when the timeframe is 4 weeks or shorter, or the goal names a number of days; otherwise
+  leave it out. Days never exceed the timeframe, never go backwards in module order, and an hour or
+  two of work fits one day.
 - 3-6 phases, 2-5 milestones per phase, 2-6 modules per milestone. Keep titles under 60 characters.
 - Ground every phase/milestone/module in the specific goal, skill level, and timeframe given — do
   not produce a generic catalog-agnostic path.

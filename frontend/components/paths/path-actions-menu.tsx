@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Globe, Lock, MoreVertical, RefreshCw, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Globe, Lock, MoreVertical, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -22,24 +22,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EditPathDialog } from "@/components/paths/edit-path-dialog";
 import { useIdempotencyKey } from "@/hooks/use-idempotency-key";
 import { deletePathAction, regeneratePathAction, updatePathAction } from "@/lib/paths/actions";
 import ROUTES from "@/lib/routes";
 import type { ActionResult } from "@/lib/server/api";
+import type { LearningPath } from "@/lib/server/paths";
 
 interface PathActionsMenuProps {
-  pathId: string;
-  isPublic: boolean;
-  archived: boolean;
+  path: LearningPath;
   /** Built from a goal: only those can be regenerated. */
   generated: boolean;
 }
 
 /** The owner's path actions (regenerate, share, archive, delete) behind one three-dot button. */
-export function PathActionsMenu({ pathId, isPublic, archived, generated }: PathActionsMenuProps) {
+export function PathActionsMenu({ path, generated }: PathActionsMenuProps) {
+  const { id: pathId } = path;
+  const isPublic = Boolean(path.is_public);
+  const archived = path.status === "archived";
   const router = useRouter();
   const withKey = useIdempotencyKey();
-  const [confirm, setConfirm] = useState<"regenerate" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<"regenerate" | "delete" | "edit" | null>(null);
   const [pending, setPending] = useState(false);
   const setConfirmDelete = (open: boolean) => setConfirm(open ? "delete" : null);
   const setConfirmRegenerate = (open: boolean) => setConfirm(open ? "regenerate" : null);
@@ -82,6 +85,10 @@ export function PathActionsMenu({ pathId, isPublic, archived, generated }: PathA
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => setConfirm("edit")}>
+            <Pencil aria-hidden className="mr-2 h-4 w-4" />
+            Edit details
+          </DropdownMenuItem>
           {generated && (
             <DropdownMenuItem onSelect={() => setConfirmRegenerate(true)}>
               <RefreshCw aria-hidden className="mr-2 h-4 w-4" />
@@ -119,6 +126,8 @@ export function PathActionsMenu({ pathId, isPublic, archived, generated }: PathA
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {confirm === "edit" && <EditPathDialog path={path} onClose={() => setConfirm(null)} />}
 
       <AlertDialog open={confirm === "regenerate"} onOpenChange={setConfirmRegenerate}>
         <AlertDialogContent className="modal-responsive">

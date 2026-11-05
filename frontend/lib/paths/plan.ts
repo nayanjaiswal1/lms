@@ -10,6 +10,8 @@ interface PlanValues {
 export interface ItemFormValues extends PlanValues {
   title: string;
   external_url: string | null;
+  /** Only present when the form has a details field (the edit dialog). */
+  description?: string;
 }
 
 export type FieldErrors = Partial<Record<keyof ItemFormValues, string>>;
@@ -27,7 +29,7 @@ function wholeNumber(raw: string, min: number, max: number): number | null | und
   return Number.isInteger(n) && n >= min && n <= max ? n : undefined;
 }
 
-/** Reads and checks the item form (title, link, day, cue, minutes); the server stays authoritative. */
+/** Reads and checks the item form (title, link, details, day, cue, minutes); the server stays authoritative. */
 export function readItemForm(fd: FormData): { values: ItemFormValues; errors: FieldErrors } {
   const errors: FieldErrors = {};
   const title = text(fd, "title");
@@ -46,10 +48,14 @@ export function readItemForm(fd: FormData): { values: ItemFormValues; errors: Fi
   const minutes = wholeNumber(text(fd, "estimated_minutes"), 1, PATH_ITEM_LIMITS.minutesMax);
   if (minutes === undefined) errors.estimated_minutes = PATH_PLAN_COPY.minutesInvalid;
 
+  const description = fd.has("description") ? text(fd, "description") : undefined;
+  if (description !== undefined && Array.from(description).length > PATH_ITEM_LIMITS.descriptionMax) errors.description = PATH_PLAN_COPY.descriptionTooLong;
+
   return {
     errors,
     values: {
       title,
+      ...(description === undefined ? {} : { description }),
       external_url: link || null,
       day_offset: day === null || day === undefined ? null : day - 1,
       cue_text: cue || null,

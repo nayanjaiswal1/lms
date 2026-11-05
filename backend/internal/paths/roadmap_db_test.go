@@ -345,3 +345,31 @@ func TestRoadmapReplan(t *testing.T) {
 		t.Fatalf("second replan: %v", err)
 	}
 }
+
+// The AI names a path only while it still has the placeholder made from the goal; a title the owner typed stays.
+func TestReplaceTreeNamesPath(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	repo := NewRepo(pool)
+	user := seedRoadmapUser(t, ctx, repo, "naming")
+
+	for _, tc := range []struct{ name, startName, want string }{
+		{"placeholder", defaultTitle("", "learn english in 2 weeks"), "English in 2 Weeks"},
+		{"typed", "My own title", "My own title"},
+	} {
+		shell, err := repo.CreateRoadmap(ctx, newRoadmap{
+			UserID: user, Name: tc.startName, Slug: Slugify(tc.startName + tc.name), Goal: "learn english in 2 weeks",
+			Mode: ModeGenerated, Status: StatusGenerating,
+		}, nil)
+		if err != nil {
+			t.Fatalf("%s: CreateRoadmap: %v", tc.name, err)
+		}
+		tree := roadmapTree{Title: "English in 2 Weeks", GroupMeta: map[string]GroupMeta{}, Items: []itemDraft{{Title: "a", GroupPath: []string{"P", "M"}}}}
+		if applied, err := repo.ReplaceTree(ctx, shell.ID, tree); err != nil || !applied {
+			t.Fatalf("%s: ReplaceTree: applied=%v err=%v", tc.name, applied, err)
+		}
+		if got, _ := repo.GetPath(ctx, shell.ID, user); got.Name != tc.want {
+			t.Fatalf("%s: name = %q, want %q", tc.name, got.Name, tc.want)
+		}
+	}
+}

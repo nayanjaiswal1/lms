@@ -171,6 +171,7 @@ export interface AddItemInput {
 /** Edit request: a cleared planning field is sent as null. */
 export interface UpdateItemInput {
   title?: string;
+  description?: string;
   external_url?: string | null;
   day_offset?: number | null;
   cue_text?: string | null;
