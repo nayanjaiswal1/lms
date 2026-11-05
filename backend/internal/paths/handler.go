@@ -436,6 +436,26 @@ func ValidateItemFields(title, difficulty, externalURL, cue, category, descripti
 	return fields
 }
 
+// validateItemPlacement adds to fields the errors of an item's type and group (phase, milestone).
+func validateItemPlacement(fields map[string]string, itemType *string, groupPath *[]string) {
+	if itemType != nil && !validItemTypes[*itemType] {
+		fields["item_type"] = "item_type must be one of: course, lab, dsa_problem, project, reading, quiz."
+	}
+	if groupPath == nil {
+		return
+	}
+	if len(*groupPath) > 2 {
+		fields["group_path"] = "group_path holds at most a phase and a milestone."
+		return
+	}
+	for _, g := range *groupPath {
+		if strings.TrimSpace(g) == "" || strings.Contains(g, "/") || utf8.RuneCountInString(g) > maxItemTitleLen {
+			fields["group_path"] = fmt.Sprintf("group names must be 1 to %d characters and contain no \"/\".", maxItemTitleLen)
+			return
+		}
+	}
+}
+
 // SetStart handles PATCH /api/paths/:id/start — the caller's own start date; 404 when they don't track the path.
 func (h *Handler) SetStart(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -482,7 +502,9 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value); len(fields) > 0 {
+	fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value)
+	validateItemPlacement(fields, req.ItemType, req.GroupPath)
+	if len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}

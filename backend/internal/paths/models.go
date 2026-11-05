@@ -212,6 +212,9 @@ type UpdateItemRequest struct {
 	DayOffset        Patch[int]    `json:"day_offset"`
 	CueText          Patch[string] `json:"cue_text"`
 	EstimatedMinutes Patch[int]    `json:"estimated_minutes"`
+	ItemType         *string       `json:"item_type,omitempty"`
+	// GroupPath is [], [phase] or [phase, milestone]; nil leaves the item's group alone.
+	GroupPath *[]string `json:"group_path,omitempty"`
 }
 
 // SetStartRequest is the body for PATCH /api/paths/:id/start.

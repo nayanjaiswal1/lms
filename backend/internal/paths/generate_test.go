@@ -147,3 +147,38 @@ func TestGenerationBusyIsConflict(t *testing.T) {
 		t.Fatalf("ErrGenerationBusy spec = %+v (mapped %v), want 409 with a message", spec, ok)
 	}
 }
+
+func TestValidateItemPlacement(t *testing.T) {
+	long := strings.Repeat("x", maxItemTitleLen+1)
+	cases := []struct {
+		name  string
+		typ   string
+		group []string
+		bad   string
+	}{
+		{"ok", "lab", []string{"Phase", "Milestone"}, ""},
+		{"clear group", "", []string{}, ""},
+		{"bad type", "video", nil, "item_type"},
+		{"three levels", "", []string{"a", "b", "c"}, "group_path"},
+		{"slash", "", []string{"a/b"}, "group_path"},
+		{"blank", "", []string{" "}, "group_path"},
+		{"too long", "", []string{long}, "group_path"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var typ *string
+			if tc.typ != "" {
+				typ = &tc.typ
+			}
+			var group *[]string
+			if tc.group != nil {
+				group = &tc.group
+			}
+			fields := map[string]string{}
+			validateItemPlacement(fields, typ, group)
+			if (tc.bad == "") != (len(fields) == 0) || (tc.bad != "" && fields[tc.bad] == "") {
+				t.Fatalf("fields = %v, want error on %q", fields, tc.bad)
+			}
+		})
+	}
+}

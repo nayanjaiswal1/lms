@@ -861,12 +861,14 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 		     description  = COALESCE($8, description),
 		     day_offset   = CASE WHEN $9::bool THEN $10::int ELSE day_offset END,
 		     cue_text     = CASE WHEN $11::bool THEN NULLIF($12::text, '') ELSE cue_text END,
-		     estimated_minutes = CASE WHEN $13::bool THEN $14::int ELSE estimated_minutes END
+		     estimated_minutes = CASE WHEN $13::bool THEN $14::int ELSE estimated_minutes END,
+		     item_type    = COALESCE($15, item_type),
+		     group_path   = COALESCE($16::text[], group_path)
 		 WHERE id = $1 AND path_id = $2
 		 RETURNING `+itemColumns,
 		itemID, pathID, req.Title, req.Category, req.Difficulty, req.ExternalURL.Set, req.ExternalURL.Value, req.Description,
 		req.DayOffset.Set, req.DayOffset.Value, req.CueText.Set, req.CueText.Value,
-		req.EstimatedMinutes.Set, req.EstimatedMinutes.Value,
+		req.EstimatedMinutes.Set, req.EstimatedMinutes.Value, req.ItemType, req.GroupPath,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

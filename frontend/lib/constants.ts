@@ -1037,13 +1037,32 @@ export const PATH_ITEM_LIMITS = {
   minutesMax: 1440,
 } as const;
 
+/** What a path item is; the API's item_type values. */
+export const PATH_ITEM_TYPE_OPTIONS = [
+  { label: "Course", value: "course" },
+  { label: "Lab", value: "lab" },
+  { label: "Practice problem", value: "dsa_problem" },
+  { label: "Project", value: "project" },
+  { label: "Reading", value: "reading" },
+  { label: "Quiz", value: "quiz" },
+] as const;
+
 export const PATH_PLAN_COPY = {
+  categoryLabel: "Category",
+  difficultyLabel: "Difficulty",
+  typeLabel: "Type",
+  phaseLabel: "Phase",
+  milestoneLabel: "Milestone",
+  groupInvalid: "Phase and milestone must not contain \"/\".",
+  milestoneNeedsPhase: "Add a phase before a milestone.",
+  noneOption: "None",
   disclosure: "Plan this item (day, cue, minutes)",
   day: "Day",
   cue: "Cue",
   cuePlaceholder: "after breakfast, at my desk",
   minutes: "Minutes",
   titleRequired: "Title is required.",
+  categoryTooLong: `Category must be ${PATH_ITEM_LIMITS.categoryMax} characters or fewer.`,
   descriptionLabel: "Details",
   descriptionTooLong: `Details must be ${PATH_ITEM_LIMITS.descriptionMax} characters or fewer.`,
   titleTooLong: `Title must be ${PATH_ITEM_LIMITS.titleMax} characters or fewer.`,

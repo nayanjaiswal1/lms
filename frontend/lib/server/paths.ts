@@ -172,6 +172,11 @@ export interface AddItemInput {
 export interface UpdateItemInput {
   title?: string;
   description?: string;
+  category?: string;
+  difficulty?: Difficulty;
+  item_type?: ItemType;
+  /** [], [phase] or [phase, milestone]. */
+  group_path?: string[];
   external_url?: string | null;
   day_offset?: number | null;
   cue_text?: string | null;

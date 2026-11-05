@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ItemField, PlanFields } from "@/components/paths/path-item-fields";
-import { PATH_ITEM_LIMITS, PATH_PLAN_COPY } from "@/lib/constants";
+import { ItemField, ItemSelect, PlanFields } from "@/components/paths/path-item-fields";
+import { DIFFICULTY_OPTIONS, PATH_ITEM_LIMITS, PATH_ITEM_TYPE_OPTIONS, PATH_PLAN_COPY } from "@/lib/constants";
 import { updatePathItemAction } from "@/lib/paths/actions";
 import { readItemForm, type FieldErrors } from "@/lib/paths/plan";
 import type { PathItem } from "@/lib/server/paths";
@@ -24,7 +24,7 @@ interface State {
   fieldErrors?: FieldErrors;
 }
 
-/** Owner-only editor for an item's title, link, details, day, cue and minutes. Mount it only while open. */
+/** Owner-only editor for every field of an item: title, type, difficulty, category, phase, milestone, link, details, day, cue and minutes. Mount it only while open. */
 export function PathItemEditDialog({ pathId, item, onClose, onOptimistic }: PathItemEditDialogProps) {
   const [state, formAction, pending] = useActionState<State | null, FormData>(async (_prev, fd) => {
     const { values, errors } = readItemForm(fd);
@@ -55,6 +55,38 @@ export function PathItemEditDialog({ pathId, item, onClose, onOptimistic }: Path
             name="title"
             required
           />
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <ItemSelect defaultValue={item.item_type} disabled={pending} id={`${prefix}-type`} label={PATH_PLAN_COPY.typeLabel} name="item_type" options={PATH_ITEM_TYPE_OPTIONS} />
+            <ItemSelect defaultValue={item.difficulty} disabled={pending} id={`${prefix}-difficulty`} label={PATH_PLAN_COPY.difficultyLabel} name="difficulty" options={DIFFICULTY_OPTIONS} />
+            <ItemField
+              defaultValue={item.category ?? undefined}
+              disabled={pending}
+              error={errors?.category}
+              id={`${prefix}-category`}
+              label={PATH_PLAN_COPY.categoryLabel}
+              maxLength={PATH_ITEM_LIMITS.categoryMax}
+              name="category"
+            />
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <ItemField
+              defaultValue={item.group_path?.[0]}
+              disabled={pending}
+              error={errors?.group_path}
+              id={`${prefix}-phase`}
+              label={PATH_PLAN_COPY.phaseLabel}
+              maxLength={PATH_ITEM_LIMITS.titleMax}
+              name="phase"
+            />
+            <ItemField
+              defaultValue={item.group_path?.[1]}
+              disabled={pending}
+              id={`${prefix}-milestone`}
+              label={PATH_PLAN_COPY.milestoneLabel}
+              maxLength={PATH_ITEM_LIMITS.titleMax}
+              name="milestone"
+            />
+          </div>
           <ItemField
             defaultValue={item.external_url ?? undefined}
             disabled={pending}
