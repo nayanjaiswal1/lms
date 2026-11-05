@@ -20,6 +20,7 @@ import type {
   PathBuddy,
   PathItem,
   PathPreferences,
+  UpdateGroupInput,
   UpdateItemInput,
   UpdatePathInput,
   UserPathSettings,
@@ -64,6 +65,12 @@ export async function updatePathItemAction(
   input: UpdateItemInput,
 ): Promise<ActionResult<PathItem>> {
   const result = await apiAction<PathItem>("PATCH", `/api/paths/${pathId}/items/${itemId}`, input);
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
+export async function updateGroupAction(pathId: string, input: UpdateGroupInput): Promise<ActionResult> {
+  const result = await apiAction("PATCH", `/api/paths/${pathId}/groups`, input);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }

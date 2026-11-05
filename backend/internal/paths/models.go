@@ -125,6 +125,9 @@ type UpdatePathRequest struct {
 	GroupIcons map[string]string `json:"group_icons,omitempty"`
 	// DurationDays sets the duration in days (0 clears it).
 	DurationDays *int `json:"duration_days,omitempty"`
+	// TargetRole and SkillLevel describe who the path is for ("" clears).
+	TargetRole *string `json:"target_role,omitempty"`
+	SkillLevel *string `json:"skill_level,omitempty"`
 }
 
 // PathItem is one problem within a path, joined with the requesting user's

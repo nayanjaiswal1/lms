@@ -54,6 +54,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Delete("/api/paths/{id}", h.DeletePath)
 		r.Patch("/api/paths/{id}/start", h.SetStart)
 		r.Patch("/api/paths/{id}/remind", h.SetRemind)
+		r.Patch("/api/paths/{id}/groups", h.UpdateGroup)
 		r.Post("/api/paths/{id}/items", h.AddItem)
 		r.Patch("/api/paths/{id}/items/{itemID}", h.UpdateItem)
 		r.Delete("/api/paths/{id}/items/{itemID}", h.DeleteItem)

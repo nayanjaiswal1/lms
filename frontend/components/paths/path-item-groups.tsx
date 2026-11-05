@@ -2,6 +2,8 @@
 
 import { GroupAccordion } from "@/components/paths/group-accordion";
 import { PathTableRow } from "@/components/paths/path-table-row";
+import { GroupEditBar } from "@/components/paths/group-edit-bar";
+import type { GroupMeta } from "@/lib/server/paths";
 import type { ItemGroup } from "@/lib/paths/group-items";
 
 interface PathItemGroupsProps {
@@ -11,6 +13,7 @@ interface PathItemGroupsProps {
   isEditMode: boolean;
   activeItemId?: string | null;
   hideCategory?: boolean;
+  groupMeta?: Record<string, GroupMeta>;
   onSelectItem?: (itemId: string) => void;
 }
 
@@ -21,11 +24,16 @@ export function PathItemGroups({
   isEditMode,
   activeItemId,
   hideCategory,
+  groupMeta,
   onSelectItem,
 }: PathItemGroupsProps) {
   return (
     <GroupAccordion groups={groups}>
-      {(items) => (
+      {(items, group) => (
+        <>
+        {isOwner && isEditMode && items[0]?.group_path?.[0] === group.label && (
+          <GroupEditBar groupMeta={groupMeta} items={items} pathId={pathId} phase={group.label} />
+        )}
         <ul className="divide-y divide-border">
           {items.map((item) => (
             <PathTableRow
@@ -40,6 +48,7 @@ export function PathItemGroups({
             />
           ))}
         </ul>
+        </>
       )}
     </GroupAccordion>
   );

@@ -67,6 +67,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrBuddyInvite:        {Status: http.StatusNotFound, Message: "This invite isn't valid."},
 	ErrBuddyLimit:         {Status: http.StatusConflict, Message: "You have reached the study buddy limit for this path."},
 	ErrBuddyExists:        {Status: http.StatusConflict, Message: "You are already paired on this path."},
+	ErrGroupExists:        {Status: http.StatusConflict, Message: "A group with that name already exists here."},
 	ErrGenerationBusy:     {Status: http.StatusConflict, Message: "Another generation is starting. Please try again in a moment."},
 }
 
@@ -274,6 +275,18 @@ func (h *Handler) UpdatePath(w http.ResponseWriter, r *http.Request) {
 	}
 	if fields := validateIcons(req.Icon, req.GroupIcons); len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
+		return
+	}
+	if req.SkillLevel != nil && *req.SkillLevel != "" && !slices.Contains(validSkillLevels, *req.SkillLevel) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"skill_level": "skill_level must be one of: beginner, intermediate, advanced.",
+		})
+		return
+	}
+	if req.TargetRole != nil && utf8.RuneCountInString(*req.TargetRole) > maxItemTitleLen {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"target_role": fmt.Sprintf("target_role must be %d characters or fewer.", maxItemTitleLen),
+		})
 		return
 	}
 

@@ -76,6 +76,9 @@ export interface UpdatePathInput {
   is_public?: boolean;
   /** Days; 0 clears it. */
   duration_days?: number;
+  /** "" clears. */
+  target_role?: string;
+  skill_level?: string;
 }
 
 export interface GeneratePathInput {
@@ -181,6 +184,17 @@ export interface UpdateItemInput {
   day_offset?: number | null;
   cue_text?: string | null;
   estimated_minutes?: number | null;
+}
+
+/** Edits one phase ([phase]) or milestone ([phase, milestone]); "" clears the description, 0 a span. */
+export interface UpdateGroupInput {
+  path: string[];
+  name?: string;
+  description?: string;
+  /** Phases only. */
+  estimated_weeks?: number;
+  /** Milestones only. */
+  estimated_hours?: number;
 }
 
 export interface ImportedPathItem {

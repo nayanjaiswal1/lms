@@ -321,10 +321,12 @@ func (r *Repo) UpdatePath(ctx context.Context, pathID string, req UpdatePathRequ
 		     icon        = CASE WHEN $6::text IS NULL THEN icon ELSE NULLIF($6, '') END,
 		     duration_days = CASE WHEN $8::int IS NULL THEN duration_days ELSE NULLIF($8, 0) END,
 		     group_meta  = COALESCE($7, group_meta),
+		     target_role = CASE WHEN $9::text IS NULL THEN target_role ELSE NULLIF($9, '') END,
+		     skill_level = CASE WHEN $10::text IS NULL THEN skill_level ELSE NULLIF($10, '') END,
 		     updated_at  = now()
 		 WHERE id = $1
 		 RETURNING `+pathColumns,
-		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays,
+		pathID, req.Name, req.Description, req.IsPublic, req.Status, req.Icon, newMeta, req.DurationDays, req.TargetRole, req.SkillLevel,
 	)
 	s, err := scanPath(row)
 	if err != nil {

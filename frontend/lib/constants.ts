@@ -1048,6 +1048,15 @@ export const PATH_ITEM_TYPE_OPTIONS = [
 ] as const;
 
 export const PATH_PLAN_COPY = {
+  editPhase: "Edit phase",
+  editMilestone: "Edit milestone",
+  groupName: "Name",
+  groupDescription: "Description",
+  groupWeeks: "Weeks",
+  groupHours: "Hours",
+  groupSaved: "Saved.",
+  groupNameRequired: "Name is required.",
+  groupSpanInvalid: "Enter a whole number, or leave it empty.",
   categoryLabel: "Category",
   difficultyLabel: "Difficulty",
   typeLabel: "Type",
