@@ -158,7 +158,7 @@ export function PathTableRow({
               <p className="text-sm font-medium text-foreground truncate" title={item.title}>{item.title}</p>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="-my-1.5 flex shrink-0 items-center gap-2">
             {item.item_type && <ModuleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" item={item} />}
             {item.estimated_minutes ? <span className="text-xs text-muted-foreground">{item.estimated_minutes} min</span> : null}
             {item.difficulty && <DifficultyBadge difficulty={item.difficulty} />}
