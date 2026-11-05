@@ -212,9 +212,15 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
                 </Link>
               </Button>
             )}
-            {tracked && (
-              <RevisionSettings isEditMode={editing} isOwner={canEdit} items={live} slug={path.slug} toggleEditModeHref={href({ edit: editing ? null : "1", item: null })} />
+            {tracked && canEdit && (
+              <Button asChild size="sm" variant={editing ? "secondary" : "outline"}>
+                <Link href={href({ edit: editing ? null : "1", item: null })}>
+                  <Pencil aria-hidden className="h-4 w-4" />
+                  {editing ? "Done editing" : "Edit items"}
+                </Link>
+              </Button>
             )}
+            {tracked && <RevisionSettings items={live} slug={path.slug} />}
             {buddy}
             {menu}
           </div>
