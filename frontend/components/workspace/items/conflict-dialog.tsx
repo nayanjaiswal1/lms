@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { WorkItem } from "@/lib/workspace/types";
 
-export interface ConflictField {
+interface ConflictField {
   label: string;
   yours: string;
   current: string;

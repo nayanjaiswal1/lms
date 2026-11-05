@@ -19,7 +19,7 @@ const MR_STATE_VARIANT: Record<string, "default" | "secondary" | "destructive" |
 // TeamActivityPipeline's own doc comment in lib/workspace/project-types.ts), so this
 // only maps the common terminal/active states; anything else falls back to
 // "outline" rather than growing this map to track GitLab's full CI vocabulary.
-export const PIPELINE_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+const PIPELINE_STATUS_VARIANT: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   success: "default",
   running: "secondary",
   pending: "outline",

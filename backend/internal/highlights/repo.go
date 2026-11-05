@@ -120,13 +120,6 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 	return h, nil
 }
 
-// OrphanBySource no longer supported — the new learning_annotations schema
-// doesn't track source orphaning. Highlights are preserved if their source is deleted.
-// This is a no-op stub kept for compatibility.
-func (r *Repo) OrphanBySource(ctx context.Context, sourceType, sourceID string) error {
-	return nil
-}
-
 // GetExplanationByHash looks up the shared explanation cache for the given hash.
 // Returns (explanation, true, nil) on hit, (zero, false, nil) on miss.
 func (r *Repo) GetExplanationByHash(ctx context.Context, textHash string) (Explanation, bool, error) {

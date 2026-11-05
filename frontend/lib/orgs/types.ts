@@ -7,7 +7,7 @@ type OrgStatus =
 
 export type OrgRole = "owner" | "admin" | "mentor" | "instructor" | "learner";
 
-export type MemberStatus = "active" | "suspended" | "removed";
+type MemberStatus = "active" | "suspended" | "removed";
 
 export interface Org {
   id: string;

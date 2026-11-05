@@ -28,7 +28,7 @@ export interface LabKindWorkspaceProps {
  * and, if it is browsable, its catalog config in lib/labs/kinds/catalog.ts);
  * LabWorkspaceContent itself does not change.
  */
-export const LAB_KIND_WORKSPACES: Partial<Record<LabType, ComponentType<LabKindWorkspaceProps>>> = {
+const LAB_KIND_WORKSPACES: Partial<Record<LabType, ComponentType<LabKindWorkspaceProps>>> = {
   debug: DebugWorkspace,
 }
 

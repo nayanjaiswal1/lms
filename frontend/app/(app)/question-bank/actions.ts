@@ -73,10 +73,3 @@ export async function createCategoryAction(name: string): Promise<ActionResult<C
   if (result.ok) revalidatePath(ROUTES.QUESTION_BANK);
   return result;
 }
-
-export async function archiveQuestionAction(questionId: string): Promise<FormState> {
-  const result = await apiAction("DELETE", `/api/questions/${questionId}`);
-  if (!result.ok) return { error: result.error ?? "Could not archive the question." };
-  revalidatePath(ROUTES.QUESTION_BANK);
-  return { ok: true };
-}

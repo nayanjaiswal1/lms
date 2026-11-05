@@ -668,12 +668,6 @@ const (
 	CheckpointKindMilestone          = "milestone"
 )
 
-// CheckpointKindNeedsProposal reports whether kind is voted on via
-// ProjectDesignProposal/ProjectDesignVote rather than (or alongside) an MR.
-func CheckpointKindNeedsProposal(kind string) bool {
-	return kind == CheckpointKindDesignReview || kind == CheckpointKindArchitectureReview
-}
-
 // ValidCheckpointKinds is every value migration 022's CHECK constraint
 // accepts — handlers validate against this before it ever reaches the DB, so
 // a bad kind fails as a field error, not a constraint-violation 500.

@@ -23,7 +23,7 @@ interface UnverifiedAccessClaims {
   org_role?: string;
 }
 
-export async function getUnverifiedClaims(): Promise<UnverifiedAccessClaims | null> {
+async function getUnverifiedClaims(): Promise<UnverifiedAccessClaims | null> {
   const store = await cookies();
   const token = store.get("access_token")?.value;
   if (!token) return null;

@@ -283,7 +283,7 @@ interface MCQContent {
   explanation?: string;
 }
 
-export interface TestCase {
+interface TestCase {
   id: string;
   stdin: string;
   expected: string;

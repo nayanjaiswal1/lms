@@ -94,18 +94,6 @@ export async function toggleDiaryTaskAction(id: string, done: boolean): Promise<
   return result;
 }
 
-export async function updateDiaryTaskTagsAction(id: string, tags: string[]): Promise<ActionResult<DiaryTask>> {
-  const result = await apiAction<DiaryTask>("PATCH", `/api/diary/tasks/${encodeURIComponent(id)}`, { tags });
-  if (result.ok) revalidatePath(ROUTES.DIARY);
-  return result;
-}
-
-export async function deleteDiaryTaskAction(id: string): Promise<ActionResult<null>> {
-  const result = await apiAction<null>("DELETE", `/api/diary/tasks/${encodeURIComponent(id)}`);
-  if (result.ok) revalidatePath(ROUTES.DIARY);
-  return result;
-}
-
 // ─── Diary "Goals" strip (a read display over the habit tracker — see
 // GoalStatus in internal/diary/models.go) ───────────────────────────────────
 //

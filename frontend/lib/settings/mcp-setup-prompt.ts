@@ -1,4 +1,4 @@
-export const AGENT_SETUP_PATH = "/agent-setup.md";
+const AGENT_SETUP_PATH = "/agent-setup.md";
 const DEFAULT_BRAND = "MindForge";
 
 // The doc route is public and has no org context, so the brand name travels in

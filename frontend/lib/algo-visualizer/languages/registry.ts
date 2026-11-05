@@ -3,7 +3,7 @@ import type { LanguageFrontend, LanguageId, TraceResult } from "../core/types";
 import { parseJavaScript } from "./javascript/parser";
 import { parsePython } from "./python/parser";
 
-export const LANGUAGES: Record<LanguageId, LanguageFrontend> = {
+const LANGUAGES: Record<LanguageId, LanguageFrontend> = {
   python: {
     id: "python",
     label: "Python",

@@ -129,18 +129,6 @@ const (
 	ChangeRequestStatusDenied   = "denied"
 )
 
-var validChangeRequestResolutions = map[string]struct{}{
-	ChangeRequestStatusApproved: {},
-	ChangeRequestStatusDenied:   {},
-}
-
-// IsValidChangeRequestResolution reports whether status is a valid terminal
-// value staff may resolve a change request to.
-func IsValidChangeRequestResolution(status string) bool {
-	_, ok := validChangeRequestResolutions[status]
-	return ok
-}
-
 // ChangeRequest is a student's request to be reassigned a different mentor.
 // Matches mentor_change_requests (024_mentor_change_requests.sql).
 type ChangeRequest struct {

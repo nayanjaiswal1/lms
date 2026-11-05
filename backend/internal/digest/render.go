@@ -429,16 +429,6 @@ func dueHabits(habits []HabitDay, wd time.Weekday) []HabitDay {
 	return out
 }
 
-func habitsDone(habits []HabitDay) int {
-	n := 0
-	for _, h := range habits {
-		if h.DoneToday {
-			n++
-		}
-	}
-	return n
-}
-
 // buildTomorrow lists tomorrow's plan (≤ maxTomorrowItems), in priority
 // order: timed calendar events, due path revisions, "N cards due", scheduled
 // tasks, habits due, then the next to-do of each path in turn.

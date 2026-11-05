@@ -1,6 +1,18 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["public/**", "vendor/**"],
-  "ignoreDependencies": ["server-only"],
-  "ignoreBinaries": []
+  "ignore": [
+    "public/**",
+    "vendor/**"
+  ],
+  "ignoreDependencies": [
+    "server-only",
+    "vite"
+  ],
+  "ignoreBinaries": [],
+  "ignoreIssues": {
+    "components/ui/**": [
+      "exports",
+      "types"
+    ]
+  }
 }

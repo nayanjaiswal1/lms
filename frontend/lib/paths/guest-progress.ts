@@ -50,7 +50,7 @@ const EMPTY: GuestState = {
 };
 
 /** Progress as a whole percent, rounded down so only a finished path is 100; the backend derives the bucket from it. */
-export function percentOf(done: number, total: number): number {
+function percentOf(done: number, total: number): number {
   if (total <= 0 || done <= 0) return 0;
   return Math.min(100, Math.floor((done * 100) / total));
 }

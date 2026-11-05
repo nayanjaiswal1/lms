@@ -4,7 +4,7 @@ export type Energy = "sharp" | "tired";
 
 type ChipKind = "deadline" | "category" | "duration" | "vague";
 
-export interface Chip {
+interface Chip {
   id: string;
   kind: ChipKind;
   label: string;
@@ -12,7 +12,7 @@ export interface Chip {
   value?: string;
 }
 
-export type TaskStatus =
+type TaskStatus =
   | "inbox"
   | "planned"
   | "active"

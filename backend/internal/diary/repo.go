@@ -154,13 +154,6 @@ func (r *Repo) UpdateContent(ctx context.Context, userID, id, content string) (E
 	return e, nil
 }
 
-// SaveAnalysis persists the resolved highlight list and the content hash
-// they were computed from, and stamps analyzed_at — called by Service.Apply
-// once habit/whatnow mutations have already been applied.
-func (r *Repo) SaveAnalysis(ctx context.Context, id string, highlights []Highlight, hash string) error {
-	return saveAnalysis(ctx, r.pool, id, highlights, hash)
-}
-
 // SaveAnalysisTx is SaveAnalysis inside the caller's transaction.
 func (r *Repo) SaveAnalysisTx(ctx context.Context, tx pgx.Tx, id string, highlights []Highlight, hash string) error {
 	return saveAnalysis(ctx, tx, id, highlights, hash)

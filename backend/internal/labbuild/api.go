@@ -83,11 +83,6 @@ func (s *Service) startBuild(ctx context.Context, recipeID, userID string, snap 
 	return &StartResult{Build: b, Queued: true}, nil
 }
 
-// GetBuild returns an org's build (status + report).
-func (s *Service) GetBuild(ctx context.Context, orgID, buildID string) (*Build, error) {
-	return s.repo.GetBuildForOrg(ctx, orgID, buildID)
-}
-
 // BuildView is the GET /builds/{id} payload: the build plus its variants.
 type BuildView struct {
 	*Build

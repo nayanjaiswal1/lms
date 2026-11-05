@@ -225,7 +225,7 @@ interface VariantReport {
   pending_runs?: string[];
 }
 
-export interface BuildReport {
+interface BuildReport {
   error?: string;
   issues?: RecipeIssue[];
   recipe_hash?: string;

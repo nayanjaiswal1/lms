@@ -67,14 +67,6 @@ export async function updateProjectAction(projectId: string, input: UpdateProjec
   return result;
 }
 
-// Pins (installationId set) or clears (null → org default) the GitLab pool
-// entry; separate from updateProjectAction because PATCH can't express "clear".
-export async function setProjectInstallationAction(projectId: string, installationId: string | null): Promise<ActionResult<ProjectAssignment>> {
-  const result = await apiAction<ProjectAssignment>("PUT", `${BASE}/${projectId}/installation`, { installation_id: installationId });
-  if (result.ok) refreshProject();
-  return result;
-}
-
 export async function deleteProjectAction(projectId: string): Promise<ActionResult> {
   const result = await apiAction("DELETE", `${BASE}/${projectId}`);
   if (result.ok) refreshProjectLists();
