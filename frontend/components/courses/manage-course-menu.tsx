@@ -47,6 +47,11 @@ export function ManageCourseMenu({
             <Link href={ROUTES.courseEditSettings(courseSlug)}>Edit</Link>
           </DropdownMenuItem>
         )}
+        {canEdit && (
+          <DropdownMenuItem asChild>
+            <Link href={ROUTES.courseEditRevision(courseSlug)}>Revision content</Link>
+          </DropdownMenuItem>
+        )}
         {published && (
           <DropdownMenuItem asChild>
             <Link href={ROUTES.course(courseSlug)} rel="noopener noreferrer" target="_blank">
