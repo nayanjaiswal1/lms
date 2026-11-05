@@ -35,6 +35,8 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 		r.Put("/api/modules/{moduleID}/translations/{locale}", h.PutModuleTranslation)
 		r.Delete("/api/modules/{moduleID}/translations/{locale}", h.DeleteModuleTranslation)
 
+		r.Put("/api/courses/{courseID}/revision-content", h.PutRevisionContent)
+
 		r.Post("/api/upload", h.UploadAsset)
 		r.Post("/api/upload/course-asset", h.GetUploadURL)
 		// A draft outline for review — no rows are created.
@@ -76,6 +78,7 @@ func (h *Handler) RegisterRoutes(r chi.Router) {
 	r.Get("/api/courses/next-topic", h.GetNextTopic)
 	r.Get("/api/courses/by-slug/{slug}", h.GetCourseBySlug)
 	r.Get("/api/courses/{courseID}", h.GetCourse)
+	r.Get("/api/courses/{courseID}/revision-content", h.GetRevisionContent)
 	r.Post("/api/courses/{courseID}/enroll", h.Enroll)
 	r.Post("/api/courses/{courseID}/checkout", h.StartCheckout)
 	r.Get("/api/courses/{courseID}/purchase-status", h.PurchaseStatus)
