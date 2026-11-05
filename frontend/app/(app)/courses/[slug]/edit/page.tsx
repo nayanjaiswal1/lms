@@ -70,6 +70,9 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
           <Link className="text-muted-foreground transition-colors hover:text-foreground" href={ROUTES.courseEditAnalytics(slug)}>
             View analytics
           </Link>
+          <Link className="text-muted-foreground transition-colors hover:text-foreground" href={ROUTES.courseEditRevision(slug)}>
+            Revision content
+          </Link>
           {tree.status === "published" && (
             <Link
               className="text-muted-foreground transition-colors hover:text-foreground"

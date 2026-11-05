@@ -215,6 +215,7 @@ const ROUTES = {
   courseEdit:               (slug: string)                      => `/courses/${slug}/edit`,
   courseEditSettings:       (slug: string)                      => `/courses/${slug}/edit/settings`,
   courseEditAnalytics:      (slug: string)                      => `/courses/${slug}/edit/analytics`,
+  courseEditRevision:       (slug: string)                      => `/courses/${slug}/edit/revision`,
   bundle:                   (slug: string)                      => `/bundles/${slug}`,
   bundleEdit:               (slug: string)                      => `/bundles/${slug}/edit`,
   group:                    (id: string)                        => `/groups/${id}`,

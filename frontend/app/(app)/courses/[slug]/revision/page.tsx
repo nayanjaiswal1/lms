@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Download, ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CourseTabPage } from "@/components/courses/course-tab-page";
+import { RevisionContent } from "@/components/revision-content/revision-content";
 import { RevisionPlanCard } from "@/components/revision-plan/revision-plan-card";
 import { computeCompletion } from "@/lib/courses/progress";
 import { getCourseDetailBySlug } from "@/lib/server/courses";
 import { getPaymentsCurrency } from "@/lib/server/payments";
+import { getRevisionContent } from "@/lib/server/revision-content";
 import { getRevisionPlan } from "@/lib/server/revision-plan";
 import ROUTES from "@/lib/routes";
 
@@ -28,10 +30,15 @@ export default async function CourseRevisionPage({ params }: Props) {
   const ids = course.sections.flatMap((s) => s.modules.map((m) => m.id));
   const { completed, total } = computeCompletion(ids, course.progress?.modules ?? []);
   const complete = total > 0 && completed === total;
-  const [plan, currency] = await Promise.all([complete ? getRevisionPlan(course.id).catch(() => null) : Promise.resolve(null), getPaymentsCurrency()]);
+  const [content, plan, currency] = await Promise.all([getRevisionContent(course.id), complete ? getRevisionPlan(course.id).catch(() => null) : Promise.resolve(null), getPaymentsCurrency()]);
 
   return (
     <CourseTabPage active="revision" course={course} currency={currency}>
+      {content && (
+        <div className="card-base mb-4 p-5">
+          <RevisionContent courseId={course.id} editable={false} initialContent={content} />
+        </div>
+      )}
       <div className="card-base mb-4 flex flex-wrap items-center justify-between gap-3 p-5">
         <div className="space-y-1">
           <h2 className="section-title">Study with your AI</h2>
