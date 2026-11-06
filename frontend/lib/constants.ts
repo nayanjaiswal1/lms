@@ -25,6 +25,9 @@ export const DEFAULT_LANDING_PAGE_OPTIONS = [
 export const LAST_PAGE_COOKIE = "last_page";
 /** Request header the proxy sets on signed-out /paths pages so the layout renders the public shell. */
 export const GUEST_SHELL_HEADER = "x-mf-guest-shell";
+// Public entry pages that bounce a signed-in user straight to their landing page. They must never be remembered as
+// the "last page": /last-visited would send the user there and the page would send them back, looping forever.
+export const SIGNED_IN_REDIRECT_PATHS: ReadonlySet<string> = new Set([ROUTES.HOME, ROUTES.ORG_LANDING, ROUTES.LOGIN, ROUTES.REGISTER]);
 // Epoch-ms of the last DB sync of that page; throttles the cross-device write.
 export const LAST_PAGE_SYNC_COOKIE = "last_page_sync";
 export const LAST_PAGE_SYNC_INTERVAL_MS = 60_000;
