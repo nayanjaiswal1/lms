@@ -215,22 +215,6 @@ func requirePathAccess(ctx context.Context, rt *Router, userID, pathID string) e
 	return nil
 }
 
-// findPathItem locates one item within pathID's items-with-progress list —
-// paths.Repo has no get-item-by-id lookup, so update_path_item's BeforeState
-// snapshot reuses the same listing ListItemsWithProgress already provides.
-func findPathItem(ctx context.Context, rt *Router, pathID, itemID, userID string) (paths.PathItem, error) {
-	items, err := rt.pathsRepo.ListItemsWithProgress(ctx, pathID, userID)
-	if err != nil {
-		return paths.PathItem{}, fmt.Errorf("mcpconnect.findPathItem: %w", err)
-	}
-	for _, it := range items {
-		if it.ID == itemID {
-			return it, nil
-		}
-	}
-	return paths.PathItem{}, fmt.Errorf("mcpconnect: item %q not found in path %q", itemID, pathID)
-}
-
 // entryArgString reads a string field back out of a logged ActionLogEntry's
 // Args — which decodes from jsonb as map[string]any, not the original
 // map[string]any the tool call received, so this is a plain type assertion
@@ -1399,12 +1383,18 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
+			path.ItemCount = len(items)
+			for _, it := range items {
+				if it.Status == "done" {
+					path.SolvedCount++
+				}
+			}
 			return map[string]any{"path": path, "items": mcpPathItems(items)}, nil
 		},
 	},
 	{
 		Name:        "create_path",
-		Description: "Create a new, empty problem path owned by the student — a private tracker for a custom problem list. Use add_path_item afterward to populate it, or combine_paths to build one from existing paths instead.",
+		Description: "Create a new, empty problem path owned by the student — a private tracker for a custom problem list. Use add_path_items afterward to populate it, or combine_paths to build one from existing paths instead.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1467,9 +1457,13 @@ var tools = []mcpTool{
 			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 				return nil, err
 			}
-			return rt.pathsRepo.UpdatePath(ctx, pathID, paths.UpdatePathRequest{
+			if _, err := rt.pathsRepo.UpdatePath(ctx, pathID, paths.UpdatePathRequest{
 				Name: optString(args, "name"), Description: optString(args, "description"), DurationDays: optIntPtr(args, "duration_days"),
-			})
+			}); err != nil {
+				return nil, err
+			}
+			// Re-read: UpdatePath's row carries no item counts, so its result would show item_count 0.
+			return rt.pathsRepo.GetPath(ctx, pathID, id.UserID)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			if err := requirePathOwner(ctx, rt, id.UserID, entry.TargetID); err != nil {
@@ -1576,211 +1570,9 @@ var tools = []mcpTool{
 			return rt.pathsRepo.DeletePath(ctx, entry.TargetID)
 		},
 	},
-	{
-		Name:        "add_path_item",
-		Description: "Add a new problem/topic to a path the student owns. For a day-by-day plan set day_offset (0-based) on each item, plus estimated_minutes and cue_text if useful; the path then shows grouped by day.",
-		Scope:       ScopePaths,
-		Permission:  paths.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"path_id":           map[string]any{"type": "string"},
-				"title":             map[string]any{"type": "string"},
-				"category":          map[string]any{"type": "string"},
-				"difficulty":        map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
-				"external_url":      map[string]any{"type": "string"},
-				"day_offset":        map[string]any{"type": "integer", "description": "Planned day, 0-based: day 1 is 0, day 14 is 13. Items with a day show grouped by day in the path."},
-				"cue_text":          map[string]any{"type": "string", "description": "When or where the item fits that day, e.g. \"after breakfast\"."},
-				"estimated_minutes": map[string]any{"type": "integer", "description": "Minutes the item takes (1 or more)."},
-				"skill":             map[string]any{"type": "string", "description": "What the item practises, free text in any language."},
-			},
-			"required": []string{"path_id", "title"},
-		},
-		TargetType: "path_item",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pathID, err := argString(args, "path_id")
-			if err != nil {
-				return nil, err
-			}
-			title, err := argString(args, "title")
-			if err != nil {
-				return nil, err
-			}
-			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
-				return nil, err
-			}
-			if err := validatePathItemArgs(&title, args); err != nil {
-				return nil, err
-			}
-			return rt.pathsRepo.AddItem(ctx, pathID, "", paths.AddItemRequest{
-				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"), ExternalURL: optString(args, "external_url"),
-				DayOffset: optIntPtr(args, "day_offset"), CueText: optString(args, "cue_text"), EstimatedMinutes: optIntPtr(args, "estimated_minutes"), Skill: optString(args, "skill"),
-			})
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			pathID, ok := entryArgString(entry, "path_id")
-			if !ok {
-				return fmt.Errorf("mcpconnect: revert add_path_item: missing path_id in logged args")
-			}
-			return rt.pathsRepo.DeleteItem(ctx, pathID, entry.TargetID)
-		},
-	},
-	{
-		Name:        "update_path_item",
-		Description: "Edit the title/category/difficulty/external_url and the day plan (day_offset, cue_text, estimated_minutes) of an item in a path the student owns. Only the given fields change.",
-		Scope:       ScopePaths,
-		Permission:  paths.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"path_id":           map[string]any{"type": "string"},
-				"item_id":           map[string]any{"type": "string"},
-				"title":             map[string]any{"type": "string"},
-				"category":          map[string]any{"type": "string"},
-				"difficulty":        map[string]any{"type": "string", "description": "One of: easy, medium, hard."},
-				"external_url":      map[string]any{"type": "string"},
-				"day_offset":        map[string]any{"type": "integer", "description": "Planned day, 0-based: day 1 is 0, day 14 is 13. Items with a day show grouped by day in the path."},
-				"cue_text":          map[string]any{"type": "string", "description": "When or where the item fits that day, e.g. \"after breakfast\"."},
-				"estimated_minutes": map[string]any{"type": "integer", "description": "Minutes the item takes (1 or more)."},
-			},
-			"required": []string{"path_id", "item_id"},
-		},
-		TargetType: "path_item",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pathID, err := argString(args, "path_id")
-			if err != nil {
-				return nil, err
-			}
-			itemID, err := argString(args, "item_id")
-			if err != nil {
-				return nil, err
-			}
-			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
-				return nil, err
-			}
-			return findPathItem(ctx, rt, pathID, itemID, id.UserID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pathID, err := argString(args, "path_id")
-			if err != nil {
-				return nil, err
-			}
-			itemID, err := argString(args, "item_id")
-			if err != nil {
-				return nil, err
-			}
-			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
-				return nil, err
-			}
-			title := optString(args, "title")
-			if err := validatePathItemArgs(title, args); err != nil {
-				return nil, err
-			}
-			req := paths.UpdateItemRequest{
-				Title: title, Category: optString(args, "category"), Difficulty: optString(args, "difficulty"),
-			}
-			if u := optString(args, "external_url"); u != nil {
-				req.ExternalURL = paths.Patch[string]{Set: true, Value: u}
-			}
-			if d := optIntPtr(args, "day_offset"); d != nil {
-				req.DayOffset = paths.Patch[int]{Set: true, Value: d}
-			}
-			if c := optString(args, "cue_text"); c != nil {
-				req.CueText = paths.Patch[string]{Set: true, Value: c}
-			}
-			if m := optIntPtr(args, "estimated_minutes"); m != nil {
-				req.EstimatedMinutes = paths.Patch[int]{Set: true, Value: m}
-			}
-			return rt.pathsRepo.UpdateItem(ctx, pathID, itemID, req)
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			pathID, ok := entryArgString(entry, "path_id")
-			if !ok {
-				return fmt.Errorf("mcpconnect: revert update_path_item: missing path_id in logged args")
-			}
-			var before paths.PathItem
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			_, err := rt.pathsRepo.UpdateItem(ctx, pathID, entry.TargetID, paths.UpdateItemRequest{
-				Title: &before.Title, Category: before.Category, Difficulty: before.Difficulty,
-				ExternalURL:      paths.Patch[string]{Set: true, Value: before.ExternalURL},
-				DayOffset:        paths.Patch[int]{Set: true, Value: before.DayOffset},
-				CueText:          paths.Patch[string]{Set: true, Value: before.CueText},
-				EstimatedMinutes: paths.Patch[int]{Set: true, Value: before.EstimatedMinutes},
-			})
-			return err
-		},
-	},
-	{
-		Name:        "delete_path_item",
-		Destructive: true,
-		Description: "Remove an item from a path the student owns.",
-		Scope:       ScopePaths,
-		Permission:  paths.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"path_id": map[string]any{"type": "string"},
-				"item_id": map[string]any{"type": "string"},
-			},
-			"required": []string{"path_id", "item_id"},
-		},
-		TargetType: "path_item",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pathID, err := argString(args, "path_id")
-			if err != nil {
-				return nil, err
-			}
-			itemID, err := argString(args, "item_id")
-			if err != nil {
-				return nil, err
-			}
-			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
-				return nil, err
-			}
-			return findPathItem(ctx, rt, pathID, itemID, id.UserID)
-		},
-		// Re-adds the item under its original topic_tag, so solve progress and
-		// notes (keyed by topic_tag, not item id) attach to it again. It lands
-		// at the end of the path with a new id. Progress keyed by the item's own id
-		// (items authored in the app) is deleted with the item and is not restored.
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			pathID, ok := entryArgString(entry, "path_id")
-			if !ok {
-				return fmt.Errorf("mcpconnect: revert delete_path_item: missing path_id in logged args")
-			}
-			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
-				return err
-			}
-			var before paths.PathItem
-			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			_, err := rt.pathsRepo.AddItem(ctx, pathID, before.TopicTag, paths.AddItemRequest{
-				Title: before.Title, Category: before.Category, Difficulty: before.Difficulty, ExternalURL: before.ExternalURL,
-				DayOffset: before.DayOffset, CueText: before.CueText, EstimatedMinutes: before.EstimatedMinutes,
-			})
-			return err
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pathID, err := argString(args, "path_id")
-			if err != nil {
-				return nil, err
-			}
-			itemID, err := argString(args, "item_id")
-			if err != nil {
-				return nil, err
-			}
-			if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
-				return nil, err
-			}
-			if err := rt.pathsRepo.DeleteItem(ctx, pathID, itemID); err != nil {
-				return nil, err
-			}
-			return map[string]any{"deleted": true, "id": itemID}, nil
-		},
-	},
+	addPathItemsTool,
+	updatePathItemsTool,
+	deletePathItemsTool,
 	{
 		Name:        "subscribe_to_path",
 		Description: "Pin a path (typically a system path) as one the student tracks, adding it to their tab bar.",
@@ -3126,16 +2918,6 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 
 	rt.logAction(ctx, id, tool, args, before, result)
 	return json.Marshal(result)
-}
-
-// validatePathItemArgs runs the same field checks as the HTTP item handlers (title when given, difficulty,
-// external_url) so an MCP caller cannot store a javascript: link or an oversized title.
-func validatePathItemArgs(title *string, args map[string]any) error {
-	fields := paths.ValidateItemFields(title, optString(args, "difficulty"), optString(args, "external_url"), optString(args, "cue_text"), optString(args, "category"), optString(args, "description"), optIntPtr(args, "day_offset"), optIntPtr(args, "estimated_minutes"))
-	for field, msg := range fields {
-		return fmt.Errorf("invalid %s: %s", field, msg)
-	}
-	return nil
 }
 
 // learningContext is get_learning_context's reply: the course context plus today's plan.

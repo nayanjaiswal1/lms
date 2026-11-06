@@ -322,3 +322,37 @@ func TestAddItemEmptyURLStoresNull(t *testing.T) {
 		t.Fatalf("empty url stored %v (err %v), want NULL", it.ExternalURL, err)
 	}
 }
+
+// A bulk edit is all-or-nothing: one unknown item rolls back the others, and a bulk add keeps order and the new fields.
+func TestBulkItemsAreAtomic(t *testing.T) {
+	repo := NewRepo(testdb.New(t))
+	ctx := context.Background()
+	u := seedRoadmapUser(t, ctx, repo, "bulk")
+	p := newList(t, ctx, repo, u, "bulk-list")
+	desc, typ, grp := "why", "reading", []string{"Week 1"}
+	added, err := repo.AddItems(ctx, p.ID, []AddItemRequest{
+		{Title: "a", Description: &desc, ItemType: &typ, GroupPath: &grp},
+		{Title: "b"},
+	})
+	if err != nil || len(added) != 2 || added[0].Title != "a" || added[1].Title != "b" || added[0].Status != "todo" {
+		t.Fatalf("AddItems = %+v, err %v", added, err)
+	}
+	if got := findItem(t, ctx, repo, p.ID, u, added[0].ID); got.Description == nil || *got.Description != "why" || len(got.GroupPath) != 1 {
+		t.Fatalf("new fields not stored: %+v", got)
+	}
+	renamed := "renamed"
+	_, err = repo.UpdateItems(ctx, p.ID, []ItemUpdate{
+		{ItemID: added[0].ID, UpdateItemRequest: UpdateItemRequest{Title: &renamed}},
+		{ItemID: "00000000-0000-0000-0000-000000000000", UpdateItemRequest: UpdateItemRequest{Title: &renamed}},
+	})
+	if err == nil {
+		t.Fatal("UpdateItems with an unknown item succeeded")
+	}
+	if got := findItem(t, ctx, repo, p.ID, u, added[0].ID); got.Title != "a" {
+		t.Fatalf("failed batch was not rolled back: title %q", got.Title)
+	}
+	if err := repo.DeleteItems(ctx, p.ID, []string{added[0].ID, "00000000-0000-0000-0000-000000000000"}); err == nil {
+		t.Fatal("DeleteItems with an unknown item succeeded")
+	}
+	findItem(t, ctx, repo, p.ID, u, added[0].ID)
+}
