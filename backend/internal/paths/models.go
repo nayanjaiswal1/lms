@@ -201,6 +201,19 @@ type AddItemRequest struct {
 	CueText          *string `json:"cue_text,omitempty"`
 	EstimatedMinutes *int    `json:"estimated_minutes,omitempty"`
 	Skill            *string `json:"skill,omitempty"` // free text stored in metadata.skill; any language, never an enum
+	Description      *string `json:"description,omitempty"`
+	ItemType         *string `json:"item_type,omitempty"`
+	// GroupPath is [], [phase] or [phase, milestone]; nil puts the item outside any group.
+	GroupPath *[]string `json:"group_path,omitempty"`
+}
+
+// MaxBatchItems caps how many items one bulk add, update or delete touches.
+const MaxBatchItems = 100
+
+// ItemUpdate is one entry of a bulk item update: the item and the fields to change.
+type ItemUpdate struct {
+	ItemID string `json:"item_id"`
+	UpdateItemRequest
 }
 
 // UpdateItemRequest is the body for PATCH /api/paths/:id/items/:itemId.

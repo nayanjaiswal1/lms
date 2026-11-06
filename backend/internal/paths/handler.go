@@ -380,13 +380,8 @@ func (h *Handler) AddItem(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if fields := ValidateItemFields(&req.Title, req.Difficulty, req.ExternalURL, req.CueText, req.Category, nil, req.DayOffset, req.EstimatedMinutes); len(fields) > 0 {
+	if fields := ValidateAddItem(req); len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
-		return
-	}
-
-	if req.Skill != nil && utf8.RuneCountInString(*req.Skill) > maxItemSkillLen {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"skill": "skill is too long."})
 		return
 	}
 
@@ -446,6 +441,23 @@ func ValidateItemFields(title, difficulty, externalURL, cue, category, descripti
 	if minutes != nil && (*minutes < 1 || *minutes > maxItemMinutes) {
 		fields["estimated_minutes"] = fmt.Sprintf("estimated_minutes must be between 1 and %d.", maxItemMinutes)
 	}
+	return fields
+}
+
+// ValidateAddItem checks every field of a new item (HTTP handler and MCP bulk add); it returns field -> message.
+func ValidateAddItem(req AddItemRequest) map[string]string {
+	fields := ValidateItemFields(&req.Title, req.Difficulty, req.ExternalURL, req.CueText, req.Category, req.Description, req.DayOffset, req.EstimatedMinutes)
+	validateItemPlacement(fields, req.ItemType, req.GroupPath)
+	if req.Skill != nil && utf8.RuneCountInString(*req.Skill) > maxItemSkillLen {
+		fields["skill"] = "skill is too long."
+	}
+	return fields
+}
+
+// ValidateUpdateItem checks the fields an item update sets (HTTP handler and MCP bulk update); it returns field -> message.
+func ValidateUpdateItem(req UpdateItemRequest) map[string]string {
+	fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value)
+	validateItemPlacement(fields, req.ItemType, req.GroupPath)
 	return fields
 }
 
@@ -515,9 +527,7 @@ func (h *Handler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	fields := ValidateItemFields(req.Title, req.Difficulty, req.ExternalURL.Value, req.CueText.Value, req.Category, req.Description, req.DayOffset.Value, req.EstimatedMinutes.Value)
-	validateItemPlacement(fields, req.ItemType, req.GroupPath)
-	if len(fields) > 0 {
+	if fields := ValidateUpdateItem(req); len(fields) > 0 {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, fields)
 		return
 	}
