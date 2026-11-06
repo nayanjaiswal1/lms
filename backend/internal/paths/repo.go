@@ -798,38 +798,93 @@ func (r *Repo) ForkList(ctx context.Context, sourceID, userID string) (p Path, c
 // AddItem inserts a new item into a path (a generated path flips to mode 'defined'). An empty topicTag makes the tag the item's own id, so the same title in two lists never
 // shares progress. Caller must verify ownership first.
 func (r *Repo) AddItem(ctx context.Context, pathID, topicTag string, req AddItemRequest) (PathItem, error) {
+	var out PathItem
+	err := r.inItemTx(ctx, "add item", pathID, func(tx pgx.Tx) error {
+		var err error
+		out, err = addItemTx(ctx, tx, pathID, topicTag, req)
+		return err
+	})
+	return out, err
+}
+
+// AddItems inserts reqs at the end of the path in order, all or none (one transaction).
+func (r *Repo) AddItems(ctx context.Context, pathID string, reqs []AddItemRequest) ([]PathItem, error) {
+	out := make([]PathItem, 0, len(reqs))
+	err := r.inItemTx(ctx, "add items", pathID, func(tx pgx.Tx) error {
+		for _, req := range reqs {
+			it, err := addItemTx(ctx, tx, pathID, "", req)
+			if err != nil {
+				return err
+			}
+			out = append(out, it)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RestoreItems re-adds deleted items at the end of the path, in order and under their original topic_tag so tag-keyed
+// progress and notes reattach; all or none. ponytail: metadata.skill is not restored.
+func (r *Repo) RestoreItems(ctx context.Context, pathID string, items []PathItem) error {
+	return r.inItemTx(ctx, "restore items", pathID, func(tx pgx.Tx) error {
+		for _, it := range items {
+			gp := it.GroupPath
+			if _, err := addItemTx(ctx, tx, pathID, it.TopicTag, AddItemRequest{
+				Title: it.Title, Category: it.Category, Difficulty: it.Difficulty, ExternalURL: it.ExternalURL,
+				DayOffset: it.DayOffset, CueText: it.CueText, EstimatedMinutes: it.EstimatedMinutes,
+				Description: it.Description, ItemType: it.ItemType, GroupPath: &gp,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// inItemTx runs fn in a transaction that also flips the path to mode 'defined', then commits.
+func (r *Repo) inItemTx(ctx context.Context, what, pathID string, fn func(tx pgx.Tx) error) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("paths: %s: begin: %w", what, err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := fn(tx); err != nil {
+		return err
+	}
+	if err := markDefined(ctx, tx, pathID); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("paths: %s: commit: %w", what, err)
+	}
+	return nil
+}
+
+func addItemTx(ctx context.Context, tx pgx.Tx, pathID, topicTag string, req AddItemRequest) (PathItem, error) {
 	id := uuid.NewString()
 	if topicTag == "" {
 		topicTag = id
 	}
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return PathItem{}, fmt.Errorf("paths: add item: begin: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
 	it, err := scanItem(tx.QueryRow(ctx,
 		`INSERT INTO path_items (id, path_id, title, topic_tag, category, difficulty, external_url, order_index,
-		                         day_offset, cue_text, estimated_minutes, metadata)
+		                         day_offset, cue_text, estimated_minutes, metadata, description, item_type, group_path)
 		 SELECT $7::uuid, s.id, $2, $3, $4, $5, NULLIF($6::text, ''), COALESCE((SELECT MAX(order_index) + 1 FROM path_items WHERE path_id = s.id), 0),
 		        $8, NULLIF($9::text, ''), $10,
-		        CASE WHEN NULLIF($11::text, '') IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('skill', $11::text) END
+		        CASE WHEN NULLIF($11::text, '') IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('skill', $11::text) END,
+		        NULLIF($12::text, ''), $13, COALESCE($14::text[], '{}')
 		 FROM paths s WHERE s.id = $1 AND s.deleted_at IS NULL
 		 RETURNING `+itemColumns,
 		pathID, req.Title, topicTag, req.Category, req.Difficulty, req.ExternalURL, id,
-		req.DayOffset, req.CueText, req.EstimatedMinutes, req.Skill,
+		req.DayOffset, req.CueText, req.EstimatedMinutes, req.Skill, req.Description, req.ItemType, req.GroupPath,
 	))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return PathItem{}, ErrNotFound
 		}
 		return PathItem{}, fmt.Errorf("paths: add item: %w", err)
-	}
-	if err := markDefined(ctx, tx, pathID); err != nil {
-		return PathItem{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return PathItem{}, fmt.Errorf("paths: add item: commit: %w", err)
 	}
 	it.Status = "todo"
 	return it, nil
@@ -848,12 +903,35 @@ func markDefined(ctx context.Context, tx pgx.Tx, pathID string) error {
 // UpdateItem applies a partial update to an item. Editing an item of a generated path
 // flips it to mode 'defined'. Caller must verify ownership first. Nil fields in req are left unchanged.
 func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req UpdateItemRequest) (PathItem, error) {
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return PathItem{}, fmt.Errorf("paths: update item: begin: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+	var out PathItem
+	err := r.inItemTx(ctx, "update item", pathID, func(tx pgx.Tx) error {
+		var err error
+		out, err = updateItemTx(ctx, tx, pathID, itemID, req)
+		return err
+	})
+	return out, err
+}
 
+// UpdateItems applies every update, all or none (one transaction); an unknown item id fails the whole batch.
+func (r *Repo) UpdateItems(ctx context.Context, pathID string, updates []ItemUpdate) ([]PathItem, error) {
+	out := make([]PathItem, 0, len(updates))
+	err := r.inItemTx(ctx, "update items", pathID, func(tx pgx.Tx) error {
+		for _, u := range updates {
+			it, err := updateItemTx(ctx, tx, pathID, u.ItemID, u.UpdateItemRequest)
+			if err != nil {
+				return err
+			}
+			out = append(out, it)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func updateItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string, req UpdateItemRequest) (PathItem, error) {
 	it, err := scanItem(tx.QueryRow(ctx,
 		`UPDATE path_items
 		 SET title        = COALESCE($3, title),
@@ -878,65 +956,66 @@ func (r *Repo) UpdateItem(ctx context.Context, pathID, itemID string, req Update
 		}
 		return PathItem{}, fmt.Errorf("paths: update item: %w", err)
 	}
-	if err := markDefined(ctx, tx, pathID); err != nil {
-		return PathItem{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return PathItem{}, fmt.Errorf("paths: update item: commit: %w", err)
-	}
 	return it, nil
 }
 
 // DeleteItem removes an item from a path, drops its progress when the item's tag is its own, flips a generated
 // path to mode 'defined' and re-derives the path's completion. Caller must verify ownership first.
 func (r *Repo) DeleteItem(ctx context.Context, pathID, itemID string) error {
+	return r.DeleteItems(ctx, pathID, []string{itemID})
+}
+
+// DeleteItems removes every item, all or none (one transaction); an unknown item id fails the whole batch.
+// Caller must verify ownership first.
+func (r *Repo) DeleteItems(ctx context.Context, pathID string, itemIDs []string) error {
+	return r.inItemTx(ctx, "delete items", pathID, func(tx pgx.Tx) error {
+		var ownerID *string
+		for _, itemID := range itemIDs {
+			o, err := deleteItemTx(ctx, tx, pathID, itemID)
+			if err != nil {
+				return err
+			}
+			ownerID = o
+		}
+		if ownerID == nil {
+			return nil
+		}
+		return syncPathStatus(ctx, tx, *ownerID, `si.path_id = $2`, pathID)
+	})
+}
+
+// deleteItemTx deletes one item and returns the path owner's id.
+func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*string, error) {
 	// item ids are uuids; a malformed one is simply not found (and must not reach the uuid-typed comparison)
 	if _, err := uuid.Parse(itemID); err != nil {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
-	tx, err := r.pool.Begin(ctx)
-	if err != nil {
-		return fmt.Errorf("paths: delete item: begin: %w", err)
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
 	var topicTag string
 	var ownerID *string
 	var ownTag bool
-	err = tx.QueryRow(ctx,
+	err := tx.QueryRow(ctx,
 		`DELETE FROM path_items si USING paths s
 		  WHERE si.id = $1 AND si.path_id = $2 AND s.id = si.path_id
 		  RETURNING si.topic_tag, s.created_by::text, si.topic_tag = si.id::text`, itemID, pathID).Scan(&topicTag, &ownerID, &ownTag)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
+			return nil, ErrNotFound
 		}
-		return fmt.Errorf("paths: delete item: %w", err)
+		return nil, fmt.Errorf("paths: delete item: %w", err)
 	}
 	// A generated item's topic_tag (rm:<id>) is unique to it, and so is an item authored here (tagged by its own id). Either way the
 	// progress (and revisions, by cascade) of every user goes with it. A list item with a shared catalog tag
 	// (combined or seeded) keeps its progress, which other lists still use.
-	// The MCP delete_path_item revert re-adds the item under its old tag, so it comes back without that progress.
+	// The MCP delete_path_items revert re-adds the item under its old tag, so it comes back without that progress.
 	if ownTag || strings.HasPrefix(topicTag, roadmapTagPrefix) {
 		if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = $1`, topicTag); err != nil {
-			return fmt.Errorf("paths: delete item progress: %w", err)
+			return nil, fmt.Errorf("paths: delete item progress: %w", err)
 		}
 		if err := srs.DeleteTopics(ctx, tx, []string{topicTag}); err != nil {
-			return fmt.Errorf("paths: delete item progress: %w", err)
+			return nil, fmt.Errorf("paths: delete item progress: %w", err)
 		}
 	}
-	if err := markDefined(ctx, tx, pathID); err != nil {
-		return err
-	}
-	if ownerID != nil {
-		if err := syncPathStatus(ctx, tx, *ownerID, `si.path_id = $2`, pathID); err != nil {
-			return err
-		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("paths: delete item: commit: %w", err)
-	}
-	return nil
+	return ownerID, nil
 }
 
 // ListUserPaths returns every path the user owns or subscribes to, in the order they were added.
