@@ -222,7 +222,24 @@ pipeline {
           agent { label 'built-in' }
           environment { LAB_VERIFY_PARALLEL = '1'; LAB_CACHE_DIR = "${env.LAB_VERIFY_CACHE}" }
           steps {
-            sh 'bash scripts/ci-lab-artifacts.sh'
+            script {
+              // a wiped host restores the lab image + verify cache from ghcr.io (this stage only); no credential = local state only
+              try {
+                withCredentials([usernamePassword(credentialsId: 'ghcr-token', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
+                  withEnv(["LAB_STATE_REGISTRY=ghcr.io/${env.GHCR_USER.toLowerCase()}"]) {
+                    sh '''
+                      export DOCKER_CONFIG="$(mktemp -d)"
+                      trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                      echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+                      bash scripts/ci-lab-artifacts.sh
+                    '''
+                  }
+                }
+              } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException ignored) {
+                echo "ghcr-token credential missing: Lab artifacts uses local state only"
+                sh 'bash scripts/ci-lab-artifacts.sh'
+              }
+            }
             stash name: 'lab-cache-new', includes: 'lab-cache-new/**', allowEmpty: true
             archiveArtifacts artifacts: 'lab-reports/**', allowEmptyArchive: true // reports only; NEVER labset/ or the cache
             sh 'rm -rf lab-cache-new'
