@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextFetchEvent, NextRequest } from "next/server"
-import { LAST_PAGE_COOKIE, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS } from "@/lib/constants"
+import { LAST_PAGE_COOKIE, LAST_PAGE_SYNC_COOKIE, LAST_PAGE_SYNC_INTERVAL_MS, SIGNED_IN_REDIRECT_PATHS } from "@/lib/constants"
 import ROUTES from "@/lib/routes"
 import { GUEST_SHELL_HEADER } from "@/lib/constants"
 import { isPublicViewRoute } from "@/lib/public-view"
@@ -42,9 +42,6 @@ const PUBLIC_EXACT_PATHS = new Set([
   ROUTES.CONTACT,
   "/agent-setup.md", // setup instructions fetched by AI coding tools; static text, no user data
 ])
-
-// Public pages that send a signed-in user on to the app (their page does the redirect).
-const SIGNED_IN_REDIRECT_PATHS = new Set(["/", "/org", "/login", "/register"])
 
 // Prefix matches — for route segments with dynamic children ([token], [uuid],
 // [code], [...path]) or where nested auth is out of scope for this gate.
@@ -139,7 +136,7 @@ function trackLastPage(request: NextRequest, response: NextResponse, event: Next
   if (request.method !== "GET" || request.headers.has("next-router-prefetch")) return response
   // Only page views: images, fonts and fetches (sec-fetch-dest image/empty/...) must not become the "last page".
   if (request.headers.get("sec-fetch-dest") !== "document" && !request.headers.has("rsc")) return response
-  if (UNTRACKED_PATHS.has(pathname)) return response
+  if (UNTRACKED_PATHS.has(pathname) || SIGNED_IN_REDIRECT_PATHS.has(pathname)) return response
   const page = pathname + search
   if (request.cookies.get(LAST_PAGE_COOKIE)?.value === page) return response
 
