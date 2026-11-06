@@ -22,6 +22,7 @@ reg="${LAB_STATE_REGISTRY:-}"
 tree="$(git rev-parse HEAD:lab-images)"
 img_ref="$reg/mindforge-lab-debug:$tree"
 cache_ref="$reg/mindforge-lab-cache:latest"
+push_state() { docker push -q "$1" >/dev/null || { sleep 5; docker push -q "$1" >/dev/null; } || echo "Lab artifacts: could not push $1 (continuing)" >&2; }
 have_image() { [ "$(docker image inspect -f '{{index .Config.Labels "mindforge.lab-images-tree"}}' mindforge/lab-debug:1 2>/dev/null)" = "$tree" ]; }
 if ! have_image && [ -n "$reg" ] && docker pull -q "$img_ref" >/dev/null 2>&1; then
   docker tag "$img_ref" mindforge/lab-debug:1
@@ -31,7 +32,7 @@ if ! have_image; then
   docker build --label "mindforge.lab-images-tree=$tree" -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images
   if [ -n "$reg" ]; then
     docker tag mindforge/lab-debug:1 "$img_ref"
-    docker push -q "$img_ref" >/dev/null || echo "Lab artifacts: could not push $img_ref (continuing)" >&2
+    push_state "$img_ref"
   fi
 fi
 rid="$(docker run --rm --entrypoint cat mindforge/lab-debug:1 /opt/mindforge/RUNTIME_ID | tr -d '[:space:]')"
@@ -60,7 +61,7 @@ if [ -n "$reg" ] && [ "$(ls "$cache" | sort | sha256sum)" != "$before" ]; then
   printf 'FROM scratch
 COPY cache /cache
 ' > "$ctx/Dockerfile"
-  docker build -q -t "$cache_ref" "$ctx" >/dev/null && docker push -q "$cache_ref" >/dev/null || echo "Lab artifacts: could not push $cache_ref (continuing)" >&2
+  docker build -q -t "$cache_ref" "$ctx" >/dev/null && push_state "$cache_ref"
   rm -rf "$ctx"
 fi
 echo "$rid" > lab-reports/runtime-id
