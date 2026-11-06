@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -213,13 +214,20 @@ func liveConnectionPredicate(conn string) string {
 	 AND EXISTS (SELECT 1 FROM org_members om WHERE om.org_id = ` + conn + `.org_id AND om.user_id = ` + conn + `.user_id AND om.status = 'active')`
 }
 
+// refreshTokenMatch is true for the current refresh token, and for the previous one until the client proves it
+// received the rotated pair by using the new access token (last_used_at moves past the rotation). A response
+// lost in transit (deploy, tunnel blip) or two concurrent refreshes therefore retry cleanly instead of revoking the
+// connection; once the new pair has been used, replaying the old token is real reuse and still revokes.
+const refreshTokenMatch = `(refresh_token_hash = $1 OR (previous_refresh_token_hash = $1
+	AND refresh_rotated_at IS NOT NULL AND (last_used_at IS NULL OR last_used_at < refresh_rotated_at)))`
+
 // GetConnectionByRefreshHash resolves a presented refresh token (already
 // hashed by the caller) to its connection, only when active and unexpired.
 func (r *Repo) GetConnectionByRefreshHash(ctx context.Context, hash string) (connectionRow, error) {
 	var c connectionRow
 	err := r.pool.QueryRow(ctx,
 		`SELECT id, org_id, user_id, client_id, scopes, status FROM mcp_connections
-		 WHERE refresh_token_hash = $1 AND status = 'active' AND refresh_token_expires_at > now()`+
+		 WHERE `+refreshTokenMatch+` AND status = 'active' AND refresh_token_expires_at > now()`+
 			liveConnectionPredicate("mcp_connections"),
 		hash,
 	).Scan(&c.ID, &c.OrgID, &c.UserID, &c.ClientID, &c.Scopes, &c.Status)
@@ -232,17 +240,17 @@ func (r *Repo) GetConnectionByRefreshHash(ctx context.Context, hash string) (con
 	return c, nil
 }
 
-// RotateRefreshToken swaps oldHash for newHash on a connection, keeping oldHash
-// as previous_refresh_token_hash for reuse detection. It is a compare-and-set
-// on the current hash: of two concurrent refreshes with the same token only one
-// wins; the loser gets ErrInvalidGrant.
+// RotateRefreshToken swaps oldHash (the current token, or the previous one still inside its grace, see
+// refreshTokenMatch) for newHash. The token being replaced stays as previous_refresh_token_hash for reuse detection,
+// so two concurrent refreshes both succeed and neither client is left holding a dead token.
 func (r *Repo) RotateRefreshToken(ctx context.Context, connectionID, oldHash, newHash string, newExpiresAt time.Time) error {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE mcp_connections
 		 SET previous_refresh_token_hash = refresh_token_hash,
 		     refresh_token_hash = $3,
-		     refresh_token_expires_at = $4
-		 WHERE id = $1 AND refresh_token_hash = $2 AND status = 'active'`,
+		     refresh_token_expires_at = $4,
+		     refresh_rotated_at = now()
+		 WHERE id = $1 AND `+strings.ReplaceAll(refreshTokenMatch, "$1", "$2")+` AND status = 'active'`,
 		connectionID, oldHash, newHash, newExpiresAt,
 	)
 	if err != nil {
