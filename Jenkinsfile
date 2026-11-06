@@ -217,8 +217,10 @@ pipeline {
         // any failure fails the pipeline. The labset/cache hold graders and fix/cheat overlays:
         // only the new cache entries are stashed (Jenkins-internal) and only reports are archived.
         stage('Lab artifacts') {
-          agent { label env.CHECK_NODE } // needs docker (Go is fetched on demand); BUILD_AGENT=built-in verifies one sandbox at a time
-          environment { LAB_VERIFY_PARALLEL = "${env.CHECK_NODE == 'built-in' ? '1' : '2'}" }
+          // Always built-in: its cache ($LAB_VERIFY_CACHE) is the one 'Check labs' reads, so an unchanged recipe is a
+          // cache hit and nothing re-runs; a second agent's private cache diverged and re-verified (and failed) every build.
+          agent { label 'built-in' }
+          environment { LAB_VERIFY_PARALLEL = '1'; LAB_CACHE_DIR = "${env.LAB_VERIFY_CACHE}" }
           steps {
             sh 'bash scripts/ci-lab-artifacts.sh'
             stash name: 'lab-cache-new', includes: 'lab-cache-new/**', allowEmpty: true

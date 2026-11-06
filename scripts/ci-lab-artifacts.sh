@@ -4,7 +4,7 @@
 # verify cache (<recipe_hash>-<runtime_id>) are verified. Outputs for the Jenkinsfile to stash/archive:
 #   lab-cache-new/  every live cache entry (graders + overlays: Jenkins-internal, NEVER archived)
 #   lab-reports/    verify.json + runtime-id (safe to archive)
-# Env: LAB_VERIFY_PARALLEL, GIT_COMMIT, BUILD_NUMBER (Jenkins), NODE_NAME, BUILD_AGENT.
+# Env: LAB_CACHE_DIR (default ~/.cache/mindforge-lab-verify), LAB_VERIFY_PARALLEL, GIT_COMMIT, BUILD_NUMBER (Jenkins), NODE_NAME, BUILD_AGENT.
 set -euo pipefail
 
 command -v docker >/dev/null || { echo "Lab artifacts: 'docker' is not installed on agent ${NODE_NAME:-?} (BUILD_AGENT=${BUILD_AGENT:-?}); install it or set BUILD_AGENT=built-in" >&2; exit 1; }
@@ -18,7 +18,7 @@ docker network inspect mindforge-labs >/dev/null 2>&1 || docker network create m
 docker build -t mindforge/lab-debug:1 -f lab-images/lab-debug/Dockerfile lab-images
 rid="$(docker run --rm --entrypoint cat mindforge/lab-debug:1 /opt/mindforge/RUNTIME_ID | tr -d '[:space:]')"
 
-cache="$HOME/.cache/mindforge-lab-verify"
+cache="${LAB_CACHE_DIR:-$HOME/.cache/mindforge-lab-verify}"
 mkdir -p "$cache"
 rm -rf labset lab-cache-new lab-reports
 mkdir -p lab-cache-new lab-reports
