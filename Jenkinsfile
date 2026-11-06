@@ -35,6 +35,24 @@ def registrySh(String cmd) {
   }
 }
 
+// The node that runs the Docker-based checks (Frontend Check, Lab artifacts) and, on a release, the image builds:
+// BUILD_AGENT when it is online and its Docker daemon answers, else the k3s host. Every check still runs in full either
+// way; only where it runs changes, so a laptop that is off or has Docker stopped can no longer fail the build.
+def usableBuildAgent(String label) {
+  if (label == 'built-in') { return label }
+  try {
+    def ok = false
+    timeout(time: 1, unit: 'MINUTES') { // an offline agent never starts the block, so the timeout is what detects it
+      node(label) { ok = sh(returnStatus: true, script: 'docker info >/dev/null 2>&1') == 0 }
+    }
+    if (ok) { return label }
+    echo "BUILD_AGENT '${label}' has no working Docker: building on built-in"
+  } catch (err) {
+    echo "BUILD_AGENT '${label}' is unavailable (${err.message}): building on built-in"
+  }
+  return 'built-in'
+}
+
 // Iterating change sets must not run as CPS code: a closure holding GitChangeSetList (not Serializable)
 // breaks the pipeline's state save at the next step ("NotSerializableException: GitChangeSetList").
 @NonCPS
@@ -77,7 +95,7 @@ pipeline {
   }
   parameters {
     string(name: 'DEPLOY_TARGET', defaultValue: 'local', description: 'local, or user@host of another k3s machine')
-    string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Node label that runs Test + app image builds (e.g. laptop). set to built-in to build on the k3s host')
+    string(name: 'BUILD_AGENT', defaultValue: 'laptop', description: 'Preferred node label for the Docker checks + release image builds (e.g. laptop). Falls back to built-in (the k3s host) when that node is offline or has no working Docker')
     string(name: 'IMAGE_REGISTRY', defaultValue: '', description: 'registry prefix for RELEASE builds only (ghcr.io/<user> logs in with credential ghcr-token). Every other build is built on the k3s host and imported into local k3s, so it uses no bandwidth. Blank = never push')
     string(name: 'DOMAIN', defaultValue: '', description: 'Hostname to serve on; blank = mindforge.<hostname>.local')
     // Defaults describe this box (polled builds run with them): the ideapad published on sadhaklab.in.
@@ -139,7 +157,8 @@ pipeline {
           // Only a release is pushed to the registry (internet upload). Any other build is built on the k3s host
           // (built-in) and imported into k3s under its sha tag: no upload, no pull.
           env.PUSH_REGISTRY = env.RELEASE_VERSION ? (params.IMAGE_REGISTRY ?: '').trim() : ''
-          env.BUILD_NODE = env.PUSH_REGISTRY ? params.BUILD_AGENT : 'built-in'
+          env.CHECK_NODE = usableBuildAgent(params.BUILD_AGENT)
+          env.BUILD_NODE = env.PUSH_REGISTRY ? env.CHECK_NODE : 'built-in'
           env.LOCAL_IMAGES = env.PUSH_REGISTRY ? '' : '1'
           if (env.RELEASE_VERSION && env.PUSH_REGISTRY) {
             env.BUILT_TAG = sha // the commit sha the images are pushed under
@@ -174,7 +193,7 @@ pipeline {
           stages {
             stage('Check') {
               when { expression { env.RUN_FRONTEND_CHECK == 'true' } }
-              agent { label params.BUILD_AGENT }
+              agent { label env.CHECK_NODE }
               steps { sh 'bash scripts/ci-frontend-check.sh' } // type-check + lint in a throwaway bun container
             }
             stage('Image') {
@@ -198,8 +217,8 @@ pipeline {
         // any failure fails the pipeline. The labset/cache hold graders and fix/cheat overlays:
         // only the new cache entries are stashed (Jenkins-internal) and only reports are archived.
         stage('Lab artifacts') {
-          agent { label params.BUILD_AGENT } // needs docker (Go is fetched on demand); BUILD_AGENT=built-in verifies one sandbox at a time
-          environment { LAB_VERIFY_PARALLEL = "${params.BUILD_AGENT == 'built-in' ? '1' : '2'}" }
+          agent { label env.CHECK_NODE } // needs docker (Go is fetched on demand); BUILD_AGENT=built-in verifies one sandbox at a time
+          environment { LAB_VERIFY_PARALLEL = "${env.CHECK_NODE == 'built-in' ? '1' : '2'}" }
           steps {
             sh 'bash scripts/ci-lab-artifacts.sh'
             stash name: 'lab-cache-new', includes: 'lab-cache-new/**', allowEmpty: true
