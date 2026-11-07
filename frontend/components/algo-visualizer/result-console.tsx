@@ -161,7 +161,8 @@ export function ResultConsole({
           <Block label="Output">
             {lines.length === 0 ? (
               <span className="text-terminal-muted-foreground">
-                No output yet.
+                Nothing printed yet. Step forward to the print line to see
+                output.
               </span>
             ) : (
               lines.join("\n")
