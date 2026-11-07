@@ -1,10 +1,10 @@
 #!/bin/bash
-# PostgreSQL 16 as labuser (no postgres system user, no root needed):
+# PostgreSQL 18 as labuser (no postgres system user, no root needed):
 # fsync=off, small shared_buffers, pg_stat_statements loaded so graders can
 # count queries (docs/debug-labs.md §2/§4).
 set -euo pipefail
 
-PGBIN=/usr/lib/postgresql/16/bin
+PGBIN=/usr/lib/postgresql/18/bin
 PGDATA=/var/lib/mindforge-pg
 SOCKDIR=/tmp/pg
 
