@@ -4,7 +4,7 @@
 # python3 for tiny local services, make for the capstone pipeline. No egress
 # needed at runtime. Postgres is NEVER auto-started: a setup_script runs
 # initdb/pg_ctl in the student's own directory.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl ca-certificates git \

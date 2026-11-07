@@ -4,7 +4,7 @@
 # talk to a local moto server. moto is never auto-started; the student (or a
 # setup_script) runs `moto_server -H 127.0.0.1 -p 5566`. Dummy credentials, region
 # and AWS_ENDPOINT_URL are baked in so every `aws` call hits moto by default.
-FROM ubuntu:24.04 AS dl
+FROM ubuntu:26.04 AS dl
 ARG TF_VERSION=1.9.8
 ARG AWSCLI_VERSION=2.17.64
 ARG AWS_PROVIDER_VERSION=5.70.0
@@ -32,7 +32,7 @@ RUN printf '%s\n' \
 # Unpacked layout on purpose: init symlinks the 600 MB provider instead of
 # extracting a copy into every student's .terraform.
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ARG MOTO_VERSION=5.1.22
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

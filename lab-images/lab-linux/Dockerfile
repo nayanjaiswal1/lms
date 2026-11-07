@@ -2,7 +2,7 @@
 # of 100 Days of DevOps (docs/100-days-devops.md, WP1). No systemd and no
 # running cron daemon: labs verify unit-file/crontab content and run commands
 # directly. No build tools, so the image stays small and ~100 sessions fit a box.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl wget ca-certificates git \

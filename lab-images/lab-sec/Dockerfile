@@ -6,7 +6,7 @@
 # started automatically; the registry binary is for the supply-chain day only.
 # Semgrep is installed in a venv and always runs with local rule files
 # (`--metrics=off --disable-version-check`), never the cloud registry.
-FROM ubuntu:24.04 AS dl
+FROM ubuntu:26.04 AS dl
 ARG TRIVY_VERSION=0.76.1
 ARG CONFTEST_VERSION=0.71.1
 ARG OPA_VERSION=1.21.4
@@ -48,13 +48,13 @@ RUN curl -fsSL --retry 5 -o /out/cosign https://github.com/sigstore/cosign/relea
 
 # The full trivy DB is 1.6 GB; the labs only scan language lockfiles, so keep the
 # pip/npm/go advisories (+ vulnerability details) and compact the file.
-FROM golang:1.23 AS slim
+FROM golang:1.25 AS slim
 WORKDIR /s
 COPY lab-sec/slim/ .
 COPY --from=dl /trivy-cache/db/ /in/
 RUN go run . /in/trivy.db /out.db "pip::,npm::,go::"
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl ca-certificates git openssl \
