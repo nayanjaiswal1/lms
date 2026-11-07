@@ -1,6 +1,6 @@
 import type { Expr, Program, Slice, Stmt } from "./ast";
 import { callBuiltin, callListMethod, callStringMethod } from "./builtins";
-import type { FunctionDefNode, PyValue, Step, TraceResult } from "./types";
+import type { ClassInfo, FunctionDefNode, PyInstance, PyValue, Step, TraceResult } from "./types";
 import {
   RuntimeErrorSignal,
   binOp,
@@ -34,13 +34,20 @@ class ContinueSignal {
 interface Frame {
   vars: Record<string, PyValue>;
   funcName: string;
+  depth: number;
+  id: number;
+  parentId: number | null;
+  owner?: string; // class defining the running method, for super()
+  enclosing?: Frame; // lexical parent for nested defs (closure reads)
+  fns?: Map<string, { fn: FunctionDefNode; scope: Frame }>; // nested defs bound in this frame
 }
 
 interface InterpCtx {
   functions: Map<string, FunctionDefNode>;
-  classNames: Set<string>;
+  classes: Map<string, ClassInfo>;
   output: string[];
   stepCount: number;
+  nextCallId: number;
   floorMod: boolean;
 }
 
@@ -52,7 +59,7 @@ function bumpStep(ctx: InterpCtx): void {
 }
 
 function snapshot(line: number, frame: Frame, ctx: InterpCtx): Step {
-  return { line, func: frame.funcName, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
+  return { line, func: frame.funcName, depth: frame.depth, callId: frame.id, parentId: frame.parentId, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
 }
 
 function toIterable(v: PyValue, line: number): PyValue[] {
@@ -62,25 +69,45 @@ function toIterable(v: PyValue, line: number): PyValue[] {
 }
 
 function checkArity(fn: FunctionDefNode, args: PyValue[], line: number): void {
-  if (args.length === fn.params.length) return;
-  if (args.length < fn.params.length) {
-    throw new RuntimeErrorSignal(
-      `TypeError: ${fn.name}() missing ${fn.params.length - args.length} required positional argument(s)`,
-      line,
-    );
-  }
-  throw new RuntimeErrorSignal(
-    `TypeError: ${fn.name}() takes ${fn.params.length} positional argument(s) but ${args.length} were given`,
-    line,
-  );
+  const max = fn.params.length;
+  const min = fn.params.filter((p) => !fn.defaults || !(p in fn.defaults)).length;
+  if (args.length >= min && args.length <= max) return;
+  const msg =
+    args.length < min
+      ? `missing ${min - args.length} required positional argument(s)`
+      : `takes ${max} positional argument(s) but ${args.length} were given`;
+  throw new RuntimeErrorSignal(`TypeError: ${fn.name}() ${msg}`, line);
 }
 
-function* callFunction(fn: FunctionDefNode, args: PyValue[], ctx: InterpCtx, line: number): Generator<Step, PyValue, void> {
+function findMethod(cls: string, name: string, ctx: InterpCtx): { fn: FunctionDefNode; owner: string } | null {
+  let c: string | null = cls;
+  for (let hops = 0; c && hops < 50; hops++) {
+    const info = ctx.classes.get(c);
+    if (!info) return null;
+    const fn = info.methods.get(name);
+    if (fn) return { fn, owner: c };
+    c = info.base;
+  }
+  return null;
+}
+
+// ponytail: defaults are evaluated per call in the caller's frame (Python evaluates once at def time)
+function* callFunction(
+  fn: FunctionDefNode,
+  args: PyValue[],
+  ctx: InterpCtx,
+  line: number,
+  caller: Frame,
+  owner?: string,
+  enclosing?: Frame,
+): Generator<Step, PyValue, void> {
   checkArity(fn, args, line);
-  const newFrame: Frame = { vars: {}, funcName: fn.name };
-  fn.params.forEach((p, i) => {
-    newFrame.vars[p] = args[i];
-  });
+  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, depth: caller.depth + 1, id: ++ctx.nextCallId, parentId: caller.id, owner, enclosing };
+  for (let i = 0; i < fn.params.length; i++) {
+    const p = fn.params[i];
+    const dflt = fn.defaults?.[p];
+    newFrame.vars[p] = i < args.length ? args[i] : dflt ? yield* evalExpr(dflt, caller, ctx) : null;
+  }
   try {
     yield* execBlock(fn.body, newFrame, ctx);
   } catch (e) {
@@ -88,6 +115,20 @@ function* callFunction(fn: FunctionDefNode, args: PyValue[], ctx: InterpCtx, lin
     throw e;
   }
   return null;
+}
+
+function* callMethod(
+  inst: PyInstance,
+  method: string,
+  args: PyValue[],
+  ctx: InterpCtx,
+  line: number,
+  caller: Frame,
+  startClass: string = inst.__instance_of__,
+): Generator<Step, PyValue, void> {
+  const found = findMethod(startClass, method, ctx);
+  if (!found) throw new RuntimeErrorSignal(`AttributeError: '${inst.__instance_of__}' object has no attribute '${method}'`, line);
+  return yield* callFunction(found.fn, [inst, ...args], ctx, line, caller, found.owner);
 }
 
 function bindTarget(target: Expr, value: PyValue, frame: Frame, line: number): void {
@@ -119,6 +160,12 @@ function* assignTo(target: Expr, value: PyValue, frame: Frame, ctx: InterpCtx, l
     obj[i] = value;
     return;
   }
+  if (target.type === "Attribute") {
+    const obj = yield* evalExpr(target.obj, frame, ctx);
+    if (!isInstance(obj)) throw new RuntimeErrorSignal(`AttributeError: cannot set '${target.attr}' on this value`, line);
+    obj.fields[target.attr] = value;
+    return;
+  }
   if (target.type === "TupleExpr") {
     if (!Array.isArray(value)) throw new RuntimeErrorSignal("cannot unpack non-iterable value", line);
     if (value.length !== target.elements.length) {
@@ -136,7 +183,7 @@ function* assignTo(target: Expr, value: PyValue, frame: Frame, ctx: InterpCtx, l
 }
 
 function* execProgram(program: Program, ctx: InterpCtx): Generator<Step, void, void> {
-  const moduleFrame: Frame = { vars: {}, funcName: "<module>" };
+  const moduleFrame: Frame = { vars: {}, funcName: "<module>", depth: 0, id: 0, parentId: null };
   try {
     yield* execBlock(program.body, moduleFrame, ctx);
   } catch (e) {
@@ -154,6 +201,7 @@ function* execBlock(stmts: Stmt[], frame: Frame, ctx: InterpCtx): Generator<Step
 function* execStmt(stmt: Stmt, frame: Frame, ctx: InterpCtx): Generator<Step, void, void> {
   switch (stmt.type) {
     case "FunctionDef":
+      (frame.fns ??= new Map()).set(stmt.name, { fn: stmt, scope: frame });
       return;
     case "Pass":
       bumpStep(ctx);
@@ -243,7 +291,9 @@ function* evalExpr(node: Expr, frame: Frame, ctx: InterpCtx): Generator<Step, Py
     case "Literal":
       return node.value;
     case "Name": {
-      if (Object.prototype.hasOwnProperty.call(frame.vars, node.id)) return frame.vars[node.id];
+      for (let f: Frame | undefined = frame; f; f = f.enclosing) {
+        if (Object.prototype.hasOwnProperty.call(f.vars, node.id)) return f.vars[node.id];
+      }
       throw new RuntimeErrorSignal(`NameError: name '${node.id}' is not defined`, node.line);
     }
     case "ListLiteral": {
@@ -313,8 +363,12 @@ function* evalExpr(node: Expr, frame: Frame, ctx: InterpCtx): Generator<Step, Py
       if (Array.isArray(obj)) return obj[normalizeIndex(obj.length, num(idxVal, node.line), node.line)];
       throw new RuntimeErrorSignal("TypeError: object is not subscriptable", node.line);
     }
-    case "Attribute":
-      throw new RuntimeErrorSignal(`AttributeError: attribute access on '${node.attr}' is not supported here`, node.line);
+    case "Attribute": {
+      const obj = yield* evalExpr(node.obj, frame, ctx);
+      if (isInstance(obj) && Object.prototype.hasOwnProperty.call(obj.fields, node.attr)) return obj.fields[node.attr];
+      const cls = isInstance(obj) ? obj.__instance_of__ : "value";
+      throw new RuntimeErrorSignal(`AttributeError: '${cls}' object has no attribute '${node.attr}'`, node.line);
+    }
     case "Call":
       return yield* evalCall(node, frame, ctx);
   }
@@ -335,11 +389,27 @@ function* evalCall(node: Extract<Expr, { type: "Call" }>, frame: Frame, ctx: Int
       const args = yield* evalArgs(node.args, frame, ctx);
       return callBuiltin(fname, args, ctx.output, node.line);
     }
-    if (ctx.classNames.has(fname)) return { __instance_of__: fname };
-    const fn = ctx.functions.get(fname);
+    if (ctx.classes.has(fname)) {
+      const args = yield* evalArgs(node.args, frame, ctx);
+      const inst: PyInstance = { __instance_of__: fname, fields: {} };
+      if (findMethod(fname, "__init__", ctx)) yield* callMethod(inst, "__init__", args, ctx, node.line, frame);
+      else if (args.length) throw new RuntimeErrorSignal(`TypeError: ${fname}() takes no arguments`, node.line);
+      return inst;
+    }
+    let nested: { fn: FunctionDefNode; scope: Frame } | undefined;
+    for (let f: Frame | undefined = frame; f && !nested; f = f.enclosing) nested = f.fns?.get(fname);
+    const fn = nested?.fn ?? ctx.functions.get(fname);
     if (!fn) throw new RuntimeErrorSignal(`NameError: name '${fname}' is not defined`, node.line);
     const args = yield* evalArgs(node.args, frame, ctx);
-    return yield* callFunction(fn, args, ctx, node.line);
+    return yield* callFunction(fn, args, ctx, node.line, frame, undefined, nested?.scope);
+  }
+
+  if (callee.type === "Attribute" && callee.obj.type === "Call" && callee.obj.callee.type === "Name" && callee.obj.callee.id === "super") {
+    const self = frame.vars.self;
+    const base = frame.owner ? ctx.classes.get(frame.owner)?.base : null;
+    if (!isInstance(self) || !base) throw new RuntimeErrorSignal("RuntimeError: super(): no parent class", node.line);
+    const args = yield* evalArgs(node.args, frame, ctx);
+    return yield* callMethod(self, callee.attr, args, ctx, node.line, frame, base);
   }
 
   if (callee.type === "Attribute") {
@@ -349,11 +419,7 @@ function* evalCall(node: Extract<Expr, { type: "Call" }>, frame: Frame, ctx: Int
     if (Array.isArray(objVal)) return callListMethod(objVal, method, args, node.line);
     if (typeof objVal === "string") return callStringMethod(objVal, method, args, node.line);
     if (isInstance(objVal)) {
-      const fn = ctx.functions.get(method);
-      if (!fn) {
-        throw new RuntimeErrorSignal(`AttributeError: '${objVal.__instance_of__}' object has no attribute '${method}'`, node.line);
-      }
-      return yield* callFunction(fn, args, ctx, node.line);
+      return yield* callMethod(objVal, method, args, ctx, node.line, frame);
     }
     throw new RuntimeErrorSignal(`TypeError: cannot call method '${method}' on this value`, node.line);
   }
@@ -364,10 +430,10 @@ function* evalCall(node: Extract<Expr, { type: "Call" }>, frame: Frame, ctx: Int
 export function runProgram(
   program: Program,
   functions: Map<string, FunctionDefNode>,
-  classNames: Set<string>,
+  classes: Map<string, ClassInfo>,
   floorMod: boolean,
 ): TraceResult {
-  const ctx: InterpCtx = { functions, classNames, output: [], stepCount: 0, floorMod };
+  const ctx: InterpCtx = { functions, classes, output: [], stepCount: 0, nextCallId: 0, floorMod };
   const steps: Step[] = [];
   let error: string | null = null;
   try {

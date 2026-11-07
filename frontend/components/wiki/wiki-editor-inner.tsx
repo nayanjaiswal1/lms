@@ -62,7 +62,7 @@ export function WikiEditorInner({ pageId, initialTitle, initialContent, editable
         <div className="flex-between gap-3">
           <input
             aria-label="Page title"
-            className="w-full border-none bg-transparent text-3xl font-bold tracking-tight text-foreground outline-none placeholder:text-muted-foreground"
+            className="editor-surface w-full border-none bg-transparent text-3xl font-bold tracking-tight text-foreground outline-none placeholder:text-muted-foreground"
             placeholder="Untitled"
             value={title}
             onChange={handleTitleChange}

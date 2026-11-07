@@ -253,7 +253,7 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
             <div className="flex flex-col rounded-lg border border-border">
               <Textarea
                 aria-label="Write a comment"
-                className="m-body-sm resize-none border-0 shadow-none"
+                className="editor-surface m-body-sm resize-none border-0 shadow-none"
                 placeholder="Write a quick comment or mention someone..."
                 rows={2}
               />

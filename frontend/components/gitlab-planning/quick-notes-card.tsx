@@ -16,7 +16,7 @@ export function QuickNotesCard() {
       </div>
       <Textarea
         aria-label="Quick notes"
-        className="min-h-0 resize-none rounded-none border-none bg-transparent p-0 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
+        className="editor-surface min-h-0 resize-none rounded-none border-none bg-transparent p-0 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
         placeholder="Write notes, ideas or anything..."
         rows={3}
       />

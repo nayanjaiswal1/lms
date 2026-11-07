@@ -18,11 +18,16 @@ interface StructureViewProps {
 const CELL_BASE =
   "flex h-10 w-12 shrink-0 items-center justify-center rounded-md border-2 border-border bg-card font-mono text-sm font-semibold text-foreground transition-colors duration-normal ease-smooth";
 const CELL_ACTIVE = "border-primary bg-primary/10 text-primary";
-const LABEL_CLASS = "flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary";
+const LABEL_CLASS =
+  "flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-primary";
 
 export function StructureView({ name, kind, values }: StructureViewProps) {
   if (values.length > MAX_CELLS) {
-    return <p className="font-mono text-xs text-muted-foreground">{name} ({values.length} items — too large to draw)</p>;
+    return (
+      <p className="font-mono text-xs text-muted-foreground">
+        {name} ({values.length} items — too large to draw)
+      </p>
+    );
   }
 
   const rows = values.map((v, i) => {
@@ -32,7 +37,10 @@ export function StructureView({ name, kind, values }: StructureViewProps) {
     return (
       <motion.div
         animate={{ opacity: 1, scale: 1 }}
-        className={cn("flex items-center gap-2", kind === "stack" && "justify-start")}
+        className={cn(
+          "flex items-center gap-2",
+          kind === "stack" && "justify-start",
+        )}
         exit={{ opacity: 0, scale: 0.6 }}
         initial={{ opacity: 0, scale: 0.6 }}
         key={i}
@@ -43,7 +51,14 @@ export function StructureView({ name, kind, values }: StructureViewProps) {
             FRONT <ArrowRight aria-hidden className="h-3 w-3" />
           </span>
         )}
-        <div className={cn(CELL_BASE, kind === "stack" ? isLast && CELL_ACTIVE : (isFront || isLast) && CELL_ACTIVE)}>
+        <div
+          className={cn(
+            CELL_BASE,
+            kind === "stack"
+              ? isLast && CELL_ACTIVE
+              : (isFront || isLast) && CELL_ACTIVE,
+          )}
+        >
           {String(v)}
         </div>
         {kind === "stack" && isLast && (
@@ -62,7 +77,9 @@ export function StructureView({ name, kind, values }: StructureViewProps) {
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{name}</p>
+      <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+        {name}
+      </p>
       {values.length === 0 ? (
         <p className="font-mono text-xs text-muted-foreground">empty</p>
       ) : kind === "stack" ? (

@@ -1,5 +1,5 @@
 import type { Expr, FStringPart, Stmt } from "../../core/ast";
-import type { FunctionDefNode, ParseResult } from "../../core/types";
+import type { ClassInfo, FunctionDefNode, ParseResult } from "../../core/types";
 import { ParseError } from "../../core/types";
 import { type JsToken, type JsTokenType, tokenizeJavaScript } from "./lexer";
 
@@ -54,10 +54,9 @@ class JavaScriptParser {
     if (this.check("OP", ";")) this.advance();
   }
 
-  parseProgram(): { body: Stmt[]; functions: Map<string, FunctionDefNode>; classNames: Set<string> } {
+  parseProgram(): { body: Stmt[]; functions: Map<string, FunctionDefNode>; classes: Map<string, ClassInfo> } {
     const body: Stmt[] = [];
     const functions = new Map<string, FunctionDefNode>();
-    const classNames = new Set<string>();
     while (!this.check("EOF")) {
       if (this.check("KEYWORD", "function")) {
         const fn = this.parseFunctionDecl();
@@ -74,7 +73,7 @@ class JavaScriptParser {
       }
       for (const s of this.parseStatement()) body.push(s);
     }
-    return { body, functions, classNames };
+    return { body, functions, classes: new Map() };
   }
 
   private parseParamList(): string[] {
@@ -618,6 +617,6 @@ class JavaScriptParser {
 export function parseJavaScript(code: string): ParseResult {
   const tokens = tokenizeJavaScript(code);
   const parser = new JavaScriptParser(tokens);
-  const { body, functions, classNames } = parser.parseProgram();
-  return { program: { body }, functions, classNames };
+  const { body, functions, classes } = parser.parseProgram();
+  return { program: { body }, functions, classes };
 }

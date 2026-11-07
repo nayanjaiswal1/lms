@@ -78,17 +78,14 @@ function reducer(state: VisualizerState, action: Action): VisualizerState {
 
 // Playback and keyboard shortcuts are inherently browser-API concerns, not
 // data fetching, so useEffect here doesn't trip the fetch-in-useEffect lint rule.
-export function useVisualizerState() {
-  const [state, dispatch] = useReducer(reducer, {
-    steps: [],
-    output: "",
-    outputLines: [],
-    error: null,
+export function useVisualizerState(getInitial: () => TraceResult) {
+  const [state, dispatch] = useReducer(reducer, undefined, (): VisualizerState => ({
+    ...getInitial(),
     currentIndex: 0,
     playing: false,
     speedMs: DEFAULT_SPEED_MS,
     runId: 0,
-  });
+  }));
 
   useEffect(() => {
     if (!state.playing) return;

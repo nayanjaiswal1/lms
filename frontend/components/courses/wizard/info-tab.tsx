@@ -233,7 +233,7 @@ export function InfoTab({ info, coverFile, onChange, onCoverFile }: InfoTabProps
             </span>
           ))}
           <input
-            className="flex-1 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            className="editor-surface flex-1 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             id="tags"
             placeholder={info.tags.length ? "" : "Type a tag and press Enter…"}
             value={tagInput}
