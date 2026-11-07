@@ -34,6 +34,7 @@ class ContinueSignal {
 interface Frame {
   vars: Record<string, PyValue>;
   funcName: string;
+  depth: number;
   owner?: string; // class defining the running method, for super()
 }
 
@@ -53,7 +54,7 @@ function bumpStep(ctx: InterpCtx): void {
 }
 
 function snapshot(line: number, frame: Frame, ctx: InterpCtx): Step {
-  return { line, func: frame.funcName, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
+  return { line, func: frame.funcName, depth: frame.depth, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
 }
 
 function toIterable(v: PyValue, line: number): PyValue[] {
@@ -95,7 +96,7 @@ function* callFunction(
   owner?: string,
 ): Generator<Step, PyValue, void> {
   checkArity(fn, args, line);
-  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, owner };
+  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, depth: caller.depth + 1, owner };
   for (let i = 0; i < fn.params.length; i++) {
     const p = fn.params[i];
     const dflt = fn.defaults?.[p];
@@ -176,7 +177,7 @@ function* assignTo(target: Expr, value: PyValue, frame: Frame, ctx: InterpCtx, l
 }
 
 function* execProgram(program: Program, ctx: InterpCtx): Generator<Step, void, void> {
-  const moduleFrame: Frame = { vars: {}, funcName: "<module>" };
+  const moduleFrame: Frame = { vars: {}, funcName: "<module>", depth: 0 };
   try {
     yield* execBlock(program.body, moduleFrame, ctx);
   } catch (e) {

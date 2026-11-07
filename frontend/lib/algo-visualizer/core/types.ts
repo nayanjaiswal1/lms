@@ -5,6 +5,8 @@ export type FunctionDefNode = Extract<Stmt, { type: "FunctionDef" }>;
 export interface Step {
   line: number;
   func: string;
+  // Call depth of the running frame (0 = module level) — lets the UI rebuild the call stack.
+  depth: number;
   locals: Record<string, unknown>;
   // Number of stdout lines emitted so far, as of this step — lets the UI
   // reveal output progressively instead of dumping it all at once.

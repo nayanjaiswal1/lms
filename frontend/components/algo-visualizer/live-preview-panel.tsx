@@ -2,11 +2,13 @@
 
 import { BarChart3 } from "lucide-react";
 import { useMemo } from "react";
+import { callStackAt, isRecursive } from "@/lib/algo-visualizer/core/call-stack";
 import { classifyStructure, type StructureKind } from "@/lib/algo-visualizer/core/narrate";
 import { arrayLocals, detectPointers, type PointerInfo, type PrimitiveArrayValue } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { Step } from "@/lib/algo-visualizer/core/types";
 import { cn } from "@/lib/utils";
 import { ArraySection, POINTER_BAR_CLASS } from "./array-chart";
+import { CallStackView } from "./call-stack-view";
 import { StructureView } from "./structure-view";
 
 interface LivePreviewPanelProps {
@@ -36,6 +38,8 @@ export function LivePreviewPanel({
     return map;
   }, [steps, stepIndex, pointerNames]);
   const arrays = arrayLocals(locals);
+  const recursive = useMemo(() => isRecursive(steps), [steps]);
+  const frames = useMemo(() => (recursive ? callStackAt(steps, stepIndex) : []), [recursive, steps, stepIndex]);
 
   // Classification looks at the whole run, so it scans every step for array
   // names (not just the current one — a variable like "stack" doesn't exist
@@ -53,7 +57,7 @@ export function LivePreviewPanel({
     return map;
   }, [steps]);
 
-  if (arrays.length === 0) {
+  if (arrays.length === 0 && !recursive) {
     return (
       <div className="live-preview-card flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
         <BarChart3 aria-hidden className="h-8 w-8" />
@@ -97,6 +101,11 @@ export function LivePreviewPanel({
       )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
+        {recursive && (
+          <section className="rounded-lg border border-border bg-card/70 p-3">
+            <CallStackView frames={frames} />
+          </section>
+        )}
         {arrays.map(([name, values]) => {
           const kind = kinds.get(name) ?? "array";
           return (
