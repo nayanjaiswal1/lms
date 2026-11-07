@@ -142,12 +142,13 @@ export function PlaybackControls({
           </SelectContent>
         </Select>
         <Button
+          aria-label="Reset"
           disabled={disabled}
-          size="sm"
+          size="icon"
           variant="outline"
           onClick={onReset}
         >
-          <RotateCcw aria-hidden className="h-4 w-4" /> Reset
+          <RotateCcw aria-hidden className="h-4 w-4" />
         </Button>
       </div>
     </div>
