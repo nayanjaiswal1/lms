@@ -102,6 +102,7 @@ export function AlgoVisualizerPageContent() {
         <div className="h-96 min-h-0 lg:h-auto">
           <CodeView
             code={source.code}
+            foldComments={!dirty && state.steps.length > 0}
             currentLine={dirty ? null : (currentStep?.line ?? null)}
             language={source.language}
             visitedLines={dirty ? new Set<number>() : visitedLines}
