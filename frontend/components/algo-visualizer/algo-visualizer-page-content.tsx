@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { useState } from "react";
 import { CodeEditor } from "@/components/shared/code-editor";
 import { PageHeader } from "@/components/shared/page-header";
@@ -94,9 +94,6 @@ export function AlgoVisualizerPageContent() {
               <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant={editing ? "default" : "outline"} onClick={() => setEditing(!editing)}>
-            <Code2 aria-hidden className="h-4 w-4" /> Custom code
-          </Button>
           {editing && (
             <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
               <Play aria-hidden className="h-4 w-4" /> Run & Visualize
