@@ -11,8 +11,8 @@ import { z } from "zod";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Size limits mirror backend/internal/auth/handler.go (MaxEmailLen, MaxPasswordLen).
-export const MAX_EMAIL_LENGTH = 254;
-export const MAX_PASSWORD_LENGTH = 72;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_PASSWORD_LENGTH = 72;
 
 // The backend counts bytes (bcrypt reads 72 bytes), so the UI must too: 40
 // emoji are 40 characters but 160 bytes.
