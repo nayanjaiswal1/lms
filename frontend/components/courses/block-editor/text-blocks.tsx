@@ -2,29 +2,13 @@
 
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import type {
-  ParagraphBlock,
-  HeadingBlock,
-  CalloutBlock,
-  DividerBlock,
-  HeadingLevel,
-  CalloutVariant,
-} from "@/lib/courses/draft-types";
+import type { ParagraphBlock, HeadingBlock, CalloutBlock, DividerBlock, HeadingLevel, CalloutVariant } from "@/lib/courses/draft-types";
 
 // ─── Paragraph ───────────────────────────────────────────────────────────────
 
-interface ParagraphProps {
-  block: ParagraphBlock;
-  onChange: (b: ParagraphBlock) => void;
-}
+interface ParagraphProps { block: ParagraphBlock; onChange: (b: ParagraphBlock) => void }
 
 export function ParagraphBlockEditor({ block, onChange }: ParagraphProps) {
   return (
@@ -39,10 +23,7 @@ export function ParagraphBlockEditor({ block, onChange }: ParagraphProps) {
 
 // ─── Heading ─────────────────────────────────────────────────────────────────
 
-interface HeadingProps {
-  block: HeadingBlock;
-  onChange: (b: HeadingBlock) => void;
-}
+interface HeadingProps { block: HeadingBlock; onChange: (b: HeadingBlock) => void }
 
 export function HeadingBlockEditor({ block, onChange }: HeadingProps) {
   return (
@@ -51,10 +32,7 @@ export function HeadingBlockEditor({ block, onChange }: HeadingProps) {
         value={block.level}
         onValueChange={(v) => onChange({ ...block, level: v as HeadingLevel })}
       >
-        <SelectTrigger
-          aria-label="Heading level"
-          className="h-8 w-16 shrink-0 text-xs"
-        >
+        <SelectTrigger aria-label="Heading level" className="h-8 w-16 shrink-0 text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -77,6 +55,7 @@ export function HeadingBlockEditor({ block, onChange }: HeadingProps) {
 
 // ─── Divider ─────────────────────────────────────────────────────────────────
 
+ 
 export function DividerBlockEditor(_: { block: DividerBlock }) {
   return <hr className="border-border" />;
 }
@@ -91,49 +70,34 @@ const CALLOUT_STYLES: Record<CalloutVariant, string> = {
 };
 
 const CALLOUT_LABELS: Record<CalloutVariant, string> = {
-  info: "ℹ️ Info",
-  warning: "⚠️ Warning",
-  tip: "💡 Tip",
-  danger: "🚨 Danger",
+  info: "ℹ️ Info", warning: "⚠️ Warning", tip: "💡 Tip", danger: "🚨 Danger",
 };
 
-interface CalloutProps {
-  block: CalloutBlock;
-  onChange: (b: CalloutBlock) => void;
-}
+interface CalloutProps { block: CalloutBlock; onChange: (b: CalloutBlock) => void }
 
 export function CalloutBlockEditor({ block, onChange }: CalloutProps) {
   return (
     <div className={cn("prose-content", CALLOUT_STYLES[block.variant])}>
       <div className="flex flex-col gap-2">
-        <Select
-          value={block.variant}
-          onValueChange={(v) =>
-            onChange({ ...block, variant: v as CalloutVariant })
-          }
-        >
-          <SelectTrigger
-            aria-label="Callout type"
-            className="h-7 w-36 border-0 bg-transparent p-0 text-xs font-semibold shadow-none"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(["info", "warning", "tip", "danger"] as CalloutVariant[]).map(
-              (v) => (
-                <SelectItem key={v} value={v}>
-                  {CALLOUT_LABELS[v]}
-                </SelectItem>
-              ),
-            )}
-          </SelectContent>
-        </Select>
-        <Textarea
-          className="editor-surface min-h-[60px] resize-none border-0 bg-transparent p-0 text-sm shadow-none placeholder:opacity-60"
-          placeholder="Callout message…"
-          value={block.text}
-          onChange={(e) => onChange({ ...block, text: e.target.value })}
-        />
+      <Select
+        value={block.variant}
+        onValueChange={(v) => onChange({ ...block, variant: v as CalloutVariant })}
+      >
+        <SelectTrigger aria-label="Callout type" className="h-7 w-36 border-0 bg-transparent p-0 text-xs font-semibold shadow-none">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(["info", "warning", "tip", "danger"] as CalloutVariant[]).map((v) => (
+            <SelectItem key={v} value={v}>{CALLOUT_LABELS[v]}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Textarea
+        className="editor-surface min-h-[60px] resize-none border-0 bg-transparent p-0 text-sm shadow-none placeholder:opacity-60"
+        placeholder="Callout message…"
+        value={block.text}
+        onChange={(e) => onChange({ ...block, text: e.target.value })}
+      />
       </div>
     </div>
   );

@@ -5,13 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Upload, Link as LinkIcon, X } from "lucide-react";
@@ -22,27 +16,20 @@ import { useCoverCompression } from "@/lib/courses/use-cover-compression";
 import { CoverCompressionPreview } from "@/components/courses/wizard/cover-compression-preview";
 
 interface InfoTabProps {
-  info: CourseInfo;
-  coverFile: File | null;
-  onChange: (info: Partial<CourseInfo>) => void;
-  onCoverFile: (file: File | null) => void;
+  info:          CourseInfo;
+  coverFile:     File | null;
+  onChange:      (info: Partial<CourseInfo>) => void;
+  onCoverFile:   (file: File | null) => void;
 }
 
 // ─── Info tab ───────────────────────────────────────────────────────────────
 
-export function InfoTab({
-  info,
-  coverFile,
-  onChange,
-  onCoverFile,
-}: InfoTabProps) {
+export function InfoTab({ info, coverFile, onChange, onCoverFile }: InfoTabProps) {
   const [coverTab, setCoverTab] = useState<"url" | "upload">("upload");
   const [tagInput, setTagInput] = useState("");
   const compression = useCoverCompression();
 
-  const coverPreview = coverFile
-    ? URL.createObjectURL(coverFile)
-    : info.cover_url || null;
+  const coverPreview = coverFile ? URL.createObjectURL(coverFile) : info.cover_url || null;
 
   function applyCompressedCover(blob: Blob, fileName: string) {
     onCoverFile(new File([blob], fileName, { type: blob.type }));
@@ -57,22 +44,8 @@ export function InfoTab({
   }
 
   function renderCompressionPreview() {
-    const {
-      originalFile,
-      compressedBlob,
-      originalPreviewUrl,
-      compressedPreviewUrl,
-      compressedSize,
-      width,
-      height,
-    } = compression;
-    if (
-      !originalFile ||
-      !compressedBlob ||
-      !originalPreviewUrl ||
-      !compressedPreviewUrl
-    )
-      return null;
+    const { originalFile, compressedBlob, originalPreviewUrl, compressedPreviewUrl, compressedSize, width, height } = compression;
+    if (!originalFile || !compressedBlob || !originalPreviewUrl || !compressedPreviewUrl) return null;
     return (
       <CoverCompressionPreview
         compressedPreviewUrl={compressedPreviewUrl}
@@ -82,9 +55,7 @@ export function InfoTab({
         originalSize={originalFile.size}
         width={width}
         onKeepOriginal={() => keepOriginalCover(originalFile)}
-        onUseCompressed={() =>
-          applyCompressedCover(compressedBlob, originalFile.name)
-        }
+        onUseCompressed={() => applyCompressedCover(compressedBlob, originalFile.name)}
       />
     );
   }
@@ -94,9 +65,7 @@ export function InfoTab({
     if (!originalFile) return null;
     return (
       <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-        <p className="text-destructive">
-          {error ?? "Could not compress this image."}
-        </p>
+        <p className="text-destructive">{error ?? "Could not compress this image."}</p>
         <Button
           className="self-start"
           size="sm"
@@ -128,9 +97,7 @@ export function InfoTab({
   return (
     <div className="form-stack max-w-2xl">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="title">
-          Course title <span className="text-destructive">*</span>
-        </Label>
+        <Label htmlFor="title">Course title <span className="text-destructive">*</span></Label>
         <Input
           id="title"
           placeholder="e.g. Complete Go Backend Development"
@@ -155,23 +122,16 @@ export function InfoTab({
         <Label>Cover image</Label>
         <div className="flex gap-1 text-xs">
           {(["upload", "url"] as const).map((t) => (
-            <Button
-              className={cn(
+            <Button className={cn(
                 "flex items-center gap-1 rounded px-2 py-1 transition-colors",
-                coverTab === t
-                  ? "bg-muted font-medium"
-                  : "text-muted-foreground hover:text-foreground",
+                coverTab === t ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground",
               )}
               key={t}
               type="button"
               variant="unstyled"
               onClick={() => setCoverTab(t)}
             >
-              {t === "upload" ? (
-                <Upload className="h-3 w-3" />
-              ) : (
-                <LinkIcon className="h-3 w-3" />
-              )}
+              {t === "upload" ? <Upload className="h-3 w-3" /> : <LinkIcon className="h-3 w-3" />}
               {t === "upload" ? "Upload" : "Paste URL"}
             </Button>
           ))}
@@ -182,9 +142,7 @@ export function InfoTab({
             <Upload className="h-6 w-6 text-muted-foreground" />
             <div>
               <p className="text-sm font-medium">Click to upload cover image</p>
-              <p className="text-xs text-muted-foreground">
-                PNG, JPG, WebP · Recommended 1280×720
-              </p>
+              <p className="text-xs text-muted-foreground">PNG, JPG, WebP · Recommended 1280×720</p>
             </div>
             <input
               accept="image/*"
@@ -203,11 +161,7 @@ export function InfoTab({
             placeholder={`https://${PLACEHOLDER_DOMAIN}/cover.jpg`}
             type="url"
             value={info.cover_url}
-            onChange={(e) => {
-              onChange({ cover_url: e.target.value });
-              onCoverFile(null);
-              compression.clear();
-            }}
+            onChange={(e) => { onChange({ cover_url: e.target.value }); onCoverFile(null); compression.clear(); }}
           />
         )}
 
@@ -235,10 +189,7 @@ export function InfoTab({
               size="icon"
               type="button"
               variant="secondary"
-              onClick={() => {
-                onCoverFile(null);
-                onChange({ cover_url: "" });
-              }}
+              onClick={() => { onCoverFile(null); onChange({ cover_url: "" }); }}
             >
               <X className="h-3.5 w-3.5" />
             </Button>
@@ -249,18 +200,11 @@ export function InfoTab({
       <div className="grid-responsive-2 gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="difficulty">Difficulty</Label>
-          <Select
-            value={info.difficulty}
-            onValueChange={(v) => onChange({ difficulty: v })}
-          >
-            <SelectTrigger aria-label="Difficulty level" id="difficulty">
-              <SelectValue />
-            </SelectTrigger>
+          <Select value={info.difficulty} onValueChange={(v) => onChange({ difficulty: v })}>
+            <SelectTrigger aria-label="Difficulty level" id="difficulty"><SelectValue /></SelectTrigger>
             <SelectContent>
               {COURSE_DIFFICULTY_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -272,9 +216,7 @@ export function InfoTab({
               id="is_free"
               onCheckedChange={(v) => onChange({ is_free: Boolean(v) })}
             />
-            <Label className="cursor-pointer font-normal" htmlFor="is_free">
-              Free course
-            </Label>
+            <Label className="cursor-pointer font-normal" htmlFor="is_free">Free course</Label>
           </div>
         </div>
       </div>
@@ -283,17 +225,9 @@ export function InfoTab({
         <Label htmlFor="tags">Tags</Label>
         <div className="flex flex-wrap gap-1.5 rounded-md border border-input bg-background px-3 py-2 min-h-[40px]">
           {info.tags.map((tag) => (
-            <span
-              className="flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs"
-              key={tag}
-            >
+            <span className="flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs" key={tag}>
               {tag}
-              <Button
-                aria-label={`Remove tag ${tag}`}
-                type="button"
-                variant="unstyled"
-                onClick={() => removeTag(tag)}
-              >
+              <Button aria-label={`Remove tag ${tag}`} type="button" variant="unstyled" onClick={() => removeTag(tag)}>
                 <X className="h-3 w-3" />
               </Button>
             </span>
@@ -307,9 +241,7 @@ export function InfoTab({
             onKeyDown={addTag}
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          Press Enter or comma to add a tag
-        </p>
+        <p className="text-xs text-muted-foreground">Press Enter or comma to add a tag</p>
       </div>
     </div>
   );

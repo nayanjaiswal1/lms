@@ -1,14 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  AlertTriangle,
-  FlaskConical,
-  Heart,
-  Tag,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertTriangle, FlaskConical, Heart, Tag, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { FocusNote } from "@/lib/server/focus-wall";
@@ -34,12 +27,7 @@ const CATEGORY_ICON: Record<string, LucideIcon> = {
   urgent: AlertTriangle,
 };
 
-const ICON_CORNER_CLASS = [
-  "bottom-3 right-3",
-  "bottom-3 left-3",
-  "top-9 right-3",
-  "top-9 left-3",
-];
+const ICON_CORNER_CLASS = ["bottom-3 right-3", "bottom-3 left-3", "top-9 right-3", "top-9 left-3"];
 
 // Card "material" per note color — kept as static literal classes (not
 // string-templated) so Tailwind/CSS-modules can see them at build time.
@@ -58,21 +46,10 @@ function hashCode(s: string): number {
   return Math.abs(h);
 }
 
-export function StickyNote({
-  note,
-  zoom,
-  onMove,
-  onDelete,
-  onSaveDraft,
-}: StickyNoteProps) {
+export function StickyNote({ note, zoom, onMove, onDelete, onSaveDraft }: StickyNoteProps) {
   const [isLeaving, setIsLeaving] = useState(false);
   const elRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{
-    startClientX: number;
-    startClientY: number;
-    startX: number;
-    startY: number;
-  } | null>(null);
+  const dragRef = useRef<{ startClientX: number; startClientY: number; startX: number; startY: number } | null>(null);
 
   const isDraft = note.id.startsWith("draft-");
   const isUrgent = note.category === "urgent";
@@ -107,11 +84,7 @@ export function StickyNote({
     if (!drag || !elRef.current) return;
     dragRef.current = null;
     e.currentTarget.releasePointerCapture(e.pointerId);
-    onMove(
-      note.id,
-      parseFloat(elRef.current.style.left),
-      parseFloat(elRef.current.style.top),
-    );
+    onMove(note.id, parseFloat(elRef.current.style.left), parseFloat(elRef.current.style.top));
   }
 
   function handleDelete() {
@@ -143,26 +116,18 @@ export function StickyNote({
       style={{
         left: note.position_x,
         top: note.position_y,
-        transform: isLeaving
-          ? "translateY(100px) rotate(15deg) scale(0.95)"
-          : `rotate(${note.rotation}deg)`,
+        transform: isLeaving ? "translateY(100px) rotate(15deg) scale(0.95)" : `rotate(${note.rotation}deg)`,
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
     >
-      <span
-        aria-hidden
-        className={cn(styles.pin, isUrgent && styles.pinUrgent)}
-      />
+      <span aria-hidden className={cn(styles.pin, isUrgent && styles.pinUrgent)} />
       <span aria-hidden className={styles.tornEdge} />
 
       <Button
         aria-label="Remove note"
-        className={cn(
-          "touch-target absolute right-1 top-1 z-raised",
-          styles.deleteBtn,
-        )}
+        className={cn("touch-target absolute right-1 top-1 z-raised", styles.deleteBtn)}
         size="icon"
         variant="ghost"
         onClick={handleDelete}
@@ -172,23 +137,12 @@ export function StickyNote({
 
       <CategoryIcon
         aria-hidden
-        className={cn(
-          "absolute size-10 pointer-events-none",
-          styles.categoryIcon,
-          iconCornerClass,
-        )}
+        className={cn("absolute size-10 pointer-events-none", styles.categoryIcon, iconCornerClass)}
         // eslint-disable-next-line no-restricted-syntax -- per-note deterministic tilt, not expressible as a static class
         style={{ transform: `rotate(${iconRotation}deg)` }}
       />
 
-      <span
-        className={cn(
-          "mb-2 block text-xs font-bold uppercase",
-          styles.categoryLabel,
-        )}
-      >
-        {note.category}
-      </span>
+      <span className={cn("mb-2 block text-xs font-bold uppercase", styles.categoryLabel)}>{note.category}</span>
 
       {isDraft ? (
         <Textarea
@@ -202,12 +156,7 @@ export function StickyNote({
           onBlur={handleDraftBlur}
         />
       ) : (
-        <p
-          className={cn(
-            "relative whitespace-pre-wrap font-handwritten text-xl leading-relaxed",
-            styles.noteText,
-          )}
-        >
+        <p className={cn("relative whitespace-pre-wrap font-handwritten text-xl leading-relaxed", styles.noteText)}>
           {note.text}
         </p>
       )}
