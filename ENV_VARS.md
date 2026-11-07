@@ -349,6 +349,7 @@ revert both URLs to `localhost` when done.
 | `LLM_USER_MAX_PER_HOUR` / `_PER_DAY` | 60 / 300 | Per-user LLM call caps (429 when exceeded) |
 | `PAYMENT_RECONCILE_STALE_MINUTES` | 30 | Age before a stuck payment is alerted on |
 | `MAX_BODY_BYTES` | 8 MiB | Global request body cap |
+| `AUTH_MAX_BODY_BYTES` | 16 KiB | Body cap on unauthenticated `/api/auth/*` routes (413 above it) |
 | `LABPROXY_ALLOWED_ORIGINS` | – (required) | Origins allowed to open lab terminals |
 | `LABS_PIDS_LIMIT`, `LABS_NETWORK_PER_SESSION`, `LABS_NETWORK_INTERNAL`, `LABS_PROXY_CONTAINER` | see docs/labs.md | Lab isolation |
 | `OPS_QUEUE_STALE_MINUTES` | `15` | ops.health alerts when a queued job has waited longer than this |

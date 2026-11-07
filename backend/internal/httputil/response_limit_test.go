@@ -1,6 +1,7 @@
 package httputil
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -17,5 +18,8 @@ func TestDecodeJSONEnforcesBodyLimit(t *testing.T) {
 	var dst map[string]string
 	if DecodeJSON(w, r, &dst) {
 		t.Fatal("oversized body decoded")
+	}
+	if w.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("got %d, want 413", w.Code)
 	}
 }

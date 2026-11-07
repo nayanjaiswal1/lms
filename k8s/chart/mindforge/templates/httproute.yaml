@@ -41,6 +41,10 @@ spec:
     - {{ .Values.public.host }}
 {{- end }}
   rules:
+    # No edge body cap here: Gateway API has no portable body-size field, and a
+    # Traefik Middleware ExtensionRef would tie the chart to one controller.
+    # /api/auth/* is capped in the backend (AUTH_MAX_BODY_BYTES, router.go), which
+    # is the authoritative limit; Caddyfile adds a 16KB edge cap for compose.
     - matches:
         - path: { type: PathPrefix, value: /api }
       backendRefs:

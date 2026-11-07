@@ -349,6 +349,10 @@ type Config struct {
 	HTTPReadHeaderTimeout time.Duration
 	// MaxBodyBytes caps non-multipart request bodies (MAX_BODY_BYTES).
 	MaxBodyBytes int64
+	// AuthMaxBodyBytes caps bodies on the unauthenticated /api/auth routes
+	// (AUTH_MAX_BODY_BYTES). Far below MaxBodyBytes: credentials are tiny, and
+	// a caller that has not signed in yet gets no room to push megabytes.
+	AuthMaxBodyBytes int64
 	// LabsNetworkPerSession gives each lab container its own Docker network
 	// (LABS_NETWORK_PER_SESSION); LabsNetworkInternal makes those networks
 	// egress-less (LABS_NETWORK_INTERNAL); LabsProxyContainer is the labproxy
@@ -669,6 +673,7 @@ func Load() *Config {
 	cfg.LabsGradeTimeout = parseDuration("LABS_GRADE_TIMEOUT", "4m")
 	cfg.HTTPReadHeaderTimeout = parseDuration("HTTP_READ_HEADER_TIMEOUT", "15s")
 	cfg.MaxBodyBytes = int64(getEnvInt("MAX_BODY_BYTES", 8<<20))
+	cfg.AuthMaxBodyBytes = int64(getEnvInt("AUTH_MAX_BODY_BYTES", 16<<10))
 	cfg.LabsNetworkPerSession = getEnvBool("LABS_NETWORK_PER_SESSION", true)
 	cfg.LabsNetworkInternal = getEnvBool("LABS_NETWORK_INTERNAL", false)
 	cfg.LabsProxyContainer = os.Getenv("LABS_PROXY_CONTAINER")
