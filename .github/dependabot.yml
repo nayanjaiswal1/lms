@@ -1,58 +1,56 @@
+# managed: smart — CVE fixes land immediately in ONE PR per ecosystem;
+# routine minor/patch updates are batched into ONE weekly PR per ecosystem; majors are ignored (bump by hand).
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /backend
     schedule: { interval: weekly }
+    rebase-strategy: auto
+    cooldown: { default-days: 7 }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      go-minor-patch: { update-types: [minor, patch] }
+      routine: { applies-to: version-updates, patterns: ["*"] }
   - package-ecosystem: bun
     directory: /frontend
     schedule: { interval: weekly }
+    rebase-strategy: auto
+    cooldown: { default-days: 7 }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      bun-minor-patch: { update-types: [minor, patch] }
+      routine: { applies-to: version-updates, patterns: ["*"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      actions: { patterns: ["*"] }
+      routine: { applies-to: version-updates, patterns: ["*"] }
   - package-ecosystem: docker
-    directory: /backend
+    directories: ["/backend", "/frontend", "/lab-images/*"]
     schedule: { interval: weekly }
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      docker-backend: { patterns: ["*"] }
-  - package-ecosystem: docker
-    directory: /frontend
-    schedule: { interval: weekly }
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-      docker-frontend: { patterns: ["*"] }
+      routine: { applies-to: version-updates, patterns: ["*"] }
+  # lab fixtures / scaffolds: CVE fixes only, no routine noise
   - package-ecosystem: pip
-    directories: ["/content/lab-blocks/django/app/dj-shop/noise/deps-grouping", "/content/lab-blocks/django/app/dj-shop/src", "/content/lab-blocks/fastapi/app/fa-orders/noise/deps-grouping", "/content/lab-blocks/fastapi/app/fa-orders/src", "/content/lab-blocks/fullstack/app/fs-shop/noise/deps-grouping", "/content/lab-blocks/fullstack/app/fs-shop/src"]
+    directories: ["/content/lab-blocks/*/app/*/src", "/content/lab-blocks/*/app/*/noise/*"]
     schedule: { interval: weekly }
     open-pull-requests-limit: 0
     rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
   - package-ecosystem: npm
-    directories: ["/content/lab-blocks/fullstack/app/fs-shop/src", "/content/lab-blocks/react/app/re-dashboard/noise/node-engine", "/content/lab-blocks/react/app/re-dashboard/src", "/lab-images/lab-debug/ide-extensions/mindforge-activity", "/lab-images/lab-node-web/scaffold"]
-    schedule: { interval: weekly }
-    open-pull-requests-limit: 0
-    rebase-strategy: auto
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-  - package-ecosystem: docker
-    directories: ["/lab-images/lab-ci", "/lab-images/lab-cloud", "/lab-images/lab-debug", "/lab-images/lab-docker-static", "/lab-images/lab-docker", "/lab-images/lab-iac", "/lab-images/lab-k8s", "/lab-images/lab-linux", "/lab-images/lab-node-web", "/lab-images/lab-obs", "/lab-images/lab-python-web", "/lab-images/lab-sec", "/lab-images/lab-sre"]
+    directories: ["/content/lab-blocks/*/app/*/src", "/content/lab-blocks/*/app/*/noise/*", "/lab-images/lab-debug/ide-extensions/mindforge-activity", "/lab-images/lab-node-web/scaffold"]
     schedule: { interval: weekly }
     open-pull-requests-limit: 0
     rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
   - package-ecosystem: gomod
-    directories: ["/lab-images/lab-sec/slim"]
+    directory: /lab-images/lab-sec/slim
     schedule: { interval: weekly }
     open-pull-requests-limit: 0
     rebase-strategy: auto
