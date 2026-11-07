@@ -1,7 +1,10 @@
 "use client";
 
+import { AlignLeft } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { formatCode } from "@/lib/algo-visualizer/core/format-code";
 import { tokenizeLine, type TokenClass } from "@/lib/algo-visualizer/highlight";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
 import { cn } from "@/lib/utils";
@@ -54,7 +57,10 @@ export function CodeView({ code, currentLine, visitedLines, language, onChange }
         <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-warning" />
         <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-success" />
         <span className="ml-2 truncate text-xs text-muted-foreground">{FILE_NAME[language]}</span>
-        <span className="ml-auto rounded-sm bg-primary/10 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary">
+        <Button className="ml-auto h-6 px-2 text-xs" size="sm" variant="ghost" onClick={() => onChange(formatCode(code, language))}>
+          <AlignLeft aria-hidden className="h-3.5 w-3.5" /> Format
+        </Button>
+        <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary">
           {LANGUAGE_BADGE[language]}
         </span>
       </div>
