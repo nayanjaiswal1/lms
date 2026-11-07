@@ -103,21 +103,18 @@ export function LivePreviewPanel({
           />
           Live Preview
         </div>
-      </div>
-
-      <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
-        <span className="shrink-0 rounded-sm bg-primary px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
+        <span className="rounded-pill bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
           {phase}
         </span>
-        <p className="min-w-0 text-sm leading-snug text-foreground">
-          {caption}
-        </p>
       </div>
 
+      <p className="border-l-2 border-primary pl-3 text-sm leading-snug text-foreground">
+        {caption}
+      </p>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
+      <div className="flex min-h-0 flex-1 flex-col divide-y divide-border/60 overflow-auto">
         {recursive && (
-          <section className="rounded-lg border border-border bg-card/70 p-3">
+          <section className="py-3 first:pt-0">
             <CallStackView nodes={calls} />
           </section>
         )}
@@ -125,7 +122,7 @@ export function LivePreviewPanel({
           const kind = kinds.get(name) ?? "array";
           return (
             <section
-              className="flex flex-1 flex-col rounded-lg border border-border bg-card/70 p-3"
+              className="flex flex-1 flex-col py-3 first:pt-0 last:pb-0"
               key={name}
             >
               {kind === "array" ? (
