@@ -35,9 +35,10 @@ func New(pool *pgxpool.Pool, cfg *config.Config) *Router {
 
 // RegisterPublicRoutes mounts the anonymous request form endpoint. Mounted
 // outside the authenticated group; the /api/public/ prefix gives it the
-// per-IP public rate limit, and captcha guards it like /register.
+// per-IP public rate limit, captcha guards it like /register, and the small
+// auth body cap applies because the caller is anonymous.
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
-	r.With(apimiddleware.RequireCaptcha(rt.cfg)).Post("/api/public/access-requests", rt.submit)
+	r.With(apimiddleware.MaxBody(rt.cfg.AuthMaxBodyBytes), apimiddleware.RequireCaptcha(rt.cfg)).Post("/api/public/access-requests", rt.submit)
 	r.Get("/api/public/signup-mode", rt.getSignupMode)
 }
 

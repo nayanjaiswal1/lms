@@ -10,15 +10,32 @@ import { z } from "zod";
 // addresses. The backend remains the authority on whether the account exists.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Size limits mirror backend/internal/auth/handler.go (MaxEmailLen, MaxPasswordLen).
+const MAX_EMAIL_LENGTH = 254;
+const MAX_PASSWORD_LENGTH = 72;
+
+// The backend counts bytes (bcrypt reads 72 bytes), so the UI must too: 40
+// emoji are 40 characters but 160 bytes.
+const byteLength = (value: string) => new TextEncoder().encode(value).length;
+const maxPasswordBytes = (schema: z.ZodString) =>
+  schema.refine((value) => byteLength(value) <= MAX_PASSWORD_LENGTH, {
+    message: "Password must be 72 bytes or fewer",
+  });
+
+const emailField = z
+  .string()
+  .trim()
+  .min(1, "Enter your email address")
+  .refine((value) => byteLength(value) <= MAX_EMAIL_LENGTH, {
+    message: "Email must be 254 characters or fewer",
+  })
+  .regex(EMAIL_PATTERN, "Enter a valid email address");
+
 export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter your email address")
-    .regex(EMAIL_PATTERN, "Enter a valid email address"),
+  email: emailField,
   // Login never enforces complexity — that belongs to registration. We only
   // require a non-empty value so the request is well-formed.
-  password: z.string().min(1, "Enter your password"),
+  password: maxPasswordBytes(z.string().min(1, "Enter your password")),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -30,15 +47,8 @@ export const registerSchema = z
       .trim()
       .min(2, "Enter your full name")
       .max(80, "Name must be 80 characters or fewer"),
-    email: z
-      .string()
-      .trim()
-      .min(1, "Enter your email address")
-      .regex(EMAIL_PATTERN, "Enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Use at least 8 characters")
-      .max(72, "Password must be 72 characters or fewer"),
+    email: emailField,
+    password: maxPasswordBytes(z.string().min(8, "Use at least 8 characters")),
     confirmPassword: z.string().min(1, "Confirm your password"),
     acceptTerms: z.boolean(),
     ageDeclared: z.boolean(),
@@ -59,21 +69,14 @@ export const registerSchema = z
 export type RegisterInput = z.infer<typeof registerSchema>;
 
 export const forgotPasswordSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter your email address")
-    .regex(EMAIL_PATTERN, "Enter a valid email address"),
+  email: emailField,
 });
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z
   .object({
-    newPassword: z
-      .string()
-      .min(8, "Use at least 8 characters")
-      .max(72, "Password must be 72 characters or fewer"),
+    newPassword: maxPasswordBytes(z.string().min(8, "Use at least 8 characters")),
     confirmPassword: z.string().min(1, "Confirm your password"),
   })
   .refine(({ newPassword, confirmPassword }) => newPassword === confirmPassword, {
@@ -104,11 +107,7 @@ export const AUTH_COPY = {
 
 export const requestAccessSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(80, "Name must be 80 characters or fewer"),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Enter your email address")
-    .regex(EMAIL_PATTERN, "Enter a valid email address"),
+  email: emailField,
   reason: z.string().trim().max(1000, "Keep it under 1000 characters"),
 });
 
@@ -124,11 +123,8 @@ export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "Enter your current password"),
-    newPassword: z
-      .string()
-      .min(8, "Use at least 8 characters")
-      .max(72, "Password must be 72 characters or fewer"),
+    currentPassword: maxPasswordBytes(z.string().min(1, "Enter your current password")),
+    newPassword: maxPasswordBytes(z.string().min(8, "Use at least 8 characters")),
     confirmPassword: z.string().min(1, "Confirm your new password"),
   })
   .refine(({ newPassword, confirmPassword }) => newPassword === confirmPassword, {
