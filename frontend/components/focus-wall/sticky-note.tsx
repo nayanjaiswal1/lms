@@ -147,7 +147,7 @@ export function StickyNote({ note, zoom, onMove, onDelete, onSaveDraft }: Sticky
       {isDraft ? (
         <Textarea
           className={cn(
-            "relative h-40 resize-none border-none bg-transparent p-0 font-handwritten text-xl leading-relaxed shadow-none",
+            "editor-surface relative h-40 resize-none border-none bg-transparent p-0 font-handwritten text-xl leading-relaxed shadow-none",
             styles.draftInput,
           )}
           defaultValue=""

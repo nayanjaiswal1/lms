@@ -131,7 +131,7 @@ export function MarkdownSplitEditor({ initialValue }: MarkdownSplitEditorProps) 
             </div>
             <Textarea
               aria-label="Markdown source"
-              className="ae-mono min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent p-3 text-xs leading-relaxed text-foreground selection:bg-(--m-primary-fixed) focus:outline-none"
+              className="editor-surface ae-mono min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent p-3 text-xs leading-relaxed text-foreground selection:bg-(--m-primary-fixed) focus:outline-none"
               ref={source}
               spellCheck={false}
               value={md}

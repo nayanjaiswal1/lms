@@ -13,7 +13,7 @@ interface ParagraphProps { block: ParagraphBlock; onChange: (b: ParagraphBlock) 
 export function ParagraphBlockEditor({ block, onChange }: ParagraphProps) {
   return (
     <Textarea
-      className="min-h-[80px] resize-none border-0 bg-transparent p-0 text-sm shadow-none placeholder:text-muted-foreground/50"
+      className="editor-surface min-h-[80px] resize-none border-0 bg-transparent p-0 text-sm shadow-none placeholder:text-muted-foreground/50"
       placeholder="Write something…"
       value={block.text}
       onChange={(e) => onChange({ ...block, text: e.target.value })}
@@ -42,7 +42,7 @@ export function HeadingBlockEditor({ block, onChange }: HeadingProps) {
       </Select>
       <Input
         className={cn(
-          "border-0 bg-transparent p-0 shadow-none font-semibold",
+          "editor-surface border-0 bg-transparent p-0 shadow-none font-semibold",
           block.level === "h2" ? "text-xl" : "text-lg",
         )}
         placeholder="Heading text…"
@@ -93,7 +93,7 @@ export function CalloutBlockEditor({ block, onChange }: CalloutProps) {
         </SelectContent>
       </Select>
       <Textarea
-        className="min-h-[60px] resize-none border-0 bg-transparent p-0 text-sm shadow-none placeholder:opacity-60"
+        className="editor-surface min-h-[60px] resize-none border-0 bg-transparent p-0 text-sm shadow-none placeholder:opacity-60"
         placeholder="Callout message…"
         value={block.text}
         onChange={(e) => onChange({ ...block, text: e.target.value })}

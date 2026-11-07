@@ -5,6 +5,11 @@ export type FunctionDefNode = Extract<Stmt, { type: "FunctionDef" }>;
 export interface Step {
   line: number;
   func: string;
+  // Call depth of the running frame (0 = module level) — lets the UI rebuild the call stack.
+  depth: number;
+  // Unique id of the running call and of its caller (null at module level) — lets the UI draw the recursion tree.
+  callId: number;
+  parentId: number | null;
   locals: Record<string, unknown>;
   // Number of stdout lines emitted so far, as of this step — lets the UI
   // reveal output progressively instead of dumping it all at once.
@@ -20,13 +25,19 @@ export interface TraceResult {
 
 export type LanguageId = "python" | "javascript";
 
-export type PyInstance = { __instance_of__: string };
+export type PyInstance = { __instance_of__: string; fields: Record<string, PyValue> };
 export type PyValue = number | string | boolean | null | PyValue[] | PyInstance;
+
+export interface ClassInfo {
+  name: string;
+  base: string | null;
+  methods: Map<string, FunctionDefNode>;
+}
 
 export interface ParseResult {
   program: Program;
   functions: Map<string, FunctionDefNode>;
-  classNames: Set<string>;
+  classes: Map<string, ClassInfo>;
 }
 
 export interface LanguageFrontend {

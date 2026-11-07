@@ -136,7 +136,7 @@ function SectionCard({
           <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform", open && "rotate-90")} />
         </Button>
         <Input
-          className="h-8 flex-1 text-sm font-medium border-0 shadow-none bg-transparent px-0"
+          className="editor-surface h-8 flex-1 text-sm font-medium border-0 shadow-none bg-transparent px-0"
           placeholder="Section title"
           value={section.title}
           onChange={(e) => onUpdateSection(e.target.value)}

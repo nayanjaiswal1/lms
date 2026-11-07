@@ -1,10 +1,21 @@
 "use client";
 
-import { useMemo } from "react";
-import { classifyStructure, type StructureKind } from "@/lib/algo-visualizer/core/narrate";
-import { arrayLocals, detectPointers, type PointerInfo, type PrimitiveArrayValue } from "@/lib/algo-visualizer/core/pointer-detect";
+import { BarChart3 } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { callTreeAt, isRecursive } from "@/lib/algo-visualizer/core/call-stack";
+import {
+  classifyStructure,
+  type StructureKind,
+} from "@/lib/algo-visualizer/core/narrate";
+import {
+  arrayLocals,
+  detectPointers,
+  type PointerInfo,
+  type PrimitiveArrayValue,
+} from "@/lib/algo-visualizer/core/pointer-detect";
 import type { Step } from "@/lib/algo-visualizer/core/types";
 import { ArraySection } from "./array-chart";
+import { CallStackView } from "./call-stack-view";
 import { StructureView } from "./structure-view";
 
 interface LivePreviewPanelProps {
@@ -15,6 +26,8 @@ interface LivePreviewPanelProps {
   pointerNames: readonly string[];
   phase: string;
   caption: string;
+  /** Rendered pinned to the bottom of the same card (playback controls). */
+  footer?: ReactNode;
 }
 
 export function LivePreviewPanel({
@@ -25,6 +38,7 @@ export function LivePreviewPanel({
   pointerNames,
   phase,
   caption,
+  footer,
 }: LivePreviewPanelProps) {
   const colorMap = useMemo(() => {
     const map = new Map<string, PointerInfo["color"]>();
@@ -34,6 +48,11 @@ export function LivePreviewPanel({
     return map;
   }, [steps, stepIndex, pointerNames]);
   const arrays = arrayLocals(locals);
+  const recursive = useMemo(() => isRecursive(steps), [steps]);
+  const calls = useMemo(
+    () => (recursive ? callTreeAt(steps, stepIndex) : []),
+    [recursive, steps, stepIndex],
+  );
 
   // Classification looks at the whole run, so it scans every step for array
   // names (not just the current one — a variable like "stack" doesn't exist
@@ -51,45 +70,81 @@ export function LivePreviewPanel({
     return map;
   }, [steps]);
 
-  if (arrays.length === 0) {
+  if (arrays.length === 0 && !recursive) {
     return (
-      <div className="live-preview-card flex h-full items-center justify-center text-sm text-muted-foreground">
-        No array variables to visualize yet.
+      <div className="live-preview-card flex h-full flex-col gap-3 p-4">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+          <BarChart3 aria-hidden className="h-8 w-8" />
+          <p className="text-sm font-medium text-foreground">
+            Nothing to draw yet
+          </p>
+          <p className="max-w-xs text-xs">
+            Lists and arrays appear here as bars, stacks or queues once the code
+            creates one.
+          </p>
+        </div>
+        {footer && <div className="border-t border-border pt-3">{footer}</div>}
       </div>
     );
   }
 
   const pointers = detectPointers(locals, pointerNames, new Map(colorMap));
-  const prevArrays = prevLocals ? new Map(arrayLocals(prevLocals)) : new Map<string, PrimitiveArrayValue[]>();
+  const prevArrays = prevLocals
+    ? new Map(arrayLocals(prevLocals))
+    : new Map<string, PrimitiveArrayValue[]>();
 
   return (
-    <div className="live-preview-card flex flex-col gap-6 overflow-auto">
+    <div className="live-preview-card flex h-full flex-col gap-3 p-4">
       <div className="flex-between">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-destructive">
-          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive" />
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive motion-reduce:animate-none"
+          />
           Live Preview
         </div>
-        <span className="rounded-pill bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
-          Step {stepIndex + 1} / {steps.length}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-pill bg-primary px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
+            {phase}
+          </span>
+          <span className="font-mono text-xs text-muted-foreground">
+            Step {stepIndex + 1} / {steps.length}
+          </span>
+        </div>
       </div>
 
-      <div className="inline-flex w-fit items-center gap-2 self-start rounded-md bg-primary/10 px-3 py-1.5">
-        <span className="rounded-sm bg-primary px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
-          {phase}
-        </span>
-        <span className="font-mono text-xs text-foreground">{caption}</span>
-      </div>
+      <p className="border-l-2 border-primary pl-3 text-sm leading-snug text-foreground">
+        {caption}
+      </p>
 
-      <div className="flex flex-1 flex-col gap-8">
+      <div className="flex min-h-0 flex-1 flex-col divide-y divide-border/60 overflow-auto">
+        {recursive && (
+          <section className="py-3 first:pt-0">
+            <CallStackView nodes={calls} />
+          </section>
+        )}
         {arrays.map(([name, values]) => {
           const kind = kinds.get(name) ?? "array";
-          if (kind === "array") {
-            return <ArraySection key={name} name={name} pointers={pointers} prevValues={prevArrays.get(name)} values={values} />;
-          }
-          return <StructureView key={name} kind={kind} name={name} values={values} />;
+          return (
+            <section
+              className="flex flex-1 flex-col py-3 first:pt-0 last:pb-0"
+              key={name}
+            >
+              {kind === "array" ? (
+                <ArraySection
+                  name={name}
+                  pointers={pointers}
+                  prevValues={prevArrays.get(name)}
+                  values={values}
+                />
+              ) : (
+                <StructureView kind={kind} name={name} values={values} />
+              )}
+            </section>
+          );
         })}
       </div>
+      {footer && <div className="border-t border-border pt-3">{footer}</div>}
     </div>
   );
 }

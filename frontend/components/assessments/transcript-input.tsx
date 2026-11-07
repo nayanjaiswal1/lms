@@ -127,7 +127,7 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
       <div className="flex flex-col rounded-lg border border-border bg-muted/40">
         <Textarea
           aria-label="Your answer"
-          className="min-h-[280px] resize-y rounded-b-none rounded-t-lg border-0 bg-transparent px-4 py-3 leading-relaxed"
+          className="editor-surface min-h-[280px] resize-y rounded-b-none rounded-t-lg border-0 bg-transparent px-4 py-3 leading-relaxed"
           placeholder="Write your answer here…"
           value={value}
           onChange={(e) => handleChange(e.target.value)}

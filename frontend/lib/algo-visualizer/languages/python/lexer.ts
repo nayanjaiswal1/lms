@@ -8,7 +8,7 @@ export interface PyToken {
 
 const KEYWORDS = new Set([
   "def", "if", "elif", "else", "for", "while", "return", "break", "continue", "pass",
-  "and", "or", "not", "in", "True", "False", "None", "class", "self",
+  "and", "or", "not", "in", "True", "False", "None", "class", "self", "is", "import", "from",
 ]);
 
 const OPERATORS = [
@@ -124,8 +124,12 @@ function tokenizeLineContent(content: string, line: number, tokens: PyToken[]): 
   }
 }
 
+// Triple-quoted strings (docstrings) span lines but the lexer is line-based: collapse each to "" and keep its newlines so line numbers stay put.
+const TRIPLE_QUOTED = /("""|''')([\s\S]*?)\1/g;
+
 export function tokenizePython(source: string): PyToken[] {
-  const lines = source.replace(/\t/g, "    ").split("\n");
+  const flat = source.replace(TRIPLE_QUOTED, (_m, _q, body: string) => '""' + "\n".repeat(body.split("\n").length - 1));
+  const lines = flat.replace(/\t/g, "    ").split("\n");
   const tokens: PyToken[] = [];
   const indentStack = [0];
   let lineNo = 0;
