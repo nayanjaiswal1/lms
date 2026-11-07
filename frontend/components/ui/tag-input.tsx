@@ -85,7 +85,7 @@ export function TagInput({
         aria-describedby={describedBy}
         aria-invalid={invalid}
         id={id}
-        className="min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        className="editor-surface min-w-24 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         disabled={disabled}
         placeholder={value.length === 0 ? placeholder : undefined}
         value={draft}

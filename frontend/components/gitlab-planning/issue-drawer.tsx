@@ -43,7 +43,11 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
 
   const tabs: { key: DrawerTab; label: string; count?: number }[] = [
     { key: "overview", label: "Overview & Steps", count: d?.steps.length },
-    { key: "discussion", label: "Discussion", count: d?.discussion.length ?? issue.comments },
+    {
+      key: "discussion",
+      label: "Discussion",
+      count: d?.discussion.length ?? issue.comments,
+    },
     { key: "activity", label: "Activity" },
     { key: "mrs", label: "Related MRs", count: d ? 1 : 0 },
   ];
@@ -81,10 +85,14 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
               <span className="size-1.5 rounded-full bg-primary" />
               {issue.status}
             </span>
-            <span className="m-label-md text-muted-foreground">#{issue.id}</span>
+            <span className="m-label-md text-muted-foreground">
+              #{issue.id}
+            </span>
             <QuadrantBadge quadrant={issue.quadrant} />
             <span className="m-label-sm text-(--m-outline-variant)">•</span>
-            <span className="text-xs text-muted-foreground">{issue.opened_short}</span>
+            <span className="text-xs text-muted-foreground">
+              {issue.opened_short}
+            </span>
           </div>
           <div className="flex items-center gap-1">
             <Button
@@ -126,7 +134,9 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
         </h2>
         <dl className="grid grid-cols-2 gap-2 rounded-xl bg-muted px-3 py-2 sm:grid-cols-4">
           <div className="flex flex-col gap-0.5">
-            <dt className="m-label-sm text-xs text-muted-foreground">Assignee</dt>
+            <dt className="m-label-sm text-xs text-muted-foreground">
+              Assignee
+            </dt>
             <dd className="flex items-center gap-1.5 text-xs font-medium text-foreground">
               {issue.assignee ? (
                 <>
@@ -145,15 +155,25 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
           </div>
           {meta.map((m) => (
             <div className="flex min-w-0 flex-col gap-0.5" key={m.label}>
-              <dt className="m-label-sm text-xs text-muted-foreground">{m.label}</dt>
+              <dt className="m-label-sm text-xs text-muted-foreground">
+                {m.label}
+              </dt>
               <dd className="flex items-center gap-1 truncate text-xs font-medium text-foreground">
-                {m.icon && <Timer aria-hidden className="size-3.5 text-muted-foreground" />}
+                {m.icon && (
+                  <Timer
+                    aria-hidden
+                    className="size-3.5 text-muted-foreground"
+                  />
+                )}
                 {m.value}
               </dd>
             </div>
           ))}
         </dl>
-        <div className="mt-3 flex items-center gap-4 overflow-x-auto" role="tablist">
+        <div
+          className="mt-3 flex items-center gap-4 overflow-x-auto"
+          role="tablist"
+        >
           {tabs.map((t) => (
             <Button
               aria-selected={tab === t.key}
@@ -198,23 +218,37 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
           <>
             <MarkdownSplitEditor initialValue={d.markdown} />
             <IssueSteps steps={d.steps} />
-            <section aria-label="GitLab integration" className="flex flex-col gap-2">
+            <section
+              aria-label="GitLab integration"
+              className="flex flex-col gap-2"
+            >
               <span className="text-xs font-semibold uppercase tracking-tight text-foreground">
                 GitLab Integration
               </span>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {[
                   { label: "Branch", value: d.branch, icon: GitBranch },
-                  { label: "Merge Request", value: d.merge_request, icon: GitMerge },
+                  {
+                    label: "Merge Request",
+                    value: d.merge_request,
+                    icon: GitMerge,
+                  },
                 ].map(({ label, value, icon: Icon }) => (
                   <div
                     className="flex min-w-0 items-center gap-2 rounded-lg bg-muted p-2"
                     key={label}
                   >
-                    <Icon aria-hidden className="size-4 shrink-0 text-primary" />
+                    <Icon
+                      aria-hidden
+                      className="size-4 shrink-0 text-primary"
+                    />
                     <div className="flex min-w-0 flex-col">
-                      <span className="m-label-sm text-xs text-muted-foreground">{label}</span>
-                      <span className="m-label-md truncate text-foreground">{value}</span>
+                      <span className="m-label-sm text-xs text-muted-foreground">
+                        {label}
+                      </span>
+                      <span className="m-label-md truncate text-foreground">
+                        {value}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -227,33 +261,42 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
           <section aria-label="Discussion" className="flex flex-col gap-2">
             <div className="flex-between">
               <span className="text-xs font-semibold uppercase tracking-tight text-foreground">
-                {tab === "overview" ? "Recent Discussion" : "Discussion"} ({d.discussion.length})
+                {tab === "overview" ? "Recent Discussion" : "Discussion"} (
+                {d.discussion.length})
               </span>
               {tab === "overview" && (
-                <span className="m-label-sm text-muted-foreground">Showing latest</span>
+                <span className="m-label-sm text-muted-foreground">
+                  Showing latest
+                </span>
               )}
             </div>
-            {(tab === "overview" ? d.discussion.slice(0, 1) : d.discussion).map((c) => (
-              <div className="flex gap-2 rounded-lg bg-muted p-3" key={c.id}>
-                <span
-                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-(--av-bg) text-xs font-bold text-(--av-fg)"
-                  data-mtone={c.tone}
-                >
-                  {c.initial}
-                </span>
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="m-headline-sm text-xs text-foreground">{c.author}</span>
-                    <span className="m-label-sm text-xs text-muted-foreground">{c.time}</span>
+            {(tab === "overview" ? d.discussion.slice(0, 1) : d.discussion).map(
+              (c) => (
+                <div className="flex gap-2 rounded-lg bg-muted p-3" key={c.id}>
+                  <span
+                    className="flex size-7 shrink-0 items-center justify-center rounded-full bg-(--av-bg) text-xs font-bold text-(--av-fg)"
+                    data-mtone={c.tone}
+                  >
+                    {c.initial}
+                  </span>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="m-headline-sm text-xs text-foreground">
+                        {c.author}
+                      </span>
+                      <span className="m-label-sm text-xs text-muted-foreground">
+                        {c.time}
+                      </span>
+                    </div>
+                    <p className="m-body-sm text-foreground">{c.body}</p>
                   </div>
-                  <p className="m-body-sm text-foreground">{c.body}</p>
                 </div>
-              </div>
-            ))}
+              ),
+            )}
             <div className="flex flex-col rounded-lg border border-border">
               <Textarea
                 aria-label="Write a comment"
-                className="m-body-sm resize-none border-0 shadow-none"
+                className="editor-surface m-body-sm resize-none border-0 shadow-none"
                 placeholder="Write a quick comment or mention someone..."
                 rows={2}
               />
@@ -283,7 +326,9 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
           <ol className="flex flex-col gap-2 border-l border-border/50 pl-4">
             {d.activity.map((a) => (
               <li className="m-body-sm text-foreground" key={a.id}>
-                <span className="m-label-sm mr-2 text-xs text-muted-foreground">{a.time}</span>
+                <span className="m-label-sm mr-2 text-xs text-muted-foreground">
+                  {a.time}
+                </span>
                 {a.text}
               </li>
             ))}
@@ -293,8 +338,12 @@ export function IssueDrawer({ issue, onClose }: IssueDrawerProps) {
         {d && tab === "mrs" && (
           <div className="flex items-center gap-2 rounded-lg bg-muted p-3">
             <GitMerge aria-hidden className="size-4 text-success" />
-            <span className="m-label-md text-foreground">{d.merge_request}</span>
-            <span className="m-label-sm ml-auto text-muted-foreground">{d.branch}</span>
+            <span className="m-label-md text-foreground">
+              {d.merge_request}
+            </span>
+            <span className="m-label-sm ml-auto text-muted-foreground">
+              {d.branch}
+            </span>
           </div>
         )}
       </div>

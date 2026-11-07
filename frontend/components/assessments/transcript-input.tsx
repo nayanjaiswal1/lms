@@ -29,8 +29,7 @@ function getSpeechRecognition(): (new () => SpeechRec) | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as Record<string, unknown>;
   return (w["SpeechRecognition"] ?? w["webkitSpeechRecognition"] ?? null) as
-    | (new () => SpeechRec)
-    | null;
+    (new () => SpeechRec) | null;
 }
 
 // All mutable UI state in one object so the component stays within the 2-useState
@@ -57,7 +56,11 @@ function useTranscriptInput(
   });
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = React.useRef<SpeechRec | null>(null);
-  const hasSpeech = React.useSyncExternalStore(speechSupportSubscribe, speechSupportSnapshot, speechSupportServerSnapshot);
+  const hasSpeech = React.useSyncExternalStore(
+    speechSupportSubscribe,
+    speechSupportSnapshot,
+    speechSupportServerSnapshot,
+  );
 
   React.useEffect(
     () => () => {
@@ -94,7 +97,8 @@ function useTranscriptInput(
     rec.onresult = (event: SpeechRecognitionEvent) => {
       let final = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) final += event.results[i][0].transcript + " ";
+        if (event.results[i].isFinal)
+          final += event.results[i][0].transcript + " ";
       }
       if (final) handleChange(value + final);
     };
@@ -111,8 +115,17 @@ function useTranscriptInput(
 // TranscriptInput is the answer area for subjective questions. The prompt is
 // rendered prominently above the textarea. The caller owns the value and the
 // autosave side-effect; debouncing and mic state live inside the hook.
-export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptInputProps) {
-  const { ui, hasSpeech, handleChange, toggleMic } = useTranscriptInput(value, onChange, onSave);
+export function TranscriptInput({
+  prompt,
+  value,
+  onChange,
+  onSave,
+}: TranscriptInputProps) {
+  const { ui, hasSpeech, handleChange, toggleMic } = useTranscriptInput(
+    value,
+    onChange,
+    onSave,
+  );
   const remaining = MAX_CHARS - value.length;
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
@@ -127,7 +140,7 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
       <div className="flex flex-col rounded-lg border border-border bg-muted/40">
         <Textarea
           aria-label="Your answer"
-          className="min-h-[280px] resize-y rounded-b-none rounded-t-lg border-0 bg-transparent px-4 py-3 leading-relaxed"
+          className="editor-surface min-h-[280px] resize-y rounded-b-none rounded-t-lg border-0 bg-transparent px-4 py-3 leading-relaxed"
           placeholder="Write your answer here…"
           value={value}
           onChange={(e) => handleChange(e.target.value)}
@@ -138,10 +151,13 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
             {/* Mic button — only mounted after hydration confirms browser support */}
             {hasSpeech && (
               <Button
-                aria-label={ui.listening ? "Stop recording" : "Start voice input"}
+                aria-label={
+                  ui.listening ? "Stop recording" : "Start voice input"
+                }
                 className={cn(
                   "h-auto gap-1.5 px-2 py-1 text-muted-foreground hover:text-foreground",
-                  ui.listening && "animate-pulse text-destructive hover:text-destructive",
+                  ui.listening &&
+                    "animate-pulse text-destructive hover:text-destructive",
                 )}
                 size="sm"
                 type="button"
@@ -173,8 +189,14 @@ export function TranscriptInput({ prompt, value, onChange, onSave }: TranscriptI
             )}
           </div>
 
-          <span className={cn("shrink-0 text-xs text-muted-foreground", remaining < 500 && "text-destructive")}>
-            {wordCount} word{wordCount !== 1 ? "s" : ""} · {remaining.toLocaleString()} left
+          <span
+            className={cn(
+              "shrink-0 text-xs text-muted-foreground",
+              remaining < 500 && "text-destructive",
+            )}
+          >
+            {wordCount} word{wordCount !== 1 ? "s" : ""} ·{" "}
+            {remaining.toLocaleString()} left
           </span>
         </div>
       </div>

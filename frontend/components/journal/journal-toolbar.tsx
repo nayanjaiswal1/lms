@@ -80,7 +80,10 @@ function useDraggableBox(boxRef: RefObject<HTMLDivElement | null>) {
     drag.current = null;
   }, []);
 
-  return { offset, dragHandleProps: { onPointerDown, onPointerMove, onPointerUp } };
+  return {
+    offset,
+    dragHandleProps: { onPointerDown, onPointerMove, onPointerUp },
+  };
 }
 
 const MIN_BOX_WIDTH = 320;
@@ -100,7 +103,9 @@ interface ResizeState {
 // clamp-at-drag-start approach as useDraggableBox so it can't grow past the
 // viewport edge from its current position.
 function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(
+    null,
+  );
   const resize = useRef<ResizeState | null>(null);
 
   const onPointerDown = useCallback(
@@ -129,8 +134,14 @@ function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
     // move together, instead of dragging into an arbitrary rectangle.
     const delta = Math.max(e.clientX - r.startX, e.clientY - r.startY);
     setSize({
-      width: Math.min(r.maxWidth, Math.max(MIN_BOX_WIDTH, r.startWidth + delta)),
-      height: Math.min(r.maxHeight, Math.max(MIN_BOX_HEIGHT, r.startHeight + delta)),
+      width: Math.min(
+        r.maxWidth,
+        Math.max(MIN_BOX_WIDTH, r.startWidth + delta),
+      ),
+      height: Math.min(
+        r.maxHeight,
+        Math.max(MIN_BOX_HEIGHT, r.startHeight + delta),
+      ),
     });
   }, []);
 
@@ -141,7 +152,11 @@ function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
 
   const resetSize = useCallback(() => setSize(null), []);
 
-  return { size, resetSize, resizeHandleProps: { onPointerDown, onPointerMove, onPointerUp } };
+  return {
+    size,
+    resetSize,
+    resizeHandleProps: { onPointerDown, onPointerMove, onPointerUp },
+  };
 }
 
 // Hide the box behind a small chat-launcher-style bubble; hovering the
@@ -149,13 +164,19 @@ function useResizableBox(boxRef: RefObject<HTMLDivElement | null>) {
 // the box back open — the hover preview alone wouldn't work on touch.
 function useMinimizable() {
   const [minimized, setMinimized] = useState(false);
-  return { minimized, hide: () => setMinimized(true), show: () => setMinimized(false) };
+  return {
+    minimized,
+    hide: () => setMinimized(true),
+    show: () => setMinimized(false),
+  };
 }
 
 export function JournalToolbar({ categories }: JournalToolbarProps) {
   const [draftText, setDraftText] = useState("");
   const [open, setOpen] = useState(false);
-  const pauseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pauseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const boxRef = useRef<HTMLDivElement>(null);
   const { offset, dragHandleProps } = useDraggableBox(boxRef);
   const { size, resetSize, resizeHandleProps } = useResizableBox(boxRef);
@@ -186,7 +207,8 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
       </div>
 
       {minimized ? (
-        <Button aria-label="Show quick capture"
+        <Button
+          aria-label="Show quick capture"
           className="group fixed above-bottom-nav right-4 z-modal flex size-11 touch-target items-center justify-center rounded-full border border-border bg-background shadow-raised transition-transform duration-fast ease-smooth hover:scale-105"
           type="button"
           variant="unstyled"
@@ -210,7 +232,14 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
           // eslint-disable-next-line no-restricted-syntax -- floating panel position/size comes from live drag state, impossible as a static token
           style={{
             transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
-            ...(size ? { width: size.width, height: size.height, maxWidth: "none", maxHeight: "none" } : {}),
+            ...(size
+              ? {
+                  width: size.width,
+                  height: size.height,
+                  maxWidth: "none",
+                  maxHeight: "none",
+                }
+              : {}),
           }}
         >
           <div className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background shadow-raised">
@@ -222,8 +251,12 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
               role="button"
               tabIndex={-1}
             >
-              <GripHorizontal aria-hidden className="size-3.5 text-muted-foreground" />
-              <Button aria-label="Hide"
+              <GripHorizontal
+                aria-hidden
+                className="size-3.5 text-muted-foreground"
+              />
+              <Button
+                aria-label="Hide"
                 className="absolute right-0.5 flex size-3.5 items-center justify-center text-muted-foreground hover:text-foreground"
                 type="button"
                 variant="unstyled"
@@ -251,13 +284,18 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
                   </Button>
                 </div>
                 <div className="flex min-h-0 flex-1 flex-col px-4 py-3">
-                  <JournalEntryForm contentAutoFocus categories={categories} draft={{ content: draftText }} onSaved={close} />
+                  <JournalEntryForm
+                    contentAutoFocus
+                    categories={categories}
+                    draft={{ content: draftText }}
+                    onSaved={close}
+                  />
                 </div>
               </>
             ) : (
               <div className="relative flex-1">
                 <Textarea
-                  className="touch-target h-full min-h-48 resize-none rounded-none border-0 text-base focus-visible:ring-offset-0"
+                  className="editor-surface touch-target h-full min-h-48 resize-none rounded-none border-0 text-base focus-visible:ring-offset-0"
                   placeholder="What did you learn today?"
                   rows={1}
                   value={draftText}
@@ -271,7 +309,10 @@ export function JournalToolbar({ categories }: JournalToolbarProps) {
                   role="button"
                   tabIndex={-1}
                 >
-                  <GripHorizontal aria-hidden className="absolute bottom-0.5 right-0.5 size-3 rotate-45" />
+                  <GripHorizontal
+                    aria-hidden
+                    className="absolute bottom-0.5 right-0.5 size-3 rotate-45"
+                  />
                 </div>
               </div>
             )}
