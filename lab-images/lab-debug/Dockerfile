@@ -35,13 +35,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       bash curl ca-certificates jq nano vim-tiny less procps iproute2 git xz-utils tar gzip \
       ttyd \
       python3 python3-pip python3-venv python3-dev build-essential libpq-dev \
-      postgresql-16 postgresql-client-16 postgresql-contrib \
+      postgresql-18 postgresql-client-18 postgresql-contrib \
       redis-server \
     && rm -rf /var/lib/apt/lists/* \
     # The distro postgres/redis units are never used: the image supervisor runs
     # its own labuser-owned instances (services.d/).
-    && rm -rf /var/lib/postgresql/16/main \
-    && python3 --version | grep -q "Python 3.12"
+    && rm -rf /var/lib/postgresql/18/main \
+    && python3 --version | grep -q "Python 3.14"
 
 # Node 22 (pinned tarball, checksum verified against nodejs.org's SHASUMS256).
 RUN set -eux; \
@@ -64,10 +64,10 @@ RUN pip3 install --break-system-packages \
       "fastapi==0.115.6" \
       "uvicorn[standard]==0.34.0" \
       "SQLAlchemy==2.0.36" \
-      "asyncpg==0.30.0" \
-      "psycopg[binary]==3.2.3" \
+      "asyncpg==0.31.0" \
+      "psycopg[binary]==3.2.10" \
       "alembic==1.14.0" \
-      "pydantic==2.10.3" \
+      "pydantic==2.12.5" \
       "pydantic-settings==2.7.0" \
       "httpx==0.28.1" \
       "requests==2.32.3" \
