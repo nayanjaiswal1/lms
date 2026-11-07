@@ -67,43 +67,43 @@ export function AlgoVisualizerPageContent() {
 
   return (
     <div className="page-container flex flex-col gap-3 lg:h-[calc(100dvh-var(--header-height)-3rem)]">
-      <PageHeader title="Algorithm Visualizer" description="Run, visualize, and understand algorithms step by step." />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={source.language} onValueChange={(v) => load(firstSample(v as LanguageId))}>
-          <SelectTrigger className="w-full sm:w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LANGUAGE_LIST.map((lang) => (
-              <SelectItem key={lang.id} value={lang.id}>
-                {lang.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={source.sampleName} onValueChange={handleSampleChange}>
-          <SelectTrigger className="w-full sm:w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SAMPLES[source.language].map((sample) => (
-              <SelectItem key={sample.name} value={sample.name}>
-                {sample.name}
-              </SelectItem>
-            ))}
-            <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button variant={editing ? "default" : "outline"} onClick={() => setEditing(!editing)}>
-          <Code2 aria-hidden className="h-4 w-4" /> Custom code
-        </Button>
-        {editing && (
-          <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
-            <Play aria-hidden className="h-4 w-4" /> Run & Visualize
+      <PageHeader title="Algorithm Visualizer" description="Run, visualize, and understand algorithms step by step.">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={source.language} onValueChange={(v) => load(firstSample(v as LanguageId))}>
+            <SelectTrigger className="w-full sm:w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LANGUAGE_LIST.map((lang) => (
+                <SelectItem key={lang.id} value={lang.id}>
+                  {lang.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={source.sampleName} onValueChange={handleSampleChange}>
+            <SelectTrigger className="w-full sm:w-52">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SAMPLES[source.language].map((sample) => (
+                <SelectItem key={sample.name} value={sample.name}>
+                  {sample.name}
+                </SelectItem>
+              ))}
+              <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant={editing ? "default" : "outline"} onClick={() => setEditing(!editing)}>
+            <Code2 aria-hidden className="h-4 w-4" /> Custom code
           </Button>
-        )}
-      </div>
+          {editing && (
+            <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
+              <Play aria-hidden className="h-4 w-4" /> Run & Visualize
+            </Button>
+          )}
+        </div>
+      </PageHeader>
 
       {currentSample && <AlgorithmInfo sample={currentSample} />}
       {state.error && <ErrorBanner message={state.error} />}
