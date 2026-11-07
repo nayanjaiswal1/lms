@@ -35,6 +35,8 @@ interface Frame {
   vars: Record<string, PyValue>;
   funcName: string;
   depth: number;
+  id: number;
+  parentId: number | null;
   owner?: string; // class defining the running method, for super()
 }
 
@@ -43,6 +45,7 @@ interface InterpCtx {
   classes: Map<string, ClassInfo>;
   output: string[];
   stepCount: number;
+  nextCallId: number;
   floorMod: boolean;
 }
 
@@ -54,7 +57,7 @@ function bumpStep(ctx: InterpCtx): void {
 }
 
 function snapshot(line: number, frame: Frame, ctx: InterpCtx): Step {
-  return { line, func: frame.funcName, depth: frame.depth, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
+  return { line, func: frame.funcName, depth: frame.depth, callId: frame.id, parentId: frame.parentId, locals: cloneVars(frame.vars), outputLen: ctx.output.length };
 }
 
 function toIterable(v: PyValue, line: number): PyValue[] {
@@ -96,7 +99,7 @@ function* callFunction(
   owner?: string,
 ): Generator<Step, PyValue, void> {
   checkArity(fn, args, line);
-  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, depth: caller.depth + 1, owner };
+  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, depth: caller.depth + 1, id: ++ctx.nextCallId, parentId: caller.id, owner };
   for (let i = 0; i < fn.params.length; i++) {
     const p = fn.params[i];
     const dflt = fn.defaults?.[p];
@@ -177,7 +180,7 @@ function* assignTo(target: Expr, value: PyValue, frame: Frame, ctx: InterpCtx, l
 }
 
 function* execProgram(program: Program, ctx: InterpCtx): Generator<Step, void, void> {
-  const moduleFrame: Frame = { vars: {}, funcName: "<module>", depth: 0 };
+  const moduleFrame: Frame = { vars: {}, funcName: "<module>", depth: 0, id: 0, parentId: null };
   try {
     yield* execBlock(program.body, moduleFrame, ctx);
   } catch (e) {
@@ -422,7 +425,7 @@ export function runProgram(
   classes: Map<string, ClassInfo>,
   floorMod: boolean,
 ): TraceResult {
-  const ctx: InterpCtx = { functions, classes, output: [], stepCount: 0, floorMod };
+  const ctx: InterpCtx = { functions, classes, output: [], stepCount: 0, nextCallId: 0, floorMod };
   const steps: Step[] = [];
   let error: string | null = null;
   try {

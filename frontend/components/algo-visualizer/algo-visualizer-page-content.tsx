@@ -2,7 +2,6 @@
 
 import { Play } from "lucide-react";
 import { useState } from "react";
-import { CodeEditor } from "@/components/shared/code-editor";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -45,7 +44,8 @@ function firstSample(language: LanguageId): SourceState {
 
 export function AlgoVisualizerPageContent() {
   const [source, setSource] = useState<SourceState>(() => firstSample("python"));
-  const [editing, setEditing] = useState(false);
+  const [ranCode, setRanCode] = useState(() => source.code);
+  const dirty = source.code !== ranCode;
   const visualizer = useVisualizerState(() => runTrace(source.code, source.language));
   const { state } = visualizer;
 
@@ -60,14 +60,13 @@ export function AlgoVisualizerPageContent() {
 
   function load(next: SourceState) {
     setSource(next);
-    setEditing(false);
+    setRanCode(next.code);
     visualizer.load(runTrace(next.code, next.language));
   }
 
   function handleSampleChange(sampleName: string) {
     if (sampleName === CUSTOM_SAMPLE) {
       setSource({ ...source, sampleName });
-      setEditing(true);
       return;
     }
     const sample = SAMPLES[source.language].find((s) => s.name === sampleName);
@@ -103,7 +102,7 @@ export function AlgoVisualizerPageContent() {
               <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
             </SelectContent>
           </Select>
-          {editing && (
+          {dirty && (
             <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
               <Play aria-hidden className="h-4 w-4" /> Run & Visualize
             </Button>
@@ -116,11 +115,13 @@ export function AlgoVisualizerPageContent() {
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="h-72 min-h-0 lg:h-auto">
-          {editing ? (
-            <CodeEditor height="100%" language={source.language} value={source.code} onChange={(v) => setSource({ ...source, code: v ?? "", sampleName: CUSTOM_SAMPLE })} />
-          ) : (
-            <CodeView code={source.code} currentLine={currentStep?.line ?? null} language={source.language} visitedLines={visitedLines} />
-          )}
+          <CodeView
+            code={source.code}
+            currentLine={dirty ? null : (currentStep?.line ?? null)}
+            language={source.language}
+            visitedLines={dirty ? new Set<number>() : visitedLines}
+            onChange={(code) => setSource({ ...source, code, sampleName: CUSTOM_SAMPLE })}
+          />
         </div>
         <div className="h-72 min-h-0 lg:h-auto">
           <LivePreviewPanel

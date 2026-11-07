@@ -1,78 +1,90 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { formatValue } from "@/lib/algo-visualizer/core/format";
-import type { Step } from "@/lib/algo-visualizer/core/types";
+import type { CallNode } from "@/lib/algo-visualizer/core/call-stack";
 import { cn } from "@/lib/utils";
 
-// Matches globals.css --duration-normal / --ease-smooth.
-const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;
-const MAX_FRAMES = 40;
+const GAP_X = 64;
+const GAP_Y = 56;
+const RADIUS = 18;
+const PAD = 28;
+const MAX_FUNC = 12;
 
 interface CallStackViewProps {
-  frames: Step[];
+  nodes: CallNode[];
 }
 
-interface FrameNodeProps {
-  frames: Step[];
-  index: number;
+interface Placed extends CallNode {
+  x: number;
+  y: number;
 }
 
-// Each callee renders inside its caller, so nesting depth is visible as indentation.
-function FrameNode({ frames, index }: FrameNodeProps) {
-  const frame = frames[index];
-  const active = index === frames.length - 1;
-  const vars = Object.entries(frame.locals);
-  return (
-    <motion.div
-      animate={{ opacity: 1, y: 0 }}
-      className="flex min-w-0 flex-col gap-1.5"
-      initial={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.2, ease: EASE_SMOOTH }}
-    >
-      <div
-        className={cn(
-          "min-w-0 rounded-md border-2 p-2 transition-colors duration-normal ease-smooth",
-          active ? "border-primary bg-primary/10" : "border-border bg-card",
-        )}
-      >
-        <div className="flex items-center gap-2 font-mono text-xs">
-          <span className={cn("min-w-0 flex-1 truncate font-semibold", active ? "text-primary" : "text-foreground")}>{frame.func}()</span>
-          <span className="shrink-0 rounded-pill bg-muted px-1.5 py-0.5 text-muted-foreground">line {frame.line}</span>
-          <span className={cn("shrink-0 rounded-pill px-1.5 py-0.5 font-sans font-semibold", active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
-            {active ? "running" : "waiting"}
-          </span>
-        </div>
-        {vars.length > 0 && (
-          <ul aria-label={`${frame.func} variables`} className="mt-1.5 flex flex-wrap gap-1">
-            {vars.map(([name, value]) => (
-              <li className="max-w-full truncate rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-xs" key={name} title={`${name} = ${formatValue(value)}`}>
-                <span className="text-muted-foreground">{name} = </span>
-                <span className="font-semibold text-foreground">{formatValue(value)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      {index + 1 < frames.length && (
-        <div className="ml-3 min-w-0 border-l-2 border-border pl-2">
-          <FrameNode frames={frames} index={index + 1} />
-        </div>
-      )}
-    </motion.div>
-  );
+// Leaves take consecutive columns, a parent sits centred over its children, depth sets the row.
+function layout(nodes: CallNode[]): Placed[] {
+  const kids = new Map<number | null, CallNode[]>();
+  for (const n of nodes) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), n]);
+  const placed: Placed[] = [];
+  let column = 0;
+  function place(n: CallNode, depth: number): number {
+    const children = kids.get(n.id) ?? [];
+    let x = column++;
+    if (children.length > 0) {
+      column--;
+      const xs = children.map((c) => place(c, depth + 1));
+      x = (xs[0] + xs[xs.length - 1]) / 2;
+    }
+    placed.push({ ...n, x: PAD + x * GAP_X, y: PAD + depth * GAP_Y });
+    return x;
+  }
+  for (const root of kids.get(null) ?? []) place(root, 0);
+  return placed;
 }
 
-export function CallStackView({ frames }: CallStackViewProps) {
-  const shown = frames.slice(-MAX_FRAMES);
+function short(name: string): string {
+  return name.length > MAX_FUNC ? `${name.slice(0, MAX_FUNC - 1)}…` : name;
+}
+
+export function CallStackView({ nodes }: CallStackViewProps) {
+  const placed = layout(nodes);
+  if (placed.length === 0) return null;
+  const byId = new Map(placed.map((p) => [p.id, p]));
+  const width = Math.max(...placed.map((p) => p.x)) + PAD + GAP_X / 2;
+  const height = Math.max(...placed.map((p) => p.y)) + PAD + 14;
   return (
     <div className="flex flex-col gap-2">
       <div className="flex-between">
-        <p className="font-mono text-xs font-semibold text-foreground">call stack</p>
-        <span className="text-xs text-muted-foreground">{frames.length} {frames.length === 1 ? "frame" : "frames"} deep</span>
+        <p className="font-mono text-xs font-semibold text-foreground">recursion tree</p>
+        <span className="text-xs text-muted-foreground">{nodes.length} calls</span>
       </div>
-      <div className="overflow-x-auto">
-        <FrameNode frames={shown} index={0} />
+      <div className="overflow-auto">
+        <svg aria-label="Recursion tree" className="mx-auto" height={height} width={width}>
+          {placed.map((p) => {
+            const parent = p.parentId === null ? undefined : byId.get(p.parentId);
+            return parent ? (
+              <line className="stroke-border" key={`e${p.id}`} strokeWidth={2} x1={parent.x} x2={p.x} y1={parent.y + RADIUS} y2={p.y - RADIUS} />
+            ) : null;
+          })}
+          {placed.map((p) => (
+            <g key={p.id}>
+              <circle
+                className={cn("transition-colors duration-normal", p.active ? "fill-primary stroke-primary" : "fill-card stroke-border")}
+                cx={p.x}
+                cy={p.y}
+                r={RADIUS}
+                strokeWidth={2}
+              />
+              <text
+                className={cn("font-mono text-xs font-semibold", p.active ? "fill-primary-foreground" : "fill-foreground")}
+                dominantBaseline="central"
+                textAnchor="middle"
+                x={p.x}
+                y={p.y}
+              >
+                {p.args || "·"}
+              </text>
+              <text className="fill-muted-foreground font-mono text-xs" textAnchor="middle" x={p.x} y={p.y + RADIUS + 12}>
+                {short(p.func)}
+              </text>
+            </g>
+          ))}
+        </svg>
       </div>
     </div>
   );

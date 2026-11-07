@@ -1,28 +1,29 @@
 import { describe, expect, it } from "vite-plus/test";
 import { runTrace } from "../languages/registry";
-import { callStackAt, isRecursive } from "./call-stack";
+import { callTreeAt, isRecursive } from "./call-stack";
 
-const FACTORIAL = `def factorial(n):
-    if n <= 1:
-        return 1
-    return n * factorial(n - 1)
+const FIB = `def fib(n):
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
 
 
-print(factorial(3))
+print(fib(3))
 `;
 
-describe("call stack", () => {
-  it("detects recursion and builds the stack from nested calls", () => {
-    const { steps } = runTrace(FACTORIAL, "python");
+describe("call tree", () => {
+  it("keeps sibling calls apart and links each call to its caller", () => {
+    const { steps } = runTrace(FIB, "python");
     expect(isRecursive(steps)).toBe(true);
 
-    const deepest = Math.max(...steps.map((s) => s.depth));
-    const deepIndex = steps.findIndex((s) => s.depth === deepest);
-    expect(callStackAt(steps, deepIndex).map((f) => f.func)).toEqual(["<module>", "factorial", "factorial", "factorial"]);
+    const nodes = callTreeAt(steps, steps.length - 1);
+    const fibs = nodes.filter((n) => n.func === "fib");
+    expect(fibs).toHaveLength(5);
+    expect(nodes.filter((n) => n.parentId === fibs[0].id)).toHaveLength(2);
   });
 
-  it("does not flag a plain loop or a single call as recursion", () => {
-    const loop = runTrace("def f(n):\n    return n + 1\n\n\nprint(f(1))\nprint(f(2))\n", "python");
-    expect(isRecursive(loop.steps)).toBe(false);
+  it("does not flag two separate calls as recursion", () => {
+    const plain = runTrace("def f(n):\n    return n + 1\n\n\nprint(f(1))\nprint(f(2))\n", "python");
+    expect(isRecursive(plain.steps)).toBe(false);
   });
 });

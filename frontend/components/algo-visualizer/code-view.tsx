@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import { Textarea } from "@/components/ui/textarea";
 import { tokenizeLine, type TokenClass } from "@/lib/algo-visualizer/highlight";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
 import { cn } from "@/lib/utils";
@@ -10,10 +11,12 @@ interface CodeViewProps {
   currentLine: number | null;
   visitedLines: Set<number>;
   language: LanguageId;
+  onChange: (code: string) => void;
 }
 
 const FILE_NAME: Record<LanguageId, string> = { python: "main.py", javascript: "main.js" };
 const LANGUAGE_BADGE: Record<LanguageId, string> = { python: "PY", javascript: "JS" };
+const INDENT: Record<LanguageId, string> = { python: "    ", javascript: "  " };
 
 const TOKEN_CLASS: Record<TokenClass, string> = {
   keyword: "text-habit-violet",
@@ -24,13 +27,25 @@ const TOKEN_CLASS: Record<TokenClass, string> = {
   plain: "text-foreground",
 };
 
-export function CodeView({ code, currentLine, visitedLines, language }: CodeViewProps) {
+// Highlighted rows are the visible code; a transparent textarea laid exactly over them takes the typing.
+export function CodeView({ code, currentLine, visitedLines, language, onChange }: CodeViewProps) {
   const lines = code.split("\n");
   const activeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest" });
   }, [currentLine]);
+
+  // Tab indents; Shift+Tab still moves focus out of the editor.
+  function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== "Tab" || e.shiftKey) return;
+    e.preventDefault();
+    const field = e.currentTarget;
+    const { selectionStart, selectionEnd, value } = field;
+    onChange(value.slice(0, selectionStart) + INDENT[language] + value.slice(selectionEnd));
+    const caret = selectionStart + INDENT[language].length;
+    requestAnimationFrame(() => field.setSelectionRange(caret, caret));
+  }
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card font-mono text-sm">
@@ -44,34 +59,50 @@ export function CodeView({ code, currentLine, visitedLines, language }: CodeView
         </span>
       </div>
       <div className="flex-1 overflow-auto">
-        {lines.map((line, i) => {
-          const lineNo = i + 1;
-          const isCurrent = lineNo === currentLine;
-          const isVisited = !isCurrent && visitedLines.has(lineNo);
-          const tokens = tokenizeLine(line, language);
-          return (
-            <div
-              className={cn(
-                "flex gap-3 whitespace-pre border-l-2 border-transparent px-3 py-0.5",
-                isCurrent && "border-l-primary bg-primary/10",
-                isVisited && "opacity-60",
-              )}
-              key={lineNo}
-              ref={isCurrent ? activeRef : undefined}
-            >
-              <span className="w-8 shrink-0 select-none text-right text-muted-foreground/60">{lineNo}</span>
-              <span>
-                {line
-                  ? tokens.map((tok, ti) => (
-                      <span className={TOKEN_CLASS[tok.cls]} key={ti}>
-                        {tok.text}
-                      </span>
-                    ))
-                  : " "}
-              </span>
-            </div>
-          );
-        })}
+        <div className="relative min-w-max">
+          {lines.map((line, i) => {
+            const lineNo = i + 1;
+            const isCurrent = lineNo === currentLine;
+            const isVisited = !isCurrent && visitedLines.has(lineNo);
+            const tokens = tokenizeLine(line, language);
+            return (
+              <div
+                className={cn(
+                  "flex gap-3 whitespace-pre border-l-2 border-transparent px-3 py-0.5",
+                  isCurrent && "border-l-primary bg-primary/10",
+                  isVisited && "opacity-60",
+                )}
+                key={lineNo}
+                ref={isCurrent ? activeRef : undefined}
+              >
+                <span className="w-8 shrink-0 select-none text-right text-muted-foreground/60">{lineNo}</span>
+                <span>
+                  {line
+                    ? tokens.map((tok, ti) => (
+                        <span className={TOKEN_CLASS[tok.cls]} key={ti}>
+                          {tok.text}
+                        </span>
+                      ))
+                    : " "}
+                </span>
+              </div>
+            );
+          })}
+          <div className="absolute inset-0 flex gap-3 border-l-2 border-transparent px-3">
+            <span aria-hidden className="w-8 shrink-0" />
+            <Textarea
+              aria-label={`Edit ${FILE_NAME[language]}`}
+              autoCapitalize="off"
+              autoCorrect="off"
+              className="h-full min-h-0 flex-1 resize-none overflow-hidden whitespace-pre rounded-none border-0 bg-transparent p-0 font-mono text-sm leading-6 text-transparent caret-foreground focus-visible:ring-0"
+              spellCheck={false}
+              value={code}
+              wrap="off"
+              onChange={(e) => onChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

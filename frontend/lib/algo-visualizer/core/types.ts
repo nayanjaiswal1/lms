@@ -7,6 +7,9 @@ export interface Step {
   func: string;
   // Call depth of the running frame (0 = module level) — lets the UI rebuild the call stack.
   depth: number;
+  // Unique id of the running call and of its caller (null at module level) — lets the UI draw the recursion tree.
+  callId: number;
+  parentId: number | null;
   locals: Record<string, unknown>;
   // Number of stdout lines emitted so far, as of this step — lets the UI
   // reveal output progressively instead of dumping it all at once.
