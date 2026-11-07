@@ -10,7 +10,7 @@ import { narrateStep } from "@/lib/algo-visualizer/core/narrate";
 import { DEFAULT_POINTER_NAMES } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
 import { LANGUAGE_LIST, runTrace } from "@/lib/algo-visualizer/languages/registry";
-import { SAMPLES } from "@/lib/algo-visualizer/samples";
+import { SAMPLES, type Sample } from "@/lib/algo-visualizer/samples";
 import { AlgorithmInfo } from "./algorithm-info";
 import { CodeView } from "./code-view";
 import { ErrorBanner } from "./error-banner";
@@ -22,6 +22,15 @@ import { useVisualizerState } from "./use-visualizer-state";
 import { VariablesPanel } from "./variables-panel";
 
 const CUSTOM_SAMPLE = "custom";
+// Same-shaped info bar for user code, so switching to custom never shifts the layout.
+const CUSTOM_INFO: Sample = {
+  name: CUSTOM_SAMPLE,
+  tag: "Custom code",
+  description: "Your own code — press Run & Visualize to step through it.",
+  timeComplexity: "—",
+  spaceComplexity: "—",
+  code: "",
+};
 
 interface SourceState {
   language: LanguageId;
@@ -102,7 +111,7 @@ export function AlgoVisualizerPageContent() {
         </div>
       </PageHeader>
 
-      {currentSample && <AlgorithmInfo sample={currentSample} />}
+      <AlgorithmInfo sample={currentSample ?? CUSTOM_INFO} />
       {state.error && <ErrorBanner message={state.error} />}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
