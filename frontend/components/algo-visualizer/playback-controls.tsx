@@ -120,9 +120,6 @@ export function PlaybackControls({
           value={[currentIndex]}
           onValueChange={([v]) => onSeek(v)}
         />
-        <span className="w-28 shrink-0 text-right font-mono text-xs text-muted-foreground">
-          {disabled ? "No steps" : `Step ${currentIndex + 1} / ${total}`}
-        </span>
       </div>
 
       <div className="flex items-center gap-2">
