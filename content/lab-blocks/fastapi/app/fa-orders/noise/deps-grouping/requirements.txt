@@ -17,4 +17,4 @@ bcrypt==4.2.1
 
 # Tooling
 debugpy==1.8.11
-pytest==8.3.4
+pytest==9.0.3
