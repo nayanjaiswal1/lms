@@ -14,8 +14,7 @@ import {
   type PrimitiveArrayValue,
 } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { Step } from "@/lib/algo-visualizer/core/types";
-import { cn } from "@/lib/utils";
-import { ArraySection, POINTER_BAR_CLASS } from "./array-chart";
+import { ArraySection } from "./array-chart";
 import { CallStackView } from "./call-stack-view";
 import { StructureView } from "./structure-view";
 
@@ -115,25 +114,6 @@ export function LivePreviewPanel({
         </p>
       </div>
 
-      {pointers.length > 0 && (
-        <ul aria-label="Pointers" className="flex flex-wrap gap-1.5">
-          {pointers.map((p) => (
-            <li
-              className="flex items-center gap-1.5 rounded-pill border border-border bg-card px-2 py-0.5 font-mono text-xs"
-              key={p.name}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  "h-2 w-2 rounded-full",
-                  POINTER_BAR_CLASS[p.color],
-                )}
-              />
-              {p.name} = {p.index}
-            </li>
-          ))}
-        </ul>
-      )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
         {recursive && (
