@@ -104,9 +104,6 @@ export function LivePreviewPanel({
           />
           Live Preview
         </div>
-        <span className="rounded-pill bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
-          Step {stepIndex + 1} / {steps.length}
-        </span>
       </div>
 
       <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-2.5">

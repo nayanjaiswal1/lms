@@ -19,7 +19,8 @@ interface Placed extends CallNode {
 // Leaves take consecutive columns, a parent sits centred over its children, depth sets the row.
 function layout(nodes: CallNode[]): Placed[] {
   const kids = new Map<number | null, CallNode[]>();
-  for (const n of nodes) kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), n]);
+  for (const n of nodes)
+    kids.set(n.parentId, [...(kids.get(n.parentId) ?? []), n]);
   const placed: Placed[] = [];
   let column = 0;
   function place(n: CallNode, depth: number): number {
@@ -50,28 +51,54 @@ export function CallStackView({ nodes }: CallStackViewProps) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex-between">
-        <p className="font-mono text-xs font-semibold text-foreground">recursion tree</p>
-        <span className="text-xs text-muted-foreground">{nodes.length} calls</span>
+        <p className="font-mono text-xs font-semibold text-foreground">
+          recursion tree
+        </p>
+        <span className="text-xs text-muted-foreground">
+          {nodes.length} calls
+        </span>
       </div>
       <div className="overflow-auto">
-        <svg aria-label="Recursion tree" className="mx-auto" height={height} width={width}>
+        <svg
+          aria-label="Recursion tree"
+          className="mx-auto"
+          height={height}
+          width={width}
+        >
           {placed.map((p) => {
-            const parent = p.parentId === null ? undefined : byId.get(p.parentId);
+            const parent =
+              p.parentId === null ? undefined : byId.get(p.parentId);
             return parent ? (
-              <line className="stroke-border" key={`e${p.id}`} strokeWidth={2} x1={parent.x} x2={p.x} y1={parent.y + RADIUS} y2={p.y - RADIUS} />
+              <line
+                className="stroke-border"
+                key={`e${p.id}`}
+                strokeWidth={2}
+                x1={parent.x}
+                x2={p.x}
+                y1={parent.y + RADIUS}
+                y2={p.y - RADIUS}
+              />
             ) : null;
           })}
           {placed.map((p) => (
             <g key={p.id}>
               <circle
-                className={cn("transition-colors duration-normal", p.active ? "fill-primary stroke-primary" : "fill-card stroke-border")}
+                className={cn(
+                  "transition-colors duration-normal",
+                  p.active
+                    ? "fill-primary stroke-primary"
+                    : "fill-card stroke-border",
+                )}
                 cx={p.x}
                 cy={p.y}
                 r={RADIUS}
                 strokeWidth={2}
               />
               <text
-                className={cn("font-mono text-xs font-semibold", p.active ? "fill-primary-foreground" : "fill-foreground")}
+                className={cn(
+                  "font-mono text-xs font-semibold",
+                  p.active ? "fill-primary-foreground" : "fill-foreground",
+                )}
                 dominantBaseline="central"
                 textAnchor="middle"
                 x={p.x}
@@ -79,7 +106,12 @@ export function CallStackView({ nodes }: CallStackViewProps) {
               >
                 {p.args || "·"}
               </text>
-              <text className="fill-muted-foreground font-mono text-xs" textAnchor="middle" x={p.x} y={p.y + RADIUS + 12}>
+              <text
+                className="fill-muted-foreground font-mono text-xs"
+                textAnchor="middle"
+                x={p.x}
+                y={p.y + RADIUS + 12}
+              >
                 {short(p.func)}
               </text>
             </g>

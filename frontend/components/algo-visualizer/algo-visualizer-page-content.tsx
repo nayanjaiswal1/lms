@@ -196,7 +196,6 @@ export function AlgoVisualizerPageContent() {
               lines={visibleOutput}
               linesRun={visitedLines.size}
               locals={currentStep?.locals ?? {}}
-              step={state.steps.length === 0 ? 0 : state.currentIndex + 1}
               total={state.steps.length}
             />
           </div>

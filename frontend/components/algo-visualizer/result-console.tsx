@@ -31,7 +31,6 @@ const STATUS: Record<
 interface ResultConsoleProps {
   error: string | null;
   dirty: boolean;
-  step: number;
   total: number;
   linesRun: number;
   lines: string[];
@@ -69,7 +68,6 @@ function Block({
 export function ResultConsole({
   error,
   dirty,
-  step,
   total,
   linesRun,
   lines,
@@ -85,7 +83,6 @@ export function ResultConsole({
         : "finished";
   const { label, tone, Icon } = STATUS[status];
   const stats = [
-    ["Step", `${step} / ${total}`],
     ["Lines run", String(linesRun)],
     ["Printed", String(lines.length)],
   ];
