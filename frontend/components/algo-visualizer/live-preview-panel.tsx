@@ -1,10 +1,12 @@
 "use client";
 
+import { BarChart3 } from "lucide-react";
 import { useMemo } from "react";
 import { classifyStructure, type StructureKind } from "@/lib/algo-visualizer/core/narrate";
 import { arrayLocals, detectPointers, type PointerInfo, type PrimitiveArrayValue } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { Step } from "@/lib/algo-visualizer/core/types";
-import { ArraySection } from "./array-chart";
+import { cn } from "@/lib/utils";
+import { ArraySection, POINTER_BAR_CLASS } from "./array-chart";
 import { StructureView } from "./structure-view";
 
 interface LivePreviewPanelProps {
@@ -53,8 +55,10 @@ export function LivePreviewPanel({
 
   if (arrays.length === 0) {
     return (
-      <div className="live-preview-card flex h-full items-center justify-center text-sm text-muted-foreground">
-        No array variables to visualize yet.
+      <div className="live-preview-card flex h-full flex-col items-center justify-center gap-2 text-center text-muted-foreground">
+        <BarChart3 aria-hidden className="h-8 w-8" />
+        <p className="text-sm font-medium text-foreground">Nothing to draw yet</p>
+        <p className="max-w-xs text-xs">Lists and arrays appear here as bars, stacks or queues once the code creates one.</p>
       </div>
     );
   }
@@ -63,10 +67,10 @@ export function LivePreviewPanel({
   const prevArrays = prevLocals ? new Map(arrayLocals(prevLocals)) : new Map<string, PrimitiveArrayValue[]>();
 
   return (
-    <div className="live-preview-card flex flex-col gap-6 overflow-auto">
+    <div className="live-preview-card flex h-full flex-col gap-3 p-4">
       <div className="flex-between">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-destructive">
-          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive" />
+          <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive motion-reduce:animate-none" />
           Live Preview
         </div>
         <span className="rounded-pill bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
@@ -74,20 +78,36 @@ export function LivePreviewPanel({
         </span>
       </div>
 
-      <div className="inline-flex w-fit items-center gap-2 self-start rounded-md bg-primary/10 px-3 py-1.5">
-        <span className="rounded-sm bg-primary px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
+      <div className="flex items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
+        <span className="shrink-0 rounded-sm bg-primary px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary-foreground">
           {phase}
         </span>
-        <span className="font-mono text-xs text-foreground">{caption}</span>
+        <p className="min-w-0 text-sm leading-snug text-foreground">{caption}</p>
       </div>
 
-      <div className="flex flex-1 flex-col gap-8">
+      {pointers.length > 0 && (
+        <ul aria-label="Pointers" className="flex flex-wrap gap-1.5">
+          {pointers.map((p) => (
+            <li className="flex items-center gap-1.5 rounded-pill border border-border bg-card px-2 py-0.5 font-mono text-xs" key={p.name}>
+              <span aria-hidden className={cn("h-2 w-2 rounded-full", POINTER_BAR_CLASS[p.color])} />
+              {p.name} = {p.index}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto">
         {arrays.map(([name, values]) => {
           const kind = kinds.get(name) ?? "array";
-          if (kind === "array") {
-            return <ArraySection key={name} name={name} pointers={pointers} prevValues={prevArrays.get(name)} values={values} />;
-          }
-          return <StructureView key={name} kind={kind} name={name} values={values} />;
+          return (
+            <section className="flex flex-1 flex-col rounded-lg border border-border bg-card/70 p-3" key={name}>
+              {kind === "array" ? (
+                <ArraySection name={name} pointers={pointers} prevValues={prevArrays.get(name)} values={values} />
+              ) : (
+                <StructureView kind={kind} name={name} values={values} />
+              )}
+            </section>
+          );
         })}
       </div>
     </div>

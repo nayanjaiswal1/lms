@@ -19,7 +19,7 @@ const POINTER_ARROW_CLASS: Record<(typeof POINTER_COLORS)[number], string> = {
   "habit-red": "text-habit-red",
 };
 
-const POINTER_BAR_CLASS: Record<(typeof POINTER_COLORS)[number], string> = {
+export const POINTER_BAR_CLASS: Record<(typeof POINTER_COLORS)[number], string> = {
   "habit-blue": "bg-habit-blue",
   "habit-orange": "bg-habit-orange",
   "habit-aqua": "bg-habit-aqua",
@@ -65,9 +65,12 @@ export function ArraySection({ name, values, prevValues, pointers }: ArraySectio
   }
 
   return (
-    <div>
-      <p className="mb-1 font-mono text-xs text-muted-foreground">{name}</p>
-      <div className="relative pt-8">
+    <div className="flex flex-1 flex-col">
+      <div className="mb-1 flex-between">
+        <p className="font-mono text-xs font-semibold text-foreground">{name}</p>
+        <span className="text-xs text-muted-foreground">{values.length} items</span>
+      </div>
+      <div className="relative flex flex-1 flex-col pt-8">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-7">
           {relevant.map((p) => {
             const stack = byIndex.get(p.index) ?? [];
@@ -90,7 +93,7 @@ export function ArraySection({ name, values, prevValues, pointers }: ArraySectio
           })}
         </div>
 
-        <div className="flex h-32 border-b border-border">
+        <div className="flex min-h-28 flex-1 border-b border-border">
           {values.map((v, i) => {
             const heightPct = numeric ? 12 + (((v as number) - min) / span) * 88 : 60;
             const atIndex = byIndex.get(i) ?? [];
@@ -123,11 +126,12 @@ export function ArraySection({ name, values, prevValues, pointers }: ArraySectio
             );
           })}
         </div>
-        <div className="flex">
+        <div className="flex pt-1">
           {values.map((v, i) => (
-            <span className="flex-1 truncate px-0.5 text-center font-mono text-xs text-muted-foreground" key={i}>
-              {String(v)}
-            </span>
+            <div className="min-w-0 flex-1 px-0.5 text-center" key={i}>
+              <p className="truncate font-mono text-xs font-semibold text-foreground">{String(v)}</p>
+              <p className="text-[10px] leading-none text-muted-foreground">{i}</p>
+            </div>
           ))}
         </div>
       </div>
