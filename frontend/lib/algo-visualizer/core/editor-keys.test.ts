@@ -21,7 +21,8 @@ describe("applyEditKey", () => {
 
   it("Ctrl+/ comments then uncomments the selected lines", () => {
     const slash = { key: "/", shift: false, mod: true };
-    const on = applyEditKey(slash, { value: "a\n  b", start: 0, end: 5 }, "python")!;
+    const on = applyEditKey(slash, { value: "a\n  b", start: 0, end: 5 }, "python");
+    if (!on) throw new Error("Ctrl+/ produced no edit");
     expect(on.value).toBe("# a\n  # b");
     expect(applyEditKey(slash, { ...on, start: 0, end: on.value.length }, "python")?.value).toBe("a\n  b");
   });

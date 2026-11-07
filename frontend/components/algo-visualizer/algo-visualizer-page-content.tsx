@@ -16,7 +16,7 @@ import {
   LANGUAGE_LIST,
   runTrace,
 } from "@/lib/algo-visualizer/languages/registry";
-import { SAMPLES, type Sample } from "@/lib/algo-visualizer/samples";
+import { SAMPLES } from "@/lib/algo-visualizer/samples";
 import { CodeView } from "./code-view";
 import { LivePreviewPanel } from "./live-preview-panel";
 import { PlaybackControls } from "./playback-controls";
