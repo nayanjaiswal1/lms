@@ -1,10 +1,11 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { AlignLeft, Play } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { formatCode } from "@/lib/algo-visualizer/core/format-code";
 import { narrateStep } from "@/lib/algo-visualizer/core/narrate";
 import { DEFAULT_POINTER_NAMES } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
@@ -102,6 +103,12 @@ export function AlgoVisualizerPageContent() {
               <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
             </SelectContent>
           </Select>
+          <Button
+            variant="outline"
+            onClick={() => setSource({ ...source, code: formatCode(source.code, source.language), sampleName: CUSTOM_SAMPLE })}
+          >
+            <AlignLeft aria-hidden className="h-4 w-4" /> Format
+          </Button>
           {dirty && (
             <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
               <Play aria-hidden className="h-4 w-4" /> Run & Visualize
