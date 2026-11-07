@@ -1,8 +1,22 @@
 "use client";
 
-import { Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward } from "lucide-react";
+import {
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  StepBack,
+  StepForward,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 
 const SPEED_OPTIONS = [
@@ -45,21 +59,55 @@ export function PlaybackControls({
 }: PlaybackControlsProps) {
   const disabled = total === 0;
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-2 sm:flex-row sm:items-center sm:gap-4">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex items-center justify-center gap-1">
-        <Button aria-label="First step" disabled={disabled} size="icon" variant="outline" onClick={onFirst}>
+        <Button
+          aria-label="First step"
+          disabled={disabled}
+          size="icon"
+          variant="outline"
+          onClick={onFirst}
+        >
           <SkipBack aria-hidden className="h-4 w-4" />
         </Button>
-        <Button aria-label="Previous step" disabled={disabled} size="icon" variant="outline" onClick={onPrev}>
+        <Button
+          aria-label="Previous step"
+          disabled={disabled}
+          size="icon"
+          variant="outline"
+          onClick={onPrev}
+        >
           <StepBack aria-hidden className="h-4 w-4" />
         </Button>
-        <Button aria-label={playing ? "Pause" : "Play"} disabled={disabled} size="icon" variant="default" onClick={onTogglePlay}>
-          {playing ? <Pause aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
+        <Button
+          aria-label={playing ? "Pause" : "Play"}
+          disabled={disabled}
+          size="icon"
+          variant="default"
+          onClick={onTogglePlay}
+        >
+          {playing ? (
+            <Pause aria-hidden className="h-4 w-4" />
+          ) : (
+            <Play aria-hidden className="h-4 w-4" />
+          )}
         </Button>
-        <Button aria-label="Next step" disabled={disabled} size="icon" variant="outline" onClick={onNext}>
+        <Button
+          aria-label="Next step"
+          disabled={disabled}
+          size="icon"
+          variant="outline"
+          onClick={onNext}
+        >
           <StepForward aria-hidden className="h-4 w-4" />
         </Button>
-        <Button aria-label="Last step" disabled={disabled} size="icon" variant="outline" onClick={onLast}>
+        <Button
+          aria-label="Last step"
+          disabled={disabled}
+          size="icon"
+          variant="outline"
+          onClick={onLast}
+        >
           <SkipForward aria-hidden className="h-4 w-4" />
         </Button>
       </div>
@@ -80,8 +128,15 @@ export function PlaybackControls({
       </div>
 
       <div className="flex items-center gap-2">
-        {!disabled && <span className="font-mono text-xs text-muted-foreground">in {funcName}()</span>}
-        <Select value={String(speedMs)} onValueChange={(v) => onSpeedChange(Number(v))}>
+        {!disabled && (
+          <span className="font-mono text-xs text-muted-foreground">
+            in {funcName}()
+          </span>
+        )}
+        <Select
+          value={String(speedMs)}
+          onValueChange={(v) => onSpeedChange(Number(v))}
+        >
           <SelectTrigger className="w-20">
             <SelectValue />
           </SelectTrigger>
@@ -93,7 +148,12 @@ export function PlaybackControls({
             ))}
           </SelectContent>
         </Select>
-        <Button disabled={disabled} size="sm" variant="outline" onClick={onReset}>
+        <Button
+          disabled={disabled}
+          size="sm"
+          variant="outline"
+          onClick={onReset}
+        >
           <RotateCcw aria-hidden className="h-4 w-4" /> Reset
         </Button>
       </div>

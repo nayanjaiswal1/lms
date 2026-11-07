@@ -19,7 +19,6 @@ import {
   runTrace,
 } from "@/lib/algo-visualizer/languages/registry";
 import { SAMPLES, type Sample } from "@/lib/algo-visualizer/samples";
-import { AlgorithmInfo } from "./algorithm-info";
 import { CodeView } from "./code-view";
 import { LivePreviewPanel } from "./live-preview-panel";
 import { PlaybackControls } from "./playback-controls";
@@ -96,8 +95,6 @@ export function AlgoVisualizerPageContent() {
 
   return (
     <div className="page-container flex flex-col gap-3 lg:h-[calc(100dvh-var(--header-height)-3rem)]">
-      <AlgorithmInfo sample={currentSample ?? CUSTOM_INFO} />
-
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="h-96 min-h-0 lg:h-auto">
           <CodeView
@@ -162,9 +159,26 @@ export function AlgoVisualizerPageContent() {
           />
         </div>
         <div className="flex min-h-0 flex-col gap-3">
-          <div className="h-72 min-h-0 lg:h-auto lg:flex-1">
+          <div className="h-96 min-h-0 lg:h-auto lg:flex-1">
             <LivePreviewPanel
               caption={narration.caption}
+              footer={
+                <PlaybackControls
+                  currentIndex={state.currentIndex}
+                  funcName={currentStep?.func ?? "<module>"}
+                  playing={state.playing}
+                  speedMs={state.speedMs}
+                  total={state.steps.length}
+                  onFirst={visualizer.first}
+                  onLast={visualizer.last}
+                  onNext={visualizer.next}
+                  onPrev={visualizer.prev}
+                  onReset={visualizer.first}
+                  onSeek={visualizer.seek}
+                  onSpeedChange={visualizer.setSpeed}
+                  onTogglePlay={visualizer.togglePlay}
+                />
+              }
               key={state.runId}
               locals={currentStep?.locals ?? {}}
               phase={narration.phase}
@@ -177,6 +191,7 @@ export function AlgoVisualizerPageContent() {
 
           <div className="h-56 shrink-0">
             <ResultConsole
+              sample={currentSample ?? CUSTOM_INFO}
               dirty={dirty}
               error={state.error}
               lines={visibleOutput}
@@ -186,22 +201,6 @@ export function AlgoVisualizerPageContent() {
               total={state.steps.length}
             />
           </div>
-
-          <PlaybackControls
-            currentIndex={state.currentIndex}
-            funcName={currentStep?.func ?? "<module>"}
-            playing={state.playing}
-            speedMs={state.speedMs}
-            total={state.steps.length}
-            onFirst={visualizer.first}
-            onLast={visualizer.last}
-            onNext={visualizer.next}
-            onPrev={visualizer.prev}
-            onReset={visualizer.first}
-            onSeek={visualizer.seek}
-            onSpeedChange={visualizer.setSpeed}
-            onTogglePlay={visualizer.togglePlay}
-          />
         </div>
       </div>
     </div>
