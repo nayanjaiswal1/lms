@@ -454,12 +454,13 @@ html.dark[data-accent="amber"] {
 
   /* ── Focus ─────────────────────────────────────────────────────── */
   /* Single definition, never overridden in components — except
-     .diary-write-area (the diary "paper" entry textarea), where a ring
-     around the full write surface breaks the paper illusion. That one
-     input keeps a caret as its only focus indicator; every other
+     .diary-write-area (the diary "paper" entry textarea) and .editor-surface
+     (the algo-visualizer code editor), where a ring around the full write
+     surface breaks the illusion. Those inputs keep a caret as their only
+     focus indicator; every other
      focusable element in the app still gets the ring below.
      Amber ring = brand colour, not the browser default blue. */
-  :focus-visible:not(.diary-write-area) {
+  :focus-visible:not(.diary-write-area, .editor-surface) {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 

@@ -192,7 +192,7 @@ export function CodeView({
                 aria-label={`Edit ${FILE_NAME[language]}`}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="h-full min-h-0 flex-1 resize-none overflow-hidden whitespace-pre rounded-none border-0 bg-transparent p-0 font-mono text-sm leading-6 text-transparent caret-foreground focus-visible:ring-0"
+                className="editor-surface h-full min-h-0 flex-1 resize-none overflow-hidden whitespace-pre rounded-none border-0 bg-transparent p-0 font-mono text-sm leading-6 text-transparent caret-foreground focus-visible:ring-0"
                 spellCheck={false}
                 value={code}
                 wrap="off"
