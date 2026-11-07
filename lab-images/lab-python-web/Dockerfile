@@ -6,7 +6,7 @@
 # baked in. Each lab ships its own app as `files:` in its canonical markdown
 # doc and starts it from `setup_script` — adding a new Django/FastAPI
 # exercise means adding one markdown file, never rebuilding this image.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bash curl ca-certificates jq nano vim-tiny less procps ttyd \

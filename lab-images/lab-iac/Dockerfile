@@ -2,7 +2,7 @@
 # 100 Days of DevOps (docs/100-days-devops.md, S4). Labs have no internet, so
 # the providers (local, null, random) are baked into a filesystem mirror and
 # the CLI config forbids registry access: `terraform init` works offline.
-FROM ubuntu:24.04 AS tf
+FROM ubuntu:26.04 AS tf
 ARG TF_VERSION=1.9.8
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ca-certificates curl unzip \
@@ -20,7 +20,7 @@ RUN printf '%s\n' \
       '}' > main.tf \
     && terraform providers mirror /mirror
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl ca-certificates git \

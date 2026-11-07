@@ -39,7 +39,7 @@
 #   docker save nginx:1.27-alpine -o preload/nginx.tar
 #   docker save python:3.12-alpine -o preload/python.tar
 #   docker save registry:2 -o preload/registry.tar
-FROM docker:27-dind-rootless
+FROM docker:28-dind-rootless
 
 # The base image's own default USER is already the non-root "rootless"
 # account — switch back to root explicitly for package installs and the

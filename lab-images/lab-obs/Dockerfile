@@ -4,7 +4,7 @@
 # verified. Services are never auto-started; the student (or a setup_script)
 # starts them on 9090 / 9093 / 9100. Grafana is deliberately absent (spike S2
 # fallback): dashboards are taught as JSON validated with jq.
-FROM ubuntu:24.04 AS dl
+FROM ubuntu:26.04 AS dl
 ARG PROM_VERSION=2.55.1
 ARG PROM_SHA256=19700bdd42ec31ee162e4079ebda4cd0a44432df4daa637141bdbea4b1cd8927
 ARG AM_VERSION=0.27.0
@@ -23,7 +23,7 @@ RUN set -e; \
     mkdir /out; \
     cp prometheus-*/prometheus prometheus-*/promtool alertmanager-*/alertmanager alertmanager-*/amtool node_exporter-*/node_exporter /out/
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl ca-certificates \

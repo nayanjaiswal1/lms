@@ -4,7 +4,7 @@
 # Nothing is auto-started; a day's setup_script runs `ci-up` (lab-images/lab-ci/ci-up)
 # which starts Gitea on 127.0.0.1:3300 (sqlite, no SSH, no mail) and one runner
 # with label ubuntu-latest:host, so jobs run as labuser on this same container.
-FROM ubuntu:24.04 AS dl
+FROM ubuntu:26.04 AS dl
 ARG GITEA_VERSION=1.27.3
 ARG GITEA_SHA256=4da93c2c10b6980c359bcb86d5573ebfd7770e2e151756534edee24c8c12d971
 ARG RUNNER_VERSION=4.1.0
@@ -26,7 +26,7 @@ RUN set -e; \
     tar -xzf al.tgz actionlint; \
     mkdir /out; install -m 0755 gitea /out/gitea; install -m 0755 runner /out/gitea-runner; install -m 0755 actionlint /out/actionlint
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl ca-certificates git make \
