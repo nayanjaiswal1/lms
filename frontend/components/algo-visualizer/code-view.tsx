@@ -112,7 +112,7 @@ export function CodeView({
         </div>
       </div>
       <div className="flex-1 overflow-auto">
-        <div className="relative min-w-max">
+        <div className="relative min-h-full w-max min-w-full">
           {lines.map((line, i) => {
             const lineNo = i + 1;
             const block = blocks.find(
