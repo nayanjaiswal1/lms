@@ -55,7 +55,7 @@ export function AlgoVisualizerPageContent() {
   const visitedLines = new Set(
     state.steps.slice(0, state.currentIndex + 1).map((s) => s.line),
   );
-  const visibleOutput = state.outputLines.slice(0, currentStep?.outputLen ?? 0);
+  const printedCount = currentStep?.outputLen ?? 0;
   const narration = currentStep
     ? narrateStep(
         prevStep?.locals,
@@ -183,7 +183,8 @@ export function AlgoVisualizerPageContent() {
               sample={currentSample}
               dirty={dirty}
               error={state.error}
-              lines={visibleOutput}
+              lines={state.outputLines}
+              printed={printedCount}
               linesRun={visitedLines.size}
               locals={currentStep?.locals ?? {}}
               total={state.steps.length}

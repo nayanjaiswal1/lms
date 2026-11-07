@@ -33,7 +33,9 @@ interface ResultConsoleProps {
   dirty: boolean;
   total: number;
   linesRun: number;
+  /** Every line the full run prints; lines past `printed` are not reached yet. */
   lines: string[];
+  printed: number;
   locals: Record<string, unknown>;
   sample?: Sample;
 }
@@ -71,6 +73,7 @@ export function ResultConsole({
   total,
   linesRun,
   lines,
+  printed,
   locals,
   sample,
 }: ResultConsoleProps) {
@@ -84,7 +87,7 @@ export function ResultConsole({
   const { label, tone, Icon } = STATUS[status];
   const stats = [
     ["Lines run", String(linesRun)],
-    ["Printed", String(lines.length)],
+    ["Printed", `${printed} / ${lines.length}`],
   ];
   const entries = Object.entries(locals);
   return (
@@ -161,11 +164,17 @@ export function ResultConsole({
           <Block label="Output">
             {lines.length === 0 ? (
               <span className="text-terminal-muted-foreground">
-                Nothing printed yet. Step forward to the print line to see
-                output.
+                This code prints nothing.
               </span>
             ) : (
-              lines.join("\n")
+              lines.map((line, i) => (
+                <div
+                  className={i >= printed ? "opacity-40" : undefined}
+                  key={i}
+                >
+                  {line || " "}
+                </div>
+              ))
             )}
           </Block>
         </div>
