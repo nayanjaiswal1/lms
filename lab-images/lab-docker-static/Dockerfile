@@ -6,7 +6,7 @@
 # `registry` binary on a high port). ponytail: no run/exec/logs/build against a real
 # daemon; use lab-docker/lab-docker-sysbox for that once the host supports it.
 # Builds have internet, labs do not: every release is pinned and checksum verified.
-FROM ubuntu:24.04 AS dl
+FROM ubuntu:26.04 AS dl
 ARG DOCKER_VERSION=27.5.1
 ARG DOCKER_SHA256=4f798b3ee1e0140eab5bf30b0edc4e84f4cdb53255a429dc3bbae9524845d640
 ARG COMPOSE_VERSION=2.32.4
@@ -36,7 +36,7 @@ RUN set -e; mkdir /out; \
     tar -xzf registry.tgz registry; mv registry /out/registry; \
     chmod +x /out/docker /out/plugins/docker-compose /out/hadolint /out/crane /out/registry
 
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       bash coreutils findutils grep sed gawk less nano vim-tiny jq curl wget ca-certificates git \

@@ -14,7 +14,7 @@
 # Open VSX ms-python.python@2024.22.1 universal, ms-python.debugpy@2024.14.0
 # linux-x64, both compatible with VS Code 1.96). The build still fails loudly
 # (set -e / sha256 checks) rather than producing a partial image.
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 ARG NODE_VERSION=22.12.0
 ARG OPENVSCODE_VERSION=1.96.4
