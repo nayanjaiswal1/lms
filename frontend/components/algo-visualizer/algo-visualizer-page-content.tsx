@@ -111,7 +111,7 @@ export function AlgoVisualizerPageContent() {
       <AlgorithmInfo sample={currentSample ?? CUSTOM_INFO} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
-        <div className="h-72 min-h-0 lg:h-auto">
+        <div className="h-96 min-h-0 lg:h-auto">
           <CodeView
             code={source.code}
             currentLine={dirty ? null : (currentStep?.line ?? null)}
@@ -120,47 +120,49 @@ export function AlgoVisualizerPageContent() {
             onChange={(code) => setSource({ ...source, code, sampleName: CUSTOM_SAMPLE })}
           />
         </div>
-        <div className="h-72 min-h-0 lg:h-auto">
-          <LivePreviewPanel
-            caption={narration.caption}
-            key={state.runId}
-            locals={currentStep?.locals ?? {}}
-            phase={narration.phase}
-            pointerNames={DEFAULT_POINTER_NAMES}
-            prevLocals={prevStep?.locals}
-            stepIndex={state.currentIndex}
-            steps={state.steps}
+        <div className="flex min-h-0 flex-col gap-3">
+          <div className="h-72 min-h-0 lg:h-auto lg:flex-1">
+            <LivePreviewPanel
+              caption={narration.caption}
+              key={state.runId}
+              locals={currentStep?.locals ?? {}}
+              phase={narration.phase}
+              pointerNames={DEFAULT_POINTER_NAMES}
+              prevLocals={prevStep?.locals}
+              stepIndex={state.currentIndex}
+              steps={state.steps}
+            />
+          </div>
+
+          <div className="h-56 shrink-0">
+            <ResultConsole
+              dirty={dirty}
+              error={state.error}
+              lines={visibleOutput}
+              linesRun={visitedLines.size}
+              locals={currentStep?.locals ?? {}}
+              step={state.steps.length === 0 ? 0 : state.currentIndex + 1}
+              total={state.steps.length}
+            />
+          </div>
+
+          <PlaybackControls
+            currentIndex={state.currentIndex}
+            funcName={currentStep?.func ?? "<module>"}
+            playing={state.playing}
+            speedMs={state.speedMs}
+            total={state.steps.length}
+            onFirst={visualizer.first}
+            onLast={visualizer.last}
+            onNext={visualizer.next}
+            onPrev={visualizer.prev}
+            onReset={visualizer.first}
+            onSeek={visualizer.seek}
+            onSpeedChange={visualizer.setSpeed}
+            onTogglePlay={visualizer.togglePlay}
           />
         </div>
       </div>
-
-      <div className="h-56 shrink-0">
-        <ResultConsole
-          dirty={dirty}
-          error={state.error}
-          lines={visibleOutput}
-          linesRun={visitedLines.size}
-          locals={currentStep?.locals ?? {}}
-          step={state.steps.length === 0 ? 0 : state.currentIndex + 1}
-          total={state.steps.length}
-        />
-      </div>
-
-      <PlaybackControls
-        currentIndex={state.currentIndex}
-        funcName={currentStep?.func ?? "<module>"}
-        playing={state.playing}
-        speedMs={state.speedMs}
-        total={state.steps.length}
-        onFirst={visualizer.first}
-        onLast={visualizer.last}
-        onNext={visualizer.next}
-        onPrev={visualizer.prev}
-        onReset={visualizer.first}
-        onSeek={visualizer.seek}
-        onSpeedChange={visualizer.setSpeed}
-        onTogglePlay={visualizer.togglePlay}
-      />
     </div>
   );
 }
