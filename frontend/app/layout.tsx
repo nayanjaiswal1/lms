@@ -128,7 +128,8 @@ export const viewport: Viewport = {
   ],
 }
 
-// Same key and class convention as <ThemeProvider> below (storageKey default "theme",
+// Needs the request's CSP nonce: script-src has no 'unsafe-inline', so an un-nonced copy is silently
+// blocked and the page paints light until hydration. Same key and class convention as <ThemeProvider> below (storageKey default "theme",
 // attribute "class"); "system" or a missing/blocked value follows the OS preference.
 const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('theme');var d=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light'}catch(e){}`
 
@@ -140,11 +141,13 @@ const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem('theme');var d=t==='da
 // browser on a blank tab with nothing streamed at all.
 // Reading cookies in getFeatureConfig opts the app into dynamic rendering — by
 // design, since feature access is per-user.
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // headers() is instant (no backend call), so the skeleton still flushes on the first byte.
+  const nonce = await getCspNonce()
   return (
     <html
       suppressHydrationWarning
@@ -155,10 +158,11 @@ export default function RootLayout({
       <head>
         {/* Runs in <head>, before <body> is parsed, so the first paint already has the right
             .dark class. next-themes' own script sits inside <body>, after the skeleton starts. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
         <ThemeProvider
+          nonce={nonce}
           disableTransitionOnChange // prevents flash-of-wrong-theme on initial load
           enableSystem
           attribute="class"
