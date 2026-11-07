@@ -92,17 +92,17 @@ export function ResultConsole({
       className="flex h-full flex-col gap-0 overflow-hidden rounded-lg border border-terminal-border bg-terminal"
       defaultValue="result"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-terminal-border px-3 py-2">
+      <div className="flex items-center gap-x-4 overflow-hidden whitespace-nowrap border-b border-terminal-border px-3 py-2 text-xs">
         <p
           aria-live="polite"
           className={cn(
-            "flex items-center gap-1.5 text-sm font-semibold",
+            "flex shrink-0 items-center gap-1.5 text-sm font-semibold",
             tone,
           )}
         >
           <Icon aria-hidden className="h-4 w-4" /> {label}
         </p>
-        <dl className="flex gap-4 text-xs">
+        <dl className="flex shrink-0 gap-4">
           {stats.map(([name, value]) => (
             <div className="flex gap-1.5" key={name}>
               <dt className="text-terminal-muted-foreground">{name}</dt>
@@ -113,22 +113,25 @@ export function ResultConsole({
           ))}
         </dl>
         {sample && (
-          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="rounded-pill border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold uppercase tracking-wide text-primary">
+          <>
+            <span className="shrink-0 rounded-pill border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold uppercase tracking-wide text-primary">
               {sample.tag}
             </span>
-            <p className="min-w-0 flex-1 basis-48 text-terminal-muted-foreground">
+            <p
+              className="min-w-0 flex-1 truncate text-terminal-muted-foreground"
+              title={sample.description}
+            >
               {sample.description}
             </p>
-            <span className="font-mono text-terminal-foreground">
+            <span className="shrink-0 font-mono text-terminal-foreground">
               <span className="text-terminal-muted-foreground">Time</span>{" "}
               {sample.timeComplexity}
             </span>
-            <span className="font-mono text-terminal-foreground">
+            <span className="shrink-0 font-mono text-terminal-foreground">
               <span className="text-terminal-muted-foreground">Space</span>{" "}
               {sample.spaceComplexity}
             </span>
-          </div>
+          </>
         )}
       </div>
       <TabsList className="h-auto w-full justify-start gap-4 rounded-none bg-transparent p-0 px-3 sm:w-full">
