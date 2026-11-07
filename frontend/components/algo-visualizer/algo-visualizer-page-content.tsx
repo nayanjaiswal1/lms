@@ -84,7 +84,7 @@ export function AlgoVisualizerPageContent() {
   }
 
   return (
-    <div className="page-container flex max-w-none flex-col gap-3 lg:h-[calc(100dvh-var(--header-height)-3rem)]">
+    <div className="page-container flex max-w-none flex-col gap-3 lg:h-[calc(100dvh-var(--header-height)-4rem)]">
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="h-96 min-h-0 lg:h-auto">
           <CodeView
