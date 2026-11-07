@@ -26,16 +26,6 @@ import { ResultConsole } from "./result-console";
 import { useVisualizerState } from "./use-visualizer-state";
 
 const CUSTOM_SAMPLE = "custom";
-// Same-shaped info bar for user code, so switching to custom never shifts the layout.
-const CUSTOM_INFO: Sample = {
-  name: CUSTOM_SAMPLE,
-  tag: "Custom code",
-  description: "Your own code — press Run & Visualize to step through it.",
-  timeComplexity: "—",
-  spaceComplexity: "—",
-  code: "",
-};
-
 interface SourceState {
   language: LanguageId;
   code: string;
@@ -190,7 +180,7 @@ export function AlgoVisualizerPageContent() {
 
           <div className="h-56 shrink-0">
             <ResultConsole
-              sample={currentSample ?? CUSTOM_INFO}
+              sample={currentSample}
               dirty={dirty}
               error={state.error}
               lines={visibleOutput}

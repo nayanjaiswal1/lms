@@ -27,10 +27,7 @@ const POINTER_ARROW_CLASS: Record<(typeof POINTER_COLORS)[number], string> = {
   "habit-red": "text-habit-red",
 };
 
-const POINTER_BAR_CLASS: Record<
-  (typeof POINTER_COLORS)[number],
-  string
-> = {
+const POINTER_BAR_CLASS: Record<(typeof POINTER_COLORS)[number], string> = {
   "habit-blue": "bg-habit-blue",
   "habit-orange": "bg-habit-orange",
   "habit-aqua": "bg-habit-aqua",

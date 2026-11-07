@@ -35,7 +35,7 @@ interface ResultConsoleProps {
   linesRun: number;
   lines: string[];
   locals: Record<string, unknown>;
-  sample: Sample;
+  sample?: Sample;
 }
 
 function Block({
@@ -112,22 +112,24 @@ export function ResultConsole({
             </div>
           ))}
         </dl>
-        <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span className="rounded-pill border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold uppercase tracking-wide text-primary">
-            {sample.tag}
-          </span>
-          <p className="min-w-0 flex-1 basis-48 text-terminal-muted-foreground">
-            {sample.description}
-          </p>
-          <span className="font-mono text-terminal-foreground">
-            <span className="text-terminal-muted-foreground">Time</span>{" "}
-            {sample.timeComplexity}
-          </span>
-          <span className="font-mono text-terminal-foreground">
-            <span className="text-terminal-muted-foreground">Space</span>{" "}
-            {sample.spaceComplexity}
-          </span>
-        </div>
+        {sample && (
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="rounded-pill border border-primary/20 bg-primary/10 px-2 py-0.5 font-semibold uppercase tracking-wide text-primary">
+              {sample.tag}
+            </span>
+            <p className="min-w-0 flex-1 basis-48 text-terminal-muted-foreground">
+              {sample.description}
+            </p>
+            <span className="font-mono text-terminal-foreground">
+              <span className="text-terminal-muted-foreground">Time</span>{" "}
+              {sample.timeComplexity}
+            </span>
+            <span className="font-mono text-terminal-foreground">
+              <span className="text-terminal-muted-foreground">Space</span>{" "}
+              {sample.spaceComplexity}
+            </span>
+          </div>
+        )}
       </div>
       <TabsList className="h-auto w-full justify-start gap-4 rounded-none bg-transparent p-0 px-3 sm:w-full">
         {[
