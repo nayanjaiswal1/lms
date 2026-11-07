@@ -1,8 +1,6 @@
 "use client";
 
-import { Play } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -73,6 +71,16 @@ export function AlgoVisualizerPageContent() {
     visualizer.load(runTrace(next.code, next.language));
   }
 
+  // Edited code has no trace yet: Play runs it first, then starts playing.
+  function runAndPlay() {
+    load({
+      ...source,
+      code: withDriver(source.code, source.language),
+      sampleName: CUSTOM_SAMPLE,
+    });
+    visualizer.togglePlay();
+  }
+
   function handleSampleChange(sampleName: string) {
     if (sampleName === CUSTOM_SAMPLE) {
       setSource({ ...source, sampleName });
@@ -129,21 +137,6 @@ export function AlgoVisualizerPageContent() {
                     <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
                   </SelectContent>
                 </Select>
-                {dirty && (
-                  <Button
-                    className="h-7 px-2 text-xs"
-                    size="sm"
-                    onClick={() =>
-                      load({
-                        ...source,
-                        code: withDriver(source.code, source.language),
-                        sampleName: CUSTOM_SAMPLE,
-                      })
-                    }
-                  >
-                    <Play aria-hidden className="h-3.5 w-3.5" /> Run & Visualize
-                  </Button>
-                )}
               </>
             }
           />
@@ -165,7 +158,8 @@ export function AlgoVisualizerPageContent() {
                   onReset={visualizer.first}
                   onSeek={visualizer.seek}
                   onSpeedChange={visualizer.setSpeed}
-                  onTogglePlay={visualizer.togglePlay}
+                  runnable={dirty}
+                  onTogglePlay={dirty ? runAndPlay : visualizer.togglePlay}
                 />
               }
               key={state.runId}

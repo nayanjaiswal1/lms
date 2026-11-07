@@ -31,6 +31,8 @@ interface PlaybackControlsProps {
   total: number;
   playing: boolean;
   speedMs: number;
+  /** Edited code with no trace yet: Play stays enabled and runs it. */
+  runnable?: boolean;
   onFirst: () => void;
   onReset: () => void;
   onPrev: () => void;
@@ -46,6 +48,7 @@ export function PlaybackControls({
   total,
   playing,
   speedMs,
+  runnable = false,
   onFirst,
   onReset,
   onPrev,
@@ -78,8 +81,8 @@ export function PlaybackControls({
           <StepBack aria-hidden className="h-4 w-4" />
         </Button>
         <Button
-          aria-label={playing ? "Pause" : "Play"}
-          disabled={disabled}
+          aria-label={playing ? "Pause" : runnable ? "Run and play" : "Play"}
+          disabled={disabled && !runnable}
           size="icon"
           variant="default"
           onClick={onTogglePlay}
