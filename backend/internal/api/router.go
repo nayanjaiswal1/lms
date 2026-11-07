@@ -338,7 +338,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// credential stuffing, token brute force, and email-trigger abuse.
 	r.Route("/api/auth", func(r chi.Router) {
 		r.Use(apimiddleware.RateLimit(rdb, cfg.AuthRateLimitMax, cfg.AuthRateLimitWindow))
-		r.Use(apimiddleware.RequireJSON)
+		r.Use(apimiddleware.RequireJSON, apimiddleware.MaxBody(cfg.AuthMaxBodyBytes))
 
 		captcha := apimiddleware.RequireCaptcha(cfg)
 		r.With(captcha).Post("/register", authHandler.HandleRegister)

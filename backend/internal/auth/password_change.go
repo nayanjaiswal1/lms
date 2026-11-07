@@ -29,9 +29,15 @@ func (h *Handler) HandleChangePassword(w http.ResponseWriter, r *http.Request) {
 	if !httputil.DecodeJSON(w, r, &req) {
 		return
 	}
-	if len(req.NewPassword) < 8 || len(req.NewPassword) > 72 {
+	if !validPasswordLen(req.NewPassword) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"new_password": "Password must be between 8 and 72 characters.",
+			"new_password": passwordLenMsg,
+		})
+		return
+	}
+	if len(req.CurrentPassword) > MaxPasswordLen {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"current_password": "Current password is incorrect.",
 		})
 		return
 	}

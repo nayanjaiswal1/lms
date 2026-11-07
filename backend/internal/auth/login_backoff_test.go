@@ -1,6 +1,9 @@
 package auth
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -32,6 +35,23 @@ func TestLoginDelayFor(t *testing.T) {
 	for _, c := range cases {
 		if got := loginDelayFor(c.failures, max); got != c.want {
 			t.Errorf("failures=%d: got %v want %v", c.failures, got, c.want)
+		}
+	}
+}
+
+func TestLoginRejectsOversizedCredentialsBeforeAnyWork(t *testing.T) {
+	// A zero Handler has no pool or Redis: reaching either would panic, so a
+	// clean 401 proves the length check runs first.
+	h := &Handler{}
+	for name, body := range map[string]string{
+		"email":    `{"email":"` + strings.Repeat("a", MaxEmailLen) + `@x.io","password":"p"}`,
+		"password": `{"email":"a@x.io","password":"` + strings.Repeat("p", MaxPasswordLen+1) + `"}`,
+	} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(body))
+		h.HandleLogin(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("%s: got %d, want 401", name, rec.Code)
 		}
 	}
 }

@@ -61,12 +61,24 @@ func limitBody(w http.ResponseWriter, r *http.Request) io.Reader {
 	return r.Body
 }
 
+// writeDecodeError answers a failed body decode: 413 when the body cap was hit
+// (so oversized abuse is visible in logs), 400 for anything malformed.
+func writeDecodeError(w http.ResponseWriter, err error) {
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) {
+		WriteError(w, http.StatusRequestEntityTooLarge, "Request body is too large.")
+		return
+	}
+	WriteError(w, http.StatusBadRequest, "Invalid request body.")
+}
+
 // DecodeJSON decodes the request body as JSON into dst. On failure it writes
-// a 400 {"error": "Invalid request body."} envelope and returns false, so
-// handlers can `if !DecodeJSON(w, r, &req) { return }`.
+// a 400 {"error": "Invalid request body."} envelope (413 when over the body
+// cap) and returns false, so handlers can
+// `if !DecodeJSON(w, r, &req) { return }`.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	if err := json.NewDecoder(limitBody(w, r)).Decode(dst); err != nil {
-		WriteError(w, http.StatusBadRequest, "Invalid request body.")
+		writeDecodeError(w, err)
 		return false
 	}
 	return true
@@ -77,7 +89,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 // still rejected the same way.
 func DecodeJSONAllowEmpty(w http.ResponseWriter, r *http.Request, dst any) bool {
 	if err := json.NewDecoder(limitBody(w, r)).Decode(dst); err != nil && !errors.Is(err, io.EOF) {
-		WriteError(w, http.StatusBadRequest, "Invalid request body.")
+		writeDecodeError(w, err)
 		return false
 	}
 	return true

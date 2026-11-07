@@ -46,8 +46,26 @@ const (
 
 var emailRE = regexp.MustCompile(`^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$`)
 
+// Credential size limits, checked before any DB or bcrypt work. The frontend
+// mirrors them in lib/validation/auth.ts.
+const (
+	MaxEmailLen    = 254 // RFC 5321 path limit
+	minPasswordLen = 8
+	MaxPasswordLen = 72 // bcrypt ignores everything past 72 bytes
+
+	passwordLenMsg = "Password must be between 8 and 72 characters."
+	invalidLogin   = "Invalid email or password."
+)
+
 // IsValidEmail is the address format every sign-up path accepts.
-func IsValidEmail(email string) bool { return emailRE.MatchString(email) }
+func IsValidEmail(email string) bool {
+	return len(email) <= MaxEmailLen && emailRE.MatchString(email)
+}
+
+// validPasswordLen reports whether a new password is within the allowed size.
+func validPasswordLen(p string) bool {
+	return len(p) >= minPasswordLen && len(p) <= MaxPasswordLen
+}
 
 // dummyBcryptHash is a syntactically valid cost-12 bcrypt hash used to equalize
 // response timing when no real password hash is available (unknown email, or an
@@ -350,8 +368,8 @@ func (h *Handler) HandleRegister(w http.ResponseWriter, r *http.Request) {
 	if !IsValidEmail(req.Email) {
 		fields["email"] = "Invalid email address."
 	}
-	if len(req.Password) < 8 || len(req.Password) > 72 {
-		fields["password"] = "Password must be between 8 and 72 characters."
+	if !validPasswordLen(req.Password) {
+		fields["password"] = passwordLenMsg
 	}
 	if !req.AcceptTerms {
 		fields["accept_terms"] = "You must agree to the Terms of Service and Privacy Policy."
@@ -526,6 +544,13 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
+
+	// No stored credential can exceed these, so reject before backoff, DB and
+	// bcrypt spend anything on it.
+	if len(req.Email) > MaxEmailLen || len(req.Password) > MaxPasswordLen {
+		httputil.WriteError(w, http.StatusUnauthorized, invalidLogin)
+		return
+	}
 
 	ip := remoteHost(r)
 	if wait := h.loginBackoff(r.Context(), req.Email, ip); wait > 0 {
@@ -1019,6 +1044,11 @@ func (h *Handler) HandleResendVerification(w http.ResponseWriter, r *http.Reques
 
 	const msg = "If that email exists, a new verification link was sent."
 
+	if len(req.Email) > MaxEmailLen {
+		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
+		return
+	}
+
 	// Account-scoped so this endpoint cannot be used to mail-bomb one address,
 	// nor to keep re-issuing verification links for an account someone else
 	// registered under a victim's address.
@@ -1076,6 +1106,11 @@ func (h *Handler) HandleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 
 	const msg = "If that email exists, a reset link was sent."
+
+	if len(req.Email) > MaxEmailLen {
+		httputil.WriteJSON(w, http.StatusOK, map[string]string{"message": msg})
+		return
+	}
 
 	// Account-scoped so one address cannot be mail-bombed with reset links.
 	if h.limitByAccount(w, r, "forgot-password", req.Email) {
@@ -1156,9 +1191,9 @@ func (h *Handler) HandleResetPassword(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusBadRequest, "Token is required.")
 		return
 	}
-	if len(req.NewPassword) < 8 || len(req.NewPassword) > 72 {
+	if !validPasswordLen(req.NewPassword) {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
-			"new_password": "Password must be between 8 and 72 characters.",
+			"new_password": passwordLenMsg,
 		})
 		return
 	}

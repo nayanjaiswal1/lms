@@ -7,6 +7,15 @@
 	encode gzip
 	header Strict-Transport-Security "max-age=63072000; includeSubDomains"
 
+	# Unauthenticated auth routes get the same small body cap the backend applies
+	# (AUTH_MAX_BODY_BYTES, 16 KiB), so oversized bodies are cut at the edge.
+	handle /api/auth/* {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy backend:8080
+	}
+
 	# Route all /api/* requests to the Go backend
 	reverse_proxy /api/* backend:8080
 
