@@ -21,6 +21,8 @@ import { StatsPanel } from "./stats-panel";
 import { useVisualizerState } from "./use-visualizer-state";
 import { VariablesPanel } from "./variables-panel";
 
+const CUSTOM_SAMPLE = "custom";
+
 interface SourceState {
   language: LanguageId;
   code: string;
@@ -54,6 +56,11 @@ export function AlgoVisualizerPageContent() {
   }
 
   function handleSampleChange(sampleName: string) {
+    if (sampleName === CUSTOM_SAMPLE) {
+      setSource({ ...source, sampleName });
+      setEditing(true);
+      return;
+    }
     const sample = SAMPLES[source.language].find((s) => s.name === sampleName);
     if (sample) load({ language: source.language, code: sample.code, sampleName });
   }
@@ -85,13 +92,14 @@ export function AlgoVisualizerPageContent() {
                 {sample.name}
               </SelectItem>
             ))}
+            <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
           </SelectContent>
         </Select>
         <Button variant={editing ? "default" : "outline"} onClick={() => setEditing(!editing)}>
           <Code2 aria-hidden className="h-4 w-4" /> Custom code
         </Button>
         {editing && (
-          <Button onClick={() => load({ ...source, sampleName: "" })}>
+          <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
             <Play aria-hidden className="h-4 w-4" /> Run & Visualize
           </Button>
         )}
@@ -103,7 +111,7 @@ export function AlgoVisualizerPageContent() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="h-72 min-h-0 lg:h-auto">
           {editing ? (
-            <CodeEditor height="100%" language={source.language} value={source.code} onChange={(v) => setSource({ ...source, code: v ?? "" })} />
+            <CodeEditor height="100%" language={source.language} value={source.code} onChange={(v) => setSource({ ...source, code: v ?? "", sampleName: CUSTOM_SAMPLE })} />
           ) : (
             <CodeView code={source.code} currentLine={currentStep?.line ?? null} language={source.language} visitedLines={visitedLines} />
           )}
