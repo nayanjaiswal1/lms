@@ -3,33 +3,38 @@ updates:
   - package-ecosystem: gomod
     directory: /backend
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      go-minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: bun
     directory: /frontend
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      bun-minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      actions: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      docker-backend: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /frontend
     schedule: { interval: weekly }
+    open-pull-requests-limit: 0
+    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
-      docker-frontend: { patterns: ["*"] }
   - package-ecosystem: pip
     directories: ["/content/lab-blocks/django/app/dj-shop/noise/deps-grouping", "/content/lab-blocks/django/app/dj-shop/src", "/content/lab-blocks/fastapi/app/fa-orders/noise/deps-grouping", "/content/lab-blocks/fastapi/app/fa-orders/src", "/content/lab-blocks/fullstack/app/fs-shop/noise/deps-grouping", "/content/lab-blocks/fullstack/app/fs-shop/src"]
     schedule: { interval: weekly }
