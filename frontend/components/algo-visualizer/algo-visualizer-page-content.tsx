@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { narrateStep } from "@/lib/algo-visualizer/core/narrate";
 import { DEFAULT_POINTER_NAMES } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
+import { withDriver } from "@/lib/algo-visualizer/core/auto-driver";
 import { LANGUAGE_LIST, runTrace } from "@/lib/algo-visualizer/languages/registry";
 import { SAMPLES, type Sample } from "@/lib/algo-visualizer/samples";
 import { AlgorithmInfo } from "./algorithm-info";
@@ -103,7 +104,7 @@ export function AlgoVisualizerPageContent() {
             </SelectContent>
           </Select>
           {dirty && (
-            <Button onClick={() => load({ ...source, sampleName: CUSTOM_SAMPLE })}>
+            <Button onClick={() => load({ ...source, code: withDriver(source.code, source.language), sampleName: CUSTOM_SAMPLE })}>
               <Play aria-hidden className="h-4 w-4" /> Run & Visualize
             </Button>
           )}
