@@ -54,7 +54,7 @@ For `lab_kind='debug'` the variant `payload` is `{root_cause_md, fix_diff, rubri
 
 **One image for all stacks — `mindforge/lab-debug:1`** (`lab-images/lab-debug/Dockerfile`), so one warm pool serves every scenario; scenario work happens at claim time.
 
-- Ubuntu 24.04, Python 3.12, Node 22, `postgresql-16`, `redis-server`, `git`, `ttyd`, pinned **openvscode-server** (`--connection-token-file`).
+- Ubuntu 26.04, Python 3.14, Node 22, `postgresql-18`, `redis-server`, `git`, `ttyd`, pinned **openvscode-server** (`--connection-token-file`).
 - Python: Django 5 + DRF + django-debug-toolbar, FastAPI/uvicorn, SQLAlchemy 2 + asyncpg + psycopg, Alembic, pydantic 2 + pydantic-settings, httpx, celery, redis-py, **debugpy**, pytest + pytest-django + pytest-asyncio. Offline wheelhouse `/opt/wheels` for version-bump scenarios (e.g. pydantic 1.10).
 - Node: baked Vite/React scaffold + vitest/jsdom/@testing-library in root-owned `/opt/scaffold`.
 - VS Code extensions baked from Open VSX (Python, debugpy; js-debug is built in). Marketplace disabled at runtime (no egress).
