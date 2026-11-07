@@ -3,7 +3,8 @@
 // new language front-end never touches core/interpreter.ts.
 
 export type Stmt =
-  | { type: "FunctionDef"; name: string; params: string[]; body: Stmt[]; line: number }
+  // `defaults` maps a parameter name to its default expression (evaluated per call).
+  | { type: "FunctionDef"; name: string; params: string[]; defaults?: Record<string, Expr>; body: Stmt[]; line: number }
   | { type: "If"; test: Expr; body: Stmt[]; orelse: Stmt[]; line: number }
   | { type: "For"; target: Expr; iter: Expr; body: Stmt[]; line: number }
   | { type: "While"; test: Expr; body: Stmt[]; line: number }

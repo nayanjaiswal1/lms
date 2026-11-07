@@ -108,6 +108,30 @@ print(reverse_string("REVERSE"))
 print(process_queue([1, 2, 3, 4, 5]))
 `,
     },
+    {
+      name: "Stack Class (typed)",
+      tag: "Python • Classes",
+      description: "A class with type hints: push and pop mutate self.items, tracked step by step.",
+      timeComplexity: "O(1)",
+      spaceComplexity: "O(n)",
+      code: `class Stack:
+    def __init__(self) -> None:
+        self.items: list = []
+
+    def push(self, value: int) -> None:
+        self.items.append(value)
+
+    def pop(self) -> int:
+        return self.items.pop()
+
+
+s = Stack()
+for n in [3, 1, 4]:
+    s.push(n)
+top: int = s.pop()
+print(top)
+`,
+    },
   ],
   javascript: [
     {

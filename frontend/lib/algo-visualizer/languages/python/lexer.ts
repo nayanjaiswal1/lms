@@ -8,7 +8,7 @@ export interface PyToken {
 
 const KEYWORDS = new Set([
   "def", "if", "elif", "else", "for", "while", "return", "break", "continue", "pass",
-  "and", "or", "not", "in", "True", "False", "None", "class", "self",
+  "and", "or", "not", "in", "True", "False", "None", "class", "self", "is", "import", "from",
 ]);
 
 const OPERATORS = [

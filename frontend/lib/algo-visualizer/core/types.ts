@@ -20,13 +20,19 @@ export interface TraceResult {
 
 export type LanguageId = "python" | "javascript";
 
-export type PyInstance = { __instance_of__: string };
+export type PyInstance = { __instance_of__: string; fields: Record<string, PyValue> };
 export type PyValue = number | string | boolean | null | PyValue[] | PyInstance;
+
+export interface ClassInfo {
+  name: string;
+  base: string | null;
+  methods: Map<string, FunctionDefNode>;
+}
 
 export interface ParseResult {
   program: Program;
   functions: Map<string, FunctionDefNode>;
-  classNames: Set<string>;
+  classes: Map<string, ClassInfo>;
 }
 
 export interface LanguageFrontend {

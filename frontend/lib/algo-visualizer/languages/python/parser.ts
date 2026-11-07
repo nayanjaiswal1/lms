@@ -1,5 +1,5 @@
 import type { Expr, FStringPart, Slice, Stmt } from "../../core/ast";
-import type { FunctionDefNode, ParseResult } from "../../core/types";
+import type { ClassInfo, FunctionDefNode, ParseResult } from "../../core/types";
 import { ParseError } from "../../core/types";
 import { type PyToken, type PyTokenType, tokenizePython } from "./lexer";
 
@@ -49,10 +49,10 @@ class PythonParser {
     this.expect("NEWLINE");
   }
 
-  parseProgram(): { body: Stmt[]; functions: Map<string, FunctionDefNode>; classNames: Set<string> } {
+  parseProgram(): { body: Stmt[]; functions: Map<string, FunctionDefNode>; classes: Map<string, ClassInfo> } {
     const body: Stmt[] = [];
     const functions = new Map<string, FunctionDefNode>();
-    const classNames = new Set<string>();
+    const classes = new Map<string, ClassInfo>();
     this.skipNewlines();
     while (!this.check("EOF")) {
       if (this.check("KEYWORD", "def")) {
@@ -60,40 +60,64 @@ class PythonParser {
         functions.set(fn.name, fn);
       } else if (this.check("KEYWORD", "class")) {
         const cls = this.parseClass();
-        classNames.add(cls.name);
-        for (const m of cls.methods) functions.set(m.name, m);
+        classes.set(cls.name, cls);
       } else {
         body.push(this.parseStatement());
       }
       this.skipNewlines();
     }
-    return { body, functions, classNames };
+    return { body, functions, classes };
   }
 
-  private parseClass(): { name: string; methods: FunctionDefNode[] } {
+  private parseClass(): ClassInfo {
     this.expect("KEYWORD", "class");
     const name = this.expect("NAME").value;
+    let base: string | null = null;
     if (this.check("OP", "(")) {
+      this.advance();
+      if (this.check("NAME")) base = this.advance().value;
       while (!this.check("OP", ")")) this.advance();
       this.advance();
     }
     this.expect("OP", ":");
     this.expect("NEWLINE");
     this.expect("INDENT");
-    const methods: FunctionDefNode[] = [];
+    const methods = new Map<string, FunctionDefNode>();
     this.skipNewlines();
     while (!this.check("DEDENT")) {
       if (this.check("KEYWORD", "def")) {
         const fn = this.parseFunctionDef();
-        if (fn.params[0] === "self") fn.params = fn.params.slice(1);
-        methods.push(fn);
+        methods.set(fn.name, fn);
       } else {
-        this.parseStatement();
+        this.parseStatement(); // class-level attributes/annotations/docstrings are parsed, not executed
       }
       this.skipNewlines();
     }
     this.expect("DEDENT");
-    return { name, methods };
+    return { name, base, methods };
+  }
+
+  // Skips a type annotation: everything up to a depth-0 `,` `)` `=` `:` or end of line.
+  private skipAnnotation(): void {
+    let depth = 0;
+    while (!this.check("NEWLINE") && !this.check("EOF")) {
+      const t = this.peek();
+      if (t.type === "OP") {
+        if (t.value === "[" || t.value === "(") depth++;
+        else if (t.value === "]") depth--;
+        else if (t.value === ")") {
+          if (depth === 0) return;
+          depth--;
+        } else if (depth === 0 && (t.value === "," || t.value === "=" || t.value === ":")) return;
+      }
+      this.advance();
+    }
+  }
+
+  private parseParam(): string {
+    const t = this.peek();
+    if (t.type === "KEYWORD" && t.value === "self") return this.advance().value;
+    return this.expect("NAME").value;
   }
 
   private parseFunctionDef(): FunctionDefNode {
@@ -102,17 +126,29 @@ class PythonParser {
     const name = this.expect("NAME").value;
     this.expect("OP", "(");
     const params: string[] = [];
+    const defaults: Record<string, Expr> = {};
     while (!this.check("OP", ")")) {
-      params.push(this.expect("NAME").value);
+      const param = this.parseParam();
+      params.push(param);
+      if (this.check("OP", ":")) {
+        this.advance();
+        this.skipAnnotation();
+      }
+      if (this.check("OP", "=")) {
+        this.advance();
+        defaults[param] = this.parseExpr();
+      }
       if (this.check("OP", ",")) this.advance();
+      else if (!this.check("OP", ")")) throw new ParseError(`SyntaxError: unexpected token '${this.peek().value || this.peek().type}'`, this.peek().line);
     }
     this.expect("OP", ")");
     if (this.check("OP", "->")) {
-      while (!this.check("OP", ":")) this.advance();
+      this.advance();
+      this.skipAnnotation();
     }
     this.expect("OP", ":");
     const body = this.parseBlock();
-    return { type: "FunctionDef", name, params, body, line };
+    return { type: "FunctionDef", name, params, defaults, body, line };
   }
 
   private parseBlock(): Stmt[] {
@@ -152,6 +188,11 @@ class PythonParser {
           this.advance();
           this.expectStmtEnd();
           return { type: "Pass", line: t.line };
+        case "import":
+        case "from":
+          while (!this.check("NEWLINE")) this.advance();
+          this.expectStmtEnd();
+          return { type: "Pass", line: t.line };
         case "def":
         case "class":
           throw new ParseError(`SyntaxError: nested '${t.value}' is not supported`, t.line);
@@ -163,6 +204,14 @@ class PythonParser {
   private parseSimpleStatement(): Stmt {
     const line = this.peek().line;
     const first = this.parseTestList();
+    if (this.check("OP", ":") && (first.type === "Name" || first.type === "Attribute")) {
+      this.advance();
+      this.skipAnnotation();
+      if (!this.check("OP", "=")) {
+        this.expectStmtEnd();
+        return { type: "Pass", line };
+      }
+    }
     if (this.check("OP", "=")) {
       this.advance();
       const value = this.parseTestList();
@@ -307,7 +356,7 @@ class PythonParser {
   private isComparisonOp(): boolean {
     const t = this.peek();
     if (t.type === "OP" && COMPARE_OPS.has(t.value)) return true;
-    if (t.type === "KEYWORD" && t.value === "in") return true;
+    if (t.type === "KEYWORD" && (t.value === "in" || t.value === "is")) return true;
     if (t.type === "KEYWORD" && t.value === "not" && this.peek(1).value === "in") return true;
     return false;
   }
@@ -320,6 +369,10 @@ class PythonParser {
       return "not in";
     }
     this.advance();
+    if (t.value === "is" && this.check("KEYWORD", "not")) {
+      this.advance();
+      return "is not";
+    }
     return t.value;
   }
 
@@ -522,6 +575,6 @@ class PythonParser {
 export function parsePython(code: string): ParseResult {
   const tokens = tokenizePython(code);
   const parser = new PythonParser(tokens);
-  const { body, functions, classNames } = parser.parseProgram();
-  return { program: { body }, functions, classNames };
+  const { body, functions, classes } = parser.parseProgram();
+  return { program: { body }, functions, classes };
 }

@@ -78,6 +78,10 @@ export function compareOp(op: string, l: PyValue, r: PyValue, line: number): boo
       throw new RuntimeErrorSignal(`TypeError: argument of type '${describeType(r)}' is not iterable`, line);
     case "not in":
       return !compareOp("in", l, r, line);
+    case "is":
+      return l === r;
+    case "is not":
+      return l !== r;
     default:
       throw new RuntimeErrorSignal(`unsupported comparison operator '${op}'`, line);
   }
@@ -157,14 +161,26 @@ export function pySlice<T extends PyValue[] | string>(
   return (isStr ? out.map((v) => pyStr(v)).join("") : out) as T;
 }
 
-function cloneValue(v: PyValue): unknown {
-  if (Array.isArray(v)) return v.map(cloneValue);
-  if (isInstance(v)) return `<${v.__instance_of__} instance>`;
-  return v;
+// `seen` holds the containers on the current path so a cyclic structure
+// (node.next pointing back) is cut instead of recursing forever.
+function cloneValue(v: PyValue, seen: Set<object>): unknown {
+  if (typeof v !== "object" || v === null) return v;
+  if (seen.has(v)) return isInstance(v) ? `<${v.__instance_of__} …>` : "[…]";
+  seen.add(v);
+  let out: unknown;
+  if (Array.isArray(v)) {
+    out = v.map((x) => cloneValue(x, seen));
+  } else {
+    const obj: Record<string, unknown> = { __class__: v.__instance_of__ };
+    for (const k in v.fields) obj[k] = cloneValue(v.fields[k], seen);
+    out = obj;
+  }
+  seen.delete(v);
+  return out;
 }
 
 export function cloneVars(vars: Record<string, PyValue>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  for (const k in vars) out[k] = cloneValue(vars[k]);
+  for (const k in vars) out[k] = cloneValue(vars[k], new Set());
   return out;
 }

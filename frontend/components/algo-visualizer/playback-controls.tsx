@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, SkipBack, SkipForward, StepBack, StepForward } from "lucide-react";
+import { Pause, Play, RotateCcw, SkipBack, SkipForward, StepBack, StepForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
@@ -19,6 +19,7 @@ interface PlaybackControlsProps {
   speedMs: number;
   funcName: string;
   onFirst: () => void;
+  onReset: () => void;
   onPrev: () => void;
   onNext: () => void;
   onLast: () => void;
@@ -34,6 +35,7 @@ export function PlaybackControls({
   speedMs,
   funcName,
   onFirst,
+  onReset,
   onPrev,
   onNext,
   onLast,
@@ -43,7 +45,7 @@ export function PlaybackControls({
 }: PlaybackControlsProps) {
   const disabled = total === 0;
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center sm:gap-4">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-2 sm:flex-row sm:items-center sm:gap-4">
       <div className="flex items-center justify-center gap-1">
         <Button aria-label="First step" disabled={disabled} size="icon" variant="outline" onClick={onFirst}>
           <SkipBack aria-hidden className="h-4 w-4" />
@@ -91,6 +93,9 @@ export function PlaybackControls({
             ))}
           </SelectContent>
         </Select>
+        <Button disabled={disabled} size="sm" variant="outline" onClick={onReset}>
+          <RotateCcw aria-hidden className="h-4 w-4" /> Reset
+        </Button>
       </div>
     </div>
   );
