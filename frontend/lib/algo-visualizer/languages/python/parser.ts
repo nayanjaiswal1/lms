@@ -194,8 +194,9 @@ class PythonParser {
           this.expectStmtEnd();
           return { type: "Pass", line: t.line };
         case "def":
+          return this.parseFunctionDef();
         case "class":
-          throw new ParseError(`SyntaxError: nested '${t.value}' is not supported`, t.line);
+          throw new ParseError("SyntaxError: nested 'class' is not supported", t.line);
       }
     }
     return this.parseSimpleStatement();

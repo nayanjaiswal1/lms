@@ -38,6 +38,8 @@ interface Frame {
   id: number;
   parentId: number | null;
   owner?: string; // class defining the running method, for super()
+  enclosing?: Frame; // lexical parent for nested defs (closure reads)
+  fns?: Map<string, { fn: FunctionDefNode; scope: Frame }>; // nested defs bound in this frame
 }
 
 interface InterpCtx {
@@ -97,9 +99,10 @@ function* callFunction(
   line: number,
   caller: Frame,
   owner?: string,
+  enclosing?: Frame,
 ): Generator<Step, PyValue, void> {
   checkArity(fn, args, line);
-  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, depth: caller.depth + 1, id: ++ctx.nextCallId, parentId: caller.id, owner };
+  const newFrame: Frame = { vars: {}, funcName: owner ? `${owner}.${fn.name}` : fn.name, depth: caller.depth + 1, id: ++ctx.nextCallId, parentId: caller.id, owner, enclosing };
   for (let i = 0; i < fn.params.length; i++) {
     const p = fn.params[i];
     const dflt = fn.defaults?.[p];
@@ -198,6 +201,7 @@ function* execBlock(stmts: Stmt[], frame: Frame, ctx: InterpCtx): Generator<Step
 function* execStmt(stmt: Stmt, frame: Frame, ctx: InterpCtx): Generator<Step, void, void> {
   switch (stmt.type) {
     case "FunctionDef":
+      (frame.fns ??= new Map()).set(stmt.name, { fn: stmt, scope: frame });
       return;
     case "Pass":
       bumpStep(ctx);
@@ -287,7 +291,9 @@ function* evalExpr(node: Expr, frame: Frame, ctx: InterpCtx): Generator<Step, Py
     case "Literal":
       return node.value;
     case "Name": {
-      if (Object.prototype.hasOwnProperty.call(frame.vars, node.id)) return frame.vars[node.id];
+      for (let f: Frame | undefined = frame; f; f = f.enclosing) {
+        if (Object.prototype.hasOwnProperty.call(f.vars, node.id)) return f.vars[node.id];
+      }
       throw new RuntimeErrorSignal(`NameError: name '${node.id}' is not defined`, node.line);
     }
     case "ListLiteral": {
@@ -390,10 +396,12 @@ function* evalCall(node: Extract<Expr, { type: "Call" }>, frame: Frame, ctx: Int
       else if (args.length) throw new RuntimeErrorSignal(`TypeError: ${fname}() takes no arguments`, node.line);
       return inst;
     }
-    const fn = ctx.functions.get(fname);
+    let nested: { fn: FunctionDefNode; scope: Frame } | undefined;
+    for (let f: Frame | undefined = frame; f && !nested; f = f.enclosing) nested = f.fns?.get(fname);
+    const fn = nested?.fn ?? ctx.functions.get(fname);
     if (!fn) throw new RuntimeErrorSignal(`NameError: name '${fname}' is not defined`, node.line);
     const args = yield* evalArgs(node.args, frame, ctx);
-    return yield* callFunction(fn, args, ctx, node.line, frame);
+    return yield* callFunction(fn, args, ctx, node.line, frame, undefined, nested?.scope);
   }
 
   if (callee.type === "Attribute" && callee.obj.type === "Call" && callee.obj.callee.type === "Name" && callee.obj.callee.id === "super") {

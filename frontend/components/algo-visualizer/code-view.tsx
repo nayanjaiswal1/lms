@@ -4,6 +4,7 @@ import { AlignLeft } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { applyEditKey } from "@/lib/algo-visualizer/core/editor-keys";
 import { formatCode } from "@/lib/algo-visualizer/core/format-code";
 import { tokenizeLine, type TokenClass } from "@/lib/algo-visualizer/highlight";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
@@ -19,7 +20,6 @@ interface CodeViewProps {
 
 const FILE_NAME: Record<LanguageId, string> = { python: "main.py", javascript: "main.js" };
 const LANGUAGE_BADGE: Record<LanguageId, string> = { python: "PY", javascript: "JS" };
-const INDENT: Record<LanguageId, string> = { python: "    ", javascript: "  " };
 
 const TOKEN_CLASS: Record<TokenClass, string> = {
   keyword: "text-habit-violet",
@@ -39,15 +39,14 @@ export function CodeView({ code, currentLine, visitedLines, language, onChange }
     activeRef.current?.scrollIntoView({ block: "nearest" });
   }, [currentLine]);
 
-  // Tab indents; Shift+Tab still moves focus out of the editor.
+  // Editor shortcuts (Tab / Shift+Tab / Enter / Ctrl+/) stay inside the block instead of moving focus.
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key !== "Tab" || e.shiftKey) return;
-    e.preventDefault();
     const field = e.currentTarget;
-    const { selectionStart, selectionEnd, value } = field;
-    onChange(value.slice(0, selectionStart) + INDENT[language] + value.slice(selectionEnd));
-    const caret = selectionStart + INDENT[language].length;
-    requestAnimationFrame(() => field.setSelectionRange(caret, caret));
+    const next = applyEditKey({ key: e.key, shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }, { value: field.value, start: field.selectionStart, end: field.selectionEnd }, language);
+    if (!next) return;
+    e.preventDefault();
+    onChange(next.value);
+    requestAnimationFrame(() => field.setSelectionRange(next.start, next.end));
   }
 
   return (
