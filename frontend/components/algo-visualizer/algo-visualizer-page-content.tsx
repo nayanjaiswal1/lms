@@ -2,14 +2,22 @@
 
 import { Play } from "lucide-react";
 import { useState } from "react";
-import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { narrateStep } from "@/lib/algo-visualizer/core/narrate";
 import { DEFAULT_POINTER_NAMES } from "@/lib/algo-visualizer/core/pointer-detect";
 import type { LanguageId } from "@/lib/algo-visualizer/core/types";
 import { withDriver } from "@/lib/algo-visualizer/core/auto-driver";
-import { LANGUAGE_LIST, runTrace } from "@/lib/algo-visualizer/languages/registry";
+import {
+  LANGUAGE_LIST,
+  runTrace,
+} from "@/lib/algo-visualizer/languages/registry";
 import { SAMPLES, type Sample } from "@/lib/algo-visualizer/samples";
 import { AlgorithmInfo } from "./algorithm-info";
 import { CodeView } from "./code-view";
@@ -41,20 +49,34 @@ function firstSample(language: LanguageId): SourceState {
 }
 
 export function AlgoVisualizerPageContent() {
-  const [source, setSource] = useState<SourceState>(() => firstSample("python"));
+  const [source, setSource] = useState<SourceState>(() =>
+    firstSample("python"),
+  );
   const [ranCode, setRanCode] = useState(() => source.code);
   const dirty = source.code !== ranCode;
-  const visualizer = useVisualizerState(() => runTrace(source.code, source.language));
+  const visualizer = useVisualizerState(() =>
+    runTrace(source.code, source.language),
+  );
   const { state } = visualizer;
 
-  const currentStep = state.steps[state.currentIndex] as (typeof state.steps)[number] | undefined;
-  const prevStep = state.steps[state.currentIndex - 1] as (typeof state.steps)[number] | undefined;
-  const visitedLines = new Set(state.steps.slice(0, state.currentIndex + 1).map((s) => s.line));
+  const currentStep = state.steps[state.currentIndex] as
+    (typeof state.steps)[number] | undefined;
+  const prevStep = state.steps[state.currentIndex - 1] as
+    (typeof state.steps)[number] | undefined;
+  const visitedLines = new Set(
+    state.steps.slice(0, state.currentIndex + 1).map((s) => s.line),
+  );
   const visibleOutput = state.outputLines.slice(0, currentStep?.outputLen ?? 0);
   const narration = currentStep
-    ? narrateStep(prevStep?.locals, currentStep, source.code.split("\n")[currentStep.line - 1] ?? "")
+    ? narrateStep(
+        prevStep?.locals,
+        currentStep,
+        source.code.split("\n")[currentStep.line - 1] ?? "",
+      )
     : { phase: "Idle", caption: "Run the code to begin." };
-  const currentSample = SAMPLES[source.language].find((s) => s.name === source.sampleName);
+  const currentSample = SAMPLES[source.language].find(
+    (s) => s.name === source.sampleName,
+  );
 
   function load(next: SourceState) {
     setSource(next);
@@ -68,46 +90,12 @@ export function AlgoVisualizerPageContent() {
       return;
     }
     const sample = SAMPLES[source.language].find((s) => s.name === sampleName);
-    if (sample) load({ language: source.language, code: sample.code, sampleName });
+    if (sample)
+      load({ language: source.language, code: sample.code, sampleName });
   }
 
   return (
     <div className="page-container flex flex-col gap-3 lg:h-[calc(100dvh-var(--header-height)-3rem)]">
-      <PageHeader title="Algorithm Visualizer" description="Run, visualize, and understand algorithms step by step.">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={source.language} onValueChange={(v) => load(firstSample(v as LanguageId))}>
-            <SelectTrigger className="w-full sm:w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LANGUAGE_LIST.map((lang) => (
-                <SelectItem key={lang.id} value={lang.id}>
-                  {lang.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={source.sampleName} onValueChange={handleSampleChange}>
-            <SelectTrigger className="w-full sm:w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SAMPLES[source.language].map((sample) => (
-                <SelectItem key={sample.name} value={sample.name}>
-                  {sample.name}
-                </SelectItem>
-              ))}
-              <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
-            </SelectContent>
-          </Select>
-          {dirty && (
-            <Button onClick={() => load({ ...source, code: withDriver(source.code, source.language), sampleName: CUSTOM_SAMPLE })}>
-              <Play aria-hidden className="h-4 w-4" /> Run & Visualize
-            </Button>
-          )}
-        </div>
-      </PageHeader>
-
       <AlgorithmInfo sample={currentSample ?? CUSTOM_INFO} />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
@@ -117,7 +105,59 @@ export function AlgoVisualizerPageContent() {
             currentLine={dirty ? null : (currentStep?.line ?? null)}
             language={source.language}
             visitedLines={dirty ? new Set<number>() : visitedLines}
-            onChange={(code) => setSource({ ...source, code, sampleName: CUSTOM_SAMPLE })}
+            onChange={(code) =>
+              setSource({ ...source, code, sampleName: CUSTOM_SAMPLE })
+            }
+            toolbar={
+              <>
+                <Select
+                  value={source.language}
+                  onValueChange={(v) => load(firstSample(v as LanguageId))}
+                >
+                  <SelectTrigger className="h-7 w-28 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LANGUAGE_LIST.map((lang) => (
+                      <SelectItem key={lang.id} value={lang.id}>
+                        {lang.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={source.sampleName}
+                  onValueChange={handleSampleChange}
+                >
+                  <SelectTrigger className="h-7 w-40 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SAMPLES[source.language].map((sample) => (
+                      <SelectItem key={sample.name} value={sample.name}>
+                        {sample.name}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={CUSTOM_SAMPLE}>Custom code</SelectItem>
+                  </SelectContent>
+                </Select>
+                {dirty && (
+                  <Button
+                    className="h-7 px-2 text-xs"
+                    size="sm"
+                    onClick={() =>
+                      load({
+                        ...source,
+                        code: withDriver(source.code, source.language),
+                        sampleName: CUSTOM_SAMPLE,
+                      })
+                    }
+                  >
+                    <Play aria-hidden className="h-3.5 w-3.5" /> Run & Visualize
+                  </Button>
+                )}
+              </>
+            }
           />
         </div>
         <div className="flex min-h-0 flex-col gap-3">

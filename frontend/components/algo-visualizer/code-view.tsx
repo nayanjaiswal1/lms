@@ -1,7 +1,7 @@
 "use client";
 
 import { AlignLeft } from "lucide-react";
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { applyEditKey } from "@/lib/algo-visualizer/core/editor-keys";
@@ -16,10 +16,13 @@ interface CodeViewProps {
   visitedLines: Set<number>;
   language: LanguageId;
   onChange: (code: string) => void;
+  toolbar?: ReactNode;
 }
 
-const FILE_NAME: Record<LanguageId, string> = { python: "main.py", javascript: "main.js" };
-const LANGUAGE_BADGE: Record<LanguageId, string> = { python: "PY", javascript: "JS" };
+const FILE_NAME: Record<LanguageId, string> = {
+  python: "main.py",
+  javascript: "main.js",
+};
 
 const TOKEN_CLASS: Record<TokenClass, string> = {
   keyword: "text-habit-violet",
@@ -31,7 +34,14 @@ const TOKEN_CLASS: Record<TokenClass, string> = {
 };
 
 // Highlighted rows are the visible code; a transparent textarea laid exactly over them takes the typing.
-export function CodeView({ code, currentLine, visitedLines, language, onChange }: CodeViewProps) {
+export function CodeView({
+  code,
+  toolbar,
+  currentLine,
+  visitedLines,
+  language,
+  onChange,
+}: CodeViewProps) {
   const lines = code.split("\n");
   const activeRef = useRef<HTMLDivElement>(null);
 
@@ -42,7 +52,15 @@ export function CodeView({ code, currentLine, visitedLines, language, onChange }
   // Editor shortcuts (Tab / Shift+Tab / Enter / Ctrl+/) stay inside the block instead of moving focus.
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     const field = e.currentTarget;
-    const next = applyEditKey({ key: e.key, shift: e.shiftKey, mod: e.ctrlKey || e.metaKey }, { value: field.value, start: field.selectionStart, end: field.selectionEnd }, language);
+    const next = applyEditKey(
+      { key: e.key, shift: e.shiftKey, mod: e.ctrlKey || e.metaKey },
+      {
+        value: field.value,
+        start: field.selectionStart,
+        end: field.selectionEnd,
+      },
+      language,
+    );
     if (!next) return;
     e.preventDefault();
     onChange(next.value);
@@ -51,17 +69,24 @@ export function CodeView({ code, currentLine, visitedLines, language, onChange }
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card font-mono text-sm">
-      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
         <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-destructive" />
         <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-warning" />
         <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-success" />
-        <span className="ml-2 truncate text-xs text-muted-foreground">{FILE_NAME[language]}</span>
-        <Button className="ml-auto h-6 px-2 text-xs" size="sm" variant="ghost" onClick={() => onChange(formatCode(code, language))}>
-          <AlignLeft aria-hidden className="h-3.5 w-3.5" /> Format
-        </Button>
-        <span className="rounded-sm bg-primary/10 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-primary">
-          {LANGUAGE_BADGE[language]}
+        <span className="ml-2 truncate text-xs text-muted-foreground">
+          {FILE_NAME[language]}
         </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {toolbar}
+          <Button
+            className="h-7 px-2 text-xs"
+            size="sm"
+            variant="ghost"
+            onClick={() => onChange(formatCode(code, language))}
+          >
+            <AlignLeft aria-hidden className="h-3.5 w-3.5" /> Format
+          </Button>
+        </div>
       </div>
       <div className="flex-1 overflow-auto">
         <div className="relative min-w-max">
@@ -80,7 +105,9 @@ export function CodeView({ code, currentLine, visitedLines, language, onChange }
                 key={lineNo}
                 ref={isCurrent ? activeRef : undefined}
               >
-                <span className="w-8 shrink-0 select-none text-right text-muted-foreground/60">{lineNo}</span>
+                <span className="w-8 shrink-0 select-none text-right text-muted-foreground/60">
+                  {lineNo}
+                </span>
                 <span>
                   {line
                     ? tokens.map((tok, ti) => (
