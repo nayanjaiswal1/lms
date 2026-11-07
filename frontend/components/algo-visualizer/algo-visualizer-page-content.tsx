@@ -13,13 +13,10 @@ import { LANGUAGE_LIST, runTrace } from "@/lib/algo-visualizer/languages/registr
 import { SAMPLES, type Sample } from "@/lib/algo-visualizer/samples";
 import { AlgorithmInfo } from "./algorithm-info";
 import { CodeView } from "./code-view";
-import { ErrorBanner } from "./error-banner";
 import { LivePreviewPanel } from "./live-preview-panel";
-import { OutputPanel } from "./output-panel";
 import { PlaybackControls } from "./playback-controls";
-import { StatsPanel } from "./stats-panel";
+import { ResultConsole } from "./result-console";
 import { useVisualizerState } from "./use-visualizer-state";
-import { VariablesPanel } from "./variables-panel";
 
 const CUSTOM_SAMPLE = "custom";
 // Same-shaped info bar for user code, so switching to custom never shifts the layout.
@@ -112,7 +109,6 @@ export function AlgoVisualizerPageContent() {
       </PageHeader>
 
       <AlgorithmInfo sample={currentSample ?? CUSTOM_INFO} />
-      {state.error && <ErrorBanner message={state.error} />}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="h-72 min-h-0 lg:h-auto">
@@ -138,12 +134,13 @@ export function AlgoVisualizerPageContent() {
         </div>
       </div>
 
-      <div className="grid h-44 shrink-0 grid-cols-1 gap-3 sm:grid-cols-3">
-        <VariablesPanel locals={currentStep?.locals ?? {}} />
-        <OutputPanel lines={visibleOutput} />
-        <StatsPanel
+      <div className="h-56 shrink-0">
+        <ResultConsole
+          dirty={dirty}
+          error={state.error}
+          lines={visibleOutput}
           linesRun={visitedLines.size}
-          printed={visibleOutput.length}
+          locals={currentStep?.locals ?? {}}
           step={state.steps.length === 0 ? 0 : state.currentIndex + 1}
           total={state.steps.length}
         />
