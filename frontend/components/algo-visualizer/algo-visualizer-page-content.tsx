@@ -165,7 +165,6 @@ export function AlgoVisualizerPageContent() {
               footer={
                 <PlaybackControls
                   currentIndex={state.currentIndex}
-                  funcName={currentStep?.func ?? "<module>"}
                   playing={state.playing}
                   speedMs={state.speedMs}
                   total={state.steps.length}

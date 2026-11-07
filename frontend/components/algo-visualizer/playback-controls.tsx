@@ -31,7 +31,6 @@ interface PlaybackControlsProps {
   total: number;
   playing: boolean;
   speedMs: number;
-  funcName: string;
   onFirst: () => void;
   onReset: () => void;
   onPrev: () => void;
@@ -47,7 +46,6 @@ export function PlaybackControls({
   total,
   playing,
   speedMs,
-  funcName,
   onFirst,
   onReset,
   onPrev,
@@ -128,11 +126,6 @@ export function PlaybackControls({
       </div>
 
       <div className="flex items-center gap-2">
-        {!disabled && (
-          <span className="font-mono text-xs text-muted-foreground">
-            in {funcName}()
-          </span>
-        )}
         <Select
           value={String(speedMs)}
           onValueChange={(v) => onSpeedChange(Number(v))}
