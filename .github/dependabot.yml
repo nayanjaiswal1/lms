@@ -1,58 +1,42 @@
-# managed: smart — CVE fixes land immediately in ONE PR per ecosystem;
-# routine minor/patch updates are batched into ONE weekly PR per ecosystem; majors are ignored (bump by hand).
+# One weekly PR with ALL dependency updates (CVE fixes included) across go, bun, docker, actions.
 version: 2
+multi-ecosystem-groups:
+  all:
+    schedule: { interval: weekly }
+    labels: ["dependencies"]
 updates:
   - package-ecosystem: gomod
     directory: /backend
-    schedule: { interval: weekly }
-    rebase-strategy: auto
-    cooldown: { default-days: 7 }
-    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-      routine: { applies-to: version-updates, patterns: ["*"] }
+    patterns: ["*"]
+    multi-ecosystem-group: all
   - package-ecosystem: bun
     directory: /frontend
-    schedule: { interval: weekly }
-    rebase-strategy: auto
-    cooldown: { default-days: 7 }
-    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-      routine: { applies-to: version-updates, patterns: ["*"] }
+    patterns: ["*"]
+    multi-ecosystem-group: all
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: weekly }
-    rebase-strategy: auto
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-      routine: { applies-to: version-updates, patterns: ["*"] }
+    patterns: ["*"]
+    multi-ecosystem-group: all
   - package-ecosystem: docker
     directories: ["/backend", "/frontend", "/lab-images/*"]
-    schedule: { interval: weekly }
-    rebase-strategy: auto
-    groups:
-      security: { applies-to: security-updates, patterns: ["*"] }
-      routine: { applies-to: version-updates, patterns: ["*"] }
-  # lab fixtures / scaffolds: CVE fixes only, no routine noise
+    patterns: ["*"]
+    multi-ecosystem-group: all
+  # lab fixtures: CVE fixes only, grouped per ecosystem
   - package-ecosystem: pip
     directories: ["/content/lab-blocks/*/app/*/src", "/content/lab-blocks/*/app/*/noise/*"]
     schedule: { interval: weekly }
     open-pull-requests-limit: 0
-    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
   - package-ecosystem: npm
     directories: ["/content/lab-blocks/*/app/*/src", "/content/lab-blocks/*/app/*/noise/*", "/lab-images/lab-debug/ide-extensions/mindforge-activity", "/lab-images/lab-node-web/scaffold"]
     schedule: { interval: weekly }
     open-pull-requests-limit: 0
-    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
   - package-ecosystem: gomod
     directory: /lab-images/lab-sec/slim
     schedule: { interval: weekly }
     open-pull-requests-limit: 0
-    rebase-strategy: auto
     groups:
       security: { applies-to: security-updates, patterns: ["*"] }
