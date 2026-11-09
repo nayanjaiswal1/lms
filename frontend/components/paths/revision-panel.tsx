@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarCheck, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -47,9 +47,12 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
     );
   }
 
-  function toggle(step: RevisionStep) {
-    if (step.state === "next") apply({ type: "review_add" }, "Revision saved.", true);
-    else apply({ type: "review_undo" }, "Last revision removed.");
+  function undo() {
+    apply({ type: "review_undo" }, "Last revision removed.");
+  }
+
+  function markDone() {
+    apply({ type: "review_add" }, "Revision saved.", true);
   }
 
   // A done revision stays between its neighbours (the solve before it, the next revision or today after it);
@@ -67,11 +70,9 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
     else apply({ type: "revision_at", revision_at: iso }, "Next revision moved.");
   }
 
-  const lastMilestone = reviews.at(-1) ?? item.solved_at;
-
   return (
-    <div className="space-y-4">
-      <div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5 px-2">
         <p className="truncate text-sm font-medium text-foreground">{item.title}</p>
         <p className="text-xs text-muted-foreground">
           {skipped
@@ -79,37 +80,36 @@ export function RevisionPanel({ item }: RevisionPanelProps) {
             : complete
               ? `All ${state.total} revisions done`
               : `${state.done} of ${state.total} revisions done`}
-          {item.solved_at ? ` · solved ${formatRevisionDate(new Date(item.solved_at))}` : ""}
+          {item.solved_at ? " · solved " : ""}
+          {item.solved_at && (
+            <DatePickButton
+              className="inline-flex h-auto p-0 align-baseline text-xs font-normal text-muted-foreground underline decoration-dotted underline-offset-2 hover:bg-transparent hover:text-foreground"
+              label="Change the day you solved this"
+              max={reviews[0] ? dayOf(reviews[0]) : today}
+              value={dayOf(item.solved_at)}
+              onPick={(date) => apply({ type: "solved_at", solved_at: fromDateInput(date) }, "Solved day updated.")}
+            >
+              {formatRevisionDate(new Date(item.solved_at))}
+            </DatePickButton>
+          )}
         </p>
       </div>
 
-      <label
-        className="flex cursor-pointer items-center gap-3 text-sm"
-        htmlFor={`no-revision-${item.topic_tag}`}
-      >
-        <Checkbox
-          checked={skipped}
-          id={`no-revision-${item.topic_tag}`}
-          onCheckedChange={(checked) => apply({ type: "no_revision", no_revision: checked === true })}
-        />
-        <span className="flex-1">No revision needed</span>
-      </label>
+      <RevisionStepList disabled={skipped} rangeFor={rangeFor} state={state} onPickDate={pickDate} onMarkDone={markDone} onUndo={undo} />
 
-      <RevisionStepList disabled={skipped} rangeFor={rangeFor} state={state} onPickDate={pickDate} onToggle={toggle} />
-
-      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-        <DatePickButton
-          className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
-          disabled={skipped || complete}
-          label="Mark a revision done on another day"
-          max={today}
-          min={lastMilestone ? dayOf(lastMilestone) : undefined}
-          value={today}
-          onPick={(date) => apply({ type: "review_add", reviewed_at: fromDateInput(date) }, "Revision saved.", true)}
+      <div className="flex items-center justify-between gap-2 border-t border-border px-2 pt-3">
+        <label
+          className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
+          htmlFor={`no-revision-${item.topic_tag}`}
         >
-          <CalendarCheck aria-hidden className="h-3.5 w-3.5" />
-          Revised on another day
-        </DatePickButton>
+          <Checkbox
+            checked={skipped}
+            id={`no-revision-${item.topic_tag}`}
+            onCheckedChange={(checked) => apply({ type: "no_revision", no_revision: checked === true })}
+          />
+          <span>No revision needed</span>
+        </label>
+
         <Button
           className="h-auto gap-1 p-0 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-destructive"
           disabled={reviews.length === 0}

@@ -28,6 +28,7 @@ func (h *Handler) RegisterPublicRoutes(r chi.Router, optionalAuth func(http.Hand
 	// public: anonymous visitors of a public subject ping and read its stats; no account exists to authenticate.
 	// Per-IP budget comes from the /api/public/ rate-limit rule; id issuance has its own daily limit.
 	r.With(optionalAuth).Post("/api/public/presence", h.Ping)
+	r.With(optionalAuth).Post("/api/public/presence/online", h.Online)
 	r.Get("/api/public/presence/{kind}/{ref}", h.Stats)
 }
 
@@ -63,6 +64,28 @@ func (h *Handler) Ping(w http.ResponseWriter, r *http.Request) {
 		userID = c.UserID
 	}
 	res, err := h.svc.Ping(r.Context(), req, userID, middleware.ClientIP(r))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, res)
+}
+
+// Online handles POST /api/public/presence/online: a viewer heartbeat; answers with how many are viewing now.
+func (h *Handler) Online(w http.ResponseWriter, r *http.Request) {
+	var req PingRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if req.Kind == "" || len(req.Kind) > maxKindLen || req.Ref == "" || len(req.Ref) > maxRefLen || len(req.ID) > 128 {
+		httputil.WriteError(w, http.StatusUnprocessableEntity, "kind and ref are required.")
+		return
+	}
+	var userID string
+	if c, ok := auth.GetClaims(r.Context()); ok {
+		userID = c.UserID
+	}
+	res, err := h.svc.Online(r.Context(), req, userID, middleware.ClientIP(r))
 	if err != nil {
 		writeErr(w, err)
 		return

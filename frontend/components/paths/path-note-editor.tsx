@@ -15,6 +15,8 @@ interface PathNoteEditorProps {
   topicTag: string;
   initialContent: JSONContent;
   editable: boolean;
+  bare?: boolean;
+  onChange?: (content: JSONContent) => void;
 }
 
 export function PathNoteEditor(props: PathNoteEditorProps) {

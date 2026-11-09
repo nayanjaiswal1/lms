@@ -12,12 +12,14 @@ import { BuddyMarks } from "@/components/paths/buddy-marks";
 import { RevisionChip } from "@/components/paths/revision-chip";
 import { cn } from "@/lib/utils";
 import { useOptimisticItem, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
+import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
 import { deletePathItemAction } from "@/lib/paths/actions";
 import { LAST_OPENED_ROW, scrollIfLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import { applyItemPatch, dueLabel, safeHref } from "@/lib/paths/plan";
 import { useToday } from "@/lib/paths/use-today";
+import { checkClickOp, checkState, type CheckState } from "@/lib/paths/check-state";
 import { pathRowId } from "@/lib/paths/row-id";
-import type { ProgressStatus, PathItem } from "@/lib/server/paths";
+import type { PathItem } from "@/lib/server/paths";
 
 interface PathTableRowProps {
   pathId: string;
@@ -30,28 +32,22 @@ interface PathTableRowProps {
   onSelect?: (itemId: string) => void;
 }
 
-const NEXT_STATUS: Record<ProgressStatus, ProgressStatus> = {
-  todo: "done",
-  done: "revisit",
-  revisit: "todo",
-};
-
-const STATUS_ICON: Record<ProgressStatus, typeof Check> = {
+const STATUS_ICON: Record<CheckState, typeof Check> = {
   todo: Circle,
   done: Check,
-  revisit: RotateCcw,
+  due: RotateCcw,
 };
 
-const STATUS_LABEL: Record<ProgressStatus, string> = {
+const STATUS_LABEL: Record<CheckState, string> = {
   todo: "Mark as solved",
-  done: "Mark for revision",
-  revisit: "Mark as unsolved",
+  done: "Mark as unsolved",
+  due: "Log today's revision",
 };
 
-export const STATUS_CLASS: Record<ProgressStatus, string> = {
+export const STATUS_CLASS: Record<CheckState, string> = {
   todo: "text-muted-foreground border-border",
   done: "text-primary border-primary bg-primary/10",
-  revisit: "text-warning border-warning bg-warning/10",
+  due: "text-foreground border-primary border-dashed bg-background font-medium",
 };
 
 export function PathTableRow({
@@ -71,15 +67,15 @@ export function PathTableRow({
   // an owner's edit shows at once; it falls back to the server's copy if the save fails
   const [item, applyEdit] = useOptimistic(synced, (current, patch: Partial<PathItem>) => applyItemPatch(current, patch));
   const { tracked } = usePathCaps();
-  const StatusIcon = STATUS_ICON[item.status];
+  const { intervals } = useRevisionSchedule();
+  const check = checkState(item, intervals, today);
+  const StatusIcon = STATUS_ICON[check];
   const resource = tracked ? resourceHref(item) : null;
   const isLastOpened = useLastOpenedId(pathId) === serverItem.id;
 
   function cycleStatus(e: React.MouseEvent) {
     e.stopPropagation();
-    // browser-kept progress has no revision step: just done / not done
-    const next = tracked ? NEXT_STATUS[item.status] : item.status === "done" ? "todo" : "done";
-    queue.enqueue(item.topic_tag, { type: "status", status: next });
+    queue.enqueue(item.topic_tag, checkClickOp(check, tracked));
   }
 
   function remove(e: React.MouseEvent) {
@@ -125,10 +121,10 @@ export function PathTableRow({
       }
     >
       <Button
-        aria-label={STATUS_LABEL[item.status]}
+        aria-label={STATUS_LABEL[check]}
         className={cn(
           "touch-target-dense lg:h-8 lg:w-8 rounded-full border shrink-0",
-          STATUS_CLASS[item.status],
+          STATUS_CLASS[check],
         )}
         type="button"
         variant="unstyled"

@@ -61,6 +61,8 @@ export function AccountSwitcher({ list, onChanged }: AccountSwitcherProps) {
   const { pending, switchTo } = useAccountActions(onChanged);
 
   const others = list?.accounts.filter((a) => !a.current) ?? [];
+  // nothing to switch to: no section at all (add / sign out stay in the bottom row)
+  if (list && others.length === 0) return null;
 
   return (
     <AccessGate feature={FEATURES.MULTI_ACCOUNT} mode="hide">

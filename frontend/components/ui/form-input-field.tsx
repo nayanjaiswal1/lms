@@ -19,6 +19,8 @@ interface FormInputFieldProps<TValues extends FieldValues>
   control: Control<TValues>;
   name: FieldPath<TValues>;
   label: string;
+  /** Keep the label for screen readers only (the field is named by the layout around it). */
+  hideLabel?: boolean;
   description?: string;
   serverError?: string;
 }
@@ -27,6 +29,7 @@ export function FormInputField<TValues extends FieldValues>({
   control,
   name,
   label,
+  hideLabel,
   description,
   serverError,
   type,
@@ -38,7 +41,7 @@ export function FormInputField<TValues extends FieldValues>({
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
+          <FormLabel className={hideLabel ? "sr-only" : undefined}>{label}</FormLabel>
           <FormControl>
             {type === "password" ? (
               <PasswordInput {...inputProps} {...field} />

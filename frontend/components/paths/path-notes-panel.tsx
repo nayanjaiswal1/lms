@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { PathNoteBlock, noteBlockId } from "@/components/paths/path-note-block";
 import type { PathItem } from "@/lib/server/paths";
 
@@ -9,6 +9,8 @@ interface PathNotesPanelProps {
   activeItemId: string | null;
   onActiveChange: (id: string) => void;
   isEditing: boolean;
+  /** The notes-only view: each note in its own card under this header (the split view already shows the problem beside the list). */
+  renderHeader?: (item: PathItem) => ReactNode;
 }
 
 function idFromElement(target: Element): string {
@@ -29,7 +31,7 @@ function findScrollParent(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
-export function PathNotesPanel({ items, activeItemId, onActiveChange, isEditing }: PathNotesPanelProps) {
+export function PathNotesPanel({ items, activeItemId, onActiveChange, isEditing, renderHeader }: PathNotesPanelProps) {
   const [mountedIds, setMountedIds] = useState<ReadonlySet<string>>(() => new Set());
   // top position (px from viewport top) of every block currently inside the
   // "active" band, keyed by item id — lets the observer pick the topmost
@@ -110,7 +112,7 @@ export function PathNotesPanel({ items, activeItemId, onActiveChange, isEditing 
 
   return (
     <div
-      className="divide-y divide-border rounded-lg border border-border bg-card shadow-card"
+      className={renderHeader ? "flex flex-col gap-4" : "divide-y divide-border rounded-lg border border-border bg-card shadow-card"}
       ref={observeBlocks}
     >
       {items.map((item) => (
@@ -120,6 +122,7 @@ export function PathNotesPanel({ items, activeItemId, onActiveChange, isEditing 
           isMounted={mountedIds.has(item.id)}
           item={item}
           key={item.id}
+          header={renderHeader?.(item)}
         />
       ))}
     </div>

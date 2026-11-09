@@ -164,9 +164,9 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               // At rest the path is drawn over the box, so the input's own text and caret are hidden; clicking any
               // empty part of the box still reaches it and turns it into search.
               className={cn(
-                "h-11 border-primary/20 pl-10 pr-28 text-base shadow-none",
+                "h-11 border-border pl-10 pr-28 text-base shadow-none",
                 "focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-offset-0",
-                open ? "bg-background" : "bg-primary/10 text-transparent caret-transparent placeholder:text-transparent",
+                open ? "bg-background" : "bg-muted text-transparent caret-transparent placeholder:text-transparent",
               )}
               onChange={(e) => {
                 setSearch((s) => ({ ...s, query: e.target.value, picked: "" }));
@@ -264,7 +264,7 @@ export function TopNavFinder({ sections, allItems, onPath }: TopNavFinderProps) 
               >
                 {group.rows.map((row) => (
                   <CommandItem
-                    className={cn("group gap-3 px-3 py-2.5", row.current && "text-primary")}
+                    className={cn("group gap-3 px-3 py-2.5", row.current && "text-foreground")}
                     key={row.href}
                     onSelect={() => openPage(row.href)}
                     value={row.href}

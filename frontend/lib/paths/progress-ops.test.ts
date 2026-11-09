@@ -57,10 +57,19 @@ describe("applyOps (the backend's rules, predicted locally)", () => {
     expect(run(todo(), { type: "no_revision", no_revision: true }).no_revision).toBe(false);
   });
 
-  it("revisit keeps the history and is due now; todo clears everything", () => {
+  it("revisit keeps the history and is due now; todo keeps it too, and solving again resumes it", () => {
     const revised = run(todo(), { type: "status", status: "done" }, { type: "review_add" });
     expect(run(revised, { type: "status", status: "revisit" })).toMatchObject({ status: "revisit", revision_at: NOW.toISOString(), review_count: 1 });
-    expect(run(revised, { type: "status", status: "todo" })).toMatchObject({ solved_at: null, revision_at: null, reviews: [], review_count: 0 });
+    const unchecked = run(revised, { type: "status", status: "todo" });
+    expect(unchecked).toMatchObject({ status: "todo", revision_at: null, review_count: 1 });
+    expect(unchecked.solved_at).toBe(revised.solved_at);
+    expect(run(unchecked, { type: "status", status: "done" })).toMatchObject({ status: "done", review_count: 1, revision_at: revised.revision_at });
+  });
+
+  it("moving the solve day re-dates the next revision, and needs a solved problem", () => {
+    const solved = run(todo(), { type: "status", status: "done" });
+    expect(run(solved, { type: "solved_at", solved_at: day(-10) })).toMatchObject({ solved_at: day(-10), revision_at: day(-9) });
+    expect(run(todo(), { type: "solved_at", solved_at: day(-10) }).solved_at).toBeNull();
   });
 
   it("stars regardless of status", () => {

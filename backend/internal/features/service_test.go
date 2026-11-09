@@ -137,6 +137,27 @@ func TestResolve_OrgAdminCanDisableFeatureOrgWide(t *testing.T) {
 	require.NotContains(t, cfg.Entitlements, "wiki")
 }
 
+func TestResolve_DefaultOffFeatureNeedsAnExplicitOn(t *testing.T) {
+	pool := setupTestDB(t)
+	ctx := context.Background()
+
+	email := fmt.Sprintf("features-test-%d@mindforge.dev", time.Now().UnixNano())
+	userID := createTestUser(t, pool, email)
+	orgID := createTestOrg(t, pool, fmt.Sprintf("features-test-%d", time.Now().UnixNano()))
+
+	service := newTestService(pool)
+	cfg, err := service.Resolve(ctx, userID, orgID)
+	require.NoError(t, err)
+	require.NotContains(t, cfg.OrgFeatures, "path_list_view")
+	require.NotContains(t, cfg.Entitlements, "path_list_view")
+
+	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "path_list_view", true, userID))
+	cfg, err = service.Resolve(ctx, userID, orgID)
+	require.NoError(t, err)
+	require.Contains(t, cfg.OrgFeatures, "path_list_view")
+	require.Contains(t, cfg.Entitlements, "path_list_view")
+}
+
 func TestResolve_OrgAdminCanRevokeFeaturePerUser(t *testing.T) {
 	pool := setupTestDB(t)
 	ctx := context.Background()
