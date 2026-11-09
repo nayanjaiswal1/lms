@@ -1,7 +1,7 @@
 # fa-orders (app block, FastAPI)
 
 A small orders service that students debug: catalog and search, orders with atomic stock reservation, a customer wallet, payments through an
-external provider (the `stub.payments` block), feature flags, staff reports and signed webhooks. FastAPI 0.115, async SQLAlchemy 2 (asyncpg),
+external provider (the `stub.payments` block), feature flags, staff reports and signed webhooks. FastAPI 0.162, async SQLAlchemy 2 (asyncpg),
 Alembic, pydantic 2, PostgreSQL. **Slot defaults are the correct code**; a fault block replaces slots (or whole files) with the broken version.
 `block.yaml` carries a description per slot.
 
