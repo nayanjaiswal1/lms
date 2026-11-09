@@ -12,6 +12,7 @@ fail=0
 tmp="$(mktemp)"; trap 'rm -f "$tmp"' EXIT
 (cd backend && go run ./cmd/coursegen blocks sync --no-upload --in ../content/lab-blocks --out "$tmp" >/dev/null)
 if ! diff -q "$tmp" "$fixture" >/dev/null; then
+  diff "$tmp" "$fixture" | cut -c1-200 | head -20 || true
   echo "::error file=$fixture::stale: run 'cd backend && go run ./cmd/coursegen blocks sync --no-upload'; bump the block version if its content changed"
   fail=1
 fi
