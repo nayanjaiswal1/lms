@@ -20,10 +20,10 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
 
 const GRID_COLUMNS: Column[] = [
   // Checkbox order = the three looks: unchecked, checked, mixed (revision due). A click's effect comes from the problem's state, not from the cycle (see PathGridTable).
-  { key: "status", label: "Status", type: "tristate", options: [CHECK_LABEL.todo, CHECK_LABEL.done, CHECK_LABEL.due], width: 72, align: "center" },
-  { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },
+  { key: "status", label: "Status", type: "tristate", options: [CHECK_LABEL.todo, CHECK_LABEL.done, CHECK_LABEL.due], width: 72, compact: 44, align: "center" },
+  { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, compact: 40, align: "center" },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
-  { key: "topic", label: "Topic", width: 180, readonly: true },
+  { key: "topic", label: "Topic", width: 180, compact: 96, readonly: true },
   { key: "title", label: "Problem", readonly: true, href: "url", avatars: "buddies" },
   { key: "difficulty", label: "Difficulty", width: 110, readonly: true },
   // Clicking a revision cell opens the revision panel (see PathGridTable).

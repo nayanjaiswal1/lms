@@ -311,8 +311,8 @@ pipeline {
         stage('Seed content') {
           when { expression { isLocal() } }
           steps {
-            // a broken course fixture marks the build unstable but must not block importing the other labs
-            catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') { sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh' }
+            // a rejected fixture (e.g. a lab block changed without a version bump) fails the build here, not later as a stale-build import error
+            sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh'
           }
         }
         stage('Import labs') {
