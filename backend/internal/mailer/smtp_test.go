@@ -36,6 +36,25 @@ func TestHTMLBodyEscapesAndLinks(t *testing.T) {
 	}
 }
 
+// The digest body is markdown-ish plain text; none of its markup may leak
+// into the HTML, and the long unsubscribe URL must collapse to a short link.
+func TestHTMLBodyRendersDigestMarkup(t *testing.T) {
+	body := "1 thing done today.\n\n## Recall\nWhat is `m == 0`?\n\nCheck your answer: https://x.test/review\n\n" +
+		"## Plan\nDay 2: 1 of 3 planned items done today.\n- [ ] Video\n- [x] Mirror\n    Your note: hi\n3 carried over:\n- Lesson\n\n" +
+		"Unsubscribe: https://x.test/u?t=abc"
+	got := htmlBody("MindForge", body)
+	for _, want := range []string{"<h2", "<code", "&#9744;", "&#9745;", "width:33%", ">Check your answer</a>", ">Unsubscribe</a>"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %s", want, got)
+		}
+	}
+	for _, leak := range []string{"## ", "- [", "`", ">https://x.test/u?t=abc<"} {
+		if strings.Contains(got, leak) {
+			t.Errorf("raw markup %q leaked into %s", leak, got)
+		}
+	}
+}
+
 func TestBrevoRequestCarriesHeaders(t *testing.T) {
 	b, err := json.Marshal(brevoSendRequest{Headers: map[string]string{"List-Unsubscribe": "<https://x.test/u>"}})
 	if err != nil {
