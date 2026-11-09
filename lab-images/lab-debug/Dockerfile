@@ -77,7 +77,7 @@ RUN pip3 install --break-system-packages \
       "PyJWT==2.10.1" \
       "bcrypt==4.2.1" \
       "celery==5.4.0" \
-      "redis==5.2.1" \
+      "redis==6.4.0" \
       "debugpy==1.8.11" \
       "pytest==9.2.0" \
       "pytest-django==4.14.0" \
