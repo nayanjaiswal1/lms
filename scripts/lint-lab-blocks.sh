@@ -17,7 +17,7 @@ git archive HEAD content/lab-blocks | tar -x -C "$dir"
 (cd backend && go run ./cmd/coursegen blocks sync --no-upload --in "$dir/content/lab-blocks" --out "$dir/gen.sql" >/dev/null)
 
 # "block_id = '<uuid>' AND version = '<v>' AND content_hash <> '<sha>'" is emitted once per block version -> "<uuid><v>|<sha>"
-kv() { grep -oE "block_id = '[0-9a-f-]+' AND version = '[^']+' AND content_hash <> '[0-9a-f]+'" | sed -E "s/ AND content_hash <> '([0-9a-f]+)'/ \1/" | awk '{print $3 $7 "|" $8}' | sort; }
+kv() { grep -oE "block_id = '[0-9a-f-]+' AND version = '[^']+' AND content_hash <> '[0-9a-f]+'" | sed -E "s/ AND content_hash <> '([0-9a-f]+)'/ \1/" | awk '{print $3 $7 "|" $8}' | tr -d "'" | sort; }
 git show "$base:$fixture" | kv > "$dir/base"
 kv < "$fixture" > "$dir/head"
 kv < "$dir/gen.sql" > "$dir/gen"
