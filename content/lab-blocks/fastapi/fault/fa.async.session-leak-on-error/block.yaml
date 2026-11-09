@@ -37,6 +37,10 @@ fault:
                 live.discard(session)
                 await session.close()
             raise
+        except Exception:
+            live.discard(session)
+            await session.close()
+            raise
         live.discard(session)
         await session.close()
   fix:
@@ -70,6 +74,10 @@ fault:
             if exc.status_code < 500:
                 live.discard(session)
                 await session.close()
+            raise
+        except Exception:
+            live.discard(session)
+            await session.close()
             raise
         live.discard(session)
         await session.close()
