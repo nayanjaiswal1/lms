@@ -11,9 +11,9 @@ ARG AWS_PROVIDER_VERSION=5.70.0
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip" \
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip" \
     && unzip -q /tmp/tf.zip -d /usr/local/bin terraform
-RUN curl -fsSL -o /tmp/awscli.zip "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWSCLI_VERSION}.zip" \
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/awscli.zip "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-${AWSCLI_VERSION}.zip" \
     && unzip -q /tmp/awscli.zip -d /tmp/awscli \
     && /tmp/awscli/aws/install --install-dir /opt/aws-cli --bin-dir /opt/aws-bin
 WORKDIR /build

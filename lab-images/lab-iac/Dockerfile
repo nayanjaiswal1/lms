@@ -7,7 +7,7 @@ ARG TF_VERSION=1.9.8
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip" \
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip" \
     && unzip -q /tmp/tf.zip -d /usr/local/bin terraform
 WORKDIR /build
 RUN printf '%s\n' \
