@@ -229,7 +229,7 @@
   /* Structural */
   --border:                240 5% 91%;   /* soft hairline; cards are separated by shadow, controls use --input */
   --input:                 240 4% 56%;   /* form-control edge: 3.4:1 on white, 3.2:1 on page (WCAG 1.4.11) */
-  --ring:                  17 90% 38%;   /* amber focus ring = brand colour */
+  --ring:                  25 15% 12%;   /* ink focus ring, same as --primary */
 
   /* Sidebar (slightly deeper than page bg) */
   --sidebar:               240 7% 94%;
@@ -319,7 +319,7 @@
   /* Structural */
   --border:                20 7% 19%;    /* warm visible border */
   --input:                 20 6% 40%;    /* control edge: 3.4:1 on page and card (WCAG 1.4.11) */
-  --ring:                  38 92% 50%;   /* amber focus ring */
+  --ring:                  30 8% 95%;    /* ink-inverse focus ring, same as --primary */
 
   /* Sidebar — slightly darker than bg */
   --sidebar:               20 10% 7%;
@@ -459,7 +459,7 @@ html.dark[data-accent="amber"] {
      surface breaks the illusion. Those inputs keep a caret as their only
      focus indicator; every other
      focusable element in the app still gets the ring below.
-     Amber ring = brand colour, not the browser default blue. */
+     Ink ring (--ring = --primary), not amber and not the browser default blue. */
   :focus-visible:not(.diary-write-area, .editor-surface) {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
