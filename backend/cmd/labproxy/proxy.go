@@ -214,7 +214,7 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Upgrade writes the HTTP error itself; just return.
 		return
 	}
-	defer browserConn.Close()
+	defer func() { _ = browserConn.Close() }()
 	browserConn.SetReadLimit(wsReadLimitBytes)
 
 	sess, status, msg := h.authorizeSession(r.Context(), tokenStr)
@@ -242,7 +242,7 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		closeWithStatus(browserConn, http.StatusBadGateway, "container unreachable")
 		return
 	}
-	defer containerConn.Close()
+	defer func() { _ = containerConn.Close() }()
 	containerConn.SetReadLimit(wsReadLimitBytes)
 
 	h.relaySession(r.Context(), lease.Ctx, sess, browserConn, containerConn)
