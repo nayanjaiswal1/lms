@@ -23,6 +23,7 @@ jobs:
       backend: ${{ steps.f.outputs.backend }}
       frontend: ${{ steps.f.outputs.frontend }}
       deploy: ${{ steps.f.outputs.deploy }}
+      labblocks: ${{ steps.f.outputs.labblocks }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -35,6 +36,7 @@ jobs:
           echo "backend=$([ $all = true ] && echo true || hit '^backend/')" >> "$GITHUB_OUTPUT"
           echo "frontend=$([ $all = true ] && echo true || hit '^frontend/')" >> "$GITHUB_OUTPUT"
           echo "deploy=$([ $all = true ] && echo true || hit '^(k8s/|scripts/|Jenkinsfile|release-please|\.release-please|backend/db/fixtures/)')" >> "$GITHUB_OUTPUT"
+          echo "labblocks=$([ $all = true ] && echo true || hit '^(content/lab-blocks/|backend/db/fixtures/lab-blocks\.generated\.sql)')" >> "$GITHUB_OUTPUT"
 
   backend:
     needs: changes
@@ -102,6 +104,27 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: bash scripts/check-deploy-config.sh
+
+  # Lab block versions are immutable: a block edit without a version bump (e.g. a Dependabot CVE bump) otherwise
+  # only fails at deploy, when the seed rejects the changed hash.
+  lab-blocks:
+    needs: changes
+    if: ${{ needs.changes.outputs.labblocks == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Fixture is current and published versions are unchanged
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            git fetch --depth=1 origin "${{ github.base_ref }}"
+            bash scripts/lint-lab-blocks.sh FETCH_HEAD
+          else
+            bash scripts/lint-lab-blocks.sh
+          fi
 
   secrets:
     if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
