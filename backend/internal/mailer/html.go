@@ -107,7 +107,7 @@ func htmlBody(brand, body string) string {
 	}
 	listItem := func(mark, text string) {
 		out.WriteString(`<table role="presentation" style="border-collapse:collapse;margin:0 0 6px"><tr>` +
-			`<td valign="top" style="width:28px;padding:2px 0 0">` + mark + `</td><td style="padding:0">` + text + `</td></tr></table>`)
+			`<td valign="top" style="width:18px;padding:2px 0 0">` + mark + `</td><td style="padding:0">` + text + `</td></tr></table>`)
 	}
 
 	for i, raw := range lines {
@@ -117,7 +117,7 @@ func htmlBody(brand, body string) string {
 			flushPara()
 		case strings.HasPrefix(line, headingPrefix):
 			flushPara()
-			spacing := "margin:28px 0 10px;padding-top:20px;border-top:1px solid " + colorRule + ";"
+			spacing := "margin:20px 0 8px;padding-top:16px;border-top:1px solid " + colorRule + ";"
 			if i == 0 {
 				spacing = "margin:0 0 10px;"
 			}
@@ -126,7 +126,7 @@ func htmlBody(brand, body string) string {
 		case strings.HasPrefix(line, noteIndent):
 			// Indented continuation of the previous list item (the student's note).
 			flushPara()
-			out.WriteString(`<div class="mf-muted" style="margin:-2px 0 8px 22px;font-size:13px;color:` + colorMuted + `;font-style:italic">` + inline(strings.TrimSpace(line)) + `</div>`)
+			out.WriteString(`<div class="mf-muted" style="margin:-2px 0 8px 18px;font-size:13px;color:` + colorMuted + `;font-style:italic">` + inline(strings.TrimSpace(line)) + `</div>`)
 		case strings.HasPrefix(line, bulletPrefix):
 			flushPara()
 			listItem(bullet(strings.TrimPrefix(line, bulletPrefix)))
