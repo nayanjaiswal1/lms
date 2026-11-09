@@ -39,7 +39,7 @@ export interface RevisionDue {
   daysUntil: number;
 }
 
-export const SERIES_DAYS = 180;
+const SERIES_DAYS = 180;
 const TOPIC_LIMIT = 12;
 const DAY_MS = 86_400_000;
 

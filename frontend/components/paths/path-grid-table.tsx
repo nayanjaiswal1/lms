@@ -38,6 +38,7 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   const { show: showBuddies, marksFor } = useBuddyMarks();
   const [target, setTarget] = useState<PanelTarget | null>(null);
   const notes = useRowNotes();
+  const toggleNote = notes.toggle;
   // The problems with their queued (not yet saved) changes applied, so a click shows its result at once.
   const live = useOptimisticItems(items);
   // The element edits `rows` in place, so the array must stay stable across renders. It is also only replaced when
@@ -75,7 +76,7 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
       // A click on the rest of a row opens its note editor under it (not on the Problem link, which opens the problem).
       const onRowClick = (e: CustomEvent<RowClickDetail>) => {
         if (!tracked || e.composedPath().some((n) => n instanceof HTMLAnchorElement)) return;
-        notes.toggle((e.detail.row as GridRow).topicTag);
+        toggleNote((e.detail.row as GridRow).topicTag);
       };
       // The Problem link lives inside the table's shadow DOM: remember which problem it opened, matched by its URL.
       const onLinkOpen = (e: Event) => {
@@ -97,7 +98,7 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
       el.addEventListener("row-click", onRowClick, { signal: ac.signal });
       return () => ac.abort();
     },
-    [queue, items, pathId, tracked, notes.toggle],
+    [queue, items, pathId, tracked, toggleNote],
   );
 
   // Read from the live items on every render, so the panel shows the result of each action as soon as the page refreshes.
