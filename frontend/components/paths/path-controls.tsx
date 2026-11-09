@@ -2,6 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { FilterChip, type FilterOption } from "@/components/shared/filter-chip";
+import { SolvedFilter } from "@/components/paths/solved-filter";
+import type { SolvedRange } from "@/lib/paths/solved-filter";
 import type { GroupBy, GroupOption } from "@/lib/paths/group-items";
 
 export const STATUS_VALUES = ["all", "todo", "done", "revisit", "starred"] as const;
@@ -23,6 +25,7 @@ interface PathControlsProps {
   groupOptions: GroupOption[];
   status: StatusChoice;
   tracked: boolean;
+  solved: SolvedRange | null;
   /** Show the Group by chip; the notes and map views are flat, so they leave it out. */
   grouped?: boolean;
   /** The user picked a grouping (to remember it on their account). */
@@ -30,7 +33,7 @@ interface PathControlsProps {
 }
 
 /** Status and Group by chips; the choice lives in the URL, so a refresh or a shared link keeps it. */
-export function PathControls({ groupBy, groupOptions, status, tracked, grouped = true, onGroupPick }: PathControlsProps) {
+export function PathControls({ groupBy, groupOptions, status, tracked, solved, grouped = true, onGroupPick }: PathControlsProps) {
   const current = useSearchParams();
   // every choice is spelled out, so the chosen value always beats the saved one
   const hrefFor = (key: string, value: string) => {
@@ -51,6 +54,7 @@ export function PathControls({ groupBy, groupOptions, status, tracked, grouped =
   return (
     <>
       <FilterChip filtered={status !== "all"} label="Status" options={statusOptions} />
+      <SolvedFilter range={solved} />
       {grouped && (
       <FilterChip
         filtered={groupBy !== "topic"}
