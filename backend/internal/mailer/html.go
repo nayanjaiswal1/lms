@@ -13,7 +13,7 @@ const (
 	colorInk    = "#2A1A10"
 	colorMuted  = "#7A6552"
 	colorRule   = "#F6DFC3"
-	colorPage   = "#FFF7EC"
+	colorPage   = "#FFFFFF"
 	colorCode   = "#F1EEEA"
 	colorCard   = "#FFFFFF"
 	colorTrack  = "#F3E6D3"
