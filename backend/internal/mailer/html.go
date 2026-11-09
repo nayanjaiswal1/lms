@@ -161,9 +161,9 @@ func htmlBody(brand, body string) string {
 	}
 	return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>` + darkCSS + `</style></head>` +
 		`<body class="mf-page" style="margin:0;background:` + colorPage + `;font-family:Arial,Helvetica,sans-serif">` +
-		`<div class="mf-page" style="max-width:560px;margin:0 auto;padding:16px">` +
-		`<div style="padding:8px 4px 16px">` + header + `</div>` +
-		`<div class="mf-card" style="background:` + colorCard + `;border-radius:14px;padding:24px 20px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
+		`<div class="mf-page" style="max-width:560px;margin:0 auto;padding:12px">` +
+		`<div style="padding:4px 0 12px">` + header + `</div>` +
+		`<div class="mf-card" style="background:` + colorCard + `;border-radius:14px;padding:8px 0 12px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
 		out.String() + foot + `</div></div></body></html>`
 }
 
