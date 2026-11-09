@@ -36,6 +36,17 @@ describe("buildInsights", () => {
     expect(out.byDifficulty.map((d) => d.label)).toEqual(["Easy", "Hard"]);
   });
 
+  it("picks the first unsolved problem and lists due revisions, most overdue first", () => {
+    const more = [
+      ...items,
+      item({ id: "e", status: "done", solved_at: day(-9), revision_at: day(-6), order_index: 5 }),
+      item({ id: "f", order_index: 0 }),
+    ];
+    const r = buildInsights(more, STEPS, NOW);
+    expect(r.nextUp?.id).toBe("f");
+    expect(r.toRevise.map((d) => [d.item.id, d.daysUntil])).toEqual([["e", -6], ["a", -2]]);
+  });
+
   it("builds a daily cumulative series that ends today and activity by day", () => {
     expect(out.series.at(0)).toMatchObject({ total: 2 });
     expect(out.series.at(-1)).toMatchObject({ date: "2026-03-10", total: 2 });

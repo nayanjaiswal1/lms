@@ -1,4 +1,5 @@
 import { DIFFICULTY_OPTIONS } from "@/lib/constants";
+import { checkState } from "@/lib/paths/check-state";
 import { noteText } from "@/lib/paths/note-text";
 import { revisionState, toDateInput } from "@/lib/paths/revision";
 import type { PathItem } from "@/lib/server/paths";
@@ -24,8 +25,18 @@ export interface Insights {
   byTopic: Tally[];
   /** Problems solved plus revisions done, by local day (`YYYY-MM-DD`). */
   activity: Map<string, number>;
+  /** The first problem (in path order) not solved yet, or null when all are. */
+  nextUp: PathItem | null;
+  /** Problems whose revision can be logged now, most overdue first. */
+  toRevise: RevisionDue[];
   /** Total solved at the end of each day, from the first solve (at most `SERIES_DAYS` back) to today. */
   series: { date: string; total: number }[];
+}
+
+/** A solved problem whose revision can be logged now; `daysUntil` is negative once overdue. */
+export interface RevisionDue {
+  item: PathItem;
+  daysUntil: number;
 }
 
 export const SERIES_DAYS = 180;
@@ -97,7 +108,15 @@ export function buildInsights(items: PathItem[], intervals: number[], now: Date)
     }
   }
 
+  const nextUp = items.filter((i) => i.status === "todo").sort((a, b) => a.order_index - b.order_index)[0] ?? null;
+  const toRevise = items
+    .filter((i) => checkState(i, intervals, now) === "due")
+    .map((item) => ({ item, daysUntil: revisionState(item, intervals, now).daysUntil ?? 0 }))
+    .sort((a, b) => a.daysUntil - b.daysUntil);
+
   return {
+    nextUp,
+    toRevise,
     total: items.length,
     solved: items.filter(isSolved).length,
     notes: items.filter((i) => noteText(i.notes) !== "").length,
