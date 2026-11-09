@@ -56,19 +56,19 @@ RUN set -eux; \
 
 # Python debug/web stack (all pinned).
 RUN pip3 install --break-system-packages \
-      "Django==5.1.4" \
-      "djangorestframework==3.15.2" \
-      "django-debug-toolbar==4.4.6" \
-      "whitenoise==6.8.2" \
-      "gunicorn==23.0.0" \
-      "fastapi==0.115.6" \
-      "uvicorn[standard]==0.34.0" \
-      "SQLAlchemy==2.0.36" \
+      "Django==5.2.19" \
+      "djangorestframework==3.18.3" \
+      "django-debug-toolbar==8.0.0" \
+      "whitenoise==6.12.0" \
+      "gunicorn==26.2.0" \
+      "fastapi==0.162.2" \
+      "uvicorn[standard]==0.54.0" \
+      "SQLAlchemy==2.0.57" \
       "asyncpg==0.31.0" \
       "psycopg[binary]==3.2.10" \
       "alembic==1.14.0" \
       "pydantic==2.12.5" \
-      "pydantic-settings==2.7.0" \
+      "pydantic-settings==2.16.2" \
       "httpx==0.28.1" \
       "requests==2.32.3" \
       "tenacity==9.0.0" \
@@ -77,9 +77,9 @@ RUN pip3 install --break-system-packages \
       "celery==5.4.0" \
       "redis==5.2.1" \
       "debugpy==1.8.11" \
-      "pytest==8.3.4" \
-      "pytest-django==4.9.0" \
-      "pytest-asyncio==0.25.0" \
+      "pytest==9.2.0" \
+      "pytest-django==4.14.0" \
+      "pytest-asyncio==1.4.1" \
       "ruff==0.8.4"
 
 # Scenario-build formatters: ruff (above) formats rendered Python, prettier
@@ -94,7 +94,7 @@ RUN npm install -g --no-audit --no-fund prettier@3.4.2 \
 RUN mkdir -p /opt/wheels \
     && pip3 download --no-deps --dest /opt/wheels \
          "pydantic==1.10.19" \
-         "Django==4.2.17" \
+         "Django==4.2.30" \
          "SQLAlchemy==1.4.54" \
          "pytz==2024.2" \
          "django-cors-headers==4.6.0" \

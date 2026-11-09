@@ -1,11 +1,11 @@
 # Web
-djangorestframework==3.18.2
-Django==5.2.17
-whitenoise==6.8.2
-gunicorn==23.0.0
+djangorestframework==3.18.3
+Django==5.2.19
+whitenoise==6.12.0
+gunicorn==26.2.0
 
 # Data and background work
-psycopg[binary]==3.2.3
+psycopg[binary]==3.2.10
 celery==5.4.0
 redis==5.2.1
 

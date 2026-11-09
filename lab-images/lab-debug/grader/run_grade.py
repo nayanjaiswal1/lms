@@ -36,6 +36,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -169,6 +170,8 @@ def student_test_checks(ctx: Context, cfg: dict, conf: dict) -> list[dict]:
     base = os.path.join(ctx.tmp_dir, "baseline")
     if git(ctx, "worktree", "add", "--detach", base, baseline).returncode != 0:
         return [{"name": name, "passed": False, "message": INFRA_MESSAGE}]
+    # .mf/ (seed generators + params) is git-excluded, so the worktree lacks the data setup reads.
+    shutil.copytree(os.path.join(ctx.workdir, ".mf"), os.path.join(base, ".mf"), dirs_exist_ok=True)
     base_db = ctx.db_name + "_base"
     try:
         for rel in tests:
