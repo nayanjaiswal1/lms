@@ -43,7 +43,7 @@ func TestHTMLBodyRendersDigestMarkup(t *testing.T) {
 		"## Plan\nDay 2: 1 of 3 planned items done today.\n- [ ] Video\n- [x] Mirror\n    Your note: hi\n3 carried over:\n- Lesson\n\n" +
 		"Unsubscribe: https://x.test/u?t=abc"
 	got := htmlBody("MindForge", body)
-	for _, want := range []string{"<h2", "<code", "&#9744;", "&#9745;", "width:33%", ">Check your answer</a>", ">Unsubscribe</a>"} {
+	for _, want := range []string{"<h2", "<code", "mf-box\"", "mf-boxdone", "width:33%", ">Check your answer</a>", ">Unsubscribe</a>"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in %s", want, got)
 		}

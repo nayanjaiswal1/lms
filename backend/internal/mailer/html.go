@@ -14,6 +14,7 @@ const (
 	colorMuted  = "#7A6552"
 	colorRule   = "#F6DFC3"
 	colorPage   = "#FFF7EC"
+	colorCode   = "#F1EEEA"
 	colorCard   = "#FFFFFF"
 	colorTrack  = "#F3E6D3"
 )
@@ -30,8 +31,6 @@ const (
 	noteIndent              = "    "
 	checkOpen               = "[ ] "
 	checkDone               = "[x] "
-	glyphOpen               = "&#9744;&#xFE0E;" // FE0E: text presentation, no colour emoji
-	glyphDone               = "&#9745;&#xFE0E;"
 )
 
 // darkCSS re-colours the layout for clients that honour prefers-color-scheme
@@ -44,8 +43,10 @@ const darkCSS = `@media (prefers-color-scheme:dark){` +
 	`.mf-muted{color:#B9A48F!important}` +
 	`.mf-h2{color:#F0A15E!important;border-color:#3A2C21!important}` +
 	`.mf-foot{border-color:#3A2C21!important}` +
-	`.mf-code,.mf-callout{background:#1B1410!important}` +
+	`.mf-code{background:#3A2C21!important}` +
 	`.mf-callout{border-color:#F0A15E!important}` +
+	`.mf-box{border-color:#B9A48F!important}` +
+	`.mf-boxdone{background:#F0A15E!important;color:#1B1410!important}` +
 	`.mf-track{background:#3A2C21!important}` +
 	`.mf-fill,.mf-btn{background:#F0A15E!important}` +
 	`.mf-btn{color:#1B1410!important}}`
@@ -73,7 +74,7 @@ var htmlEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 // inline escapes s, then styles `code` spans and bare URLs.
 func inline(s string) string {
 	s = htmlEscaper.Replace(s)
-	s = codeRE.ReplaceAllString(s, `<code class="mf-code" style="background:`+colorPage+`;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:13px">$1</code>`)
+	s = codeRE.ReplaceAllString(s, `<code class="mf-code" style="background:`+colorCode+`;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:13px">$1</code>`)
 	return linkRE.ReplaceAllString(s, `<a href="$0" class="mf-accent" style="color:`+colorAccent+`;word-break:break-all">$0</a>`)
 }
 
@@ -92,7 +93,7 @@ func htmlBody(brand, body string) string {
 	}
 
 	var para []string // consecutive plain lines, flushed as one paragraph
-	inList, first := false, true
+	first := true
 	flushPara := func() {
 		if len(para) == 0 {
 			return
@@ -104,18 +105,9 @@ func htmlBody(brand, body string) string {
 		out.WriteString(`<p style="` + style + `">` + strings.Join(para, "<br>") + `</p>`)
 		para, first = nil, false
 	}
-	closeList := func() {
-		if inList {
-			out.WriteString("</ul>")
-			inList = false
-		}
-	}
-	listItem := func(content string) {
-		if !inList {
-			out.WriteString(`<ul style="margin:0 0 12px;padding:0;list-style:none">`)
-			inList = true
-		}
-		out.WriteString(`<li style="margin:0 0 6px;padding:0">` + content + `</li>`)
+	listItem := func(mark, text string) {
+		out.WriteString(`<table role="presentation" style="border-collapse:collapse;margin:0 0 6px"><tr>` +
+			`<td valign="top" style="width:28px;padding:2px 0 0">` + mark + `</td><td style="padding:0">` + text + `</td></tr></table>`)
 	}
 
 	for i, raw := range lines {
@@ -123,10 +115,8 @@ func htmlBody(brand, body string) string {
 		switch {
 		case line == "":
 			flushPara()
-			closeList()
 		case strings.HasPrefix(line, headingPrefix):
 			flushPara()
-			closeList()
 			spacing := "margin:28px 0 10px;padding-top:20px;border-top:1px solid " + colorRule + ";"
 			if i == 0 {
 				spacing = "margin:0 0 10px;"
@@ -142,28 +132,22 @@ func htmlBody(brand, body string) string {
 			listItem(bullet(strings.TrimPrefix(line, bulletPrefix)))
 		case progressRE.MatchString(line):
 			flushPara()
-			closeList()
 			out.WriteString(progress(progressRE.FindStringSubmatch(line)))
 		case labelLinkRE.MatchString(line):
 			flushPara()
-			closeList()
 			m := labelLinkRE.FindStringSubmatch(line)
 			out.WriteString(button(m[1], m[2]))
 		case strings.HasSuffix(line, ":") && !strings.Contains(line, "://"):
 			flushPara()
-			closeList()
 			out.WriteString(`<div class="mf-muted" style="margin:14px 0 6px;font-size:13px;font-weight:700;color:` + colorMuted + `">` + inline(line) + `</div>`)
 		case strings.HasSuffix(line, "?"):
 			flushPara()
-			closeList()
-			out.WriteString(`<div class="mf-callout" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid ` + colorAccent + `;background:` + colorPage + `;border-radius:0 8px 8px 0;font-size:16px">` + inline(line) + `</div>`)
+			out.WriteString(`<div class="mf-callout" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid ` + colorAccent + `;font-size:16px">` + inline(line) + `</div>`)
 		default:
-			closeList()
 			para = append(para, inline(line))
 		}
 	}
 	flushPara()
-	closeList()
 
 	header := `<span class="mf-accent" style="font-size:22px;font-weight:700;color:` + colorAccent + `;vertical-align:middle">` + htmlEscaper.Replace(brand) + `</span>`
 	if logoURL != "" {
@@ -183,21 +167,25 @@ func htmlBody(brand, body string) string {
 		out.String() + foot + `</div></div></body></html>`
 }
 
-// bullet renders a list item body: a leading "[ ]"/"[x]" becomes a checkbox glyph.
-func bullet(s string) string {
+// bullet splits a list item into its marker and text: a leading "[ ]"/"[x]"
+// becomes a checkbox, anything else a dot.
+func bullet(s string) (mark, text string) {
 	switch {
 	case strings.HasPrefix(s, checkOpen):
-		return marker(glyphOpen, colorMuted, "mf-muted") + inline(strings.TrimPrefix(s, checkOpen))
+		return checkbox(false), inline(strings.TrimPrefix(s, checkOpen))
 	case strings.HasPrefix(s, checkDone):
-		return marker(glyphDone, colorAccent, "mf-accent") + inline(strings.TrimPrefix(s, checkDone))
+		return checkbox(true), inline(strings.TrimPrefix(s, checkDone))
 	}
-	return marker("&bull;", colorAccent, "mf-accent") + inline(s)
+	return `<span class="mf-accent" style="color:` + colorAccent + `;font-size:16px;line-height:16px">&bull;</span>`, inline(s)
 }
 
-// marker is the fixed-width glyph column of a list item. Inline-block rather
-// than absolute positioning, which Gmail strips (text then touches the glyph).
-func marker(glyph, color, class string) string {
-	return `<span class="` + class + `" style="display:inline-block;width:22px;color:` + color + `;font-size:16px">` + glyph + `</span>`
+// checkbox draws a 16px box, filled with a tick when done. Plain bordered
+// spans, not unicode ballot glyphs, which clients render as colour emoji.
+func checkbox(done bool) string {
+	if done {
+		return `<span class="mf-boxdone" style="display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:4px;background:` + colorAccent + `;color:#FFFFFF;font-size:11px;font-weight:700">&#10003;</span>`
+	}
+	return `<span class="mf-box" style="display:inline-block;width:13px;height:13px;border:1.5px solid ` + colorMuted + `;border-radius:4px"></span>`
 }
 
 // progress renders "Day N: X of Y planned items done today." as a label with a bar.
