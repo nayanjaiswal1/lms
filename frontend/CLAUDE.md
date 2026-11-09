@@ -6,7 +6,7 @@ UX skills (`/frontend-design`, `/ui-ux-pro-max`): use only for UX patterns, a11y
 
 ## Design — Forge Palette
 
-`--primary` ink (light `#231D1A`, dark `#F3F2F1`): buttons, CTAs, progress. Focus ring `--ring` is ink (= `--primary`), never amber. Base font 14px (`html` 87.5%). `--ai` cyan (light `#0E7490`, dark `#22D3EE`): AI panels, hints, generated content. Amber = human, cyan = AI. Never mix. AI content: `.ai-surface` panel, `.ai-badge` chip.
+`--primary` ink (light `#231D1A`, dark `#F3F2F1`): buttons, CTAs, progress. Focus ring `--ring` follows `--primary` (theme + accent setting), never a fixed colour. Base font 14px (`html` 87.5%). `--ai` cyan (light `#0E7490`, dark `#22D3EE`): AI panels, hints, generated content. Amber = human, cyan = AI. Never mix. AI content: `.ai-surface` panel, `.ai-badge` chip.
 
 Banned (ESLint `no-restricted-syntax`; disabling needs inline reason):
 - `text-/bg-amber-*` → `primary`; `text-/bg-cyan-*` → `ai`
