@@ -33,6 +33,7 @@ import { GuestStore } from "@/lib/paths/guest-progress";
 import { isGenerated } from "@/lib/paths/generated";
 import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
+import { parseSolvedRange, solvedInRange } from "@/lib/paths/solved-filter";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 
@@ -114,6 +115,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const planned = useMemo(() => items.some(hasDay), [items]);
   const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? (planned ? DAY_GROUP : "topic")));
   const [status] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
+  const [solvedParam] = useQueryState("solved", parseAsString);
+  const solved = useMemo(() => parseSolvedRange(solvedParam), [solvedParam]);
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
   const [panelOpen, setPanelOpen] = useState(true);
@@ -131,7 +134,14 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const live = useOptimisticItems(items);
   const done = live.filter((i) => i.status === "done").length;
   // filter on what the click just did, but hand the rows the base items (they apply the queued changes themselves)
-  const visible = useMemo(() => items.filter((_, i) => matches(live[i], tracked ? status : status === "revisit" || status === "starred" ? "all" : status)), [items, live, status, tracked]);
+  const visible = useMemo(
+    () =>
+      items.filter(
+        (_, i) =>
+          matches(live[i], tracked ? status : status === "revisit" || status === "starred" ? "all" : status) && (!solved || (live[i] !== undefined && solvedInRange(live[i], solved))),
+      ),
+    [items, live, status, tracked, solved],
+  );
 
   const href = (changes: Record<string, string | null>) => {
     const qs = new URLSearchParams(search.toString());
@@ -166,7 +176,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
 
   const controls = (
     <>
-      <PathControls grouped={!flat} groupBy={groupBy} groupOptions={options} status={status} tracked={tracked} onGroupPick={pickGroup} />
+      <PathControls grouped={!flat} groupBy={groupBy} groupOptions={options} solved={solved} status={status} tracked={tracked} onGroupPick={pickGroup} />
       {groupBy !== "none" && !flat && <GroupExpandToggle />}
     </>
   );
@@ -179,7 +189,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
         <p>Nothing matches this filter.</p>
         <Button asChild size="sm" variant="outline">
-          <Link href={href({ status: null })} scroll={false}>
+          <Link href={href({ status: null, solved: null })} scroll={false}>
             Clear filter
           </Link>
         </Button>
