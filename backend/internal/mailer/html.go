@@ -100,7 +100,7 @@ func htmlBody(brand, body string) string {
 		}
 		style := "margin:0 0 12px;"
 		if first && sectioned {
-			style = "margin:0 0 20px;font-size:20px;line-height:1.35;font-weight:700;"
+			style = "margin:0;font-size:20px;line-height:1.35;font-weight:700;"
 		}
 		out.WriteString(`<p style="` + style + `">` + strings.Join(para, "<br>") + `</p>`)
 		para, first = nil, false
@@ -117,7 +117,7 @@ func htmlBody(brand, body string) string {
 			flushPara()
 		case strings.HasPrefix(line, headingPrefix):
 			flushPara()
-			spacing := "margin:20px 0 8px;padding-top:16px;border-top:1px solid " + colorRule + ";"
+			spacing := "margin:16px 0 8px;padding-top:16px;border-top:1px solid " + colorRule + ";"
 			if i == 0 {
 				spacing = "margin:0 0 10px;"
 			}
@@ -162,7 +162,7 @@ func htmlBody(brand, body string) string {
 	return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>` + darkCSS + `</style></head>` +
 		`<body class="mf-page" style="margin:0;background:` + colorPage + `;font-family:Arial,Helvetica,sans-serif">` +
 		`<div class="mf-page" style="max-width:560px;margin:0 auto;padding:12px">` +
-		`<div style="padding:4px 0 12px">` + header + `</div>` +
+		`<div style="padding:4px 0 20px">` + header + `</div>` +
 		`<div class="mf-card" style="background:` + colorCard + `;border-radius:14px;padding:8px 0 12px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
 		out.String() + foot + `</div></div></body></html>`
 }
