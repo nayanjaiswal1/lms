@@ -16,7 +16,7 @@
 FROM alpine:3.21 AS dl
 ARG HADOLINT_VERSION=2.12.0
 ARG HADOLINT_SHA256=56de6d5e5ec427e17b74fa48d51271c7fc0d61244bf5c90e828aab8362d55010
-RUN apk add --no-cache curl     && curl -fsSL -o /hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64"     && echo "$HADOLINT_SHA256  /hadolint" | sha256sum -c -     && chmod +x /hadolint
+RUN apk add --no-cache curl     && curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /hadolint "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-Linux-x86_64"     && echo "$HADOLINT_SHA256  /hadolint" | sha256sum -c -     && chmod +x /hadolint
 
 FROM docker:28-dind
 

@@ -22,7 +22,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /dl
 RUN set -e; mkdir /out; \
-    get() { curl -fsSL -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }; \
+    get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }; \
     get docker.tgz "https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_VERSION}.tgz" "$DOCKER_SHA256"; \
     tar -xzf docker.tgz docker/docker; mv docker/docker /out/docker; \
     mkdir -p /out/plugins; \
