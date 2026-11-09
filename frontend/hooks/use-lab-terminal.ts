@@ -6,6 +6,7 @@ import type { FitAddon as XFitAddon } from "@xterm/addon-fit"
 import { mintWSTokenAction } from "@/app/(app)/labs/[labId]/actions"
 import { getEditorSettings, subscribeEditorSettings } from "@/lib/labs/editor-settings"
 import { LAB_PROXY_WS_URL } from "@/lib/labs/preview-url"
+import { finalCloseMessage, isFinalMintStatus } from "@/lib/labs/terminal-retry"
 
 interface UseLabTerminalOptions {
  sessionId: string
@@ -20,12 +21,24 @@ interface UseLabTerminalReturn {
  * apart from "gave up, needs a click" instead of showing the same generic
  * message throughout. */
  hasGivenUp: boolean
+ /** Why the hook stopped retrying when retrying cannot help (terminal limit,
+ * revoked session, mint refused); null when it simply ran out of attempts. */
+ giveUpReason: string | null
  reconnectManually: () => void
  /** Types `text` into the shell as if the user had typed it (no newline). */
  sendText: (text: string) => void
 }
 
 const RECONNECT_DELAYS = [1000, 2000, 4000, 8000] as const
+
+interface ConnState {
+ connected: boolean
+ gaveUp: boolean
+ giveUpReason: string | null
+}
+const DISCONNECTED: ConnState = { connected: false, gaveUp: false, giveUpReason: null }
+
+const MINT_FAILED_MESSAGE = "Couldn't start the terminal."
 
 // ttyd wire protocol (github.com/tsl0922/ttyd): the first WS message from the
 // client must be a plain (unprefixed) JSON auth/size frame, or the server
@@ -45,7 +58,7 @@ export function useLabTerminal({
  // gaveUp are read together by every consumer and only ever change at the
  // same handful of call sites, so there is no independent-update case that
  // would need them split.
- const [connState, setConnState] = useState({ connected: false, gaveUp: false })
+ const [connState, setConnState] = useState<ConnState>(DISCONNECTED)
  // `LabTerminal` is loaded via next/dynamic({ ssr: false }), so its ref-bearing
  // div doesn't exist on this hook's first render — a plain useRef would capture
  // `current === null` once and never re-run since the ref object's identity
@@ -62,7 +75,7 @@ export function useLabTerminal({
 
  const reconnectManually = useCallback(() => {
  reconnectCountRef.current = 0
- setConnState((prev) => ({ connected: prev.connected, gaveUp: false }))
+ setConnState((prev) => ({ ...prev, gaveUp: false, giveUpReason: null }))
  reconnectFnRef.current?.()
  }, [])
 
@@ -76,8 +89,6 @@ export function useLabTerminal({
  if (!containerNode) return
 
  let disposed = false
- let heartbeatInterval: ReturnType<typeof setInterval> | null = null
- let lastPongCheck: ReturnType<typeof setTimeout> | null = null
  let reconnectTimeout: ReturnType<typeof setTimeout> | null = null
  let resizeDebounce: ReturnType<typeof setTimeout> | null = null
  let resizeObserver: ResizeObserver | null = null
@@ -102,7 +113,7 @@ export function useLabTerminal({
  if (disposed) return
  const delay = RECONNECT_DELAYS[reconnectCountRef.current]
  if (delay === undefined) {
- setConnState({ connected: false, gaveUp: true })
+ setConnState({ connected: false, gaveUp: true, giveUpReason: null })
  return
  }
  reconnectCountRef.current += 1
@@ -118,6 +129,12 @@ export function useLabTerminal({
  void mintWSTokenAction(sessionId).then((res) => {
  if (disposed) return
  if (!res.ok || !res.data) {
+ // 4xx means the server refused (rate limit, no access): retrying won't help.
+ // Network/5xx failures are transient and keep the backoff.
+ if (isFinalMintStatus(res.status)) {
+ setConnState({ connected: false, gaveUp: true, giveUpReason: res.error ?? MINT_FAILED_MESSAGE })
+ return
+ }
  scheduleReconnect()
  return
  }
@@ -146,8 +163,10 @@ export function useLabTerminal({
  ws.close()
  return
  }
- reconnectCountRef.current = 0
- setConnState({ connected: true, gaveUp: false })
+ // The retry budget is only refilled by the first output frame (onmessage):
+ // an upgrade that is accepted and then refused (limit, auth) must not
+ // reset the backoff or it would retry forever.
+ setConnState({ connected: true, gaveUp: false, giveUpReason: null })
 
  // ttyd only spawns the pty after receiving this unprefixed init frame.
  ws.send(
@@ -157,29 +176,11 @@ export function useLabTerminal({
  rows: term?.rows ?? 24,
  }),
  )
-
- // ttyd has no application-level pong, so "did we receive data lately"
- // can't distinguish an idle shell from a dead link — killing on that
- // signal executed every healthy-but-quiet terminal ~20s in (the
- // repeated fresh prompts users saw). Probe liveness by sending a
- // no-op resize (a real protocol frame ttyd accepts silently) and
- // checking the socket actually flushed it: a half-dead connection
- // accumulates in bufferedAmount, an idle-healthy one drains to 0.
- heartbeatInterval = setInterval(() => {
- if (ws.readyState !== WebSocket.OPEN) return
- ws.send(
- TTYD_RESIZE +
- JSON.stringify({ columns: term?.cols ?? 80, rows: term?.rows ?? 24 }),
- )
- if (lastPongCheck) clearTimeout(lastPongCheck)
- lastPongCheck = setTimeout(() => {
- if (ws.bufferedAmount > 0) ws.close()
- }, 5000)
- }, 15000)
  }
 
  ws.onmessage = (e: MessageEvent) => {
  if (!isCurrent()) return
+ reconnectCountRef.current = 0
  if (e.data instanceof ArrayBuffer) {
  const bytes = new Uint8Array(e.data)
  if (bytes.length > 0 && bytes[0] === TTYD_OUTPUT_BYTE) {
@@ -193,19 +194,16 @@ export function useLabTerminal({
  }
  }
 
- ws.onclose = () => {
+ ws.onclose = (e: CloseEvent) => {
  if (!isCurrent()) return
+ const finalMessage = finalCloseMessage(e.code)
+ if (finalMessage) {
+ setConnState({ connected: false, gaveUp: true, giveUpReason: finalMessage })
+ return
+ }
  // Preserves the current gaveUp value — scheduleReconnect below is
  // what decides whether THIS close was the last attempt.
- setConnState((prev) => ({ connected: false, gaveUp: prev.gaveUp }))
- if (heartbeatInterval) {
- clearInterval(heartbeatInterval)
- heartbeatInterval = null
- }
- if (lastPongCheck) {
- clearTimeout(lastPongCheck)
- lastPongCheck = null
- }
+ setConnState((prev) => ({ ...prev, connected: false }))
  scheduleReconnect()
  }
 
@@ -320,15 +318,13 @@ export function useLabTerminal({
  disposed = true
  unsubscribeSettings()
  reconnectFnRef.current = null
- if (heartbeatInterval) clearInterval(heartbeatInterval)
- if (lastPongCheck) clearTimeout(lastPongCheck)
  if (reconnectTimeout) clearTimeout(reconnectTimeout)
  if (resizeDebounce) clearTimeout(resizeDebounce)
  resizeObserver?.disconnect()
  wsRef.current?.close()
  termRef.current?.dispose()
  termRef.current = null
- setConnState({ connected: false, gaveUp: false })
+ setConnState(DISCONNECTED)
  }
  }, [sessionId, containerNode])
 
@@ -336,6 +332,7 @@ export function useLabTerminal({
  containerRef,
  isConnected: connState.connected,
  hasGivenUp: connState.gaveUp,
+ giveUpReason: connState.giveUpReason,
  reconnectManually,
  sendText,
  }

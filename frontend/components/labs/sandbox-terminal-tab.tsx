@@ -21,11 +21,12 @@ interface SandboxTerminalTabProps {
  * its connection (and shell) dies with it.
  */
 export function SandboxTerminalTab({ sessionId }: SandboxTerminalTabProps) {
-  const { containerRef, isConnected, hasGivenUp, reconnectManually, sendText } = useLabTerminal({ sessionId })
+  const { containerRef, isConnected, hasGivenUp, giveUpReason, reconnectManually, sendText } = useLabTerminal({ sessionId })
   return (
     <LabTerminal
       containerRef={containerRef}
       hasGivenUp={hasGivenUp}
+      giveUpReason={giveUpReason}
       isConnected={isConnected}
       reconnectManually={reconnectManually}
       sendText={sendText}

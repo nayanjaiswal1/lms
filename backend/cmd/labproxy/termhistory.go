@@ -25,17 +25,31 @@ const (
 	ttydOutputPrefix = '0'
 )
 
-// termRecorder buffers a session's terminal output and flushes it to Redis
-// in bounded chunks. Used by exactly one relay goroutine — not thread-safe.
+// termRecorder buffers a session's terminal output and flushes it to Redis in
+// bounded chunks from its own goroutine, so a slow Redis never stalls the
+// relay. record is non-blocking (a full queue drops the frame: history is a
+// hint aid, not a log); close flushes the tail and must be called after the
+// last record.
 type termRecorder struct {
-	rdb       *redis.Client
-	key       string
-	buf       []byte
-	lastFlush time.Time
+	rdb    *redis.Client
+	key    string
+	frames chan []byte
+	done   chan struct{}
+	buf    []byte
 }
 
+// termFrameQueue bounds frames waiting for the flusher goroutine.
+const termFrameQueue = 256
+
 func newTermRecorder(rdb *redis.Client, sessionID string) *termRecorder {
-	return &termRecorder{rdb: rdb, key: termHistoryKeyPrefix + sessionID, lastFlush: time.Now()}
+	t := &termRecorder{
+		rdb:    rdb,
+		key:    termHistoryKeyPrefix + sessionID,
+		frames: make(chan []byte, termFrameQueue),
+		done:   make(chan struct{}),
+	}
+	go t.run()
+	return t
 }
 
 // record takes one raw ttyd frame; only output frames are kept.
@@ -43,9 +57,38 @@ func (t *termRecorder) record(frame []byte) {
 	if len(frame) < 2 || frame[0] != ttydOutputPrefix {
 		return
 	}
-	t.buf = append(t.buf, frame[1:]...)
-	if len(t.buf) >= termChunkBytes || time.Since(t.lastFlush) >= termFlushInterval {
-		t.flush()
+	select {
+	case t.frames <- frame[1:]:
+	default:
+	}
+}
+
+// close stops the recorder after flushing everything already recorded.
+func (t *termRecorder) close() {
+	close(t.frames)
+	<-t.done
+}
+
+// run accumulates frames and flushes on size or on the timer, so a quiet
+// terminal's last output still lands within termFlushInterval.
+func (t *termRecorder) run() {
+	defer close(t.done)
+	ticker := time.NewTicker(termFlushInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case f, ok := <-t.frames:
+			if !ok {
+				t.flush()
+				return
+			}
+			t.buf = append(t.buf, f...)
+			if len(t.buf) >= termChunkBytes {
+				t.flush()
+			}
+		case <-ticker.C:
+			t.flush()
+		}
 	}
 }
 
@@ -58,7 +101,6 @@ func (t *termRecorder) flush() {
 	}
 	data := t.buf
 	t.buf = nil
-	t.lastFlush = time.Now()
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
