@@ -30,9 +30,25 @@ const (
 	noteIndent              = "    "
 	checkOpen               = "[ ] "
 	checkDone               = "[x] "
-	glyphOpen               = "&#9744;"
-	glyphDone               = "&#9745;"
+	glyphOpen               = "&#9744;&#xFE0E;" // FE0E: text presentation, no colour emoji
+	glyphDone               = "&#9745;&#xFE0E;"
 )
+
+// darkCSS re-colours the layout for clients that honour prefers-color-scheme
+// (Apple Mail, iOS, Outlook.com); the inline light colours stay the fallback.
+// !important is needed to beat the inline styles.
+const darkCSS = `@media (prefers-color-scheme:dark){` +
+	`.mf-page{background:#1B1410!important}` +
+	`.mf-card{background:#261C15!important;border-color:#3A2C21!important;color:#F3E6D8!important}` +
+	`.mf-accent{color:#F0A15E!important}` +
+	`.mf-muted{color:#B9A48F!important}` +
+	`.mf-h2{color:#F0A15E!important;border-color:#3A2C21!important}` +
+	`.mf-foot{border-color:#3A2C21!important}` +
+	`.mf-code,.mf-callout{background:#1B1410!important}` +
+	`.mf-callout{border-color:#F0A15E!important}` +
+	`.mf-track{background:#3A2C21!important}` +
+	`.mf-fill,.mf-btn{background:#F0A15E!important}` +
+	`.mf-btn{color:#1B1410!important}}`
 
 var (
 	linkRE      = regexp.MustCompile(`https?://[^\s<>"]+`)
@@ -57,8 +73,8 @@ var htmlEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 // inline escapes s, then styles `code` spans and bare URLs.
 func inline(s string) string {
 	s = htmlEscaper.Replace(s)
-	s = codeRE.ReplaceAllString(s, `<code style="background:`+colorPage+`;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:13px">$1</code>`)
-	return linkRE.ReplaceAllString(s, `<a href="$0" style="color:`+colorAccent+`;word-break:break-all">$0</a>`)
+	s = codeRE.ReplaceAllString(s, `<code class="mf-code" style="background:`+colorPage+`;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:13px">$1</code>`)
+	return linkRE.ReplaceAllString(s, `<a href="$0" class="mf-accent" style="color:`+colorAccent+`;word-break:break-all">$0</a>`)
 }
 
 // htmlBody wraps the plain-text body in a branded card layout: "## " lines
@@ -99,7 +115,7 @@ func htmlBody(brand, body string) string {
 			out.WriteString(`<ul style="margin:0 0 12px;padding:0;list-style:none">`)
 			inList = true
 		}
-		out.WriteString(`<li style="margin:0 0 6px;padding:0 0 0 20px;position:relative">` + content + `</li>`)
+		out.WriteString(`<li style="margin:0 0 6px;padding:0">` + content + `</li>`)
 	}
 
 	for i, raw := range lines {
@@ -115,12 +131,12 @@ func htmlBody(brand, body string) string {
 			if i == 0 {
 				spacing = "margin:0 0 10px;"
 			}
-			out.WriteString(`<h2 style="` + spacing + `font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:` + colorAccent + `">` + inline(strings.TrimPrefix(line, headingPrefix)) + `</h2>`)
+			out.WriteString(`<h2 class="mf-h2" style="` + spacing + `font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:` + colorAccent + `">` + inline(strings.TrimPrefix(line, headingPrefix)) + `</h2>`)
 			first = false
 		case strings.HasPrefix(line, noteIndent):
 			// Indented continuation of the previous list item (the student's note).
 			flushPara()
-			out.WriteString(`<div style="margin:-2px 0 8px 20px;font-size:13px;color:` + colorMuted + `;font-style:italic">` + inline(strings.TrimSpace(line)) + `</div>`)
+			out.WriteString(`<div class="mf-muted" style="margin:-2px 0 8px 22px;font-size:13px;color:` + colorMuted + `;font-style:italic">` + inline(strings.TrimSpace(line)) + `</div>`)
 		case strings.HasPrefix(line, bulletPrefix):
 			flushPara()
 			listItem(bullet(strings.TrimPrefix(line, bulletPrefix)))
@@ -136,11 +152,11 @@ func htmlBody(brand, body string) string {
 		case strings.HasSuffix(line, ":") && !strings.Contains(line, "://"):
 			flushPara()
 			closeList()
-			out.WriteString(`<div style="margin:14px 0 6px;font-size:13px;font-weight:700;color:` + colorMuted + `">` + inline(line) + `</div>`)
+			out.WriteString(`<div class="mf-muted" style="margin:14px 0 6px;font-size:13px;font-weight:700;color:` + colorMuted + `">` + inline(line) + `</div>`)
 		case strings.HasSuffix(line, "?"):
 			flushPara()
 			closeList()
-			out.WriteString(`<div style="margin:0 0 12px;padding:10px 14px;border-left:4px solid ` + colorAccent + `;background:` + colorPage + `;border-radius:0 8px 8px 0;font-size:16px">` + inline(line) + `</div>`)
+			out.WriteString(`<div class="mf-callout" style="margin:0 0 12px;padding:10px 14px;border-left:4px solid ` + colorAccent + `;background:` + colorPage + `;border-radius:0 8px 8px 0;font-size:16px">` + inline(line) + `</div>`)
 		default:
 			closeList()
 			para = append(para, inline(line))
@@ -149,21 +165,21 @@ func htmlBody(brand, body string) string {
 	flushPara()
 	closeList()
 
-	header := `<span style="font-size:22px;font-weight:700;color:` + colorAccent + `;vertical-align:middle">` + htmlEscaper.Replace(brand) + `</span>`
+	header := `<span class="mf-accent" style="font-size:22px;font-weight:700;color:` + colorAccent + `;vertical-align:middle">` + htmlEscaper.Replace(brand) + `</span>`
 	if logoURL != "" {
 		header = `<img src="` + logoURL + `" width="44" height="44" alt="" style="vertical-align:middle;margin-right:12px;border-radius:10px">` + header
 	}
 	foot := ""
 	if footer != "" {
-		foot = `<div style="margin-top:24px;padding-top:16px;border-top:1px solid ` + colorRule + `;font-size:12px;line-height:1.5;color:` + colorMuted + `">` +
+		foot = `<div class="mf-foot" style="margin-top:24px;padding-top:16px;border-top:1px solid ` + colorRule + `;font-size:12px;line-height:1.5;color:` + colorMuted + `">` +
 			`You are receiving this because you turned on this email in ` + htmlEscaper.Replace(brand) + `. ` +
-			`<a href="` + htmlEscaper.Replace(footer) + `" style="color:` + colorMuted + `;text-decoration:underline">` + unsubscribeText + `</a></div>`
+			`<a href="` + htmlEscaper.Replace(footer) + `" class="mf-muted" style="color:` + colorMuted + `;text-decoration:underline">` + unsubscribeText + `</a></div>`
 	}
-	return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>` +
-		`<body style="margin:0;background:` + colorPage + `;font-family:Arial,Helvetica,sans-serif">` +
-		`<div style="max-width:560px;margin:0 auto;padding:16px">` +
+	return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>` + darkCSS + `</style></head>` +
+		`<body class="mf-page" style="margin:0;background:` + colorPage + `;font-family:Arial,Helvetica,sans-serif">` +
+		`<div class="mf-page" style="max-width:560px;margin:0 auto;padding:16px">` +
 		`<div style="padding:8px 4px 16px">` + header + `</div>` +
-		`<div style="background:` + colorCard + `;border:1px solid ` + colorRule + `;border-radius:14px;padding:24px 20px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
+		`<div class="mf-card" style="background:` + colorCard + `;border:1px solid ` + colorRule + `;border-radius:14px;padding:24px 20px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
 		out.String() + foot + `</div></div></body></html>`
 }
 
@@ -171,15 +187,17 @@ func htmlBody(brand, body string) string {
 func bullet(s string) string {
 	switch {
 	case strings.HasPrefix(s, checkOpen):
-		return checkbox(glyphOpen, colorMuted) + inline(strings.TrimPrefix(s, checkOpen))
+		return marker(glyphOpen, colorMuted, "mf-muted") + inline(strings.TrimPrefix(s, checkOpen))
 	case strings.HasPrefix(s, checkDone):
-		return checkbox(glyphDone, colorAccent) + inline(strings.TrimPrefix(s, checkDone))
+		return marker(glyphDone, colorAccent, "mf-accent") + inline(strings.TrimPrefix(s, checkDone))
 	}
-	return `<span style="position:absolute;left:4px;color:` + colorAccent + `">&bull;</span>` + inline(s)
+	return marker("&bull;", colorAccent, "mf-accent") + inline(s)
 }
 
-func checkbox(glyph, color string) string {
-	return `<span style="position:absolute;left:0;color:` + color + `;font-size:16px">` + glyph + `</span>`
+// marker is the fixed-width glyph column of a list item. Inline-block rather
+// than absolute positioning, which Gmail strips (text then touches the glyph).
+func marker(glyph, color, class string) string {
+	return `<span class="` + class + `" style="display:inline-block;width:22px;color:` + color + `;font-size:16px">` + glyph + `</span>`
 }
 
 // progress renders "Day N: X of Y planned items done today." as a label with a bar.
@@ -191,12 +209,12 @@ func progress(m []string) string {
 		pct = done * 100 / total
 	}
 	return fmt.Sprintf(`<div style="margin:0 0 10px"><div style="font-size:14px;margin-bottom:6px"><b>%s</b> &middot; %d of %d planned items done today</div>`+
-		`<div style="height:8px;background:%s;border-radius:4px"><div style="width:%d%%;height:8px;background:%s;border-radius:4px"></div></div></div>`,
+		`<div class="mf-track" style="height:8px;background:%s;border-radius:4px"><div class="mf-fill" style="width:%d%%;height:8px;background:%s;border-radius:4px"></div></div></div>`,
 		htmlEscaper.Replace(m[1]), done, total, colorTrack, pct, colorAccent)
 }
 
 // button renders a "Label: URL" line as a call-to-action button.
 func button(label, url string) string {
-	return `<p style="margin:0 0 14px"><a href="` + htmlEscaper.Replace(url) + `" style="display:inline-block;padding:10px 18px;background:` + colorAccent +
+	return `<p style="margin:0 0 14px"><a href="` + htmlEscaper.Replace(url) + `" class="mf-btn" style="display:inline-block;padding:10px 18px;background:` + colorAccent +
 		`;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:700;font-size:14px">` + inline(label) + `</a></p>`
 }
