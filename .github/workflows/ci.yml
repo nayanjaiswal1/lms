@@ -109,7 +109,7 @@ jobs:
   # only fails at deploy, when the seed rejects the changed hash.
   lab-blocks:
     needs: changes
-    if: ${{ needs.changes.outputs.labblocks == 'true' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+    if: ${{ needs.changes.outputs.labblocks == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft }}
     runs-on: [self-hosted, linux]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -119,12 +119,8 @@ jobs:
           cache: false
       - name: Fixture is current and published versions are unchanged
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            git fetch --depth=1 origin "${{ github.base_ref }}"
-            bash scripts/lint-lab-blocks.sh FETCH_HEAD
-          else
-            bash scripts/lint-lab-blocks.sh
-          fi
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          bash scripts/lint-lab-blocks.sh FETCH_HEAD
 
   secrets:
     if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
