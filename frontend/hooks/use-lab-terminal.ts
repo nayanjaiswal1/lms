@@ -6,6 +6,7 @@ import type { FitAddon as XFitAddon } from "@xterm/addon-fit"
 import { mintWSTokenAction } from "@/app/(app)/labs/[labId]/actions"
 import { getEditorSettings, subscribeEditorSettings } from "@/lib/labs/editor-settings"
 import { LAB_PROXY_WS_URL } from "@/lib/labs/preview-url"
+import { finalCloseMessage, isFinalMintStatus } from "@/lib/labs/terminal-retry"
 
 interface UseLabTerminalOptions {
  sessionId: string
@@ -37,15 +38,6 @@ interface ConnState {
 }
 const DISCONNECTED: ConnState = { connected: false, gaveUp: false, giveUpReason: null }
 
-// labproxy refuses a connect after the upgrade with close code 4000 + the
-// HTTP status it would have answered (cmd/labproxy closeCodeBase). Those in
-// this map are final: retrying with a fresh token cannot change the outcome.
-const CLOSE_CODE_BASE = 4000
-const FINAL_CLOSE_MESSAGES: Record<number, string> = {
- 429: "Too many terminals are open. Close one and reconnect.",
- 403: "This terminal belongs to another account.",
- 404: "This lab session no longer exists.",
-}
 const MINT_FAILED_MESSAGE = "Couldn't start the terminal."
 
 // ttyd wire protocol (github.com/tsl0922/ttyd): the first WS message from the
@@ -139,7 +131,7 @@ export function useLabTerminal({
  if (!res.ok || !res.data) {
  // 4xx means the server refused (rate limit, no access): retrying won't help.
  // Network/5xx failures are transient and keep the backoff.
- if (res.status !== undefined && res.status >= 400 && res.status < 500) {
+ if (isFinalMintStatus(res.status)) {
  setConnState({ connected: false, gaveUp: true, giveUpReason: res.error ?? MINT_FAILED_MESSAGE })
  return
  }
@@ -204,7 +196,7 @@ export function useLabTerminal({
 
  ws.onclose = (e: CloseEvent) => {
  if (!isCurrent()) return
- const finalMessage = FINAL_CLOSE_MESSAGES[e.code - CLOSE_CODE_BASE]
+ const finalMessage = finalCloseMessage(e.code)
  if (finalMessage) {
  setConnState({ connected: false, gaveUp: true, giveUpReason: finalMessage })
  return
