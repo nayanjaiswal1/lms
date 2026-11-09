@@ -16,7 +16,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /dl
 RUN set -e; \
-    fetch() { curl -fsSL -o "$1.tgz" "$2"; echo "$3  $1.tgz" | sha256sum -c -; tar -xzf "$1.tgz"; }; \
+    fetch() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$1.tgz" "$2"; echo "$3  $1.tgz" | sha256sum -c -; tar -xzf "$1.tgz"; }; \
     fetch prom "https://github.com/prometheus/prometheus/releases/download/v${PROM_VERSION}/prometheus-${PROM_VERSION}.linux-amd64.tar.gz" "$PROM_SHA256"; \
     fetch am   "https://github.com/prometheus/alertmanager/releases/download/v${AM_VERSION}/alertmanager-${AM_VERSION}.linux-amd64.tar.gz" "$AM_SHA256"; \
     fetch ne   "https://github.com/prometheus/node_exporter/releases/download/v${NE_VERSION}/node_exporter-${NE_VERSION}.linux-amd64.tar.gz" "$NE_SHA256"; \
