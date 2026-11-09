@@ -38,7 +38,7 @@ const (
 // !important is needed to beat the inline styles.
 const darkCSS = `@media (prefers-color-scheme:dark){` +
 	`.mf-page{background:#1B1410!important}` +
-	`.mf-card{background:#261C15!important;border-color:#3A2C21!important;color:#F3E6D8!important}` +
+	`.mf-card{background:#261C15!important;color:#F3E6D8!important}` +
 	`.mf-accent{color:#F0A15E!important}` +
 	`.mf-muted{color:#B9A48F!important}` +
 	`.mf-h2{color:#F0A15E!important;border-color:#3A2C21!important}` +
@@ -163,7 +163,7 @@ func htmlBody(brand, body string) string {
 		`<body class="mf-page" style="margin:0;background:` + colorPage + `;font-family:Arial,Helvetica,sans-serif">` +
 		`<div class="mf-page" style="max-width:560px;margin:0 auto;padding:16px">` +
 		`<div style="padding:8px 4px 16px">` + header + `</div>` +
-		`<div class="mf-card" style="background:` + colorCard + `;border:1px solid ` + colorRule + `;border-radius:14px;padding:24px 20px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
+		`<div class="mf-card" style="background:` + colorCard + `;border-radius:14px;padding:24px 20px;font-size:15px;line-height:1.6;color:` + colorInk + `">` +
 		out.String() + foot + `</div></div></body></html>`
 }
 
