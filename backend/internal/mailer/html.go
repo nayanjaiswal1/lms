@@ -19,6 +19,9 @@ const (
 	colorTrack  = "#F3E6D3"
 )
 
+// tagline sits under the brand name in every email header.
+const tagline = "Learn it. Revise it. Own it."
+
 // Plain-text conventions htmlBody turns into markup. The text part stays the
 // source of truth, so these are what bodies are written in.
 const (
@@ -149,7 +152,8 @@ func htmlBody(brand, body string) string {
 	}
 	flushPara()
 
-	header := `<span class="mf-accent" style="font-size:22px;font-weight:700;color:` + colorAccent + `;vertical-align:middle">` + htmlEscaper.Replace(brand) + `</span>`
+	header := `<span style="display:inline-block;vertical-align:middle"><span class="mf-accent" style="font-size:22px;font-weight:700;line-height:1.2;color:` + colorAccent + `">` + htmlEscaper.Replace(brand) + `</span><br>` +
+		`<span class="mf-muted" style="font-size:12px;letter-spacing:.04em;color:` + colorMuted + `">` + tagline + `</span></span>`
 	if logoURL != "" {
 		header = `<img src="` + logoURL + `" width="44" height="44" alt="" style="vertical-align:middle;margin-right:12px;border-radius:10px">` + header
 	}
