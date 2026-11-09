@@ -180,7 +180,8 @@ pipeline {
           stages {
             stage('Test') {
               when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
-              steps { sh 'cd backend && go vet ./... && go test ./...' } // host go: internal/testdb needs the host Docker daemon
+              agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
+              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test ./...' }
             }
             stage('Image') {
               when { expression { isLocal() } }
@@ -217,27 +218,32 @@ pipeline {
         // any failure fails the pipeline. The labset/cache hold graders and fix/cheat overlays:
         // only the new cache entries are stashed (Jenkins-internal) and only reports are archived.
         stage('Lab artifacts') {
-          // Always built-in: its cache ($LAB_VERIFY_CACHE) is the one 'Check labs' reads, so an unchanged recipe is a
-          // cache hit and nothing re-runs; a second agent's private cache diverged and re-verified (and failed) every build.
-          agent { label 'built-in' }
-          environment { LAB_VERIFY_PARALLEL = '1'; LAB_CACHE_DIR = "${env.LAB_VERIFY_CACHE}" }
+          // Runs on the build agent (the 16-core laptop; built-in when it is offline): the 4-core k3s host starved verify
+          // under the parallel Backend/Frontend/Cluster work and failed healthy recipes on timing. Every live cache entry is
+          // stashed below and merged into built-in's $LAB_VERIFY_CACHE by 'Check labs', so the agent's own cache
+          // (default ~/.cache/mindforge-lab-verify, seeded from ghcr.io when empty) never has to match built-in's.
+          agent { label env.CHECK_NODE }
+          environment { LAB_VERIFY_PARALLEL = "${env.CHECK_NODE == 'built-in' ? '1' : '3'}" }
           steps {
             script {
-              // a wiped host restores the lab image + verify cache from ghcr.io (this stage only); no credential = local state only
-              try {
-                withCredentials([usernamePassword(credentialsId: 'ghcr-token', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
-                  withEnv(["LAB_STATE_REGISTRY=ghcr.io/${env.GHCR_USER.toLowerCase()}"]) {
-                    sh '''
-                      export DOCKER_CONFIG="$(mktemp -d)"
-                      trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-                      echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-                      bash scripts/ci-lab-artifacts.sh
-                    '''
+              def cacheEnv = env.CHECK_NODE == 'built-in' ? ["LAB_CACHE_DIR=${env.LAB_VERIFY_CACHE}"] : []
+              withEnv(cacheEnv) {
+                // a wiped host restores the lab image + verify cache from ghcr.io (this stage only); no credential = local state only
+                try {
+                  withCredentials([usernamePassword(credentialsId: 'ghcr-token', usernameVariable: 'GHCR_USER', passwordVariable: 'GHCR_TOKEN')]) {
+                    withEnv(["LAB_STATE_REGISTRY=ghcr.io/${env.GHCR_USER.toLowerCase()}"]) {
+                      sh '''
+                        export DOCKER_CONFIG="$(mktemp -d)"
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+                        bash scripts/ci-lab-artifacts.sh
+                      '''
+                    }
                   }
+                } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException ignored) {
+                  echo "ghcr-token credential missing: Lab artifacts uses local state only"
+                  sh 'bash scripts/ci-lab-artifacts.sh'
                 }
-              } catch (org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException ignored) {
-                echo "ghcr-token credential missing: Lab artifacts uses local state only"
-                sh 'bash scripts/ci-lab-artifacts.sh'
               }
             }
             stash name: 'lab-cache-new', includes: 'lab-cache-new/**', allowEmpty: true
