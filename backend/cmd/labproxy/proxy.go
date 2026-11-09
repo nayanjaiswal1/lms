@@ -105,9 +105,15 @@ type ProxyHandler struct {
 	// with the viewer's app-origin session.
 	idePathMode bool
 	upgrader    websocket.Upgrader
-	wg          sync.WaitGroup
-	draining    atomic.Bool
 	conns       *connLimiter
+
+	// trackMu orders track() against beginDrain() so wg.Add never races wg.Wait.
+	trackMu  sync.Mutex
+	wg       sync.WaitGroup
+	draining atomic.Bool
+	// drainCh is closed by beginDrain; live relays send CloseGoingAway so
+	// clients reconnect to another replica instead of waiting out the 90s drain.
+	drainCh chan struct{}
 }
 
 // NewProxyHandler constructs a ProxyHandler with all dependencies injected.
@@ -122,6 +128,7 @@ func NewProxyHandler(pool *pgxpool.Pool, rdb *redis.Client, jwtSecret, jwtIssuer
 		pool:          pool,
 		rdb:           rdb,
 		conns:         newConnLimiter(rdb),
+		drainCh:       make(chan struct{}),
 		jwtSecret:     jwtSecret,
 		jwtIssuer:     jwtIssuer,
 		previewDomain: previewDomain,
@@ -144,12 +151,57 @@ func (h *ProxyHandler) rejectIfDraining(w http.ResponseWriter) bool {
 	return true
 }
 
+// Terminal WebSocket timing. The browser leg is probed with ping/pong so a
+// silently dead client (laptop closed, NAT dropped) frees its lease and
+// container connection within pongWait; writes never block longer than writeWait.
+const (
+	pingInterval = 25 * time.Second
+	pongWait     = 60 * time.Second
+	writeWait    = 10 * time.Second
+	dialTimeout  = 10 * time.Second
+	// closeCodeBase + HTTP status is the application close code sent when a
+	// terminal connect is refused after the upgrade (4401, 4429, 4503, ...),
+	// so the client can tell a retryable failure from a terminal one.
+	closeCodeBase = 4000
+)
+
+// track registers a live request for drain accounting; false means shutdown has
+// begun and the request must be refused.
+func (h *ProxyHandler) track() bool {
+	h.trackMu.Lock()
+	defer h.trackMu.Unlock()
+	if h.draining.Load() {
+		return false
+	}
+	h.wg.Add(1)
+	return true
+}
+
+// beginDrain refuses new requests and tells live relays to close.
+func (h *ProxyHandler) beginDrain() {
+	h.trackMu.Lock()
+	defer h.trackMu.Unlock()
+	if h.draining.CompareAndSwap(false, true) {
+		close(h.drainCh)
+	}
+}
+
+// closeWithStatus sends the application close frame for an HTTP-style status.
+func closeWithStatus(conn *websocket.Conn, status int, reason string) {
+	_ = conn.WriteControl(websocket.CloseMessage,
+		websocket.FormatCloseMessage(closeCodeBase+status, reason), time.Now().Add(writeWait))
+}
+
 // ServeHTTP handles the full lifecycle of a proxied lab session:
-// JWT validation → session load → optional unpause → WS upgrade → relay.
+// upgrade → JWT validation → session load → slot lease → ttyd dial → relay.
+// Refusals after the upgrade are close frames (closeWithStatus): browsers
+// cannot read the HTTP status of a failed WebSocket handshake.
 func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if h.rejectIfDraining(w) {
+	if !h.track() {
+		writeJSONError(w, http.StatusServiceUnavailable, "service draining")
 		return
 	}
+	defer h.wg.Done()
 
 	tokenStr := wsTokenFromProtocols(r)
 	if tokenStr == "" {
@@ -157,67 +209,112 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	sess, status, msg := h.authorizeSession(r, tokenStr)
+	browserConn, upgradeErr := h.upgrader.Upgrade(w, r, nil)
+	if upgradeErr != nil {
+		// Upgrade writes the HTTP error itself; just return.
+		return
+	}
+	defer browserConn.Close()
+	browserConn.SetReadLimit(wsReadLimitBytes)
+
+	sess, status, msg := h.authorizeSession(r.Context(), tokenStr)
 	if status != 0 {
-		writeJSONError(w, status, msg)
+		closeWithStatus(browserConn, status, msg)
 		return
 	}
 
 	lease, leaseErr := h.conns.acquire(r.Context(), sess.UserID)
 	if leaseErr != nil {
 		slog.Error("labproxy: terminal slot check", "error", leaseErr)
-		writeJSONError(w, http.StatusServiceUnavailable, "terminal service unavailable")
+		closeWithStatus(browserConn, http.StatusServiceUnavailable, "terminal service unavailable")
 		return
 	}
 	if lease == nil {
-		writeJSONError(w, http.StatusTooManyRequests, "too many open terminals")
+		closeWithStatus(browserConn, http.StatusTooManyRequests, "too many open terminals")
 		return
 	}
 	defer lease.Release()
-
-	browserConn, upgradeErr := h.upgrader.Upgrade(w, r, nil)
-	if upgradeErr != nil {
-		// Upgrade writes the HTTP error itself; just return.
-		return
-	}
-	browserConn.SetReadLimit(wsReadLimitBytes)
 
 	containerConn, dialErr := h.dialTTYD(r.Context(), sess)
 	if dialErr != nil {
 		slog.Error("labproxy: dial container",
 			"host", *sess.ContainerHost, "session", sess.ID, "error", dialErr)
-		_ = browserConn.Close()
+		closeWithStatus(browserConn, http.StatusBadGateway, "container unreachable")
 		return
 	}
-
+	defer containerConn.Close()
 	containerConn.SetReadLimit(wsReadLimitBytes)
 
-	h.wg.Add(1)
-	defer h.wg.Done()
+	h.relaySession(r.Context(), lease.Ctx, sess, browserConn, containerConn)
+}
+
+// relaySession pumps frames both ways until either side ends, the browser stops
+// answering pings, the slot lease is lost, or the process drains; then it closes
+// both connections and waits for the pumps so nothing outlives the request.
+func (h *ProxyHandler) relaySession(ctx, leaseCtx context.Context, sess labSession, browser, container *websocket.Conn) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	stopHeartbeat := h.startHeartbeat(sess.ID)
+	defer stopHeartbeat()
+	rec := newTermRecorder(h.rdb, sess.ID)
 
-	// Bidirectional relay: when either side closes, signal done so we can
-	// clean up both connections.
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		// ttyd started with -c rejects the init frame unless AuthToken carries the
-		// base64 credential. The browser must never hold it, so the proxy fills it in.
-		authToken := base64.StdEncoding.EncodeToString([]byte(ttydCredentialUser + ":" + deriveContainerCredential(h.jwtSecret, sess.ID)))
-		relay(browserConn, containerConn, nil, func(msg []byte) []byte { return withTTYDAuthToken(msg, authToken) })
-	}()
-	go func() {
-		// container -> browser: also feeds the terminal history ring buffer.
-		rec := newTermRecorder(h.rdb, sess.ID)
-		defer rec.flush()
-		relay(containerConn, browserConn, rec.record, nil)
-	}()
+	_ = browser.SetReadDeadline(time.Now().Add(pongWait))
+	browser.SetPongHandler(func(string) error {
+		return browser.SetReadDeadline(time.Now().Add(pongWait))
+	})
 
-	<-done
-	stopHeartbeat()
-	_ = browserConn.Close()
-	_ = containerConn.Close()
+	// ttyd started with -c rejects the init frame unless AuthToken carries the
+	// base64 credential. The browser must never hold it, so the proxy fills it in.
+	authToken := base64.StdEncoding.EncodeToString([]byte(ttydCredentialUser + ":" + deriveContainerCredential(h.jwtSecret, sess.ID)))
+
+	var pumps sync.WaitGroup
+	pump := func(fn func()) {
+		pumps.Add(1)
+		go func() {
+			defer pumps.Done()
+			defer cancel()
+			fn()
+		}()
+	}
+	// browser -> container
+	pump(func() {
+		relay(browser, container, pongWait, nil, func(msg []byte) []byte { return withTTYDAuthToken(msg, authToken) })
+	})
+	// container -> browser: also feeds the terminal history ring buffer.
+	pump(func() { relay(container, browser, 0, rec.record, nil) })
+	pump(func() { pingLoop(ctx, browser) })
+
+	select {
+	case <-ctx.Done():
+	case <-leaseCtx.Done():
+		slog.Warn("labproxy: slot lease lost, closing terminal", "session", sess.ID)
+		closeWithStatus(browser, http.StatusServiceUnavailable, "terminal slot lost")
+	case <-h.drainCh:
+		_ = browser.WriteControl(websocket.CloseMessage,
+			websocket.FormatCloseMessage(websocket.CloseGoingAway, "server restarting"), time.Now().Add(writeWait))
+	}
+	cancel()
+	_ = browser.Close()
+	_ = container.Close()
+	pumps.Wait()
+	rec.close()
+}
+
+// pingLoop probes the browser leg until ctx ends or a ping cannot be written.
+func pingLoop(ctx context.Context, conn *websocket.Conn) {
+	ticker := time.NewTicker(pingInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if err := conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(writeWait)); err != nil {
+				return
+			}
+		}
+	}
 }
 
 // dialTTYD opens the upstream ttyd WebSocket for sess. The "tty" subprotocol is
@@ -225,7 +322,7 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // credential matches the -c user:pass entrypoint.sh gives ttyd
 // (docs/labs.md "Proxy ↔ Container Channel Security").
 func (h *ProxyHandler) dialTTYD(ctx context.Context, sess labSession) (*websocket.Conn, error) {
-	ttydDialer := &websocket.Dialer{Subprotocols: []string{"tty"}}
+	ttydDialer := &websocket.Dialer{Subprotocols: []string{"tty"}, HandshakeTimeout: dialTimeout}
 	cred := deriveContainerCredential(h.jwtSecret, sess.ID)
 	authHeader := http.Header{"Authorization": {
 		"Basic " + base64.StdEncoding.EncodeToString([]byte(ttydCredentialUser+":"+cred)),
@@ -254,9 +351,13 @@ func (h *ProxyHandler) startHeartbeat(sessionID string) (stop func()) {
 
 // relay copies WebSocket messages from src to dst until either connection
 // closes or encounters an error. Control frames with a null byte prefix are
-// filtered to avoid confusing ttyd.
-func relay(src, dst *websocket.Conn, onMsg func([]byte), rewrite func([]byte) []byte) {
+// filtered to avoid confusing ttyd. A non-zero readTimeout re-arms src's read
+// deadline per message; every write to dst is bounded by writeWait.
+func relay(src, dst *websocket.Conn, readTimeout time.Duration, onMsg func([]byte), rewrite func([]byte) []byte) {
 	for {
+		if readTimeout > 0 {
+			_ = src.SetReadDeadline(time.Now().Add(readTimeout))
+		}
 		msgType, msg, err := src.ReadMessage()
 		if err != nil {
 			return
@@ -270,6 +371,7 @@ func relay(src, dst *websocket.Conn, onMsg func([]byte), rewrite func([]byte) []
 		if rewrite != nil && msgType == websocket.TextMessage {
 			msg = rewrite(msg)
 		}
+		_ = dst.SetWriteDeadline(time.Now().Add(writeWait))
 		if err := dst.WriteMessage(msgType, msg); err != nil {
 			return
 		}
@@ -400,8 +502,9 @@ func (h *ProxyHandler) heartbeatPreview(ctx context.Context, sessionID string) {
 // (audit M-20): without the registry a revoked token could not be told from
 // a live one, so a Redis outage rejects new terminal connects (existing
 // relays are unaffected) rather than accepting possibly-revoked tokens.
+// Used by preview, whose token is reused across requests.
 func (h *ProxyHandler) tokenIsLive(ctx context.Context, tokenStr string) bool {
-	_, err := h.rdb.Get(ctx, "lab:wstoken:"+tokenStr).Result()
+	_, err := h.rdb.Get(ctx, wsTokenKeyPrefix+tokenStr).Result()
 	if err == redis.Nil {
 		return false
 	}
@@ -412,19 +515,37 @@ func (h *ProxyHandler) tokenIsLive(ctx context.Context, tokenStr string) bool {
 	return true
 }
 
-// authorizeSession validates the WebSocket token and loads its session; a
-// non-zero status is the rejection to answer with.
-func (h *ProxyHandler) authorizeSession(r *http.Request, tokenStr string) (sess labSession, status int, msg string) {
+// consumeToken atomically takes the token out of the registry (GETDEL), so a
+// terminal token authorises exactly one connect and a leaked one is useless
+// after the owner's own connect. Same fail-closed behaviour as tokenIsLive.
+func (h *ProxyHandler) consumeToken(ctx context.Context, tokenStr string) bool {
+	_, err := h.rdb.GetDel(ctx, wsTokenKeyPrefix+tokenStr).Result()
+	if err == redis.Nil {
+		return false
+	}
+	if err != nil {
+		slog.Warn("labproxy: token registry consume failed, failing closed", "error", err)
+		return false
+	}
+	return true
+}
+
+// wsTokenKeyPrefix must match labs.WSTokenKeyPrefix (internal/labs/service.go).
+const wsTokenKeyPrefix = "lab:wstoken:"
+
+// authorizeSession validates the WebSocket token (consuming it) and loads its
+// session; a non-zero status is the rejection to answer with.
+func (h *ProxyHandler) authorizeSession(ctx context.Context, tokenStr string) (sess labSession, status int, msg string) {
 	claims, err := validateWSToken(tokenStr, h.jwtSecret, h.jwtIssuer)
 	if err != nil {
 		slog.Warn("labproxy: invalid token", "error", err)
 		return labSession{}, http.StatusUnauthorized, "unauthorized"
 	}
-	if !h.tokenIsLive(r.Context(), tokenStr) {
+	if !h.consumeToken(ctx, tokenStr) {
 		return labSession{}, http.StatusUnauthorized, "token revoked or expired"
 	}
 
-	err = h.pool.QueryRow(r.Context(),
+	err = h.pool.QueryRow(ctx,
 		`SELECT id, user_id, status, container_host
 		 FROM lab_sessions WHERE id=$1`,
 		claims.SessionID,
