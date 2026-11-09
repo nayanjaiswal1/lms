@@ -17,7 +17,9 @@
 FROM ubuntu:26.04
 
 ARG NODE_VERSION=22.12.0
-ARG OPENVSCODE_VERSION=1.96.4
+# Release-asset id of openvscode-server-v1.96.4-linux-x64.tar.gz. The API path is used because the github.com
+# release-download path returned persistent 504s to CI; bump it together with the version.
+ARG OPENVSCODE_ASSET_ID=223381445
 # Open VSX extension ids@versions installed at build time.
 ARG VSX_PYTHON=ms-python.python@2024.22.1
 ARG VSX_DEBUGPY=ms-python.debugpy@2024.14.0
@@ -108,9 +110,8 @@ RUN cd /opt/scaffold/react-app \
 
 # openvscode-server (pinned). --connection-token-file is set by services.d/ide.sh.
 RUN set -eux; \
-    d="openvscode-server-v${OPENVSCODE_VERSION}-linux-x64"; \
-    curl -fsSL -o /tmp/ide.tar.gz \
-      "https://github.com/gitpod-io/openvscode-server/releases/download/openvscode-server-v${OPENVSCODE_VERSION}/${d}.tar.gz"; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /tmp/ide.tar.gz -H "Accept: application/octet-stream" \
+      "https://api.github.com/repos/gitpod-io/openvscode-server/releases/assets/${OPENVSCODE_ASSET_ID}"; \
     mkdir -p /opt/openvscode-server; \
     tar -xzf /tmp/ide.tar.gz -C /opt/openvscode-server --strip-components=1 --no-same-owner; \
     rm -f /tmp/ide.tar.gz; \
