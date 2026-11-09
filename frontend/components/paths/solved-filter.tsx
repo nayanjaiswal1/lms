@@ -40,13 +40,13 @@ export function SolvedFilter({ range }: { range: SolvedRange | null }) {
             </Button>
           ))}
         </div>
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">From (or a single day)</span>
-          <Input aria-label="Solved from" type="date" value={from} onChange={(e) => edit({ from: e.target.value })} />
-        </div>
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted-foreground">To</span>
-          <Input aria-label="Solved to" min={from || undefined} type="date" value={to} onChange={(e) => edit({ to: e.target.value })} />
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Custom range</span>
+          <div className="grid grid-cols-2 gap-2">
+            <Input aria-label="Solved from" type="date" value={from} onChange={(e) => edit({ from: e.target.value, to: to && e.target.value > to ? e.target.value : undefined })} />
+            <Input aria-label="Solved to" min={from || undefined} type="date" value={to} onChange={(e) => edit({ to: e.target.value })} />
+          </div>
+          <span className="text-xs text-muted-foreground">Pick one date for a single day, or two for a range.</span>
         </div>
         {range && (
           <Button size="sm" type="button" variant="ghost" onClick={() => apply(null)}>
