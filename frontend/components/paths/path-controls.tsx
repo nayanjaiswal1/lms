@@ -23,12 +23,14 @@ interface PathControlsProps {
   groupOptions: GroupOption[];
   status: StatusChoice;
   tracked: boolean;
+  /** Show the Group by chip; the notes and map views are flat, so they leave it out. */
+  grouped?: boolean;
   /** The user picked a grouping (to remember it on their account). */
   onGroupPick: (groupBy: GroupBy) => void;
 }
 
 /** Status and Group by chips; the choice lives in the URL, so a refresh or a shared link keeps it. */
-export function PathControls({ groupBy, groupOptions, status, tracked, onGroupPick }: PathControlsProps) {
+export function PathControls({ groupBy, groupOptions, status, tracked, grouped = true, onGroupPick }: PathControlsProps) {
   const current = useSearchParams();
   // every choice is spelled out, so the chosen value always beats the saved one
   const hrefFor = (key: string, value: string) => {
@@ -49,6 +51,7 @@ export function PathControls({ groupBy, groupOptions, status, tracked, onGroupPi
   return (
     <>
       <FilterChip filtered={status !== "all"} label="Status" options={statusOptions} />
+      {grouped && (
       <FilterChip
         filtered={groupBy !== "topic"}
         label="Group by"
@@ -59,6 +62,7 @@ export function PathControls({ groupBy, groupOptions, status, tracked, onGroupPi
           if (picked) onGroupPick(picked.value);
         }}
       />
+      )}
     </>
   );
 }

@@ -42,8 +42,8 @@ export interface Column {
   readonly?: boolean;
 }
 
-/** A row is your own object; the table edits it in place. Its color lives under `_color`. */
-export type Row = Record<string, unknown> & { _color?: ColorClass };
+/** A row is your own object; the table edits it in place. Its color lives under `_color`; `_detail` names a slot shown full-width under the row. */
+export type Row = Record<string, unknown> & { _color?: ColorClass; _detail?: string };
 
 export interface CellChangeDetail {
   row: Row;

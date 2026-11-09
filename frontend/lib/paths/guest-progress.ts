@@ -136,10 +136,10 @@ export function clearGuest(kind: string, ref: string): void {
   remove(ID_KEY);
 }
 
-async function sendPing(kind: string, ref: string, percent: number | null): Promise<boolean> {
-  const body = (id: string | null) => JSON.stringify({ kind, ref, ...(id ? { id } : {}), ...(percent === null ? {} : { percent }) });
+/** POST to a public presence endpoint with this browser's anonymous id; the issued id is kept. Null when it failed. */
+async function postPresence<T extends { id?: string }>(url: string, payload: Record<string, unknown>): Promise<T | null> {
   const post = (id: string | null) =>
-    fetch("/api/public/presence", { method: "POST", headers: { "Content-Type": "application/json" }, body: body(id) });
+    fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, ...(id ? { id } : {}) }) });
   try {
     let res = await post(readGuestId());
     if (res.status === 400) {
@@ -147,13 +147,22 @@ async function sendPing(kind: string, ref: string, percent: number | null): Prom
       remove(ID_KEY);
       res = await post(null);
     }
-    if (!res.ok) return false;
-    const issued = ((await res.json()) as { data?: { id?: string } }).data?.id;
-    if (issued) write(ID_KEY, { id: issued, at: Date.now() });
-    return true;
+    if (!res.ok) return null;
+    const data = ((await res.json()) as { data?: T }).data ?? ({} as T);
+    if (data.id) write(ID_KEY, { id: data.id, at: Date.now() });
+    return data;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function sendPing(kind: string, ref: string, percent: number | null): Promise<boolean> {
+  return (await postPresence("/api/public/presence", { kind, ref, ...(percent === null ? {} : { percent }) })) !== null;
+}
+
+/** One heartbeat on a public path: how many people are viewing it now, or null when it can't be told. */
+export async function pingOnline(kind: string, ref: string): Promise<number | null> {
+  return (await postPresence<{ online: number; id?: string }>("/api/public/presence/online", { kind, ref }))?.online ?? null;
 }
 
 /**

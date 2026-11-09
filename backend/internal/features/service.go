@@ -52,7 +52,15 @@ var alwaysOrgEnabled = []string{
 	"gitlab_integration",
 	"lesson_compiler_bottom_dock",
 	"multi_account",
+	"path_list_view",
 }
+
+// defaultOffKeys are the alwaysOrgEnabled keys that start disabled: an org has them only after a platform admin
+// turns them on (an org_feature_flags row with enabled = true).
+var defaultOffKeys = []string{"path_list_view"}
+
+// defaultEnabled is a key's state for an org with no override row.
+func defaultEnabled(key string) bool { return !slices.Contains(defaultOffKeys, key) }
 
 // alwaysEntitled is alwaysOrgEnabled minus "what_now" and "revision_digest":
 // once an org has one of these on, every member is entitled by default (no
@@ -76,6 +84,7 @@ var alwaysEntitled = []string{
 	"session_booking",
 	"lesson_compiler_bottom_dock",
 	"multi_account",
+	"path_list_view",
 }
 
 // userToggleable is alwaysEntitled minus "ai_connector" and "session_booking"
@@ -201,7 +210,7 @@ func (s *Service) resolve(ctx context.Context, userID, orgID string) (FeatureCon
 	orgFeatures := []string{}
 	orgFeatureSet := map[string]bool{}
 	for _, key := range alwaysOrgEnabled {
-		enabled := true
+		enabled := defaultEnabled(key)
 		if audience == pricing.AudienceOrg && slices.Contains(ent.OrgGateKeys, key) {
 			enabled = gates.Enabled(key)
 		}
@@ -283,7 +292,7 @@ func (s *Service) ListOrgFeatureFlags(ctx context.Context, orgID string) ([]OrgF
 	flags := make([]OrgFeatureFlag, 0, len(alwaysOrgEnabled))
 	for _, key := range alwaysOrgEnabled {
 		v, overridden := overrides[key]
-		enabled := true
+		enabled := defaultEnabled(key)
 		if overridden {
 			enabled = v
 		}

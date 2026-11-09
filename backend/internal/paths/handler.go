@@ -884,6 +884,10 @@ func validateOp(op ProgressOp) string {
 		if op.RevisionAt == nil || op.RevisionAt.IsZero() {
 			return "revision_at must be a timestamp."
 		}
+	case OpSolvedAt:
+		if op.SolvedAt == nil || op.SolvedAt.IsZero() {
+			return "solved_at must be a timestamp."
+		}
 	case OpReviewAdd:
 		if op.ReviewedAt != nil && op.ReviewedAt.IsZero() {
 			return "reviewed_at must be a timestamp."

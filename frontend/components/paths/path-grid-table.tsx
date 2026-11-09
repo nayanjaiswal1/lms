@@ -2,13 +2,17 @@
 
 import { useCallback, useMemo, useState } from "react";
 import "@/vendor/notion-table/notion-table";
-import type { Avatar, CellChangeDetail, CellClickDetail, NotionTable } from "@/vendor/notion-table/notion-table";
+import type { Avatar, CellChangeDetail, CellClickDetail, NotionTable, RowClickDetail } from "@/vendor/notion-table/notion-table";
+import type { JSONContent } from "@tiptap/react";
+import { PathNoteEditor } from "@/components/paths/path-note-editor";
+import { useRowNotes } from "@/components/paths/use-row-notes";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { useBuddyMarks } from "@/components/paths/buddy-marks-context";
 import { useOptimisticItems, usePathCaps, useProgressQueue } from "@/components/paths/progress-sync-context";
 import { RevisionPanel } from "@/components/paths/revision-panel";
 import { useRevisionSchedule } from "@/components/paths/revision-schedule-context";
-import { gridColumns, STARRED_LABEL, STATUS_BY_LABEL, toGridRows, type GridRow } from "@/lib/paths/grid";
+import { gridColumns, noteSlot, STARRED_LABEL, toGridRows, type GridRow } from "@/lib/paths/grid";
+import { checkClickOp } from "@/lib/paths/check-state";
 import { useToday } from "@/lib/paths/use-today";
 import { claimScroll, getLastOpened, setLastOpened, useLastOpenedId } from "@/lib/paths/last-opened";
 import type { PathItem } from "@/lib/server/paths";
@@ -25,12 +29,15 @@ interface PanelTarget {
   rect: DOMRect;
 }
 
+const EMPTY_NOTE: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
+
 export default function PathGridTable({ items, hiddenColumns }: PathGridTableProps) {
   const { intervals, pathId } = useRevisionSchedule();
   const queue = useProgressQueue();
   const { tracked } = usePathCaps();
   const { show: showBuddies, marksFor } = useBuddyMarks();
   const [target, setTarget] = useState<PanelTarget | null>(null);
+  const notes = useRowNotes();
   // The problems with their queued (not yet saved) changes applied, so a click shows its result at once.
   const live = useOptimisticItems(items);
   // The element edits `rows` in place, so the array must stay stable across renders. It is also only replaced when
@@ -43,7 +50,7 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
       showBuddies ? marksFor(tag).map((m) => ({ initial: m.name.slice(0, 1).toUpperCase(), title: m.label, variant: m.kind === "done" ? "solid" : "outline" })) : [],
     [showBuddies, marksFor],
   );
-  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId, today, buddyAvatars), [live, intervals, lastOpenedId, today, buddyAvatars]);
+  const next = useMemo(() => toGridRows(live, intervals, lastOpenedId, today, buddyAvatars, notes.open), [live, intervals, lastOpenedId, today, buddyAvatars, notes.open]);
   const shown = useMemo(() => JSON.stringify(next), [next]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what is shown (`shown`), not on `next`'s identity
   const rows = useMemo(() => next, [shown]);
@@ -55,14 +62,20 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
       const onCellChange = (e: CustomEvent<CellChangeDetail>) => {
         const { row, key, value } = e.detail;
         const { topicTag } = row as GridRow;
-        if (key === "status" && STATUS_BY_LABEL[String(value)]) {
-          queue.enqueue(topicTag, { type: "status", status: STATUS_BY_LABEL[String(value)] });
+        if (key === "status") {
+          // the box cycles on its own, but what a click does depends on the problem: solve, un-solve, or log a due revision
+          queue.enqueue(topicTag, checkClickOp((row as GridRow).check, tracked));
         } else if (key === "starred") {
           queue.enqueue(topicTag, { type: "starred", starred: value === STARRED_LABEL });
         }
       };
       const onCellClick = (e: CustomEvent<CellClickDetail>) => {
         if (e.detail.key === "revision") setTarget({ topicTag: (e.detail.row as GridRow).topicTag, rect: e.detail.rect });
+      };
+      // A click on the rest of a row opens its note editor under it (not on the Problem link, which opens the problem).
+      const onRowClick = (e: CustomEvent<RowClickDetail>) => {
+        if (!tracked || e.composedPath().some((n) => n instanceof HTMLAnchorElement)) return;
+        notes.toggle((e.detail.row as GridRow).topicTag);
       };
       // The Problem link lives inside the table's shadow DOM: remember which problem it opened, matched by its URL.
       const onLinkOpen = (e: Event) => {
@@ -81,9 +94,10 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
       el.addEventListener("auxclick", onLinkOpen, { signal: ac.signal });
       el.addEventListener("cell-change", onCellChange, { signal: ac.signal });
       el.addEventListener("cell-click", onCellClick, { signal: ac.signal });
+      el.addEventListener("row-click", onRowClick, { signal: ac.signal });
       return () => ac.abort();
     },
-    [queue, items, pathId],
+    [queue, items, pathId, tracked, notes.toggle],
   );
 
   // Read from the live items on every render, so the panel shows the result of each action as soon as the page refreshes.
@@ -93,7 +107,20 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   // which made rows and text a different size between the two.
   return (
     <div className="text-sm">
-      <notion-table readonly aria-label="Path problems" columns={columns} ref={bind} rows={rows} />
+      <notion-table readonly aria-label="Path problems" columns={columns} ref={bind} rows={rows}>
+        {live
+          .filter((i) => notes.open.has(i.topic_tag))
+          .map((i) => (
+            <div key={i.topic_tag} slot={noteSlot(i.topic_tag)}>
+              <PathNoteEditor
+                editable
+                initialContent={notes.edited[i.topic_tag] ?? (i.notes?.content?.length ? i.notes : EMPTY_NOTE)}
+                topicTag={i.topic_tag}
+                onChange={(note) => notes.setNote(i.topic_tag, note)}
+              />
+            </div>
+          ))}
+      </notion-table>
       {target && targetItem && targetItem.status !== "todo" && (
         <Popover open onOpenChange={(open) => !open && setTarget(null)}>
           <PopoverAnchor asChild>

@@ -61,6 +61,9 @@ export const FEATURES = {
   // backend/internal/features/service.go), no admin UI yet
   LESSON_COMPILER_BOTTOM_DOCK: 'lesson_compiler_bottom_dock',
 
+  // The list view of a path — default OFF (the table is the default view); a platform admin turns it on per org.
+  PATH_LIST_VIEW: 'path_list_view',
+
   // Multi-account switcher — org-admin togglable, defaults on. Enforced on
   // POST /api/auth/accounts/switch; removing an account stays available.
   MULTI_ACCOUNT: 'multi_account',
@@ -142,5 +145,6 @@ export const FEATURE_META: Record<Feature, { label: string; description: string 
   ai_connector:     { label: 'AI Connector',        description: 'Connect your own Claude or ChatGPT to read lessons, save notes, and manage your calendar via MCP' },
   session_booking:  { label: 'Session Booking',     description: 'Book 1:1 and group mentor sessions against published availability, with session credits and cancellation rules' },
   lesson_compiler_bottom_dock: { label: 'Lesson Compiler Bottom Dock', description: 'Allow the lesson scratch compiler to dock to the bottom of the screen, not just the right side' },
+  path_list_view:   { label: 'Path List View',      description: 'The list view of a path (split view with notes). Off by default: paths open in the table view' },
   multi_account:    { label: 'Multiple Accounts',   description: 'Stay signed in to several accounts in one browser and switch between them without a password' },
 };

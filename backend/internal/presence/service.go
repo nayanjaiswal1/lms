@@ -96,27 +96,11 @@ func (s *Service) Ping(ctx context.Context, req PingRequest, userID, ip string) 
 	}
 
 	var res PingResult
-	var key, guest string
-	switch {
-	case userID != "":
-		key = "u:" + userID
-	case req.ID == "":
-		if ok, _ := s.limiter.Allow(ctx, "presence:issue:"+ip, issuePerDay, 24*time.Hour); !ok {
-			return PingResult{}, ErrIssueLimited
-		}
-		signed, err := s.issueID()
-		if err != nil {
-			return PingResult{}, err
-		}
-		res.ID = signed
-		guest = signed[:32]
-		key = "a:" + guest
-	default:
-		if guest, err = s.verifyID(req.ID); err != nil {
-			return PingResult{}, err
-		}
-		key = "a:" + guest
+	key, guest, issued, err := s.viewer(ctx, req.ID, userID, ip)
+	if err != nil {
+		return PingResult{}, err
 	}
+	res.ID = issued
 
 	// A Redis outage must not break the page or local progress: the visit is simply not counted.
 	if err := s.countVisit(ctx, req.Kind, subj.ID, key, time.Now().UTC()); err != nil {
@@ -128,6 +112,69 @@ func (s *Service) Ping(ctx context.Context, req PingRequest, userID, ip string) 
 		}
 	}
 	return res, nil
+}
+
+// viewer names who is calling: a signed-in user by account, a guest by their signed anonymous id. A guest
+// without one is issued a new id (returned as issued), within the per-IP daily limit.
+func (s *Service) viewer(ctx context.Context, id, userID, ip string) (key, guest, issued string, err error) {
+	switch {
+	case userID != "":
+		return "u:" + userID, "", "", nil
+	case id == "":
+		if ok, _ := s.limiter.Allow(ctx, "presence:issue:"+ip, issuePerDay, 24*time.Hour); !ok {
+			return "", "", "", ErrIssueLimited
+		}
+		signed, err := s.issueID()
+		if err != nil {
+			return "", "", "", err
+		}
+		return "a:" + signed[:32], signed[:32], signed, nil
+	default:
+		guest, err = s.verifyID(id)
+		if err != nil {
+			return "", "", "", err
+		}
+		return "a:" + guest, guest, "", nil
+	}
+}
+
+const (
+	// onlineWindow is how long after its last heartbeat a viewer still counts as online; clients beat every 60s.
+	onlineWindow = 150 * time.Second
+)
+
+// OnlineResult is the live viewer count of a public subject; ID is a newly issued anonymous id, if any.
+type OnlineResult struct {
+	Online int    `json:"online"`
+	ID     string `json:"id,omitempty"`
+}
+
+// Online records a heartbeat of this viewer on a subject and returns how many distinct viewers beat in the last
+// onlineWindow. Count only: no identity is stored beyond the opaque viewer key, which expires with the window.
+// ponytail: no subject lookup (no DB hit per beat), so any ref gets a counter, bounded by length limits and the
+// 150s key expiry; add a Redis-cached Resolve if arbitrary refs become a problem. Stale members are pruned on
+// 1 beat in 10 (reads use ZCOUNT over the window), so a beat is ZADD + ZCOUNT + EXPIRE.
+func (s *Service) Online(ctx context.Context, req PingRequest, userID, ip string) (OnlineResult, error) {
+	key, _, issued, err := s.viewer(ctx, req.ID, userID, ip)
+	if err != nil {
+		return OnlineResult{}, err
+	}
+	now := time.Now().UTC()
+	cutoff := fmt.Sprintf("%d", now.Add(-onlineWindow).UnixMilli())
+	zkey := fmt.Sprintf("online:%s:%s", req.Kind, req.Ref)
+	pipe := s.rdb.Pipeline()
+	pipe.ZAdd(ctx, zkey, redis.Z{Score: float64(now.UnixMilli()), Member: key})
+	card := pipe.ZCount(ctx, zkey, cutoff, "+inf")
+	pipe.Expire(ctx, zkey, onlineWindow)
+	if now.UnixMilli()%10 == 0 {
+		pipe.ZRemRangeByScore(ctx, zkey, "-inf", "("+cutoff)
+	}
+	// A Redis outage must not break the page: no count is shown.
+	if _, err := pipe.Exec(ctx); err != nil {
+		slog.WarnContext(ctx, "presence: online heartbeat failed", "kind", req.Kind, "error", err)
+		return OnlineResult{ID: issued}, nil
+	}
+	return OnlineResult{Online: int(card.Val()), ID: issued}, nil
 }
 
 func hllKey(kind, subjectID string, day time.Time) string {

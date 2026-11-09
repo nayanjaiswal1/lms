@@ -565,6 +565,12 @@ export const RECAP_PROMPT_COPY = {
 export const REVISION_MAX_STEPS = 10;
 export const REVISION_MAX_DAYS = 365;
 export const DEFAULT_REVISION_INTERVALS: readonly number[] = [1, 3, 5, 7];
+/** Ready-made schedules offered in the path's revision settings; the first is the default. */
+export const REVISION_PRESETS: readonly { label: string; days: readonly number[] }[] = [
+  { label: "Standard", days: DEFAULT_REVISION_INTERVALS },
+  { label: "Relaxed", days: [2, 7, 21, 60] },
+  { label: "Intensive", days: [1, 2, 4, 7, 14] },
+];
 
 // ─────────────────────────────────────────────
 // Spaced revision (/review): card source chips (srs_cards.source_type), the

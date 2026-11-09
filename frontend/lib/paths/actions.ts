@@ -163,7 +163,10 @@ export async function updateProgressNotesAction(
   topicTag: string,
   notes: JSONContent,
 ): Promise<ActionResult<PathItem>> {
-  return apiAction<PathItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, { notes });
+  const result = await apiAction<PathItem>("PATCH", `/api/progress/${encodeURIComponent(topicTag)}`, { notes });
+  // the notes-only view reads notes from the page data
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
 }
 
 // Saves the view (list/table) and/or grouping the user just picked on the path page, on their account, so the

@@ -502,7 +502,7 @@ html.dark[data-accent="amber"] {
     --nt-menu-bg: hsl(var(--popover));
     --nt-on:      hsl(var(--primary));
     --nt-on-fg:   hsl(var(--primary-foreground));
-    --nt-mixed:   hsl(var(--warning));
+    --nt-mixed:   hsl(var(--primary));
     --nt-star:    hsl(var(--primary));
     --nt-overdue: hsl(var(--destructive));
   }
@@ -610,7 +610,7 @@ html.dark[data-accent="amber"] {
      Set `--i` (active index) on `.segmented-pill`; the pill stays mounted across navigation, so it animates. ── */
   .segmented      { @apply relative inline-flex items-center rounded-full border border-border p-0.5; }
   .segmented-pill {
-    @apply absolute left-0.5 top-0.5 h-8 w-8 rounded-full bg-primary/10;
+    @apply absolute left-0.5 top-0.5 h-8 w-8 rounded-full bg-foreground/10;
     transform: translateX(calc(var(--i, 0) * 100%));
     transition: transform var(--duration-normal) var(--ease-smooth);
   }
@@ -621,8 +621,6 @@ html.dark[data-accent="amber"] {
   .segmented-item:hover,
   .segmented-item[aria-pressed="true"],
   .segmented-item[aria-current="page"] { @apply text-foreground; }
-  .segmented-item[aria-pressed="true"],
-  .segmented-item[aria-current="page"] { @apply text-primary; }
   .progress-fill-ai      { @apply bg-ai; }
 
   /* ── Grids ──────────────────────────────────────────────────────── */
@@ -869,7 +867,7 @@ html.dark[data-accent="amber"] {
     transition: color var(--duration-fast) var(--ease-smooth);
     flex: 1;
   }
-  .bottom-nav-item[aria-current="page"] { @apply text-primary; }
+  .bottom-nav-item[aria-current="page"] { @apply text-foreground; }
   .bottom-nav-item-label { @apply text-xs font-medium leading-none; }
 
   /* ── Fixed floating elements above the bottom-nav — mobile only ─── */

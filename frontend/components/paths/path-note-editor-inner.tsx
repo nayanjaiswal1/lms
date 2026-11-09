@@ -16,11 +16,15 @@ interface PathNoteEditorInnerProps {
   topicTag: string;
   initialContent: JSONContent;
   editable: boolean;
+  /** Sits in a card that already pads and tints it: no band of its own while editing. */
+  bare?: boolean;
+  /** Called on every edit, before the debounced save, so a caller can show the latest text. */
+  onChange?: (content: JSONContent) => void;
 }
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
-export function PathNoteEditorInner({ topicTag, initialContent, editable }: PathNoteEditorInnerProps) {
+export function PathNoteEditorInner({ topicTag, initialContent, editable, bare, onChange }: PathNoteEditorInnerProps) {
   const [status, setStatus] = useState<SaveStatus>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -44,7 +48,11 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable }: Path
     immediatelyRender: false,
     extensions: [StarterKit, Placeholder.configure({ placeholder: "Write a note…" })],
     content: initialContent,
-    onUpdate: ({ editor: e }) => scheduleSave(e.getJSON()),
+    editorProps: { attributes: { class: "editor-surface" } },
+    onUpdate: ({ editor: e }) => {
+      onChange?.(e.getJSON());
+      scheduleSave(e.getJSON());
+    },
   });
 
   if (!editor) {
@@ -62,7 +70,7 @@ export function PathNoteEditorInner({ topicTag, initialContent, editable }: Path
         if (editor.isEditable !== editable) editor.setEditable(editable, false);
       }}
     >
-      <div className={cn(editable && "-mx-6 bg-muted/40 px-6 py-3")}>
+      <div className={cn(editable && !bare && "-mx-6 bg-background px-6 py-3")}>
         <div className={cn("prose-content", styles.content)}>
           <EditorContent editor={editor} />
         </div>

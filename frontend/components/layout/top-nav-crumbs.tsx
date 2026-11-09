@@ -70,7 +70,7 @@ export function TopNavCrumbs({ crumbs, allItems, scope, onMenuOpen, onSearch }: 
                   <Button
                     aria-current="page"
                     aria-keyshortcuts="Control+K"
-                    className="pointer-events-auto h-8 max-w-full px-1.5 text-base font-medium text-primary"
+                    className="pointer-events-auto h-8 max-w-full px-1.5 text-base font-medium text-foreground"
                     onClick={onSearch}
                     title="Search (Ctrl K)"
                     type="button"

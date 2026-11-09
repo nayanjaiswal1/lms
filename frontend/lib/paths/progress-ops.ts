@@ -9,6 +9,7 @@ export type ProgressOp =
   | { type: "starred"; starred: boolean }
   | { type: "no_revision"; no_revision: boolean }
   | { type: "revision_at"; revision_at: string }
+  | { type: "solved_at"; solved_at: string }
   | { type: "review_add"; reviewed_at?: string }
   | { type: "review_date"; review_no: number; reviewed_at: string }
   | { type: "review_undo" }
@@ -56,11 +57,11 @@ function recomputeDue(item: PathItem, intervals: number[]): PathItem {
 function applyOp(item: PathItem, op: ProgressOp, intervals: number[], now: string): PathItem {
   switch (op.type) {
     case "status": {
-      if (op.status === "todo") {
-        return { ...item, status: "todo", solved_at: null, revision_at: null, reviews: [], review_count: 0, no_revision: false };
-      }
+      // an un-check keeps the solve date, the revisions and "no revision needed"; only the next due date goes
+      if (op.status === "todo") return { ...item, status: "todo", revision_at: null };
       if (op.status === "revisit") return { ...item, status: "revisit", revision_at: now };
-      const fresh = item.status === "todo";
+      // a problem never solved starts a fresh schedule; one solved before resumes it
+      const fresh = !item.solved_at;
       const next: PathItem = fresh
         ? { ...item, status: "done", solved_at: now, reviews: [], review_count: 0, no_revision: false }
         : { ...item, status: "done", solved_at: item.solved_at ?? now };
@@ -82,6 +83,8 @@ function applyOp(item: PathItem, op: ProgressOp, intervals: number[], now: strin
       const count = item.reviews.length + 1;
       return { ...item, status: "done", reviews: [...item.reviews, at], review_count: count, revision_at: nextDueAfter(at, intervals, count) };
     }
+    case "solved_at":
+      return item.status === "todo" || !item.solved_at ? item : recomputeDue({ ...item, solved_at: op.solved_at }, intervals);
     case "review_date": {
       if (op.review_no < 1 || op.review_no > item.reviews.length) return item;
       const reviews = item.reviews.map((r, i) => (i === op.review_no - 1 ? op.reviewed_at : r));
