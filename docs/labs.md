@@ -1557,10 +1557,12 @@ a WebSocket straight to `:7681` and get a shell (the pre-existing hole this clos
 
 - ttyd binds to the container's network namespace only; its port is published **only** to the
   proxy's internal network, never to `0.0.0.0` on the host.
-- The credential is `HMAC-SHA256(LABPROXY_JWT_SECRET, session_id)` — `labs.DeriveContainerCredential`
+- The credential is `HMAC-SHA256(LAB_TOKEN_SECRET, "mindforge/container-credential/v1:" + session_id)` — `labs.DeriveContainerCredential`
   (`backend/internal/labs/credential.go`). **Nothing new is stored in the database and the browser
   never sees it**: both sides independently recompute it from the session ID and the secret they
-  already share (the same `LABPROXY_JWT_SECRET` = `JWT_SECRET` MintWSToken signs WS tokens with).
+  already share (`LAB_TOKEN_SECRET`, which must differ from the platform `JWT_SECRET`; it also
+  signs the WS tokens MintWSToken issues). The proxy injects the credential into ttyd's init frame
+  as `AuthToken`, so the browser never holds it.
 - `labs.writeTTYDCredential` delivers `"mindforge:<hex>"` into the container via the runtime's
   ordinary `ExecStdin` (piped over stdin, never embedded in a command string), writing
   `/home/labuser/.mf-ttyd-cred`. Called from `Service.acquireSandbox` at the one point both

@@ -111,6 +111,10 @@ func NewService(repo *Repo, container ContainerRuntime, rdb *redis.Client, pool 
 // MintWSToken, never on any other token type this codebase issues.
 const WSTokenType = "lab_ws"
 
+// WSTokenKeyPrefix keys the Redis registry of live WS tokens; must match
+// cmd/labproxy wsTokenKeyPrefix.
+const WSTokenKeyPrefix = "lab:wstoken:"
+
 // wsTokenClaims is the JWT payload issued by MintWSToken.
 type wsTokenClaims struct {
 	SessionID string `json:"session_id"`
@@ -828,8 +832,10 @@ func (s *Service) MintWSToken(ctx context.Context, sessionID, userID, jwtSecret,
 	// moment status leaves 'running', regardless of token validity) — this
 	// registry additionally lets a single leaked token be revoked with one
 	// DEL, without waiting on or affecting the session it belongs to.
-	if err := s.rdb.Set(ctx, "lab:wstoken:"+tokenStr, sessionID, 5*time.Minute).Err(); err != nil {
-		slog.Error("labs.Service.MintWSToken: store token", "session_id", sessionID, "error", err)
+	// A token that cannot be registered would be rejected by labproxy anyway, so
+	// fail the mint instead of handing out a token that can never connect.
+	if err := s.rdb.Set(ctx, WSTokenKeyPrefix+tokenStr, sessionID, 5*time.Minute).Err(); err != nil {
+		return "", fmt.Errorf("labs.Service.MintWSToken: register token: %w", err)
 	}
 
 	return tokenStr, nil

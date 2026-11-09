@@ -130,7 +130,7 @@ func newRootHandler(handler *ProxyHandler, previewDomain string) http.Handler {
 
 // drain refuses new requests, waits up to 90s for live relays, then shuts down srv.
 func drain(handler *ProxyHandler, srv *http.Server) {
-	handler.draining.Store(true)
+	handler.beginDrain()
 
 	drainDone := make(chan struct{})
 	go func() {

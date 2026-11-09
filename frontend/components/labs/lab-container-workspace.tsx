@@ -70,7 +70,7 @@ export function LabContainerWorkspace({
   // open can search files before the Files tab is ever visited.
   const filesState = useLabFiles(sessionId, true)
   const resourcesState = useLabResources(sessionId)
-  const { containerRef, isConnected, hasGivenUp, reconnectManually, sendText } = useLabTerminal({ sessionId })
+  const { containerRef, isConnected, hasGivenUp, giveUpReason, reconnectManually, sendText } = useLabTerminal({ sessionId })
   const tabs = TABS.filter((t) => (t.id !== "preview" || previewPort > 0) && (t.id !== "resources" || hasCluster))
   const { tabs: headerSlot, end: endSlot, status: statusSlot } = useConsoleHeaderSlots()
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -204,6 +204,7 @@ export function LabContainerWorkspace({
           <LabTerminal
             containerRef={containerRef}
             hasGivenUp={hasGivenUp}
+            giveUpReason={giveUpReason}
             isConnected={isConnected}
             reconnectManually={reconnectManually}
             sendText={sendText}
