@@ -25,6 +25,9 @@ export function renderedAccountId(): string | null {
 }
 
 export function markAccountStale(next: StaleAccount): void {
+  // The tab doing the switch is about to navigate; its own broadcast (same-context channels
+  // hear each other) or a 409 from an in-flight call must not pop the reload dialog over the overlay.
+  if (switching !== null) return;
   stale = next;
   listeners.forEach((l) => l());
 }

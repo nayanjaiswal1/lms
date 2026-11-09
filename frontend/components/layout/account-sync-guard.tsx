@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AccountManageDialog } from "@/components/layout/account-manage-dialog";
-import { Loader2 } from "lucide-react";
+import RouteLoading from "@/app/loading";
 import { staleAccountSnapshot, subscribeAccountSync, switchingSnapshot } from "@/lib/client/account-sync";
 import { ACCOUNT_COPY } from "@/lib/accounts";
 
@@ -29,14 +29,10 @@ export function AccountSyncGuard({ userId }: { userId: string }) {
       <meta content={userId} name="account-id" />
       {/* Covers the page from the click until the hard navigation replaces it, so the old account never flashes. */}
       {switchingTo !== null && (
-        <output
-          aria-live="polite"
-          className="fixed inset-0 z-modal flex items-center justify-center bg-background animate-in fade-in duration-normal"
-        >
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
-            {ACCOUNT_COPY.switching(switchingTo)}
-          </div>
+        // Same skeleton the next page streams in, so the handoff reads as one loading state, not a spinner then a skeleton.
+        <output aria-live="polite" className="fixed inset-0 z-modal overflow-hidden bg-background">
+          <span className="sr-only">{ACCOUNT_COPY.switching(switchingTo)}</span>
+          <RouteLoading />
         </output>
       )}
       <AccountManageDialog />
