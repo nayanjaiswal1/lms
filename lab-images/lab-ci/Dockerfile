@@ -16,12 +16,12 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /dl
 RUN set -e; \
-    curl -fsSL -o gitea "https://github.com/go-gitea/gitea/releases/download/v${GITEA_VERSION}/gitea-${GITEA_VERSION}-linux-amd64"; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o gitea "https://github.com/go-gitea/gitea/releases/download/v${GITEA_VERSION}/gitea-${GITEA_VERSION}-linux-amd64"; \
     echo "$GITEA_SHA256  gitea" | sha256sum -c -; \
-    curl -fsSL -o runner.xz "https://gitea.com/gitea/runner/releases/download/v${RUNNER_VERSION}/gitea-runner-${RUNNER_VERSION}-linux-amd64.xz"; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o runner.xz "https://gitea.com/gitea/runner/releases/download/v${RUNNER_VERSION}/gitea-runner-${RUNNER_VERSION}-linux-amd64.xz"; \
     echo "$RUNNER_SHA256  runner.xz" | sha256sum -c -; \
     xz -d runner.xz; \
-    curl -fsSL -o al.tgz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"; \
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o al.tgz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"; \
     echo "$ACTIONLINT_SHA256  al.tgz" | sha256sum -c -; \
     tar -xzf al.tgz actionlint; \
     mkdir /out; install -m 0755 gitea /out/gitea; install -m 0755 runner /out/gitea-runner; install -m 0755 actionlint /out/actionlint

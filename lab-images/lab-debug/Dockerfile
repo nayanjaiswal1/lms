@@ -49,8 +49,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN set -eux; \
     f="node-v${NODE_VERSION}-linux-x64.tar.xz"; \
     cd /tmp; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/${f}"; \
-    curl -fsSLO "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"; \
+    curl -fsSLO --retry 5 --retry-all-errors --retry-delay 3 "https://nodejs.org/dist/v${NODE_VERSION}/${f}"; \
+    curl -fsSLO --retry 5 --retry-all-errors --retry-delay 3 "https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt"; \
     grep " ${f}\$" SHASUMS256.txt | sha256sum -c -; \
     tar -xJf "${f}" -C /usr/local --strip-components=1 --no-same-owner; \
     rm -f "${f}" SHASUMS256.txt; \

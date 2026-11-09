@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       bash curl ca-certificates jq nano vim-tiny less procps \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL -o /usr/local/bin/ttyd \
+RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o /usr/local/bin/ttyd \
       "https://github.com/tsl0922/ttyd/releases/download/${TTYD_VERSION}/ttyd.x86_64" \
     && chmod +x /usr/local/bin/ttyd
 
