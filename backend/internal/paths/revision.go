@@ -200,10 +200,11 @@ func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, inter
 }
 
 // applyStatus moves a topic to status, keeping the revision history coherent:
-//   - "todo"    clears solved_at, the next due date, every revision and "no revision needed"
-//   - "done"    from todo (or never touched) starts a fresh schedule: solved_at = now,
-//     no revisions, due = the first step; from "revisit" it resumes the schedule
-//     from the latest milestone. revisionAt, when set, overrides the due date.
+//   - "todo"    only drops the next due date: solved_at, the revisions and "no revision needed" are kept,
+//     so a mistaken un-check loses nothing (clear the history with the reset endpoints)
+//   - "done"    for a problem never solved starts a fresh schedule: solved_at = now,
+//     no revisions, due = the first step; otherwise (from "revisit", or from "todo" after an
+//     un-check) it resumes the schedule from the latest milestone. revisionAt, when set, overrides the due date.
 //   - "revisit" is due now and keeps the history
 //
 // intervals is only read for "done" without a revisionAt override.
@@ -222,6 +223,9 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string
 		return fmt.Errorf("paths: apply status: lock: %w", err)
 	}
 
+	// a problem solved before keeps its history through "todo"; only a never-solved one starts fresh
+	fresh := !exists || solvedAt == nil
+
 	clearReviews := func() error {
 		if _, err := tx.Exec(ctx,
 			`DELETE FROM completions WHERE user_id = $1 AND subject_type = 'problem' AND subject_id = $2`, userID, topicTag); err != nil {
@@ -234,18 +238,13 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string
 	var due *time.Time
 	switch status {
 	case "todo":
-		if err := clearReviews(); err != nil {
-			return err
-		}
-		solvedAt, count, noRevision = nil, 0, false
+		due = nil
 	case "done":
-		if !exists || prev == "todo" {
+		if fresh {
 			if err := clearReviews(); err != nil {
 				return err
 			}
 			solvedAt, count, noRevision = &now, 0, false
-		} else if solvedAt == nil {
-			solvedAt = &now
 		}
 		due = revisionAt
 		if noRevision {
@@ -547,6 +546,31 @@ func updateReviewDateTx(ctx context.Context, tx pgx.Tx, userID, topicTag string,
 	return nil
 }
 
+// setSolvedAtTx changes the day a solved (done or revisit) problem was solved and re-dates the next revision from it.
+// The day can't be in the future or after the first revision. ErrNotFound for a problem not solved.
+func setSolvedAtTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, intervals []int, at time.Time) error {
+	p, err := lockProgress(ctx, tx, userID, topicTag)
+	if err != nil {
+		return err
+	}
+	if p.status == "todo" || p.solvedAt == nil {
+		return ErrNotFound
+	}
+	upper := time.Now()
+	if len(p.reviews) > 0 {
+		upper = p.reviews[0]
+	}
+	if !withinDays(at, nil, upper) {
+		return ErrReviewDate
+	}
+	if _, err := tx.Exec(ctx,
+		`UPDATE user_problem_progress SET solved_at = $3 WHERE user_id = $1 AND topic_tag = $2`,
+		userID, topicTag, at); err != nil {
+		return fmt.Errorf("paths: set solved at: %w", err)
+	}
+	return recomputeDue(ctx, tx, userID, topicTag, intervals)
+}
+
 // UndoLastReview removes the most recent revision and re-dates the next step
 // from the milestone before it. ErrNotFound when there is none.
 func (r *Repo) UndoLastReview(ctx context.Context, userID, topicTag, pathID string) (PathItem, error) {
@@ -656,6 +680,8 @@ func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag string, op Progres
 		return setNoRevision(ctx, tx, userID, topicTag, *op.NoRevision, intervals)
 	case OpRevisionAt:
 		return setRevisionAt(ctx, tx, userID, topicTag, *op.RevisionAt)
+	case OpSolvedAt:
+		return setSolvedAtTx(ctx, tx, userID, topicTag, intervals, *op.SolvedAt)
 	case OpReviewAdd:
 		return recordReviewTx(ctx, tx, userID, topicTag, intervals, op.ReviewedAt)
 	case OpReviewDate:

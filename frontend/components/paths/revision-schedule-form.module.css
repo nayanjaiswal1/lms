@@ -1,0 +1,7 @@
+/* The browser's own stepper arrows inside a number input, made big and always visible (Chromium/Safari; Firefox keeps its own). */
+.stepper::-webkit-inner-spin-button {
+  opacity: 1;
+  height: 100%;
+  width: 1.75rem;
+  cursor: pointer;
+}

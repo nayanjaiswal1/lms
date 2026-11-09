@@ -40,11 +40,11 @@ export function TopNavMenuContent({ label, sections, onPath }: TopNavMenuContent
           {section.items.map((item) => (
             <DropdownMenuItem
               asChild
-              className={cn("gap-3", onPath(item) && "bg-primary/10 text-primary focus:bg-primary/15 focus:text-primary")}
+              className={cn("gap-3", onPath(item) && "bg-foreground/10 text-foreground focus:bg-foreground/15 focus:text-foreground")}
               key={item.href}
             >
               <Link aria-current={onPath(item) ? "page" : undefined} href={item.href}>
-                <item.icon aria-hidden className={cn("h-4 w-4 shrink-0", onPath(item) ? "text-primary" : "text-muted-foreground")} />
+                <item.icon aria-hidden className={cn("h-4 w-4 shrink-0", onPath(item) ? "text-foreground" : "text-muted-foreground")} />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{item.label}</span>
                   {item.description && <span className="line-clamp-2 text-xs text-muted-foreground">{item.description}</span>}

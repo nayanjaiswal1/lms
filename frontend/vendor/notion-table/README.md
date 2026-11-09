@@ -73,6 +73,17 @@ The row value is a `string[]`. Clicking the cell opens a checkbox list; each tic
 
 A click (or Enter / Space) on a cell of a `clickable` column fires `cell-click` with `{ row, index, key, rect }` and edits nothing; `rect` is the cell's viewport rectangle, handy for anchoring a popover.
 
+### Expanded row (slotted detail)
+
+```js
+t.rows = [{ name: 'Task 1', _detail: 'd-1' }];
+```
+```html
+<notion-table id="t"><div slot="d-1">any markup: a note editor, a form…</div></notion-table>
+```
+
+A row with `_detail: '<slot name>'` shows whatever you put in the matching `slot="…"` child full-width under its cells, so a row can open an editor in place without leaving the table. Add or clear `_detail` and reassign `t.rows` to open or close it. Typing, clicks and keys inside the slotted content never edit cells or fire `cell-click` / `row-click`. The table doesn't draw a toggle: put the open/close control wherever you like (e.g. a `clickable` column).
+
 ### Colored cells
 
 `toneKey: 'tone'` names a row field (`due`, `overdue`, `ok` or `muted`) that colors that cell's text (`--nt-due`, `--nt-overdue`, `--nt-on`).

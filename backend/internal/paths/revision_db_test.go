@@ -135,22 +135,22 @@ func TestRevisionLifecycle(t *testing.T) {
 		t.Fatalf("done after revisit = %+v, %v", item, err)
 	}
 
-	// todo wipes the schedule; a fresh solve starts over
+	// todo (an un-check) keeps the history and only drops the due date; solving again resumes it
 	todo := "todo"
 	item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo})
-	if err != nil || item.SolvedAt != nil || item.RevisionAt != nil || len(item.Reviews) != 0 || item.ReviewCount != 0 {
+	if err != nil || item.Status != "todo" || item.SolvedAt == nil || item.RevisionAt != nil || len(item.Reviews) != 2 {
 		t.Fatalf("todo = %+v, %v", item, err)
 	}
 	if _, err := repo.RecordReview(ctx, userID, tag, path.ID, nil); !errors.Is(err, ErrNotFound) {
 		t.Errorf("revising an unsolved problem: want ErrNotFound, got %v", err)
 	}
-	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID}); err != nil || item.ReviewCount != 0 || !sameDay(item.RevisionAt, day(2)) {
-		t.Fatalf("fresh solve = %+v, %v", item, err)
+	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID}); err != nil || len(item.Reviews) != 2 || item.RevisionAt != nil {
+		t.Fatalf("done after todo = %+v, %v, want the 2 revisions back", item, err)
 	}
 }
 
 // TestNoRevision: "no revision needed" keeps the history, removes the due date, blocks new revisions and
-// is undone by switching it off (the schedule resumes) or by marking the problem todo again.
+// is undone by switching it off (the schedule resumes); marking the problem todo and done again keeps it.
 func TestNoRevision(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -200,16 +200,16 @@ func TestNoRevision(t *testing.T) {
 		t.Fatalf("resumed = %+v, %v", item, err)
 	}
 
-	// todo clears the flag with everything else
+	// todo keeps the flag with the rest of the history
 	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{NoRevision: &off}); err != nil {
 		t.Fatalf("switch off again: %v", err)
 	}
 	todo := "todo"
-	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo}); err != nil || item.NoRevision {
+	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &todo}); err != nil || !item.NoRevision {
 		t.Fatalf("todo = %+v, %v", item, err)
 	}
-	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID}); err != nil || item.NoRevision || item.RevisionAt == nil {
-		t.Fatalf("fresh solve = %+v, %v", item, err)
+	if item, err = repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID}); err != nil || !item.NoRevision || item.RevisionAt != nil {
+		t.Fatalf("solved again = %+v, %v", item, err)
 	}
 }
 
@@ -349,5 +349,54 @@ func TestPathPreferences(t *testing.T) {
 	}
 	if p, err = repo.GetPathPreferences(ctx, other); err != nil || len(p.DismissedNotices) != 0 {
 		t.Fatalf("another user's dismissed notices = %+v, %v", p, err)
+	}
+}
+
+// TestSetSolvedAt: the solve day can be moved to an earlier day, re-dates the next revision from it, can't be in
+// the future or after the first revision, and needs a solved problem.
+func TestSetSolvedAt(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('solvedat@`+testdomain.Domain+`', 'S') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	path, err := repo.CreatePath(ctx, userID, "solved-at", CreatePathRequest{Name: "S"})
+	if err != nil {
+		t.Fatalf("create path: %v", err)
+	}
+	const tag = "two-sum"
+	day := func(n int) time.Time { return time.Now().AddDate(0, 0, n) }
+	set := func(at time.Time) ([]PathItem, error) {
+		return repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{{TopicTag: tag, Ops: []ProgressOp{{Type: OpSolvedAt, SolvedAt: &at}}}})
+	}
+
+	if _, err := set(day(-1)); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("an unsolved problem: want ErrNotFound, got %v", err)
+	}
+	done := "done"
+	if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
+		t.Fatalf("solve: %v", err)
+	}
+
+	items, err := set(day(-10))
+	if err != nil || !sameDay(items[0].SolvedAt, day(-10)) || !sameDay(items[0].RevisionAt, day(-9)) {
+		t.Fatalf("moved back 10 days = %+v, %v, want the 1st revision a day after it", items, err)
+	}
+	if _, err := set(day(2)); !errors.Is(err, ErrReviewDate) {
+		t.Errorf("a future day: want ErrReviewDate, got %v", err)
+	}
+
+	review := day(-8)
+	if _, err := repo.RecordReview(ctx, userID, tag, path.ID, &review); err != nil {
+		t.Fatalf("revision: %v", err)
+	}
+	if _, err := set(day(-7)); !errors.Is(err, ErrReviewDate) {
+		t.Errorf("after the first revision: want ErrReviewDate, got %v", err)
+	}
+	if items, err = set(day(-9)); err != nil || !sameDay(items[0].SolvedAt, day(-9)) {
+		t.Fatalf("before the first revision = %+v, %v", items, err)
 	}
 }

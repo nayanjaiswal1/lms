@@ -269,6 +269,7 @@ const (
 	OpStarred     = "starred"      // Starred
 	OpNoRevision  = "no_revision"  // NoRevision: true = no revision needed, false resumes the schedule
 	OpRevisionAt  = "revision_at"  // RevisionAt: move the next due date
+	OpSolvedAt    = "solved_at"    // SolvedAt: change the day the problem was solved
 	OpReviewAdd   = "review_add"   // ReviewedAt (optional, default now): one more revision done
 	OpReviewDate  = "review_date"  // ReviewNo + ReviewedAt: change the date of revision ReviewNo
 	OpReviewUndo  = "review_undo"  // remove the latest revision
@@ -283,6 +284,7 @@ type ProgressOp struct {
 	NoRevision *bool      `json:"no_revision,omitempty"`
 	RevisionAt *time.Time `json:"revision_at,omitempty"`
 	ReviewedAt *time.Time `json:"reviewed_at,omitempty"`
+	SolvedAt   *time.Time `json:"solved_at,omitempty"`
 	ReviewNo   int        `json:"review_no,omitempty"`
 }
 

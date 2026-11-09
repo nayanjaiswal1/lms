@@ -3,6 +3,7 @@
 // One shared column handle + one shared row handle open a single native popover menu, no per-cell widgets.
 
 const DEFAULT_COL = 'minmax(120px, 1fr)';
+const ROW_DETAIL = '_detail'; // key on a row object naming a slot to show under that row
 const ROW_COLOR = '_color'; // key on a row object holding its color class
 const TEXT = {
   add: '+ New', search: 'Search actions…', color: 'Color', textColor: 'Text color', bgColor: 'Background color',
@@ -60,7 +61,8 @@ const CSS = `
 .body .row.picked { background: var(--nt-picked, rgba(35,131,226,.16)); }
 .cell { padding: var(--_pad); border-right: 1px solid var(--_line); outline: none; min-height: 1.4em;
   white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
-.cell:last-child { border-right: 0; }
+.cell:last-child, .cell:has(+ .detail) { border-right: 0; }
+.detail { grid-column: 1 / -1; min-width: 0; padding: var(--_pad); cursor: auto; }
 .cell[data-tone=due] { color: var(--_due); }
 .cell[data-tone=overdue] { color: var(--_overdue); }
 .cell[data-tone=ok] { color: var(--_on); }
@@ -180,6 +182,7 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
 
     // Edits write straight into the row object, with no re-render, so the caret never jumps.
     this.#wrap.addEventListener('input', (e) => {
+      if (e.target.closest?.('[slot]')) return; // typing in a row's slotted detail is the page's, not a cell edit
       const pick = e.target.tagName === 'SELECT' ? e.target : null;
       const cell = pick ? pick.parentNode : e.target;
       const col = this.#cols[cell.dataset.c];
@@ -360,6 +363,13 @@ export class NotionTable extends (globalThis.HTMLElement ?? class {}) {
     el.setAttribute('part', 'row');
     const edit = !this.readOnly;
     this.#cols.forEach((col, c) => el.append(cell(data[col.key] ?? '', col, c, 'cell', edit, data)));
+    // `_detail` names a slot: whatever the page puts in `<div slot="name">` is shown full-width under the row's cells.
+    if (data[ROW_DETAIL]) {
+      const detail = Object.assign(document.createElement('div'), { className: 'detail' });
+      detail.setAttribute('part', 'detail');
+      detail.append(Object.assign(document.createElement('slot'), { name: data[ROW_DETAIL] }));
+      el.append(detail);
+    }
     this.#data.set(el, data);
     el.classList.toggle('picked', this.#picked.has(data));
     return el;

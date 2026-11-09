@@ -13,9 +13,9 @@ const PHASE_CLASS: Record<RevisionPhase, string> = {
   unsolved: "text-muted-foreground",
   skipped: "text-muted-foreground/70",
   upcoming: "text-muted-foreground hover:text-foreground",
-  due: "font-medium text-warning",
+  due: "font-medium text-foreground",
   overdue: "font-medium text-destructive",
-  complete: "text-success",
+  complete: "text-primary",
 };
 
 /** The list-view revision control: progress and next due date; opens the full revision panel. */

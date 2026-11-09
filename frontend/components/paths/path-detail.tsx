@@ -9,6 +9,7 @@ import { GeneratingNotice } from "@/components/paths/generating-notice";
 import { BuddyMarksProvider } from "@/components/paths/buddy-marks-context";
 import { BuddyPanel } from "@/components/paths/buddy-panel";
 import { PathDetailBody } from "@/components/paths/path-detail-body";
+import { OnlineNow } from "@/components/paths/online-now";
 import { PresenceStrip } from "@/components/paths/presence-strip";
 import { PathActionsMenu } from "@/components/paths/path-actions-menu";
 import { RegeneratePathButton } from "@/components/paths/regenerate-path-button";
@@ -82,6 +83,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
         )}
       </div>
       {description && <ExpandableText className="max-w-3xl text-sm text-muted-foreground" text={description} />}
+      {path.is_public && <OnlineNow slug={path.slug} />}
     </div>
   );
 

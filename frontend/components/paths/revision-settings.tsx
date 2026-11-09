@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, RotateCcw, Settings2, Upload } from "lucide-react";
+import { ChartNoAxesColumn, Download, RotateCcw, Settings2, Upload } from "lucide-react";
+import { useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -31,6 +32,7 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
   const [resetOpen, setResetOpen] = useState(false);
   const { pathId, intervals } = useRevisionSchedule();
   const notesPanel = useNotesPanel();
+  const [, setView] = useQueryState("view");
   const importProgress = useImportProgress(pathId, items);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -43,6 +45,10 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => void setView("insights")}>
+            <ChartNoAxesColumn aria-hidden className="mr-2 h-4 w-4" />
+            Insights
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setOpen(true)}>Revision schedule</DropdownMenuItem>
           {notesPanel.open && (
             <>
@@ -71,7 +77,7 @@ export function RevisionSettings({ slug, items }: RevisionSettingsProps) {
       </DropdownMenu>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="modal-responsive max-h-[85dvh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="modal-responsive max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Revision schedule</DialogTitle>
           </DialogHeader>

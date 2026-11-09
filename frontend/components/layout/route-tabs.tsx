@@ -22,7 +22,7 @@ export function RouteTabs({ tabs }: { tabs: RouteTab[] }) {
             href={t.href}
             className={cn(
               "-mb-px border-b-2 px-3 py-2 text-sm",
-              active ? "border-primary font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
+              active ? "border-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
             {t.label}

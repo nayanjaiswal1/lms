@@ -1,9 +1,11 @@
 "use client";
 
+import { useIsEntitled } from "@/lib/feature-context";
+import { FEATURES } from "@/lib/features";
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { List, Map as MapIcon, PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus, Table2 } from "lucide-react";
+import { List, Map as MapIcon, NotebookText, ChartNoAxesColumn, PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus, Table2, X } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { GroupExpandProvider } from "@/components/paths/group-expand-context";
@@ -12,6 +14,8 @@ import { GuestContext } from "@/components/paths/guest-context";
 import { GuestNotices } from "@/components/paths/guest-notices";
 import { NotesPanelProvider, useNotesPanel } from "@/components/paths/notes-panel-context";
 import { PathControls, STATUS_VALUES, type StatusChoice } from "@/components/paths/path-controls";
+import { PathInsightsView } from "@/components/paths/path-insights-view";
+import { PathNotesView } from "@/components/paths/path-notes-view";
 import { PathSidebar } from "@/components/paths/path-sidebar";
 import { PathGridView } from "@/components/paths/path-grid-view";
 import { PathSplitView } from "@/components/paths/path-split-view";
@@ -36,10 +40,13 @@ const VIEW_OPTIONS = {
   list: { value: "list", label: "List view", icon: List },
   table: { value: "table", label: "Table view", icon: Table2 },
   map: { value: "map", label: "Map view", icon: MapIcon },
+  notes: { value: "notes", label: "Notes view", icon: NotebookText },
+  insights: { value: "insights", label: "Insights", icon: ChartNoAxesColumn },
 } as const satisfies Record<string, SegmentedOption<string>>;
 type PathViewMode = keyof typeof VIEW_OPTIONS;
-const PATH_VIEW_MODES = ["list", "table", "map"] as const;
+const PATH_VIEW_MODES = ["list", "table", "map", "notes", "insights"] as const;
 const LIST_VIEWS = ["list", "table"] as const;
+const GENERATED_VIEWS = ["list", "table", "map"] as const;
 
 interface PathDetailBodyProps {
   path: LearningPath;
@@ -99,7 +106,7 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
 
 function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog }: PathDetailBodyProps) {
   const generated = isGenerated(path);
-  const views: readonly PathViewMode[] = generated ? PATH_VIEW_MODES : LIST_VIEWS;
+  const listOn = useIsEntitled(FEATURES.PATH_LIST_VIEW);
   const search = useSearchParams();
   // URL -> saved on the account -> default
   const [view, setView] = useQueryState("view", parseAsStringLiteral(PATH_VIEW_MODES).withDefault(saved?.view ?? "list"));
@@ -111,9 +118,15 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const [adding] = useQueryState("item");
   const [panelOpen, setPanelOpen] = useState(true);
   const notes = useNotesPanel();
-  const shownView = views.includes(view) ? view : views[0];
   const canEdit = tracked && isOwner;
   const editing = canEdit && edit === "1";
+  // the list view is behind a feature flag (off by default); editing items only exists there, so it opens it
+  // Notes (only the problems that have one) needs an account to hold them
+  const views: readonly PathViewMode[] = [...(generated ? GENERATED_VIEWS : LIST_VIEWS), ...(tracked ? (["notes"] as const) : [])].filter(
+    (v) => v !== "list" || listOn || editing,
+  );
+  // Insights is opened from the path settings menu, not the view switcher
+  const shownView = view === "insights" && tracked ? "insights" : views.includes(view) ? view : views[0];
 
   const live = useOptimisticItems(items);
   const done = live.filter((i) => i.status === "done").length;
@@ -132,7 +145,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
 
   function pickView(next: PathViewMode) {
     void setView(next);
-    if (tracked && next !== "map") pathPreferencesSaver.queue({ view: next }, { view: saved?.view ?? null });
+    if (tracked && next !== "map" && next !== "notes" && next !== "insights") pathPreferencesSaver.queue({ view: next }, { view: saved?.view ?? null });
   }
   function pickGroup(next: GroupBy) {
     if (tracked) pathPreferencesSaver.queue({ group_by: next }, { group_by: saved?.group_by ?? null });
@@ -146,18 +159,23 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const groups = useMemo(() => (groupBy === "none" ? [] : groupItems(visible, groupBy, path.group_meta)), [visible, groupBy, path.group_meta]);
   // the notes view needs the width: the Categories box steps aside while it is open
   const notesShown = notes.open && shownView === "list";
-  const sideBox = panelOpen && !notesShown && shownView !== "map" && groups.length > 0;
+  // the map and the notes-only view are flat: no categories to jump to
+  const flat = shownView === "map" || shownView === "notes" || shownView === "insights";
+  const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
   const controls = (
     <>
-      <PathControls groupBy={groupBy} groupOptions={options} status={status} tracked={tracked} onGroupPick={pickGroup} />
-      {groupBy !== "none" && <GroupExpandToggle />}
+      <PathControls grouped={!flat} groupBy={groupBy} groupOptions={options} status={status} tracked={tracked} onGroupPick={pickGroup} />
+      {groupBy !== "none" && !flat && <GroupExpandToggle />}
     </>
   );
 
+  // the insights view is about the whole path: the status filter and grouping don't apply to it
   const content =
-    visible.length === 0 && items.length > 0 ? (
+    shownView === "insights" ? (
+      <PathInsightsView items={live} />
+    ) : visible.length === 0 && items.length > 0 ? (
       <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
         <p>Nothing matches this filter.</p>
         <Button asChild size="sm" variant="outline">
@@ -168,6 +186,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       </div>
     ) : shownView === "map" ? (
       <RoadmapGraph phases={phases} />
+    ) : shownView === "notes" ? (
+      <PathNotesView items={visible} />
     ) : shownView === "table" ? (
       <PathGridView filters={filters} groupBy={groupBy} groupMeta={path.group_meta} items={visible} />
     ) : tracked ? (
@@ -214,7 +234,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
             )}
             {tracked && canEdit && (
               <Button asChild size="sm" variant={editing ? "secondary" : "outline"}>
-                <Link href={href({ edit: editing ? null : "1", item: null })}>
+                <Link href={href({ edit: editing ? null : "1", item: null, ...(editing ? {} : { view: "list" }) })}>
                   <Pencil aria-hidden className="h-4 w-4" />
                   {editing ? "Done editing" : "Edit items"}
                 </Link>
@@ -232,7 +252,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       {tracked && planned && <TodayStrip authoring={editing} initialLog={dailyLog} items={live} pathId={path.id} />}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-2">{controls}</div>
+        <div className="flex flex-wrap items-center gap-2">{shownView !== "insights" && controls}</div>
         <div className="ml-auto flex items-center gap-4">
           {notes.open && shownView === "list" && (
             <>
@@ -246,7 +266,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
               </Button>
             </>
           )}
-          {shownView !== "map" && !notesShown && groupBy !== "none" && (
+          {!flat && !notesShown && groupBy !== "none" && (
             <Button
               aria-expanded={panelOpen}
               aria-label={panelOpen ? "Hide categories" : "Show categories"}
@@ -260,7 +280,14 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
               {panelOpen ? "Hide categories" : "Show categories"}
             </Button>
           )}
-          <Segmented ariaLabel="View" options={views.map((v) => VIEW_OPTIONS[v])} value={shownView} onChange={pickView} />
+          {shownView === "insights" ? (
+            <Button size="sm" type="button" variant="outline" onClick={() => void setView(null)}>
+              <X aria-hidden className="h-4 w-4" />
+              Close insights
+            </Button>
+          ) : (
+            views.length > 1 && <Segmented ariaLabel="View" options={views.map((v) => VIEW_OPTIONS[v])} value={shownView} onChange={pickView} />
+          )}
         </div>
       </div>
 

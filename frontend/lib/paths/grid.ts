@@ -1,18 +1,15 @@
 import { DIFFICULTY_OPTIONS } from "@/lib/constants";
 import type { Avatar, Column, Row } from "@/vendor/notion-table/notion-table";
-import type { ProgressStatus, PathItem } from "@/lib/server/paths";
+import type { PathItem } from "@/lib/server/paths";
+import { checkState, type CheckState } from "@/lib/paths/check-state";
 import { META_PREFIX, type GroupBy } from "@/lib/paths/group-items";
 import { revisionState, type RevisionPhase } from "@/lib/paths/revision";
 
-const STATUS_LABEL: Record<ProgressStatus, string> = {
+const CHECK_LABEL: Record<CheckState, string> = {
   todo: "To do",
   done: "Done",
-  revisit: "Revisit",
+  due: "Revision due",
 };
-
-export const STATUS_BY_LABEL: Record<string, ProgressStatus> = Object.fromEntries(
-  Object.entries(STATUS_LABEL).map(([status, label]) => [label, status as ProgressStatus]),
-);
 
 export const STARRED_LABEL = "★ Starred";
 const UNSTARRED_LABEL = "Not starred";
@@ -22,8 +19,8 @@ const DIFFICULTY_LABEL: Record<string, string> = Object.fromEntries(
 );
 
 const GRID_COLUMNS: Column[] = [
-  // Checkbox order = cycle order: unchecked → checked → mixed, same as the list view (todo → done → revisit).
-  { key: "status", label: "Status", type: "tristate", options: [STATUS_LABEL.todo, STATUS_LABEL.done, STATUS_LABEL.revisit], width: 72, align: "center" },
+  // Checkbox order = the three looks: unchecked, checked, mixed (revision due). A click's effect comes from the problem's state, not from the cycle (see PathGridTable).
+  { key: "status", label: "Status", type: "tristate", options: [CHECK_LABEL.todo, CHECK_LABEL.done, CHECK_LABEL.due], width: 72, align: "center" },
   { key: "starred", label: "Star", type: "tristate", icon: "star", options: [UNSTARRED_LABEL, STARRED_LABEL], width: 56, align: "center" },
   { key: "day", label: "Day", type: "number", width: 70, readonly: true },
   { key: "topic", label: "Topic", width: 180, readonly: true },
@@ -57,15 +54,20 @@ export function gridColumns(items: PathItem[], hidden: readonly string[] = [], t
   // progress kept in the browser has no stars, revision schedule or "revisit" status
   const untracked = tracked ? [] : ["starred", "revision"];
   return GRID_COLUMNS.filter((col) => !hidden.includes(col.key) && !untracked.includes(col.key) && hasData[col.key] !== false).map((col) =>
-    !tracked && col.key === "status" ? { ...col, options: [STATUS_LABEL.todo, STATUS_LABEL.done] } : col,
+    !tracked && col.key === "status" ? { ...col, options: [CHECK_LABEL.todo, CHECK_LABEL.done] } : col,
   );
 }
+
+/** Slot name of the note editor shown under a problem's row. */
+export const noteSlot = (topicTag: string) => `note-${topicTag}`;
 
 const LAST_OPENED_COLOR = "b-yellow";
 
 /** `topicTag` is not a column — it keys the progress update fired by a cell edit. */
 export interface GridRow extends Row {
   topicTag: string;
+  /** The checkbox's state before a click (the table cycles its own copy of `status`). */
+  check: CheckState;
 }
 
 const REVISION_TONE: Record<RevisionPhase, string> = {
@@ -85,12 +87,16 @@ export function toGridRows(
   lastOpenedId: string | null = null,
   today: Date | null = null,
   buddyAvatars: (topicTag: string) => Avatar[] = () => [],
+  /** Topic tags whose note editor is open under the row. */
+  openNotes: ReadonlySet<string> = new Set(),
 ): GridRow[] {
   return items.map((item) => {
     // `today` is null until the browser knows the visitor's day; the revision cell stays empty until then.
     const revision = today ? revisionState(item, intervals, today) : null;
+    const check = checkState(item, intervals, today);
     return {
-      status: STATUS_LABEL[item.status],
+      status: CHECK_LABEL[check],
+      check,
       starred: item.is_starred ? STARRED_LABEL : UNSTARRED_LABEL,
       day: typeof item.metadata?.day === "number" ? item.metadata.day : "",
       topic: item.category ?? "",
@@ -101,6 +107,7 @@ export function toGridRows(
       revisionTone: revision ? REVISION_TONE[revision.phase] : "",
       url: item.external_url ?? "",
       topicTag: item.topic_tag,
+      ...(openNotes.has(item.topic_tag) && { _detail: noteSlot(item.topic_tag) }),
       ...(item.id === lastOpenedId && { _color: LAST_OPENED_COLOR }),
     };
   });

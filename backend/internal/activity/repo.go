@@ -80,7 +80,7 @@ WITH ev AS (
 	       COALESCE((SELECT si.title FROM path_items si WHERE upp.topic_tag LIKE 'rm:%' AND si.topic_tag = upp.topic_tag), upp.topic_tag),
 	       NULL, NULL, 'path_item', NULL
 	  FROM user_problem_progress upp
-	 WHERE upp.user_id = $1 AND upp.solved_at IS NOT NULL
+	 WHERE upp.user_id = $1 AND upp.solved_at IS NOT NULL AND upp.status <> 'todo'
 
 	UNION ALL
 	SELECT ls.completed_at, '` + KindLabCompleted + `', '` + KindLabCompleted + `:'||ls.id,

@@ -172,3 +172,32 @@ func TestPingForgedIDAndDistinctLearners(t *testing.T) {
 		t.Fatalf("forget with real id: err %v, learners %d, want 0", err, learnerCount(t, svc))
 	}
 }
+
+// Online counts distinct viewers (a repeat heartbeat is the same viewer), and drops one that stopped beating.
+func TestOnlineCountsDistinctRecentViewers(t *testing.T) {
+	svc := newTestService(t)
+	ctx := context.Background()
+	req := PingRequest{Kind: "thing", Ref: "pub"}
+
+	guest, err := svc.Online(ctx, req, "", "1.2.3.4")
+	if err != nil || guest.ID == "" || guest.Online != 1 {
+		t.Fatalf("guest beat: %+v, %v", guest, err)
+	}
+	again := req
+	again.ID = guest.ID
+	if res, err := svc.Online(ctx, again, "", "1.2.3.4"); err != nil || res.Online != 1 {
+		t.Fatalf("repeat beat: %+v, %v, want still 1", res, err)
+	}
+	if res, err := svc.Online(ctx, req, "user-1", "1.2.3.4"); err != nil || res.Online != 2 {
+		t.Fatalf("signed-in beat: %+v, %v, want 2", res, err)
+	}
+
+	// both earlier beats age out of the window; the next beat leaves only itself
+	stale := fmt.Sprintf("(%d", time.Now().Add(time.Second).UnixMilli())
+	if err := svc.rdb.ZRemRangeByScore(ctx, "online:thing:pub", "-inf", stale).Err(); err != nil {
+		t.Fatalf("age beats: %v", err)
+	}
+	if res, err := svc.Online(ctx, req, "user-2", "1.2.3.4"); err != nil || res.Online != 1 {
+		t.Fatalf("after window: %+v, %v, want 1", res, err)
+	}
+}
