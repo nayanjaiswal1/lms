@@ -35,6 +35,8 @@ export interface Column {
   options?: string[];
   /** Width in px; omitted = flexible. */
   width?: number;
+  /** Width in px below 640px (phones); defaults to `width`. */
+  compact?: number;
   /** Text alignment; number columns are right-aligned by default. */
   align?: 'left' | 'center' | 'right';
   color?: ColorClass;

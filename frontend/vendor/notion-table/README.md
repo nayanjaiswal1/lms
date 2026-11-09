@@ -118,6 +118,7 @@ t.addEventListener('change', () => (dirty = true));
 | `type` | `text` (default), `number` (right-aligned), `image` (the value is a URL shown as a small picture, not editable), `link` (the value is a URL shown as an "Open" link in a new tab, not editable), `select` (a dropdown of `options`), or `multiselect` (checkboxes of `options`, the value is a `string[]`) |
 | `options` | The choices of a `select` column. A row's value that isn't listed is still shown, so loading data never changes it |
 | `width` | Width in px; omitted = flexible |
+| `compact` | Width in px below 640px; omitted = same as `width` |
 | `align` | `left` / `center` / `right` |
 | `color` | `t-<color>` text or `b-<color>` background |
 | `readonly` | Values are shown but can't be typed into (e.g. computed or source columns) |
