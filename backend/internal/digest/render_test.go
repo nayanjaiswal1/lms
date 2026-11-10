@@ -177,3 +177,11 @@ func TestRenderRecap(t *testing.T) {
 		})
 	}
 }
+
+func TestPathDayLinesPaused(t *testing.T) {
+	d := PathDay{Plan: paths.DayPlan{Day: 3, Paused: true, Today: []paths.PlanItem{{Title: "two sum"}}}}
+	got := strings.Join(pathDayLines(d), "\n")
+	if !strings.Contains(got, "Paused on day 3, pick up where you left off") || strings.Contains(got, "planned items done") || strings.Contains(got, "Tomorrow:") {
+		t.Fatalf("paused block:\n%s", got)
+	}
+}

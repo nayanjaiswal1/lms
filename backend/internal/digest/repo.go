@@ -396,9 +396,18 @@ func (r *Repo) gatherPathDays(ctx context.Context, userID, orgID string, now tim
 	if err != nil {
 		return nil, fmt.Errorf("digest: gather path tomorrow: %w", err)
 	}
+	today := make(map[string]int, len(plans))
+	for _, p := range plans {
+		if !p.Paused {
+			today[p.PathID] = p.Day
+		}
+	}
 	next := make(map[string][]paths.PlanItem, len(tomorrow))
 	for _, t := range tomorrow {
-		next[t.PathID] = t.Today
+		// A paused path has no tomorrow of its own: its pending day would only repeat the block above.
+		if day, ok := today[t.PathID]; ok && !t.Paused && t.Day != day {
+			next[t.PathID] = t.Today
+		}
 	}
 	due, err := r.paths.DueRevisions(ctx, userID, nil, now)
 	if err != nil {

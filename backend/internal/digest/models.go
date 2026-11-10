@@ -114,7 +114,7 @@ type Sources struct {
 }
 
 // PathDay is one followed path's day in the digest: what was planned and done today, the student's own notes and
-// today's path-linked study log, revisions due, and a preview of tomorrow. Carried-over items stay in Plan.CarriedOver;
+// today's path-linked study log, revisions due, and a preview of tomorrow (empty while the path is paused). Carried-over items stay in Plan.CarriedOver;
 // nothing resets when a day is missed.
 type PathDay struct {
 	Plan     paths.DayPlan

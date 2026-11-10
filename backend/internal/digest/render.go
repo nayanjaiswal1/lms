@@ -63,6 +63,7 @@ const (
 	maxDoneTitles     = 3
 	maxLearnedLines   = 3
 	maxTomorrowItems  = 5
+	pathPausedFormat  = "Paused on day %d, pick up where you left off:"
 	routeReview       = "/review"
 	routeLessonFormat = "/courses/%s/learn/%s"
 )
@@ -543,7 +544,11 @@ func pathDayLines(d PathDay) []string {
 			done++
 		}
 	}
-	lines = append(lines, fmt.Sprintf("Day %d: %d of %d planned items done today.", d.Plan.Day, done, len(d.Plan.Today)))
+	if d.Plan.Paused {
+		lines = append(lines, fmt.Sprintf(pathPausedFormat, d.Plan.Day))
+	} else {
+		lines = append(lines, fmt.Sprintf("Day %d: %d of %d planned items done today.", d.Plan.Day, done, len(d.Plan.Today)))
+	}
 	for _, it := range d.Plan.Today {
 		mark := "[ ] "
 		if it.Done {
