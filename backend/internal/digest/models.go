@@ -75,6 +75,8 @@ type Digest struct {
 	CostUSD      float64
 	Subject      string
 	Body         string
+	// RecallCardID is the card quoted in the recall section, nil when none.
+	RecallCardID *string
 }
 
 // HabitDay is one of the user's habits plus whether it has a completion

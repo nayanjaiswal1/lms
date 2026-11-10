@@ -159,9 +159,13 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 	if err != nil {
 		return Sources{}, err
 	}
+	recent, err := r.recentRecallIDs(ctx, userID, now, loc)
+	if err != nil {
+		return Sources{}, err
+	}
 	return Sources{
 		Mistakes: patterns, PathDays: pathDays,
-		Activity: entries, NextTasks: tasks, DueCards: dueCards, RecallCard: pickRecallCard(dueCards, LocalMidnight(now, loc)),
+		Activity: entries, NextTasks: tasks, DueCards: dueCards, RecallCard: pickRecallCard(dueCards, recent, LocalMidnight(now, loc)),
 		CalendarTomorrow: cal, TasksTomorrow: planned, Habits: habits, StreakDays: streak,
 		Loc: loc, Cadences: cadences, WindowStart: start, WindowEnd: end,
 	}, nil
@@ -237,20 +241,52 @@ func dateOnly(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
+// recallRepeatDays is how long a card quoted in the recall section stays out
+// of it, so the email does not ask the same question day after day.
+const recallRepeatDays = 14
+
+// recentRecallIDs are the cards quoted in the user's last recallRepeatDays digests.
+func (r *Repo) recentRecallIDs(ctx context.Context, userID string, now time.Time, loc *time.Location) (map[string]bool, error) {
+	since := dateOnly(now.In(loc)).AddDate(0, 0, -recallRepeatDays)
+	rows, err := r.pool.Query(ctx,
+		`SELECT recall_card_id FROM revision_digests
+		  WHERE user_id = $1 AND digest_date >= $2 AND recall_card_id IS NOT NULL`, userID, since)
+	if err != nil {
+		return nil, fmt.Errorf("digest: recent recall cards: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("digest: scan recall card: %w", err)
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 // pickRecallCard chooses the card to quote from the already-fetched due
-// cards: the newest ai_daily card created since todayStart, else the first
-// due card; nil when none are due.
-func pickRecallCard(due []srs.Card, todayStart time.Time) *srs.Card {
-	var pick *srs.Card
+// cards, skipping those in recent: the newest ai_daily card created since
+// todayStart, else the first remaining due card; nil when none qualify (the
+// section is then omitted rather than repeating a question).
+func pickRecallCard(due []srs.Card, recent map[string]bool, todayStart time.Time) *srs.Card {
+	var pick, first *srs.Card
 	for i := range due {
 		c := &due[i]
+		if recent[c.ID] {
+			continue
+		}
+		if first == nil {
+			first = c
+		}
 		if c.SourceType == srs.SourceAIDaily && !c.CreatedAt.Before(todayStart) &&
 			(pick == nil || c.CreatedAt.After(pick.CreatedAt)) {
 			pick = c
 		}
 	}
-	if pick == nil && len(due) > 0 {
-		pick = &due[0]
+	if pick == nil {
+		pick = first
 	}
 	return pick
 }
@@ -311,12 +347,12 @@ func (r *Repo) InsertDigest(ctx context.Context, registry *jobs.Registry, d Dige
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO revision_digests
 		   (user_id, org_id, digest_date, cadences, window_start, window_end,
-		    ai_status, model, input_tokens, output_tokens, cost_usd, subject, body)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+		    ai_status, model, input_tokens, output_tokens, cost_usd, subject, body, recall_card_id)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
 		 ON CONFLICT (user_id, digest_date) DO NOTHING
 		 RETURNING id`,
 		d.UserID, d.OrgID, d.DigestDate, cadenceStrs, d.WindowStart, d.WindowEnd,
-		d.AIStatus, model, d.InputTokens, d.OutputTokens, d.CostUSD, d.Subject, d.Body,
+		d.AIStatus, model, d.InputTokens, d.OutputTokens, d.CostUSD, d.Subject, d.Body, d.RecallCardID,
 	).Scan(&id)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

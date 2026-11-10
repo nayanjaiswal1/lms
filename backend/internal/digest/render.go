@@ -42,9 +42,8 @@ const (
 	fixCardLinkFormat = "Practice it: %s"
 	fixLessonLinkFmt  = "Review the lesson: %s"
 	tomorrowFixFormat = "Fix: %s"
-	doneItemsFormat   = "%s: %d items"
+	doneMoreFormat    = " +%d more"
 	doneTitleFormat   = "%s: %s"
-	doneHabitsFormat  = "Habits: %d done"
 	doneCardsFormat   = "Revision: %s"
 	cardsDueFormat    = "%s due"
 	reviseFormat      = "Revise: %s"
@@ -61,6 +60,7 @@ const (
 	timeLayout        = "15:04"
 	dateLayout        = "2006-01-02"
 	maxDoneLines      = 6
+	maxDoneTitles     = 3
 	maxLearnedLines   = 3
 	maxTomorrowItems  = 5
 	routeReview       = "/review"
@@ -330,25 +330,25 @@ func bullets(lines []string) []string {
 	return out
 }
 
-// doneToday groups today's finished work by area (≤ maxDoneLines lines) and
-// returns the total number of things done. Card reviews collapse into one
-// "N cards" line; habits come from today's completions, not the activity feed.
+// doneToday lists today's finished work by area (≤ maxDoneLines lines), naming
+// the items (≤ maxDoneTitles each, then "+N more"), and returns the total
+// number of things done. Card reviews collapse into one "N cards" line (their
+// titles would spoil the recall); habits come from today's completions.
 func doneToday(s Sources) (lines []string, total int) {
+	titles := map[string][]string{}
 	counts := map[string]int{}
-	firstTitle := map[string]string{}
 	for _, e := range s.todayActivity() {
 		area, ok := kindArea[e.Kind]
 		if !ok {
 			continue
 		}
-		if counts[area] == 0 {
-			firstTitle[area] = e.Title
-		}
 		counts[area]++
+		titles[area] = append(titles[area], e.Title)
 	}
 	for _, h := range s.Habits {
 		if h.DoneToday {
 			counts[areaHabits]++
+			titles[areaHabits] = append(titles[areaHabits], h.Name)
 		}
 	}
 
@@ -358,16 +358,19 @@ func doneToday(s Sources) (lines []string, total int) {
 			continue
 		}
 		total += n
-		switch {
-		case area == areaRevision:
+		if area == areaRevision {
 			lines = append(lines, fmt.Sprintf(doneCardsFormat, countCards(n)))
-		case area == areaHabits:
-			lines = append(lines, fmt.Sprintf(doneHabitsFormat, n))
-		case n == 1:
-			lines = append(lines, fmt.Sprintf(doneTitleFormat, area, firstTitle[area]))
-		default:
-			lines = append(lines, fmt.Sprintf(doneItemsFormat, area, n))
+			continue
 		}
+		shown := titles[area]
+		if len(shown) > maxDoneTitles {
+			shown = shown[:maxDoneTitles]
+		}
+		line := fmt.Sprintf(doneTitleFormat, area, strings.Join(shown, ", "))
+		if n > len(shown) {
+			line += fmt.Sprintf(doneMoreFormat, n-len(shown))
+		}
+		lines = append(lines, line)
 	}
 	if len(lines) > maxDoneLines {
 		lines = lines[:maxDoneLines]
@@ -448,12 +451,16 @@ func buildTomorrow(s Sources) []string {
 	}
 
 	var todo []paths.PathItem
+	var revise []string
 	for _, t := range s.NextTasks {
 		if t.RevisionAt != nil {
-			items = append(items, fmt.Sprintf(reviseFormat, t.Title))
+			revise = append(revise, t.Title)
 		} else {
 			todo = append(todo, t)
 		}
+	}
+	if len(revise) > 0 {
+		items = append(items, fmt.Sprintf(reviseFormat, strings.Join(revise, ", ")))
 	}
 	if n := len(s.DueCards); n > 0 {
 		items = append(items, fmt.Sprintf(cardsDueFormat, countCards(n)))
