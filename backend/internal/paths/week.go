@@ -18,11 +18,13 @@ type WeekNote struct {
 }
 
 // WeekSummary is one tracked path's last-7-days recap. Missed days never reset anything: DaysActive is a plain
-// count, and MostSlipped is the oldest item still open.
+// count, PausedDays is the days of the window spent waiting on a day (logged pauses plus the current one), and
+// MostSlipped is the oldest item left behind by a move-on.
 type WeekSummary struct {
 	PathTitle   string     `json:"path_title"`
 	DaysActive  int        `json:"days_active"` // distinct local days in the window with at least one item done
 	Notes       []WeekNote `json:"notes"`
+	PausedDays  int        `json:"paused_days"`
 	MostSlipped string     `json:"most_slipped,omitempty"`
 }
 
@@ -37,6 +39,7 @@ func (r *Repo) WeekSummaries(ctx context.Context, orgID, userID string, now time
 		return nil, err
 	}
 	from := time.Date(now.In(loc).Year(), now.In(loc).Month(), now.In(loc).Day(), 0, 0, 0, 0, loc).AddDate(0, 0, 1-weekDays)
+	today := dateOf(now.In(loc))
 	out := []WeekSummary{}
 	for _, p := range plans {
 		s := WeekSummary{PathTitle: p.PathTitle, Notes: []WeekNote{}}
@@ -70,6 +73,20 @@ func (r *Repo) WeekSummaries(ctx context.Context, orgID, userID string, now time
 			return nil, fmt.Errorf("paths: week summary rows: %w", err)
 		}
 		s.DaysActive = len(days)
+		if err := r.pool.QueryRow(ctx,
+			`SELECT COALESCE(SUM(GREATEST(0, LEAST(resumed_on, $4::date + 1) - GREATEST(paused_on, $3::date))), 0)::int
+			   FROM path_pauses WHERE user_id = $1 AND path_id = $2`,
+			userID, p.PathID, from.Format(time.DateOnly), today.Format(time.DateOnly)).Scan(&s.PausedDays); err != nil {
+			return nil, fmt.Errorf("paths: week paused days: %w", err)
+		}
+		if p.Paused && p.PausedSince != nil {
+			if since, err := time.Parse(time.DateOnly, *p.PausedSince); err == nil {
+				if f := dateOf(from); since.Before(f) {
+					since = f
+				}
+				s.PausedDays += int(today.Sub(since).Hours()/24) + 1
+			}
+		}
 		out = append(out, s)
 	}
 	return out, nil

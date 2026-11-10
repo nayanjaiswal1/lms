@@ -57,6 +57,12 @@ export interface LearningPath {
   started_on?: string | null;
   /** The caller's daily reminder time (HH:MM, local); null/absent = no reminder. */
   remind_time?: string | null;
+  /** The caller's current day (1-based), progress-gated: it waits until the day before is done. */
+  current_day?: number;
+  /** YYYY-MM-DD the path has been waiting on the current day since; null/absent = not paused. */
+  paused_since?: string | null;
+  days_behind?: number;
+  pause_summary?: { count: number; total_days: number };
 }
 
 export interface UserPathSummary extends LearningPath {
@@ -120,7 +126,7 @@ export interface PathItem {
   day_offset?: number | null;
   /** When or where the item fits the day, e.g. "after breakfast". */
   cue_text?: string | null;
-  /** started_on + day_offset for the viewer (YYYY-MM-DD). */
+  /** Date the viewer meets this day (YYYY-MM-DD): today while paused; null once the day has passed. */
   due_on?: string | null;
   /** Free-form per-item data; `day` is the planned day in a roadmap-style path. */
   metadata?: Record<string, unknown> | null;
@@ -266,6 +272,10 @@ interface DayPlan {
   local_date: string;
   today: PlanItem[];
   carried_over: PlanItem[];
+  /** Waiting on an unfinished day; nothing piles up while paused. */
+  paused: boolean;
+  paused_since: string | null;
+  days_behind: number;
 }
 
 export interface TodayResponse {

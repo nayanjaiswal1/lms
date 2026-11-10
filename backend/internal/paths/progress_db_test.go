@@ -40,8 +40,8 @@ func TestPatchProgressAppliesAllFields(t *testing.T) {
 	}
 }
 
-// TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's problems only, keeps notes,
-// and refuses a sheet the user does not track.
+// TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's own problems, only hides the ones
+// shared with another sheet (which keeps them), keeps notes, and refuses a sheet the user does not track.
 func TestResetPathProgress(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -56,11 +56,20 @@ func TestResetPathProgress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create path: %v", err)
 	}
-	if _, err := repo.AddItem(ctx, path.ID, "two-sum", AddItemRequest{Title: "Two Sum"}); err != nil {
-		t.Fatalf("add item: %v", err)
+	sibling, err := repo.CreatePath(ctx, userID, "reset-sibling", CreatePathRequest{Name: "Sibling"})
+	if err != nil {
+		t.Fatalf("create sibling: %v", err)
+	}
+	for _, tag := range []string{"two-sum", "shared"} {
+		if _, err := repo.AddItem(ctx, path.ID, tag, AddItemRequest{Title: tag}); err != nil {
+			t.Fatalf("add item: %v", err)
+		}
+	}
+	if _, err := repo.AddItem(ctx, sibling.ID, "shared", AddItemRequest{Title: "shared"}); err != nil {
+		t.Fatalf("add sibling item: %v", err)
 	}
 	done, starred, notes := "done", true, json.RawMessage(`{"type":"doc"}`)
-	for _, tag := range []string{"two-sum", "outside"} {
+	for _, tag := range []string{"two-sum", "shared", "outside"} {
 		if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID, Starred: &starred, Notes: &notes}); err != nil {
 			t.Fatalf("seed progress %s: %v", tag, err)
 		}
@@ -69,20 +78,50 @@ func TestResetPathProgress(t *testing.T) {
 		t.Fatalf("review: %v", err)
 	}
 
-	if err := repo.ResetPathProgress(ctx, otherID, path.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.ResetPathProgress(ctx, otherID, path.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("untracked reset: want ErrNotFound, got %v", err)
 	}
-	if err := repo.ResetPathProgress(ctx, userID, path.ID); err != nil {
-		t.Fatalf("reset: %v", err)
+	kept, err := repo.ResetPathProgress(ctx, userID, path.ID)
+	if err != nil || kept != 1 {
+		t.Fatalf("reset: kept=%d err=%v", kept, err)
 	}
 
 	items, err := repo.ListItemsWithProgress(ctx, path.ID, userID)
-	if err != nil || len(items) != 1 {
+	if err != nil || len(items) != 2 {
 		t.Fatalf("items = %+v, %v", items, err)
 	}
-	it := items[0]
-	if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || it.ReviewCount != 0 || len(it.Reviews) != 0 || it.IsStarred || string(it.Notes) == "{}" {
-		t.Fatalf("after reset = %+v", it)
+	for _, it := range items {
+		switch it.TopicTag {
+		case "two-sum":
+			if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || it.ReviewCount != 0 || len(it.Reviews) != 0 || it.IsStarred || string(it.Notes) == "{}" {
+				t.Fatalf("after reset = %+v", it)
+			}
+		case "shared":
+			if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || !it.IsStarred {
+				t.Fatalf("problem shared with another sheet still shows as solved on the reset sheet: %+v", it)
+			}
+		}
+	}
+	if got, err := repo.GetPath(ctx, path.ID, userID); err != nil || got.SolvedCount != 0 {
+		t.Fatalf("solved count after reset = %d, %v", got.SolvedCount, err)
+	}
+	sib, err := repo.ListItemsWithProgress(ctx, sibling.ID, userID)
+	if err != nil || len(sib) != 1 || sib[0].Status != "done" || sib[0].SolvedAt == nil || sib[0].RevisionAt == nil {
+		t.Fatalf("other sheet lost the shared problem: %+v, %v", sib, err)
+	}
+
+	// solving it again on the reset sheet shows it there and re-dates it for the other sheet too
+	if _, err := repo.PatchProgress(ctx, userID, "shared", ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
+		t.Fatalf("re-solve: %v", err)
+	}
+	items, err = repo.ListItemsWithProgress(ctx, path.ID, userID)
+	if err != nil {
+		t.Fatalf("items after re-solve: %v", err)
+	}
+	for _, it := range items {
+		if it.TopicTag == "shared" && (it.Status != "done" || it.SolvedAt == nil || it.ReviewCount != 0) {
+			t.Fatalf("re-solved on reset sheet = %+v", it)
+		}
 	}
 	var status string
 	if err := pool.QueryRow(ctx, `SELECT status FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'outside'`, userID).Scan(&status); err != nil || status != "done" {

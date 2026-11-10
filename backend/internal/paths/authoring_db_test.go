@@ -69,7 +69,7 @@ func TestSameTitleItemsKeepIndependentProgress(t *testing.T) {
 	}
 }
 
-// due_on = started_on + day_offset; null when either is missing.
+// due_on = day start + offset-cur from the pointer; null when untracked or no offset.
 func TestItemDueOn(t *testing.T) {
 	repo := NewRepo(testdb.New(t))
 	ctx := context.Background()
@@ -85,11 +85,11 @@ func TestItemDueOn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := repo.SetStartedOn(ctx, u, p.ID, "2026-01-10"); err != nil {
+	if err := repo.SetStartedOn(ctx, u, p.ID, "2999-01-10"); err != nil {
 		t.Fatal(err)
 	}
-	if d := findItem(t, ctx, repo, p.ID, u, dated.ID).DueOn; d == nil || *d != "2026-01-13" {
-		t.Fatalf("due_on = %v, want 2026-01-13", d)
+	if d := findItem(t, ctx, repo, p.ID, u, dated.ID).DueOn; d == nil || *d != "2999-01-13" {
+		t.Fatalf("due_on = %v, want 2999-01-13", d)
 	}
 	if d := findItem(t, ctx, repo, p.ID, u, undated.ID).DueOn; d != nil {
 		t.Fatalf("null day_offset gave due_on %v", *d)

@@ -693,18 +693,24 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		return BuddyProgress{}, fmt.Errorf("paths: progress tz: %w", err)
 	}
 	local := now.In(loc)
-	today := local.Format(time.DateOnly)
 	bp := BuddyProgress{Last14Days: []DayCount{}, RecentDone: []DoneItem{}, Notes: []SharedNote{}, DoneTags: []string{}, SharesNotes: shares}
+	days, err := loadDays(ctx, b.pool, "", otherID, []string{pathID}, local, false)
+	if err != nil {
+		return BuddyProgress{}, err
+	}
+	cur := -1 // untracked: matches no day_offset
+	if len(days) > 0 {
+		cur = days[0].State.Cur
+		bp.CurrentDay = cur + 1
+	}
 	err = b.pool.QueryRow(ctx,
 		`SELECT COUNT(si.id), COUNT(si.id) FILTER (WHERE upp.status = 'done'),
-		        COALESCE(MAX(($3::date - up.started_on) + 1), 0),
-		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::date - up.started_on),
-		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::date - up.started_on AND upp.status = 'done')
+		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int),
+		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int AND upp.status IN ('done','revisit'))
 		   FROM path_items si
-		   LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $2
 		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		  WHERE si.path_id = $1`, pathID, otherID, today).
-		Scan(&bp.Total, &bp.Done, &bp.CurrentDay, &bp.TodayPlanned, &bp.TodayDone)
+		  WHERE si.path_id = $1`, pathID, otherID, cur).
+		Scan(&bp.Total, &bp.Done, &bp.TodayPlanned, &bp.TodayDone)
 	if err != nil {
 		return BuddyProgress{}, fmt.Errorf("paths: progress counts: %w", err)
 	}

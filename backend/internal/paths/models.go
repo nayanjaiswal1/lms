@@ -49,6 +49,13 @@ type Path struct {
 	WeeksRemaining int     `json:"weeks_remaining"`
 	// StartedOn ("YYYY-MM-DD") is the caller's own start date for this path; due_on of each item counts from it.
 	StartedOn *string `json:"started_on,omitempty"`
+	// CurrentDay (1-based) is the day the caller is on; day arrival is progress-based, see day.go. PausedSince
+	// ("YYYY-MM-DD") is set while that day is waiting on open items, DaysBehind counts calendar days elapsed
+	// since started_on beyond it, PauseSummary is the history of waits. All unset for a path the caller doesn't track.
+	CurrentDay   *int          `json:"current_day,omitempty"`
+	PausedSince  *string       `json:"paused_since"`
+	DaysBehind   int           `json:"days_behind"`
+	PauseSummary *PauseSummary `json:"pause_summary,omitempty"`
 	// RemindTime ("HH:MM", the caller's local time) is their opt-in daily reminder for this path.
 	RemindTime *string `json:"remind_time,omitempty"`
 }
@@ -302,6 +309,11 @@ type BulkProgressRequest struct {
 	// GuestID is the caller's old anonymous community-stats id when this request imports their guest progress;
 	// the server drops that id's learner row so they are not counted twice.
 	GuestID string `json:"guest_id,omitempty"`
+}
+
+// ResetProgressResponse says how many of the sheet's problems are also on another sheet and stay solved there.
+type ResetProgressResponse struct {
+	KeptShared int `json:"kept_shared"`
 }
 
 // BulkProgressResponse carries the resulting progress of every problem the request touched.

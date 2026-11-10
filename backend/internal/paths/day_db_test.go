@@ -1,0 +1,73 @@
+package paths
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/mindforge/backend/internal/testdb"
+)
+
+// Move on logs moved_on and keeps the open item visible as carried over; syncing twice adds no second row; a
+// restart while paused logs restarted.
+func TestPathPauseLog(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	u := seedRoadmapUser(t, ctx, repo, "pause-log")
+	p := newList(t, ctx, repo, u, "pause-list")
+	for i, off := range []int{0, 1} {
+		off := off
+		if _, err := repo.AddItem(ctx, p.ID, "", AddItemRequest{Title: string(rune('a' + i)), DayOffset: &off}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := time.Now().UTC().AddDate(0, 0, -3).Format(time.DateOnly)
+	if err := repo.SetStartedOn(ctx, u, p.ID, start); err != nil {
+		t.Fatal(err)
+	}
+	logged := func(how string) (n int) {
+		_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM path_pauses WHERE user_id = $1 AND path_id = $2 AND how = $3`, u, p.ID, how).Scan(&n)
+		return n
+	}
+
+	if _, err := repo.AdvancePath(ctx, "", u, "00000000-0000-0000-0000-000000000000"); err == nil {
+		t.Fatal("advance on an untracked path succeeded")
+	}
+	plan, err := repo.AdvancePath(ctx, "", u, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if logged(pauseMovedOn) != 1 || len(plan.CarriedOver) != 1 || plan.Day != 2 {
+		t.Fatalf("moved_on rows %d, carried %d, day %d", logged(pauseMovedOn), len(plan.CarriedOver), plan.Day)
+	}
+	if _, err := repo.AdvancePath(ctx, "", u, p.ID); !errors.Is(err, ErrNotPaused) {
+		t.Fatalf("second advance on a fresh day: %v", err)
+	}
+
+	// Day 2 is paused too (3 days in); a restart logs it, then a repeat sync adds nothing.
+	if err := repo.SetStartedOn(ctx, u, p.ID, start); err != nil {
+		t.Fatal(err)
+	}
+	if logged(pauseRestarted) != 1 {
+		t.Fatalf("restarted rows %d, want 1", logged(pauseRestarted))
+	}
+	for range 2 {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := syncDayTx(ctx, tx, u, []string{p.ID}); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.Commit(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var total int
+	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM path_pauses WHERE user_id = $1 AND path_id = $2`, u, p.ID).Scan(&total)
+	if total != 2 {
+		t.Fatalf("pause rows after repeat sync = %d, want 2", total)
+	}
+}

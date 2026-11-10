@@ -19,8 +19,8 @@ func TestValidRemindTime(t *testing.T) {
 	}
 }
 
-// Only the chosen local hour fires; the body counts today's and carried-over items; a second pass the same day
-// and a pass with everything done send nothing more.
+// Only the chosen local hour fires; an unfinished day pauses the path with calm copy and no carried count; a second
+// pass the same day, a pass with everything done and a pause of pathReminderPauseDays send nothing more.
 func TestPathReminders(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -82,12 +82,16 @@ func TestPathReminders(t *testing.T) {
 		t.Fatalf("same-day repeat duplicated: %d", count())
 	}
 
-	for _, tag := range tags[:2] {
+	if run("2026-03-12T08:05:00Z") != 0 || count() != 1 {
+		t.Fatal("reminded after the pause outlasted pathReminderPauseDays")
+	}
+
+	for _, tag := range tags {
 		if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status) VALUES ($1, $2, 'done')`, u, tag); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if run("2026-03-11T08:05:00Z") != 0 || count() != 1 {
-		t.Fatal("reminded although every due item is done")
+		t.Fatal("reminded although the whole path is done")
 	}
 }

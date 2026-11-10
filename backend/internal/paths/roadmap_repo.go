@@ -384,13 +384,16 @@ func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter stri
 	return nil
 }
 
-// syncPathTags re-derives completion of the paths that contain the given topic_tags.
-func syncPathTags(ctx context.Context, q execQuerier, userID string, topicTags []string) error {
+// syncPathTags re-derives completion, and the day the user is on, of the paths that contain the given topic_tags.
+func syncPathTags(ctx context.Context, q dayQuerier, userID string, topicTags []string) error {
 	if len(topicTags) == 0 {
 		return nil
 	}
-	return syncPathStatus(ctx, q, userID,
-		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, topicTags)
+	if err := syncPathStatus(ctx, q, userID,
+		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, topicTags); err != nil {
+		return err
+	}
+	return syncDayTags(ctx, q, userID, topicTags)
 }
 
 // resolveResources fills ResourceTitle / ResourceSlug of linked items from the catalog tables, at read

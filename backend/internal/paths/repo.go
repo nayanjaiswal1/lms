@@ -174,13 +174,20 @@ func (r *Repo) GetPath(ctx context.Context, id, userID string) (Path, error) {
 	return s, nil
 }
 
+// hiddenOnSheetSQL is true when the user reset this sheet (up.reset_at) after solving the problem (upp), so the
+// sheet shows it untouched while the shared progress row, and every other sheet, keeps it. Needs aliases up and upp.
+// Notes and the star are never hidden.
+const hiddenOnSheetSQL = `(up.reset_at IS NOT NULL AND upp.status IN ('done', 'revisit')
+	AND upp.solved_at IS NOT NULL AND upp.solved_at <= up.reset_at)`
+
 // fillProgress sets ItemCount and SolvedCount (userID's done items; "" = nobody's) and the roadmap pace.
 func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	err := r.pool.QueryRow(ctx,
 		`SELECT COUNT(si.id), COUNT(upp.topic_tag)
 		   FROM path_items si
+		   LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $2
 		   LEFT JOIN user_problem_progress upp
-		     ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
+		     ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done' AND NOT `+hiddenOnSheetSQL+`
 		  WHERE si.path_id = $1`, s.ID, nullable(userID)).Scan(&s.ItemCount, &s.SolvedCount)
 	if err != nil {
 		return fmt.Errorf("paths: count progress: %w", err)
@@ -189,7 +196,7 @@ func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 		if s.RemindTime, err = r.RemindTime(ctx, userID, s.ID); err != nil {
 			return err
 		}
-		if s.StartedOn, err = r.StartedOn(ctx, userID, s.ID); err != nil {
+		if err = r.fillDay(ctx, s, userID); err != nil {
 			return err
 		}
 	}
@@ -197,25 +204,23 @@ func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	return nil
 }
 
-// StartedOn returns userID's start date ("YYYY-MM-DD") for pathID, nil when unset or they don't track it.
-func (r *Repo) StartedOn(ctx context.Context, userID, pathID string) (*string, error) {
-	var d *string
-	err := r.pool.QueryRow(ctx, `SELECT started_on::text FROM user_paths WHERE user_id = $1 AND path_id = $2`, userID, pathID).Scan(&d)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("paths: get start date: %w", err)
-	}
-	return d, nil
-}
-
 // SetStartedOn changes userID's own start date for pathID; ErrNotFound when they don't track it. Only
 // their user_paths row changes, so other members' due dates are unaffected.
 func (r *Repo) SetStartedOn(ctx context.Context, userID, pathID, date string) error {
-	tag, err := r.pool.Exec(ctx, `UPDATE user_paths SET started_on = $3::date WHERE user_id = $1 AND path_id = $2`, userID, pathID, date)
+	now, err := userNow(ctx, r.pool, userID)
 	if err != nil {
-		return fmt.Errorf("paths: set start date: %w", err)
+		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("paths: set start date: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := restartTx(ctx, tx, userID, pathID, now, date); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("paths: set start date: commit: %w", err)
 	}
 	return nil
 }
@@ -472,14 +477,16 @@ func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error)
 func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string) ([]PathItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+itemColumnsS+`,
-		        COALESCE(upp.status, 'todo'), upp.solved_at, `+srs.ProblemDueSQL+`,
-		        `+srs.ProblemReviewCountSQL+`, COALESCE(upp.notes, '{}'::jsonb),
-		        COALESCE(upp.is_starred, false), si.metadata, `+srs.ProblemReviewsSQL+`, COALESCE(upp.no_revision, false),
-		        (up.started_on + si.day_offset)::text
+		        CASE WHEN `+hiddenOnSheetSQL+` THEN 'todo' ELSE COALESCE(upp.status, 'todo') END,
+		        CASE WHEN `+hiddenOnSheetSQL+` THEN NULL ELSE upp.solved_at END,
+		        CASE WHEN `+hiddenOnSheetSQL+` THEN NULL ELSE `+srs.ProblemDueSQL+` END,
+		        CASE WHEN `+hiddenOnSheetSQL+` THEN 0 ELSE `+srs.ProblemReviewCountSQL+` END, COALESCE(upp.notes, '{}'::jsonb),
+		        COALESCE(upp.is_starred, false), si.metadata,
+		        CASE WHEN `+hiddenOnSheetSQL+` THEN '{}' ELSE `+srs.ProblemReviewsSQL+` END,
+		        COALESCE(upp.no_revision, false) AND NOT COALESCE(`+hiddenOnSheetSQL+`, false)
 		 FROM path_items si
 		 LEFT JOIN user_problem_progress upp
 		   ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		 LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $2
 		 WHERE si.path_id = $1
 		 ORDER BY si.order_index`, pathID, nullable(userID))
 	if err != nil {
@@ -492,7 +499,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 		var it PathItem
 		if err := rows.Scan(append(it.dest(),
 			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
-			&it.Metadata, &it.Reviews, &it.NoRevision, &it.DueOn,
+			&it.Metadata, &it.Reviews, &it.NoRevision,
 		)...); err != nil {
 			return nil, fmt.Errorf("paths: scan item: %w", err)
 		}
@@ -504,6 +511,25 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 	}
 	if err := r.resolveResources(ctx, out, pathID, userID); err != nil {
 		return nil, err
+	}
+	if userID == "" {
+		return out, nil
+	}
+	now, err := userNow(ctx, r.pool, userID)
+	if err != nil {
+		return nil, err
+	}
+	days, err := loadDays(ctx, r.pool, "", userID, []string{pathID}, now, false)
+	if err != nil {
+		return nil, err
+	}
+	if len(days) == 0 {
+		return out, nil
+	}
+	for i := range out {
+		if out[i].DayOffset != nil {
+			out[i].DueOn = days[0].State.dueOn(dateOf(now), *out[i].DayOffset)
+		}
 	}
 	return out, nil
 }
