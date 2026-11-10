@@ -90,6 +90,9 @@ func TestPathReminders(t *testing.T) {
 		if _, err := pool.Exec(ctx, `INSERT INTO user_problem_progress (user_id, topic_tag, status) VALUES ($1, $2, 'done')`, u, tag); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := pool.Exec(ctx, `INSERT INTO path_item_acks (user_id, path_id, topic_tag) VALUES ($1, $2, $3)`, u, p.ID, tag); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if run("2026-03-11T08:05:00Z") != 0 || count() != 1 {
 		t.Fatal("reminded although the whole path is done")

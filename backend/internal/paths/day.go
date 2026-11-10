@@ -182,11 +182,11 @@ func loadTracked(ctx context.Context, q Querier, orgID, userID string, pathIDs [
 func loadDayStats(ctx context.Context, q Querier, userID string, pathIDs []string, loc *time.Location) (map[string]dayStats, error) {
 	rows, err := q.Query(ctx,
 		`SELECT si.path_id::text, si.day_offset,
-		        COUNT(*) FILTER (WHERE COALESCE(upp.status, 'todo') NOT IN ('done', 'revisit')),
-		        MAX(upp.solved_at) FILTER (WHERE upp.status IN ('done', 'revisit'))
+		        COUNT(*) FILTER (WHERE NOT `+doneOnSheetSQL+`),
+		        MAX(upp.solved_at) FILTER (WHERE `+doneOnSheetSQL+`)
 		   FROM path_items si
-		   LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $1
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1 AND NOT `+hiddenOnSheetSQL+`
+		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1
+		   `+ackJoinSQL("$1")+`
 		  WHERE si.path_id = ANY($2::uuid[]) AND si.day_offset IS NOT NULL
 		  GROUP BY si.path_id, si.day_offset`, userID, pathIDs)
 	if err != nil {

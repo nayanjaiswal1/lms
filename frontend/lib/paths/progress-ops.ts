@@ -59,12 +59,13 @@ function applyOp(item: PathItem, op: ProgressOp, intervals: number[], now: strin
     case "status": {
       // an un-check keeps the solve date, the revisions and "no revision needed"; only the next due date goes
       if (op.status === "todo") return { ...item, status: "todo", revision_at: null };
-      if (op.status === "revisit") return { ...item, status: "revisit", revision_at: now };
+      // ticking on this sheet confirms it here, whether or not it was solved elsewhere first
+      if (op.status === "revisit") return { ...item, status: "revisit", revision_at: now, solved_elsewhere: false };
       // a problem never solved starts a fresh schedule; one solved before resumes it
       const fresh = !item.solved_at;
       const next: PathItem = fresh
-        ? { ...item, status: "done", solved_at: now, reviews: [], review_count: 0, no_revision: false }
-        : { ...item, status: "done", solved_at: item.solved_at ?? now };
+        ? { ...item, status: "done", solved_at: now, reviews: [], review_count: 0, no_revision: false, solved_elsewhere: false }
+        : { ...item, status: "done", solved_at: item.solved_at ?? now, solved_elsewhere: false };
       return recomputeDue(next, intervals);
     }
     case "starred":

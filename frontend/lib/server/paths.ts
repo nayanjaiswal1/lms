@@ -140,6 +140,8 @@ export interface PathItem {
   is_starred: boolean;
   /** The user marked this solved problem "no revision needed": it never comes due. */
   no_revision: boolean;
+  /** Done in the shared progress but not confirmed on this sheet: shown as todo, one click confirms it here. */
+  solved_elsewhere: boolean;
   created_at: string;
 }
 

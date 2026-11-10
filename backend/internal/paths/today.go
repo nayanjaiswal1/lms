@@ -126,13 +126,13 @@ func planItems(ctx context.Context, q Querier, userID string, ids []string, curs
 	}
 	rows, err := q.Query(ctx,
 		`SELECT t.path_id::text, si.id::text, si.topic_tag, si.title, COALESCE(si.cue_text, ''), si.estimated_minutes,
-		        COALESCE(si.metadata->>'skill', ''), si.day_offset, COALESCE(upp.status, 'todo') IN ('done', 'revisit'),
+		        COALESCE(si.metadata->>'skill', ''), si.day_offset, `+doneOnSheetSQL+`,
 		        COALESCE(upp.notes::text, '')
 		   FROM unnest($2::uuid[], $3::int[]) AS t(path_id, cur)
 		   JOIN path_items si ON si.path_id = t.path_id AND si.day_offset IS NOT NULL AND si.day_offset <= t.cur
-		   LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $1
-		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1 AND NOT `+hiddenOnSheetSQL+`
-		  WHERE si.day_offset = t.cur OR COALESCE(upp.status, 'todo') NOT IN ('done', 'revisit')
+		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1
+		   `+ackJoinSQL("$1")+`
+		  WHERE si.day_offset = t.cur OR NOT `+doneOnSheetSQL+`
 		  ORDER BY t.path_id, si.day_offset, si.order_index`, userID, ids, curs)
 	if err != nil {
 		return nil, fmt.Errorf("paths: today plan: %w", err)

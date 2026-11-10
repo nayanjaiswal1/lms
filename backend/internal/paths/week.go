@@ -50,6 +50,7 @@ func (r *Repo) WeekSummaries(ctx context.Context, orgID, userID string, now time
 			`SELECT upp.solved_at, si.title, COALESCE(upp.notes::text, '')
 			   FROM user_problem_progress upp
 			   JOIN path_items si ON si.topic_tag = upp.topic_tag AND si.path_id = $2
+			   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = upp.user_id
 			  WHERE upp.user_id = $1 AND upp.status = 'done' AND upp.solved_at >= $3
 			  ORDER BY upp.solved_at`, userID, p.PathID, from)
 		if err != nil {

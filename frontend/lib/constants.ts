@@ -1056,6 +1056,12 @@ export const PATH_ITEM_TYPE_OPTIONS = [
   { label: "Quiz", value: "quiz" },
 ] as const;
 
+/** A problem done on another sheet but not confirmed on this one: shown unticked, one click confirms it here. */
+export const PATH_SOLVED_ELSEWHERE = {
+  badge: "Solved in another sheet",
+  action: "Mark done here",
+} as const;
+
 export const PATH_PLAN_COPY = {
   editPhase: "Edit phase",
   editMilestone: "Edit milestone",

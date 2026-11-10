@@ -40,6 +40,27 @@ func loadProgress(ctx context.Context, q rowQuerier, userID, topicTag string) (P
 	return it, nil
 }
 
+// loadSheetProgress is loadProgress as pathID's sheet shows it: a problem done but not confirmed there comes back
+// as solved elsewhere (see ListItemsWithProgress), so a write on one sheet never ticks it on another. Without a
+// sheet it is loadProgress.
+func loadSheetProgress(ctx context.Context, q rowQuerier, userID, pathID, topicTag string) (PathItem, error) {
+	it, err := loadProgress(ctx, q, userID, topicTag)
+	if err != nil || pathID == "" || (it.Status != "done" && it.Status != "revisit") {
+		return it, err
+	}
+	var confirmed bool
+	if err := q.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM path_item_acks WHERE user_id = $1 AND path_id = $2 AND topic_tag = $3)`,
+		userID, pathID, topicTag).Scan(&confirmed); err != nil {
+		return PathItem{}, fmt.Errorf("paths: load sheet progress: %w", err)
+	}
+	if !confirmed {
+		it.SolvedElsewhere, it.Status = true, "todo"
+		it.SolvedAt, it.RevisionAt, it.ReviewCount, it.Reviews, it.NoRevision = nil, nil, 0, []time.Time{}, false
+	}
+	return it, nil
+}
+
 // GetProgress returns userID's progress on topicTag with its revision dates; ErrNotFound when never touched.
 func (r *Repo) GetProgress(ctx context.Context, userID, topicTag string) (PathItem, error) {
 	return loadProgress(ctx, r.pool, userID, topicTag)
@@ -207,33 +228,42 @@ func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, inter
 //     un-check) it resumes the schedule from the latest milestone. revisionAt, when set, overrides the due date.
 //   - "revisit" is due now and keeps the history
 //
-// A problem the user reset on pathID (hiddenOnSheetSQL) counts as never solved there: "done" starts a fresh
-// schedule, and "todo" is a no-op because the shared row still belongs to the user's other sheets.
+// pathID, when set, is the sheet the change is made on, and the sheet's own confirmation moves with it
+// (path_item_acks, see doneOnSheetSQL): "done" and "revisit" confirm the problem there, and "todo" removes only
+// that sheet's confirmation. While another sheet still holds a confirmation the shared row stays as it is, so that
+// sheet keeps the problem done; once none does, "todo" is applied to the shared row as above. Confirming a problem
+// that is already "done" (solved elsewhere, or ticked again) only adds the confirmation. Without pathID no
+// confirmation is written, and "todo" clears all of them.
 //
 // intervals is only read for "done" without a revisionAt override.
 func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, status string, revisionAt *time.Time, intervals []int) error {
 	var prev string
 	var solvedAt *time.Time
 	var count int
-	var noRevision, hidden bool
+	var noRevision bool
 	exists := true
 	err := tx.QueryRow(ctx,
-		`SELECT upp.status, upp.solved_at, `+srs.ProblemReviewCountSQL+`, upp.no_revision,
-		        EXISTS (SELECT 1 FROM user_paths up WHERE up.user_id = upp.user_id AND up.path_id = $3 AND `+hiddenOnSheetSQL+`)
+		`SELECT upp.status, upp.solved_at, `+srs.ProblemReviewCountSQL+`, upp.no_revision
 		   FROM user_problem_progress upp
 		  WHERE upp.user_id = $1 AND upp.topic_tag = $2 FOR UPDATE OF upp`,
-		userID, topicTag, nullable(pathID)).Scan(&prev, &solvedAt, &count, &noRevision, &hidden)
+		userID, topicTag).Scan(&prev, &solvedAt, &count, &noRevision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		exists = false
 	} else if err != nil {
 		return fmt.Errorf("paths: apply status: lock: %w", err)
 	}
-	if hidden && status == "todo" {
-		return nil
+
+	if status == "todo" {
+		if keep, err := unconfirm(ctx, tx, userID, pathID, topicTag); err != nil || keep {
+			return err
+		}
+	}
+	if status == "done" && pathID != "" && exists && prev == "done" && revisionAt == nil {
+		return confirm(ctx, tx, userID, pathID, topicTag)
 	}
 
-	// a problem solved before keeps its history through "todo"; only a never-solved one (or one reset here) starts fresh
-	fresh := !exists || solvedAt == nil || hidden
+	// a problem solved before keeps its history through "todo"; only a never-solved one starts fresh
+	fresh := !exists || solvedAt == nil
 
 	clearReviews := func() error {
 		if _, err := tx.Exec(ctx,
@@ -284,7 +314,47 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, statu
 		userID, topicTag, status, solvedAt, noRevision); err != nil {
 		return fmt.Errorf("paths: apply status: upsert: %w", err)
 	}
-	return srs.SetProblemDue(ctx, tx, userID, topicTag, due)
+	if err := srs.SetProblemDue(ctx, tx, userID, topicTag, due); err != nil {
+		return err
+	}
+	if status == "todo" {
+		return nil
+	}
+	return confirm(ctx, tx, userID, pathID, topicTag)
+}
+
+// confirm marks the problem as done on pathID's sheet; a no-op without a sheet, when already confirmed, or when
+// the sheet does not list the problem.
+func confirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) error {
+	if pathID == "" {
+		return nil
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO path_item_acks (user_id, path_id, topic_tag)
+		 SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM path_items WHERE path_id = $2 AND topic_tag = $3)
+		 ON CONFLICT DO NOTHING`, userID, pathID, topicTag); err != nil {
+		return fmt.Errorf("paths: confirm: %w", err)
+	}
+	return nil
+}
+
+// unconfirm drops the confirmation of the problem on pathID's sheet, or on every sheet when there is no sheet.
+// keep is true when another sheet still holds one, so the shared progress must stay.
+func unconfirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) (keep bool, err error) {
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM path_item_acks WHERE user_id = $1 AND topic_tag = $2 AND ($3 = '' OR path_id = $3::uuid)`,
+		userID, topicTag, pathID); err != nil {
+		return false, fmt.Errorf("paths: unconfirm: %w", err)
+	}
+	if pathID == "" {
+		return false, nil
+	}
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM path_item_acks WHERE user_id = $1 AND topic_tag = $2)`,
+		userID, topicTag).Scan(&keep); err != nil {
+		return false, fmt.Errorf("paths: unconfirm: others: %w", err)
+	}
+	return keep, nil
 }
 
 // intervalsFor resolves the schedule a patch needs: a "done" transition without
@@ -360,7 +430,8 @@ func (r *Repo) UpdateRevision(ctx context.Context, userID, topicTag string, revi
 // ProgressPatch is a partial update of the caller's progress on one topic.
 // RevisionAt with Status "done" overrides the computed first due date; without
 // a Status it reschedules an already-done/revisit item. PathID picks the
-// schedule when Status is "done" (RevisionAt nil) or NoRevision is false.
+// schedule when Status is "done" (RevisionAt nil) or NoRevision is false. It is also the sheet the status change is
+// confirmed on (see applyStatus); without it nothing is confirmed.
 type ProgressPatch struct {
 	Status     *string
 	PathID     string
@@ -404,7 +475,7 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 	if err != nil {
 		return PathItem{}, err
 	}
-	it, err := loadProgress(ctx, tx, userID, topicTag)
+	it, err := loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
 	if err != nil {
 		return PathItem{}, err
 	}
@@ -665,7 +736,7 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 	}
 	items := make([]PathItem, 0, len(order))
 	for _, tag := range order {
-		it, err := loadProgress(ctx, tx, userID, tag)
+		it, err := loadSheetProgress(ctx, tx, userID, pathID, tag)
 		if err != nil {
 			return nil, &BulkError{TopicTag: tag, Err: err}
 		}
@@ -705,8 +776,9 @@ func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID string, op
 
 // ResetPathProgress puts the path's problems back to untouched for userID in one transaction: status todo,
 // no solve date, revisions or due date, star off. Notes stay. Progress is per problem, not per sheet, so a problem
-// that is also on another sheet the user tracks keeps its row and is only hidden on this sheet (reset_at); the
-// number of such problems is returned so the caller can say so.
+// that is also on another sheet the user tracks keeps its row, and only this sheet's confirmations are removed
+// (path_item_acks), so other sheets stay as they are; the number of such problems is returned so the caller can
+// say so.
 func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) (keptShared int, err error) {
 	now, err := userNow(ctx, r.pool, userID)
 	if err != nil {
@@ -723,11 +795,10 @@ func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) (ke
 		return 0, err
 	}
 
-	// Shared problems keep their row; this sheet just hides whatever was solved up to now (see hiddenOnSheetSQL).
-	// The app clock stamps both this and solved_at, so a solve right after the reset is never hidden by skew.
+	// Shared problems keep their row; this sheet just loses its confirmations (see doneOnSheetSQL).
 	if _, err := tx.Exec(ctx,
-		`UPDATE user_paths SET reset_at = $3 WHERE user_id = $1 AND path_id = $2`, userID, pathID, time.Now()); err != nil {
-		return 0, fmt.Errorf("paths: reset progress: stamp: %w", err)
+		`DELETE FROM path_item_acks WHERE user_id = $1 AND path_id = $2`, userID, pathID); err != nil {
+		return 0, fmt.Errorf("paths: reset progress: acks: %w", err)
 	}
 
 	const onOtherSheet = `EXISTS (SELECT 1 FROM path_items o JOIN user_paths up ON up.path_id = o.path_id

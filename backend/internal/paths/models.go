@@ -140,24 +140,25 @@ type UpdatePathRequest struct {
 // PathItem is one problem within a path, joined with the requesting user's
 // cross-path progress for its topic_tag.
 type PathItem struct {
-	ID          string          `json:"id"`
-	PathID      string          `json:"path_id"`
-	Title       string          `json:"title"`
-	TopicTag    string          `json:"topic_tag"`
-	Category    *string         `json:"category,omitempty"`
-	Difficulty  *string         `json:"difficulty,omitempty"`
-	ExternalURL *string         `json:"external_url,omitempty"`
-	OrderIndex  int             `json:"order_index"`
-	Metadata    json.RawMessage `json:"metadata,omitempty"` // free-form per-item JSON (e.g. {"day": 3}); only ListItemsWithProgress fills it
-	Status      string          `json:"status"`             // "todo" | "done" | "revisit"
-	SolvedAt    *time.Time      `json:"solved_at,omitempty"`
-	RevisionAt  *time.Time      `json:"revision_at,omitempty"`
-	ReviewCount int             `json:"review_count"` // revisions done since last freshly marked done (= len(Reviews))
-	Reviews     []time.Time     `json:"reviews"`      // date of each revision done, oldest first; only ListItemsWithProgress and the progress endpoints fill it
-	Notes       json.RawMessage `json:"notes"`        // opaque TipTap JSON, same shape as wiki_pages.content
-	IsStarred   bool            `json:"is_starred"`   // per-user bookmark, independent of status
-	NoRevision  bool            `json:"no_revision"`  // the user opted this solved problem out of revising: it never comes due
-	CreatedAt   time.Time       `json:"created_at"`
+	ID              string          `json:"id"`
+	PathID          string          `json:"path_id"`
+	Title           string          `json:"title"`
+	TopicTag        string          `json:"topic_tag"`
+	Category        *string         `json:"category,omitempty"`
+	Difficulty      *string         `json:"difficulty,omitempty"`
+	ExternalURL     *string         `json:"external_url,omitempty"`
+	OrderIndex      int             `json:"order_index"`
+	Metadata        json.RawMessage `json:"metadata,omitempty"` // free-form per-item JSON (e.g. {"day": 3}); only ListItemsWithProgress fills it
+	Status          string          `json:"status"`             // "todo" | "done" | "revisit"
+	SolvedAt        *time.Time      `json:"solved_at,omitempty"`
+	RevisionAt      *time.Time      `json:"revision_at,omitempty"`
+	ReviewCount     int             `json:"review_count"`     // revisions done since last freshly marked done (= len(Reviews))
+	Reviews         []time.Time     `json:"reviews"`          // date of each revision done, oldest first; only ListItemsWithProgress and the progress endpoints fill it
+	Notes           json.RawMessage `json:"notes"`            // opaque TipTap JSON, same shape as wiki_pages.content
+	IsStarred       bool            `json:"is_starred"`       // per-user bookmark, independent of status
+	NoRevision      bool            `json:"no_revision"`      // the user opted this solved problem out of revising: it never comes due
+	SolvedElsewhere bool            `json:"solved_elsewhere"` // done on another sheet the user tracks but not confirmed here: shown unticked until they mark it done here
+	CreatedAt       time.Time       `json:"created_at"`
 
 	// Roadmap items (zero on a plain path). GroupPath is [] / [phase] / [phase, milestone]. ResourceTitle and
 	// ResourceSlug are resolved from the catalog at read time, never persisted.

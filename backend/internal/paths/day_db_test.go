@@ -71,3 +71,42 @@ func TestPathPauseLog(t *testing.T) {
 		t.Fatalf("pause rows after repeat sync = %d, want 2", total)
 	}
 }
+
+// A problem solved elsewhere (no sheet confirmed it) is not done on the sheet for the day plan until it is
+// confirmed there.
+func TestDayPlanNeedsConfirmation(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	u := seedRoadmapUser(t, ctx, repo, "day-confirm")
+	p := newList(t, ctx, repo, u, "day-confirm-list")
+	off := 0
+	it, err := repo.AddItem(ctx, p.ID, "", AddItemRequest{Title: "a", DayOffset: &off})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.SetStartedOn(ctx, u, p.ID, time.Now().UTC().Format(time.DateOnly)); err != nil {
+		t.Fatal(err)
+	}
+	done := func() bool {
+		plans, err := TodayAndOverdue(ctx, pool, "", u, time.Now())
+		if err != nil || len(plans) != 1 || len(plans[0].Today) != 1 {
+			t.Fatalf("plans = %+v, %v", plans, err)
+		}
+		return plans[0].Today[0].Done
+	}
+
+	status := "done"
+	if _, err := repo.UpsertProgress(ctx, u, it.TopicTag, status, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	if done() {
+		t.Fatal("a problem solved elsewhere counted as done before it was confirmed on the sheet")
+	}
+	if _, err := repo.UpsertProgress(ctx, u, it.TopicTag, status, p.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !done() {
+		t.Fatal("confirmed problem is not done on the sheet")
+	}
+}
