@@ -95,6 +95,7 @@ function present(queue: SaveQueue, item: PathItem, intervals: number[]): PathIte
         reviews: answered.reviews,
         is_starred: answered.is_starred,
         no_revision: answered.no_revision,
+        solved_elsewhere: answered.solved_elsewhere,
       }
     : item;
   const ops = queue.opsFor(item.topic_tag);

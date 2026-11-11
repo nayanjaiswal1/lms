@@ -48,11 +48,12 @@ WITH target_roadmap AS (
 ),
 path_counts AS (
 	SELECT COUNT(si.id) AS item_count,
-	       COUNT(si.id) FILTER (WHERE upp.status = 'done') AS solved_count
+	       COUNT(si.id) FILTER (WHERE upp.status = 'done' AND pia.topic_tag IS NOT NULL) AS solved_count
 	  FROM user_paths us
 	  JOIN paths s ON s.id = us.path_id AND s.goal_description IS NULL AND s.deleted_at IS NULL
 	  LEFT JOIN path_items si ON si.path_id = s.id
 	  LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
+	  LEFT JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = us.user_id
 	 WHERE us.user_id = $1
 	 GROUP BY s.id
 )
@@ -64,6 +65,7 @@ SELECT
 	(SELECT COUNT(*) FROM path_items WHERE path_id = (SELECT id FROM target_roadmap)),
 	(SELECT COUNT(*) FROM path_items si
 	   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $1 AND upp.status = 'done'
+	   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $1
 	  WHERE si.path_id = (SELECT id FROM target_roadmap)),
 
 	(SELECT COUNT(*) FROM interview_prep_plans WHERE user_id = $1),

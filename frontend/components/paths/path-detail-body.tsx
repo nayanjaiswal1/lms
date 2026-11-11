@@ -259,7 +259,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       {tracked && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
       {!tracked && <GuestNotices />}
       {tracked && planned && <StartDateControl key={path.id} pathId={path.id} startedOn={path.started_on ?? null} remindTime={path.remind_time ?? null} />}
-      {tracked && planned && <TodayStrip authoring={editing} initialLog={dailyLog} items={live} pathId={path.id} />}
+      {tracked && planned && <TodayStrip authoring={editing} currentDay={path.current_day ?? 1} initialLog={dailyLog} items={live} paused={Boolean(path.paused_since)} pathId={path.id} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{shownView !== "insights" && controls}</div>

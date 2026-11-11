@@ -543,7 +543,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// per-problem progress (todo/done/revisit).
 		pathsRouter.RegisterRoutes(r, authzHandler.Service())
 
-		// LeetCode sync — link a LeetCode account and mark its solved problems done on every sheet.
+		// LeetCode sync — link a LeetCode account and mark its solved problems as solved elsewhere on every sheet.
 		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
 
 		// Entries — learning journal (titled, categorised) and the one-page-a-day

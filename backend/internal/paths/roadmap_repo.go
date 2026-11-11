@@ -262,6 +262,9 @@ func (r *Repo) ReplaceTree(ctx context.Context, pathID string, t roadmapTree) (b
 	if err != nil {
 		return false, fmt.Errorf("paths: replace tree: collect old tags: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM path_item_acks WHERE path_id = $1 AND topic_tag = ANY($2)`, pathID, oldTags); err != nil {
+		return false, fmt.Errorf("paths: replace tree: drop old acks: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM user_problem_progress WHERE topic_tag = ANY($1)`, oldTags); err != nil {
 		return false, fmt.Errorf("paths: replace tree: drop old progress: %w", err)
 	}
@@ -369,10 +372,12 @@ func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter stri
 	_, err := q.Exec(ctx,
 		`UPDATE paths s SET status = c.target, updated_at = now()
 		   FROM (SELECT si.path_id,
-		                CASE WHEN COUNT(*) > 0 AND COUNT(upp.topic_tag) = COUNT(*) THEN 'completed' ELSE 'active' END AS target
+		                CASE WHEN COUNT(*) > 0 AND COUNT(*) FILTER (WHERE upp.topic_tag IS NOT NULL AND pia.topic_tag IS NOT NULL) = COUNT(*)
+		                     THEN 'completed' ELSE 'active' END AS target
 		           FROM path_items si
 		           LEFT JOIN user_problem_progress upp
 		             ON upp.topic_tag = si.topic_tag AND upp.user_id = $1 AND upp.status = 'done'
+		           `+ackJoinSQL("$1")+`
 		          WHERE `+itemFilter+`
 		          GROUP BY si.path_id) c
 		  WHERE c.path_id = s.id AND s.created_by = $1
@@ -384,13 +389,16 @@ func syncPathStatus(ctx context.Context, q execQuerier, ownerID, itemFilter stri
 	return nil
 }
 
-// syncPathTags re-derives completion of the paths that contain the given topic_tags.
-func syncPathTags(ctx context.Context, q execQuerier, userID string, topicTags []string) error {
+// syncPathTags re-derives completion, and the day the user is on, of the paths that contain the given topic_tags.
+func syncPathTags(ctx context.Context, q dayQuerier, userID string, topicTags []string) error {
 	if len(topicTags) == 0 {
 		return nil
 	}
-	return syncPathStatus(ctx, q, userID,
-		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, topicTags)
+	if err := syncPathStatus(ctx, q, userID,
+		`si.path_id IN (SELECT path_id FROM path_items WHERE topic_tag = ANY($2))`, topicTags); err != nil {
+		return err
+	}
+	return syncDayTags(ctx, q, userID, topicTags)
 }
 
 // resolveResources fills ResourceTitle / ResourceSlug of linked items from the catalog tables, at read

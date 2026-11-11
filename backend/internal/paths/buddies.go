@@ -693,18 +693,25 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		return BuddyProgress{}, fmt.Errorf("paths: progress tz: %w", err)
 	}
 	local := now.In(loc)
-	today := local.Format(time.DateOnly)
 	bp := BuddyProgress{Last14Days: []DayCount{}, RecentDone: []DoneItem{}, Notes: []SharedNote{}, DoneTags: []string{}, SharesNotes: shares}
+	days, err := loadDays(ctx, b.pool, "", otherID, []string{pathID}, local, false)
+	if err != nil {
+		return BuddyProgress{}, err
+	}
+	cur := -1 // untracked: matches no day_offset
+	if len(days) > 0 {
+		cur = days[0].State.Cur
+		bp.CurrentDay = cur + 1
+	}
 	err = b.pool.QueryRow(ctx,
-		`SELECT COUNT(si.id), COUNT(si.id) FILTER (WHERE upp.status = 'done'),
-		        COALESCE(MAX(($3::date - up.started_on) + 1), 0),
-		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::date - up.started_on),
-		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::date - up.started_on AND upp.status = 'done')
+		`SELECT COUNT(si.id), COUNT(si.id) FILTER (WHERE upp.status = 'done' AND pia.topic_tag IS NOT NULL),
+		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int),
+		        COUNT(si.id) FILTER (WHERE si.day_offset = $3::int AND `+doneOnSheetSQL+`)
 		   FROM path_items si
-		   LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $2
 		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		  WHERE si.path_id = $1`, pathID, otherID, today).
-		Scan(&bp.Total, &bp.Done, &bp.CurrentDay, &bp.TodayPlanned, &bp.TodayDone)
+		   `+ackJoinSQL("$2")+`
+		  WHERE si.path_id = $1`, pathID, otherID, cur).
+		Scan(&bp.Total, &bp.Done, &bp.TodayPlanned, &bp.TodayDone)
 	if err != nil {
 		return BuddyProgress{}, fmt.Errorf("paths: progress counts: %w", err)
 	}
@@ -713,6 +720,7 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		`SELECT (upp.solved_at AT TIME ZONE $3)::date::text, COUNT(*)
 		   FROM path_items si
 		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
+		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $2
 		  WHERE si.path_id = $1 AND upp.solved_at >= $4::timestamptz
 		  GROUP BY 1`, pathID, otherID, loc.String(), now.AddDate(0, 0, -(progressWindowDays+1)))
 	if err != nil {
@@ -739,6 +747,7 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 		`SELECT si.title, (upp.solved_at AT TIME ZONE $3)::date::text
 		   FROM path_items si
 		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done' AND upp.solved_at IS NOT NULL
+		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $2
 		  WHERE si.path_id = $1
 		  ORDER BY upp.solved_at DESC LIMIT $4`, pathID, otherID, loc.String(), recentDoneLimit)
 	if err != nil {
@@ -759,7 +768,8 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	err = b.pool.QueryRow(ctx,
 		`SELECT si.title, si.topic_tag FROM path_items si
 		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		  WHERE si.path_id = $1 AND COALESCE(upp.status, '') <> 'done'
+		   `+ackJoinSQL("$2")+`
+		  WHERE si.path_id = $1 AND NOT `+doneOnSheetSQL+`
 		  ORDER BY si.order_index LIMIT 1`, pathID, otherID).Scan(&bp.NextUp, &bp.NextTag)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return BuddyProgress{}, fmt.Errorf("paths: progress next: %w", err)
@@ -767,6 +777,7 @@ func (b *Buddies) progressOf(ctx context.Context, otherID, pathID string, now ti
 	trows, err := b.pool.Query(ctx,
 		`SELECT si.topic_tag FROM path_items si
 		   JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
+		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = $2
 		  WHERE si.path_id = $1`, pathID, otherID)
 	if err != nil {
 		return BuddyProgress{}, fmt.Errorf("paths: progress done tags: %w", err)

@@ -40,6 +40,27 @@ func loadProgress(ctx context.Context, q rowQuerier, userID, topicTag string) (P
 	return it, nil
 }
 
+// loadSheetProgress is loadProgress as pathID's sheet shows it: a problem done but not confirmed there comes back
+// as solved elsewhere (see ListItemsWithProgress), so a write on one sheet never ticks it on another. Without a
+// sheet it is loadProgress.
+func loadSheetProgress(ctx context.Context, q rowQuerier, userID, pathID, topicTag string) (PathItem, error) {
+	it, err := loadProgress(ctx, q, userID, topicTag)
+	if err != nil || pathID == "" || (it.Status != "done" && it.Status != "revisit") {
+		return it, err
+	}
+	var confirmed bool
+	if err := q.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM path_item_acks WHERE user_id = $1 AND path_id = $2 AND topic_tag = $3)`,
+		userID, pathID, topicTag).Scan(&confirmed); err != nil {
+		return PathItem{}, fmt.Errorf("paths: load sheet progress: %w", err)
+	}
+	if !confirmed {
+		it.SolvedElsewhere, it.Status = true, "todo"
+		it.SolvedAt, it.RevisionAt, it.ReviewCount, it.Reviews, it.NoRevision = nil, nil, 0, []time.Time{}, false
+	}
+	return it, nil
+}
+
 // GetProgress returns userID's progress on topicTag with its revision dates; ErrNotFound when never touched.
 func (r *Repo) GetProgress(ctx context.Context, userID, topicTag string) (PathItem, error) {
 	return loadProgress(ctx, r.pool, userID, topicTag)
@@ -96,10 +117,13 @@ func (r *Repo) RestoreProgress(ctx context.Context, userID, topicTag string, bef
 // defaulting to DefaultRevisionIntervals when they never customised it.
 func (r *Repo) GetPathSettings(ctx context.Context, userID, pathID string) (UserPathSettings, error) {
 	var intervals []int
-	err := r.pool.QueryRow(ctx,
-		`SELECT revision_intervals FROM user_paths WHERE user_id = $1 AND path_id = $2`,
-		userID, pathID,
-	).Scan(&intervals)
+	var err error
+	if pathID != "" { // no sheet (lab, lesson, import): the default schedule
+		err = r.pool.QueryRow(ctx,
+			`SELECT revision_intervals FROM user_paths WHERE user_id = $1 AND path_id = $2`,
+			userID, pathID,
+		).Scan(&intervals)
+	}
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return UserPathSettings{}, fmt.Errorf("paths: get path settings: %w", err)
 	}
@@ -207,20 +231,38 @@ func recomputeDue(ctx context.Context, tx pgx.Tx, userID, topicTag string, inter
 //     un-check) it resumes the schedule from the latest milestone. revisionAt, when set, overrides the due date.
 //   - "revisit" is due now and keeps the history
 //
+// pathID, when set, is the sheet the change is made on, and the sheet's own confirmation moves with it
+// (path_item_acks, see doneOnSheetSQL): "done" and "revisit" confirm the problem there, and "todo" removes only
+// that sheet's confirmation. While another sheet still holds a confirmation the shared row stays as it is, so that
+// sheet keeps the problem done; once none does, "todo" is applied to the shared row as above. Confirming a problem
+// that is already "done" (solved elsewhere, or ticked again) only adds the confirmation. Without pathID no
+// confirmation is written, and "todo" clears all of them.
+//
 // intervals is only read for "done" without a revisionAt override.
-func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string, revisionAt *time.Time, intervals []int) error {
+func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID, status string, revisionAt *time.Time, intervals []int) error {
 	var prev string
 	var solvedAt *time.Time
 	var count int
 	var noRevision bool
 	exists := true
 	err := tx.QueryRow(ctx,
-		`SELECT upp.status, upp.solved_at, `+srs.ProblemReviewCountSQL+`, upp.no_revision FROM user_problem_progress upp
-		  WHERE upp.user_id = $1 AND upp.topic_tag = $2 FOR UPDATE OF upp`, userID, topicTag).Scan(&prev, &solvedAt, &count, &noRevision)
+		`SELECT upp.status, upp.solved_at, `+srs.ProblemReviewCountSQL+`, upp.no_revision
+		   FROM user_problem_progress upp
+		  WHERE upp.user_id = $1 AND upp.topic_tag = $2 FOR UPDATE OF upp`,
+		userID, topicTag).Scan(&prev, &solvedAt, &count, &noRevision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		exists = false
 	} else if err != nil {
 		return fmt.Errorf("paths: apply status: lock: %w", err)
+	}
+
+	if status == "todo" {
+		if keep, err := unconfirm(ctx, tx, userID, pathID, topicTag); err != nil || keep {
+			return err
+		}
+	}
+	if status == "done" && pathID != "" && exists && prev == "done" && revisionAt == nil {
+		return confirm(ctx, tx, userID, pathID, topicTag)
 	}
 
 	// a problem solved before keeps its history through "todo"; only a never-solved one starts fresh
@@ -275,7 +317,47 @@ func applyStatus(ctx context.Context, tx pgx.Tx, userID, topicTag, status string
 		userID, topicTag, status, solvedAt, noRevision); err != nil {
 		return fmt.Errorf("paths: apply status: upsert: %w", err)
 	}
-	return srs.SetProblemDue(ctx, tx, userID, topicTag, due)
+	if err := srs.SetProblemDue(ctx, tx, userID, topicTag, due); err != nil {
+		return err
+	}
+	if status == "todo" {
+		return nil
+	}
+	return confirm(ctx, tx, userID, pathID, topicTag)
+}
+
+// confirm marks the problem as done on pathID's sheet; a no-op without a sheet, when already confirmed, or when
+// the sheet does not list the problem.
+func confirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) error {
+	if pathID == "" {
+		return nil
+	}
+	if _, err := tx.Exec(ctx,
+		`INSERT INTO path_item_acks (user_id, path_id, topic_tag)
+		 SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM path_items WHERE path_id = $2 AND topic_tag = $3)
+		 ON CONFLICT DO NOTHING`, userID, pathID, topicTag); err != nil {
+		return fmt.Errorf("paths: confirm: %w", err)
+	}
+	return nil
+}
+
+// unconfirm drops the confirmation of the problem on pathID's sheet, or on every sheet when there is no sheet.
+// keep is true when another sheet still holds one, so the shared progress must stay.
+func unconfirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) (keep bool, err error) {
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM path_item_acks WHERE user_id = $1 AND topic_tag = $2 AND ($3 = '' OR path_id = $3::uuid)`,
+		userID, topicTag, pathID); err != nil {
+		return false, fmt.Errorf("paths: unconfirm: %w", err)
+	}
+	if pathID == "" {
+		return false, nil
+	}
+	if err := tx.QueryRow(ctx,
+		`SELECT EXISTS (SELECT 1 FROM path_item_acks WHERE user_id = $1 AND topic_tag = $2)`,
+		userID, topicTag).Scan(&keep); err != nil {
+		return false, fmt.Errorf("paths: unconfirm: others: %w", err)
+	}
+	return keep, nil
 }
 
 // intervalsFor resolves the schedule a patch needs: a "done" transition without
@@ -351,7 +433,8 @@ func (r *Repo) UpdateRevision(ctx context.Context, userID, topicTag string, revi
 // ProgressPatch is a partial update of the caller's progress on one topic.
 // RevisionAt with Status "done" overrides the computed first due date; without
 // a Status it reschedules an already-done/revisit item. PathID picks the
-// schedule when Status is "done" (RevisionAt nil) or NoRevision is false.
+// schedule when Status is "done" (RevisionAt nil) or NoRevision is false. It is also the sheet the status change is
+// confirmed on (see applyStatus); without it nothing is confirmed.
 type ProgressPatch struct {
 	Status     *string
 	PathID     string
@@ -376,7 +459,7 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 
 	switch {
 	case p.Status != nil:
-		err = applyStatus(ctx, tx, userID, topicTag, *p.Status, p.RevisionAt, intervals)
+		err = applyStatus(ctx, tx, userID, topicTag, p.PathID, *p.Status, p.RevisionAt, intervals)
 	case p.RevisionAt != nil:
 		err = setRevisionAt(ctx, tx, userID, topicTag, *p.RevisionAt)
 	}
@@ -395,7 +478,7 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 	if err != nil {
 		return PathItem{}, err
 	}
-	it, err := loadProgress(ctx, tx, userID, topicTag)
+	it, err := loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
 	if err != nil {
 		return PathItem{}, err
 	}
@@ -646,7 +729,7 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 			order = append(order, u.TopicTag)
 		}
 		for _, op := range u.Ops {
-			if err := applyOp(ctx, tx, userID, u.TopicTag, op, settings.RevisionIntervals); err != nil {
+			if err := applyOp(ctx, tx, userID, u.TopicTag, pathID, op, settings.RevisionIntervals); err != nil {
 				return nil, &BulkError{TopicTag: u.TopicTag, Err: err}
 			}
 		}
@@ -656,7 +739,7 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 	}
 	items := make([]PathItem, 0, len(order))
 	for _, tag := range order {
-		it, err := loadProgress(ctx, tx, userID, tag)
+		it, err := loadSheetProgress(ctx, tx, userID, pathID, tag)
 		if err != nil {
 			return nil, &BulkError{TopicTag: tag, Err: err}
 		}
@@ -669,10 +752,10 @@ func (r *Repo) BulkProgress(ctx context.Context, userID, pathID string, updates 
 }
 
 // applyOp runs one change inside the bulk transaction, exactly as its single-change endpoint would.
-func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag string, op ProgressOp, intervals []int) error {
+func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag, pathID string, op ProgressOp, intervals []int) error {
 	switch op.Type {
 	case OpStatus:
-		return applyStatus(ctx, tx, userID, topicTag, *op.Status, nil, intervals)
+		return applyStatus(ctx, tx, userID, topicTag, pathID, *op.Status, nil, intervals)
 	case OpStarred:
 		_, err := setStarred(ctx, tx, userID, topicTag, *op.Starred)
 		return err
@@ -694,45 +777,63 @@ func applyOp(ctx context.Context, tx pgx.Tx, userID, topicTag string, op Progres
 	return fmt.Errorf("paths: unknown progress op %q", op.Type)
 }
 
-// ResetPathProgress puts every problem of the path back to untouched for userID in one transaction: status todo,
+// ResetPathProgress puts the path's problems back to untouched for userID in one transaction: status todo,
 // no solve date, revisions or due date, star off. Notes stay. Progress is per problem, not per sheet, so a problem
-// shared with another sheet is reset there too.
-func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) error {
+// that is also on another sheet the user tracks keeps its row, and only this sheet's confirmations are removed
+// (path_item_acks), so other sheets stay as they are; the number of such problems is returned so the caller can
+// say so.
+func (r *Repo) ResetPathProgress(ctx context.Context, userID, pathID string) (keptShared int, err error) {
+	now, err := userNow(ctx, r.pool, userID)
+	if err != nil {
+		return 0, err
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return fmt.Errorf("paths: reset progress: begin: %w", err)
+		return 0, fmt.Errorf("paths: reset progress: begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var tracked bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $2)`, userID, pathID).Scan(&tracked); err != nil {
-		return fmt.Errorf("paths: reset progress: check tracked: %w", err)
-	}
-	if !tracked {
-		return ErrNotFound
+	// Restarts the day (logging a pause it abandons) before the wipe, so the pause is judged on the real progress.
+	if err := restartTx(ctx, tx, userID, pathID, now, ""); err != nil {
+		return 0, err
 	}
 
-	const tags = `SELECT topic_tag FROM path_items WHERE path_id = $2`
+	// Shared problems keep their row; this sheet just loses its confirmations (see doneOnSheetSQL).
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM path_item_acks WHERE user_id = $1 AND path_id = $2`, userID, pathID); err != nil {
+		return 0, fmt.Errorf("paths: reset progress: acks: %w", err)
+	}
+
+	const onOtherSheet = `EXISTS (SELECT 1 FROM path_items o JOIN user_paths up ON up.path_id = o.path_id
+	                                WHERE up.user_id = $1 AND o.path_id <> $2 AND o.topic_tag = pi.topic_tag)`
+	if err := tx.QueryRow(ctx,
+		`SELECT COUNT(DISTINCT pi.topic_tag) FROM path_items pi WHERE pi.path_id = $2 AND `+onOtherSheet,
+		userID, pathID).Scan(&keptShared); err != nil {
+		return 0, fmt.Errorf("paths: reset progress: count shared: %w", err)
+	}
+
 	rows, err := tx.Query(ctx,
 		`UPDATE user_problem_progress
 		    SET status = 'todo', solved_at = NULL, no_revision = false, is_starred = false
-		  WHERE user_id = $1 AND topic_tag IN (`+tags+`)
+		  WHERE user_id = $1 AND topic_tag IN (
+		        SELECT pi.topic_tag FROM path_items pi WHERE pi.path_id = $2 AND NOT `+onOtherSheet+`)
 		  RETURNING topic_tag`, userID, pathID)
 	if err != nil {
-		return fmt.Errorf("paths: reset progress: update: %w", err)
+		return 0, fmt.Errorf("paths: reset progress: update: %w", err)
 	}
 	reset, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		return fmt.Errorf("paths: reset progress: collect: %w", err)
+		return 0, fmt.Errorf("paths: reset progress: collect: %w", err)
 	}
 	if err := srs.ClearProblems(ctx, tx, userID, reset); err != nil {
-		return fmt.Errorf("paths: reset progress: %w", err)
+		return 0, fmt.Errorf("paths: reset progress: %w", err)
 	}
 	if err := syncPathTags(ctx, tx, userID, reset); err != nil {
-		return err
+		return 0, err
 	}
+
 	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("paths: reset progress: commit: %w", err)
+		return 0, fmt.Errorf("paths: reset progress: commit: %w", err)
 	}
-	return nil
+	return keptShared, nil
 }

@@ -114,6 +114,9 @@ func (h *DigestUserHandler) Handle(ctx context.Context, job jobs.Job) error {
 		AIStatus: aiStatus, Model: model, InputTokens: inTok, OutputTokens: outTok, CostUSD: costUSD,
 		Subject: subject, Body: body,
 	}
+	if sources.RecallCard != nil {
+		d.RecallCardID = &sources.RecallCard.ID
+	}
 	unsubscribeURL := digest.UnsubscribeURL(h.cfg.BackendURL, h.cfg.DigestUnsubscribeSecret, p.UserID)
 	if err := h.digest.InsertDigest(ctx, h.jobsRegistry, d, toEmail, toName, unsubscribeURL); err != nil {
 		return fmt.Errorf("handlers.digest_user: insert digest (user %s): %w", p.UserID, err)

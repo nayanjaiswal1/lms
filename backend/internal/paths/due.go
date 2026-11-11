@@ -33,6 +33,7 @@ func (r *Repo) DueRevisions(ctx context.Context, userID string, pathID *string, 
 		   JOIN path_items si ON si.topic_tag = upp.topic_tag
 		   JOIN paths p ON p.id = si.path_id AND p.deleted_at IS NULL
 		   JOIN user_paths up ON up.path_id = p.id AND up.user_id = upp.user_id
+		   JOIN path_item_acks pia ON pia.path_id = p.id AND pia.topic_tag = upp.topic_tag AND pia.user_id = upp.user_id
 		  WHERE upp.user_id = $1 AND due.due_at <= $2
 		    AND NOT upp.no_revision AND ($3::uuid IS NULL OR p.id = $3::uuid)
 		  ORDER BY due.due_at, upp.topic_tag, p.id

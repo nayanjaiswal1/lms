@@ -76,6 +76,9 @@ func TestBuddyLinkConsentAndRevoke(t *testing.T) {
 		alice, it.TopicTag); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `INSERT INTO path_item_acks (user_id, path_id, topic_tag) VALUES ($1, $2, $3)`, alice, p.ID, it.TopicTag); err != nil {
+		t.Fatal(err)
+	}
 
 	link, err := buddies.SetLink(ctx, org, alice, p.ID, true)
 	if err != nil || link.Token == "" {

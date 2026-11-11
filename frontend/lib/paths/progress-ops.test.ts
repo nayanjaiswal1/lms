@@ -10,7 +10,7 @@ function todo(over: Partial<PathItem> = {}): PathItem {
   return {
     id: "1", path_id: "s", title: "Two Sum", topic_tag: "two-sum", category: null, difficulty: null, external_url: null,
     order_index: 1, status: "todo", solved_at: null, revision_at: null, review_count: 0, reviews: [],
-    notes: {}, is_starred: false, no_revision: false, created_at: day(-30), ...over,
+    notes: {}, is_starred: false, no_revision: false, solved_elsewhere: false, created_at: day(-30), ...over,
   };
 }
 const run = (item: PathItem, ...ops: ProgressOp[]) => applyOps(item, ops, STEPS, NOW);
@@ -19,6 +19,11 @@ describe("applyOps (the backend's rules, predicted locally)", () => {
   it("solving dates the 1st revision one day out", () => {
     const it = run(todo(), { type: "status", status: "done" });
     expect(it).toMatchObject({ status: "done", solved_at: NOW.toISOString(), review_count: 0, revision_at: day(1) });
+  });
+
+  it("ticking a problem solved on another sheet confirms it here", () => {
+    const it = run(todo({ solved_elsewhere: true }), { type: "status", status: "done" });
+    expect(it).toMatchObject({ status: "done", solved_elsewhere: false });
   });
 
   it("revising adds a dated revision and dates the next step from it", () => {
@@ -50,7 +55,7 @@ describe("applyOps (the backend's rules, predicted locally)", () => {
     const off = run(solved, { type: "no_revision", no_revision: true });
     expect(off).toMatchObject({ no_revision: true, revision_at: null });
     expect(run(off, { type: "review_add" }).reviews).toHaveLength(0);
-    expect(run(off, { type: "no_revision", no_revision: false })).toMatchObject({ no_revision: false, revision_at: day(1) });
+    expect(run(off, { type: "no_revision", no_revision: false })).toMatchObject({ no_revision: false, solved_elsewhere: false, revision_at: day(1) });
   });
 
   it("no revision needs a solved problem", () => {

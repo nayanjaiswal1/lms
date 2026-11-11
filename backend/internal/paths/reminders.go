@@ -23,6 +23,10 @@ const (
 	NotifTypePathReminder = "path_reminder"
 	pathReminderTitleFmt  = "Day %d is waiting: %s"
 	pathReminderLinkFmt   = "/paths/%s"
+	// pathReminderPausedTitleFmt replaces the title while the path waits on its day: no pressure, no count.
+	pathReminderPausedTitleFmt = "Day %d is here whenever you're ready: %s"
+	// pathReminderPauseDays is how many paused days end the reminders; the path stays put until the user returns.
+	pathReminderPauseDays = 3
 	// PrefPathReminder is the user_profiles.notifications key that switches path reminders (in-app and email) off.
 	PrefPathReminder = "path_reminder"
 )
@@ -137,7 +141,7 @@ func (s *Reminders) reminderCandidates(ctx context.Context) ([]reminderCandidate
 	return out, rows.Err()
 }
 
-// reminderBody lists today's open item titles with their cues and notes how many earlier ones carried over.
+// reminderBody lists today's open item titles with their cues and, unless the path is paused, how many earlier ones carried over.
 func reminderBody(plan DayPlan) string {
 	var lines []string
 	for _, it := range plan.Today {
@@ -153,7 +157,7 @@ func reminderBody(plan DayPlan) string {
 	if len(lines) == 0 {
 		lines = append(lines, "Nothing new today")
 	}
-	if n := len(plan.CarriedOver); n > 0 {
+	if n := len(plan.CarriedOver); n > 0 && !plan.Paused {
 		lines = append(lines, fmt.Sprintf("%d carried over", n))
 	}
 	return strings.Join(lines, "\n")
@@ -176,14 +180,14 @@ func (s *Reminders) Run(ctx context.Context, now time.Time) (sent int, err error
 		if local.Format("15") != c.RemindTime[:2] {
 			continue
 		}
-		plans, err := dayPlansIn(ctx, s.pool, c.OrgID, c.UserID, c.PathID, local.Format(time.DateOnly))
+		plans, err := dayPlansIn(ctx, s.pool, c.OrgID, c.UserID, c.PathID, local)
 		if err != nil {
 			return sent, err
 		}
 		if len(plans) == 0 {
 			continue
 		}
-		if open, carried := plans[0].Open(); open+carried == 0 {
+		if open, carried := plans[0].Open(); open+carried == 0 || pauseTooLong(plans[0], local) {
 			continue
 		}
 		if err := s.notify(ctx, c, plans[0]); err != nil {
@@ -195,6 +199,15 @@ func (s *Reminders) Run(ctx context.Context, now time.Time) (sent int, err error
 	return sent, nil
 }
 
+// pauseTooLong reports whether the path has waited on its day for pathReminderPauseDays or more by local.
+func pauseTooLong(plan DayPlan, local time.Time) bool {
+	if !plan.Paused || plan.PausedSince == nil {
+		return false
+	}
+	since, err := time.Parse(time.DateOnly, *plan.PausedSince)
+	return err == nil && int(dateOf(local).Sub(since).Hours()/24) >= pathReminderPauseDays
+}
+
 func (s *Reminders) notify(ctx context.Context, c reminderCandidate, plan DayPlan) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -202,11 +215,15 @@ func (s *Reminders) notify(ctx context.Context, c reminderCandidate, plan DayPla
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	body := reminderBody(plan)
+	titleFmt := pathReminderTitleFmt
+	if plan.Paused {
+		titleFmt = pathReminderPausedTitleFmt
+	}
 	link := fmt.Sprintf(pathReminderLinkFmt, c.Slug)
 	entity := "path"
 	if err := s.notif.Notify(ctx, tx, notifications.New{
 		OrgID: c.OrgID, UserID: c.UserID, Type: NotifTypePathReminder,
-		Title: fmt.Sprintf(pathReminderTitleFmt, plan.Day, c.Title), Body: &body, LinkURL: &link,
+		Title: fmt.Sprintf(titleFmt, plan.Day, c.Title), Body: &body, LinkURL: &link,
 		EntityType: &entity, EntityID: &c.PathID, Priority: notifications.PriorityLow,
 		DedupeKey: fmt.Sprintf("path-reminder:%s:%s", c.PathID, plan.LocalDate),
 		AlsoEmail: true, UnsubscribeLink: s.unsubscribeLink(c.UserID),
