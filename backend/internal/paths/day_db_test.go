@@ -47,8 +47,8 @@ func TestPathPauseLog(t *testing.T) {
 	}
 
 	// Moving on starts day 2 today, so it is not paused yet and restarting logs nothing. Re-dating the start
-	// two days back pauses day 1 again; restarting from there logs it, then a repeat sync adds nothing.
-	if err := repo.SetStartedOn(ctx, u, p.ID, start); err != nil {
+	// back pauses day 1 again (a different wait than the one moved on from); restarting from there logs it, then a repeat sync adds nothing.
+	if err := repo.SetStartedOn(ctx, u, p.ID, time.Now().UTC().AddDate(0, 0, -4).Format(time.DateOnly)); err != nil {
 		t.Fatal(err)
 	}
 	if logged(pauseRestarted) != 0 {
