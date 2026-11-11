@@ -8,7 +8,7 @@
 # node_modules (a real copy would flood the file-explorer listing and the
 # 3 GB disk quota), and starts the dev server. Adding a new React exercise
 # means adding one markdown file, never rebuilding this image.
-FROM node:25-bookworm-slim
+FROM node:26-bookworm-slim
 
 ARG TTYD_VERSION=1.7.7
 

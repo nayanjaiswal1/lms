@@ -11,7 +11,7 @@
 #
 # Regenerate preload/*.tar the same way as the rootless image (shared directory,
 # see Dockerfile's own comment) — this image reuses those tarballs as-is.
-FROM docker:28-dind
+FROM docker:29-dind
 
 # jq/python3 (+yaml)/gettext: the 100-days Docker block verifies with `docker inspect | jq`,
 # `docker compose config --format json` and small python checks.
