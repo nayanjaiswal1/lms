@@ -10,7 +10,7 @@ function item(over: Partial<PathItem>): PathItem {
   return {
     id: "1", path_id: "s", title: "T", topic_tag: "t", category: null, difficulty: null, external_url: null, order_index: 1,
     status: "done", solved_at: day(-5), revision_at: day(2), review_count: 0, reviews: [], notes: {}, is_starred: false,
-    no_revision: false, created_at: day(-30), ...over,
+    no_revision: false, solved_elsewhere: false, created_at: day(-30), ...over,
   };
 }
 

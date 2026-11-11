@@ -126,6 +126,7 @@ func (k presenceKind) UserProgress(ctx context.Context, subjectID string) (prese
 		`SELECT COUNT(*), COALESCE(MAX(upp.solved_at), 'epoch')
 		   FROM user_problem_progress upp
 		   JOIN path_items si ON si.topic_tag = upp.topic_tag AND si.path_id = $1
+		   JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = upp.user_id
 		  WHERE upp.status = 'done' GROUP BY upp.user_id`, subjectID)
 	if err != nil {
 		return p, fmt.Errorf("paths: learner progress: %w", err)

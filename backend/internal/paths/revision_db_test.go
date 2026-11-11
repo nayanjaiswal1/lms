@@ -28,6 +28,9 @@ func TestRevisionLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create path: %v", err)
 	}
+	if _, err := repo.AddItem(ctx, path.ID, "two-sum", AddItemRequest{Title: "two-sum"}); err != nil {
+		t.Fatalf("add item: %v", err)
+	}
 	const tag = "two-sum"
 	done := "done"
 	day := func(n int) time.Time { return time.Now().AddDate(0, 0, n) }
@@ -164,6 +167,9 @@ func TestNoRevision(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create path: %v", err)
 	}
+	if _, err := repo.AddItem(ctx, path.ID, "valid-anagram", AddItemRequest{Title: "valid-anagram"}); err != nil {
+		t.Fatalf("add item: %v", err)
+	}
 	const tag = "valid-anagram"
 	done, off, on := "done", true, false
 
@@ -227,6 +233,11 @@ func TestBulkProgress(t *testing.T) {
 	path, err := repo.CreatePath(ctx, userID, "bulk-path", CreatePathRequest{Name: "Bulk"})
 	if err != nil {
 		t.Fatalf("create path: %v", err)
+	}
+	for _, tag := range []string{"a", "b"} {
+		if _, err := repo.AddItem(ctx, path.ID, tag, AddItemRequest{Title: tag}); err != nil {
+			t.Fatalf("add item: %v", err)
+		}
 	}
 	str := func(v string) *string { return &v }
 	flag := func(v bool) *bool { return &v }
@@ -368,6 +379,9 @@ func TestSetSolvedAt(t *testing.T) {
 		t.Fatalf("create path: %v", err)
 	}
 	const tag = "two-sum"
+	if _, err := repo.AddItem(ctx, path.ID, tag, AddItemRequest{Title: tag}); err != nil {
+		t.Fatalf("add item: %v", err)
+	}
 	day := func(n int) time.Time { return time.Now().AddDate(0, 0, n) }
 	set := func(at time.Time) ([]PathItem, error) {
 		return repo.BulkProgress(ctx, userID, path.ID, []ProgressUpdate{{TopicTag: tag, Ops: []ProgressOp{{Type: OpSolvedAt, SolvedAt: &at}}}})

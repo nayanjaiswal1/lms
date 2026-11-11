@@ -40,8 +40,9 @@ func TestPatchProgressAppliesAllFields(t *testing.T) {
 	}
 }
 
-// TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's problems only, keeps notes,
-// and refuses a sheet the user does not track.
+// TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's own problems, only drops this
+// sheet's confirmation of the ones shared with another sheet (which keeps them and its own confirmation), keeps
+// notes, and refuses a sheet the user does not track.
 func TestResetPathProgress(t *testing.T) {
 	pool := testdb.New(t)
 	repo := NewRepo(pool)
@@ -56,11 +57,20 @@ func TestResetPathProgress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create path: %v", err)
 	}
-	if _, err := repo.AddItem(ctx, path.ID, "two-sum", AddItemRequest{Title: "Two Sum"}); err != nil {
-		t.Fatalf("add item: %v", err)
+	sibling, err := repo.CreatePath(ctx, userID, "reset-sibling", CreatePathRequest{Name: "Sibling"})
+	if err != nil {
+		t.Fatalf("create sibling: %v", err)
+	}
+	for _, tag := range []string{"two-sum", "shared"} {
+		if _, err := repo.AddItem(ctx, path.ID, tag, AddItemRequest{Title: tag}); err != nil {
+			t.Fatalf("add item: %v", err)
+		}
+	}
+	if _, err := repo.AddItem(ctx, sibling.ID, "shared", AddItemRequest{Title: "shared"}); err != nil {
+		t.Fatalf("add sibling item: %v", err)
 	}
 	done, starred, notes := "done", true, json.RawMessage(`{"type":"doc"}`)
-	for _, tag := range []string{"two-sum", "outside"} {
+	for _, tag := range []string{"two-sum", "shared", "outside"} {
 		if _, err := repo.PatchProgress(ctx, userID, tag, ProgressPatch{Status: &done, PathID: path.ID, Starred: &starred, Notes: &notes}); err != nil {
 			t.Fatalf("seed progress %s: %v", tag, err)
 		}
@@ -68,25 +78,156 @@ func TestResetPathProgress(t *testing.T) {
 	if _, err := repo.RecordReview(ctx, userID, "two-sum", path.ID, nil); err != nil {
 		t.Fatalf("review: %v", err)
 	}
+	if _, err := repo.PatchProgress(ctx, userID, "shared", ProgressPatch{Status: &done, PathID: sibling.ID}); err != nil {
+		t.Fatalf("confirm on sibling: %v", err)
+	}
 
-	if err := repo.ResetPathProgress(ctx, otherID, path.ID); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.ResetPathProgress(ctx, otherID, path.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("untracked reset: want ErrNotFound, got %v", err)
 	}
-	if err := repo.ResetPathProgress(ctx, userID, path.ID); err != nil {
-		t.Fatalf("reset: %v", err)
+	kept, err := repo.ResetPathProgress(ctx, userID, path.ID)
+	if err != nil || kept != 1 {
+		t.Fatalf("reset: kept=%d err=%v", kept, err)
 	}
 
 	items, err := repo.ListItemsWithProgress(ctx, path.ID, userID)
-	if err != nil || len(items) != 1 {
+	if err != nil || len(items) != 2 {
 		t.Fatalf("items = %+v, %v", items, err)
 	}
-	it := items[0]
-	if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || it.ReviewCount != 0 || len(it.Reviews) != 0 || it.IsStarred || string(it.Notes) == "{}" {
-		t.Fatalf("after reset = %+v", it)
+	for _, it := range items {
+		switch it.TopicTag {
+		case "two-sum":
+			if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || it.ReviewCount != 0 || len(it.Reviews) != 0 || it.IsStarred || string(it.Notes) == "{}" {
+				t.Fatalf("after reset = %+v", it)
+			}
+		case "shared":
+			if it.Status != "todo" || it.SolvedAt != nil || it.RevisionAt != nil || !it.IsStarred || !it.SolvedElsewhere {
+				t.Fatalf("problem shared with another sheet must show as solved elsewhere on the reset sheet: %+v", it)
+			}
+		}
+	}
+	if got, err := repo.GetPath(ctx, path.ID, userID); err != nil || got.SolvedCount != 0 {
+		t.Fatalf("solved count after reset = %d, %v", got.SolvedCount, err)
+	}
+	sib, err := repo.ListItemsWithProgress(ctx, sibling.ID, userID)
+	if err != nil || len(sib) != 1 || sib[0].Status != "done" || sib[0].SolvedElsewhere || sib[0].SolvedAt == nil || sib[0].RevisionAt == nil {
+		t.Fatalf("other sheet lost the shared problem: %+v, %v", sib, err)
+	}
+
+	// confirming it again on the reset sheet shows it there
+	if _, err := repo.PatchProgress(ctx, userID, "shared", ProgressPatch{Status: &done, PathID: path.ID}); err != nil {
+		t.Fatalf("re-solve: %v", err)
+	}
+	items, err = repo.ListItemsWithProgress(ctx, path.ID, userID)
+	if err != nil {
+		t.Fatalf("items after re-solve: %v", err)
+	}
+	for _, it := range items {
+		if it.TopicTag == "shared" && (it.Status != "done" || it.SolvedElsewhere || it.SolvedAt == nil) {
+			t.Fatalf("re-solved on reset sheet = %+v", it)
+		}
 	}
 	var status string
 	if err := pool.QueryRow(ctx, `SELECT status FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'outside'`, userID).Scan(&status); err != nil || status != "done" {
 		t.Fatalf("problem outside the sheet = %q, %v", status, err)
+	}
+}
+
+// TestPerSheetConfirmation: progress is shared, but a sheet counts a problem as done only once it was confirmed
+// there. A completion with no sheet shows as solved elsewhere, confirming it is idempotent and keeps the shared row,
+// and un-ticking removes only that sheet's confirmation.
+func TestPerSheetConfirmation(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('confirm@`+testdomain.Domain+`', 'C') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	sheet := func(slug string) Path {
+		p, err := repo.CreatePath(ctx, userID, slug, CreatePathRequest{Name: slug})
+		if err != nil {
+			t.Fatalf("create path: %v", err)
+		}
+		if _, err := repo.AddItem(ctx, p.ID, "two-sum", AddItemRequest{Title: "two-sum"}); err != nil {
+			t.Fatalf("add item: %v", err)
+		}
+		return p
+	}
+	a, b := sheet("confirm-a"), sheet("confirm-b")
+	item := func(p Path) PathItem {
+		items, err := repo.ListItemsWithProgress(ctx, p.ID, userID)
+		if err != nil || len(items) != 1 {
+			t.Fatalf("items = %+v, %v", items, err)
+		}
+		return items[0]
+	}
+	solved := func(p Path) int {
+		got, err := repo.GetPath(ctx, p.ID, userID)
+		if err != nil {
+			t.Fatalf("get path: %v", err)
+		}
+		return got.SolvedCount
+	}
+
+	done, todo := "done", "todo"
+	if _, err := repo.UpsertProgress(ctx, userID, "two-sum", done, "", nil); err != nil {
+		t.Fatalf("complete without a sheet: %v", err)
+	}
+	for _, p := range []Path{a, b} {
+		if it := item(p); !it.SolvedElsewhere || it.Status != "todo" || solved(p) != 0 {
+			t.Fatalf("unconfirmed completion must show as solved elsewhere, not done: %+v", it)
+		}
+	}
+
+	var solvedAt time.Time
+	if err := pool.QueryRow(ctx, `SELECT solved_at FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'two-sum'`, userID).Scan(&solvedAt); err != nil {
+		t.Fatalf("solved_at: %v", err)
+	}
+	for range 2 { // confirming twice is a no-op the second time
+		if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: a.ID}); err != nil {
+			t.Fatalf("confirm on a: %v", err)
+		}
+	}
+	var acks int
+	var after time.Time
+	if err := pool.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM path_item_acks WHERE user_id = $1), solved_at FROM user_problem_progress WHERE user_id = $1 AND topic_tag = 'two-sum'`, userID).Scan(&acks, &after); err != nil {
+		t.Fatalf("acks: %v", err)
+	}
+	if acks != 1 || !after.Equal(solvedAt) {
+		t.Fatalf("confirming must add one ack and keep the shared solve date: acks=%d solved_at %v -> %v", acks, solvedAt, after)
+	}
+	if it := item(a); it.SolvedElsewhere || it.Status != "done" || solved(a) != 1 {
+		t.Fatalf("confirmed sheet = %+v", it)
+	}
+	if it := item(b); !it.SolvedElsewhere || solved(b) != 0 {
+		t.Fatalf("other sheet must stay unconfirmed: %+v", it)
+	}
+
+	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &done, PathID: b.ID}); err != nil {
+		t.Fatalf("confirm on b: %v", err)
+	}
+	got, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &todo, PathID: a.ID})
+	if err != nil {
+		t.Fatalf("untick on a: %v", err)
+	}
+	if !got.SolvedElsewhere || got.Status != "todo" {
+		t.Fatalf("the un-tick answer must be a's view, not the shared done row: %+v", got)
+	}
+	if it := item(b); it.SolvedElsewhere || it.Status != "done" {
+		t.Fatalf("un-ticking on a must not touch b: %+v", it)
+	}
+	if it := item(a); !it.SolvedElsewhere || solved(a) != 0 {
+		t.Fatalf("a must show the still-confirmed b as solved elsewhere: %+v", it)
+	}
+
+	if _, err := repo.PatchProgress(ctx, userID, "two-sum", ProgressPatch{Status: &todo, PathID: b.ID}); err != nil {
+		t.Fatalf("untick on b: %v", err)
+	}
+	for _, p := range []Path{a, b} {
+		if it := item(p); it.SolvedElsewhere || it.Status != "todo" {
+			t.Fatalf("with no confirmation left the problem is plainly todo: %+v", it)
+		}
 	}
 }
 

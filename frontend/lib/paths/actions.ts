@@ -82,6 +82,13 @@ export async function startPathAction(pathId: string, startedOn: string): Promis
   return result;
 }
 
+// Leaves the paused day behind and starts the next one today; the open items stay as carried over.
+export async function moveOnAction(pathId: string): Promise<ActionResult> {
+  const result = await apiAction("POST", `/api/paths/${pathId}/advance`);
+  if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
+  return result;
+}
+
 // Sets (HH:MM, the caller's local time) or clears (null) the caller's daily reminder for a path.
 export async function remindPathAction(pathId: string, remindTime: string | null): Promise<ActionResult> {
   const result = await apiAction("PATCH", `/api/paths/${pathId}/remind`, { remind_time: remindTime });
@@ -137,9 +144,10 @@ export async function importPathProgressAction(
   return result;
 }
 
-// Puts every problem of a sheet back to untouched (status, revisions, stars) in one request.
-export async function resetPathProgressAction(pathId: string): Promise<ActionResult> {
-  const result = await apiAction("POST", `/api/paths/${pathId}/progress/reset`);
+// Puts the sheet's own problems back to untouched (status, revisions, stars) in one request; problems that are also on
+// another sheet keep their progress and are counted in kept_shared.
+export async function resetPathProgressAction(pathId: string): Promise<ActionResult<{ kept_shared: number }>> {
+  const result = await apiAction<{ kept_shared: number }>("POST", `/api/paths/${pathId}/progress/reset`);
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }

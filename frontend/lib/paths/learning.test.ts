@@ -1,22 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { activeDays, missedDays, noteDoc, overloadedDays, plainNote } from "@/lib/paths/learning";
+import { activeDays, noteDoc, overloadedDays, plainNote } from "@/lib/paths/learning";
 
 const today = new Date(2026, 10, 10);
-
-describe("missedDays", () => {
-  it("counts days behind and moves the first open day onto today", () => {
-    const items = [
-      { day_offset: 0, due_on: "2026-11-07", status: "todo" as const },
-      { day_offset: 1, due_on: "2026-11-08", status: "todo" as const },
-      { day_offset: 2, due_on: "2026-11-09", status: "done" as const },
-      { day_offset: 3, due_on: "2026-11-10", status: "todo" as const },
-    ];
-    expect(missedDays(items, today)).toEqual({ count: 2, shiftTo: "2026-11-10" });
-  });
-  it("is empty when nothing is behind", () => {
-    expect(missedDays([{ day_offset: 0, due_on: "2026-11-10", status: "todo" }], today)).toEqual({ count: 0, shiftTo: null });
-  });
-});
 
 describe("overloadedDays", () => {
   it("lists only days over the limit, 1-based", () => {

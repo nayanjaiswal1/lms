@@ -19,6 +19,7 @@ import { applyItemPatch, dueLabel, safeHref } from "@/lib/paths/plan";
 import { useToday } from "@/lib/paths/use-today";
 import { checkClickOp, checkState, type CheckState } from "@/lib/paths/check-state";
 import { pathRowId } from "@/lib/paths/row-id";
+import { PATH_SOLVED_ELSEWHERE } from "@/lib/constants";
 import type { PathItem } from "@/lib/server/paths";
 
 interface PathTableRowProps {
@@ -121,7 +122,7 @@ export function PathTableRow({
       }
     >
       <Button
-        aria-label={STATUS_LABEL[check]}
+        aria-label={item.solved_elsewhere ? PATH_SOLVED_ELSEWHERE.action : STATUS_LABEL[check]}
         className={cn(
           "touch-target-dense lg:h-8 lg:w-8 rounded-full border shrink-0",
           STATUS_CLASS[check],
@@ -177,6 +178,9 @@ export function PathTableRow({
           </div>
         </div>
         {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
+        {item.solved_elsewhere && (
+          <Badge className="mt-1 w-fit" variant="outline">{PATH_SOLVED_ELSEWHERE.badge}</Badge>
+        )}
         {(typeof item.day_offset === "number" || item.cue_text) && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {typeof item.day_offset === "number" && <Badge variant="outline">Day {item.day_offset + 1}</Badge>}

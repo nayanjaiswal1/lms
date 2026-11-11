@@ -87,6 +87,7 @@ export function toTrackerItems(courseId: string, sections: CourseSection[], prog
       notes: {},
       is_starred: false,
       no_revision: false,
+      solved_elsewhere: false,
       created_at: "",
     })),
   );
@@ -157,6 +158,7 @@ export function answeredItem(courseId: string, moduleId: string, completed: bool
     notes: {},
     is_starred: false,
     no_revision: false,
+    solved_elsewhere: false,
     created_at: "",
   };
 }

@@ -1056,6 +1056,12 @@ export const PATH_ITEM_TYPE_OPTIONS = [
   { label: "Quiz", value: "quiz" },
 ] as const;
 
+/** A problem done on another sheet but not confirmed on this one: shown unticked, one click confirms it here. */
+export const PATH_SOLVED_ELSEWHERE = {
+  badge: "Solved in another sheet",
+  action: "Mark done here",
+} as const;
+
 export const PATH_PLAN_COPY = {
   editPhase: "Edit phase",
   editMilestone: "Edit milestone",
@@ -1108,8 +1114,6 @@ export const PATH_PLAN_COPY = {
 /** Soft limits of the day-by-day plan: they warn, they never block. */
 export const LEARNING_LIMITS = {
   dayMinutesSoft: 60,
-  /** Days behind before "shift my start date" is offered. */
-  missedDaysBeforeShift: 3,
   activityWindowDays: 14,
 } as const;
 
@@ -1128,9 +1132,9 @@ export const LEARNING_COPY = {
   tickFailed: "Couldn't save your progress.",
   activeDays: (n: number, window: number) => `${n} of last ${window} days`,
   overloaded: (list: string) => `Heads up: ${list} over ${LEARNING_LIMITS.dayMinutesSoft} min. A smaller day is easier to keep.`,
-  missed: (n: number) => `You are ${n} days behind. Nothing is lost; move Day 1 so the plan starts where you are.`,
-  shift: "Shift my start date",
-  shiftFailed: "Couldn't move your start date.",
+  paused: (day: number) => `Day ${day} is here whenever you're ready. Nothing piles up while you're away.`,
+  moveOn: (day: number) => `Move on to day ${day}`,
+  moveOnFailed: "Couldn't move on to the next day.",
   fromPaths: "From your paths",
   fromPathsEmpty: "Nothing due from your paths today.",
   templateTitle: "Start from a template",

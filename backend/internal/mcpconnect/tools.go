@@ -660,7 +660,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_learning_context",
-		Description: "Call this FIRST, before anything else, at the start of any conversation about the student's courses, practice, or progress, in any subject. Returns their enrolled courses with completion percentages, their most recent lesson reflections (what they recently understood or struggled with, across every course), and today_plan: for each learning path they follow, today's items plus carried-over items not yet done (missed days carry over, nothing resets). This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
+		Description: "Call this FIRST, before anything else, at the start of any conversation about the student's courses, practice, or progress, in any subject. Returns their enrolled courses with completion percentages, their most recent lesson reflections (what they recently understood or struggled with, across every course), and today_plan: for each learning path they follow, the current day's items, plus paused, paused_since and days_behind when the path is waiting on an unfinished day (nothing piles up and nothing resets), and items the student chose to move on from as carried-over. This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
@@ -803,7 +803,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_today_plan",
-		Description: "Get today's study plan: for each learning path the student follows with a start date, the items scheduled for today (done or not) and the carried-over items from earlier days not yet done, in the student's own timezone. Missed days simply carry over; there is no streak to break. Each item has topic_tag, title, cue, estimated_minutes, skill (free text) and the student's own notes. Use it to say what to do next, and ask for a one-line recall before marking an item done.",
+		Description: "Get today's study plan: for each learning path the student follows with a start date, the items of the student's current day (done or not) and any items they moved on from, in the student's own timezone. The day is progress-based: if it is unfinished the path is paused on it (paused, paused_since, days_behind), so a missed day never piles up and there is no streak to break; be gentle, never scold. Each item has topic_tag, title, cue, estimated_minutes, skill (free text) and the student's own notes. Use it to say what to do next, and ask for a one-line recall before marking an item done.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
