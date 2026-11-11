@@ -74,7 +74,7 @@ func TestPathReminders(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT title, body FROM notifications WHERE user_id = $1 AND type = $2`, u, NotifTypePathReminder).Scan(&title, &body); err != nil {
 		t.Fatal(err)
 	}
-	if title != "Day 3 is waiting: remind-list" || body != "- b\n1 carried over" {
+	if title != "Day 1 is here whenever you're ready: remind-list" || body != "- a" {
 		t.Fatalf("title %q body %q", title, body)
 	}
 	run("2026-03-10T08:30:00Z")

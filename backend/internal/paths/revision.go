@@ -117,10 +117,13 @@ func (r *Repo) RestoreProgress(ctx context.Context, userID, topicTag string, bef
 // defaulting to DefaultRevisionIntervals when they never customised it.
 func (r *Repo) GetPathSettings(ctx context.Context, userID, pathID string) (UserPathSettings, error) {
 	var intervals []int
-	err := r.pool.QueryRow(ctx,
-		`SELECT revision_intervals FROM user_paths WHERE user_id = $1 AND path_id = $2`,
-		userID, pathID,
-	).Scan(&intervals)
+	var err error
+	if pathID != "" { // no sheet (lab, lesson, import): the default schedule
+		err = r.pool.QueryRow(ctx,
+			`SELECT revision_intervals FROM user_paths WHERE user_id = $1 AND path_id = $2`,
+			userID, pathID,
+		).Scan(&intervals)
+	}
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return UserPathSettings{}, fmt.Errorf("paths: get path settings: %w", err)
 	}

@@ -46,8 +46,15 @@ func TestPathPauseLog(t *testing.T) {
 		t.Fatalf("second advance on a fresh day: %v", err)
 	}
 
-	// Day 2 is paused too (3 days in); a restart logs it, then a repeat sync adds nothing.
+	// Moving on starts day 2 today, so it is not paused yet and restarting logs nothing. Re-dating the start
+	// two days back pauses day 1 again; restarting from there logs it, then a repeat sync adds nothing.
 	if err := repo.SetStartedOn(ctx, u, p.ID, start); err != nil {
+		t.Fatal(err)
+	}
+	if logged(pauseRestarted) != 0 {
+		t.Fatalf("restart of an unpaused path logged %d rows", logged(pauseRestarted))
+	}
+	if err := repo.SetStartedOn(ctx, u, p.ID, time.Now().UTC().AddDate(0, 0, -2).Format(time.DateOnly)); err != nil {
 		t.Fatal(err)
 	}
 	if logged(pauseRestarted) != 1 {

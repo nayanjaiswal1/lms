@@ -28,6 +28,9 @@ func TestRevisionLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create path: %v", err)
 	}
+	if _, err := repo.AddItem(ctx, path.ID, "two-sum", AddItemRequest{Title: "two-sum"}); err != nil {
+		t.Fatalf("add item: %v", err)
+	}
 	const tag = "two-sum"
 	done := "done"
 	day := func(n int) time.Time { return time.Now().AddDate(0, 0, n) }
@@ -163,6 +166,9 @@ func TestNoRevision(t *testing.T) {
 	path, err := repo.CreatePath(ctx, userID, "norev-path", CreatePathRequest{Name: "NoRev"})
 	if err != nil {
 		t.Fatalf("create path: %v", err)
+	}
+	if _, err := repo.AddItem(ctx, path.ID, "valid-anagram", AddItemRequest{Title: "valid-anagram"}); err != nil {
+		t.Fatalf("add item: %v", err)
 	}
 	const tag = "valid-anagram"
 	done, off, on := "done", true, false
