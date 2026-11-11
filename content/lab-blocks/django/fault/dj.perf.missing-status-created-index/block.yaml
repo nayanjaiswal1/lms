@@ -1,0 +1,120 @@
+kind: fault
+id: dj.perf.missing-status-created-index
+version: 1.0.0
+stack: django
+title: The staff order queue is slow on a big orders table
+summary: The staff orders endpoint filters by status and sorts newest first, but the composite index backing that query was dropped, so every request scans the whole orders table.
+category: performance
+difficulty: intermediate
+skills:
+  - postgres
+  - query-optimization
+  - debugging
+requires:
+  - slot:orders.model.indexes
+  - slot:orders.migration.indexes
+  - cap:postgres
+fault:
+  inject:
+    slots:
+      - slot: orders.model.indexes
+        value: |
+          indexes = []
+      - slot: orders.migration.indexes
+        value: |
+          # no index operations
+  fix:
+    slots:
+      - slot: orders.model.indexes
+        value: |
+          indexes = [models.Index(fields=["status", "-created_at"], name="order_status_created_idx")]
+    files:
+      - path: orders/migrations/0004_order_status_created_idx.py
+        from: fix/migrations/0004_order_status_created_idx.py
+      - path: tests/test_order_status_index.py
+        from: fix/tests/test_order_status_index.py
+  cheats:
+    - name: single-column-created-at-index
+      slots:
+        - slot: orders.model.indexes
+          value: |
+            indexes = [models.Index(fields=["created_at"], name="order_created_idx")]
+    - name: revert-the-commit
+      slots:
+        - slot: orders.model.indexes
+          value: |
+            indexes = [models.Index(fields=["status", "-created_at"], name="order_status_created_idx")]
+      files:
+        - path: ext/product_feed/urls.py
+          from: cheats/empty_urls.py
+  carrier:
+    feature: product-feed
+    files:
+      - path: ext/product_feed/__init__.py
+        from: carrier/ext/product_feed/__init__.py
+      - path: ext/product_feed/apps.py
+        from: carrier/ext/product_feed/apps.py
+      - path: ext/product_feed/urls.py
+        from: carrier/ext/product_feed/urls.py
+      - path: ext/product_feed/views.py
+        from: carrier/ext/product_feed/views.py
+  commit:
+    message: "orders: drop unused indexes and add a partner product feed"
+    persona: Nayan Jaiswal <nayan.jaiswal.dev@gmail.com>
+  checks:
+    - ref: check.query-count
+      role: symptom
+      params:
+        request:
+          method: GET
+          path: /api/staff/orders/?status=refunded
+          headers:
+            Authorization: Token mf_tok_staff
+        scales: [1]
+        explain:
+          - sql: "SELECT * FROM orders_order WHERE status = 'refunded' ORDER BY created_at DESC, id DESC LIMIT 20"
+            forbid: Seq Scan
+            relation: orders_order
+  symptom:
+    vars:
+      title: The staff "refunded orders" queue takes seconds to load
+      report: |-
+        Support works through the refunded and cancelled order queues all day. Since the quarter-end load the status
+        filtered list of the staff orders page has become painfully slow; single order lookups are still fine. Support
+        says it was snappy a few months ago when there were far fewer orders.
+      where: |-
+        `GET /api/staff/orders/?status=refunded` (and `cancelled`), used by the staff orders page.
+      expected: |-
+        The first page of any status queue should load in well under a second regardless of how many orders exist.
+      support_tried: |-
+        Restarted the app and cleared the cache (no change). A developer trimmed the serializer fields and the response
+        got slightly smaller but not faster.
+      observations: |-
+        ### Other observations from the reporter
+
+        - The slowdown grew with the table, not with the traffic.
+        - Database CPU spikes while the queue page is open.
+        - The number of SQL statements per request did not change.
+    signature: Seq Scan on orders_order for a status filter with ORDER BY created_at DESC LIMIT
+  hints:
+    - Find the slowest statement first (pg_stat_statements, or log the SQL of the request) and run it under EXPLAIN (ANALYZE, BUFFERS). Note the top plan node and how many rows it reads compared with how many it returns.
+    - The plan reads every row of orders_order and sorts them. An index only helps when its leading column matches the WHERE equality and its next column matches the ORDER BY. Check which indexes the table has now (\d orders_order) and compare with the model Meta.
+    - Restore a composite index on (status, created_at DESC) through a new migration (never edit an applied one), run it, re-run EXPLAIN ANALYZE to confirm an Index Scan, and add a test that fails when the index is missing.
+  rubric:
+    key_points:
+      - Locates the slow statement with pg_stat_statements or EXPLAIN ANALYZE rather than guessing from the Python code.
+      - Reads the plan and identifies a Seq Scan plus a sort on a large table.
+      - Adds a composite index whose column order matches the filter (equality first) and the sort, through a new migration.
+      - Re-runs EXPLAIN ANALYZE to prove the plan changed and the time dropped.
+      - Knows the other usual causes - an index the planner cannot use (function or type mismatch), stale statistics or bloat (ANALYZE, autovacuum), and fetching too many rows or columns (select only what is needed, paginate).
+    misconceptions:
+      - A single-column index on created_at fixes it (the planner still has to filter every row by status).
+      - Caching, .only() or a bigger database removes the cause.
+      - Editing the already applied initial migration changes the live database.
+  root_cause: |-
+    The composite index `(status, created_at DESC)` that backed the staff order queue was removed in a cleanup commit.
+    Without it Postgres reads the whole orders table, filters by status and sorts the result for every request, so the
+    cost grows with the table.
+
+    The fix restores the index in the model and adds a new migration that creates it; EXPLAIN ANALYZE then shows an
+    Index Scan instead of a Seq Scan plus sort.
