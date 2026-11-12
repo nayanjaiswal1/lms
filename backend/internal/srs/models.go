@@ -31,6 +31,34 @@ type Card struct {
 type ReviewRequest struct {
 	CardID  string `json:"card_id"`
 	Quality int    `json:"quality"`
+	Attempt
+}
+
+// Review modes recorded with an attempt.
+const (
+	ModeFlashcard = "flashcard" // self-graded: reveal the answer, rate it
+	ModeMCQ       = "mcq"       // picked one of several options
+	ModeFreeText  = "free_text" // typed (or spoken) answer
+)
+
+// Attempt is how a review was answered. It is stored with the review in the
+// completions log so the student's actual answer survives the grade.
+type Attempt struct {
+	Mode   string `json:"mode,omitempty"`   // one of the Mode* constants; empty means flashcard
+	Answer string `json:"answer,omitempty"` // the option picked or the text typed; empty for flashcard
+}
+
+// Normalized returns the attempt with an empty mode defaulted to flashcard,
+// or ok=false when the mode is unknown.
+func (a Attempt) Normalized() (Attempt, bool) {
+	switch a.Mode {
+	case "":
+		a.Mode = ModeFlashcard
+	case ModeFlashcard, ModeMCQ, ModeFreeText:
+	default:
+		return a, false
+	}
+	return a, true
 }
 
 // ReviewResult is returned after a card is reviewed.

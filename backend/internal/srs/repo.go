@@ -197,8 +197,9 @@ func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID
 // and logs the review to completions (backs the /api/activity timeline) in
 // the same statement — a separate INSERT after this UPDATE could commit the
 // scheduling change while losing the history row on failure. nextDue is a
-// YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3].
-func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue string, quality int) error {
+// YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3]; attempt
+// (already Normalized) is stored beside it.
+func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue string, quality int, attempt Attempt) error {
 	tag, err := r.pool.Exec(ctx,
 		`WITH upd AS (
 		   UPDATE srs_items
@@ -212,9 +213,10 @@ func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInte
 		 )
 		 INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, metadata)
 		 SELECT user_id, 'srs_item', id::text, CURRENT_DATE,
-		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8)
+		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8,
+		                   'mode', $7::text, 'answer', NULLIF($8::text, ''))
 		   FROM upd`,
-		cardID, newInterval, newReps, newEF, nextDue, quality)
+		cardID, newInterval, newReps, newEF, nextDue, quality, attempt.Mode, attempt.Answer)
 	if err != nil {
 		return fmt.Errorf("srs: update card after review: %w", err)
 	}

@@ -73,7 +73,7 @@ func SM2(intervalDays, repetitions int, easeFactor float64, quality int) (newInt
 // HTTP handler (POST /api/srs/review) and the MCP mark_revision_result tool
 // so both paths reschedule identically without one calling the other over
 // HTTP.
-func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality int) (ReviewResult, error) {
+func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality int, attempt Attempt) (ReviewResult, error) {
 	card, err := repo.GetCard(ctx, cardID, userID)
 	if err != nil {
 		return ReviewResult{}, err
@@ -82,7 +82,7 @@ func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality 
 	newInterval, newReps, newEF := SM2(card.IntervalDays, card.Repetitions, card.EaseFactor, quality)
 	nextDue := time.Now().AddDate(0, 0, newInterval).Format("2006-01-02")
 
-	if err := repo.UpdateCardAfterReview(ctx, card.ID, newInterval, newReps, newEF, nextDue, quality); err != nil {
+	if err := repo.UpdateCardAfterReview(ctx, card.ID, newInterval, newReps, newEF, nextDue, quality, attempt); err != nil {
 		return ReviewResult{}, fmt.Errorf("srs: review card: %w", err)
 	}
 
