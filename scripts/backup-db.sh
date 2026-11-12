@@ -17,7 +17,12 @@ if ! kubectl -n mindforge get pod postgres-0 >/dev/null 2>&1; then
   echo "no in-cluster postgres-0 (first deploy or external database); nothing to back up"
   exit 0
 fi
-kubectl -n mindforge exec postgres-0 -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp"
+# kubectl exec streams through the API server and can be reset mid-dump ("connection reset by peer"); a retry is cheap, a failed backup fails the whole deploy.
+for attempt in 1 2 3; do
+  kubectl -n mindforge exec postgres-0 -- sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' | gzip | if [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]]; then age -r "$BACKUP_AGE_RECIPIENT"; else cat; fi > "$tmp" && break
+  [[ $attempt -lt 3 ]] || { echo "pg_dump failed after $attempt attempts" >&2; exit 1; }
+  echo "pg_dump attempt $attempt failed; retrying" >&2; sleep 5
+done
 [[ -s "$tmp" ]] || { echo "backup is empty" >&2; exit 1; }
 mv "$tmp" "$out"
 ls -1t "$dir"/pg-*.sql.gz* | tail -n +$((keep + 1)) | xargs -r rm -f
