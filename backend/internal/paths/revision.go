@@ -366,7 +366,7 @@ func unconfirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) 
 func (r *Repo) intervalsFor(ctx context.Context, userID string, p ProgressPatch) ([]int, error) {
 	solving := p.Status != nil && *p.Status == "done" && p.RevisionAt == nil
 	resuming := p.NoRevision != nil && !*p.NoRevision
-	if !solving && !resuming {
+	if !solving && !resuming && !p.Review {
 		return nil, nil
 	}
 	s, err := r.GetPathSettings(ctx, userID, p.PathID)
@@ -442,6 +442,9 @@ type ProgressPatch struct {
 	Notes      *json.RawMessage
 	Starred    *bool
 	NoRevision *bool // true = no revision needed; false resumes the schedule (needs PathID)
+	// Review records one dated revision (ReviewedAt nil = now); needs PathID.
+	Review     bool
+	ReviewedAt *time.Time
 }
 
 // PatchProgress applies every field of p to userID's progress on topicTag in
@@ -462,6 +465,9 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 		err = applyStatus(ctx, tx, userID, topicTag, p.PathID, *p.Status, p.RevisionAt, intervals)
 	case p.RevisionAt != nil:
 		err = setRevisionAt(ctx, tx, userID, topicTag, *p.RevisionAt)
+	}
+	if err == nil && p.Review {
+		err = recordReviewTx(ctx, tx, userID, topicTag, intervals, p.ReviewedAt)
 	}
 	if err == nil && p.NoRevision != nil {
 		err = setNoRevision(ctx, tx, userID, topicTag, *p.NoRevision, intervals)

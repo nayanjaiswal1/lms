@@ -83,8 +83,8 @@ enforces; see "Permission gate" below):
 | `delete_calendar_event` | `calendar:manage` | any active member | `calendar.Service.DeleteEvent` |
 | `get_next_topic` | `courses:read` | any active member | `courses.Service.GetNextTopic` — continue the latest started, unfinished course, else an enrolled course not yet opened, else the best-ranked new course (interests, difficulty step, rating); optional `skip_course_ids` |
 | `get_learning_context` | `courses:read` | any active member | `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections, all in one call |
-| `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistake` (revert: `mistakes.Repo.Delete`) |
-| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag filter |
+| `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
+| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter |
 | `get_progress_summary` | `signals:write` | `practice.use` | `mistakes.Repo.Summary` — per-category counts and trend |
 | `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") merged with `paths.Repo.DueRevisions` (source="path_item"); optional `path_id` |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
@@ -119,11 +119,7 @@ enforces; see "Permission gate" below):
 | `unsubscribe_from_path` | `paths:manage` | `content.paths` | `paths.Repo.Unsubscribe` |
 | `get_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.GetPathSettings` — the connection's per-path revision schedule (`revision_intervals`) |
 | `update_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.UpsertPathSettings` |
-| `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.UpsertProgress` — keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
-| `mark_problem_reviewed` | `paths:manage` | `content.paths` | `paths.Repo.RecordReview` — records a dated revision (optional `reviewed_at`, never in the future) and dates the next step per the path's revision schedule; fails if the problem is unsolved or every step is done |
-| `update_problem_revision` | `paths:manage` | `content.paths` | `paths.Repo.UpdateRevision` — direct reschedule of the next revision date |
-| `update_problem_notes` | `paths:manage` | `content.paths` | `paths.Repo.UpsertNotes` — TipTap doc JSON, same shape as `lesson_notes`/`wiki_pages.content` |
-| `toggle_problem_starred` | `paths:manage` | `content.paths` | `paths.Repo.SetStarred` |
+| `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.PatchProgress` — the one progress tool: optional `status`, `notes_markdown`, `revision_at`, `reviewed`(+`reviewed_at`), `starred` in one transaction, keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
 | `list_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
 | `find_similar_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
 | `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
@@ -206,7 +202,7 @@ Covers `internal/entries` end to end: list/create/update/delete entries in the c
 
 ### `habits:manage` — the habit tracker, one scope like `journal:manage`
 
-Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert` — same reasoning as `toggle_problem_starred`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
+Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
 
 ## Database Schema
 

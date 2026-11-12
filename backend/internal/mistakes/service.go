@@ -30,36 +30,60 @@ func NewService(repo *Repo, pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Se
 // annotation_card_generate job (internal/jobs/handlers/llm.go) then rewrites
 // it into an AI-authored card.
 func (s *Service) LogMistake(ctx context.Context, userID string, req LogRequest) (Entry, error) {
-	category, err := NormalizeCategory(req.Category)
+	entries, err := s.LogMistakes(ctx, userID, []LogRequest{req})
 	if err != nil {
 		return Entry{}, err
 	}
-	req.Category = category
+	return entries[0], nil
+}
+
+// MaxBatch bounds one LogMistakes call.
+const MaxBatch = 20
+
+// LogMistakes records every mistake and its card in ONE transaction: all are
+// logged or none. Inputs are validated before the transaction opens.
+func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequest) ([]Entry, error) {
+	if len(reqs) == 0 || len(reqs) > MaxBatch {
+		return nil, fmt.Errorf("mistakes: log between 1 and %d mistakes per call", MaxBatch)
+	}
+	for i := range reqs {
+		category, err := NormalizeCategory(reqs[i].Category)
+		if err != nil {
+			return nil, err
+		}
+		reqs[i].Category = category
+	}
 
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return Entry{}, fmt.Errorf("mistakes.LogMistake: begin: %w", err)
+		return nil, fmt.Errorf("mistakes.LogMistakes: begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 
-	entry, err := s.repo.CreateTx(ctx, tx, userID, req)
-	if err != nil {
-		return Entry{}, fmt.Errorf("mistakes.LogMistake: %w", err)
-	}
-	if _, err := srs.CreateCardTx(ctx, tx, userID, srs.CreateCardRequest{
-		AnnotationID: &entry.ID,
-		Front:        entry.OriginalText + " — what's the correction?",
-		Back:         entry.CorrectedText,
-		SourceType:   "mistake",
-	}); err != nil {
-		return Entry{}, fmt.Errorf("mistakes: create revision card: %w", err)
+	entries := make([]Entry, 0, len(reqs))
+	for _, req := range reqs {
+		entry, err := s.repo.CreateTx(ctx, tx, userID, req)
+		if err != nil {
+			return nil, fmt.Errorf("mistakes.LogMistakes: %w", err)
+		}
+		if _, err := srs.CreateCardTx(ctx, tx, userID, srs.CreateCardRequest{
+			AnnotationID: &entry.ID,
+			Front:        entry.OriginalText + " — what's the correction?",
+			Back:         entry.CorrectedText,
+			SourceType:   "mistake",
+		}); err != nil {
+			return nil, fmt.Errorf("mistakes: create revision card: %w", err)
+		}
+		entries = append(entries, entry)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return Entry{}, fmt.Errorf("mistakes.LogMistake: commit: %w", err)
+		return nil, fmt.Errorf("mistakes.LogMistakes: commit: %w", err)
 	}
 
-	if err := jobs.EnqueueAnnotationCard(ctx, s.pool, s.jobsRegistry, userID, entry.ID); err != nil {
-		return Entry{}, fmt.Errorf("mistakes: %w", err)
+	for _, e := range entries {
+		if err := jobs.EnqueueAnnotationCard(ctx, s.pool, s.jobsRegistry, userID, e.ID); err != nil {
+			return nil, fmt.Errorf("mistakes: %w", err)
+		}
 	}
-	return entry, nil
+	return entries, nil
 }
