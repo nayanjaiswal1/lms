@@ -7,14 +7,21 @@ import { Brain, RotateCcw, ArrowLeft } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { submitReviewAction } from "@/app/(app)/review/actions";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { submitReviewAction, type ReviewAttempt } from "@/app/(app)/review/actions";
 import { ProblemsDue } from "@/components/review/problems-due";
 import { StrugglingList } from "@/components/review/struggling-list";
 import { SRS_MINUTES_PER_CARD, SRS_SOURCE_FALLBACK_LABEL, SRS_SOURCE_LABEL } from "@/lib/constants";
+import { buildOptions } from "@/lib/review-options";
 import { SRS_QUALITY, type SrsRating } from "@/lib/srs-quality";
 import type { SRSCard } from "@/lib/server/srs";
 import type { RevisionDue } from "@/app/(app)/dashboard/_components/learner/learner-data";
 import ROUTES from "@/lib/routes";
+
+const MCQ_PREF_KEY = "review.mcq";
+const MCQ_LABEL = "Multiple choice";
+const MCQ_UNAVAILABLE_HINT = "Needs at least 4 cards with different answers";
 
 type SessionState = "idle" | "revealed" | "complete";
 
@@ -37,34 +44,69 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
     easy: 0,
   });
 
+  const [wantsMcq, setWantsMcq] = React.useState(false);
+  const [picked, setPicked] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    try {
+      setWantsMcq(window.localStorage.getItem(MCQ_PREF_KEY) === "1");
+    } catch {
+      // storage blocked: stay on flashcards
+    }
+  }, []);
+
   const total = cards.length;
   const card = cards[index];
+  const options = React.useMemo(() => (card ? buildOptions(card, cards) : null), [card, cards]);
+  const mcqAvailable = cards.some((c) => buildOptions(c, cards) !== null);
+  const mcq = wantsMcq && options !== null;
+
+  function handleMcqToggle(on: boolean) {
+    setWantsMcq(on);
+    try {
+      window.localStorage.setItem(MCQ_PREF_KEY, on ? "1" : "0");
+    } catch {
+      // preference just won't persist
+    }
+  }
 
   function handleShowAnswer() {
     setSessionState("revealed");
   }
 
-  async function handleRate(rating: SrsRating) {
-    if (submitting || !card) return;
-    setSubmitting(true);
-
-    const result = await submitReviewAction(card.id, SRS_QUALITY[rating]);
-    if (!result.ok) {
-      toast.error(result.error ?? "Could not save your review.");
-      setSubmitting(false);
-      return;
-    }
-
-    setRatings((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
-
+  function advance() {
     const nextIndex = index + 1;
+    setPicked(null);
     if (nextIndex >= total) {
       setSessionState("complete");
     } else {
       setIndex(nextIndex);
       setSessionState("idle");
     }
+  }
+
+  /** Saves the review; returns false (after a toast) when it could not be saved. */
+  async function save(rating: SrsRating, attempt?: ReviewAttempt) {
+    if (submitting || !card) return false;
+    setSubmitting(true);
+    const result = await submitReviewAction(card.id, SRS_QUALITY[rating], attempt);
     setSubmitting(false);
+    if (!result.ok) {
+      toast.error(result.error ?? "Could not save your review.");
+      return false;
+    }
+    setRatings((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
+    return true;
+  }
+
+  async function handleRate(rating: SrsRating) {
+    if (await save(rating)) advance();
+  }
+
+  async function handlePick(option: string) {
+    if (picked !== null || !card) return;
+    const correct = option === card.back.trim();
+    if (await save(correct ? "good" : "again", { mode: "mcq", answer: option })) setPicked(option);
   }
 
   if (sessionState === "complete") {
@@ -125,9 +167,17 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
               Card {index + 1} of {total}
             </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {total} cards · ~{Math.max(1, Math.round(total * SRS_MINUTES_PER_CARD))} min
-          </p>
+          <div className="flex-between gap-4">
+            <p className="text-xs text-muted-foreground">
+              {total} cards · ~{Math.max(1, Math.round(total * SRS_MINUTES_PER_CARD))} min
+            </p>
+            <div className="flex items-center gap-2" title={mcqAvailable ? undefined : MCQ_UNAVAILABLE_HINT}>
+              <Switch checked={wantsMcq && mcqAvailable} disabled={!mcqAvailable} id="review-mcq" onCheckedChange={handleMcqToggle} />
+              <Label className="text-xs" htmlFor="review-mcq">
+                {MCQ_LABEL}
+              </Label>
+            </div>
+          </div>
           <div className="progress-track h-1.5">
             { }
             <div
@@ -142,10 +192,32 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
           <Badge className="self-start" variant="secondary">
             {SRS_SOURCE_LABEL[card.source_type] ?? SRS_SOURCE_FALLBACK_LABEL}
           </Badge>
-          {sessionState === "idle" ? (
+          {mcq && options ? (
+            <>
+              <p className="text-center text-lg font-medium leading-relaxed">{card.front}</p>
+              <ul aria-label="Answer options" className="flex flex-col gap-2">
+                {options.map((option) => (
+                  <li key={option}>
+                    <McqOption
+                      correct={option === card.back.trim()}
+                      disabled={submitting || picked !== null}
+                      option={option}
+                      picked={picked}
+                      onPick={handlePick}
+                    />
+                  </li>
+                ))}
+              </ul>
+              {picked !== null && (
+                <Button className="w-full" size="lg" onClick={advance}>
+                  Next
+                </Button>
+              )}
+            </>
+          ) : sessionState === "idle" ? (
             <>
               <div className="flex flex-1 items-center justify-center">
-                <p className="text-center text-xl font-semibold leading-relaxed">{card.front}</p>
+                <p className="text-center text-lg font-medium leading-relaxed">{card.front}</p>
               </div>
               <Button className="w-full" size="lg" onClick={handleShowAnswer}>
                 <RotateCcw aria-hidden className="mr-2 h-4 w-4" />
@@ -154,10 +226,10 @@ export function ReviewSession({ cards, struggling, problems }: ReviewSessionProp
             </>
           ) : (
             <>
-              <p className="text-center text-sm text-muted-foreground">{card.front}</p>
+              <p className="text-center text-sm leading-relaxed text-muted-foreground">{card.front}</p>
               <hr className="border-border" />
               <div className="flex flex-1 items-center justify-center">
-                <p className="text-center text-xl font-semibold leading-relaxed">{card.back}</p>
+                <p className="text-center text-base font-medium leading-relaxed">{card.back}</p>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <RatingButton
@@ -222,6 +294,36 @@ function RatingButton({ label, variant, disabled, onClick }: RatingButtonProps) 
       onClick={onClick}
     >
       {label}
+    </Button>
+  );
+}
+
+interface McqOptionProps {
+  option: string;
+  picked: string | null;
+  correct: boolean;
+  disabled: boolean;
+  onPick: (option: string) => void;
+}
+
+function McqOption({ option, picked, correct, disabled, onPick }: McqOptionProps) {
+  const answered = picked !== null;
+  const state = !answered
+    ? "border-border hover:bg-muted"
+    : correct
+      ? "border-success text-success"
+      : option === picked
+        ? "border-destructive text-destructive"
+        : "border-border opacity-60";
+  return (
+    <Button
+      className={`min-h-11 w-full justify-start whitespace-normal rounded-lg border px-4 py-2.5 text-left text-sm leading-relaxed transition-colors duration-fast ease-smooth ${state}`}
+      disabled={disabled}
+      type="button"
+      variant="unstyled"
+      onClick={() => onPick(option)}
+    >
+      {option}
     </Button>
   );
 }
