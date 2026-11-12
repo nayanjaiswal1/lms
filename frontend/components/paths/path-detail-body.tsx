@@ -117,8 +117,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   // a path with planned days opens grouped by day unless the URL or the account says otherwise
   const planned = useMemo(() => items.some(hasDay), [items]);
   const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? (planned ? DAY_GROUP : "topic")));
-  const [status] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
-  const [solvedParam] = useQueryState("solved", parseAsString);
+  const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
+  const [solvedParam, setSolved] = useQueryState("solved", parseAsString);
   const solved = useMemo(() => parseSolvedRange(solvedParam), [solvedParam]);
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
@@ -177,11 +177,10 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
+  // nuqs setters, not a Link: the date picker and status menu write through nuqs, which a plain navigation does not reset
   const clearFilter = (
-    <Button asChild size="sm" variant="outline">
-      <Link href={href({ status: null, solved: null })} scroll={false}>
-        Clear filter
-      </Link>
+    <Button size="sm" variant="outline" onClick={() => { void setStatus(null, { history: "replace", scroll: false }); void setSolved(null, { history: "replace", scroll: false }); }}>
+      Clear filter
     </Button>
   );
   const controls = (
