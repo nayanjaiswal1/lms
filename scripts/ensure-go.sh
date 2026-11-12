@@ -21,7 +21,7 @@ CACHE="${GO_CACHE:-$HOME/.cache/mindforge-go}"
 
 die() { echo "ensure-go: $*" >&2; exit 1; }
 
-for tool in curl python3 sha256sum tar; do
+for tool in curl python3 sha256sum tar flock; do
   command -v "$tool" >/dev/null || die "'$tool' is required to fetch a Go toolchain (apt install curl python3 coreutils tar)"
 done
 
@@ -47,7 +47,19 @@ esac
 [[ "$(uname -s)" == "Linux" ]] || die "only Linux agents are supported"
 
 root="$CACHE/go$need"
-if [[ -x "$root/go/bin/go" ]]; then
+# pkg/tool/*/compile is unpacked last: bin/go alone also exists in a half-written or half-deleted tree
+installed() { [[ -x "$root/go/bin/go" ]] && compgen -G "$root/go/pkg/tool/*/compile" >/dev/null; }
+if installed; then
+  echo "$root/go/bin"
+  exit 0
+fi
+
+# Parallel Jenkins branches on one agent (Backend + Lab artifacts) call this at once: serialise the install, or the
+# second one's rm -rf below deletes the toolchain the first is already compiling with.
+mkdir -p "$CACHE"
+exec 9>"$CACHE/.install.lock"
+flock 9
+if installed; then
   echo "$root/go/bin"
   exit 0
 fi
@@ -57,7 +69,6 @@ sha="$(curl -fsSL --retry 3 'https://go.dev/dl/?mode=json&include=all' |
   python3 -c 'import json,sys; v,f=sys.argv[1:3]; print(next((x["sha256"] for r in json.load(sys.stdin) if r["version"]==v for x in r["files"] if x["filename"]==f), ""))' "go${need}" "$file")"
 [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || die "go.dev publishes no sha256 for $file"
 
-mkdir -p "$CACHE"
 tmp="$(mktemp -d "$CACHE/.tmp-XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 echo "ensure-go: downloading $file" >&2
