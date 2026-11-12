@@ -177,6 +177,13 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
+  const clearFilter = (
+    <Button asChild size="sm" variant="outline">
+      <Link href={href({ status: null, solved: null })} scroll={false}>
+        Clear filter
+      </Link>
+    </Button>
+  );
   const controls = (
     <>
       <PathControls grouped={!flat} groupBy={groupBy} groupOptions={options} solved={solved} status={status} tracked={tracked} onGroupPick={pickGroup} />
@@ -191,16 +198,12 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     ) : visible.length === 0 && items.length > 0 ? (
       <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
         <p>Nothing matches this filter.</p>
-        <Button asChild size="sm" variant="outline">
-          <Link href={href({ status: null, solved: null })} scroll={false}>
-            Clear filter
-          </Link>
-        </Button>
+        {clearFilter}
       </div>
     ) : shownView === "map" ? (
       <RoadmapGraph phases={phases} />
     ) : shownView === "notes" ? (
-      <PathNotesView items={visible} mistakes={mistakes} />
+      <PathNotesView clearFilter={status !== "all" || solved ? clearFilter : null} items={visible} mistakes={mistakes} />
     ) : shownView === "table" ? (
       <PathGridView filters={filters} groupBy={groupBy} groupMeta={path.group_meta} items={visible} />
     ) : tracked ? (
