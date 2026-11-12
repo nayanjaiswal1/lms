@@ -424,12 +424,6 @@ func (r *Repo) UpsertProgress(ctx context.Context, userID, topicTag, status, pat
 	return r.PatchProgress(ctx, userID, topicTag, ProgressPatch{Status: &status, PathID: pathID, RevisionAt: revisionAt})
 }
 
-// UpdateRevision directly reschedules the next revision of an already-"done"
-// or "revisit" item — the pick-a-date path. ErrNotFound for a "todo" item.
-func (r *Repo) UpdateRevision(ctx context.Context, userID, topicTag string, revisionAt time.Time) (PathItem, error) {
-	return r.PatchProgress(ctx, userID, topicTag, ProgressPatch{RevisionAt: &revisionAt})
-}
-
 // ProgressPatch is a partial update of the caller's progress on one topic.
 // RevisionAt with Status "done" overrides the computed first due date; without
 // a Status it reschedules an already-done/revisit item. PathID picks the
