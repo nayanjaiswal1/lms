@@ -1,6 +1,6 @@
 kind: fault
 id: fa.async.session-leak-on-error
-version: 1.0.0
+version: 1.0.1
 stack: fastapi
 title: The API freezes after a handful of failed payments
 summary: The per-request session is only closed when the request ends without a server error, so every failed payment keeps its pooled connection and its row lock until the pool is empty and the whole API hangs.
