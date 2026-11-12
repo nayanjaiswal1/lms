@@ -302,14 +302,16 @@ export default async function ModuleLearnPage({ params, searchParams }: Props) {
                 <LessonMoreMenu moduleId={moduleId} />
               </div>
             )}
-            <div className="mb-6 flex flex-wrap items-center gap-2">{moduleMeta}</div>
-            {notes && (
-              <LessonLanguageSwitcher
-                activeLocale={translation?.locale ?? null}
-                basePath={ROUTES.courseLearnModule(slug, moduleId)}
-                translations={translations}
-              />
-            )}
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              {moduleMeta}
+              {notes && (
+                <LessonLanguageSwitcher
+                  activeLocale={translation?.locale ?? null}
+                  basePath={ROUTES.courseLearnModule(slug, moduleId)}
+                  translations={translations}
+                />
+              )}
+            </div>
 
             {currentModule.type === "video" && content?.presigned_url && (
               <ModuleVideo

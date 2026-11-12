@@ -122,11 +122,10 @@ export function AnonLessonPage({ course, currentModuleId, translations, activeLo
                   <CheckCircle2 aria-hidden className="h-3.5 w-3.5" />Completed
                 </Badge>
               )}
+              {isReadable && notesResult && (
+                <LessonLanguageSwitcher activeLocale={activeLocale} basePath={nextPath} translations={translations} />
+              )}
             </div>
-
-            {isReadable && notesResult && (
-              <LessonLanguageSwitcher activeLocale={activeLocale} basePath={nextPath} translations={translations} />
-            )}
 
             {isReadable && notesResult ? (
               <AnonModuleNotes isSystemDesign={currentModule.type === "system_design"} segments={notesResult.segments} />
