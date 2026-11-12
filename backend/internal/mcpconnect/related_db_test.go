@@ -36,7 +36,7 @@ func seedRelated(t *testing.T, f permFixture) string {
 	if _, err := f.pool.Exec(ctx, `INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2)`, me, courseID); err != nil {
 		t.Fatalf("seed enrollment: %v", err)
 	}
-	if err := f.pool.QueryRow(ctx, `INSERT INTO paths (name, slug, created_by, mode, status) VALUES ('Interview', 'interview-rel', $1, 'defined', 'active') RETURNING id`, me).Scan(&pathID); err != nil {
+	if err := f.pool.QueryRow(ctx, `INSERT INTO paths (name, slug, created_by) VALUES ('Interview', 'interview-rel', $1) RETURNING id`, me).Scan(&pathID); err != nil {
 		t.Fatalf("seed path: %v", err)
 	}
 	if _, err := f.pool.Exec(ctx, `INSERT INTO user_paths (user_id, path_id, role) VALUES ($1, $2, 'owner')`, me, pathID); err != nil {
