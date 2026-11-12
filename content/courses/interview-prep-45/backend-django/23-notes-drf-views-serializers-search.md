@@ -295,7 +295,7 @@ Wrap multi-table writes in `transaction.atomic` (see the transactions lesson, 21
 
 N+1 in serializers: a `get_user_name` that returns `obj.user.name` queries per row. Fixes: annotate (`.annotate(user_name=F("user__name"))` with a `CharField`), `select_related("user", "user__address")` for FK/O2O, `prefetch_related("books", "books__category")` for reverse/M2M. Deep nested Order, OrderItem, Product, Category: chain `prefetch_related("items__product__category")`.
 
-Flatten without custom methods using `source`: `serializers.CharField(source="user.name")`, `source="user.address.city"`, `source="items.product.category.name"`.
+Flatten without custom methods using `source`: `serializers.CharField(source="user.name")`, `source="user.address.city"`. Dotted paths work across to-one hops only. A dotted `source` cannot cross a to-many relation like `items` (a manager, not an object); for that use a nested serializer (`ItemSerializer(many=True)`) or a `SerializerMethodField`.
 
 RAM: `only()` or `values()` for needed columns, `iterator(chunk_size=500)` instead of loading everything, and `PageNumberPagination` with `select_related().only()`. For big outputs stream with `StreamingHttpResponse`:
 
@@ -336,15 +336,15 @@ Cheat sheet: N+1 uses select/prefetch/annotate; RAM uses `only` + `values` + `it
     "correct": "b",
     "explanation": "Bound memory with iterator and move heavy work off the request path." },
   { "id": "ip45-drf-perf-q3", "type": "mcq",
-    "prompt": "How do you expose items.product.category.name as a flat field without a method?",
+    "prompt": "How do you expose each order item's product category name, where items is a to-many relation?",
     "options": [
       {"id": "a", "text": "CharField(source='items.product.category.name')"},
-      {"id": "b", "text": "SerializerMethodField only"},
-      {"id": "c", "text": "to_representation only"},
-      {"id": "d", "text": "ListSerializer"}
+      {"id": "b", "text": "A nested serializer with many=True (or a SerializerMethodField) over items"},
+      {"id": "c", "text": "CharField(source='items.all.category')"},
+      {"id": "d", "text": "select_related('items')"}
     ],
-    "correct": "a",
-    "explanation": "source accepts dotted attribute paths; pair it with the right select_related/prefetch_related." }
+    "correct": "b",
+    "explanation": "Dotted source only traverses to-one relations (user.address.city). A to-many relation yields many objects, so it needs many=True nesting or a method field; pair with prefetch_related." }
 ] }
 ```
 
@@ -424,7 +424,7 @@ vector = SearchVector("title", weight="A") + SearchVector("content", weight="B")
 Note.objects.annotate(rank=SearchRank(vector, SearchQuery(q))).filter(rank__gte=0.1).order_by("-rank")
 ```
 
-Index it with GIN (migration `AddIndex`): `GinIndex(SearchVector("title", "content", config="english"), name="note_search_gin_idx")`.
+Index it with GIN (migration `AddIndex`): `GinIndex(SearchVector("title", "content", config="english"), name="note_search_gin_idx")`. Postgres only uses an expression index when the query expression matches it exactly (same fields, same `config`, same weights). The weighted, config-less vector above will not use that index, so either build the query with the same expression, or store a `SearchVectorField` kept current by a trigger and index that column.
 
 Template form:
 
@@ -459,15 +459,15 @@ Decision guide: simple uses Q + `icontains`; reusable filters use django-filter;
     "correct": "a",
     "explanation": "SearchFilter's default search_param is 'search', matched against search_fields." },
   { "id": "ip45-search-fts-q1", "type": "mcq",
-    "prompt": "Why create a GinIndex on the SearchVector expression?",
+    "prompt": "A GinIndex is built on SearchVector('title','content', config='english'). Your query uses a weighted vector with no config. What happens?",
     "options": [
-      {"id": "a", "text": "Without it, full-text queries compute vectors per row (seq scan)"},
-      {"id": "b", "text": "GIN is required for icontains"},
-      {"id": "c", "text": "It orders results"},
-      {"id": "d", "text": "It deduplicates rows"}
+      {"id": "a", "text": "The index is not used, because the query expression must match the indexed expression (config and weights), so it seq-scans"},
+      {"id": "b", "text": "It is used anyway, giving maximum speed"},
+      {"id": "c", "text": "Postgres rewrites the query to match the index"},
+      {"id": "d", "text": "Weights are ignored by the planner"}
     ],
     "correct": "a",
-    "explanation": "The GIN index over the same vector expression lets Postgres match search terms without scanning the table." },
+    "explanation": "An expression index only serves queries with the identical expression. Match config and weights, or index a stored SearchVectorField maintained by a trigger." },
   { "id": "ip45-search-fts-q2", "type": "mcq",
     "prompt": "What does weight='A' on a SearchVector do?",
     "options": [

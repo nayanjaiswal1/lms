@@ -52,7 +52,7 @@ Memory hook: the primary key is an Aadhaar card (one, mandatory, never shared); 
 
 What happens to child rows when the parent row is deleted:
 
-- **RESTRICT** (the default): blocks the delete while children exist.
+- **NO ACTION** (the default in PostgreSQL and the SQL standard): blocks the delete while children exist; the check can be deferred to the end of the statement or transaction (`DEFERRABLE`). **RESTRICT** blocks the same way but immediately and cannot be deferred.
 - **CASCADE**: deletes the children too.
 - **SET NULL**: nulls the child's foreign-key column.
 
@@ -74,12 +74,12 @@ CREATE TABLE order_items (
 { "questions": [
     { "id": "ip45-notes-ondelete-q1", "type": "mcq", "prompt": "A customer row is deleted and the foreign key has no ON DELETE clause. Orders for that customer still exist. What happens?",
       "options": [
-        {"id":"a","text":"The delete is blocked (RESTRICT is the default)"},
+        {"id":"a","text":"The delete is blocked (NO ACTION is the default)"},
         {"id":"b","text":"The orders are deleted too"},
         {"id":"c","text":"The orders' customer_id is set to NULL"},
         {"id":"d","text":"The delete succeeds and the orders keep a dangling id"}],
       "correct": "a",
-      "explanation": "Without an explicit action the foreign key restricts the delete. CASCADE and SET NULL must be asked for." }
+      "explanation": "Without an explicit action the default is NO ACTION, which rejects the delete while children exist (RESTRICT does the same, immediately and non-deferrably). CASCADE and SET NULL must be asked for." }
 ] }
 ```
 
@@ -89,7 +89,7 @@ CREATE TABLE order_items (
 |---|---|---|---|
 | `DELETE` | Rows (optionally filtered) | Yes | Stays |
 | `TRUNCATE` | All rows | No (in MySQL; PostgreSQL does allow it inside a transaction because DDL is transactional) | Stays |
-| `DROP` | Everything | No | Gone |
+| `DROP` | Everything | MySQL/Oracle: No (implicit commit). PostgreSQL: Yes, DDL is transactional | Gone |
 
 Data types interviewers probe:
 
@@ -190,6 +190,6 @@ INSERT INTO employee_copy SELECT * FROM employee;               -- deep clone, s
 ## Key takeaways
 
 - Know super, candidate, primary, alternate, unique, foreign and composite keys and which allow NULL.
-- Foreign keys default to RESTRICT; CASCADE and SET NULL are explicit choices.
+- Foreign keys default to NO ACTION (RESTRICT is the immediate, non-deferrable variant); CASCADE and SET NULL are explicit choices.
 - DECIMAL for money, TIMESTAMPTZ for multi-region time, JSONB for indexable flexible config.
 - Practical schemas stop at 3NF/BCNF; 4NF and 5NF are rarely needed.

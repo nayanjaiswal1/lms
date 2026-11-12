@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-12T13:51:57Z
+-- Generated at: 2026-11-12T14:01:19Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -2121,6 +2121,8 @@ VALUES ('1643be0a-43e1-5005-85e6-02e8e24b5337', 'a575d044-3374-561b-9cf6-d44aa7b
 
 ## Why not just sort a list?
 
+To turn an existing list into a heap, call `heapq.heapify(lst)`: it works in place in `O(n)`, cheaper than pushing items one by one (`O(n log n)`).
+
 A plain list can act as a priority queue if you re-sort it after every insert, but that's `O(n log n)` per insert. A heap only restores the invariant along one path from the leaf to the root (or root to leaf), so both `heappush` and `heappop` are `O(log n)` — the difference matters the moment a scheduler is handling thousands of tasks.
 
 ## Building a task scheduler
@@ -2338,6 +2340,8 @@ print(account._BankAccount__balance)  # 1300 — name mangling, not real privacy
 `self.__balance` inside `BankAccount` is rewritten by the interpreter at compile time to `self._BankAccount__balance`. The point isn't security — it's collision avoidance in inheritance: if a subclass also defines `__balance`, the two don't clash, because each gets mangled with its own class name as the prefix. Treat it as "strongly discourage accidental external access," not "make private."
 
 ## Why bother, if it's not enforced?
+
+`__slots__` is another encapsulation and memory tool: it fixes the allowed attributes (no stray `obj.typo = 1`) and drops the per-instance `__dict__`, cutting RAM for many small objects.
 
 The `deposit`/`withdraw` methods are the *only* way to change `__balance`, and both validate their input (`amount > 0`, `amount <= self.__balance`) before mutating state. If external code could write `account.balance = -500` directly, that invariant — balance never goes negative — would be trivial to break by accident. Encapsulation isn't about stopping malicious code; it's about making the one correct way to change state the only *easy* way to change state.
 
@@ -5881,8 +5885,9 @@ Memory peaks come from objects that live longer, or exist in more copies, than n
 - **Build expensive objects inside the concurrency gate.** If you create a large string or rendered prompt *before* acquiring a semaphore, N tasks hold N copies at once. Create it after, so at most `limit` copies exist.
 - **`del` large objects after last use**, especially before an `await`; a local stays alive until the scope ends even if it is never read again.
 - **Do not accumulate everything, then serialize.** Objects and their serialized bytes coexist at peak. Serialize incrementally and drop the source.
-- **Avoid chains of string copies.** `s = s[:n]; s = s[:m]; s += tail` makes three objects; compute the cut position on the original and slice once.
-- **Buffer and copy coexist.** `buf.getvalue()` returns a copy while `buf` still holds the original. `del buf` right after (same for `StringIO`, `BytesIO`).
+- **Avoid chains of string copies.** `s = s[:n]; s = s[:m]; s += tail` makes three objects; compute the cut position on the original (e.g. `end = s.rfind(pattern, 0, end)`) and slice once.
+- **Buffer and copy coexist.** `buf.getvalue()` returns a copy while `buf` still holds the original. `del buf` right after (same for `StringIO`, `BytesIO`); `memoryview(buf.getbuffer())` reads the bytes without copying.
+- **Render intermediates outlive the bytes.** A python-docx `Document` or a reportlab story list stays alive while you extract its bytes; `del` it (or end its scope) before reading the bytes out, so the object tree and the output are not both resident.
 
 ```python
 import asyncio
@@ -5982,7 +5987,7 @@ print(load_config.cache_info().maxsize)  # 1
 - **Creating all coroutines up front and gating late.** `as_completed([f(x) for x in items])` creates every coroutine immediately; any setup before the semaphore runs N times in parallel. Move setup inside the gated section.
 - **Fire-and-forget `asyncio.create_task`.** The event loop keeps only a weak reference to tasks, so an untracked task can be garbage-collected mid-flight and is dropped at shutdown. Await it, or hold a reference and discard it when done.
 - **`asyncio.get_event_loop()`** is deprecated outside a running loop; inside async code use `asyncio.get_running_loop()`.
-- **A new client or connection pool per request.** Under load that is N pools and N TCP connections alive together. Share one client for the process.
+- **A new client or connection pool per request.** Under load that is N pools and N TCP connections alive together. Share one client for the process: less RAM and fewer TCP connections.
 
 ```python
 import asyncio
@@ -6133,6 +6138,7 @@ Run that against a single-threaded loop of the same total work and the wall-cloc
 
 - **CPU-bound work on threads: no speedup.** Pure computation (tight loops, number crunching) doesn't benefit from more `threading.Thread`s, because only one thread's bytecode ever runs at once. This is the single most common threading mistake: reaching for `threading` to parallelize CPU work and being confused why it isn't faster.
 - **IO-bound work on threads: real speedup.** A thread blocked on a network call, disk read, or `time.sleep` **releases the GIL** while waiting, letting another thread run. This is why threads are still the right tool for concurrent downloads, database queries, or file I/O.
+- **Not every runtime or library is bound.** NumPy and Pandas release the GIL inside their C code; Jython and IronPython have no GIL; PyPy has one (like CPython).
 - **Multiprocessing is unaffected.** Each process gets its own Python interpreter, its own memory space, and its own GIL — the next lesson covers this as the actual way to get CPU-bound parallelism in Python.
 
 ```knowledge-check

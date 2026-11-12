@@ -175,3 +175,16 @@ One-screen answers to rehearse; the full designs are in the payment, search auto
 - Default to at-least-once delivery plus idempotent consumers; claim only what you have built.
 - Tenancy: shared schema, schema per tenant, DB per tenant; RBAC checks permissions, not role names; flags gate at the API boundary.
 - Payment, autocomplete and checkout stubs: idempotency, state machines, Saga, TTL reservations, trie plus hot-prefix cache.
+
+```knowledge-check
+{ "questions": [
+  { "id": "bs-n21-takeaways-q1", "type": "mcq", "prompt": "What delivery default pairs with idempotent consumers?",
+    "options": [
+      {"id":"a","text":"Exactly-once, assumed free"},
+      {"id":"b","text":"At-least-once delivery"},
+      {"id":"c","text":"At-most-once always"},
+      {"id":"d","text":"Fire and forget"}
+    ], "correct": "b",
+    "explanation": "Brokers redeliver on failure, so at-least-once plus idempotent consumers gives effectively-once behaviour." }
+] }
+```

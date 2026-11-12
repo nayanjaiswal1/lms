@@ -31,7 +31,13 @@ SELECT * FROM (
 WHERE rn > 1;
 ```
 
-`rn = 1` is the original to keep, `rn > 1` are the duplicates. Say in the interview: `GROUP BY ... HAVING COUNT(*) > 1` for simple detection, `ROW_NUMBER()` when you must identify or delete specific duplicate rows. An `IN (subquery)` on the grouped names is a third form for fetching full rows.
+`rn = 1` is the original to keep, `rn > 1` are the duplicates. Say in the interview: `GROUP BY ... HAVING COUNT(*) > 1` for simple detection, `ROW_NUMBER()` when you must identify or delete specific duplicate rows. An `IN (subquery)` on the grouped names is a third form for fetching full rows:
+
+```sql
+SELECT * FROM employees WHERE name IN (SELECT name FROM employees GROUP BY name HAVING COUNT(*) > 1);
+```
+
+This returns every row of each duplicated name, originals included, so use it to inspect duplicates, not to delete them.
 
 ```knowledge-check
 { "questions": [
@@ -48,7 +54,7 @@ WHERE rn > 1;
 
 ## Logical execution order and UNION vs UNION ALL
 
-SQL is written `SELECT ... FROM ... WHERE ...` but evaluated as `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`. That is why a `SELECT` alias cannot be used in `WHERE` or `HAVING` (not yet defined) but can be used in `ORDER BY`, and why `WHERE` filters rows before grouping while `HAVING` filters groups after.
+SQL is written `SELECT ... FROM ... WHERE ...` but evaluated as `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`. That is why a `SELECT` alias cannot be used in `WHERE` (not yet defined) but can be used in `ORDER BY`. The same holds for `HAVING` in PostgreSQL and standard SQL; MySQL is a non-standard exception and allows aliases in `HAVING`, so do not rely on it for portable SQL, and why `WHERE` filters rows before grouping while `HAVING` filters groups after.
 
 `UNION` deduplicates the combined result (an extra sort or hash pass, slower). `UNION ALL` keeps duplicates and is faster; prefer it when duplicates are impossible or acceptable. Both require the same column count and compatible types in every `SELECT`.
 
@@ -223,10 +229,46 @@ Further reading: SQL Q&A on Internshala (trainings.internshala.com/blog/sql-quer
 ] }
 ```
 
+## Topic checklist from the 100-question list
+
+The same bank as a quick self-check, by topic. Tick each one you can explain and write from memory:
+
+- **Select basics (Q1-10):** WHERE vs HAVING, execution order, DISTINCT vs GROUP BY, LIKE wildcards, IN/ANY/ALL, IS NULL, CASE WHEN, UNION vs UNION ALL, row limiting.
+- **Joins (Q11-20):** INNER/LEFT/RIGHT/FULL OUTER, CROSS, SELF, multi-table joins, NULLs in join keys, NATURAL JOIN, anti-join/semi-join, join performance and indexes.
+- **Aggregation (Q21-30):** COUNT(*) vs COUNT(1) vs COUNT(col), GROUP BY with NULLs, ROLLUP vs CUBE, GROUPING SETS, running totals, duplicate detection, percent-of-total, pivot via conditional aggregation, second-highest salary without LIMIT/OFFSET.
+- **Window functions (Q31-40):** RANK/DENSE_RANK/ROW_NUMBER, PARTITION BY, window vs GROUP BY, moving average, LAG/LEAD, first/last per group, ROWS BETWEEN vs RANGE BETWEEN, cumulative revenue, gaps-and-islands, top-N per group.
+- **Subqueries and CTEs (Q41-50):** correlated vs non-correlated, CTE vs subquery, recursive CTE hierarchies, EXISTS vs IN, multi-step CTEs, update/delete via subquery, derived tables.
+- **Data modeling (Q51-60):** 1NF-3NF, denormalization, star vs snowflake, surrogate vs natural key, SCD types 1/2/3, fact vs dimension, many-to-many, referential integrity, OLTP vs OLAP, price-history schema.
+- **Indexes and performance (Q61-70):** clustered vs non-clustered, composite column order, execution plans, full scans, covering indexes, write cost of indexes, slow-query diagnosis, partitioning.
+- **Data cleaning (Q71-80):** dedup, COALESCE/NULLIF, CAST, string functions, date parsing, inconsistent formatting, JSON flattening, string split to rows, keep-latest dedup, categorical standardization.
+- **Advanced / DE (Q81-90):** view vs materialized view, incremental loads and watermarking, ETL idempotency, UPSERT/MERGE, batch vs streaming, late-arriving data, ACID, optimistic vs pessimistic locking, integrity checks, parameterization vs SQL injection.
+- **Real-world (Q91-100):** active every month, top-3 per department, MoM growth, consecutive-day logins, median without MEDIAN(), 24-hour cancellations, cohort retention, never-sold products, data-quality checks, source/target row-count reconciliation.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-checklist-q1", "type": "mcq", "prompt": "Which window frame clause treats rows with equal ORDER BY values as peers and includes all of them, instead of counting physical rows?",
+      "options": [
+        {"id":"a","text":"ROWS BETWEEN"},
+        {"id":"b","text":"RANGE BETWEEN"},
+        {"id":"c","text":"GROUPING SETS"},
+        {"id":"d","text":"PARTITION BY"}],
+      "correct": "b",
+      "explanation": "RANGE works on value ranges so peer rows share a frame; ROWS counts physical rows from the current one." },
+    { "id": "ip45-notes-checklist-q2", "type": "mcq", "prompt": "Which grouping feature returns subtotals for every combination of the listed columns?",
+      "options": [
+        {"id":"a","text":"ROLLUP"},
+        {"id":"b","text":"CUBE"},
+        {"id":"c","text":"DISTINCT"},
+        {"id":"d","text":"NATURAL JOIN"}],
+      "correct": "b",
+      "explanation": "CUBE produces all combinations; ROLLUP only the hierarchical prefixes; GROUPING SETS lets you list the exact sets." }
+] }
+```
+
 ## Key takeaways
 
 - Duplicates: GROUP BY/HAVING to detect, ROW_NUMBER with rn > 1 to target rows.
-- Evaluation order is FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY; aliases only work from ORDER BY onward.
+- Evaluation order is FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY; aliases only work from ORDER BY onward (MySQL also allows them in HAVING).
 - UNION ALL unless you need dedup; NOT EXISTS over NOT IN when NULLs are possible.
 - RANK leaves gaps, DENSE_RANK does not, ROW_NUMBER never ties; LAG/LEAD replace self-joins.
 - A Manager gives QuerySets; override `get_queryset()` for default filters.

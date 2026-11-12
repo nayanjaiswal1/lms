@@ -15,6 +15,8 @@ source: ["fifty-advanced-python-concepts/29.heapq.py", "fifty-advanced-python-co
 
 ## Why not just sort a list?
 
+To turn an existing list into a heap, call `heapq.heapify(lst)`: it works in place in `O(n)`, cheaper than pushing items one by one (`O(n log n)`).
+
 A plain list can act as a priority queue if you re-sort it after every insert, but that's `O(n log n)` per insert. A heap only restores the invariant along one path from the leaf to the root (or root to leaf), so both `heappush` and `heappop` are `O(log n)` — the difference matters the moment a scheduler is handling thousands of tasks.
 
 ## Building a task scheduler

@@ -137,7 +137,7 @@ Extra kwargs: a third argument dict, `path("report/", views.report, {"fmt": "pdf
 
 - ModelViewSet, ReadOnlyModelViewSet and mixin-based GenericViewSets use a Router (restrict verbs with `http_method_names`).
 - APIView, GenericAPIView plus mixins, `@api_view`, and TemplateView/ListView/DetailView/RedirectView use `path()`.
-- You can mix both: `urlpatterns = [path("users/me/", MeView.as_view()), *router.urls]`. Put `users/me/` before `<pk>`; a `<str:username>` pattern above it makes `/users/me/` a 404 for the wrong reason.
+- You can mix both: `urlpatterns = [path("users/me/", MeView.as_view()), *router.urls]`. Put `users/me/` before `<pk>`; a `<str:username>` pattern above it makes `/users/me/` route to the wrong view (the detail pattern matches `me` as the username).
 - `DefaultRouter` generates list/create/retrieve/update/partial_update/destroy, `@action` routes and an API root; `SimpleRouter` has no API root; `SimpleRouter(trailing_slash=False)` drops the slash.
 - `basename` is required when the ViewSet has no class-level `queryset`; it yields `user-list` and `user-detail`.
 - Registering the same ViewSet twice needs distinct `basename`s.

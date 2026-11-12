@@ -239,7 +239,7 @@ The single-page-app answer rewrites all routes to `index.html` so client-side ro
 
 - **Elastic Beanstalk**: a managed platform that provisions EC2, load balancing, auto-scaling groups, CloudWatch monitoring and S3 for you.
 - Related building blocks: load balancer (LB), SNS (notifications), S3 (storage).
-- CI/CD toolchain: **CodePipeline** (orchestrates stages), **CodeBuild** (builds and tests), **CodeDeploy** (rolls out to targets), plus EBS volumes for instance storage.
+- CI/CD toolchain: **CodePipeline** (orchestrates stages), **CodeBuild** (builds and tests), **CodeDeploy** (rolls out to targets), plus EBS volumes for instance storage (the source says EBS here, but in a CI/CD toolchain it most likely means **Elastic Beanstalk**, the deployment target; EBS proper is block storage attached to EC2).
 - Still to learn from the notes: Route 53 (DNS), cron jobs, and architecture patterns.
 
 ```knowledge-check

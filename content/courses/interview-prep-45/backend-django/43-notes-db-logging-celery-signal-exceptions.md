@@ -215,6 +215,19 @@ Request
 [Response -> Client]
 ```
 
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-arch-q1", "type": "mcq", "prompt": "Where does a custom EXCEPTION_HANDLER sit in the request flow?",
+    "options": [
+      {"id":"a","text":"Before Django middleware"},
+      {"id":"b","text":"After APIView.handle_exception(), as the last step before the Response"},
+      {"id":"c","text":"Inside the serializer"},
+      {"id":"d","text":"In the ORM layer"}
+    ], "correct": "b",
+    "explanation": "handle_exception() converts Http404 and PermissionDenied first, then the custom handler formats APIException and domain errors and logs unknowns as 500." }
+] }
+```
+
 ## Interview quick-fire
 
 - **`raise` vs `raise exc`**: `raise` re-raises with the original traceback; `raise exc` raises a new instance and resets the traceback origin.
@@ -254,6 +267,19 @@ Request
 8.  DB operations: always wrap in transaction.atomic() + IntegrityError catch
 9.  Async tasks: always handle retries explicitly with backoff
 10. Signal handlers: always wrap in try/except, never re-raise
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-golden-q1", "type": "mcq", "prompt": "Which golden rule applies to a Celery task that hits a transient failure?",
+    "options": [
+      {"id":"a","text":"Swallow the error"},
+      {"id":"b","text":"Handle retries explicitly with backoff"},
+      {"id":"c","text":"Use bare except and return"},
+      {"id":"d","text":"Re-raise from a signal handler"}
+    ], "correct": "b",
+    "explanation": "Async tasks retry transient errors explicitly with backoff; permanent errors fail fast." }
+] }
 ```
 
 ## Key takeaways

@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-12T13:51:55Z
+-- Generated at: 2026-11-12T14:01:18Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -34322,7 +34322,7 @@ Extra kwargs: a third argument dict, `path("report/", views.report, {"fmt": "pdf
 
 - ModelViewSet, ReadOnlyModelViewSet and mixin-based GenericViewSets use a Router (restrict verbs with `http_method_names`).
 - APIView, GenericAPIView plus mixins, `@api_view`, and TemplateView/ListView/DetailView/RedirectView use `path()`.
-- You can mix both: `urlpatterns = [path("users/me/", MeView.as_view()), *router.urls]`. Put `users/me/` before `<pk>`; a `<str:username>` pattern above it makes `/users/me/` a 404 for the wrong reason.
+- You can mix both: `urlpatterns = [path("users/me/", MeView.as_view()), *router.urls]`. Put `users/me/` before `<pk>`; a `<str:username>` pattern above it makes `/users/me/` route to the wrong view (the detail pattern matches `me` as the username).
 - `DefaultRouter` generates list/create/retrieve/update/partial_update/destroy, `@action` routes and an API root; `SimpleRouter` has no API root; `SimpleRouter(trailing_slash=False)` drops the slash.
 - `basename` is required when the ViewSet has no class-level `queryset`; it yields `user-list` and `user-detail`.
 - Registering the same ViewSet twice needs distinct `basename`s.
@@ -34823,7 +34823,7 @@ Wrap multi-table writes in `transaction.atomic` (see the transactions lesson, 21
 
 N+1 in serializers: a `get_user_name` that returns `obj.user.name` queries per row. Fixes: annotate (`.annotate(user_name=F("user__name"))` with a `CharField`), `select_related("user", "user__address")` for FK/O2O, `prefetch_related("books", "books__category")` for reverse/M2M. Deep nested Order, OrderItem, Product, Category: chain `prefetch_related("items__product__category")`.
 
-Flatten without custom methods using `source`: `serializers.CharField(source="user.name")`, `source="user.address.city"`, `source="items.product.category.name"`.
+Flatten without custom methods using `source`: `serializers.CharField(source="user.name")`, `source="user.address.city"`. Dotted paths work across to-one hops only. A dotted `source` cannot cross a to-many relation like `items` (a manager, not an object); for that use a nested serializer (`ItemSerializer(many=True)`) or a `SerializerMethodField`.
 
 RAM: `only()` or `values()` for needed columns, `iterator(chunk_size=500)` instead of loading everything, and `PageNumberPagination` with `select_related().only()`. For big outputs stream with `StreamingHttpResponse`:
 
@@ -34864,15 +34864,15 @@ Cheat sheet: N+1 uses select/prefetch/annotate; RAM uses `only` + `values` + `it
     "correct": "b",
     "explanation": "Bound memory with iterator and move heavy work off the request path." },
   { "id": "ip45-drf-perf-q3", "type": "mcq",
-    "prompt": "How do you expose items.product.category.name as a flat field without a method?",
+    "prompt": "How do you expose each order item's product category name, where items is a to-many relation?",
     "options": [
       {"id": "a", "text": "CharField(source='items.product.category.name')"},
-      {"id": "b", "text": "SerializerMethodField only"},
-      {"id": "c", "text": "to_representation only"},
-      {"id": "d", "text": "ListSerializer"}
+      {"id": "b", "text": "A nested serializer with many=True (or a SerializerMethodField) over items"},
+      {"id": "c", "text": "CharField(source='items.all.category')"},
+      {"id": "d", "text": "select_related('items')"}
     ],
-    "correct": "a",
-    "explanation": "source accepts dotted attribute paths; pair it with the right select_related/prefetch_related." }
+    "correct": "b",
+    "explanation": "Dotted source only traverses to-one relations (user.address.city). A to-many relation yields many objects, so it needs many=True nesting or a method field; pair with prefetch_related." }
 ] }
 ```
 
@@ -34952,7 +34952,7 @@ vector = SearchVector("title", weight="A") + SearchVector("content", weight="B")
 Note.objects.annotate(rank=SearchRank(vector, SearchQuery(q))).filter(rank__gte=0.1).order_by("-rank")
 ```
 
-Index it with GIN (migration `AddIndex`): `GinIndex(SearchVector("title", "content", config="english"), name="note_search_gin_idx")`.
+Index it with GIN (migration `AddIndex`): `GinIndex(SearchVector("title", "content", config="english"), name="note_search_gin_idx")`. Postgres only uses an expression index when the query expression matches it exactly (same fields, same `config`, same weights). The weighted, config-less vector above will not use that index, so either build the query with the same expression, or store a `SearchVectorField` kept current by a trigger and index that column.
 
 Template form:
 
@@ -34987,15 +34987,15 @@ Decision guide: simple uses Q + `icontains`; reusable filters use django-filter;
     "correct": "a",
     "explanation": "SearchFilter's default search_param is 'search', matched against search_fields." },
   { "id": "ip45-search-fts-q1", "type": "mcq",
-    "prompt": "Why create a GinIndex on the SearchVector expression?",
+    "prompt": "A GinIndex is built on SearchVector('title','content', config='english'). Your query uses a weighted vector with no config. What happens?",
     "options": [
-      {"id": "a", "text": "Without it, full-text queries compute vectors per row (seq scan)"},
-      {"id": "b", "text": "GIN is required for icontains"},
-      {"id": "c", "text": "It orders results"},
-      {"id": "d", "text": "It deduplicates rows"}
+      {"id": "a", "text": "The index is not used, because the query expression must match the indexed expression (config and weights), so it seq-scans"},
+      {"id": "b", "text": "It is used anyway, giving maximum speed"},
+      {"id": "c", "text": "Postgres rewrites the query to match the index"},
+      {"id": "d", "text": "Weights are ignored by the planner"}
     ],
     "correct": "a",
-    "explanation": "The GIN index over the same vector expression lets Postgres match search terms without scanning the table." },
+    "explanation": "An expression index only serves queries with the identical expression. Match config and weights, or index a stored SearchVectorField maintained by a trigger." },
   { "id": "ip45-search-fts-q2", "type": "mcq",
     "prompt": "What does weight='A' on a SearchVector do?",
     "options": [
@@ -35017,7 +35017,7 @@ Decision guide: simple uses Q + `icontains`; reusable filters use django-filter;
 - Kill serializer N+1 with `select_related` / `prefetch_related` / `annotate`; flatten with `source`; bound RAM with `only`, `values`, `iterator`; stream, cache or Celery for big outputs.
 - Search ladder: Q + `icontains` (+ `distinct()` for M2M), django-filter, DRF `SearchFilter`/`OrderingFilter`, Postgres `SearchVector` + GIN.
 - Always scope the base queryset to the user; filters narrow data, they do not authorize it.
-$md$, 25, $json$[{"id":"ip45-drf-view-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-view-q2","type":"mcq","correct":"b"},{"id":"ip45-drf-generic-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-generic-q2","type":"mcq","correct":"c"},{"id":"ip45-drf-generic-q3","type":"mcq","correct":"b"},{"id":"ip45-drf-vset-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-vset-q2","type":"mcq","correct":"a"},{"id":"ip45-drf-ser-q1","type":"mcq","correct":"b"},{"id":"ip45-drf-ser-q2","type":"mcq","correct":"a"},{"id":"ip45-drf-ser-q3","type":"mcq","correct":"b"},{"id":"ip45-drf-nest-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-perf-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-perf-q2","type":"mcq","correct":"b"},{"id":"ip45-drf-perf-q3","type":"mcq","correct":"a"},{"id":"ip45-search-basic-q1","type":"mcq","correct":"a"},{"id":"ip45-search-basic-q2","type":"mcq","correct":"a"},{"id":"ip45-search-drf-q1","type":"mcq","correct":"a"},{"id":"ip45-search-fts-q1","type":"mcq","correct":"a"},{"id":"ip45-search-fts-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+$md$, 25, $json$[{"id":"ip45-drf-view-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-view-q2","type":"mcq","correct":"b"},{"id":"ip45-drf-generic-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-generic-q2","type":"mcq","correct":"c"},{"id":"ip45-drf-generic-q3","type":"mcq","correct":"b"},{"id":"ip45-drf-vset-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-vset-q2","type":"mcq","correct":"a"},{"id":"ip45-drf-ser-q1","type":"mcq","correct":"b"},{"id":"ip45-drf-ser-q2","type":"mcq","correct":"a"},{"id":"ip45-drf-ser-q3","type":"mcq","correct":"b"},{"id":"ip45-drf-nest-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-perf-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-perf-q2","type":"mcq","correct":"b"},{"id":"ip45-drf-perf-q3","type":"mcq","correct":"b"},{"id":"ip45-search-basic-q1","type":"mcq","correct":"a"},{"id":"ip45-search-basic-q2","type":"mcq","correct":"a"},{"id":"ip45-search-drf-q1","type":"mcq","correct":"a"},{"id":"ip45-search-fts-q1","type":"mcq","correct":"a"},{"id":"ip45-search-fts-q2","type":"mcq","correct":"a"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -36601,6 +36601,19 @@ Request
 [Response -> Client]
 ```
 
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-arch-q1", "type": "mcq", "prompt": "Where does a custom EXCEPTION_HANDLER sit in the request flow?",
+    "options": [
+      {"id":"a","text":"Before Django middleware"},
+      {"id":"b","text":"After APIView.handle_exception(), as the last step before the Response"},
+      {"id":"c","text":"Inside the serializer"},
+      {"id":"d","text":"In the ORM layer"}
+    ], "correct": "b",
+    "explanation": "handle_exception() converts Http404 and PermissionDenied first, then the custom handler formats APIException and domain errors and logs unknowns as 500." }
+] }
+```
+
 ## Interview quick-fire
 
 - **`raise` vs `raise exc`**: `raise` re-raises with the original traceback; `raise exc` raises a new instance and resets the traceback origin.
@@ -36642,6 +36655,19 @@ Request
 10. Signal handlers: always wrap in try/except, never re-raise
 ```
 
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-golden-q1", "type": "mcq", "prompt": "Which golden rule applies to a Celery task that hits a transient failure?",
+    "options": [
+      {"id":"a","text":"Swallow the error"},
+      {"id":"b","text":"Handle retries explicitly with backoff"},
+      {"id":"c","text":"Use bare except and return"},
+      {"id":"d","text":"Re-raise from a signal handler"}
+    ], "correct": "b",
+    "explanation": "Async tasks retry transient errors explicitly with backoff; permanent errors fail fast." }
+] }
+```
+
 ## Key takeaways
 
 - Map DB errors (`IntegrityError` to a validation error, other `DatabaseError` to a 503) at the service boundary, inside or around `atomic`.
@@ -36660,7 +36686,7 @@ Request
     "explanation": "Chained exceptions keep the original failure visible." }
 ] }
 ```
-$md$, 25, $json$[{"id":"ip45-dj-dbx-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q5","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q6","type":"mcq","correct":"a"},{"id":"ip45-dj-dbx-q7","type":"mcq","correct":"b"}]$json$::jsonb)
+$md$, 25, $json$[{"id":"ip45-dj-dbx-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q5","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-arch-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q6","type":"mcq","correct":"a"},{"id":"ip45-dj-dbx-golden-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q7","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -38032,7 +38058,20 @@ Authentication (`OAuth2PasswordBearer`, `get_current_user`, passlib with bcrypt)
 - `response_model` filters output and is a leak-prevention tool.
 - Middleware is global and ordered; dependencies are per route and path-aware.
 - Authorization (scopes or roles) is a separate step from authentication.
-$md$, 20, $json$[{"id":"ip45-fa-found-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-pyd-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-pyd-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-mw-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-mw-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-authz-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-takeaways-q1", "type": "mcq", "prompt": "Which statement about response_model is correct?",
+    "options": [
+      {"id":"a","text":"It speeds up the database"},
+      {"id":"b","text":"It filters the output to the declared schema, preventing leaks of extra fields"},
+      {"id":"c","text":"It replaces authentication"},
+      {"id":"d","text":"It runs before middleware"}
+    ], "correct": "b",
+    "explanation": "response_model serializes only the declared fields, so internal attributes such as password hashes are not returned." }
+] }
+```
+$md$, 20, $json$[{"id":"ip45-fa-found-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-pyd-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-pyd-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-mw-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-mw-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-authz-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-takeaways-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -40028,7 +40067,7 @@ Memory hook: the primary key is an Aadhaar card (one, mandatory, never shared); 
 
 What happens to child rows when the parent row is deleted:
 
-- **RESTRICT** (the default): blocks the delete while children exist.
+- **NO ACTION** (the default in PostgreSQL and the SQL standard): blocks the delete while children exist; the check can be deferred to the end of the statement or transaction (`DEFERRABLE`). **RESTRICT** blocks the same way but immediately and cannot be deferred.
 - **CASCADE**: deletes the children too.
 - **SET NULL**: nulls the child's foreign-key column.
 
@@ -40050,12 +40089,12 @@ CREATE TABLE order_items (
 { "questions": [
     { "id": "ip45-notes-ondelete-q1", "type": "mcq", "prompt": "A customer row is deleted and the foreign key has no ON DELETE clause. Orders for that customer still exist. What happens?",
       "options": [
-        {"id":"a","text":"The delete is blocked (RESTRICT is the default)"},
+        {"id":"a","text":"The delete is blocked (NO ACTION is the default)"},
         {"id":"b","text":"The orders are deleted too"},
         {"id":"c","text":"The orders' customer_id is set to NULL"},
         {"id":"d","text":"The delete succeeds and the orders keep a dangling id"}],
       "correct": "a",
-      "explanation": "Without an explicit action the foreign key restricts the delete. CASCADE and SET NULL must be asked for." }
+      "explanation": "Without an explicit action the default is NO ACTION, which rejects the delete while children exist (RESTRICT does the same, immediately and non-deferrably). CASCADE and SET NULL must be asked for." }
 ] }
 ```
 
@@ -40065,7 +40104,7 @@ CREATE TABLE order_items (
 |---|---|---|---|
 | `DELETE` | Rows (optionally filtered) | Yes | Stays |
 | `TRUNCATE` | All rows | No (in MySQL; PostgreSQL does allow it inside a transaction because DDL is transactional) | Stays |
-| `DROP` | Everything | No | Gone |
+| `DROP` | Everything | MySQL/Oracle: No (implicit commit). PostgreSQL: Yes, DDL is transactional | Gone |
 
 Data types interviewers probe:
 
@@ -40166,7 +40205,7 @@ INSERT INTO employee_copy SELECT * FROM employee;               -- deep clone, s
 ## Key takeaways
 
 - Know super, candidate, primary, alternate, unique, foreign and composite keys and which allow NULL.
-- Foreign keys default to RESTRICT; CASCADE and SET NULL are explicit choices.
+- Foreign keys default to NO ACTION (RESTRICT is the immediate, non-deferrable variant); CASCADE and SET NULL are explicit choices.
 - DECIMAL for money, TIMESTAMPTZ for multi-region time, JSONB for indexable flexible config.
 - Practical schemas stop at 3NF/BCNF; 4NF and 5NF are rarely needed.
 $md$, 20, $json$[{"id":"ip45-notes-keys-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-keys-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-ondelete-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-types-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-types-q2","type":"mcq","correct":"c"},{"id":"ip45-notes-nf-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-basics-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-basics-q2","type":"mcq","correct":"b"}]$json$::jsonb)
@@ -40371,7 +40410,7 @@ One-liner: "A deadlock is a circular wait between transactions. I avoid it with 
 | FULL OUTER JOIN | Yes | Emulated only |
 | `RETURNING` | Yes | No |
 | JSON | `JSONB` binary, indexed, operator-rich; arrays, hstore, ranges, domains | `JSON` + generated columns, no JSONB |
-| Index types | B-tree, Hash, GIN/GiST (full-text, JSON, geo), BRIN (huge append-only), partial, expression | B-tree, Hash (8.0+), expression (8.0+); no GIN/GiST/BRIN or partial |
+| Index types | B-tree, Hash, GIN/GiST (full-text, JSON, geo), BRIN (huge append-only), partial, expression | B-tree (InnoDB has no user-creatable hash index; Hash exists only in MEMORY/NDB, and InnoDB keeps an internal adaptive hash index), functional/expression (8.0.13+); no GIN/GiST/BRIN or partial |
 | Storage engines | Single heap engine (pluggable table access methods) | Pluggable: InnoDB (default, ACID), MyISAM (legacy, no transactions), Memory, CSV, Archive |
 
 Both are fully ACID via MVCC and both support replication and are production-proven. Postgres keeps old row versions in the heap, so it needs `VACUUM`/autovacuum; MySQL keeps them in a separate undo log (no VACUUM, but the undo log can bloat on long transactions).
@@ -40449,7 +40488,13 @@ SELECT * FROM (
 WHERE rn > 1;
 ```
 
-`rn = 1` is the original to keep, `rn > 1` are the duplicates. Say in the interview: `GROUP BY ... HAVING COUNT(*) > 1` for simple detection, `ROW_NUMBER()` when you must identify or delete specific duplicate rows. An `IN (subquery)` on the grouped names is a third form for fetching full rows.
+`rn = 1` is the original to keep, `rn > 1` are the duplicates. Say in the interview: `GROUP BY ... HAVING COUNT(*) > 1` for simple detection, `ROW_NUMBER()` when you must identify or delete specific duplicate rows. An `IN (subquery)` on the grouped names is a third form for fetching full rows:
+
+```sql
+SELECT * FROM employees WHERE name IN (SELECT name FROM employees GROUP BY name HAVING COUNT(*) > 1);
+```
+
+This returns every row of each duplicated name, originals included, so use it to inspect duplicates, not to delete them.
 
 ```knowledge-check
 { "questions": [
@@ -40466,7 +40511,7 @@ WHERE rn > 1;
 
 ## Logical execution order and UNION vs UNION ALL
 
-SQL is written `SELECT ... FROM ... WHERE ...` but evaluated as `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`. That is why a `SELECT` alias cannot be used in `WHERE` or `HAVING` (not yet defined) but can be used in `ORDER BY`, and why `WHERE` filters rows before grouping while `HAVING` filters groups after.
+SQL is written `SELECT ... FROM ... WHERE ...` but evaluated as `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`. That is why a `SELECT` alias cannot be used in `WHERE` (not yet defined) but can be used in `ORDER BY`. The same holds for `HAVING` in PostgreSQL and standard SQL; MySQL is a non-standard exception and allows aliases in `HAVING`, so do not rely on it for portable SQL, and why `WHERE` filters rows before grouping while `HAVING` filters groups after.
 
 `UNION` deduplicates the combined result (an extra sort or hash pass, slower). `UNION ALL` keeps duplicates and is faster; prefer it when duplicates are impossible or acceptable. Both require the same column count and compatible types in every `SELECT`.
 
@@ -40641,14 +40686,50 @@ Further reading: SQL Q&A on Internshala (trainings.internshala.com/blog/sql-quer
 ] }
 ```
 
+## Topic checklist from the 100-question list
+
+The same bank as a quick self-check, by topic. Tick each one you can explain and write from memory:
+
+- **Select basics (Q1-10):** WHERE vs HAVING, execution order, DISTINCT vs GROUP BY, LIKE wildcards, IN/ANY/ALL, IS NULL, CASE WHEN, UNION vs UNION ALL, row limiting.
+- **Joins (Q11-20):** INNER/LEFT/RIGHT/FULL OUTER, CROSS, SELF, multi-table joins, NULLs in join keys, NATURAL JOIN, anti-join/semi-join, join performance and indexes.
+- **Aggregation (Q21-30):** COUNT(*) vs COUNT(1) vs COUNT(col), GROUP BY with NULLs, ROLLUP vs CUBE, GROUPING SETS, running totals, duplicate detection, percent-of-total, pivot via conditional aggregation, second-highest salary without LIMIT/OFFSET.
+- **Window functions (Q31-40):** RANK/DENSE_RANK/ROW_NUMBER, PARTITION BY, window vs GROUP BY, moving average, LAG/LEAD, first/last per group, ROWS BETWEEN vs RANGE BETWEEN, cumulative revenue, gaps-and-islands, top-N per group.
+- **Subqueries and CTEs (Q41-50):** correlated vs non-correlated, CTE vs subquery, recursive CTE hierarchies, EXISTS vs IN, multi-step CTEs, update/delete via subquery, derived tables.
+- **Data modeling (Q51-60):** 1NF-3NF, denormalization, star vs snowflake, surrogate vs natural key, SCD types 1/2/3, fact vs dimension, many-to-many, referential integrity, OLTP vs OLAP, price-history schema.
+- **Indexes and performance (Q61-70):** clustered vs non-clustered, composite column order, execution plans, full scans, covering indexes, write cost of indexes, slow-query diagnosis, partitioning.
+- **Data cleaning (Q71-80):** dedup, COALESCE/NULLIF, CAST, string functions, date parsing, inconsistent formatting, JSON flattening, string split to rows, keep-latest dedup, categorical standardization.
+- **Advanced / DE (Q81-90):** view vs materialized view, incremental loads and watermarking, ETL idempotency, UPSERT/MERGE, batch vs streaming, late-arriving data, ACID, optimistic vs pessimistic locking, integrity checks, parameterization vs SQL injection.
+- **Real-world (Q91-100):** active every month, top-3 per department, MoM growth, consecutive-day logins, median without MEDIAN(), 24-hour cancellations, cohort retention, never-sold products, data-quality checks, source/target row-count reconciliation.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-checklist-q1", "type": "mcq", "prompt": "Which window frame clause treats rows with equal ORDER BY values as peers and includes all of them, instead of counting physical rows?",
+      "options": [
+        {"id":"a","text":"ROWS BETWEEN"},
+        {"id":"b","text":"RANGE BETWEEN"},
+        {"id":"c","text":"GROUPING SETS"},
+        {"id":"d","text":"PARTITION BY"}],
+      "correct": "b",
+      "explanation": "RANGE works on value ranges so peer rows share a frame; ROWS counts physical rows from the current one." },
+    { "id": "ip45-notes-checklist-q2", "type": "mcq", "prompt": "Which grouping feature returns subtotals for every combination of the listed columns?",
+      "options": [
+        {"id":"a","text":"ROLLUP"},
+        {"id":"b","text":"CUBE"},
+        {"id":"c","text":"DISTINCT"},
+        {"id":"d","text":"NATURAL JOIN"}],
+      "correct": "b",
+      "explanation": "CUBE produces all combinations; ROLLUP only the hierarchical prefixes; GROUPING SETS lets you list the exact sets." }
+] }
+```
+
 ## Key takeaways
 
 - Duplicates: GROUP BY/HAVING to detect, ROW_NUMBER with rn > 1 to target rows.
-- Evaluation order is FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY; aliases only work from ORDER BY onward.
+- Evaluation order is FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY; aliases only work from ORDER BY onward (MySQL also allows them in HAVING).
 - UNION ALL unless you need dedup; NOT EXISTS over NOT IN when NULLs are possible.
 - RANK leaves gaps, DENSE_RANK does not, ROW_NUMBER never ties; LAG/LEAD replace self-joins.
 - A Manager gives QuerySets; override `get_queryset()` for default filters.
-$md$, 25, $json$[{"id":"ip45-notes-dups-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-order-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-union-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-notin-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-window-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-window-q2","type":"mcq","correct":"b"},{"id":"ip45-notes-manager-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-manager-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-bank-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+$md$, 25, $json$[{"id":"ip45-notes-dups-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-order-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-union-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-notin-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-window-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-window-q2","type":"mcq","correct":"b"},{"id":"ip45-notes-manager-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-manager-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-bank-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-checklist-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-checklist-q2","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Caching, Queues & Distributed Systems
@@ -42382,7 +42463,7 @@ The buffer is only as durable as Redis. Two mechanisms, set in `redis.conf`.
 
 **RDB snapshots**, a periodic dataset dump:
 
-```
+```ini
 save 900 1      # after 15 min if >=1 key changed
 save 300 10     # after 5 min if >=10 keys changed
 save 60 10000   # after 60 s if >=10,000 keys changed
@@ -42393,7 +42474,7 @@ Add `save 60 1` for more frequent snapshots. Redis loads the latest dump on rest
 
 **AOF (append-only file)** logs every write:
 
-```
+```ini
 appendonly yes
 appendfilename "appendonly.aof"
 appendfsync everysec          # always = safest/slowest, no = fastest/least safe
@@ -42632,7 +42713,20 @@ One-screen answers to rehearse; the full designs are in the payment, search auto
 - Default to at-least-once delivery plus idempotent consumers; claim only what you have built.
 - Tenancy: shared schema, schema per tenant, DB per tenant; RBAC checks permissions, not role names; flags gate at the API boundary.
 - Payment, autocomplete and checkout stubs: idempotency, state machines, Saga, TTL reservations, trie plus hot-prefix cache.
-$md$, 20, $json$[{"id":"bs-n21-redis-q1","type":"mcq","correct":"a"},{"id":"bs-n21-redis-q2","type":"mcq","correct":"c"},{"id":"bs-n21-msg-q1","type":"mcq","correct":"b"},{"id":"bs-n21-msg-q2","type":"mcq","correct":"a"},{"id":"bs-n21-tenant-q1","type":"mcq","correct":"c"},{"id":"bs-n21-tenant-q2","type":"mcq","correct":"b"},{"id":"bs-n21-hld-q1","type":"mcq","correct":"a"},{"id":"bs-n21-hld-q2","type":"mcq","correct":"b"}]$json$::jsonb)
+
+```knowledge-check
+{ "questions": [
+  { "id": "bs-n21-takeaways-q1", "type": "mcq", "prompt": "What delivery default pairs with idempotent consumers?",
+    "options": [
+      {"id":"a","text":"Exactly-once, assumed free"},
+      {"id":"b","text":"At-least-once delivery"},
+      {"id":"c","text":"At-most-once always"},
+      {"id":"d","text":"Fire and forget"}
+    ], "correct": "b",
+    "explanation": "Brokers redeliver on failure, so at-least-once plus idempotent consumers gives effectively-once behaviour." }
+] }
+```
+$md$, 20, $json$[{"id":"bs-n21-redis-q1","type":"mcq","correct":"a"},{"id":"bs-n21-redis-q2","type":"mcq","correct":"c"},{"id":"bs-n21-msg-q1","type":"mcq","correct":"b"},{"id":"bs-n21-msg-q2","type":"mcq","correct":"a"},{"id":"bs-n21-tenant-q1","type":"mcq","correct":"c"},{"id":"bs-n21-tenant-q2","type":"mcq","correct":"b"},{"id":"bs-n21-hld-q1","type":"mcq","correct":"a"},{"id":"bs-n21-hld-q2","type":"mcq","correct":"b"},{"id":"bs-n21-takeaways-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -43731,13 +43825,13 @@ A named list worth reaching for whenever an interviewer asks "how would you secu
 
 The login flow above hashes with bcrypt without explaining why bcrypt over the alternatives. Here's the comparison an interviewer expects if they push further.
 
-| Algorithm | Type | Defense mechanism |
-|---|---|---|
-| MD5 / SHA-256 (alone) | Fast cryptographic hash | None |
-| PBKDF2 | Key-derivation function | A configurable iteration count (work factor) |
-| bcrypt | Password hash | A configurable cost factor (`2^cost` rounds) |
-| scrypt | Password hash | Configurable CPU cost plus **memory cost** |
-| Argon2 | Password hash | Time cost, memory cost, and parallelism, tunable independently |
+| Algorithm | Type | Defense mechanism | Memory-hard | Built-in salt | Recommended |
+|---|---|---|---|---|---|
+| MD5 / SHA-256 (alone) | Fast cryptographic hash | None | No | No | Never |
+| PBKDF2 | Key-derivation function; NIST & FIPS approved, applies HMAC repeatedly | A configurable iteration count (work factor) | No | No | Legacy |
+| bcrypt | Password hash | A configurable cost factor (`2^cost` rounds) | No | Yes | Yes |
+| scrypt | Password hash; used in some cryptocurrencies | Cost parameters `N` (CPU/memory cost), `r` (block size), `p` (parallelism): CPU plus **memory cost** | Yes | No | Moderate |
+| Argon2 | Password hash | Time cost, memory cost, and parallelism, tunable independently | Yes | Yes | Best (Argon2id) |
 
 Plain MD5 or SHA-256 must never be used for passwords. They're built to be fast, which is exactly the wrong property here: a modern GPU computes billions of hashes a second, making it trivial to brute-force every likely password against a stolen hash.
 
@@ -43763,6 +43857,41 @@ Scrypt and Argon2 add **memory hardness** on top of bcrypt's approach. Bcrypt's 
       ],
       "correct": "b",
       "explanation": "General-purpose cryptographic hashes are built for speed, which is the opposite of what password hashing needs. Password-hashing algorithms like bcrypt are deliberately slow and expose a tunable cost factor for exactly this reason." }
+] }
+```
+
+## Authentication methods and the auth flow
+
+Every method follows the same five steps:
+
+1. The user provides credentials (username and password, token, biometric, etc.).
+2. The server verifies them against stored data.
+3. The server issues a session or token if they are valid.
+4. The client sends that token with every subsequent request.
+5. The server validates the token on each request.
+
+| Method | How it works |
+|---|---|
+| Session-based | Server stores the session in memory or a DB and sends a session ID in a cookie |
+| JWT (token-based) | Server issues a signed token; the client stores it and sends it in a header |
+| OAuth 2.0 | Delegates authentication to a third party (Google, GitHub) |
+| API key | A static key sent in a header (never a query parameter) |
+| MFA | Combines two or more factors (password plus OTP) |
+
+One-liner: "Authentication verifies identity by checking credentials, then issues a token or session to maintain that verified state across requests."
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-security-authmethods-q1", "type": "mcq",
+      "prompt": "Which authentication method delegates identity verification to a third party such as Google or GitHub?",
+      "options": [
+        {"id":"a","text":"Session-based authentication"},
+        {"id":"b","text":"OAuth 2.0"},
+        {"id":"c","text":"API key"},
+        {"id":"d","text":"MFA"}
+      ],
+      "correct": "b",
+      "explanation": "OAuth 2.0 lets a third-party identity provider authenticate the user and hand your app a token; sessions, API keys and MFA are all verified by your own server." }
 ] }
 ```
 
@@ -43793,7 +43922,7 @@ Knowing what an API key *is* only goes so far; interviewers who push further wan
       "explanation": "Revocation exists to stop an active leak. A cache-based check that takes minutes to propagate gives a suspected attacker a window to keep using the compromised key, defeating the point of revoking it." }
 ] }
 ```
-$md$, 70, $json$[{"id":"backend-apis-security-jwtoauthkeys-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-jwtlogin-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-refreshtoken-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-jwtvssession-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-csrf-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-bearerbac-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-sqlinjection-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-secrets-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-owasp-q1","type":"mcq","correct":"a"},{"id":"backend-apis-security-passwordhash-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-apikeylifecycle-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+$md$, 70, $json$[{"id":"backend-apis-security-jwtoauthkeys-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-jwtlogin-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-refreshtoken-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-jwtvssession-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-csrf-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-bearerbac-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-sqlinjection-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-secrets-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-owasp-q1","type":"mcq","correct":"a"},{"id":"backend-apis-security-passwordhash-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-authmethods-q1","type":"mcq","correct":"b"},{"id":"backend-apis-security-apikeylifecycle-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
@@ -47362,7 +47491,7 @@ The single-page-app answer rewrites all routes to `index.html` so client-side ro
 
 - **Elastic Beanstalk**: a managed platform that provisions EC2, load balancing, auto-scaling groups, CloudWatch monitoring and S3 for you.
 - Related building blocks: load balancer (LB), SNS (notifications), S3 (storage).
-- CI/CD toolchain: **CodePipeline** (orchestrates stages), **CodeBuild** (builds and tests), **CodeDeploy** (rolls out to targets), plus EBS volumes for instance storage.
+- CI/CD toolchain: **CodePipeline** (orchestrates stages), **CodeBuild** (builds and tests), **CodeDeploy** (rolls out to targets), plus EBS volumes for instance storage (the source says EBS here, but in a CI/CD toolchain it most likely means **Elastic Beanstalk**, the deployment target; EBS proper is block storage attached to EC2).
 - Still to learn from the notes: Route 53 (DNS), cron jobs, and architecture patterns.
 
 ```knowledge-check

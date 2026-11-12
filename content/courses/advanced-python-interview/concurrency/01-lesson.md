@@ -43,6 +43,7 @@ Run that against a single-threaded loop of the same total work and the wall-cloc
 
 - **CPU-bound work on threads: no speedup.** Pure computation (tight loops, number crunching) doesn't benefit from more `threading.Thread`s, because only one thread's bytecode ever runs at once. This is the single most common threading mistake: reaching for `threading` to parallelize CPU work and being confused why it isn't faster.
 - **IO-bound work on threads: real speedup.** A thread blocked on a network call, disk read, or `time.sleep` **releases the GIL** while waiting, letting another thread run. This is why threads are still the right tool for concurrent downloads, database queries, or file I/O.
+- **Not every runtime or library is bound.** NumPy and Pandas release the GIL inside their C code; Jython and IronPython have no GIL; PyPy has one (like CPython).
 - **Multiprocessing is unaffected.** Each process gets its own Python interpreter, its own memory space, and its own GIL — the next lesson covers this as the actual way to get CPU-bound parallelism in Python.
 
 ```knowledge-check

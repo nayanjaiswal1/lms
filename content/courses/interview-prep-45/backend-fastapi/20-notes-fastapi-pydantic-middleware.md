@@ -162,3 +162,16 @@ Authentication (`OAuth2PasswordBearer`, `get_current_user`, passlib with bcrypt)
 - `response_model` filters output and is a leak-prevention tool.
 - Middleware is global and ordered; dependencies are per route and path-aware.
 - Authorization (scopes or roles) is a separate step from authentication.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-takeaways-q1", "type": "mcq", "prompt": "Which statement about response_model is correct?",
+    "options": [
+      {"id":"a","text":"It speeds up the database"},
+      {"id":"b","text":"It filters the output to the declared schema, preventing leaks of extra fields"},
+      {"id":"c","text":"It replaces authentication"},
+      {"id":"d","text":"It runs before middleware"}
+    ], "correct": "b",
+    "explanation": "response_model serializes only the declared fields, so internal attributes such as password hashes are not returned." }
+] }
+```

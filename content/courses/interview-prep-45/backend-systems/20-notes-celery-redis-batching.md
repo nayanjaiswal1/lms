@@ -224,7 +224,7 @@ The buffer is only as durable as Redis. Two mechanisms, set in `redis.conf`.
 
 **RDB snapshots**, a periodic dataset dump:
 
-```
+```ini
 save 900 1      # after 15 min if >=1 key changed
 save 300 10     # after 5 min if >=10 keys changed
 save 60 10000   # after 60 s if >=10,000 keys changed
@@ -235,7 +235,7 @@ Add `save 60 1` for more frequent snapshots. Redis loads the latest dump on rest
 
 **AOF (append-only file)** logs every write:
 
-```
+```ini
 appendonly yes
 appendfilename "appendonly.aof"
 appendfsync everysec          # always = safest/slowest, no = fastest/least safe

@@ -74,7 +74,7 @@ One-liner: "A deadlock is a circular wait between transactions. I avoid it with 
 | FULL OUTER JOIN | Yes | Emulated only |
 | `RETURNING` | Yes | No |
 | JSON | `JSONB` binary, indexed, operator-rich; arrays, hstore, ranges, domains | `JSON` + generated columns, no JSONB |
-| Index types | B-tree, Hash, GIN/GiST (full-text, JSON, geo), BRIN (huge append-only), partial, expression | B-tree, Hash (8.0+), expression (8.0+); no GIN/GiST/BRIN or partial |
+| Index types | B-tree, Hash, GIN/GiST (full-text, JSON, geo), BRIN (huge append-only), partial, expression | B-tree (InnoDB has no user-creatable hash index; Hash exists only in MEMORY/NDB, and InnoDB keeps an internal adaptive hash index), functional/expression (8.0.13+); no GIN/GiST/BRIN or partial |
 | Storage engines | Single heap engine (pluggable table access methods) | Pluggable: InnoDB (default, ACID), MyISAM (legacy, no transactions), Memory, CSV, Archive |
 
 Both are fully ACID via MVCC and both support replication and are production-proven. Postgres keeps old row versions in the heap, so it needs `VACUUM`/autovacuum; MySQL keeps them in a separate undo log (no VACUUM, but the undo log can bloat on long transactions).
