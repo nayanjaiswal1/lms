@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 // The problem a visitor last opened on another site, per sheet, so coming back shows where they left off.
 // sessionStorage is per browser tab: two tabs on different sheets (or the same one) each remember their own.
@@ -25,6 +25,17 @@ export function setLastOpened(pathId: string, itemId: string): void {
   listeners.forEach((l) => l());
 }
 
+/** Forget the remembered item, but only if it is still `itemId` (something else may have been opened since). */
+export function clearLastOpened(pathId: string, itemId: string): void {
+  if (getLastOpened(pathId) !== itemId) return;
+  try {
+    sessionStorage.removeItem(key(pathId));
+  } catch {
+    return;
+  }
+  listeners.forEach((l) => l());
+}
+
 function subscribeLastOpened(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -44,6 +55,17 @@ export function useLastOpenedId(pathId: string): string | null {
     () => getLastOpened(pathId),
     () => null,
   );
+}
+
+/** Whatever row is highlighted as last opened (a link click, a finder jump, a return visit) loses it on the next click anywhere. */
+export function useClearLastOpenedOnClick(pathId: string): void {
+  const id = useLastOpenedId(pathId);
+  useEffect(() => {
+    if (!id) return;
+    const clear = () => clearLastOpened(pathId, id);
+    document.addEventListener("pointerdown", clear, { once: true, capture: true });
+    return () => document.removeEventListener("pointerdown", clear, { capture: true });
+  }, [pathId, id]);
 }
 
 /** Ref callback for a row: if it is the last-opened one, scroll it into view once per page load. */

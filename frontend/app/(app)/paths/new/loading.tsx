@@ -1,14 +1,10 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function NewPathLoading() {
   return (
     <main className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-5 w-96" />
-        </div>
-      </div>
+      <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-96" />
 
       <div className="grid-responsive-2 lg:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (

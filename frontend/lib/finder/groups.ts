@@ -1,11 +1,15 @@
 import { Bug, CircleDot, GraduationCap, Layers, ListChecks, PlayCircle, type LucideIcon } from "lucide-react";
 import type { FinderEntry, FinderGroup, FinderObjectKind } from "@/lib/finder/scope-actions";
 import type { NavGroup } from "@/lib/nav";
+import { fuzzyScore } from "@/lib/finder/fuzzy";
+import { NO_VISITS, type VisitLists } from "@/lib/finder/visits";
 import ROUTES from "@/lib/routes";
 
 type NavItem = NavGroup["items"][number];
 
 export interface Row {
+  /** Unique within the list (a page in Recent and in its menu section shares an href); defaults to the href. */
+  id: string;
   label: string;
   description?: string;
   href: string;
@@ -49,6 +53,7 @@ const PAGE_OBJECTS: Record<string, NonNullable<Row["object"]>> = {
 };
 
 const entryRow = (e: FinderEntry): Row => ({
+  id: e.href,
   label: e.label,
   description: e.description,
   href: e.href,
@@ -57,11 +62,17 @@ const entryRow = (e: FinderEntry): Row => ({
   object: e.object,
 });
 
-const inTitle = (row: Row, q: string) => row.label.toLowerCase().includes(q);
-const matches = (row: Row, q: string) => inTitle(row, q) || (row.description?.toLowerCase().includes(q) ?? false);
-// Title matches first, so "sql" opens SQL Mastery before a course that only mentions SQL in its description.
+// Title matches count double, so "sql" opens SQL Mastery before a course that only mentions SQL in its description.
+// Typos and skipped letters still match (see fuzzy.ts); best matches come first.
+const TITLE_WEIGHT = 2;
+const rowScore = (row: Row, q: string) =>
+  Math.max(fuzzyScore(q, row.label) * TITLE_WEIGHT, row.description ? fuzzyScore(q, row.description) : 0);
 const search = (rows: Row[], q: string) =>
-  rows.filter((r) => matches(r, q)).sort((a, b) => Number(inTitle(b, q)) - Number(inTitle(a, q)));
+  rows
+    .map((row) => ({ row, score: rowScore(row, q) }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((r) => r.row);
 
 /** The levels Ctrl K steps through: everything, what the page's objects add (courses, paths, this path), then the pages. */
 export const finderLevels = (scope: FinderGroup[]): string[] =>
@@ -86,17 +97,25 @@ interface BuildArgs {
   inside: Inside | null;
   query: string;
   level: number;
+  visits?: VisitLists;
 }
+
+const RECENT_LABEL = "Recent";
+const FREQUENT_LABEL = "Most visited";
+const VISIT_ROWS = 3;
+// At the All level an object (a path with hundreds of problems) shows only its first rows, so the pages below stay in view; its own level lists them all.
+const ALL_LEVEL_SCOPE_ROWS = 5;
 
 /**
  * The finder's list. Inside an object: its entries. Otherwise, at "All": the object you are on, then the pages (menu
  * sections, or every page once typing); other objects (your courses and paths) join once there is a query. Picking a
  * level shows only that level.
  */
-export function buildGroups({ sections, allItems, onPath, scope, inside, query, level }: BuildArgs): RowGroup[] {
-  const q = query.trim().toLowerCase();
+export function buildGroups({ sections, allItems, onPath, scope, inside, query, level, visits = NO_VISITS }: BuildArgs): RowGroup[] {
+  const q = query.trim();
   const filter = (rows: Row[]) => (q ? search(rows, q) : rows);
   const navRow = (i: NavItem): Row => ({
+    id: i.href,
     label: i.label,
     description: i.description,
     href: i.href,
@@ -121,5 +140,28 @@ export function buildGroups({ sections, allItems, onPath, scope, inside, query, 
         : sections.map((g) => ({ label: g.label, level: PAGES_LABEL, rows: g.items.map(navRow) }))
       : [];
 
-  return [...scoped, ...pages].map((g) => ({ ...g, rows: filter(g.rows) })).filter(nonEmpty);
+  // Your own history, only while the box is empty: the pages you opened last, then the ones you open most.
+  const visited: RowGroup[] = [];
+  if (!q && active === ALL_LABEL) {
+    const byHref = new Map(allItems.map((i) => [i.href, i]));
+    const pick = (hrefs: string[], skip: Set<string>, prefix: string): Row[] =>
+      hrefs
+        .filter((h) => byHref.has(h) && !skip.has(h))
+        .slice(0, VISIT_ROWS)
+        .map((h) => byHref.get(h))
+        .filter((i): i is NavItem => !!i)
+        .map((i) => ({ ...navRow(i), id: `${prefix}:${i.href}` }));
+    // The page you are on is not a place to go back to.
+    const here = new Set(allItems.filter(onPath).map((i) => i.href));
+    const recent = pick(visits.recent, here, "recent");
+    const shown = new Set([...here, ...recent.map((r) => r.href)]);
+    visited.push(
+      { label: RECENT_LABEL, level: ALL_LABEL, rows: recent },
+      { label: FREQUENT_LABEL, level: ALL_LABEL, rows: pick(visits.frequent, shown, "frequent") },
+    );
+  }
+
+  const capScoped = active === ALL_LABEL ? ALL_LEVEL_SCOPE_ROWS : Infinity;
+  const matched = (g: RowGroup, max = Infinity): RowGroup => ({ ...g, rows: filter(g.rows).slice(0, max) });
+  return [...visited.map((g) => matched(g)), ...scoped.map((g) => matched(g, capScoped)), ...pages.map((g) => matched(g))].filter(nonEmpty);
 }

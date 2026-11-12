@@ -1,15 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function WorkspacesLoading() {
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-5 w-72" />
-        </div>
+      <PageHeaderSkeleton titleWidth="w-40" descriptionWidth="w-72">
         <Skeleton className="h-10 w-40" />
-      </div>
+      </PageHeaderSkeleton>
       <Skeleton className="mt-6 h-64 w-full" />
     </div>
   );

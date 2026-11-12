@@ -58,8 +58,8 @@ const CSS = `
 .row { display: grid; grid-template-columns: var(--nt-cols); border-bottom: 1px solid var(--_line);
   content-visibility: auto; contain-intrinsic-size: auto 33px; }
 @media (max-width: 640px) { .row { grid-template-columns: var(--nt-cols-sm, var(--nt-cols)); } }
-.body .row:hover { background: var(--_hover); }
-.body .row.picked { background: var(--nt-picked, rgba(35,131,226,.16)); }
+.body .row:hover { box-shadow: inset 0 0 0 999px var(--_hover); } /* overlay, so a row color (highlight) stays visible */
+.body .row.picked { box-shadow: inset 0 0 0 999px var(--nt-picked, rgba(35,131,226,.16)); }
 .cell { padding: var(--_pad); border-right: 1px solid var(--_line); outline: none; min-height: 1.4em;
   white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .cell:last-child, .cell:has(+ .detail) { border-right: 0; }

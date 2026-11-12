@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { RevealRequest } from "@/hooks/use-grid-row-reveal";
 import "@/vendor/notion-table/notion-table";
 import type { Avatar, CellChangeDetail, CellClickDetail, NotionTable, RowClickDetail } from "@/vendor/notion-table/notion-table";
 import type { JSONContent } from "@tiptap/react";
@@ -21,6 +22,8 @@ interface PathGridTableProps {
   items: PathItem[];
   /** Column keys to leave out (already stated by the active grouping/filter). */
   hiddenColumns: string[];
+  /** A finder jump: scroll to the item's row if this table holds it. */
+  reveal?: RevealRequest | null;
 }
 
 /** The revision cell that was clicked: which problem, and where the cell is on screen. */
@@ -31,7 +34,7 @@ interface PanelTarget {
 
 const EMPTY_NOTE: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
 
-export default function PathGridTable({ items, hiddenColumns }: PathGridTableProps) {
+export default function PathGridTable({ items, hiddenColumns, reveal }: PathGridTableProps) {
   const { intervals, pathId } = useRevisionSchedule();
   const queue = useProgressQueue();
   const { tracked } = usePathCaps();
@@ -104,10 +107,28 @@ export default function PathGridTable({ items, hiddenColumns }: PathGridTablePro
   // Read from the live items on every render, so the panel shows the result of each action as soon as the page refreshes.
   const targetItem = target ? live.find((i) => i.topic_tag === target.topicTag) : undefined;
 
+  // Scroll to a finder-jump row once per request (`items` changes identity on every render, so remember what was handled).
+  const handledReveal = useRef(0);
+  const scrollToReveal = useCallback(
+    (el: HTMLElement | null) => {
+      if (!el || !reveal || reveal.n === handledReveal.current) return;
+      const at = items.findIndex((i) => i.id === reveal.itemId);
+      if (at < 0) return;
+      handledReveal.current = reveal.n;
+      // two frames: the group may have just opened and the element renders its rows after that
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          el.querySelector("notion-table")?.shadowRoot?.querySelectorAll(".body .row")[at]?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        ),
+      );
+    },
+    [reveal, items],
+  );
+
   // text-sm is set here, not inherited: a grouped table sits in accordion content (text-sm) and an ungrouped one does not,
   // which made rows and text a different size between the two.
   return (
-    <div className="text-sm">
+    <div className="text-sm" ref={scrollToReveal}>
       <notion-table readonly aria-label="Path problems" columns={columns} ref={bind} rows={rows}>
         {live
           .filter((i) => notes.open.has(i.topic_tag))

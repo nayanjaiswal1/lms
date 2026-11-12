@@ -53,6 +53,7 @@ import (
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/mindforge/backend/internal/pagevisits"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/platformstaff"
@@ -243,6 +244,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	wikiRouter := wiki.New(pool, coursesRepo)
 	highlightsRouter := highlights.New(pool, aiProvider, jobsRegistry)
 	focusWallRouter := focuswall.New(pool)
+	pageVisitsRouter := pagevisits.New(pool)
 	habitRouter := habit.New(pool)
 	systemDesignRouter := systemdesign.New(pool, coursesRepo, aiProvider)
 	// mentoringRouter.Service backs both the mentor-manual-issue authorization
@@ -644,6 +646,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Focus Wall — personal sticky-note corkboard.
 		focusWallRouter.RegisterRoutes(r)
+
+		// Page visits — the top-bar finder's personal Recent / Most visited lists.
+		pageVisitsRouter.RegisterRoutes(r)
 
 		// Habit Tracker — personal daily/weekly/monthly habits and check-offs.
 		habitRouter.RegisterRoutes(r)

@@ -1,14 +1,10 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TeachLoading() {
   return (
     <main className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-5 w-72" />
-        </div>
-      </div>
+      <PageHeaderSkeleton titleWidth="w-28" descriptionWidth="w-72" />
 
       <div className="flex flex-col gap-8">
         {Array.from({ length: 3 }).map((_, g) => (

@@ -35,6 +35,7 @@ import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy 
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { parseSolvedRange, solvedInRange } from "@/lib/paths/solved-filter";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
+import type { PathMistake } from "@/lib/server/mistakes";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 
 const VIEW_OPTIONS = {
@@ -71,6 +72,8 @@ interface PathDetailBodyProps {
   buddy: ReactNode;
   /** Today's study log text. */
   dailyLog: string;
+  /** The mistakes logged on this path's problems. */
+  mistakes: PathMistake[];
 }
 
 /** Everything below a path's title, the same for every path, signed in or out. */
@@ -105,7 +108,7 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
   );
 }
 
-function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog }: PathDetailBodyProps) {
+function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog, mistakes }: PathDetailBodyProps) {
   const generated = isGenerated(path);
   const listOn = useIsEntitled(FEATURES.PATH_LIST_VIEW);
   const search = useSearchParams();
@@ -114,8 +117,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   // a path with planned days opens grouped by day unless the URL or the account says otherwise
   const planned = useMemo(() => items.some(hasDay), [items]);
   const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? (planned ? DAY_GROUP : "topic")));
-  const [status] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
-  const [solvedParam] = useQueryState("solved", parseAsString);
+  const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
+  const [solvedParam, setSolved] = useQueryState("solved", parseAsString);
   const solved = useMemo(() => parseSolvedRange(solvedParam), [solvedParam]);
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
@@ -174,6 +177,12 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
+  // nuqs setters, not a Link: the date picker and status menu write through nuqs, which a plain navigation does not reset
+  const clearFilter = (
+    <Button size="sm" variant="outline" onClick={() => { void setStatus(null, { history: "replace", scroll: false }); void setSolved(null, { history: "replace", scroll: false }); }}>
+      Clear filter
+    </Button>
+  );
   const controls = (
     <>
       <PathControls grouped={!flat} groupBy={groupBy} groupOptions={options} solved={solved} status={status} tracked={tracked} onGroupPick={pickGroup} />
@@ -188,16 +197,12 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     ) : visible.length === 0 && items.length > 0 ? (
       <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
         <p>Nothing matches this filter.</p>
-        <Button asChild size="sm" variant="outline">
-          <Link href={href({ status: null, solved: null })} scroll={false}>
-            Clear filter
-          </Link>
-        </Button>
+        {clearFilter}
       </div>
     ) : shownView === "map" ? (
       <RoadmapGraph phases={phases} />
     ) : shownView === "notes" ? (
-      <PathNotesView items={visible} />
+      <PathNotesView clearFilter={status !== "all" || solved ? clearFilter : null} items={visible} mistakes={mistakes} />
     ) : shownView === "table" ? (
       <PathGridView filters={filters} groupBy={groupBy} groupMeta={path.group_meta} items={visible} />
     ) : tracked ? (
