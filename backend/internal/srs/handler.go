@@ -75,7 +75,15 @@ func (h *Handler) ReviewCard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := ReviewCard(r.Context(), h.repo, claims.UserID, req.CardID, req.Quality)
+	attempt, ok := req.Attempt.Normalized()
+	if !ok {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{
+			"mode": "mode must be flashcard, mcq or free_text.",
+		})
+		return
+	}
+
+	result, err := ReviewCard(r.Context(), h.repo, claims.UserID, req.CardID, req.Quality, attempt)
 	if err != nil {
 		writeDomainError(w, err)
 		return

@@ -1083,7 +1083,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "mark_revision_result",
-		Description: "Record whether the student got a due revision right or wrong just now, and reschedule it — the interval grows on a correct answer and shortens/resets on a wrong one. card_id comes from get_due_revisions.",
+		Description: "Record whether the student got a due revision right or wrong just now, and reschedule it — the interval grows on a correct answer and shortens/resets on a wrong one. card_id comes from get_due_revisions. Pass answer_text with what the student actually said or typed (free text is fine, no multiple choice needed) so their answer is saved with the result.",
 		Scope:       ScopeSignals,
 		Permission:  srs.PermUse,
 		InputSchema: map[string]any{
@@ -1091,6 +1091,7 @@ var tools = []mcpTool{
 			"properties": map[string]any{
 				"card_id":               map[string]any{"type": "string", "description": "The srs card id from get_due_revisions."},
 				"was_correct_this_time": map[string]any{"type": "boolean"},
+				"answer_text":           map[string]any{"type": "string", "description": "Optional. The student's own answer in free text, stored with this review."},
 			},
 			"required": []string{"card_id", "was_correct_this_time"},
 		},
@@ -1100,7 +1101,11 @@ var tools = []mcpTool{
 				return nil, err
 			}
 			wasCorrect, _ := args["was_correct_this_time"].(bool)
-			return srs.ReviewCard(ctx, rt.srsRepo, id.UserID, cardID, qualityFromBool(wasCorrect))
+			attempt := srs.Attempt{Mode: srs.ModeFlashcard}
+			if answer := optStringOr(args, "answer_text", ""); answer != "" {
+				attempt = srs.Attempt{Mode: srs.ModeFreeText, Answer: answer}
+			}
+			return srs.ReviewCard(ctx, rt.srsRepo, id.UserID, cardID, qualityFromBool(wasCorrect), attempt)
 		},
 	},
 	{
