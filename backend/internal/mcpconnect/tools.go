@@ -228,43 +228,138 @@ func entryArgString(entry ActionLogEntry, key string) (string, bool) {
 	return v, ok
 }
 
-// progressBefore snapshots the caller's progress on the call's topic_tag for
-// restoreProgress; nil when they never touched it.
+// maxProgressItems caps update_problem_progress's items array, like log_mistake's.
+const maxProgressItems = 20
+
+// progressSnapshot is one item's pre-call progress, kept for the revert.
+type progressSnapshot struct {
+	TopicTag string          `json:"topic_tag"`
+	Before   *paths.PathItem `json:"before"` // nil when the caller never touched the item
+}
+
+// progressItems returns update_problem_progress's items array, else the call's
+// own top-level fields as the single item.
+func progressItems(args map[string]any) ([]map[string]any, error) {
+	raw, _ := args["items"].([]any)
+	if len(raw) == 0 {
+		return []map[string]any{args}, nil
+	}
+	if len(raw) > maxProgressItems {
+		return nil, fmt.Errorf("mcpconnect: items takes at most %d entries", maxProgressItems)
+	}
+	items := make([]map[string]any, len(raw))
+	for i, it := range raw {
+		m, ok := it.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("items[%d] must be an object", i)
+		}
+		items[i] = m
+	}
+	return items, nil
+}
+
+// progressBefore snapshots the caller's progress on every item's topic_tag for
+// restoreProgressAndNotes.
 func progressBefore(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-	topicTag, err := argString(args, "topic_tag")
+	items, err := progressItems(args)
 	if err != nil {
 		return nil, err
 	}
-	it, err := rt.pathsRepo.GetProgress(ctx, id.UserID, topicTag)
-	if errors.Is(err, paths.ErrNotFound) {
-		return nil, nil
+	snaps := make([]progressSnapshot, 0, len(items))
+	for i, m := range items {
+		topicTag, err := argString(m, "topic_tag")
+		if err != nil {
+			return nil, fmt.Errorf("items[%d]: %w", i, err)
+		}
+		snap := progressSnapshot{TopicTag: topicTag}
+		it, err := rt.pathsRepo.GetProgress(ctx, id.UserID, topicTag)
+		switch {
+		case errors.Is(err, paths.ErrNotFound):
+		case err != nil:
+			return nil, err
+		default:
+			snap.Before = &it
+		}
+		snaps = append(snaps, snap)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return it, nil
+	return snaps, nil
 }
 
-// decodeProgressBefore reads a progressBefore snapshot back; nil when there was none.
-func decodeProgressBefore(entry ActionLogEntry) (*paths.PathItem, error) {
+// decodeProgressBefore reads the snapshots back; rows logged before batching
+// hold the bare item (or nothing) and take their topic_tag from TargetID.
+func decodeProgressBefore(entry ActionLogEntry) ([]progressSnapshot, error) {
 	if entry.BeforeState == nil {
-		return nil, nil
+		return []progressSnapshot{{TopicTag: entry.TargetID}}, nil
 	}
-	var before paths.PathItem
-	if err := decodeBeforeState(entry, &before); err != nil {
+	var snaps []progressSnapshot
+	if err := decodeBeforeState(entry, &snaps); err == nil {
+		return snaps, nil
+	}
+	var legacy paths.PathItem
+	if err := decodeBeforeState(entry, &legacy); err != nil {
 		return nil, err
 	}
-	return &before, nil
+	return []progressSnapshot{{TopicTag: entry.TargetID, Before: &legacy}}, nil
 }
 
-// restoreProgress reverts a status/revision tool to its progressBefore snapshot.
-func restoreProgress(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-	before, err := decodeProgressBefore(entry)
+// progressPatch parses one update_problem_progress item.
+func progressPatch(m map[string]any) (paths.TopicPatch, error) {
+	topicTag, err := argString(m, "topic_tag")
 	if err != nil {
-		return err
+		return paths.TopicPatch{}, err
 	}
-	_, err = rt.pathsRepo.RestoreProgress(ctx, id.UserID, entry.TargetID, before)
-	return err
+	patch := paths.ProgressPatch{}
+	if _, ok := m["status"]; ok {
+		status, err := argString(m, "status")
+		if err != nil {
+			return paths.TopicPatch{}, err
+		}
+		if status != "todo" && status != "done" && status != "revisit" {
+			return paths.TopicPatch{}, fmt.Errorf("mcpconnect: status must be one of: todo, done, revisit")
+		}
+		patch.Status = &status
+	}
+	if _, ok := m["notes_markdown"]; ok {
+		notesMD, err := argString(m, "notes_markdown")
+		if err != nil {
+			return paths.TopicPatch{}, err
+		}
+		notes, err := wiki.MarkdownToTipTap(notesMD)
+		if err != nil {
+			return paths.TopicPatch{}, fmt.Errorf("notes_markdown: %w", err)
+		}
+		raw := json.RawMessage(notes)
+		patch.Notes = &raw
+	}
+	if _, ok := m["revision_at"]; ok {
+		at, err := argTime(m, "revision_at")
+		if err != nil {
+			return paths.TopicPatch{}, err
+		}
+		patch.RevisionAt = &at
+	}
+	if reviewed, _ := m["reviewed"].(bool); reviewed {
+		patch.Review = true
+		if _, ok := m["reviewed_at"]; ok {
+			at, err := argTime(m, "reviewed_at")
+			if err != nil {
+				return paths.TopicPatch{}, err
+			}
+			patch.ReviewedAt = &at
+		}
+	}
+	if v, ok := m["starred"].(bool); ok {
+		patch.Starred = &v
+	}
+	if patch.Status == nil && patch.Notes == nil && patch.RevisionAt == nil && !patch.Review && patch.Starred == nil {
+		return paths.TopicPatch{}, fmt.Errorf("mcpconnect: pass at least one of status, notes_markdown, revision_at, reviewed, starred")
+	}
+	if (patch.Status != nil && *patch.Status == "done") || patch.Review {
+		if patch.PathID, err = argString(m, "path_id"); err != nil {
+			return paths.TopicPatch{}, fmt.Errorf("path_id is required when status is \"done\" or reviewed is true")
+		}
+	}
+	return paths.TopicPatch{TopicTag: topicTag, Patch: patch}, nil
 }
 
 // mistakeRequests builds log_mistake's batch: the mistakes array when given,
@@ -288,6 +383,9 @@ func mistakeRequests(args map[string]any) ([]mistakes.LogRequest, error) {
 			return nil, fmt.Errorf("mistakes[%d] must be an object", i)
 		}
 		req := shared
+		if tag := optString(m, "topic_tag"); tag != nil {
+			req.TopicTag = tag // an item's own topic_tag overrides the shared one
+		}
 		for field, dst := range map[string]*string{
 			"category": &req.Category, "sub_topic": &req.SubTopic,
 			"original_text": &req.OriginalText, "corrected_text": &req.CorrectedText,
@@ -303,29 +401,39 @@ func mistakeRequests(args map[string]any) ([]mistakes.LogRequest, error) {
 	return reqs, nil
 }
 
-// restoreProgressAndNotes is restoreProgress plus the note and star, for
-// update_problem_progress calls that also wrote them.
+// restoreProgressAndNotes reverts update_problem_progress to its snapshots,
+// including the notes and star of items that wrote them. ponytail: one
+// transaction per item, so a failed revert can leave a batch half restored.
 func restoreProgressAndNotes(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-	if err := restoreProgress(ctx, rt, id, entry); err != nil {
-		return err
-	}
-	before, err := decodeProgressBefore(entry)
+	snaps, err := decodeProgressBefore(entry)
 	if err != nil {
 		return err
 	}
 	logged, _ := entry.Args.(map[string]any)
-	if _, wroteNotes := logged["notes_markdown"]; wroteNotes {
-		notes := json.RawMessage(`{}`)
-		if before != nil && len(before.Notes) > 0 {
-			notes = before.Notes
-		}
-		if _, err := rt.pathsRepo.UpsertNotes(ctx, id.UserID, entry.TargetID, notes); err != nil {
-			return err
-		}
+	items, err := progressItems(logged)
+	if err != nil {
+		return err
 	}
-	if _, wroteStar := logged["starred"]; wroteStar {
-		if _, err := rt.pathsRepo.SetStarred(ctx, id.UserID, entry.TargetID, before != nil && before.IsStarred); err != nil {
+	if len(items) != len(snaps) {
+		return fmt.Errorf("mcpconnect: revert: %d snapshots for %d items", len(snaps), len(items))
+	}
+	for i, snap := range snaps {
+		if _, err := rt.pathsRepo.RestoreProgress(ctx, id.UserID, snap.TopicTag, snap.Before); err != nil {
 			return err
+		}
+		if _, wroteNotes := items[i]["notes_markdown"]; wroteNotes {
+			notes := json.RawMessage(`{}`)
+			if snap.Before != nil && len(snap.Before.Notes) > 0 {
+				notes = snap.Before.Notes
+			}
+			if _, err := rt.pathsRepo.UpsertNotes(ctx, id.UserID, snap.TopicTag, notes); err != nil {
+				return err
+			}
+		}
+		if _, wroteStar := items[i]["starred"]; wroteStar {
+			if _, err := rt.pathsRepo.SetStarred(ctx, id.UserID, snap.TopicTag, snap.Before != nil && snap.Before.IsStarred); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -759,7 +867,7 @@ var tools = []mcpTool{
 				"topic_tag":        map[string]any{"type": "string", "description": "Optional — the path item (problem/lesson) topic_tag these mistakes belong to; shared by every mistake in the call."},
 				"mistakes": map[string]any{
 					"type":        "array",
-					"description": "Several mistakes in one call; the top-level category/sub_topic/original_text/corrected_text are then not needed. context_tag, source_module_id, path_id, subject and topic_tag apply to all.",
+					"description": "Several mistakes in one call, across any number of problems (give each its own topic_tag); the top-level category/sub_topic/original_text/corrected_text are then not needed. context_tag, source_module_id, path_id, subject and topic_tag apply to every item that does not set its own.",
 					"items": map[string]any{
 						"type": "object",
 						"properties": map[string]any{
@@ -767,6 +875,7 @@ var tools = []mcpTool{
 							"sub_topic":      map[string]any{"type": "string"},
 							"original_text":  map[string]any{"type": "string"},
 							"corrected_text": map[string]any{"type": "string"},
+							"topic_tag":      map[string]any{"type": "string", "description": "Optional — overrides the top-level topic_tag for this mistake, so one call can cover several problems."},
 						},
 						"required": []string{"category", "sub_topic", "original_text", "corrected_text"},
 					},
@@ -1786,7 +1895,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_problem_progress",
-		Description: "The ONE tool for a student's progress on an item of any subject (problem, lesson, reading, practice task) by topic_tag — shared across every path containing it. Send every change in a single call, all saved atomically; every field except topic_tag is optional: status (todo, done, revisit — path_id is then required when \"done\"), notes_markdown (the note body as plain markdown, replaces the existing note; ask the student for a one-line recall first), revision_at (RFC3339 — sets the next revision date; with status \"done\" it replaces the computed first date), reviewed (true = the student just revised an already-done item: records a revision dated reviewed_at, default now and never in the future, and dates the next step per the path's schedule; needs path_id), starred (bookmark on/off). Typical finish of a problem: status \"done\" + path_id + notes_markdown in one call.",
+		Description: "The ONE tool for a student's progress on an item of any subject (problem, lesson, reading, practice task) by topic_tag — shared across every path containing it. Send every change for every item in a single call (several problems: use the items array, one entry each), all saved atomically; every field except topic_tag is optional: status (todo, done, revisit — path_id is then required when \"done\"), notes_markdown (the note body as plain markdown, replaces the existing note; ask the student for a one-line recall first), revision_at (RFC3339 — sets the next revision date; with status \"done\" it replaces the computed first date), reviewed (true = the student just revised an already-done item: records a revision dated reviewed_at, default now and never in the future, and dates the next step per the path's schedule; needs path_id), starred (bookmark on/off). Typical finish of a problem: status \"done\" + path_id + notes_markdown in one call.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1800,69 +1909,28 @@ var tools = []mcpTool{
 				"reviewed":       map[string]any{"type": "boolean", "description": "True to record a revision of an already-done item."},
 				"reviewed_at":    map[string]any{"type": "string", "description": "RFC3339 date of that revision; defaults to now."},
 				"starred":        map[string]any{"type": "boolean", "description": "Set or clear the bookmark."},
+				"items": map[string]any{
+					"type":        "array",
+					"description": "Several items in one call (up to 20, saved atomically) — the top-level fields are then not needed. Each entry takes topic_tag (required), status, path_id, notes_markdown, revision_at, reviewed, reviewed_at, starred as above.",
+					"items":       map[string]any{"type": "object", "required": []string{"topic_tag"}},
+				},
 			},
-			"required": []string{"topic_tag"},
 		},
 		TargetType:  "problem_progress",
 		BeforeState: progressBefore,
 		Revert:      restoreProgressAndNotes,
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			topicTag, err := argString(args, "topic_tag")
+			items, err := progressItems(args)
 			if err != nil {
 				return nil, err
 			}
-			patch := paths.ProgressPatch{}
-			if _, ok := args["status"]; ok {
-				status, err := argString(args, "status")
-				if err != nil {
-					return nil, err
-				}
-				if status != "todo" && status != "done" && status != "revisit" {
-					return nil, fmt.Errorf("mcpconnect: status must be one of: todo, done, revisit")
-				}
-				patch.Status = &status
-			}
-			if _, ok := args["notes_markdown"]; ok {
-				notesMD, err := argString(args, "notes_markdown")
-				if err != nil {
-					return nil, err
-				}
-				notes, err := wiki.MarkdownToTipTap(notesMD)
-				if err != nil {
-					return nil, fmt.Errorf("notes_markdown: %w", err)
-				}
-				raw := json.RawMessage(notes)
-				patch.Notes = &raw
-			}
-			if _, ok := args["revision_at"]; ok {
-				at, err := argTime(args, "revision_at")
-				if err != nil {
-					return nil, err
-				}
-				patch.RevisionAt = &at
-			}
-			if reviewed, _ := args["reviewed"].(bool); reviewed {
-				patch.Review = true
-				if _, ok := args["reviewed_at"]; ok {
-					at, err := argTime(args, "reviewed_at")
-					if err != nil {
-						return nil, err
-					}
-					patch.ReviewedAt = &at
+			patches := make([]paths.TopicPatch, len(items))
+			for i, m := range items {
+				if patches[i], err = progressPatch(m); err != nil {
+					return nil, fmt.Errorf("items[%d]: %w", i, err)
 				}
 			}
-			if v, ok := args["starred"].(bool); ok {
-				patch.Starred = &v
-			}
-			if patch.Status == nil && patch.Notes == nil && patch.RevisionAt == nil && !patch.Review && patch.Starred == nil {
-				return nil, fmt.Errorf("mcpconnect: pass at least one of status, notes_markdown, revision_at, reviewed, starred")
-			}
-			if (patch.Status != nil && *patch.Status == "done") || patch.Review {
-				if patch.PathID, err = argString(args, "path_id"); err != nil {
-					return nil, fmt.Errorf("path_id is required when status is \"done\" or reviewed is true")
-				}
-			}
-			return rt.pathsRepo.PatchProgress(ctx, id.UserID, topicTag, patch)
+			return rt.pathsRepo.PatchProgressBatch(ctx, id.UserID, patches)
 		},
 	},
 	{

@@ -444,16 +444,52 @@ type ProgressPatch struct {
 // PatchProgress applies every field of p to userID's progress on topicTag in
 // one transaction and returns the resulting row.
 func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p ProgressPatch) (PathItem, error) {
-	intervals, err := r.intervalsFor(ctx, userID, p)
+	items, err := r.PatchProgressBatch(ctx, userID, []TopicPatch{{TopicTag: topicTag, Patch: p}})
 	if err != nil {
 		return PathItem{}, err
 	}
+	return items[0], nil
+}
+
+// TopicPatch is one entry of a PatchProgressBatch.
+type TopicPatch struct {
+	TopicTag string
+	Patch    ProgressPatch
+}
+
+// PatchProgressBatch applies every patch in one transaction (all or nothing)
+// and returns the resulting rows in input order.
+func (r *Repo) PatchProgressBatch(ctx context.Context, userID string, patches []TopicPatch) ([]PathItem, error) {
+	schedules := make([][]int, len(patches))
+	for i, tp := range patches {
+		intervals, err := r.intervalsFor(ctx, userID, tp.Patch)
+		if err != nil {
+			return nil, err
+		}
+		schedules[i] = intervals
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return PathItem{}, fmt.Errorf("paths: patch progress: begin: %w", err)
+		return nil, fmt.Errorf("paths: patch progress: begin: %w", err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
+	out := make([]PathItem, 0, len(patches))
+	for i, tp := range patches {
+		it, err := patchProgressTx(ctx, tx, userID, tp.TopicTag, tp.Patch, schedules[i])
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, it)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("paths: patch progress: commit: %w", err)
+	}
+	return out, nil
+}
+
+func patchProgressTx(ctx context.Context, tx pgx.Tx, userID, topicTag string, p ProgressPatch, intervals []int) (PathItem, error) {
+	var err error
 	switch {
 	case p.Status != nil:
 		err = applyStatus(ctx, tx, userID, topicTag, p.PathID, *p.Status, p.RevisionAt, intervals)
@@ -478,14 +514,7 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 	if err != nil {
 		return PathItem{}, err
 	}
-	it, err := loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
-	if err != nil {
-		return PathItem{}, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return PathItem{}, fmt.Errorf("paths: patch progress: commit: %w", err)
-	}
-	return it, nil
+	return loadSheetProgress(ctx, tx, userID, p.PathID, topicTag)
 }
 
 // lockedProgress is a progress row held FOR UPDATE with its dated revisions.
