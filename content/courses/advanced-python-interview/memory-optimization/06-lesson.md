@@ -20,8 +20,9 @@ Memory peaks come from objects that live longer, or exist in more copies, than n
 - **Build expensive objects inside the concurrency gate.** If you create a large string or rendered prompt *before* acquiring a semaphore, N tasks hold N copies at once. Create it after, so at most `limit` copies exist.
 - **`del` large objects after last use**, especially before an `await`; a local stays alive until the scope ends even if it is never read again.
 - **Do not accumulate everything, then serialize.** Objects and their serialized bytes coexist at peak. Serialize incrementally and drop the source.
-- **Avoid chains of string copies.** `s = s[:n]; s = s[:m]; s += tail` makes three objects; compute the cut position on the original and slice once.
-- **Buffer and copy coexist.** `buf.getvalue()` returns a copy while `buf` still holds the original. `del buf` right after (same for `StringIO`, `BytesIO`).
+- **Avoid chains of string copies.** `s = s[:n]; s = s[:m]; s += tail` makes three objects; compute the cut position on the original (e.g. `end = s.rfind(pattern, 0, end)`) and slice once.
+- **Buffer and copy coexist.** `buf.getvalue()` returns a copy while `buf` still holds the original. `del buf` right after (same for `StringIO`, `BytesIO`); `memoryview(buf.getbuffer())` reads the bytes without copying.
+- **Render intermediates outlive the bytes.** A python-docx `Document` or a reportlab story list stays alive while you extract its bytes; `del` it (or end its scope) before reading the bytes out, so the object tree and the output are not both resident.
 
 ```python
 import asyncio
@@ -121,7 +122,7 @@ print(load_config.cache_info().maxsize)  # 1
 - **Creating all coroutines up front and gating late.** `as_completed([f(x) for x in items])` creates every coroutine immediately; any setup before the semaphore runs N times in parallel. Move setup inside the gated section.
 - **Fire-and-forget `asyncio.create_task`.** The event loop keeps only a weak reference to tasks, so an untracked task can be garbage-collected mid-flight and is dropped at shutdown. Await it, or hold a reference and discard it when done.
 - **`asyncio.get_event_loop()`** is deprecated outside a running loop; inside async code use `asyncio.get_running_loop()`.
-- **A new client or connection pool per request.** Under load that is N pools and N TCP connections alive together. Share one client for the process.
+- **A new client or connection pool per request.** Under load that is N pools and N TCP connections alive together. Share one client for the process: less RAM and fewer TCP connections.
 
 ```python
 import asyncio

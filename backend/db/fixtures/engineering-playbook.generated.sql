@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:32:46Z
+-- Generated at: 2026-11-12T14:01:20Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -103,7 +103,7 @@ The signature covers both header and payload. If someone changes `"role":"user"`
 
 Burn this into memory: **a JWT payload is NOT encrypted, only encoded.** Anyone can read it by pasting it into [jwt.io](https://jwt.io) or with a few lines of code:
 
-> Code: see `jwt_code.md`, section 2.4.
+> Code: see `02-code.md`, section 2.4.
 
 - **Encoding** = changing the format only (anyone can reverse it). Like writing Hindi in Roman script.
 - **Signing** = proof that the data was not changed (integrity + authenticity). Everyone can read it; nobody can alter it.
@@ -436,7 +436,7 @@ Golden rule: **never send the ID token to an API, and never derive user identity
 
 ### 15.1 Creating and verifying tokens
 
-> Code: see `jwt_code.md`, section 15.1.
+> Code: see `02-code.md`, section 15.1.
 
 `except jwt.ExpiredSignatureError` must come first, because it is a subclass of `InvalidTokenError`. Reverse the order and the "expired" message never shows.
 
@@ -444,7 +444,7 @@ Note: use `datetime.now(timezone.utc)` for `iat`/`exp`. `datetime.utcnow()` is d
 
 ### 15.2 Login, refresh (rotation + reuse detection), logout, revoke all sessions
 
-> Code: see `jwt_code.md`, section 15.2.
+> Code: see `02-code.md`, section 15.2.
 
 What this code covers:
 - **"Log out of all devices" / password change:** `revoke_all_sessions` sets `tokens_valid_after = now`. Both `get_current_user` and `/refresh` reject any token with an older `iat`, so access **and** refresh tokens die together. (A `token_version` claim works the same way; the timestamp version needs no extra claim.)
@@ -456,11 +456,11 @@ What this code covers:
 
 ### 15.3 RS256 version (only what changes)
 
-> Code: see `jwt_code.md`, section 15.3.
+> Code: see `02-code.md`, section 15.3.
 
 ### 15.4 Frontend: Axios auto-refresh (single-flight, multi-tab safe)
 
-> Code: see `jwt_code.md`, section 15.4.
+> Code: see `02-code.md`, section 15.4.
 
 Things that matter:
 - `refreshPromise` is shared, so even 5 parallel 401s trigger **only one** refresh call (the race-condition fix from section 7).
@@ -582,7 +582,7 @@ Avoid it. URLs end up in server logs, browser history and Referer headers, which
 
 ### 19.2 Planned rotation of an HS256 secret
 
-> Code: see `jwt_code.md`, section 19.2.
+> Code: see `02-code.md`, section 19.2.
 
 HS256 has no JWKS, but the same idea works: keep **several secrets keyed by `kid`**, sign with the current one, verify with whichever the token names.
 
@@ -629,7 +629,7 @@ Extra defences:
 
 A typical refresh-token table:
 
-> Code: see `jwt_code.md`, section 19.5.
+> Code: see `02-code.md`, section 19.5.
 
 **What if Redis is down?** Decide in advance:
 - **Fail closed** (reject requests when the blocklist cannot be checked): safer; right for banking/admin APIs.
@@ -747,7 +747,7 @@ Support staff sometimes need to "log in as" a user. Do it explicitly, never by s
 
 The minimum set that fails if the security logic breaks:
 
-> Code: see `jwt_code.md`, section 20.10.
+> Code: see `02-code.md`, section 20.10.
 
 Also cover, as integration tests against `/auth/refresh`: wrong `aud`/`iss` rejected, refresh-token reuse after the grace window revokes the family, a revoked family cannot refresh, `revoke_all_sessions` kills both token types, and a request without the CSRF header gets 403.
 

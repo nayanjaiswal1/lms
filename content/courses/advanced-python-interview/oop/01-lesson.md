@@ -53,6 +53,8 @@ print(account._BankAccount__balance)  # 1300 — name mangling, not real privacy
 
 ## Why bother, if it's not enforced?
 
+`__slots__` is another encapsulation and memory tool: it fixes the allowed attributes (no stray `obj.typo = 1`) and drops the per-instance `__dict__`, cutting RAM for many small objects.
+
 The `deposit`/`withdraw` methods are the *only* way to change `__balance`, and both validate their input (`amount > 0`, `amount <= self.__balance`) before mutating state. If external code could write `account.balance = -500` directly, that invariant — balance never goes negative — would be trivial to break by accident. Encapsulation isn't about stopping malicious code; it's about making the one correct way to change state the only *easy* way to change state.
 
 ```knowledge-check

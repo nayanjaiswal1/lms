@@ -2,14 +2,14 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-03T14:47:04Z
+-- Generated at: 2026-11-12T14:01:19Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
 
 -- ─── Course: Python: Fundamentals to Advanced ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
-VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 19.0, false)
+VALUES ('a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', 'Python: Fundamentals to Advanced', 'advanced-python-interview', 'One Python course from core language to senior-interview depth. The Fundamentals block covers types and mutability, copy semantics, functions, scope and closures, exceptions, OOP essentials, complexity, optimization and testing. The Advanced block covers CPython internals and memory, the GIL, threading vs multiprocessing vs asyncio, the data model, iterators and generators, serialization, metaclasses, context managers, weak references, decorators, dataclasses, functools, descriptors, and advanced typing. Every lesson ships runnable "Try it Yourself" Python code boxes.', '/course-covers/advanced-python-interview.svg', 'intermediate', ARRAY['python','interview-prep','concurrency','memory-management','fundamentals','advanced'], 'published', true, false, 20.7, false)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855';
@@ -1673,6 +1673,109 @@ The operator is deliberately minor — it doesn't change what's *possible* in Py
 $md$, 10, $json$[{"id":"internals-walrus-operator-q1","type":"mcq","correct":"a"},{"id":"internals-walrus-operator-q2","type":"mcq","correct":"a"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('005337ef-748c-5ca7-a12a-0ae521338a72', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'yield from and functools.partial', 'notes', 5, $md$Two function-level tools that interviews probe and the earlier lessons only touched: delegating to a sub-generator with `yield from`, and pre-filling arguments with `functools.partial`.
+
+## `yield from`: delegating to a sub-generator
+
+`yield from iterable` yields every item of the inner iterable straight to the caller, replacing a `for x in it: yield x` loop. It also forwards `send()`/`throw()` to a sub-generator and **returns the sub-generator's `return` value**, which a plain loop cannot do.
+
+```python
+def chain(*iterables):
+    for it in iterables:
+        yield from it
+
+
+print(list(chain([1, 2], "ab", range(2))))   # [1, 2, 'a', 'b', 0, 1]
+
+
+def inner():
+    yield 1
+    yield 2
+    return "done"                            # becomes the value of the yield-from expression
+
+
+def outer():
+    result = yield from inner()
+    print("inner returned", result)
+    yield 3
+
+
+print(list(outer()))                         # inner returned done / [1, 2, 3]
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-functions-yield-from-q1", "type": "mcq",
+      "prompt": "What does `result = yield from inner()` give you that `for x in inner(): yield x` does not?",
+      "options": [
+        {"id": "a", "text": "The sub-generator's return value is assigned to result"},
+        {"id": "b", "text": "It runs inner() in a separate thread"},
+        {"id": "c", "text": "It makes inner() asynchronous"},
+        {"id": "d", "text": "It caches the yielded values"}
+      ],
+      "correct": "a",
+      "explanation": "yield from is an expression whose value is the inner generator's return value, and it also forwards send() and throw()." }
+] }
+```
+
+## `functools.partial`: freezing arguments
+
+`partial(func, *args, **kwargs)` returns a new callable with some arguments pre-filled. Positional prefills fill from the left; keyword prefills can be overridden at call time. The object exposes `.func`, `.args` and `.keywords`. Unlike a `lambda`, it is introspectable, picklable (for multiprocessing) and does not late-bind variables.
+
+```python
+from functools import partial
+
+square = partial(pow, exp=2)
+print(square(5))                              # 25
+
+base2 = partial(int, base=2)
+print(base2("1010"))                          # 10
+
+add10 = partial(lambda a, b: a + b, 10)       # positional prefill: a=10
+print(add10(5))                               # 15
+
+p = partial(print, "LOG:", sep="|")
+print(p.func is print, p.args, p.keywords)    # True ('LOG:',) {'sep': '|'}
+p("a", "b")                                   # LOG:|a|b
+
+fs = [partial(pow, 2) for _ in range(3)]      # no late-binding surprise, unlike lambda: ... i
+print([f(3) for f in fs])                     # [8, 8, 8]
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-functions-partial-q1", "type": "mcq",
+      "prompt": "What does partial(int, base=2)('101') return?",
+      "options": [
+        {"id": "a", "text": "101"},
+        {"id": "b", "text": "5"},
+        {"id": "c", "text": "'101'"},
+        {"id": "d", "text": "TypeError"}
+      ],
+      "correct": "b",
+      "explanation": "base=2 is pre-filled, so the call is int('101', base=2) which is 5." },
+    { "id": "advanced-python-interview-functions-partial-q2", "type": "mcq",
+      "prompt": "Why is partial often preferred over a lambda for pre-filling arguments?",
+      "options": [
+        {"id": "a", "text": "It is always faster than any function call"},
+        {"id": "b", "text": "It is introspectable (.func/.args/.keywords), picklable, and binds values now rather than late"},
+        {"id": "c", "text": "It can modify the original function"},
+        {"id": "d", "text": "Lambdas cannot take arguments"}
+      ],
+      "correct": "b",
+      "explanation": "partial stores the frozen arguments as attributes and evaluates them immediately; a lambda closes over variables and reads them at call time." }
+] }
+```
+
+## Key takeaways
+
+- `yield from it` replaces a yield loop and also forwards `send`/`throw` and returns the sub-generator's `return` value.
+- `partial(f, *a, **k)` pre-fills arguments; inspect with `.func`, `.args`, `.keywords`.
+- Prefer `partial` over `lambda` for argument freezing (picklable, no late binding).
+$md$, 12, $json$[{"id":"advanced-python-interview-functions-yield-from-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-functions-partial-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-functions-partial-q2","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Data Structures & Complexity
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('d5c56687-63d6-5979-9b71-094dbc193781', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Data Structures & Complexity', 2, 'Fundamentals')
@@ -2018,6 +2121,8 @@ VALUES ('1643be0a-43e1-5005-85e6-02e8e24b5337', 'a575d044-3374-561b-9cf6-d44aa7b
 
 ## Why not just sort a list?
 
+To turn an existing list into a heap, call `heapq.heapify(lst)`: it works in place in `O(n)`, cheaper than pushing items one by one (`O(n log n)`).
+
 A plain list can act as a priority queue if you re-sort it after every insert, but that's `O(n log n)` per insert. A heap only restores the invariant along one path from the leaf to the root (or root to leaf), so both `heappush` and `heappop` are `O(log n)` — the difference matters the moment a scheduler is handling thousands of tasks.
 
 ## Building a task scheduler
@@ -2101,6 +2206,93 @@ Beyond task schedulers: Dijkstra's shortest-path algorithm pops the "closest kno
 $md$, 12, $json$[{"id":"serialization-data-heapq-q1","type":"mcq","correct":"a"},{"id":"serialization-data-heapq-q2","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('d9629e09-6597-5db2-a59b-f18e7bc136e2', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'd5c56687-63d6-5979-9b71-094dbc193781', 'Bounded deque, Sentinels and Number Formatting', 'notes', 3, $md$Small collection tools that come up as follow-ups once `deque` O(1) ends are known.
+
+## `deque(maxlen=n)`: a fixed-size window
+
+With `maxlen`, adding to one end silently evicts from the opposite end. That is a ready-made "last N items" buffer, with O(1) operations on both ends.
+
+```python
+from collections import deque
+
+q = deque(maxlen=3)
+for i in (1, 2, 3):
+    q.append(i)
+print(q)               # deque([1, 2, 3], maxlen=3)
+q.append(4)            # evicts 1 from the left
+print(q)               # deque([2, 3, 4], maxlen=3)
+q.appendleft(0)        # evicts 4 from the right
+print(q)               # deque([0, 2, 3], maxlen=3)
+
+recent = deque(maxlen=2)
+for line in ["a", "b", "c", "d"]:
+    recent.append(line)
+print(list(recent))    # ['c', 'd']  (last 2 lines)
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-structures-bounded-deque-q1", "type": "mcq",
+      "prompt": "q = deque([1, 2, 3], maxlen=3); q.append(4). What is q?",
+      "options": [
+        {"id": "a", "text": "deque([1, 2, 3, 4])"},
+        {"id": "b", "text": "deque([2, 3, 4], maxlen=3)"},
+        {"id": "c", "text": "deque([1, 2, 3], maxlen=3)"},
+        {"id": "d", "text": "IndexError"}
+      ],
+      "correct": "b",
+      "explanation": "Appending to a full bounded deque drops the item at the opposite (left) end." },
+    { "id": "advanced-python-interview-data-structures-bounded-deque-q2", "type": "mcq",
+      "prompt": "Which end is evicted when you appendleft() to a full bounded deque?",
+      "options": [
+        {"id": "a", "text": "The left end"},
+        {"id": "b", "text": "The right end"},
+        {"id": "c", "text": "A random item"},
+        {"id": "d", "text": "Nothing, it raises"}
+      ],
+      "correct": "b",
+      "explanation": "Items fall off the end opposite to where you add." }
+] }
+```
+
+## Sentinels and binary strings
+
+Use `float("inf")` / `float("-inf")` as sentinels for running min/max so any real value replaces them. For binary text, `bin(10)` gives `'0b1010'` (so slice `[2:]`), while `format(10, "b")` or `f"{10:b}"` gives `'1010'` directly, and `format(10, "08b")` zero-pads.
+
+```python
+best = float("inf")
+for v in [7, 3, 9]:
+    best = min(best, v)
+print(best)                    # 3
+
+print(bin(10), bin(10)[2:])    # 0b1010 1010
+print(format(10, "b"), f"{10:08b}", format(255, "X"))   # 1010 00001010 FF
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-structures-sentinels-q1", "type": "mcq",
+      "prompt": "Which expression gives '1010' for 10?",
+      "options": [
+        {"id": "a", "text": "bin(10)"},
+        {"id": "b", "text": "format(10, 'b')"},
+        {"id": "c", "text": "hex(10)"},
+        {"id": "d", "text": "str(10)"}
+      ],
+      "correct": "b",
+      "explanation": "bin(10) is '0b1010' with a prefix; format(10, 'b') omits it." }
+] }
+```
+
+## Key takeaways
+
+- `deque(maxlen=n)` is an O(1) last-N buffer; adding at one end evicts from the other.
+- `float("inf")` is a clean initial value for running minimums.
+- `format(n, "b")` / `f"{n:b}"` beats slicing `bin(n)[2:]`.
+$md$, 10, $json$[{"id":"advanced-python-interview-data-structures-bounded-deque-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-structures-bounded-deque-q2","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-structures-sentinels-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Object-Oriented Python
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Object-Oriented Python', 3, 'Fundamentals')
@@ -2148,6 +2340,8 @@ print(account._BankAccount__balance)  # 1300 — name mangling, not real privacy
 `self.__balance` inside `BankAccount` is rewritten by the interpreter at compile time to `self._BankAccount__balance`. The point isn't security — it's collision avoidance in inheritance: if a subclass also defines `__balance`, the two don't clash, because each gets mangled with its own class name as the prefix. Treat it as "strongly discourage accidental external access," not "make private."
 
 ## Why bother, if it's not enforced?
+
+`__slots__` is another encapsulation and memory tool: it fixes the allowed attributes (no stray `obj.typo = 1`) and drops the per-instance `__dict__`, cutting RAM for many small objects.
 
 The `deposit`/`withdraw` methods are the *only* way to change `__balance`, and both validate their input (`amount > 0`, `amount <= self.__balance`) before mutating state. If external code could write `account.balance = -500` directly, that invariant — balance never goes negative — would be trivial to break by accident. Encapsulation isn't about stopping malicious code; it's about making the one correct way to change state the only *easy* way to change state.
 
@@ -4009,6 +4203,228 @@ Repeating `sqlite3.connect(":memory:")` + table creation + seed data in every te
 $md$, 12, $json$[{"id":"iterators-testing-pytest-fixtures-q1","type":"mcq","correct":"b"},{"id":"iterators-testing-pytest-fixtures-q2","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('1a495e16-8882-5bac-a2b8-1b84c6075368', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', 'Test Databases, API Tests & Fixture Scope', 'notes', 6, $md$The Fixtures lesson showed `yield` setup and teardown. This lesson covers what interviews ask next: how fixtures are shared and scoped, how to keep a test database isolated, and what a good API test suite checks.
+
+## Fixture scope, `conftest.py`, `autouse` and params
+
+A fixture is rebuilt for every test by default. `scope` changes how long it lives:
+
+| Scope | Created once per |
+|---|---|
+| `function` (default) | test |
+| `class` | test class |
+| `module` | file |
+| `session` | whole run |
+
+```text
+tests/
+├── conftest.py      # fixtures here are visible to every test below, no import
+├── test_users.py
+└── test_orders.py
+```
+
+```text
+# conftest.py
+import pytest
+
+@pytest.fixture(scope="session")
+def app_config():            # expensive, read-only: build once per run
+    return load_config()
+
+@pytest.fixture(autouse=True)
+def reset_db(db):            # runs around every test without being requested
+    yield
+    db.clear()
+
+@pytest.fixture(params=["admin", "guest"])
+def role(request):           # any test using `role` runs once per param
+    return request.param
+```
+
+Rule of thumb: widen the scope only for fixtures that are expensive and not mutated by tests. A wide-scope fixture that tests modify leaks state between tests. Fixtures can depend on other fixtures by naming them as parameters, and a fixture may only depend on fixtures of equal or wider scope.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "errors-testing-scope-q1",
+      "type": "mcq",
+      "prompt": "Where do you put a fixture so every test file in a directory can use it without importing it?",
+      "options": [
+        { "id": "a", "text": "conftest.py in that directory" },
+        { "id": "b", "text": "__init__.py" },
+        { "id": "c", "text": "setup.cfg" },
+        { "id": "d", "text": "Each test file must import it explicitly" }
+      ],
+      "correct": "a",
+      "explanation": "pytest auto-discovers fixtures in conftest.py and makes them available to tests in that directory and below."
+    },
+    {
+      "id": "errors-testing-scope-q2",
+      "type": "mcq",
+      "prompt": "A session-scoped fixture returns a mutable list that some tests append to. What goes wrong?",
+      "options": [
+        { "id": "a", "text": "Later tests see earlier tests' changes, so results depend on test order" },
+        { "id": "b", "text": "pytest raises an error at collection" },
+        { "id": "c", "text": "The list is copied for each test automatically" },
+        { "id": "d", "text": "Nothing; session scope is always safe" }
+      ],
+      "correct": "a",
+      "explanation": "Wide scope means one shared object. Mutations leak across tests, which breaks isolation. Keep wide-scope fixtures read-only or use function scope."
+    }
+  ]
+}
+```
+
+## Keeping the test database isolated
+
+Never point tests at production or a shared dev database. The usual options:
+
+| Approach | Use when |
+|---|---|
+| In-memory SQLite | Fast unit tests that don't depend on engine-specific SQL |
+| Dockerized real engine (e.g. Postgres) | Integration tests that must match production behaviour |
+| Mocked data layer | Pure unit tests with no I/O at all |
+
+The cleanest isolation inside one test run is a **transaction that is rolled back** after each test: no rebuilding tables, no leftover rows.
+
+```python
+import sqlite3
+import unittest
+
+class UserRepoTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.conn = sqlite3.connect(":memory:")                       # one DB per class
+        cls.conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE)")
+        cls.conn.commit()
+
+    def setUp(self):
+        self.conn.execute("BEGIN")                                    # each test starts a transaction
+
+    def tearDown(self):
+        self.conn.rollback()                                          # and undoes everything it did
+
+    def test_insert_visible_inside_test(self):
+        self.conn.execute("INSERT INTO users (email) VALUES ('a@test.com')")
+        count = self.conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        self.assertEqual(count, 1)
+
+    def test_previous_test_left_nothing_behind(self):
+        count = self.conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        self.assertEqual(count, 0)
+
+    def test_unique_constraint_enforced(self):
+        self.conn.execute("INSERT INTO users (email) VALUES ('a@test.com')")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.conn.execute("INSERT INTO users (email) VALUES ('a@test.com')")
+
+if __name__ == "__main__":
+    unittest.main(argv=["ignored"], exit=False)
+```
+
+Best practices to state in an interview: run migrations against the test database so schema drift is caught, build data with factories (e.g. `factory_boy`) instead of hardcoded rows, and have CI create a fresh database on every run. Mocking the ORM (`patch("app.models.User.objects.get")`) is fine for a pure unit test, but it proves nothing about real queries.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "errors-testing-testdb-q1",
+      "type": "mcq",
+      "prompt": "Why wrap each test in a transaction and roll it back in tearDown?",
+      "options": [
+        { "id": "a", "text": "It undoes the test's writes quickly, so tests stay independent without recreating the schema" },
+        { "id": "b", "text": "It makes the test pass even if assertions fail" },
+        { "id": "c", "text": "It lets tests safely run against the production database" },
+        { "id": "d", "text": "It replaces the need for a test database" }
+      ],
+      "correct": "a",
+      "explanation": "Rollback restores the pre-test state cheaply, giving isolation and repeatability. It still needs a dedicated test database; it never makes production safe to test against."
+    },
+    {
+      "id": "errors-testing-testdb-q2",
+      "type": "mcq",
+      "prompt": "Which test needs a real database engine (not a mock or in-memory SQLite)?",
+      "options": [
+        { "id": "a", "text": "One verifying a Postgres-specific JSONB query or locking behaviour" },
+        { "id": "b", "text": "One verifying a pure function that adds two numbers" },
+        { "id": "c", "text": "One verifying that a service calls repo.save once" },
+        { "id": "d", "text": "One verifying string formatting" }
+      ],
+      "correct": "a",
+      "explanation": "Engine-specific SQL only behaves like production on the same engine. Mocks and SQLite would hide real differences."
+    }
+  ]
+}
+```
+
+## What an API test suite should check
+
+For each endpoint, cover these dimensions rather than just the happy path:
+
+1. **Functional**: valid input returns the right result for each supported method.
+2. **Status codes**: `200` ok, `201` created, `400` bad request, `401` unauthenticated, `403` forbidden, `404` not found.
+3. **Response body**: correct fields and types, nothing missing, nothing extra, and no secrets (passwords, tokens, hashes).
+4. **Request validation**: missing required fields and wrong types return `400`; an empty body is handled.
+5. **Authn/authz**: no token or a bad token is `401`; a valid token without permission is `403`.
+6. **Boundaries and negatives**: empty strings, `null`, special characters, oversized payloads, duplicates (registering the same email twice).
+
+Example matrix for a login endpoint:
+
+| Case | Input | Expected |
+|---|---|---|
+| Valid login | correct email and password | `200`, token returned |
+| Wrong password | valid email, wrong password | `401` |
+| Missing email | no email field | `400` |
+| Empty password | `""` | `400` |
+| Injection attempt | `' OR 1=1 --` | `400` or `401`, no DB error |
+| Unknown user | random email | `401` (same as wrong password, so you don't reveal which emails exist) |
+
+Parametrize this matrix (see the parameterized-testing lesson) so each row is its own reported test, and always assert status code **and** body, and check the unauthenticated path alongside the authenticated one.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "errors-testing-apitests-q1",
+      "type": "mcq",
+      "prompt": "A request carries a valid token, but the user lacks permission for the resource. What status should the API return?",
+      "options": [
+        { "id": "a", "text": "403 Forbidden" },
+        { "id": "b", "text": "401 Unauthorized" },
+        { "id": "c", "text": "404 Not Found" },
+        { "id": "d", "text": "200 with an empty body" }
+      ],
+      "correct": "a",
+      "explanation": "401 means the caller isn't authenticated (missing or invalid token). 403 means they are authenticated but not allowed."
+    },
+    {
+      "id": "errors-testing-apitests-q2",
+      "type": "mcq",
+      "prompt": "Why return the same error for \"wrong password\" and \"unknown user\" on login?",
+      "options": [
+        { "id": "a", "text": "Different errors would let an attacker discover which emails are registered" },
+        { "id": "b", "text": "It is faster to implement" },
+        { "id": "c", "text": "HTTP forbids different messages" },
+        { "id": "d", "text": "It reduces response size" }
+      ],
+      "correct": "a",
+      "explanation": "Distinct responses enable user enumeration. A uniform 401 hides whether the account exists."
+    }
+  ]
+}
+```
+
+## Key takeaways
+
+- Share fixtures through `conftest.py`; keep wide-scope fixtures read-only.
+- Isolate the database per test with rollback, run migrations on it, never touch production.
+- Pick the DB strategy by what the test must prove: logic (mock), SQL (real engine).
+- Cover status, body, validation, auth and edge cases for every endpoint, not only the success path.
+$md$, 20, $json$[{"id":"errors-testing-scope-q1","type":"mcq","correct":"a"},{"id":"errors-testing-scope-q2","type":"mcq","correct":"a"},{"id":"errors-testing-testdb-q1","type":"mcq","correct":"a"},{"id":"errors-testing-testdb-q2","type":"mcq","correct":"a"},{"id":"errors-testing-apitests-q1","type":"mcq","correct":"a"},{"id":"errors-testing-apitests-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Memory & the Interpreter
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('012c80ac-4e8f-5205-8f62-ce79738eaa79', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Memory & the Interpreter', 5, 'Advanced')
@@ -4720,6 +5136,173 @@ print(c == d)   # True
 $md$, 13, $json$[{"id":"performance-testing-optimizing-slow-code-q1","type":"mcq","correct":"c"},{"id":"performance-testing-optimizing-slow-code-q2","type":"mcq","correct":"a"},{"id":"performance-testing-optimizing-slow-code-q3","type":"mcq","correct":"a"},{"id":"performance-testing-optimizing-slow-code-q4","type":"mcq","correct":"b"},{"id":"performance-testing-optimizing-slow-code-q5","type":"mcq","correct":"a"},{"id":"performance-testing-optimizing-slow-code-q6","type":"mcq","correct":"b"},{"id":"performance-testing-optimizing-slow-code-q7","type":"mcq","correct":"c"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('c451aae8-f08e-5361-9eef-342f2ef5ed2b', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '012c80ac-4e8f-5205-8f62-ce79738eaa79', 'GC Tuning, __del__ and Leak Hunting', 'notes', 6, $md$Builds on the reference-counting and cycle-collection lessons in this section. This one covers the knobs (`gc` thresholds and generations), why `__del__` is not cleanup, and how to find and profile problems.
+
+## Generations and `gc` thresholds
+
+Reference counting frees most objects immediately. The cyclic collector handles the rest and is **generational**: new objects start in generation 0; survivors move to 1, then 2. Younger generations are collected more often because most objects die young. `gc.get_threshold()` returns the trigger counts; the classic defaults are `(700, 10, 10)`: collect gen 0 when allocations minus deallocations exceed 700, gen 1 after 10 gen-0 collections, gen 2 after 10 gen-1 collections. Recent CPython versions changed the collector internals, so treat the numbers as version-dependent and print them on your target interpreter.
+
+```python
+import gc
+
+print(gc.get_threshold())      # e.g. (700, 10, 10) on classic CPython; check your version
+print(gc.get_count())          # current counters per generation
+print(gc.isenabled())          # True
+
+gc.disable()                   # only if you manage cycles yourself (e.g. short batch job)
+print(gc.isenabled())          # False
+gc.enable()
+print(gc.collect() >= 0)       # force a full collection; returns number of unreachable objects found
+```
+
+Disabling the collector is a deliberate trade for latency-sensitive or short-lived processes (no cycle pauses) that risks unbounded growth if cycles are created. Reference counting still works with the collector disabled.
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-internals-gc-tuning-generations-q1", "type": "mcq",
+      "prompt": "Why are younger generations collected more often than older ones?",
+      "options": [
+        {"id": "a", "text": "Most objects die young, so scanning young objects frees the most memory per unit of work"},
+        {"id": "b", "text": "Older objects cannot be freed"},
+        {"id": "c", "text": "Young objects are larger"},
+        {"id": "d", "text": "Reference counting only works on old objects"}
+      ],
+      "correct": "a",
+      "explanation": "The generational hypothesis: collect the young generation often and cheaply, and promote survivors to rarely scanned older generations." },
+    { "id": "advanced-python-interview-internals-gc-tuning-generations-q2", "type": "mcq",
+      "prompt": "After gc.disable(), what still frees objects?",
+      "options": [
+        {"id": "a", "text": "Nothing, memory is never freed"},
+        {"id": "b", "text": "Reference counting still frees objects whose count hits zero; only cyclic garbage is left uncollected"},
+        {"id": "c", "text": "The OS reclaims objects immediately"},
+        {"id": "d", "text": "Only gen 2 collection runs"}
+      ],
+      "correct": "b",
+      "explanation": "gc controls the cycle detector; refcounting is independent and always active in CPython." }
+] }
+```
+
+## `__del__`: not a destructor you can rely on
+
+`__del__` runs when an object is about to be finalized. Pitfalls: it may run late or at interpreter shutdown (module globals may already be torn down), exceptions inside it are printed and ignored, and resurrecting `self` is possible. Since Python 3.4 (PEP 442) objects with `__del__` that sit in reference cycles **can** be collected (earlier they leaked in `gc.garbage`), but timing is still unspecified. Release resources with `with` / `try`-`finally` / `weakref.finalize`, not `__del__`.
+
+```python
+import weakref
+
+
+class Resource:
+    def __init__(self, name):
+        self.name = name
+
+
+def cleanup(name):
+    print("cleaned", name)
+
+
+r = Resource("db")
+weakref.finalize(r, cleanup, r.name)   # runs when r is collected, not tied to __del__ quirks
+del r                                  # cleaned db
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-internals-gc-tuning-del-q1", "type": "mcq",
+      "prompt": "What changed for objects with __del__ in reference cycles in Python 3.4 (PEP 442)?",
+      "options": [
+        {"id": "a", "text": "They can now be collected instead of being stuck in gc.garbage"},
+        {"id": "b", "text": "__del__ is guaranteed to run immediately"},
+        {"id": "c", "text": "__del__ was removed"},
+        {"id": "d", "text": "They are never freed"}
+      ],
+      "correct": "a",
+      "explanation": "PEP 442 made finalization of cyclic garbage safe, but when __del__ runs is still not guaranteed." },
+    { "id": "advanced-python-interview-internals-gc-tuning-del-q2", "type": "mcq",
+      "prompt": "What is the recommended way to release a file or connection deterministically?",
+      "options": [
+        {"id": "a", "text": "Put the close call in __del__"},
+        {"id": "b", "text": "A context manager (with) or try/finally"},
+        {"id": "c", "text": "Call gc.collect() everywhere"},
+        {"id": "d", "text": "Set the variable to None and hope"}
+      ],
+      "correct": "b",
+      "explanation": "with/try-finally runs at a defined point; __del__ timing is unspecified." }
+] }
+```
+
+## Finding leaks and profiling
+
+A Python "leak" is almost always objects still referenced: a growing module-level list or dict, an unbounded cache, closures or callbacks holding big objects, or lingering exception tracebacks. Tools:
+
+- `sys.getrefcount(obj)` shows the count (one higher than expected because the argument itself holds a reference).
+- `gc.get_objects()` / `tracemalloc` show what is alive and where it was allocated.
+- `objgraph` (third-party) answers "what is holding this object": `objgraph.show_growth()`, `objgraph.show_backrefs(obj)`.
+- For CPU: `cProfile` (function level), `line_profiler` (line level, third-party), `py-spy` for a running process.
+- To go faster: vectorize with NumPy, JIT with Numba (`@njit`), compile hot loops with Cython, use `multiprocessing` for CPU-bound work and `asyncio` for I/O-bound work.
+
+```bash
+pip install objgraph line_profiler
+python -m cProfile -s cumtime app.py | head -20
+kernprof -l -v app.py          # needs @profile on the functions to inspect
+```
+
+```python
+import sys
+import tracemalloc
+
+x = []
+print(sys.getrefcount(x))              # 2: the name x plus the argument
+
+tracemalloc.start()
+data = [bytes(1000) for _ in range(1000)]
+current, peak = tracemalloc.get_traced_memory()
+print(current > 900_000)               # True: about 1 MB tracked
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-internals-gc-tuning-leaks-q1", "type": "mcq",
+      "prompt": "Why does sys.getrefcount(x) report one more than the number of names you hold?",
+      "options": [
+        {"id": "a", "text": "The function argument temporarily holds a reference"},
+        {"id": "b", "text": "Python always counts objects twice"},
+        {"id": "c", "text": "The garbage collector holds one"},
+        {"id": "d", "text": "It is a bug"}
+      ],
+      "correct": "a",
+      "explanation": "Passing x as an argument creates a temporary reference for the duration of the call." },
+    { "id": "advanced-python-interview-internals-gc-tuning-leaks-q2", "type": "mcq",
+      "prompt": "A long-running service's memory keeps growing. What is the most likely cause?",
+      "options": [
+        {"id": "a", "text": "A global list, dict or cache that keeps references to objects forever"},
+        {"id": "b", "text": "Python never frees memory"},
+        {"id": "c", "text": "Too many local variables"},
+        {"id": "d", "text": "The GC is enabled"}
+      ],
+      "correct": "a",
+      "explanation": "Reachable objects are never collected; look for unbounded containers and use objgraph or tracemalloc to find the holder." },
+    { "id": "advanced-python-interview-internals-gc-tuning-leaks-q3", "type": "mcq",
+      "prompt": "Which fits a CPU-bound numeric loop best?",
+      "options": [
+        {"id": "a", "text": "asyncio"},
+        {"id": "b", "text": "NumPy vectorization, Numba, Cython or multiprocessing"},
+        {"id": "c", "text": "More threads under the GIL"},
+        {"id": "d", "text": "gc.disable()"}
+      ],
+      "correct": "b",
+      "explanation": "asyncio and threads help I/O-bound work; CPU-bound work needs compiled/vectorized code or separate processes." }
+] }
+```
+
+## Key takeaways
+
+- `gc.get_threshold()` (classically `(700, 10, 10)`) controls generational collection; `gc.disable()` leaves refcounting intact but stops cycle collection.
+- `__del__` timing is unspecified (PEP 442 only made cyclic finalization safe): use context managers or `weakref.finalize`.
+- Leaks are lingering references: find holders with `objgraph`/`tracemalloc`; profile with `cProfile` and `line_profiler`.
+- CPU-bound: vectorize, Numba/Cython, `multiprocessing`; I/O-bound: `asyncio`.
+$md$, 15, $json$[{"id":"advanced-python-interview-internals-gc-tuning-generations-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-internals-gc-tuning-generations-q2","type":"mcq","correct":"b"},{"id":"advanced-python-interview-internals-gc-tuning-del-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-internals-gc-tuning-del-q2","type":"mcq","correct":"b"},{"id":"advanced-python-interview-internals-gc-tuning-leaks-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-internals-gc-tuning-leaks-q2","type":"mcq","correct":"a"},{"id":"advanced-python-interview-internals-gc-tuning-leaks-q3","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Memory Optimization
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('9611f948-d8bd-544b-ac64-8494c8344d6b', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Memory Optimization', 6, 'Advanced')
@@ -5302,8 +5885,9 @@ Memory peaks come from objects that live longer, or exist in more copies, than n
 - **Build expensive objects inside the concurrency gate.** If you create a large string or rendered prompt *before* acquiring a semaphore, N tasks hold N copies at once. Create it after, so at most `limit` copies exist.
 - **`del` large objects after last use**, especially before an `await`; a local stays alive until the scope ends even if it is never read again.
 - **Do not accumulate everything, then serialize.** Objects and their serialized bytes coexist at peak. Serialize incrementally and drop the source.
-- **Avoid chains of string copies.** `s = s[:n]; s = s[:m]; s += tail` makes three objects; compute the cut position on the original and slice once.
-- **Buffer and copy coexist.** `buf.getvalue()` returns a copy while `buf` still holds the original. `del buf` right after (same for `StringIO`, `BytesIO`).
+- **Avoid chains of string copies.** `s = s[:n]; s = s[:m]; s += tail` makes three objects; compute the cut position on the original (e.g. `end = s.rfind(pattern, 0, end)`) and slice once.
+- **Buffer and copy coexist.** `buf.getvalue()` returns a copy while `buf` still holds the original. `del buf` right after (same for `StringIO`, `BytesIO`); `memoryview(buf.getbuffer())` reads the bytes without copying.
+- **Render intermediates outlive the bytes.** A python-docx `Document` or a reportlab story list stays alive while you extract its bytes; `del` it (or end its scope) before reading the bytes out, so the object tree and the output are not both resident.
 
 ```python
 import asyncio
@@ -5403,7 +5987,7 @@ print(load_config.cache_info().maxsize)  # 1
 - **Creating all coroutines up front and gating late.** `as_completed([f(x) for x in items])` creates every coroutine immediately; any setup before the semaphore runs N times in parallel. Move setup inside the gated section.
 - **Fire-and-forget `asyncio.create_task`.** The event loop keeps only a weak reference to tasks, so an untracked task can be garbage-collected mid-flight and is dropped at shutdown. Await it, or hold a reference and discard it when done.
 - **`asyncio.get_event_loop()`** is deprecated outside a running loop; inside async code use `asyncio.get_running_loop()`.
-- **A new client or connection pool per request.** Under load that is N pools and N TCP connections alive together. Share one client for the process.
+- **A new client or connection pool per request.** Under load that is N pools and N TCP connections alive together. Share one client for the process: less RAM and fewer TCP connections.
 
 ```python
 import asyncio
@@ -5554,6 +6138,7 @@ Run that against a single-threaded loop of the same total work and the wall-cloc
 
 - **CPU-bound work on threads: no speedup.** Pure computation (tight loops, number crunching) doesn't benefit from more `threading.Thread`s, because only one thread's bytecode ever runs at once. This is the single most common threading mistake: reaching for `threading` to parallelize CPU work and being confused why it isn't faster.
 - **IO-bound work on threads: real speedup.** A thread blocked on a network call, disk read, or `time.sleep` **releases the GIL** while waiting, letting another thread run. This is why threads are still the right tool for concurrent downloads, database queries, or file I/O.
+- **Not every runtime or library is bound.** NumPy and Pandas release the GIL inside their C code; Jython and IronPython have no GIL; PyPy has one (like CPython).
 - **Multiprocessing is unaffected.** Each process gets its own Python interpreter, its own memory space, and its own GIL — the next lesson covers this as the actual way to get CPU-bound parallelism in Python.
 
 ```knowledge-check
@@ -7674,6 +8259,155 @@ Eight tasks, never more than three requests in the handler at once. The client's
 $md$, 20, $json$[{"id":"httpx-q4","type":"mcq","correct":"b"},{"id":"httpx-q5","type":"mcq","correct":"b"},{"id":"httpx-q6","type":"mcq","correct":"b"},{"id":"httpx-q7","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('944185df-acc8-5c5c-9143-d5aaa023d166', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '`concurrent.futures`: One Pool API for Threads and Processes', 'notes', 13, $md$The Multithreading lesson introduced `ThreadPoolExecutor`. Its sibling `ProcessPoolExecutor` has the identical API, so moving from I/O-bound to CPU-bound work is a one-word change. This lesson shows the swap, how to collect results and errors, and the rule for choosing a tool.
+
+## Same API, different workers
+
+```python
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+import time
+
+def fetch(url):
+    time.sleep(0.5)            # stands in for a network wait: the GIL is released
+    return f"fetched {url}"
+
+def crunch(n):
+    return sum(i * i for i in range(n))   # pure computation: holds the GIL
+
+if __name__ == "__main__":     # required for process pools on spawn platforms (Windows/macOS)
+    urls = ["a", "b", "c", "d"]
+
+    with ThreadPoolExecutor(max_workers=4) as ex:      # I/O-bound -> threads
+        print(list(ex.map(fetch, urls)))
+
+    with ProcessPoolExecutor(max_workers=2) as ex:     # CPU-bound -> processes
+        print(list(ex.map(crunch, [10**6, 10**6, 10**6, 10**6])))
+```
+
+`map` returns results in **input order**, not completion order. Both executors are context managers: leaving the `with` block waits for all work and shuts the workers down.
+
+Processes bypass the GIL because each worker has its own interpreter, but arguments and return values must be picklable, and starting workers costs far more than starting threads. For tiny tasks the process pool can be slower than a plain loop.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "concurrency-executors-same-api-q1",
+      "type": "mcq",
+      "prompt": "You have a ThreadPoolExecutor job that is now CPU-bound (hashing large files). What is the smallest correct change?",
+      "options": [
+        { "id": "a", "text": "Swap ThreadPoolExecutor for ProcessPoolExecutor; the rest of the code stays the same" },
+        { "id": "b", "text": "Increase max_workers on the thread pool until it is fast enough" },
+        { "id": "c", "text": "Wrap the work in asyncio.gather" },
+        { "id": "d", "text": "Call time.sleep(0) inside the function to release the GIL" }
+      ],
+      "correct": "a",
+      "explanation": "CPU-bound Python code holds the GIL, so more threads don't help. ProcessPoolExecutor shares the API but runs workers in separate interpreters, giving real parallelism."
+    },
+    {
+      "id": "concurrency-executors-same-api-q2",
+      "type": "mcq",
+      "prompt": "Why is `if __name__ == \"__main__\":` needed around a ProcessPoolExecutor on Windows/macOS?",
+      "options": [
+        { "id": "a", "text": "Workers re-import the main module (spawn), so unguarded pool creation would recursively start new pools" },
+        { "id": "b", "text": "It makes the pool use more CPU cores" },
+        { "id": "c", "text": "It is only a style convention with no runtime effect" },
+        { "id": "d", "text": "It stops the GIL from being acquired" }
+      ],
+      "correct": "a",
+      "explanation": "With the spawn start method each worker imports the main module. Without the guard, that import would create another pool, which fails or recurses."
+    }
+  ]
+}
+```
+
+## `submit`, `Future` and `as_completed`
+
+Use `submit` when you want results as they finish or per-task error handling:
+
+```python
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
+
+def job(n):
+    time.sleep(0.3 * (3 - n))   # later jobs finish first
+    if n == 1:
+        raise ValueError("bad input 1")
+    return n * 10
+
+with ThreadPoolExecutor(max_workers=3) as ex:
+    futures = {ex.submit(job, n): n for n in range(3)}
+    for fut in as_completed(futures):          # completion order, not submit order
+        n = futures[fut]
+        try:
+            print(n, "->", fut.result())       # re-raises the worker's exception here
+        except ValueError as e:
+            print(n, "failed:", e)
+```
+
+An exception inside a worker is stored on the `Future` and only surfaces when you call `.result()` (or `.exception()`). With `ex.map`, it is raised when you iterate to that item. Dropping the futures without reading them silently loses the error.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "concurrency-executors-submit-q1",
+      "type": "mcq",
+      "prompt": "Where does an exception raised inside a worker submitted with ex.submit(...) surface?",
+      "options": [
+        { "id": "a", "text": "When you call .result() on the returned Future" },
+        { "id": "b", "text": "Immediately in the main thread at submit time" },
+        { "id": "c", "text": "Nowhere; worker exceptions are always swallowed" },
+        { "id": "d", "text": "Only when the executor is garbage collected" }
+      ],
+      "correct": "a",
+      "explanation": "The exception is stored on the Future and re-raised by .result(). If you never read the Future, the error is lost."
+    }
+  ]
+}
+```
+
+## Choosing the tool
+
+| Workload | Best tool | Why |
+|---|---|---|
+| I/O-bound, blocking libraries | `ThreadPoolExecutor` / `threading` | The GIL is released while waiting |
+| I/O-bound, many thousands of connections | `asyncio` | One thread, no per-task OS thread cost |
+| CPU-bound | `ProcessPoolExecutor` / `multiprocessing` | Separate interpreters, no shared GIL |
+| "Just run this function over an iterable" | `concurrent.futures` | Handles worker lifecycle and result collection |
+
+Inside async code, push blocking or CPU work off the event loop with `asyncio.to_thread` or `loop.run_in_executor(process_pool, ...)` (see the blocking-calls lesson).
+
+## Key takeaways
+
+- `ThreadPoolExecutor` and `ProcessPoolExecutor` share one API; pick by workload, not by habit.
+- `map` keeps input order; `as_completed` gives completion order.
+- Errors live on the `Future` until you read the result.
+- Process pools need picklable arguments, a `__main__` guard, and tasks big enough to repay the startup cost.
+
+```knowledge-check
+{
+  "questions": [
+    {
+      "id": "concurrency-executors-choose-q1",
+      "type": "mcq",
+      "prompt": "Which workload is the best fit for ProcessPoolExecutor?",
+      "options": [
+        { "id": "a", "text": "Resizing 500 large images" },
+        { "id": "b", "text": "Calling 500 REST endpoints" },
+        { "id": "c", "text": "Reading 500 rows one at a time from a remote database" },
+        { "id": "d", "text": "Waiting on 500 websocket messages" }
+      ],
+      "correct": "a",
+      "explanation": "Image resizing is CPU-bound, so separate processes give real parallelism. The other options are I/O waits where threads or asyncio are cheaper."
+    }
+  ]
+}
+```
+$md$, 15, $json$[{"id":"concurrency-executors-same-api-q1","type":"mcq","correct":"a"},{"id":"concurrency-executors-same-api-q2","type":"mcq","correct":"a"},{"id":"concurrency-executors-submit-q1","type":"mcq","correct":"a"},{"id":"concurrency-executors-choose-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: Iterators & Generators
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'Iterators & Generators', 8, 'Advanced')
@@ -8384,6 +9118,547 @@ This is the actual reason to reach for `attrgetter` over a lambda: when the attr
 }
 ```
 $md$, 10, $json$[{"id":"internals-operator-attrgetter-q1","type":"mcq","correct":"a"},{"id":"internals-operator-attrgetter-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('48f32fc5-b2ed-59f6-89a2-3ce40db61897', 'a575d044-3374-561b-9cf6-d44aa7b0f855', 'a1f87708-c87d-52ce-97b0-2349db4da084', 'Dunder Catalog, Attribute Access & Class State', 'notes', 5, $md$The first data-model lesson covered the dunders interviewers ask about most. This one is the rest of the catalog (reflected and in-place operators, truthiness, containers, formatting, `__new__`/`__del__`), the attribute-access hooks and their recursion trap, `functools.total_ordering`, and the class-versus-instance state questions that always sit next to them.
+
+## Operators: reflected, in-place and unary
+
+`a + b` first tries `a.__add__(b)`. If that returns `NotImplemented` (or `a`'s type has no `__add__`), Python tries the **reflected** method `b.__radd__(a)`. That is why `sum([Money(1), Money(2)])` needs `__radd__`: `sum` starts from the int `0`, so the first step is `0 + Money(1)`. `a += b` tries `__iadd__` first (mutate and return `self`), and falls back to `a = a + b` when it is missing. Unary operators have their own hooks.
+
+```python
+class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __repr__(self):
+        return f"Money({self.amount})"
+
+    def __add__(self, other):
+        if isinstance(other, Money):
+            return Money(self.amount + other.amount)
+        if isinstance(other, int):
+            return Money(self.amount + other)
+        return NotImplemented
+
+    def __radd__(self, other):          # int + Money lands here
+        return self.__add__(other)
+
+    def __iadd__(self, other):          # += mutates in place
+        self.amount += other.amount
+        return self
+
+    def __neg__(self):
+        return Money(-self.amount)
+
+    def __abs__(self):
+        return Money(abs(self.amount))
+
+
+print(5 + Money(10))                    # Money(15)  -> __radd__
+print(sum([Money(1), Money(2)]))        # Money(3)   -> 0 + Money(1) needs __radd__
+m = Money(1)
+alias = m
+m += Money(4)
+print(alias)                            # Money(5)   -> __iadd__ mutated the shared object
+print(-m, abs(Money(-3)))               # Money(-5) Money(3)
+```
+
+Immutable types (`int`, `str`, `tuple`) have no `__iadd__`, so `x += 1` rebinds the name; mutable ones (`list`) implement it and change the object in place, which is why `alias` above sees the change.
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-operators-q1", "type": "mcq",
+      "prompt": "sum([Money(1), Money(2)]) raises TypeError for a class with __add__ but no __radd__. Why?",
+      "options": [
+        {"id": "a", "text": "sum starts with the int 0, so the first step is 0 + Money(1), which needs Money.__radd__"},
+        {"id": "b", "text": "sum requires __iadd__"},
+        {"id": "c", "text": "sum requires __len__"},
+        {"id": "d", "text": "__add__ can only be used with the + operator, never inside sum"}
+      ],
+      "correct": "a",
+      "explanation": "int.__add__ returns NotImplemented for a Money, so Python tries Money.__radd__(0). Without it the addition fails." },
+    { "id": "advanced-python-interview-data-model-dunder-catalog-operators-q2", "type": "mcq",
+      "prompt": "What does a += b do when the left operand's class defines __iadd__?",
+      "options": [
+        {"id": "a", "text": "Calls __add__ and rebinds the name"},
+        {"id": "b", "text": "Calls __iadd__ and rebinds the name to whatever it returns (normally self, mutated in place)"},
+        {"id": "c", "text": "Calls __radd__ on b"},
+        {"id": "d", "text": "Raises TypeError"}
+      ],
+      "correct": "b",
+      "explanation": "__iadd__ is tried first; its return value is bound to the name. Returning self is the convention for in-place mutation." }
+] }
+```
+
+## Truthiness: `__bool__`, `__len__` and `__index__`
+
+Every object has a boolean context in `if`, `while` and `filter()`. Falsy: `0`, `0.0`, `""`, `[]`, `{}`, `()`, `set()`, `None`, `False`; everything else is truthy. For your own classes Python calls `__bool__`; if that is missing it falls back to `__len__` (zero is falsy); if neither exists the object is always truthy. `__index__` is the hook for "usable as an integer index": slicing, `range`, `hex()` and `bin()` all call it, and it is stricter than `__int__` (a float must not be usable as an index).
+
+```python
+a = [1, 0, "0", [], {}, (), "hello", ""]
+print(list(filter(bool, a)))        # [1, '0', 'hello']  ("0" is a non-empty string, so truthy)
+
+
+class Basket:
+    def __init__(self, items):
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+
+class Flag:
+    def __bool__(self):
+        return False
+
+
+class Slot:
+    def __index__(self):
+        return 2
+
+
+print(bool(Basket([])), bool(Basket([1])))   # False True  (falls back to __len__)
+print(bool(Flag()))                          # False
+print(["a", "b", "c", "d"][Slot()])          # c   -> __index__ makes it a valid index
+print(hex(Slot()), bin(Slot()))              # 0x2 0b10
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-truthiness-q1", "type": "mcq",
+      "prompt": "A class defines __len__ returning 0 and no __bool__. What is bool(instance)?",
+      "options": [
+        {"id": "a", "text": "True, objects are truthy by default"},
+        {"id": "b", "text": "False, truthiness falls back to __len__ when __bool__ is missing"},
+        {"id": "c", "text": "TypeError"},
+        {"id": "d", "text": "None"}
+      ],
+      "correct": "b",
+      "explanation": "Lookup order is __bool__, then __len__, then default True." },
+    { "id": "advanced-python-interview-data-model-dunder-catalog-truthiness-q2", "type": "mcq",
+      "prompt": "Which dunder lets an object be used directly as a list index or slice bound?",
+      "options": [
+        {"id": "a", "text": "__int__"},
+        {"id": "b", "text": "__float__"},
+        {"id": "c", "text": "__index__"},
+        {"id": "d", "text": "__getitem__"}
+      ],
+      "correct": "c",
+      "explanation": "__index__ marks a lossless integer conversion; sequences, range, hex and bin call it." }
+] }
+```
+
+## Containers: `__contains__`, `__setitem__`, `__delitem__`
+
+`len(obj)` and `obj[key]` are only part of the container protocol. `key in obj` calls `__contains__` (without it Python falls back to iterating via `__iter__`/`__getitem__`, which is O(n)), `obj[key] = v` calls `__setitem__`, and `del obj[key]` calls `__delitem__`. Any custom data structure should implement the set it supports so it behaves like a built-in.
+
+```python
+class Registry:
+    def __init__(self):
+        self._data = {}
+
+    def __len__(self):
+        return len(self._data)
+
+    def __getitem__(self, key):
+        return self._data[key]
+
+    def __setitem__(self, key, value):
+        self._data[key] = value
+
+    def __delitem__(self, key):
+        del self._data[key]
+
+    def __contains__(self, key):        # O(1), no iteration needed
+        return key in self._data
+
+
+r = Registry()
+r["a"] = 1
+print("a" in r, "b" in r, len(r))       # True False 1
+del r["a"]
+print("a" in r)                         # False
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-containers-q1", "type": "mcq",
+      "prompt": "Which statement triggers __delitem__?",
+      "options": [
+        {"id": "a", "text": "del obj"},
+        {"id": "b", "text": "del obj[key]"},
+        {"id": "c", "text": "obj.pop(key)"},
+        {"id": "d", "text": "obj[key] = None"}
+      ],
+      "correct": "b",
+      "explanation": "del obj only unbinds the name; del obj[key] calls type(obj).__delitem__(obj, key)." }
+] }
+```
+
+## Representation: `__str__` vs `__repr__`, `__format__`, `__bytes__`
+
+`__repr__` is for developers: unambiguous, ideally eval-able. `__str__` is for end users. Ask `repr()` "what is this object?" and `str()` "how do I display this?". Always define `__repr__`; add `__str__` only when you want a different user-facing format.
+
+| Scenario | Which is called |
+|---|---|
+| `print(obj)` | `__str__` |
+| `repr(obj)`, debugger, logs | `__repr__` |
+| Inside a list `[obj]` | `__repr__` |
+| `f"{obj!r}"` | `__repr__` (`!r` forces repr, `!s` forces str) |
+| `__str__` not defined | falls back to `__repr__` |
+| `__repr__` not defined | default `<Point object at 0x...>` |
+
+`format(obj, spec)` and f-string specs (`f"{obj:spec}"`) call `__format__(self, spec)`; `bytes(obj)` calls `__bytes__`. Built-ins use the same hook: `format(10, "b")` is `'1010'` and `format(10, "X")` is `'A'`.
+
+```python
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __repr__(self):
+        return f"Point({self.x}, {self.y})"      # dev-friendly, recreatable
+
+    def __str__(self):
+        return f"({self.x}, {self.y})"           # user-friendly
+
+    def __format__(self, spec):
+        if spec == "polar":
+            return f"r={(self.x ** 2 + self.y ** 2) ** 0.5:.1f}"
+        return str(self)
+
+    def __bytes__(self):
+        return f"{self.x},{self.y}".encode()
+
+
+p = Point(3, 4)
+print(repr(p))                 # Point(3, 4)
+print(str(p))                  # (3, 4)
+print(p)                       # (3, 4)  <- print uses __str__
+print([p])                     # [Point(3, 4)]  <- containers use __repr__
+print(f"{p!r} {p} {p:polar}")  # Point(3, 4) (3, 4) r=5.0
+print(bytes(p))                # b'3,4'
+
+
+class OnlyRepr:
+    def __repr__(self):
+        return "OnlyRepr()"
+
+
+print(str(OnlyRepr()))         # OnlyRepr()  <- __str__ falls back to __repr__
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-repr-q1", "type": "mcq",
+      "prompt": "A class defines only __repr__. What does print(obj) show?",
+      "options": [
+        {"id": "a", "text": "The default <... object at 0x...> text"},
+        {"id": "b", "text": "Whatever __repr__ returns, because __str__ falls back to __repr__"},
+        {"id": "c", "text": "An AttributeError"},
+        {"id": "d", "text": "An empty string"}
+      ],
+      "correct": "b",
+      "explanation": "object.__str__ calls repr(self). The reverse is not true: a class with only __str__ still prints the default text for repr()." },
+    { "id": "advanced-python-interview-data-model-dunder-catalog-repr-q2", "type": "mcq",
+      "prompt": "What does f\"{obj!r}\" do?",
+      "options": [
+        {"id": "a", "text": "Formats using __format__ with spec 'r'"},
+        {"id": "b", "text": "Calls repr(obj) before formatting"},
+        {"id": "c", "text": "Calls str(obj)"},
+        {"id": "d", "text": "Reverses the string"}
+      ],
+      "correct": "b",
+      "explanation": "!r applies repr(), !s applies str(), !a applies ascii(), before the format spec runs." }
+] }
+```
+
+## Attribute access: `__getattr__` vs `__getattribute__`
+
+`__getattribute__` runs on **every** attribute read. `__getattr__` is the fallback, called only when normal lookup (instance dict, class, MRO) fails. `__setattr__` and `__delattr__` intercept writes and deletes; `__dir__` customizes what `dir(obj)` lists.
+
+The trap: inside `__getattribute__` (or `__setattr__`), touching `self.anything` re-enters the same hook and recurses forever. Delegate to `super()` or `object.__getattribute__` instead.
+
+```python
+class Lazy:
+    def __init__(self):
+        self.real = 1
+
+    def __getattr__(self, name):                    # only for MISSING attributes
+        return f"<default for {name}>"
+
+
+class Logged:
+    def __init__(self):
+        self.value = 42
+
+    def __getattribute__(self, name):               # EVERY read, even self.value
+        print(f"reading {name}")
+        return super().__getattribute__(name)       # NOT self.__dict__[name]
+
+
+class Broken:
+    value = 1
+
+    def __getattribute__(self, name):
+        return self.value                            # self.value calls __getattribute__ again
+
+
+l = Lazy()
+print(l.real, l.missing)        # 1 <default for missing>
+print(Logged().value)           # reading value / 42
+try:
+    Broken().value
+except RecursionError:
+    print("RecursionError")
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-attr-access-q1", "type": "mcq",
+      "prompt": "When is __getattr__ called?",
+      "options": [
+        {"id": "a", "text": "On every attribute read"},
+        {"id": "b", "text": "Only when normal lookup fails to find the attribute"},
+        {"id": "c", "text": "Only when assigning attributes"},
+        {"id": "d", "text": "Only for dunder attributes"}
+      ],
+      "correct": "b",
+      "explanation": "__getattribute__ is the unconditional hook; __getattr__ is the fallback after it raises AttributeError." },
+    { "id": "advanced-python-interview-data-model-dunder-catalog-attr-access-q2", "type": "mcq",
+      "prompt": "Why does reading self.x inside __getattribute__ cause infinite recursion?",
+      "options": [
+        {"id": "a", "text": "self.x is itself an attribute read, which calls __getattribute__ again"},
+        {"id": "b", "text": "Python forbids attribute reads in dunder methods"},
+        {"id": "c", "text": "__getattribute__ runs only once per object"},
+        {"id": "d", "text": "x is missing, so __getattr__ is called forever"}
+      ],
+      "correct": "a",
+      "explanation": "Use super().__getattribute__(name) or object.__getattribute__(self, name) to read without re-entering the hook." }
+] }
+```
+
+## `functools.total_ordering`
+
+Sorting and comparing needs `__lt__`, `__le__`, `__gt__`, `__ge__` plus `__eq__`. Define `__eq__` and **one** ordering method, decorate the class, and `total_ordering` generates the rest. It costs a little speed per comparison versus hand-written methods, so for hot paths write them out (or use `@dataclass(order=True)`, covered in the dataclasses lessons).
+
+```python
+from functools import total_ordering
+
+
+@total_ordering
+class Version:
+    def __init__(self, major, minor):
+        self.major, self.minor = major, minor
+
+    def __eq__(self, other):
+        return (self.major, self.minor) == (other.major, other.minor)
+
+    def __lt__(self, other):
+        return (self.major, self.minor) < (other.major, other.minor)
+
+    def __repr__(self):
+        return f"v{self.major}.{self.minor}"
+
+
+print(Version(1, 2) <= Version(1, 3))                    # True  (__le__ generated)
+print(Version(2, 0) > Version(1, 9))                     # True  (__gt__ generated)
+print(sorted([Version(2, 0), Version(1, 5), Version(1, 2)]))  # [v1.2, v1.5, v2.0]
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-total-ordering-q1", "type": "mcq",
+      "prompt": "What must a class define for @total_ordering to work?",
+      "options": [
+        {"id": "a", "text": "__eq__ and exactly one of __lt__, __le__, __gt__, __ge__"},
+        {"id": "b", "text": "All four ordering methods"},
+        {"id": "c", "text": "Only __hash__"},
+        {"id": "d", "text": "__index__"}
+      ],
+      "correct": "a",
+      "explanation": "The decorator derives the other three ordering methods from __eq__ plus one given method." }
+] }
+```
+
+## Lifecycle: `__new__`, `__del__`, `__dir__`
+
+`__new__(cls, ...)` **creates** the instance (a static method returning it); `__init__` then initializes it. Override `__new__` for immutable subclasses (`int`, `str`, `tuple`), singletons and caching. `__del__` runs when the object is about to be destroyed; its timing is not guaranteed (see the garbage-collection lessons), so never rely on it for releasing resources, use a context manager. `__dir__` customizes `dir(obj)`.
+
+```python
+class Singleton:
+    _instance = None
+
+    def __new__(cls, *args, **kwargs):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __init__(self, value):
+        self.value = value                 # runs on EVERY Singleton(...) call
+
+
+class Celsius(float):
+    def __new__(cls, degrees):            # immutable type: value fixed at creation
+        return super().__new__(cls, degrees)
+
+    def __dir__(self):
+        return ["degrees_f"]
+
+    @property
+    def degrees_f(self):
+        return self * 9 / 5 + 32
+
+
+a, b = Singleton(1), Singleton(2)
+print(a is b, a.value)                     # True 2   (same object, re-initialized)
+print(Celsius(100).degrees_f)              # 212.0
+print(dir(Celsius(0)))                     # ['degrees_f']
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-lifecycle-q1", "type": "mcq",
+      "prompt": "Which runs first when you call MyClass()?",
+      "options": [
+        {"id": "a", "text": "__init__, then __new__"},
+        {"id": "b", "text": "__new__ creates the instance, then __init__ initializes it"},
+        {"id": "c", "text": "__del__"},
+        {"id": "d", "text": "Only __init__ exists; __new__ is optional sugar"}
+      ],
+      "correct": "b",
+      "explanation": "__new__ returns the instance; if it returns an instance of cls, __init__ is then called on it." }
+] }
+```
+
+## Metaprogramming hooks: `__class_getitem__`, `__instancecheck__`
+
+`__class_getitem__(cls, key)` makes `MyClass[int]` valid syntax on the **class** (this is how `list[int]` works). `__instancecheck__` is defined on a **metaclass** and customizes `isinstance(obj, SomeClass)`; `__subclasscheck__` does the same for `issubclass`.
+
+```python
+class Box:
+    def __class_getitem__(cls, item):
+        return f"{cls.__name__}[{item.__name__}]"
+
+
+class EvenMeta(type):
+    def __instancecheck__(cls, instance):
+        return isinstance(instance, int) and instance % 2 == 0
+
+
+class Even(metaclass=EvenMeta):
+    pass
+
+
+print(Box[int])                     # Box[int]
+print(isinstance(4, Even), isinstance(3, Even))   # True False
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-meta-hooks-q1", "type": "mcq",
+      "prompt": "Where must __instancecheck__ be defined to change isinstance(x, Cls)?",
+      "options": [
+        {"id": "a", "text": "On Cls itself as an instance method"},
+        {"id": "b", "text": "On Cls's metaclass"},
+        {"id": "c", "text": "On x's class"},
+        {"id": "d", "text": "In the builtins module"}
+      ],
+      "correct": "b",
+      "explanation": "isinstance(x, Cls) calls type(Cls).__instancecheck__(Cls, x), so the hook lives on the metaclass." }
+] }
+```
+
+## Class vs instance variables, `@classmethod` state and `.mro()`
+
+A class variable lives on the class and is shared; an instance variable lives in the instance `__dict__`. Reading `obj.attr` finds the instance value first, then the class's. **Assigning** `obj.attr = ...` always creates or updates the instance attribute and *shadows* the class one, while `Class.attr = ...` changes it for every instance that has not shadowed it. A `@classmethod` can change class state (not only act as an alternate constructor); a `@staticmethod` is a namespaced utility with no access to class or instance. `Cls.mro()` (same list as `Cls.__mro__`, as a list) shows lookup order, and `super()` follows it.
+
+```python
+class Dog:
+    species = "Canis lupus"          # class variable, shared
+
+    def __init__(self, name):
+        self.name = name             # instance variable, per object
+
+
+d1, d2 = Dog("Bruno"), Dog("Max")
+print(d1.species, d2.species)        # Canis lupus Canis lupus
+Dog.species = "Changed"
+print(d1.species, d2.species)        # Changed Changed
+d1.species = "Shadowed"              # creates an instance attribute only
+print(d1.species, d2.species, Dog.species)   # Shadowed Changed Changed
+
+
+class Pizza:
+    base_price = 10
+
+    def __init__(self, toppings):
+        self.toppings = toppings
+
+    @classmethod
+    def margherita(cls):
+        return cls(["mozzarella", "basil"])        # alternate constructor
+
+    @classmethod
+    def update_base_price(cls, new_price):
+        cls.base_price = new_price                 # modifies class attribute
+
+    @staticmethod
+    def is_valid_topping(topping):
+        return topping in ["mozzarella", "basil", "pepperoni"]   # no class/instance access
+
+
+pizza = Pizza.margherita()
+Pizza.update_base_price(12)
+print(pizza.base_price, Pizza.is_valid_topping("basil"))   # 12 True
+
+
+class A: pass
+class B(A): pass
+class C(A): pass
+class D(B, C): pass
+print([k.__name__ for k in D.mro()])   # ['D', 'B', 'C', 'A', 'object']
+```
+
+Python has no enforced `private`. The convention is `_name` for internal, `__name` (mangled to `_Class__name`) to avoid subclass collisions, and `@property` for controlled access; the philosophy is "we are all consenting adults here". Related earlier lessons: Encapsulation and `@staticmethod`/`@classmethod` (OOP section), MRO (this section).
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-data-model-dunder-catalog-class-state-q1", "type": "mcq",
+      "prompt": "After d1.species = 'X' (where species is a class variable), what does d2.species return?",
+      "options": [
+        {"id": "a", "text": "'X'"},
+        {"id": "b", "text": "The class value; the assignment only created an attribute on d1"},
+        {"id": "c", "text": "AttributeError"},
+        {"id": "d", "text": "None"}
+      ],
+      "correct": "b",
+      "explanation": "Assignment through an instance never writes to the class; it shadows the class attribute on that instance only." },
+    { "id": "advanced-python-interview-data-model-dunder-catalog-class-state-q2", "type": "mcq",
+      "prompt": "Pizza.update_base_price(12) is a @classmethod doing cls.base_price = 12. What changes?",
+      "options": [
+        {"id": "a", "text": "Only the instance that called it"},
+        {"id": "b", "text": "The class attribute, visible to every instance that has not shadowed it"},
+        {"id": "c", "text": "Nothing, classmethods are read-only"},
+        {"id": "d", "text": "It raises because cls is immutable"}
+      ],
+      "correct": "b",
+      "explanation": "cls is the class object, so assigning to it changes shared class state." }
+] }
+```
+
+## Key takeaways
+
+- `+` tries `__add__`, then the other operand's `__radd__` (this is what `sum` needs); `+=` tries `__iadd__` then falls back to `__add__`.
+- Truthiness: `__bool__`, then `__len__`, then always true. `__index__` means "safe as an integer index".
+- `print` and `str` use `__str__` (fallback `__repr__`); containers and `!r` use `__repr__`; always define `__repr__`.
+- `__getattribute__` runs on every read, `__getattr__` only on misses; use `super().__getattribute__` inside to avoid infinite recursion.
+- `total_ordering`: `__eq__` plus one ordering method gives all six comparisons.
+- `__new__` creates, `__init__` initializes, `__del__` is not a cleanup mechanism.
+- Writing through an instance shadows a class variable; writing through the class or a `@classmethod` changes it for everyone.
+$md$, 20, $json$[{"id":"advanced-python-interview-data-model-dunder-catalog-operators-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-data-model-dunder-catalog-operators-q2","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-truthiness-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-truthiness-q2","type":"mcq","correct":"c"},{"id":"advanced-python-interview-data-model-dunder-catalog-containers-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-repr-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-repr-q2","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-attr-access-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-attr-access-q2","type":"mcq","correct":"a"},{"id":"advanced-python-interview-data-model-dunder-catalog-total-ordering-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-data-model-dunder-catalog-lifecycle-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-meta-hooks-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-class-state-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-data-model-dunder-catalog-class-state-q2","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Decorators, Dataclasses & Metaprogramming
@@ -9369,6 +10644,117 @@ This is the general pattern behind most "magic" class-based frameworks: a metacl
 }
 ```
 $md$, 30, $json$[{"id":"metaclasses-context-managers-metaclasses-q1","type":"mcq","correct":"b"},{"id":"metaclasses-context-managers-metaclasses-q2","type":"mcq","correct":"b"},{"id":"metaclasses-context-managers-metaclasses-q3","type":"mcq","correct":"b"},{"id":"metaclasses-context-managers-metaclasses-in-frameworks-q1","type":"mcq","correct":"b"},{"id":"metaclasses-context-managers-metaclasses-in-frameworks-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('2b40d943-484f-5ccb-aad9-1343d7a35fa1', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'Dataclass order=True, eq=False and field options', 'notes', 5, $md$Adds the dataclass options the earlier dataclass lesson did not cover: ordering, turning off generated equality, and hiding a field from `repr`.
+
+## `order=True`: comparisons by field order
+
+`@dataclass(order=True)` generates `<`, `<=`, `>`, `>=` that compare instances as tuples of their fields **in declaration order**, so field order decides the sort. It requires `eq=True` (the default) and compares only same-class instances.
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass(order=True)
+class Player:
+    score: int
+    name: str
+
+
+a, b = Player(10, "zed"), Player(10, "amy")
+print(a > b)                                   # True: scores tie, then "zed" > "amy"
+print(sorted([Player(5, "x"), Player(1, "y"), Player(3, "z")]))
+# [Player(score=1, name='y'), Player(score=3, name='z'), Player(score=5, name='x')]
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-decorators-dataclasses-order-q1", "type": "mcq",
+      "prompt": "With @dataclass(order=True) and fields (score, name), how are two instances compared?",
+      "options": [
+        {"id": "a", "text": "As tuples (score, name), in field declaration order"},
+        {"id": "b", "text": "Alphabetically by field name"},
+        {"id": "c", "text": "By id()"},
+        {"id": "d", "text": "Only by the first field, ties are errors"}
+      ],
+      "correct": "a",
+      "explanation": "Generated ordering compares (self.score, self.name) < (other.score, other.name)." }
+] }
+```
+
+## `eq=False` and `field(repr=False)`
+
+By default a dataclass generates `__eq__` comparing all fields, which also sets `__hash__` to `None` (unhashable) unless `frozen=True`. `eq=False` skips that: instances keep identity equality (`a == b` only if the same object) and stay hashable by identity, which is right for entities with lifecycle (connections, sessions). `field(repr=False)` hides a field, such as a password, from the generated `__repr__` (and so from logs).
+
+```python
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+
+@dataclass(eq=False)
+class Session:
+    user: str
+    token: str = field(repr=False)
+
+
+print(Point(1, 2) == Point(1, 2))              # True (field-wise)
+try:
+    hash(Point(1, 2))
+except TypeError:
+    print("unhashable")                        # eq=True without frozen removes __hash__
+s1, s2 = Session("amy", "secret"), Session("amy", "secret")
+print(s1 == s2, s1 == s1, hash(s1) is not None)  # False True True
+print(s1)                                      # Session(user='amy')   token hidden
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "advanced-python-interview-decorators-dataclasses-eq-q1", "type": "mcq",
+      "prompt": "Two @dataclass(eq=False) instances hold identical field values. What does a == b return?",
+      "options": [
+        {"id": "a", "text": "True"},
+        {"id": "b", "text": "False, equality falls back to identity"},
+        {"id": "c", "text": "TypeError"},
+        {"id": "d", "text": "None"}
+      ],
+      "correct": "b",
+      "explanation": "No __eq__ is generated, so object's identity comparison applies." },
+    { "id": "advanced-python-interview-decorators-dataclasses-eq-q2", "type": "mcq",
+      "prompt": "Why is a default @dataclass (eq=True, not frozen) unhashable?",
+      "options": [
+        {"id": "a", "text": "Field-wise equality on mutable data would make hashes change, so __hash__ is set to None"},
+        {"id": "b", "text": "Dataclasses cannot define __hash__"},
+        {"id": "c", "text": "Only frozen=True is allowed"},
+        {"id": "d", "text": "hash() only works on ints"}
+      ],
+      "correct": "a",
+      "explanation": "Mutable value-equal objects must not be dict keys; use frozen=True (or unsafe_hash=True deliberately) for hashability." },
+    { "id": "advanced-python-interview-decorators-dataclasses-eq-q3", "type": "mcq",
+      "prompt": "What does field(repr=False) do?",
+      "options": [
+        {"id": "a", "text": "Removes the attribute from the instance"},
+        {"id": "b", "text": "Leaves the field out of the generated __repr__"},
+        {"id": "c", "text": "Makes the field read-only"},
+        {"id": "d", "text": "Excludes it from __eq__"}
+      ],
+      "correct": "b",
+      "explanation": "repr=False only affects the generated repr; use compare=False to exclude it from equality." }
+] }
+```
+
+## Key takeaways
+
+- `order=True`: comparisons use field declaration order as a tuple; needs `eq=True`.
+- Default dataclass is value-equal and unhashable; `frozen=True` restores hashing, `eq=False` keeps identity semantics.
+- `field(repr=False)` hides secrets from `repr`; `compare=False` excludes from equality.
+$md$, 10, $json$[{"id":"advanced-python-interview-decorators-dataclasses-order-q1","type":"mcq","correct":"a"},{"id":"advanced-python-interview-decorators-dataclasses-eq-q1","type":"mcq","correct":"b"},{"id":"advanced-python-interview-decorators-dataclasses-eq-q2","type":"mcq","correct":"a"},{"id":"advanced-python-interview-decorators-dataclasses-eq-q3","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Context Managers
@@ -10935,9 +12321,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('cf30244b-cfe3-5e06-a244-290e1945e6e1', '00000000-0000-0000-0000-000000000014', 'a575d044-3374-561b-9cf6-d44aa7b0f855', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58') AND lab_id IS NOT NULL;
-DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
-DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', '005337ef-748c-5ca7-a12a-0ae521338a72', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', 'd9629e09-6597-5db2-a59b-f18e7bc136e2', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '1a495e16-8882-5bac-a2b8-1b84c6075368', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'c451aae8-f08e-5361-9eef-342f2ef5ed2b', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '944185df-acc8-5c5c-9143-d5aaa023d166', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '48f32fc5-b2ed-59f6-89a2-3ce40db61897', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '2b40d943-484f-5ccb-aad9-1343d7a35fa1', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', '005337ef-748c-5ca7-a12a-0ae521338a72', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', 'd9629e09-6597-5db2-a59b-f18e7bc136e2', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '1a495e16-8882-5bac-a2b8-1b84c6075368', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'c451aae8-f08e-5361-9eef-342f2ef5ed2b', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '944185df-acc8-5c5c-9143-d5aaa023d166', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '48f32fc5-b2ed-59f6-89a2-3ce40db61897', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '2b40d943-484f-5ccb-aad9-1343d7a35fa1', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('02cafbdd-120a-5fe5-8160-ade3ea6d4b0b', 'f1133c07-28d5-5d55-aebe-7d44d092a06f', 'f4aabe1c-871f-576a-b409-d2c19a36d868', 'cff72f5f-5902-55d4-9054-4837cf39da4c', 'a13be90d-a670-59f6-b4a4-2d81243c2b43', '2e2f5ef2-cd25-5b63-9cfa-48dd6df53cf7', '8cdceb2d-5918-54c9-999d-8bfd80dbaa6f', '053dda60-8533-5328-894c-fe7282671bef', 'de0f27d6-5b70-55f1-a0bf-9dbcd220b8a2', '005337ef-748c-5ca7-a12a-0ae521338a72', 'a274a895-f337-5b50-bebd-0bb6998b6922', 'f2bc1121-1b22-595f-abf2-528d7c2f2f59', '1643be0a-43e1-5005-85e6-02e8e24b5337', 'd9629e09-6597-5db2-a59b-f18e7bc136e2', '625b6756-3411-5780-9654-3580edac40d1', '59de5905-92d5-5f7f-9371-28753755e3f0', 'e09ee0d5-fed8-5122-bf21-a7e8dbe6dad3', '377cc8cf-f45e-505f-a13d-9e2ba01efcf3', '0f12c51a-0720-5715-b0aa-0222af498111', '3b4b225b-88a2-5fd7-9d54-ff6d8e9e7c79', '6bee287b-e3df-58d1-b78c-e20c80ccbc29', '027353fc-0de4-52c8-a442-b0fc1832463c', 'bc8e48a1-61ea-539f-9b40-c9f844ab6038', 'c7803662-3753-5c1c-80c3-f9d66f860c47', '5fa2cd55-15cf-592a-a300-aaa03758e4eb', 'a915b846-e56e-50e8-b9e9-11462996d503', 'b29dfba0-d998-5454-948f-cdfaa34cc93d', 'd1e7628a-a1a8-5795-90d4-c14ce1972a6b', '1a495e16-8882-5bac-a2b8-1b84c6075368', '4967c051-0c4e-5e52-b3e3-7192d2a24a03', 'ed523ce6-bc16-5a2b-96c7-f9cb8690a0df', 'b56f5cd0-7e03-5c2b-b41f-83b550d4aeae', 'c32a7095-b38a-5f19-96fc-5fd87988b412', '87a4c4d0-9798-584d-a931-c0159146e404', '5aa6fe70-68dc-5dd4-a70f-55268966ca22', 'c451aae8-f08e-5361-9eef-342f2ef5ed2b', 'cde878ce-2df0-5eae-9306-5373b1cf8837', 'c328f3b4-b903-5d25-8220-ba18de4584a2', 'dfefbab7-94a2-5e64-baf4-fbcc1a57d5f4', '9bf76712-b21a-5949-8ea6-212611446507', '0938b850-0662-5f5c-8023-51295e46d69a', '6733d008-be77-5a1a-82a0-4637f0918fe9', 'b02cb7da-aa42-57a2-8f82-3374e8ddef6a', '8b7f105c-26f2-523b-86eb-084c333b1f76', '0d7b5537-0852-5349-9442-c4bc4acf79c8', '31ac7149-66ed-5b58-96ab-d0e37c4874cb', '00cb0ae3-f022-5533-932f-79f6ff7b7837', '343487da-2e28-5527-a8a6-4f53acaa0236', 'bf8f5167-65ca-5076-b0a1-cbfce57e5f08', '4425e137-cdf5-5ba6-a9de-9d6014c94ee3', 'c476ada9-6bbf-5281-a7d7-2a2018359a4e', '32fbf1cb-8072-57cc-8595-02a15ba169c5', '56f7c50a-a2a1-5de1-84c4-8b7a4a1b49cf', 'a54cca68-d371-5514-824d-52f649cb4c97', '944185df-acc8-5c5c-9143-d5aaa023d166', '9ca8601e-3dd5-5468-a643-88bdc1e7a3af', '6a496224-0762-5fc9-9479-7ba522e96442', '0518f441-7052-525d-b58a-33edabd41fbf', 'af5ce63e-3c3a-5f41-af28-d8d5952d9c0f', 'f75685cf-ea22-5da3-96ea-78efee05b98e', '79723416-8c0d-54d9-ac46-a56ab7accfc4', '21acad42-005b-5552-8ffa-110ec776bdf7', '48f32fc5-b2ed-59f6-89a2-3ce40db61897', '1488a14d-359f-5da5-acd9-e3f9dc41e0e4', '9d1d56cf-d50f-553e-b700-ba9df3bb2658', 'e19573e1-5baf-5b54-b4dd-1b4dbc6c72b6', '68278478-0018-59f8-85bc-d81d5d7478a1', '057c09cb-7260-58b9-802e-4ea6c35c72cd', '2b40d943-484f-5ccb-aad9-1343d7a35fa1', '19fcbb96-7247-5931-ba34-e8323decf1a9', '0cf7e9b3-11c9-5dc2-8824-655a38ed5420', 'ce39a83b-ee0e-5789-b144-43eac9c9601b', '09f3cdff-5f4f-5301-abe9-8a106c73a4f0', 'a567104f-0265-54ed-a5a8-8d0a3fb41665', 'e5612890-3fb2-5084-9b75-ce8946a78270', '4b06d65f-e368-5740-96f7-9b7dccf8beee', 'bcb355f8-0618-5e62-99ac-561a603bbf7c', '3fc664eb-66e4-5bac-98a7-a1a6631c5046', '6a4ce952-5f1b-5bf7-b89f-8b692f5f7b58');
 DELETE FROM course_sections WHERE course_id = 'a575d044-3374-561b-9cf6-d44aa7b0f855' AND id NOT IN ('ddde0231-8e2c-52dd-a516-cb2c457edee3', '6e2b8cd1-14ce-5765-bcfb-849fc644bafa', 'd5c56687-63d6-5979-9b71-094dbc193781', '7250ad7d-5dbf-51ef-a021-a3bc1a7a977d', 'b37c1248-560c-58a0-9553-a6f97e67bdc1', '012c80ac-4e8f-5205-8f62-ce79738eaa79', '9611f948-d8bd-544b-ac64-8494c8344d6b', 'b27ee0eb-7aa7-5cd9-bb97-93c1544a7ef4', '98b68cee-490d-5b44-a0f5-50f1333a1d8f', 'a1f87708-c87d-52ce-97b0-2349db4da084', '6ff93f4a-2837-5cbd-9213-c1c70cc0ba4d', 'aa8e2103-5171-536c-8e60-276955af7a4d', '28d98742-f3ee-57d2-b776-3a92dbf0cd4c', '17b37b3f-2a88-5247-be6b-9816add91da8', '2f34dbb2-5f0f-5efb-8484-f28b71d19b9d');
 
 COMMIT;
