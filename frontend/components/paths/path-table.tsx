@@ -1,5 +1,6 @@
 import type { GroupMeta, PathItem } from "@/lib/server/paths";
 import { PathTableRow } from "@/components/paths/path-table-row";
+import { RevealRowOnLoad } from "@/components/paths/reveal-row-on-load";
 import { PathItemGroups } from "@/components/paths/path-item-groups";
 import { AddItemInlineRow } from "@/components/paths/add-item-inline-row";
 import { groupItems, type GroupBy } from "@/lib/paths/group-items";
@@ -43,6 +44,7 @@ export function PathTable({
         </p>
       ) : groupBy === "none" ? (
         <ul className="card-base divide-y divide-border overflow-hidden rounded-lg p-0">
+          <RevealRowOnLoad />
           {items.map((item) => (
             <PathTableRow
               isActive={item.id === activeItemId}

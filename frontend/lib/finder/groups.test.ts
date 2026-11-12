@@ -22,6 +22,13 @@ describe("finder groups", () => {
     expect(labels({})).toEqual(["This path", "Overview"]);
   });
 
+  it("shows only the first rows of a big object at All, and all of them at its own level", () => {
+    const big: FinderGroup[] = [{ label: "This path", entries: Array.from({ length: 30 }, (_, i) => entry(`P${i}`)), browse: true }];
+    const rows = (level: number) => buildGroups({ ...base, scope: big, level })[0].rows.length;
+    expect(rows(0)).toBe(5);
+    expect(rows(1)).toBe(30);
+  });
+
   it("adds other objects once there is a query, matching by title", () => {
     expect(labels({ query: "sql" })).toEqual(["Courses"]);
   });
@@ -52,5 +59,19 @@ describe("finder groups", () => {
     const items = [page("/paths/roadmaps"), page("/paths/roadmaps/deep"), page("/labs/x")];
     const mine: FinderGroup[] = [{ label: "Paths", entries: [entry("Python", { href: "/paths/python", parent: "/paths" }), entry("Other", { parent: "/x" })] }];
     expect(siblingsOf("/paths", items, mine).map((s) => s.href)).toEqual(["/paths/roadmaps", "/paths/python"]);
+  });
+
+  it("lists your recent and most visited pages while the box is empty, each page once, never the page you are on", () => {
+    const page = (label: string) => ({ label, href: `/${label}`, icon: Home });
+    const [a, b, c, d] = ["a", "b", "c", "d"].map(page);
+    const args = { ...base, scope: [], sections: [{ label: "Pages", items: [a, b, c, d] }], allItems: [a, b, c, d], onPath: (i: { href: string }) => i.href === "/a" };
+    const groups = buildGroups({ ...args, visits: { recent: ["/a", "/b", "/c", "/zzz"], frequent: ["/b", "/d", "/a"] } });
+    expect(groups.map((g) => [g.label, g.rows.map((r) => r.label)])).toEqual([
+      ["Recent", ["b", "c"]],
+      ["Most visited", ["d"]],
+      ["Pages", ["a", "b", "c", "d"]],
+    ]);
+    expect(new Set(groups.flatMap((g) => g.rows.map((r) => r.id))).size).toBe(7);
+    expect(buildGroups({ ...args, query: "b", visits: { recent: ["/b"], frequent: [] } }).map((g) => g.label)).toEqual(["Results"]);
   });
 });

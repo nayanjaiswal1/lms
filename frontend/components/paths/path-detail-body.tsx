@@ -35,6 +35,7 @@ import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy 
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { parseSolvedRange, solvedInRange } from "@/lib/paths/solved-filter";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
+import type { PathMistake } from "@/lib/server/mistakes";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 
 const VIEW_OPTIONS = {
@@ -71,6 +72,8 @@ interface PathDetailBodyProps {
   buddy: ReactNode;
   /** Today's study log text. */
   dailyLog: string;
+  /** The mistakes logged on this path's problems. */
+  mistakes: PathMistake[];
 }
 
 /** Everything below a path's title, the same for every path, signed in or out. */
@@ -105,7 +108,7 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
   );
 }
 
-function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog }: PathDetailBodyProps) {
+function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog, mistakes }: PathDetailBodyProps) {
   const generated = isGenerated(path);
   const listOn = useIsEntitled(FEATURES.PATH_LIST_VIEW);
   const search = useSearchParams();
@@ -197,7 +200,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     ) : shownView === "map" ? (
       <RoadmapGraph phases={phases} />
     ) : shownView === "notes" ? (
-      <PathNotesView items={visible} />
+      <PathNotesView items={visible} mistakes={mistakes} />
     ) : shownView === "table" ? (
       <PathGridView filters={filters} groupBy={groupBy} groupMeta={path.group_meta} items={visible} />
     ) : tracked ? (
