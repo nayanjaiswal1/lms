@@ -2,14 +2,14 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-10-25T14:32:55Z
+-- Generated at: 2026-11-12T13:51:55Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
 
 -- ─── Course: 45-Day Interview Preparation Bootcamp ─────────────────────────────────────────────
 INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)
-VALUES ('57f5e0f7-67b7-55ab-a3e7-469947105cd5', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', '45-Day Interview Preparation Bootcamp', 'interview-prep-45', 'A full-stack engineer interview preparation track (3+ years experience), split into independent subjects you can study in any order or pick just the ones your own interview loop covers. Data Structures & Algorithms covers every core pattern from arrays to dynamic programming with practice tests along the way. System Design starts with the foundations (estimation, caching, sharding, CAP, messaging, consensus, resilience) and builds up to full case-study designs of real products. Low-Level Design covers OOP, SOLID, the classic design patterns, and building systems like a parking lot or an elevator from scratch. Backend goes deep on Python, Django, FastAPI, PostgreSQL, Redis and queues, and API design. Frontend covers JavaScript and CSS fundamentals through React internals, performance, and TypeScript. Behavioral prep covers STAR stories, company research, and interview-day logistics. Every subject ends with mock interview rounds and a rubric to grade yourself against.', '/course-covers/interview-prep-45.svg', 'intermediate', ARRAY['interview-prep','dsa','system-design','hld','lld','design-patterns','react','django','fastapi','postgresql','behavioral'], 'published', true, true, 160.4, false)
+VALUES ('57f5e0f7-67b7-55ab-a3e7-469947105cd5', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000012', '45-Day Interview Preparation Bootcamp', 'interview-prep-45', 'A full-stack engineer interview preparation track (3+ years experience), split into independent subjects you can study in any order or pick just the ones your own interview loop covers. Data Structures & Algorithms covers every core pattern from arrays to dynamic programming with practice tests along the way. System Design starts with the foundations (estimation, caching, sharding, CAP, messaging, consensus, resilience) and builds up to full case-study designs of real products. Low-Level Design covers OOP, SOLID, the classic design patterns, and building systems like a parking lot or an elevator from scratch. Backend goes deep on Python, Django, FastAPI, PostgreSQL, Redis and queues, and API design. Frontend covers JavaScript and CSS fundamentals through React internals, performance, and TypeScript. Behavioral prep covers STAR stories, company research, and interview-day logistics. Every subject ends with mock interview rounds and a rubric to grade yourself against.', '/course-covers/interview-prep-45.svg', 'intermediate', ARRAY['interview-prep','dsa','system-design','hld','lld','design-patterns','react','django','fastapi','postgresql','behavioral'], 'published', true, true, 171.8, false)
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();
 
 UPDATE course_sections SET position = position + 100000 WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5';
@@ -33148,6 +33148,3843 @@ Do each lab twice. The first time, solve it. The second time, narrate: say what 
 $md$, 15, $json$[{"id":"backend-django-debugging-labs-process-q1","type":"mcq","correct":"b"},{"id":"backend-django-debugging-labs-practice-q1","type":"mcq","correct":"a"},{"id":"backend-django-debugging-labs-narrate-q1","type":"mcq","correct":"b"}]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('faf6d4d2-f18e-5299-828d-67b645ba1ad0', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Django ORM Basics and Query Patterns', 'notes', 20, $md$This lesson fills the ORM gaps around the existing lessons: it covers model fields, CRUD semantics, lookups, delete rules, relations, and the expression toolkit (`Q`, `F`, `aggregate`, `annotate`, `Subquery`, `Exists`, `Case/When`). It builds on the lazy queryset, `select_related`/`prefetch_related`, manager and `bulk_create` material in the ORM and querysets lesson (position 3), and does not repeat it. The next lesson covers locking, transactions and bulk-write layering.
+
+## Models and field options
+
+```text
+class Author(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.EmailField(unique=True)
+    bio = models.TextField(blank=True)
+    born = models.DateField(null=True, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)   # set once on insert
+    updated_at = models.DateTimeField(auto_now=True)       # set on every save()
+
+    class Meta:
+        db_table = "authors"
+        ordering = ["name"]
+
+class Book(models.Model):
+    title = models.CharField(max_length=200)
+    price = models.DecimalField(max_digits=8, decimal_places=2)
+    published = models.DateField()
+    author = models.ForeignKey(Author, on_delete=models.CASCADE, related_name="books")
+    tags = models.ManyToManyField("Tag", related_name="books", blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["published", "title"])]
+
+class Profile(models.Model):
+    author = models.OneToOneField(Author, on_delete=models.CASCADE, related_name="profile")
+    website = models.URLField(blank=True)
+```
+
+`null` is database-level (NULL allowed); `blank` is validation-level (a form or serializer may leave it empty). For string fields use `blank=True` alone, not `null=True`, so you do not get two different "empty" values (`""` and `NULL`).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-fields-q1", "type": "mcq",
+    "prompt": "What is the difference between null=True and blank=True?",
+    "options": [
+      {"id": "a", "text": "null allows NULL in the database; blank lets validation (forms/serializers) accept an empty value"},
+      {"id": "b", "text": "null is validation-level and blank is database-level"},
+      {"id": "c", "text": "They are aliases"},
+      {"id": "d", "text": "blank only applies to ForeignKeys"}
+    ],
+    "correct": "a",
+    "explanation": "null is a column constraint; blank is checked by validation. Text fields normally use blank=True only, to avoid two empty representations." },
+  { "id": "ip45-django-orm-fields-q2", "type": "mcq",
+    "prompt": "Which field option sets a timestamp on every save() call?",
+    "options": [
+      {"id": "a", "text": "auto_now_add=True"},
+      {"id": "b", "text": "auto_now=True"},
+      {"id": "c", "text": "default=now"},
+      {"id": "d", "text": "db_index=True"}
+    ],
+    "correct": "b",
+    "explanation": "auto_now updates on every save(); auto_now_add is set only once on insert." }
+] }
+```
+
+## Create, read and get_or_create
+
+```text
+Author.objects.create(name="Ann", email="ann@x.com")          # INSERT, returns the instance
+a = Author(name="Bob", email="bob@x.com"); a.save()           # same, but you can set attrs first
+Author.objects.bulk_create([Author(name=n, email=f"{n}@x.com") for n in names])  # 1 query, no save()/signals
+
+obj, created = Author.objects.get_or_create(email="ann@x.com", defaults={"name": "Ann"})
+obj, created = Author.objects.update_or_create(email="ann@x.com", defaults={"name": "Ann B"})  # upsert
+```
+
+`get_or_create` and `update_or_create` run in a transaction and handle the unique-constraint race, but only if the lookup kwargs are backed by a unique constraint.
+
+```text
+Author.objects.all()
+Author.objects.get(pk=1)          # exactly one row, else raises
+try:
+    Author.objects.get(email=e)
+except Author.DoesNotExist: ...
+except Author.MultipleObjectsReturned: ...
+
+Author.objects.first(); Author.objects.last()    # None if empty (no exception); orders by pk if unordered
+Author.objects.values("id", "name")              # list of dicts
+Author.objects.values_list("name", flat=True)    # flat list of values
+Author.objects.all()[:10]                        # LIMIT 10
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-crud-q1", "type": "mcq",
+    "prompt": "When is get_or_create actually safe against concurrent duplicate inserts?",
+    "options": [
+      {"id": "a", "text": "Always, Django locks the table"},
+      {"id": "b", "text": "Only when the lookup fields are backed by a unique constraint"},
+      {"id": "c", "text": "Only when wrapped in select_for_update"},
+      {"id": "d", "text": "Only with bulk_create"}
+    ],
+    "correct": "b",
+    "explanation": "The method handles the race by catching the unique-constraint violation and re-fetching, so without a unique constraint two rows can be created." },
+  { "id": "ip45-django-orm-crud-q2", "type": "mcq",
+    "prompt": "What does Model.objects.first() return on an empty table?",
+    "options": [
+      {"id": "a", "text": "Raises DoesNotExist"},
+      {"id": "b", "text": "An empty queryset"},
+      {"id": "c", "text": "None"},
+      {"id": "d", "text": "Raises IndexError"}
+    ],
+    "correct": "c",
+    "explanation": "first()/last() return None for no rows, unlike get() which raises DoesNotExist or MultipleObjectsReturned." }
+] }
+```
+
+## Filter lookups and chained filters
+
+```text
+Author.objects.filter(name__exact="Ann")          # = (default when no lookup given)
+Author.objects.filter(name__iexact="ann")         # case-insensitive equality
+Author.objects.filter(name__icontains="an")       # ILIKE %an%; also startswith / endswith
+Book.objects.filter(price__gt=10, price__lte=50)  # gt, gte, lt, lte
+Book.objects.filter(price__range=(10, 50))        # BETWEEN, inclusive
+Book.objects.filter(published__year=2024, published__month=3)
+Author.objects.filter(born__isnull=True)
+Author.objects.filter(id__in=[1, 2, 3])
+Author.objects.filter(name__regex=r"^A.*n$")
+Author.objects.filter(is_active=True).exclude(email__endswith="@spam.com").order_by("-created_at", "name")
+```
+
+Chained `.filter()` calls on a multi-valued relation create separate joins; conditions inside a single `.filter(...)` apply to the same related row.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-lookups-q1", "type": "mcq",
+    "prompt": "Author.objects.filter(books__price__gt=10).filter(books__title__icontains='x') differs from one filter(...) with both conditions because:",
+    "options": [
+      {"id": "a", "text": "Chaining on a multi-valued relation uses separate joins, so the two conditions can match different books"},
+      {"id": "b", "text": "The second filter is ignored"},
+      {"id": "c", "text": "Chaining forces evaluation of the first queryset"},
+      {"id": "d", "text": "There is no difference"}
+    ],
+    "correct": "a",
+    "explanation": "Within one filter() the conditions bind to the same related row; chained filters may each match a different related row." },
+  { "id": "ip45-django-orm-lookups-q2", "type": "mcq",
+    "prompt": "Which lookup gives an inclusive BETWEEN?",
+    "options": [
+      {"id": "a", "text": "__in"},
+      {"id": "b", "text": "__gt"},
+      {"id": "c", "text": "__range"},
+      {"id": "d", "text": "__regex"}
+    ],
+    "correct": "c",
+    "explanation": "__range=(lo, hi) compiles to BETWEEN, inclusive on both ends." }
+] }
+```
+
+## Updates and auto_now
+
+```text
+a.name = "New"; a.save(update_fields=["name"])        # UPDATE only that column
+Author.objects.filter(is_active=False).update(is_active=True)   # one UPDATE; no save()/signals
+Book.objects.update(price=F("price") * 1.1)           # atomic, DB-side math
+Book.objects.bulk_update(books, ["price"], batch_size=500)
+```
+
+`auto_now` fields are not refreshed by `.update()` or `bulk_update()` unless you include them explicitly.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-update-q1", "type": "mcq",
+    "prompt": "You run Book.objects.filter(...).update(price=0). What happens to updated_at (auto_now=True)?",
+    "options": [
+      {"id": "a", "text": "It is refreshed automatically"},
+      {"id": "b", "text": "It is not changed unless you pass it explicitly"},
+      {"id": "c", "text": "It is set to NULL"},
+      {"id": "d", "text": "Django raises an error"}
+    ],
+    "correct": "b",
+    "explanation": "auto_now is applied in save(); .update() and bulk_update() bypass save(), so set the field yourself." }
+] }
+```
+
+## Delete, on_delete and soft delete
+
+```text
+a.delete()                                        # single instance
+Author.objects.filter(is_active=False).delete()   # bulk; returns (count, {label: count})
+```
+
+| `on_delete` | Effect when the referenced row is deleted |
+|---|---|
+| `CASCADE` | delete the referencing rows too |
+| `PROTECT` | raise `ProtectedError`, which blocks the delete |
+| `SET_NULL` | set the FK to NULL (needs `null=True`) |
+| `SET_DEFAULT` | set the FK to its `default` |
+| `DO_NOTHING` | do nothing in Django; a DB integrity error unless the DB handles it |
+
+Soft delete: add `deleted_at = DateTimeField(null=True)` (or `is_deleted`), have the default manager filter `deleted_at__isnull=True`, and make `delete()` set the timestamp instead of removing the row. Keep an `all_objects` manager for admin and restore. Unique constraints must then account for deleted rows with a conditional `UniqueConstraint(condition=Q(deleted_at__isnull=True))`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-delete-q1", "type": "mcq",
+    "prompt": "Which on_delete makes deleting a referenced Author fail while Books still point to it?",
+    "options": [
+      {"id": "a", "text": "CASCADE"},
+      {"id": "b", "text": "SET_NULL"},
+      {"id": "c", "text": "PROTECT"},
+      {"id": "d", "text": "DO_NOTHING"}
+    ],
+    "correct": "c",
+    "explanation": "PROTECT raises ProtectedError. DO_NOTHING leaves it to the database, which may raise an integrity error." },
+  { "id": "ip45-django-orm-delete-q2", "type": "mcq",
+    "prompt": "Why does a soft-deleted model need a conditional UniqueConstraint?",
+    "options": [
+      {"id": "a", "text": "So deleted rows still block reuse of the unique value"},
+      {"id": "b", "text": "So a new live row can reuse a value held only by a soft-deleted row"},
+      {"id": "c", "text": "To speed up the default manager"},
+      {"id": "d", "text": "Because soft deletes disable indexes"}
+    ],
+    "correct": "b",
+    "explanation": "Without condition=Q(deleted_at__isnull=True), a soft-deleted row keeps occupying the unique value forever." }
+] }
+```
+
+## Relations API
+
+```text
+book.author                 # forward FK (1 query, cached after first access)
+author.books.all()          # reverse FK via related_name (default name: book_set)
+author.profile              # reverse OneToOne (raises RelatedObjectDoesNotExist if missing)
+
+book.tags.add(t1, t2)       # M2M API
+book.tags.remove(t1)
+book.tags.set([t2, t3])     # replace the whole set (diffs, minimal queries)
+book.tags.clear()
+```
+
+Fix N+1 on these accesses with `select_related` / `prefetch_related` (see the ORM and querysets lesson).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-relations-q1", "type": "mcq",
+    "prompt": "What does accessing a reverse OneToOne (author.profile) do when no Profile exists?",
+    "options": [
+      {"id": "a", "text": "Returns None"},
+      {"id": "b", "text": "Raises RelatedObjectDoesNotExist"},
+      {"id": "c", "text": "Returns an empty Profile"},
+      {"id": "d", "text": "Creates a Profile"}
+    ],
+    "correct": "b",
+    "explanation": "Reverse one-to-one access raises RelatedObjectDoesNotExist (a subclass of DoesNotExist) instead of returning None." },
+  { "id": "ip45-django-orm-relations-q2", "type": "mcq",
+    "prompt": "What does book.tags.set([t2, t3]) do?",
+    "options": [
+      {"id": "a", "text": "Adds t2 and t3 to the existing tags"},
+      {"id": "b", "text": "Replaces the set, diffing against the current rows"},
+      {"id": "c", "text": "Deletes the Tag rows"},
+      {"id": "d", "text": "Raises if tags already exist"}
+    ],
+    "correct": "b",
+    "explanation": "set() makes the relation equal to the given objects, adding and removing only what differs." }
+] }
+```
+
+## Evaluation and caching rules
+
+Beyond lazy evaluation (covered in the querysets lesson), these are the details interviewers probe:
+
+```text
+users = User.objects.all()
+list(users)   # DB hit, result cached on the QuerySet
+list(users)   # uses the cache
+
+User.objects.all().count()   # hit 1 - new QuerySet each time
+User.objects.all().count()   # hit 2
+
+users[0]   # query (indexing an unevaluated QuerySet doesn't fill the cache)
+users[1]   # another query
+```
+
+QuerySets are immutable: every chained call returns a new QuerySet.
+
+| Action | Executes? | Notes |
+|---|---|---|
+| `.filter()`, `.exclude()` | no | returns a QuerySet |
+| `list(qs)`, `for x in qs` | yes | evaluates and caches |
+| `.count()` | yes | `SELECT COUNT(*)` |
+| `.exists()` | yes | `SELECT 1 ... LIMIT 1` |
+| slicing `[5:10]` | yes (when evaluated) | adds `LIMIT/OFFSET` |
+| `if qs:` | yes | full evaluation |
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-cache-q1", "type": "mcq",
+    "prompt": "qs = User.objects.all(); qs[0]; qs[1] runs how many queries?",
+    "options": [
+      {"id": "a", "text": "1, the result is cached"},
+      {"id": "b", "text": "2, indexing an unevaluated queryset does not fill the cache"},
+      {"id": "c", "text": "0, it is lazy"},
+      {"id": "d", "text": "3"}
+    ],
+    "correct": "b",
+    "explanation": "Each index on an unevaluated queryset issues its own LIMIT query. Iterate or list() first to populate the cache." }
+] }
+```
+
+## Q objects and F expressions
+
+```text
+User.objects.filter(is_active=True, role="admin")              # AND
+User.objects.filter(Q(role="admin") | Q(is_superuser=True))    # OR
+User.objects.filter((Q(role="admin") | Q(role="mod")) & Q(is_active=True))
+User.objects.exclude(role="banned")                            # NOT
+
+Product.objects.filter(stock__lt=F("reorder_level"))           # column vs column
+Product.objects.update(stock=F("stock") - 1)                   # atomic, no race
+Order.objects.update(total=F("quantity") * F("price"))
+```
+
+Why `F()`: the operation happens in the database atomically, with no read-modify-write race and no Python round trip.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-qf-q1", "type": "mcq",
+    "prompt": "Why is Product.objects.update(stock=F('stock') - 1) safer than reading stock, subtracting in Python and saving?",
+    "options": [
+      {"id": "a", "text": "It runs the arithmetic atomically in the database, avoiding a read-modify-write race"},
+      {"id": "b", "text": "It fires post_save signals"},
+      {"id": "c", "text": "It validates the model"},
+      {"id": "d", "text": "It is cached"}
+    ],
+    "correct": "a",
+    "explanation": "The UPDATE ... SET stock = stock - 1 happens in one statement; two concurrent requests cannot overwrite each other's value." },
+  { "id": "ip45-django-orm-qf-q2", "type": "mcq",
+    "prompt": "How do you express an OR between two conditions in filter()?",
+    "options": [
+      {"id": "a", "text": "filter(a=1, b=2)"},
+      {"id": "b", "text": "filter(Q(a=1) | Q(b=2))"},
+      {"id": "c", "text": "filter(a=1).or_(b=2)"},
+      {"id": "d", "text": "filter(F(a)=1 | F(b)=2)"}
+    ],
+    "correct": "b",
+    "explanation": "Keyword arguments are ANDed; Q objects combine with | (OR), & (AND) and ~ (NOT)." }
+] }
+```
+
+## aggregate vs annotate, and conditional aggregation
+
+```text
+from django.db.models import Count, Avg, Sum, Max, Min
+
+Order.objects.aggregate(total=Count("id"), avg_amount=Avg("total"), revenue=Sum("total"))
+# -> {'total': 150, 'avg_amount': 45.5, 'revenue': 6825}   dict, terminal
+
+users = User.objects.annotate(order_count=Count("orders"))   # per-row value, chainable
+for u in users:
+    print(u.order_count)
+```
+
+Conditional aggregation computes several aggregates in one query:
+
+```text
+from django.db.models import Case, When, Sum
+Order.objects.aggregate(
+    completed=Sum(Case(When(status="completed", then="total"), default=0)),
+    pending=Sum(Case(When(status="pending", then="total"), default=0)),
+)
+# Modern equivalent: Sum("total", filter=Q(status="completed"))
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-agg-q1", "type": "mcq",
+    "prompt": "What is the main difference between aggregate() and annotate()?",
+    "options": [
+      {"id": "a", "text": "aggregate returns one dict for the whole set (terminal); annotate adds a value to each row and stays chainable"},
+      {"id": "b", "text": "annotate returns a dict; aggregate returns a queryset"},
+      {"id": "c", "text": "They are identical"},
+      {"id": "d", "text": "aggregate needs GROUP BY and annotate does not"}
+    ],
+    "correct": "a",
+    "explanation": "aggregate collapses to a single result dict; annotate attaches per-row values (GROUP BY when aggregating over a relation)." },
+  { "id": "ip45-django-orm-agg-q2", "type": "mcq",
+    "prompt": "What is the modern replacement for Sum(Case(When(status='completed', then='total'), default=0))?",
+    "options": [
+      {"id": "a", "text": "Sum('total', filter=Q(status='completed'))"},
+      {"id": "b", "text": "Sum('total').where(status='completed')"},
+      {"id": "c", "text": "Filter(Sum('total'))"},
+      {"id": "d", "text": "Sum('total', when='completed')"}
+    ],
+    "correct": "a",
+    "explanation": "Aggregates accept a filter= argument taking a Q object, which compiles to a FILTER clause or equivalent CASE." }
+] }
+```
+
+## Subquery, Exists and Case/When
+
+```text
+from django.db.models import Subquery, OuterRef, Exists, Value
+
+latest = Order.objects.filter(user=OuterRef("pk")).order_by("-created_at").values("created_at")[:1]
+User.objects.annotate(latest_order=Subquery(latest))        # one value from a related table, no JOIN bloat
+
+has_orders = Order.objects.filter(user=OuterRef("pk"))
+User.objects.annotate(has_purchased=Exists(has_orders))     # stops at first match, cheaper than COUNT
+
+User.objects.annotate(
+    tier=Case(
+        When(order_count__gte=100, then=Value("Gold")),
+        When(order_count__gte=50, then=Value("Silver")),
+        default=Value("Bronze"),
+    )
+)
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-subq-q1", "type": "mcq",
+    "prompt": "Which tool is right for 'does this user have any orders?' as a boolean annotation?",
+    "options": [
+      {"id": "a", "text": "Count('orders') > 0 in Python"},
+      {"id": "b", "text": "Exists(Order.objects.filter(user=OuterRef('pk')))"},
+      {"id": "c", "text": "len(user.orders.all())"},
+      {"id": "d", "text": "Subquery with no slice"}
+    ],
+    "correct": "b",
+    "explanation": "Exists compiles to SQL EXISTS and stops at the first match, so it is cheaper than counting." },
+  { "id": "ip45-django-orm-subq-q2", "type": "mcq",
+    "prompt": "Why does the Subquery for 'latest order date' end with [:1]?",
+    "options": [
+      {"id": "a", "text": "A scalar subquery must return a single row and column"},
+      {"id": "b", "text": "To disable caching"},
+      {"id": "c", "text": "To force a JOIN"},
+      {"id": "d", "text": "To skip the ORDER BY"}
+    ],
+    "correct": "a",
+    "explanation": "The subquery is used as a value in SELECT, so it must yield one row; order_by + values + [:1] picks the latest." }
+] }
+```
+
+## Custom Prefetch and field selection
+
+```text
+from django.db.models import Prefetch
+users = User.objects.prefetch_related(
+    Prefetch("orders", queryset=Order.objects.filter(status="completed"), to_attr="completed_orders")
+)
+for u in users:
+    u.completed_orders   # filtered list
+```
+
+Fixes for the classic N+1 loop (`for u in users: u.orders.count()`): `annotate(order_count=Count("orders"))` (1 query), or `prefetch_related("orders")` then `len(u.orders.all())` (2 queries; `.count()` on a prefetched manager also uses the cache), or `select_related` for forward FKs.
+
+```text
+User.objects.only("id", "email")             # SELECT id, email - touching other fields triggers extra queries
+User.objects.defer("bio", "profile_picture") # skip big columns
+User.objects.values("id", "email")           # dicts, no model instances
+User.objects.values_list("id", "email")      # tuples
+User.objects.values_list("email", flat=True) # flat list
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-prefetch-q1", "type": "mcq",
+    "prompt": "What does to_attr in Prefetch('orders', queryset=..., to_attr='completed_orders') give you?",
+    "options": [
+      {"id": "a", "text": "A plain list of the filtered objects stored on each instance, leaving the normal manager untouched"},
+      {"id": "b", "text": "A new database column"},
+      {"id": "c", "text": "A cached queryset replacing user.orders"},
+      {"id": "d", "text": "Nothing; it is cosmetic"}
+    ],
+    "correct": "a",
+    "explanation": "to_attr stores the prefetched, filtered results under a separate attribute so the unfiltered relation is not clobbered." },
+  { "id": "ip45-django-orm-prefetch-q2", "type": "mcq",
+    "prompt": "What is the risk of only('id', 'email') followed by accessing user.bio?",
+    "options": [
+      {"id": "a", "text": "AttributeError"},
+      {"id": "b", "text": "An extra query per instance to load the deferred field"},
+      {"id": "c", "text": "It returns None"},
+      {"id": "d", "text": "A silent cache hit"}
+    ],
+    "correct": "b",
+    "explanation": "Deferred fields load lazily with one query per instance, which recreates an N+1 pattern." }
+] }
+```
+
+## Pagination and existence checks
+
+```text
+from django.core.paginator import Paginator
+page = Paginator(User.objects.all(), per_page=20).page(2)
+# 2 queries: SELECT COUNT(*); SELECT ... LIMIT 20 OFFSET 20
+```
+
+`OFFSET 10000` still scans 10,000 rows (O(n)). Keyset (cursor) pagination keeps constant cost with an index but cannot jump to arbitrary pages:
+
+```text
+User.objects.filter(id__gt=last_id).order_by("id")[:20]
+# WHERE id > :last_id ORDER BY id LIMIT 20
+```
+
+An expensive COUNT on annotated queries is avoided by paginating IDs first, then annotating:
+
+```text
+ids = list(User.objects.order_by("id").values_list("id", flat=True)[offset:offset + 20])
+users = User.objects.filter(id__in=ids).annotate(order_count=Count("orders"))
+```
+
+Existence: `if User.objects.filter(email=email).exists()` runs `SELECT 1 ... LIMIT 1`; `count()` runs `SELECT COUNT(*)`; `len(qs)` or `if qs` loads every row.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-page-q1", "type": "mcq",
+    "prompt": "Why is keyset pagination faster than OFFSET for deep pages?",
+    "options": [
+      {"id": "a", "text": "WHERE id > last_id uses the index and skips scanning the earlier rows"},
+      {"id": "b", "text": "It caches all pages"},
+      {"id": "c", "text": "It avoids ORDER BY"},
+      {"id": "d", "text": "It uses COUNT(*)"}
+    ],
+    "correct": "a",
+    "explanation": "OFFSET n must walk n rows; a keyset predicate seeks directly. The trade-off is no random page jumps." },
+  { "id": "ip45-django-orm-page-q2", "type": "mcq",
+    "prompt": "Which is the cheapest correct boolean 'is there a match'?",
+    "options": [
+      {"id": "a", "text": "len(qs) > 0"},
+      {"id": "b", "text": "qs.count() > 0"},
+      {"id": "c", "text": "qs.exists()"},
+      {"id": "d", "text": "bool(list(qs))"}
+    ],
+    "correct": "c",
+    "explanation": "exists() issues SELECT 1 ... LIMIT 1; the others count or load rows." }
+] }
+```
+
+## Optimisation checklist and interview cheat sheet
+
+Checklist: (1) find N+1 (Debug Toolbar, `len(connection.queries)`); (2) `select_related` for forward FK/O2O; (3) `prefetch_related` for reverse FK/M2M; (4) `annotate` instead of Python loops; (5) `only()`/`defer()` for large fields; (6) index FK and filter/order columns; (7) `exists()` over `count() > 0`; (8) `bulk_create` / `bulk_update`.
+
+| Need | Solution | SQL |
+|---|---|---|
+| Filter rows | `.filter()` | `WHERE` |
+| OR | `Q()` | `OR` |
+| Column reference | `F()` | column |
+| Aggregate all | `.aggregate()` | `COUNT/SUM/AVG` |
+| Per-row aggregate | `.annotate()` | `GROUP BY` |
+| Conditional | `Case/When` | `CASE WHEN` |
+| One related value | `Subquery()` | `(SELECT ...)` |
+| Boolean related check | `Exists()` | `EXISTS` |
+| N+1 (FK) | `select_related()` | `JOIN` |
+| N+1 (M2M/reverse) | `prefetch_related()` | separate query |
+
+One-liners: select_related vs prefetch_related is a JOIN in one query (FK/O2O) versus a separate query stitched in Python (M2M/reverse FK). Debug a slow query: count queries (N+1?), `.explain(analyze=True)`, missing indexes or seq scans, rewrite with annotations, Debug Toolbar. Insert 100K rows: `bulk_create(objs, batch_size=1000)` (no `save()`/signals). Leaderboard for 10M users: a periodically recomputed indexed rank column or a Redis sorted set, cache the top 100, keyset pagination, a materialised view, and a background job for ranks.
+
+Always ask: how many queries? full models or values? cached? could the DB compute it (annotate)? indexes on filter/order fields? can I batch? Do: think in SQL, measure first, compute in the DB, index, cache, test with production-like data. Don't: loop in Python when you can annotate, use `count() > 0`, touch deferred fields, evaluate QuerySets in conditionals, forget `select_related`/`prefetch_related`.
+
+Real-world rewrite from 1 + 3N queries to 1:
+
+```text
+# Before: 1 + 3N queries
+for user in User.objects.all():
+    user.orders.count()
+    user.orders.aggregate(Sum("total"))
+    user.orders.order_by("-created_at").first()
+
+# After: 1 query
+last_order = Order.objects.filter(user=OuterRef("pk")).order_by("-created_at").values("created_at")[:1]
+users = User.objects.annotate(
+    order_count=Count("orders"),
+    total_spent=Sum("orders__total"),
+    last_order_date=Subquery(last_order),
+)
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-orm-cheat-q1", "type": "mcq",
+    "prompt": "A loop calls user.orders.count(), user.orders.aggregate(Sum('total')) and user.orders.first() for each user. The best fix is:",
+    "options": [
+      {"id": "a", "text": "One annotate() with Count, Sum and a Subquery for the latest order"},
+      {"id": "b", "text": "Wrap the loop in transaction.atomic"},
+      {"id": "c", "text": "Use iterator()"},
+      {"id": "d", "text": "Add select_related('orders')"}
+    ],
+    "correct": "a",
+    "explanation": "Compute everything in the database in a single query. select_related cannot follow a reverse FK, and atomic/iterator do not reduce query count." },
+  { "id": "ip45-django-orm-cheat-q2", "type": "mcq",
+    "prompt": "For a per-row aggregate over a relation you would use:",
+    "options": [
+      {"id": "a", "text": ".aggregate()"},
+      {"id": "b", "text": ".annotate()"},
+      {"id": "c", "text": ".extra()"},
+      {"id": "d", "text": ".values_list(flat=True)"}
+    ],
+    "correct": "b",
+    "explanation": "annotate attaches a value per row (GROUP BY); aggregate returns one dict for the whole queryset." }
+] }
+```
+
+## Key takeaways
+
+- `null` is a DB constraint and `blank` is validation; strings use `blank=True` alone.
+- `get_or_create`/`update_or_create` are race-safe only with a unique constraint; `first()` returns None, `get()` raises.
+- Chained `.filter()` on multi-valued relations means separate joins; one `.filter()` means the same related row.
+- `.update()` and `bulk_update()` skip `save()` and `auto_now`; `update_fields` limits the columns written.
+- `on_delete`: CASCADE, PROTECT (ProtectedError), SET_NULL, SET_DEFAULT, DO_NOTHING; soft delete needs a conditional unique constraint.
+- Reverse OneToOne raises `RelatedObjectDoesNotExist`; M2M `set()` diffs.
+- `F()` is atomic DB-side math; `Q` composes OR/NOT; `aggregate` is terminal, `annotate` is per-row; prefer `Sum(filter=Q())`.
+- `Subquery`/`OuterRef` fetch one related value, `Exists` is the cheap boolean, `Case/When` is a conditional expression.
+- `Prefetch(..., to_attr=...)` filters a prefetch; `only`/`defer` trade queries for columns; keyset beats OFFSET for deep pages.
+- `exists()` over `count()` over `len()`.
+$md$, 25, $json$[{"id":"ip45-django-orm-fields-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-fields-q2","type":"mcq","correct":"b"},{"id":"ip45-django-orm-crud-q1","type":"mcq","correct":"b"},{"id":"ip45-django-orm-crud-q2","type":"mcq","correct":"c"},{"id":"ip45-django-orm-lookups-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-lookups-q2","type":"mcq","correct":"c"},{"id":"ip45-django-orm-update-q1","type":"mcq","correct":"b"},{"id":"ip45-django-orm-delete-q1","type":"mcq","correct":"c"},{"id":"ip45-django-orm-delete-q2","type":"mcq","correct":"b"},{"id":"ip45-django-orm-relations-q1","type":"mcq","correct":"b"},{"id":"ip45-django-orm-relations-q2","type":"mcq","correct":"b"},{"id":"ip45-django-orm-cache-q1","type":"mcq","correct":"b"},{"id":"ip45-django-orm-qf-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-qf-q2","type":"mcq","correct":"b"},{"id":"ip45-django-orm-agg-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-agg-q2","type":"mcq","correct":"a"},{"id":"ip45-django-orm-subq-q1","type":"mcq","correct":"b"},{"id":"ip45-django-orm-subq-q2","type":"mcq","correct":"a"},{"id":"ip45-django-orm-prefetch-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-prefetch-q2","type":"mcq","correct":"b"},{"id":"ip45-django-orm-page-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-page-q2","type":"mcq","correct":"c"},{"id":"ip45-django-orm-cheat-q1","type":"mcq","correct":"a"},{"id":"ip45-django-orm-cheat-q2","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('3768c480-bc5d-56fa-9f93-fc1cf6f1d602', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Django ORM Locking, Transactions and Production', 'notes', 21, $md$This lesson covers the senior half of the Django ORM: row locking, transactions in depth, the three-layer write model, and production concerns (debugging, pitfalls, large datasets, pooling, replicas). It builds on the ORM and querysets lesson (position 3, which covers `bulk_create` basics and `assertNumQueries`) and on the databases section (isolation levels and `select_for_update` at the SQL level); this one adds the Django-specific APIs and gotchas.
+
+## Locking: pessimistic and optimistic
+
+Pessimistic: lock rows until the transaction ends.
+
+```text
+with transaction.atomic():
+    product = Product.objects.select_for_update().get(id=1)
+    product.stock -= 1
+    product.save()
+# variants: select_for_update(nowait=True)      fail immediately if locked
+#           select_for_update(skip_locked=True) skip locked rows (job queues)
+#           select_for_update(of=("self",))     lock only some tables in a join
+```
+
+Use for money, inventory, critical counters. Optimistic: a version column, no locks, detect conflicts:
+
+```text
+updated = Account.objects.filter(id=1, version=old_version).update(
+    balance=new_balance, version=F("version") + 1
+)
+if updated == 0:
+    raise ConcurrentUpdateError()
+```
+
+Use it when contention is low or the work between read and write is long.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-lock-q1", "type": "mcq",
+    "prompt": "select_for_update() must be used inside:",
+    "options": [
+      {"id": "a", "text": "Any queryset, it works in autocommit mode"},
+      {"id": "b", "text": "transaction.atomic(), because the lock lasts until the transaction ends"},
+      {"id": "c", "text": "A signal receiver"},
+      {"id": "d", "text": "iterator() only"}
+    ],
+    "correct": "b",
+    "explanation": "Row locks are held for the life of the transaction; in autocommit mode they would release immediately, so Django raises an error outside atomic()." },
+  { "id": "ip45-django-lock-q2", "type": "mcq",
+    "prompt": "In the optimistic update, what does updated == 0 mean?",
+    "options": [
+      {"id": "a", "text": "The row was changed by someone else since you read the version, so there is a conflict"},
+      {"id": "b", "text": "The update succeeded"},
+      {"id": "c", "text": "The row is locked"},
+      {"id": "d", "text": "The table is empty"}
+    ],
+    "correct": "a",
+    "explanation": "filter(version=old_version).update() matches zero rows if another writer bumped the version, so you raise and retry." },
+  { "id": "ip45-django-lock-q3", "type": "mcq",
+    "prompt": "Which variant suits a job queue where workers should skip rows another worker already claimed?",
+    "options": [
+      {"id": "a", "text": "select_for_update(nowait=True)"},
+      {"id": "b", "text": "select_for_update(skip_locked=True)"},
+      {"id": "c", "text": "select_for_update(of=('self',))"},
+      {"id": "d", "text": "Plain select_for_update()"}
+    ],
+    "correct": "b",
+    "explanation": "skip_locked returns only unlocked rows. nowait raises immediately; plain blocks until the lock is free." }
+] }
+```
+
+## Transactions: atomic, savepoints and on_commit
+
+```text
+from django.db import transaction
+
+@transaction.atomic
+def transfer_money(from_acc, to_acc, amount):
+    from_acc.balance -= amount; from_acc.save()
+    to_acc.balance += amount;   to_acc.save()          # both commit or both roll back
+
+with transaction.atomic():
+    user = User.objects.create(username="test")
+    try:
+        with transaction.atomic():                     # savepoint
+            risky_operation()
+    except Exception:
+        pass                                           # inner rolled back, outer continues
+    transaction.on_commit(lambda: send_email(user))    # runs only after a successful commit
+```
+
+`transaction.atomic` rolls back every DB write in the block if an exception escapes it, so a signup that creates a `User` and then fails leaves no half-created rows. The default is autocommit: every query commits immediately unless wrapped in `atomic()`. Keep blocks short and keep external API calls, email and long loops out (they hold locks and connections); use `on_commit()` for those side effects, because signals fire inside the transaction and `post_save` does not mean committed.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-tx-q1", "type": "mcq",
+    "prompt": "Where should you send the welcome email after creating a user inside atomic()?",
+    "options": [
+      {"id": "a", "text": "Inside the block right after create()"},
+      {"id": "b", "text": "In transaction.on_commit(...), so it only runs if the transaction commits"},
+      {"id": "c", "text": "In a pre_save signal"},
+      {"id": "d", "text": "In a finally block"}
+    ],
+    "correct": "b",
+    "explanation": "If the transaction later rolls back, an email sent inside the block cannot be taken back. on_commit runs only after a successful commit." },
+  { "id": "ip45-django-tx-q2", "type": "mcq",
+    "prompt": "What does a nested transaction.atomic() create?",
+    "options": [
+      {"id": "a", "text": "A second connection"},
+      {"id": "b", "text": "A savepoint, so the inner block can roll back without aborting the outer one"},
+      {"id": "c", "text": "A new top-level transaction"},
+      {"id": "d", "text": "Nothing, it is ignored"}
+    ],
+    "correct": "b",
+    "explanation": "Nested atomic blocks use savepoints; an exception caught outside the inner block rolls back only to that savepoint." }
+] }
+```
+
+## IntegrityError, isolation levels, deadlocks and testing
+
+Duplicate-key gotcha: for example a signup with a `unique=True` email. Rely on the constraint and catch `IntegrityError`. If you catch it inside an outer atomic block, the failing write must be wrapped in its own nested `atomic()` (savepoint) first; otherwise the whole outer transaction is poisoned and any further query raises `TransactionManagementError`.
+
+Isolation levels: Postgres defaults to `READ COMMITTED` (MVCC: readers do not block writers). `SERIALIZABLE` gives full correctness but needs application-level retry logic on serialization failures. The senior skill is choosing the lowest isolation level that is still safe, not reaching for `SERIALIZABLE` by default.
+
+Deadlocks come from conflicting lock order between concurrent transactions; the database detects and aborts one, and the application must retry (it is not automatic).
+
+Testing: `TestCase` wraps each test in a transaction and rolls it back (fast, no real commit, so `on_commit()` callbacks never fire). `TransactionTestCase` does real commits (slower) and is required to test `on_commit()` hooks or real locking behaviour.
+
+No distributed transactions: `atomic(using="db")` is per database. Multi-DB consistency needs the outbox pattern or eventual consistency, not a cross-DB transaction.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-txedge-q1", "type": "mcq",
+    "prompt": "You catch IntegrityError inside an outer atomic() without a nested atomic around the failing write. What happens on the next query?",
+    "options": [
+      {"id": "a", "text": "It works normally"},
+      {"id": "b", "text": "TransactionManagementError, because the outer transaction is already broken"},
+      {"id": "c", "text": "The query is retried automatically"},
+      {"id": "d", "text": "The outer block commits early"}
+    ],
+    "correct": "b",
+    "explanation": "After a database error the transaction is unusable; only a savepoint (nested atomic) lets you recover and continue." },
+  { "id": "ip45-django-txedge-q2", "type": "mcq",
+    "prompt": "A test asserts that an on_commit callback sent an email. Which test base class makes the callback run?",
+    "options": [
+      {"id": "a", "text": "TestCase, because it commits at the end"},
+      {"id": "b", "text": "TransactionTestCase, which performs real commits"},
+      {"id": "c", "text": "SimpleTestCase"},
+      {"id": "d", "text": "Any of them"}
+    ],
+    "correct": "b",
+    "explanation": "TestCase rolls back instead of committing, so on_commit hooks never fire there." },
+  { "id": "ip45-django-txedge-q3", "type": "mcq",
+    "prompt": "Who retries after a database deadlock abort?",
+    "options": [
+      {"id": "a", "text": "The database automatically"},
+      {"id": "b", "text": "Django automatically"},
+      {"id": "c", "text": "Your application code"},
+      {"id": "d", "text": "Nobody; deadlocks cannot occur in Postgres"}
+    ],
+    "correct": "c",
+    "explanation": "The DB aborts one transaction with an error; the app must catch it and retry. Consistent lock ordering prevents most deadlocks." }
+] }
+```
+
+## Bulk operations and the write layers
+
+```text
+User.objects.bulk_create([User(username=f"user_{i}") for i in range(1000)], batch_size=500)
+# no save(), no signals, no M2M
+User.objects.bulk_update(users, ["email"], batch_size=500)
+user, created = User.objects.update_or_create(username="admin", defaults={"email": "admin@x.com", "is_staff": True})
+```
+
+Three layers, each skipping the layer above for speed:
+
+| Layer | API | Runs signals/`save()`/validation? |
+|---|---|---|
+| Python object | `instance.save()` | Yes: full lifecycle, `auto_now`, hooks |
+| ORM bulk | `bulk_create()` / `bulk_update()` | No: set-based SQL, PKs only populated if the DB supports `RETURNING` |
+| SQL layer | `QuerySet.update()` | No: single SQL `UPDATE`, supports `F()` expressions for lock-free counters |
+
+Any logic in `save()`, a signal or a model hook is silently skipped by `.update()`, `bulk_update()` and `bulk_create()`. When "my logic is not running", check first whether the write path bypassed `save()`.
+
+Why there is no `bulk_save()`: it would need to call `save()` (correctness) and be set-based SQL (performance) at once, which are contradictory. Django gives orthogonal APIs instead (the same pattern as SQLAlchemy, Hibernate, ActiveRecord).
+
+Hybrid insert/update (syncing external data such as CRMs or payment gateways):
+
+```text
+to_create = [o for o in incoming if not o.pk]
+to_update = [o for o in incoming if o.pk]
+with transaction.atomic():
+    Model.objects.bulk_create(to_create)
+    Model.objects.bulk_update(to_update, ["f1", "f2"])
+```
+
+Selection matrix: business rules or signals use `save()`; data migration uses `bulk_update()`; counters use `update(F(...))`; imports and ETL use `bulk_create()`; external sync uses the hybrid.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-bulk-q1", "type": "mcq",
+    "prompt": "A model sets a slug inside save(). After a nightly job calls bulk_update on those rows, slugs are stale. Why?",
+    "options": [
+      {"id": "a", "text": "bulk_update bypasses save(), so save()-level logic and signals never run"},
+      {"id": "b", "text": "bulk_update is asynchronous"},
+      {"id": "c", "text": "The batch_size was too small"},
+      {"id": "d", "text": "Slugs are cached"}
+    ],
+    "correct": "a",
+    "explanation": "bulk_create, bulk_update and QuerySet.update() are set-based SQL; they skip save(), signals and auto_now." },
+  { "id": "ip45-django-bulk-q2", "type": "mcq",
+    "prompt": "Which API is best for an atomic counter increment under concurrency?",
+    "options": [
+      {"id": "a", "text": "obj.count += 1; obj.save()"},
+      {"id": "b", "text": "Model.objects.filter(pk=pk).update(count=F('count') + 1)"},
+      {"id": "c", "text": "bulk_update([obj], ['count'])"},
+      {"id": "d", "text": "get_or_create"}
+    ],
+    "correct": "b",
+    "explanation": "A single UPDATE with F() is atomic and lock-free in your code; the read-modify-write variants can lose updates." },
+  { "id": "ip45-django-bulk-q3", "type": "mcq",
+    "prompt": "Why does Django not offer bulk_save()?",
+    "options": [
+      {"id": "a", "text": "It was removed for security"},
+      {"id": "b", "text": "Calling save() per object and being set-based SQL are contradictory goals, so Django provides separate APIs"},
+      {"id": "c", "text": "PostgreSQL forbids it"},
+      {"id": "d", "text": "bulk_create already does it"}
+    ],
+    "correct": "b",
+    "explanation": "Correctness (per-object lifecycle) and performance (one set-based statement) cannot both hold in one call." }
+] }
+```
+
+## Database functions and raw SQL
+
+```text
+from django.db.models.functions import Concat, Coalesce, Lower, ExtractYear, TruncDate
+User.objects.annotate(full_name=Concat("first_name", Value(" "), "last_name"))
+Order.objects.annotate(year=ExtractYear("created_at"), date=TruncDate("created_at"))
+Product.objects.annotate(price=Coalesce("sale_price", "regular_price"))
+```
+
+Raw SQL, for queries the ORM cannot express or DB-specific features:
+
+```text
+User.objects.raw("SELECT * FROM auth_user WHERE is_active = %s", [True])
+
+from django.db import connection
+with connection.cursor() as cursor:
+    cursor.execute("""
+        SELECT u.username, COUNT(o.id) AS order_count
+        FROM auth_user u LEFT JOIN orders o ON o.user_id = u.id
+        GROUP BY u.id HAVING COUNT(o.id) > %s
+    """, [10])
+    rows = cursor.fetchall()
+```
+
+Always parameterise (`%s` plus params), never f-strings.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-raw-q1", "type": "mcq",
+    "prompt": "How do you pass a user-supplied value into cursor.execute safely?",
+    "options": [
+      {"id": "a", "text": "f-string formatting with quotes"},
+      {"id": "b", "text": "%s placeholders with a separate params list"},
+      {"id": "c", "text": "str.replace on the SQL"},
+      {"id": "d", "text": "Escape it manually with re"}
+    ],
+    "correct": "b",
+    "explanation": "The driver binds parameters, which prevents SQL injection; string-built SQL does not." },
+  { "id": "ip45-django-raw-q2", "type": "mcq",
+    "prompt": "Which function returns the first non-NULL of two columns?",
+    "options": [
+      {"id": "a", "text": "Concat"},
+      {"id": "b", "text": "Lower"},
+      {"id": "c", "text": "Coalesce"},
+      {"id": "d", "text": "TruncDate"}
+    ],
+    "correct": "c",
+    "explanation": "Coalesce(a, b) maps to SQL COALESCE." }
+] }
+```
+
+## Debugging and testing queries
+
+```text
+print(qs.query)                                   # SQL
+from django.db import connection, reset_queries
+reset_queries(); ...; print(len(connection.queries))   # needs DEBUG=True
+User.objects.filter(is_active=True).explain(analyze=True)
+```
+
+```text
+class QueryTests(TestCase):
+    def test_no_n_plus_1(self):
+        with self.assertNumQueries(1):
+            list(User.objects.select_related("profile"))
+
+    def test_atomic_rollback(self):
+        try:
+            with transaction.atomic():
+                User.objects.create(username="test")
+                raise ValueError()
+        except ValueError:
+            pass
+        self.assertEqual(User.objects.count(), 0)
+```
+
+Correction worth remembering: a `select_related` fetch is a single JOIN query, so `assertNumQueries(1)`, not 2.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-debug-q1", "type": "mcq",
+    "prompt": "connection.queries only records SQL when:",
+    "options": [
+      {"id": "a", "text": "DEBUG=True"},
+      {"id": "b", "text": "DEBUG=False"},
+      {"id": "c", "text": "CONN_MAX_AGE=0"},
+      {"id": "d", "text": "Always"}
+    ],
+    "correct": "a",
+    "explanation": "Query logging is only on with DEBUG=True (tests use CaptureQueriesContext/assertNumQueries instead)." },
+  { "id": "ip45-django-debug-q2", "type": "mcq",
+    "prompt": "How many queries does list(User.objects.select_related('profile')) run?",
+    "options": [
+      {"id": "a", "text": "1, a single JOIN"},
+      {"id": "b", "text": "2"},
+      {"id": "c", "text": "N + 1"},
+      {"id": "d", "text": "0"}
+    ],
+    "correct": "a",
+    "explanation": "select_related joins in SQL; prefetch_related is the one that uses a second query." }
+] }
+```
+
+## Pitfalls and large datasets
+
+- `if User.objects.filter(...)` loads rows; use `.exists()`.
+- `filter(orders__status="completed").annotate(Count("orders"))` also drops users with no completed orders and counts only completed ones. For a per-user conditional count use `Count("orders", filter=Q(orders__status="completed"))`.
+- `if order.user and ...` fetches the user; check `order.user_id` first when you only need to know it is set.
+
+```text
+for user in User.objects.iterator(chunk_size=1000):   # stream, don't cache everything
+    process(user)
+
+last_id = 0
+while True:                                           # keyset batches
+    batch = list(Article.objects.filter(id__gt=last_id).order_by("id")[:1000])
+    if not batch:
+        break
+    for a in batch:
+        a.slug = slugify(a.title)
+    Article.objects.bulk_update(batch, ["slug"])
+    last_id = batch[-1].id
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-pitfall-q1", "type": "mcq",
+    "prompt": "You need each user's count of completed orders, keeping users with zero. Which is correct?",
+    "options": [
+      {"id": "a", "text": "filter(orders__status='completed').annotate(n=Count('orders'))"},
+      {"id": "b", "text": "annotate(n=Count('orders', filter=Q(orders__status='completed')))"},
+      {"id": "c", "text": "annotate(n=Count('orders')).filter(status='completed')"},
+      {"id": "d", "text": "exclude(orders__status='pending')"}
+    ],
+    "correct": "b",
+    "explanation": "The filter inside Count keeps all users and counts only matching orders; filtering first drops users with none." },
+  { "id": "ip45-django-pitfall-q2", "type": "mcq",
+    "prompt": "Why use the keyset batch loop with bulk_update instead of one big loop with save()?",
+    "options": [
+      {"id": "a", "text": "Bounded memory, no OFFSET cost, and one UPDATE batch per chunk"},
+      {"id": "b", "text": "It triggers signals"},
+      {"id": "c", "text": "It uses select_for_update"},
+      {"id": "d", "text": "It avoids indexes"}
+    ],
+    "correct": "a",
+    "explanation": "Chunks by id > last_id are index-seekable and cheap in memory, and bulk_update batches the writes (at the cost of skipping save())." }
+] }
+```
+
+## Caching, pooling and replicas
+
+```text
+from django.core.cache import cache
+stats = cache.get("site_stats")
+if stats is None:
+    stats = {"users": User.objects.count(), "orders": Order.objects.count()}
+    cache.set("site_stats", stats, timeout=300)
+```
+
+```text
+DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", "CONN_MAX_AGE": 600,  # persistent connections
+                         "OPTIONS": {"connect_timeout": 10}},
+             "replica": {...}}
+
+class ReplicaRouter:
+    def db_for_read(self, model, **hints): return "replica"
+    def db_for_write(self, model, **hints): return "default"
+
+User.objects.using("replica").all()
+```
+
+Beware replica lag for read-after-write; route those reads to `default`. For real pooling use PgBouncer or Django 5.1+ `OPTIONS: {"pool": True}` (psycopg 3).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-pool-q1", "type": "mcq",
+    "prompt": "What does CONN_MAX_AGE=600 do?",
+    "options": [
+      {"id": "a", "text": "Keeps database connections open and reused for up to 600 seconds instead of one per request"},
+      {"id": "b", "text": "Caches queries for 600 seconds"},
+      {"id": "c", "text": "Limits a query to 600 ms"},
+      {"id": "d", "text": "Expires sessions"}
+    ],
+    "correct": "a",
+    "explanation": "Persistent connections avoid reconnect cost per request; true pooling still needs PgBouncer or the built-in pool option." },
+  { "id": "ip45-django-pool-q2", "type": "mcq",
+    "prompt": "A user saves a record and the next page, served from a read replica, does not show it. This is:",
+    "options": [
+      {"id": "a", "text": "Replica lag; route read-after-write to the default database"},
+      {"id": "b", "text": "A cache bug in Django"},
+      {"id": "c", "text": "A missing index"},
+      {"id": "d", "text": "Autocommit being off"}
+    ],
+    "correct": "a",
+    "explanation": "Replication is asynchronous; reads that must see a just-made write should go to the primary." }
+] }
+```
+
+## Key takeaways
+
+- Pessimistic locking: `select_for_update` inside `atomic()` (`nowait`, `skip_locked`, `of`); optimistic: version column with a conditional `update()` where 0 rows means conflict.
+- `atomic` nests as savepoints; use `on_commit` for side effects; keep blocks short with no external calls.
+- Catch `IntegrityError` only around a nested `atomic()`, or the outer transaction is poisoned (`TransactionManagementError`).
+- Postgres defaults to READ COMMITTED; SERIALIZABLE needs retries; deadlocks need an application retry; no distributed transactions (outbox).
+- `TestCase` never fires `on_commit`; use `TransactionTestCase`.
+- `save()` vs `bulk_*` vs `update()`: lower layers skip signals, `save()` logic and `auto_now`; there is no `bulk_save()` by design.
+- Always parameterise raw SQL; use `Count(..., filter=Q())` for conditional counts; check `user_id` instead of loading `user`.
+- `iterator(chunk_size)` and keyset batches for large datasets; `CONN_MAX_AGE`, PgBouncer or `pool: True` for connections; mind replica lag.
+$md$, 25, $json$[{"id":"ip45-django-lock-q1","type":"mcq","correct":"b"},{"id":"ip45-django-lock-q2","type":"mcq","correct":"a"},{"id":"ip45-django-lock-q3","type":"mcq","correct":"b"},{"id":"ip45-django-tx-q1","type":"mcq","correct":"b"},{"id":"ip45-django-tx-q2","type":"mcq","correct":"b"},{"id":"ip45-django-txedge-q1","type":"mcq","correct":"b"},{"id":"ip45-django-txedge-q2","type":"mcq","correct":"b"},{"id":"ip45-django-txedge-q3","type":"mcq","correct":"c"},{"id":"ip45-django-bulk-q1","type":"mcq","correct":"a"},{"id":"ip45-django-bulk-q2","type":"mcq","correct":"b"},{"id":"ip45-django-bulk-q3","type":"mcq","correct":"b"},{"id":"ip45-django-raw-q1","type":"mcq","correct":"b"},{"id":"ip45-django-raw-q2","type":"mcq","correct":"c"},{"id":"ip45-django-debug-q1","type":"mcq","correct":"a"},{"id":"ip45-django-debug-q2","type":"mcq","correct":"a"},{"id":"ip45-django-pitfall-q1","type":"mcq","correct":"b"},{"id":"ip45-django-pitfall-q2","type":"mcq","correct":"a"},{"id":"ip45-django-pool-q1","type":"mcq","correct":"a"},{"id":"ip45-django-pool-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('524c99a0-2cf5-5277-abb1-854c89741deb', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Django URL Routing and Signals', 'notes', 22, $md$Two framework mechanisms that come up constantly in Django interviews: how a URL becomes a view, and how decoupled code reacts to events. The request lifecycle lesson (position 1) shows where URL resolution sits; the caching lesson (position 4) uses `post_save`/`post_delete` receivers for invalidation. This lesson covers the rest of both topics.
+
+## URL configuration concepts and request flow
+
+| Concept | What it is |
+|---|---|
+| Root URL conf | `ROOT_URLCONF`, the entry-point urls module |
+| `include()` | mounts an app's urls under a prefix |
+| Namespace | `app_name:url_name`, avoids name clashes |
+| Router | auto-generates URLs for ViewSets |
+| Manual `path()` | explicit URL to view mapping |
+| View vs ViewSet | one class per HTTP verb vs one class of actions |
+
+Flow: root `urls.py` matches the prefix, `include()` hands the remainder to the app's `urls.py`, the pattern resolves to a view, the view returns a response. Patterns are checked top to bottom and the first match wins. Internally `resolve()` walks `URLResolver` (include) and `URLPattern` (leaf) objects and returns a `ResolverMatch` (view, args, kwargs, app_name, namespace); no match raises `Resolver404`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-urlflow-q1", "type": "mcq",
+    "prompt": "Which setting names the module Django loads first to resolve URLs?",
+    "options": [
+      {"id": "a", "text": "ROOT_URLCONF"},
+      {"id": "b", "text": "URL_MODULE"},
+      {"id": "c", "text": "INSTALLED_APPS"},
+      {"id": "d", "text": "MIDDLEWARE"}
+    ],
+    "correct": "a",
+    "explanation": "ROOT_URLCONF points to the root urls module; include() chains to app-level ones." },
+  { "id": "ip45-django-urlflow-q2", "type": "mcq",
+    "prompt": "What happens when two patterns could both match a path?",
+    "options": [
+      {"id": "a", "text": "The most specific wins"},
+      {"id": "b", "text": "The first one in the list wins"},
+      {"id": "c", "text": "Django raises an error"},
+      {"id": "d", "text": "The last one wins"}
+    ],
+    "correct": "b",
+    "explanation": "Resolution is a top-to-bottom scan that stops at the first match, so order matters." }
+] }
+```
+
+## include(), namespaces and reverse()
+
+`include()` strips the matched prefix and passes the remainder to the app's urls. Namespacing: set `app_name = "users"` in the app's `urls.py` (preferred) or use `include(("users.urls", "users"))`.
+
+```text
+reverse("users:detail", kwargs={"pk": 5})
+{% url 'users:detail' pk=user.pk %}
+```
+
+DRF's `rest_framework.reverse.reverse` takes a `request` and returns an absolute URL. Gotchas: `include("users.urls", namespace="users")` without `app_name` raises `ImproperlyConfigured`; the same URL name in two apps without namespaces reverses to the wrong one silently (the last one wins).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-ns-q1", "type": "mcq",
+    "prompt": "Two apps both define a URL named 'detail' with no namespaces. What does reverse('detail') do?",
+    "options": [
+      {"id": "a", "text": "Raises an error"},
+      {"id": "b", "text": "Silently resolves to whichever was registered last"},
+      {"id": "c", "text": "Returns both URLs"},
+      {"id": "d", "text": "Returns the first"}
+    ],
+    "correct": "b",
+    "explanation": "Without namespaces the later name overrides the earlier, which is a classic silent bug." },
+  { "id": "ip45-django-ns-q2", "type": "mcq",
+    "prompt": "include('users.urls', namespace='users') fails when users/urls.py:",
+    "options": [
+      {"id": "a", "text": "Has no app_name"},
+      {"id": "b", "text": "Has a router"},
+      {"id": "c", "text": "Uses path()"},
+      {"id": "d", "text": "Is empty"}
+    ],
+    "correct": "a",
+    "explanation": "An app namespace requires app_name; otherwise ImproperlyConfigured is raised." }
+] }
+```
+
+## Path converters, path() vs re_path() and custom converters
+
+Built-in converters: `str` (default, no slash), `int`, `slug`, `uuid`, `path` (matches slashes, e.g. `files/<path:filepath>/`). `path()` arrived in Django 2.0; `re_path()` is for regex patterns.
+
+Custom converter:
+
+```text
+class FourDigitYearConverter:
+    regex = "[0-9]{4}"
+    def to_python(self, value): return int(value)
+    def to_url(self, value): return "%04d" % value
+
+register_converter(FourDigitYearConverter, "yyyy")
+path("articles/<yyyy:year>/", views.year_archive)
+```
+
+Extra kwargs: a third argument dict, `path("report/", views.report, {"fmt": "pdf"})`; if the dict has the same key as a captured group, the extra kwarg wins.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-conv-q1", "type": "mcq",
+    "prompt": "Which converter matches a value containing slashes?",
+    "options": [
+      {"id": "a", "text": "str"},
+      {"id": "b", "text": "slug"},
+      {"id": "c", "text": "path"},
+      {"id": "d", "text": "int"}
+    ],
+    "correct": "c",
+    "explanation": "str stops at '/', path includes slashes." },
+  { "id": "ip45-django-conv-q2", "type": "mcq",
+    "prompt": "A custom converter must define:",
+    "options": [
+      {"id": "a", "text": "regex, to_python and to_url"},
+      {"id": "b", "text": "only regex"},
+      {"id": "c", "text": "match and render"},
+      {"id": "d", "text": "get and post"}
+    ],
+    "correct": "a",
+    "explanation": "regex matches, to_python converts the captured string to a Python value, to_url converts back for reverse(); then register_converter." }
+] }
+```
+
+## Routers vs path(), and which view needs which URL
+
+- ModelViewSet, ReadOnlyModelViewSet and mixin-based GenericViewSets use a Router (restrict verbs with `http_method_names`).
+- APIView, GenericAPIView plus mixins, `@api_view`, and TemplateView/ListView/DetailView/RedirectView use `path()`.
+- You can mix both: `urlpatterns = [path("users/me/", MeView.as_view()), *router.urls]`. Put `users/me/` before `<pk>`; a `<str:username>` pattern above it makes `/users/me/` a 404 for the wrong reason.
+- `DefaultRouter` generates list/create/retrieve/update/partial_update/destroy, `@action` routes and an API root; `SimpleRouter` has no API root; `SimpleRouter(trailing_slash=False)` drops the slash.
+- `basename` is required when the ViewSet has no class-level `queryset`; it yields `user-list` and `user-detail`.
+- Registering the same ViewSet twice needs distinct `basename`s.
+
+Common mistakes: a ModelViewSet without a model/queryset, `path()` for plain CRUD you could route, wrong ordering, missing `basename`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-router-q1", "type": "mcq",
+    "prompt": "Why can GET /users/me/ return 404 even though a MeView exists?",
+    "options": [
+      {"id": "a", "text": "A broader pattern like <str:username>/ listed above it matched first"},
+      {"id": "b", "text": "Routers disable path()"},
+      {"id": "c", "text": "me is a reserved word"},
+      {"id": "d", "text": "APPEND_SLASH is on"}
+    ],
+    "correct": "a",
+    "explanation": "First match wins, so specific literals must come before parameterised routes." },
+  { "id": "ip45-django-router-q2", "type": "mcq",
+    "prompt": "When must router.register() be given an explicit basename?",
+    "options": [
+      {"id": "a", "text": "Always"},
+      {"id": "b", "text": "When the ViewSet has no class-level queryset to derive it from"},
+      {"id": "c", "text": "Only with SimpleRouter"},
+      {"id": "d", "text": "Never"}
+    ],
+    "correct": "b",
+    "explanation": "The router derives the basename from queryset.model; without one (for example get_queryset only) you must supply it." },
+  { "id": "ip45-django-router-q3", "type": "mcq",
+    "prompt": "Which router adds an API root view?",
+    "options": [
+      {"id": "a", "text": "SimpleRouter"},
+      {"id": "b", "text": "DefaultRouter"},
+      {"id": "c", "text": "Both"},
+      {"id": "d", "text": "Neither"}
+    ],
+    "correct": "b",
+    "explanation": "DefaultRouter adds the root view and format-suffix patterns; SimpleRouter does not." }
+] }
+```
+
+## Versioning, APPEND_SLASH and resolution pitfalls
+
+Versioning: mount `api/v1/` and `api/v2/` with their own `include()` and namespaces; DRF `URLPathVersioning` sets `request.version`; use separate modules for major breaking changes.
+
+`APPEND_SLASH=True` with `CommonMiddleware` redirects `/users` to `/users/` with a 301, costing two round trips; keep trailing slashes consistent, or set `APPEND_SLASH=False`.
+
+One-liner answers: urls.py maps paths to views via `ROOT_URLCONF`; `path` for simple converters, `re_path` for regex; `include` composes apps; namespaces avoid collisions; Router for ViewSets, `path()` for APIViews; `@action` adds custom routes (`detail=True` for `/<pk>/name/`, `detail=False` for `/name/`).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-ver-q1", "type": "mcq",
+    "prompt": "Why can APPEND_SLASH hurt API clients?",
+    "options": [
+      {"id": "a", "text": "A missing slash triggers a 301 redirect, so each call costs two round trips (and POST bodies are lost)"},
+      {"id": "b", "text": "It disables CSRF"},
+      {"id": "c", "text": "It removes slashes from URLs"},
+      {"id": "d", "text": "It caches 404s"}
+    ],
+    "correct": "a",
+    "explanation": "Be consistent about trailing slashes or disable APPEND_SLASH for API prefixes." },
+  { "id": "ip45-django-ver-q2", "type": "mcq",
+    "prompt": "What does DRF URLPathVersioning set?",
+    "options": [
+      {"id": "a", "text": "request.version, taken from the URL path"},
+      {"id": "b", "text": "The Accept header"},
+      {"id": "c", "text": "A cookie"},
+      {"id": "d", "text": "settings.VERSION"}
+    ],
+    "correct": "a",
+    "explanation": "The version captured from the path (for example /v1/) is exposed as request.version." }
+] }
+```
+
+## Signals: concepts, built-ins and a first example
+
+The observer pattern: a `Signal` is sent by a `sender`, handled by `receiver` functions registered with `@receiver`.
+
+Built-ins: `pre_save`, `post_save`, `pre_delete`, `post_delete`; auth signals `user_logged_in`, `user_logged_out`, `user_login_failed`; request signals `request_started`, `request_finished`, `got_request_exception`.
+
+```text
+@receiver(post_save, sender=User)
+def create_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)
+```
+
+| | `pre_save` | `post_save` |
+|---|---|---|
+| Use for | modifying data before it is written | side effects after the write |
+| `pk` | may be None | always set |
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-sig-q1", "type": "mcq",
+    "prompt": "In a post_save receiver, how do you run logic only on first creation?",
+    "options": [
+      {"id": "a", "text": "Check the created argument"},
+      {"id": "b", "text": "Check instance.pk is None"},
+      {"id": "c", "text": "Use pre_save"},
+      {"id": "d", "text": "Compare with sender"}
+    ],
+    "correct": "a",
+    "explanation": "post_save passes created=True for inserts; pk is always set in post_save." },
+  { "id": "ip45-django-sig-q2", "type": "mcq",
+    "prompt": "Which signal should adjust a field value before it is written?",
+    "options": [
+      {"id": "a", "text": "post_save"},
+      {"id": "b", "text": "pre_save"},
+      {"id": "c", "text": "post_delete"},
+      {"id": "d", "text": "request_started"}
+    ],
+    "correct": "b",
+    "explanation": "pre_save runs before the INSERT/UPDATE, so changes are persisted. (pk may still be None.)" }
+] }
+```
+
+## Custom signals and registration in AppConfig.ready()
+
+```text
+order_placed = Signal()
+order_placed.send(sender=Order, order_id=123)
+
+@receiver(order_placed)
+def notify(sender, order_id, **kwargs): ...
+```
+
+Register receivers by importing the signals module in `AppConfig.ready()`:
+
+```text
+class OrdersConfig(AppConfig):
+    name = "orders"
+    def ready(self):
+        import orders.signals  # noqa
+```
+
+Key points: signals are synchronous in the same thread and request; always accept `**kwargs`; avoid heavy logic; they suit cross-app communication, but overuse makes the code hard to trace. Alternatives: override `save()`, or Celery for async work.
+
+`dispatch_uid` prevents double registration (for example a module imported twice). `m2m_changed` uses an `action` argument (`post_add`, ...) and `sender=Order.items.through`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-sigreg-q1", "type": "mcq",
+    "prompt": "Where do you import signals.py so receivers get registered?",
+    "options": [
+      {"id": "a", "text": "AppConfig.ready()"},
+      {"id": "b", "text": "models.py __init__"},
+      {"id": "c", "text": "settings.py"},
+      {"id": "d", "text": "wsgi.py only"}
+    ],
+    "correct": "a",
+    "explanation": "ready() runs once apps are loaded, making it the standard place to import the signals module." },
+  { "id": "ip45-django-sigreg-q2", "type": "mcq",
+    "prompt": "What is dispatch_uid for?",
+    "options": [
+      {"id": "a", "text": "Preventing the same receiver from being registered twice"},
+      {"id": "b", "text": "Ordering receivers"},
+      {"id": "c", "text": "Making signals async"},
+      {"id": "d", "text": "Setting the sender"}
+    ],
+    "correct": "a",
+    "explanation": "A unique identifier makes connect() idempotent when a module is imported more than once." },
+  { "id": "ip45-django-sigreg-q3", "type": "mcq",
+    "prompt": "Which signal fires for ManyToMany add/remove on an Order.items relation?",
+    "options": [
+      {"id": "a", "text": "post_save"},
+      {"id": "b", "text": "m2m_changed with sender=Order.items.through"},
+      {"id": "c", "text": "pre_delete"},
+      {"id": "d", "text": "request_finished"}
+    ],
+    "correct": "b",
+    "explanation": "m2m_changed carries an action (pre_add, post_add, ...) and uses the through model as sender." }
+] }
+```
+
+## Signal pitfalls and when not to use signals
+
+- Recursion: calling `instance.save()` inside a `post_save` receiver retriggers it. Use a guard flag, an `update_fields` early return, or disconnect and reconnect.
+- Receiver order is not guaranteed.
+- Signals run inside the transaction, so side effects that must happen only after commit belong in `transaction.on_commit()`.
+- Do not use signals for business-critical flows, order-dependent logic or transaction-sensitive work; prefer explicit calls, because signals hide control flow.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-django-sigpit-q1", "type": "mcq",
+    "prompt": "A post_save receiver calls instance.save(). What is the likely result?",
+    "options": [
+      {"id": "a", "text": "Infinite recursion unless guarded"},
+      {"id": "b", "text": "Nothing; Django skips it"},
+      {"id": "c", "text": "A deadlock only"},
+      {"id": "d", "text": "A silent no-op"}
+    ],
+    "correct": "a",
+    "explanation": "save() fires post_save again. Guard with a flag, return early on update_fields, or use QuerySet.update()." },
+  { "id": "ip45-django-sigpit-q2", "type": "mcq",
+    "prompt": "A receiver sends a payment webhook on post_save, but the transaction later rolls back. The fix:",
+    "options": [
+      {"id": "a", "text": "Use transaction.on_commit() to defer the call"},
+      {"id": "b", "text": "Use pre_save"},
+      {"id": "c", "text": "Catch the exception in the receiver"},
+      {"id": "d", "text": "Use dispatch_uid"}
+    ],
+    "correct": "a",
+    "explanation": "Signals fire inside the transaction; on_commit runs only if the commit succeeds." }
+] }
+```
+
+## Key takeaways
+
+- Resolution is top to bottom, first match wins; specific routes go before parameterised ones.
+- `include()` strips the prefix; namespaces need `app_name` and are used as `reverse("ns:name")`.
+- Converters: str, int, slug, uuid, path, plus custom (`regex`, `to_python`, `to_url`, `register_converter`).
+- Routers for ViewSets (`DefaultRouter` adds the API root; `basename` when no queryset); `path()` for APIViews.
+- `APPEND_SLASH` causes 301 round trips; extra kwargs override same-named captures.
+- Signals are synchronous observers: use `@receiver`, accept `**kwargs`, register in `AppConfig.ready()`, use `dispatch_uid` and `m2m_changed` where relevant.
+- Beware recursion, undefined order and transaction timing; use `on_commit` or explicit calls for critical flows.
+$md$, 25, $json$[{"id":"ip45-django-urlflow-q1","type":"mcq","correct":"a"},{"id":"ip45-django-urlflow-q2","type":"mcq","correct":"b"},{"id":"ip45-django-ns-q1","type":"mcq","correct":"b"},{"id":"ip45-django-ns-q2","type":"mcq","correct":"a"},{"id":"ip45-django-conv-q1","type":"mcq","correct":"c"},{"id":"ip45-django-conv-q2","type":"mcq","correct":"a"},{"id":"ip45-django-router-q1","type":"mcq","correct":"a"},{"id":"ip45-django-router-q2","type":"mcq","correct":"b"},{"id":"ip45-django-router-q3","type":"mcq","correct":"b"},{"id":"ip45-django-ver-q1","type":"mcq","correct":"a"},{"id":"ip45-django-ver-q2","type":"mcq","correct":"a"},{"id":"ip45-django-sig-q1","type":"mcq","correct":"a"},{"id":"ip45-django-sig-q2","type":"mcq","correct":"b"},{"id":"ip45-django-sigreg-q1","type":"mcq","correct":"a"},{"id":"ip45-django-sigreg-q2","type":"mcq","correct":"a"},{"id":"ip45-django-sigreg-q3","type":"mcq","correct":"b"},{"id":"ip45-django-sigpit-q1","type":"mcq","correct":"a"},{"id":"ip45-django-sigpit-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('17782df8-448c-5899-86a4-44a66dcbb8d8', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: DRF Views, Serializers and Search', 'notes', 23, $md$The three DRF layers you touch on every endpoint: views (what runs), serializers (what goes in and out) and search/filtering (how lists are narrowed). It builds on the URL lesson (position 22) for routing and the ORM lessons (3, 20, 21) for N+1 and query tuning; here the focus is how they show up inside DRF.
+
+## View hierarchy and APIView
+
+```text
+View -> APIView -> GenericAPIView -> (List/Create/Retrieve/Update/Destroy mixins)
+                                  -> ListCreateAPIView, RetrieveUpdateAPIView,
+                                     RetrieveDestroyAPIView, RetrieveUpdateDestroyAPIView
+ViewSet -> GenericViewSet -> ReadOnlyModelViewSet -> ModelViewSet
+```
+
+`APIView` adds the DRF `Request`/`Response`, authentication, permissions, throttling, content negotiation and versioning on top of Django's `View`. Class attributes: `authentication_classes`, `permission_classes`, `throttle_classes`, `renderer_classes`, `parser_classes`, `content_negotiation_class`. Use it for non-model, proxy or custom-logic endpoints.
+
+```text
+class BookList(APIView):
+    def get(self, request):
+        return Response(BookSerializer(Book.objects.all(), many=True).data)
+    def post(self, request):
+        s = BookSerializer(data=request.data)
+        if s.is_valid():
+            s.save()
+            return Response(s.data, status=201)
+        return Response(s.errors, status=400)
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-drf-view-q1", "type": "mcq",
+    "prompt": "What does APIView add over Django's plain View?",
+    "options": [
+      {"id": "a", "text": "DRF Request/Response, auth, permissions, throttling, content negotiation and versioning"},
+      {"id": "b", "text": "Automatic CRUD for a model"},
+      {"id": "c", "text": "Automatic URL generation"},
+      {"id": "d", "text": "Database transactions"}
+    ],
+    "correct": "a",
+    "explanation": "CRUD and URL generation come from GenericAPIView/mixins and routers; APIView supplies the DRF request/response cycle and policies." },
+  { "id": "ip45-drf-view-q2", "type": "mcq",
+    "prompt": "Which is the best fit for an endpoint that proxies a third-party API with no model?",
+    "options": [
+      {"id": "a", "text": "ModelViewSet"},
+      {"id": "b", "text": "APIView"},
+      {"id": "c", "text": "ReadOnlyModelViewSet"},
+      {"id": "d", "text": "RetrieveUpdateDestroyAPIView"}
+    ],
+    "correct": "b",
+    "explanation": "APIView gives full control without needing a queryset or serializer-model coupling." }
+] }
+```
+
+## GenericAPIView, mixins and pre-built generics
+
+`GenericAPIView` attributes: `queryset`, `serializer_class`, `lookup_field`, `pagination_class`, `filter_backends`, `search_fields`. Key methods: `get_queryset`, `get_object` (enforces object permissions), `get_serializer`, `get_serializer_class`, `get_permissions`, `filter_queryset`, `paginate_queryset`, `get_paginated_response`.
+
+```text
+def get_queryset(self):                       # scope per user
+    return Book.objects.filter(owner=self.request.user)
+
+def get_serializer_class(self):               # read vs write serializer
+    return BookWriteSerializer if self.request.method in ("POST", "PUT", "PATCH") else BookReadSerializer
+```
+
+The five mixins: `ListModelMixin` (filter, paginate, serialize); `CreateModelMixin` (calls `perform_create`, returns 201); `RetrieveModelMixin`; `UpdateModelMixin` (`update` and `partial_update`, where PATCH sets `partial=True`; hook `perform_update`); `DestroyModelMixin` (returns 204; hook `perform_destroy`, e.g. soft delete). Override the `perform_*` hooks, not `create()`:
+
+```text
+def perform_create(self, serializer):
+    serializer.save(author=self.request.user)
+
+class BookDetail(mixins.RetrieveModelMixin, mixins.DestroyModelMixin, generics.GenericAPIView):
+    queryset = Book.objects.all(); serializer_class = BookSerializer
+    def get(self, request, *a, **kw):    return self.retrieve(request, *a, **kw)
+    def delete(self, request, *a, **kw): return self.destroy(request, *a, **kw)
+```
+
+Pre-built generics (use with `path("books/<int:pk>/", ...)`):
+
+| Class | Methods |
+|---|---|
+| ListAPIView | GET list |
+| CreateAPIView | POST |
+| RetrieveAPIView | GET one |
+| UpdateAPIView | PUT, PATCH |
+| DestroyAPIView | DELETE |
+| ListCreateAPIView | GET list, POST |
+| RetrieveUpdateAPIView | GET, PUT, PATCH |
+| RetrieveDestroyAPIView | GET, DELETE |
+| RetrieveUpdateDestroyAPIView | GET, PUT, PATCH, DELETE |
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-drf-generic-q1", "type": "mcq",
+    "prompt": "To stamp the logged-in user as author on create, you should override:",
+    "options": [
+      {"id": "a", "text": "perform_create and call serializer.save(author=request.user)"},
+      {"id": "b", "text": "create() and rebuild the response"},
+      {"id": "c", "text": "get_object"},
+      {"id": "d", "text": "the serializer's to_representation"}
+    ],
+    "correct": "a",
+    "explanation": "perform_* hooks are the intended extension points; overriding create() duplicates validation and response logic." },
+  { "id": "ip45-drf-generic-q2", "type": "mcq",
+    "prompt": "Which status code does DestroyModelMixin return?",
+    "options": [
+      {"id": "a", "text": "200"},
+      {"id": "b", "text": "201"},
+      {"id": "c", "text": "204"},
+      {"id": "d", "text": "202"}
+    ],
+    "correct": "c",
+    "explanation": "204 No Content on delete; create returns 201." },
+  { "id": "ip45-drf-generic-q3", "type": "mcq",
+    "prompt": "Which method enforces object-level permissions in GenericAPIView?",
+    "options": [
+      {"id": "a", "text": "get_queryset"},
+      {"id": "b", "text": "get_object, which calls check_object_permissions"},
+      {"id": "c", "text": "get_serializer"},
+      {"id": "d", "text": "filter_queryset"}
+    ],
+    "correct": "b",
+    "explanation": "get_object looks up the instance and runs object permission checks; a custom get_object must call check_object_permissions itself." }
+] }
+```
+
+## ViewSets, @action and routers
+
+ViewSets map actions (`list`, `create`, `retrieve`, `update`, `partial_update`, `destroy`) instead of verbs and need a Router. Variants: `ViewSet` (base, custom actions, e.g. an AuthViewSet), `GenericViewSet` plus chosen mixins, `ReadOnlyModelViewSet` (list and retrieve), `ModelViewSet` (all 6 routes). Vary behaviour per action in `get_serializer_class`, `get_permissions` and `get_queryset` by checking `self.action`.
+
+`@action(detail=True|False, methods=[...], url_path=..., url_name=..., permission_classes=[...])` adds routes:
+
+```text
+class BookViewSet(ModelViewSet):
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):          # POST /books/{pk}/publish/
+        book = self.get_object(); book.published = True; book.save()
+        return Response({"status": "published"})
+
+    @action(detail=False)
+    def bestsellers(self, request):               # GET /books/bestsellers/
+        return Response(BookSerializer(Book.objects.filter(sales__gt=1000), many=True).data)
+
+router = DefaultRouter(); router.register("books", BookViewSet)
+```
+
+`DefaultRouter` generates list/create at `/books/`, retrieve/update/partial_update/destroy at `/books/{pk}/`, the `@action` routes, and an API root. `SimpleRouter` omits the API root; `SimpleRouter(trailing_slash=False)` drops slashes.
+
+Decision cheat sheet: custom logic uses `APIView`; one simple endpoint uses a generic view; full CRUD uses `ModelViewSet`; read-only uses `ReadOnlyModelViewSet`; custom endpoints on a resource use `@action`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-drf-vset-q1", "type": "mcq",
+    "prompt": "@action(detail=False) on a BookViewSet method named bestsellers creates:",
+    "options": [
+      {"id": "a", "text": "/books/bestsellers/ (collection-level)"},
+      {"id": "b", "text": "/books/{pk}/bestsellers/"},
+      {"id": "c", "text": "/bestsellers/ at root"},
+      {"id": "d", "text": "No route; it must be registered manually"}
+    ],
+    "correct": "a",
+    "explanation": "detail=False is collection level; detail=True includes the pk segment." },
+  { "id": "ip45-drf-vset-q2", "type": "mcq",
+    "prompt": "How do you use different serializers for list vs create inside one ViewSet?",
+    "options": [
+      {"id": "a", "text": "Override get_serializer_class and branch on self.action"},
+      {"id": "b", "text": "Two ModelViewSets on the same URL"},
+      {"id": "c", "text": "Pass the serializer in the URL"},
+      {"id": "d", "text": "Not possible"}
+    ],
+    "correct": "a",
+    "explanation": "self.action holds the current action name, so get_serializer_class / get_permissions / get_queryset can branch on it." }
+] }
+```
+
+## Serializers: ModelSerializer, validation and fields
+
+```text
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "password"]       # explicit, never "__all__"
+        read_only_fields = ["id"]
+        extra_kwargs = {"password": {"write_only": True}}
+
+    def validate_email(self, value):                           # field-level
+        if not value.endswith("@company.com"):
+            raise serializers.ValidationError("Use company email")
+        return value
+
+    def validate(self, data):                                  # object-level
+        if data["password"] != data.pop("confirm_password"):
+            raise serializers.ValidationError("Passwords do not match")
+        return data
+```
+
+Plain `Serializer` requires you to write `create`/`update` yourself; `ModelSerializer` generates them. `Meta` supports `fields`, `exclude`, `read_only_fields`, `extra_kwargs`. Order: field validators, `validate_<field>`, then `validate()`.
+
+| Option | Meaning |
+|---|---|
+| `read_only` | output only |
+| `write_only` | input only (passwords) |
+| `required` | must be present |
+| `allow_null` | `None` accepted |
+| `source` | read from another attribute/path |
+| `default` | value when omitted |
+
+Usage: `.is_valid()`, `.validated_data`, `.errors`, `.data`, `.save()`; `partial=True` for PATCH; `many=True` uses `ListSerializer`. `SerializerMethodField` computes read-only values: `full_name = serializers.SerializerMethodField(); def get_full_name(self, obj): return f"{obj.first_name} {obj.last_name}"`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-drf-ser-q1", "type": "mcq",
+    "prompt": "Which runs first?",
+    "options": [
+      {"id": "a", "text": "validate() then validate_<field>"},
+      {"id": "b", "text": "validate_<field> then validate()"},
+      {"id": "c", "text": "They run in parallel"},
+      {"id": "d", "text": "Only validate() runs"}
+    ],
+    "correct": "b",
+    "explanation": "Field-level checks run before the object-level validate(), which sees the cleaned data." },
+  { "id": "ip45-drf-ser-q2", "type": "mcq",
+    "prompt": "How do you keep password out of responses but accept it on input?",
+    "options": [
+      {"id": "a", "text": "extra_kwargs = {'password': {'write_only': True}}"},
+      {"id": "b", "text": "read_only_fields = ['password']"},
+      {"id": "c", "text": "exclude = ['password']"},
+      {"id": "d", "text": "required=False"}
+    ],
+    "correct": "a",
+    "explanation": "write_only accepts input and omits the field from output; read_only does the opposite; exclude drops it from both." },
+  { "id": "ip45-drf-ser-q3", "type": "mcq",
+    "prompt": "Why avoid fields = '__all__'?",
+    "options": [
+      {"id": "a", "text": "It is slower"},
+      {"id": "b", "text": "New model fields leak into the API automatically"},
+      {"id": "c", "text": "It disables validation"},
+      {"id": "d", "text": "It is deprecated"}
+    ],
+    "correct": "b",
+    "explanation": "Explicit field lists keep the contract stable and avoid exposing sensitive columns." }
+] }
+```
+
+## Nested serializers and writable nesting
+
+Nested serializers are read-only by default; use `many=True` for lists. Writable nested data needs `create`/`update` overrides:
+
+```text
+class UserSerializer(serializers.ModelSerializer):
+    address = AddressSerializer()
+    def create(self, validated_data):
+        addr = validated_data.pop("address")
+        address = Address.objects.create(**addr)
+        return User.objects.create(address=address, **validated_data)
+    def update(self, instance, validated_data):
+        addr = validated_data.pop("address", None)
+        if addr:
+            Address.objects.filter(pk=instance.address_id).update(**addr)
+        return super().update(instance, validated_data)
+```
+
+Wrap multi-table writes in `transaction.atomic` (see the transactions lesson, 21).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-drf-nest-q1", "type": "mcq",
+    "prompt": "A nested serializer field is used on POST and the nested object is ignored or errors. Why?",
+    "options": [
+      {"id": "a", "text": "Nested writes are not supported automatically; you must override create/update"},
+      {"id": "b", "text": "many=True is missing"},
+      {"id": "c", "text": "ModelSerializer cannot nest"},
+      {"id": "d", "text": "The field must be read_only"}
+    ],
+    "correct": "a",
+    "explanation": "DRF asserts on writable nested data unless create()/update() handle the popped nested dict." }
+] }
+```
+
+## Serializer performance: N+1, flattening and RAM
+
+N+1 in serializers: a `get_user_name` that returns `obj.user.name` queries per row. Fixes: annotate (`.annotate(user_name=F("user__name"))` with a `CharField`), `select_related("user", "user__address")` for FK/O2O, `prefetch_related("books", "books__category")` for reverse/M2M. Deep nested Order, OrderItem, Product, Category: chain `prefetch_related("items__product__category")`.
+
+Flatten without custom methods using `source`: `serializers.CharField(source="user.name")`, `source="user.address.city"`, `source="items.product.category.name"`.
+
+RAM: `only()` or `values()` for needed columns, `iterator(chunk_size=500)` instead of loading everything, and `PageNumberPagination` with `select_related().only()`. For big outputs stream with `StreamingHttpResponse`:
+
+```text
+def stream():
+    yield "["
+    first = True
+    for row in Order.objects.values("id", "total").iterator(chunk_size=500):
+        yield ("" if first else ",") + json.dumps(row); first = False
+    yield "]"
+return StreamingHttpResponse(stream(), content_type="application/json")
+```
+
+Cache slow-changing lists in Redis (`cache.get(key)`; on miss serialize and `cache.set(key, data, 300)` inside `ListAPIView.list`). Very large exports go to a Celery task: `.values().iterator()` writes CSV, uploads to S3, and the view calls `.delay()` and returns a "report will be emailed" message (see Celery in backend-systems).
+
+Cheat sheet: N+1 uses select/prefetch/annotate; RAM uses `only` + `values` + `iterator`; large export uses streaming or Celery + S3; repeated data uses cache; nested writes override create/update; flattening uses `source`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-drf-perf-q1", "type": "mcq",
+    "prompt": "A SerializerMethodField returns obj.user.name for 1000 rows. Best fix?",
+    "options": [
+      {"id": "a", "text": "select_related('user') or annotate(user_name=F('user__name')) in the view queryset"},
+      {"id": "b", "text": "Cache each user in a dict"},
+      {"id": "c", "text": "Use iterator()"},
+      {"id": "d", "text": "Switch to APIView"}
+    ],
+    "correct": "a",
+    "explanation": "Fetching the relation in the queryset removes the per-row query; the serializer then reads loaded data." },
+  { "id": "ip45-drf-perf-q2", "type": "mcq",
+    "prompt": "Which is right for a 5-million-row export request?",
+    "options": [
+      {"id": "a", "text": "Serialize everything in the request and return it"},
+      {"id": "b", "text": "A Celery task streaming values().iterator() to CSV on S3, or a StreamingHttpResponse"},
+      {"id": "c", "text": "prefetch_related everything"},
+      {"id": "d", "text": "Increase the gunicorn timeout"}
+    ],
+    "correct": "b",
+    "explanation": "Bound memory with iterator and move heavy work off the request path." },
+  { "id": "ip45-drf-perf-q3", "type": "mcq",
+    "prompt": "How do you expose items.product.category.name as a flat field without a method?",
+    "options": [
+      {"id": "a", "text": "CharField(source='items.product.category.name')"},
+      {"id": "b", "text": "SerializerMethodField only"},
+      {"id": "c", "text": "to_representation only"},
+      {"id": "d", "text": "ListSerializer"}
+    ],
+    "correct": "a",
+    "explanation": "source accepts dotted attribute paths; pair it with the right select_related/prefetch_related." }
+] }
+```
+
+## Search: Q objects, indexes and django-filter
+
+Basic search ORs fields and de-duplicates M2M joins:
+
+```text
+Note.objects.filter(
+    Q(title__icontains=q) | Q(content__icontains=q) | Q(tags__name__icontains=q)
+).distinct()
+```
+
+Model: `title = CharField(db_index=True)`, `Meta.indexes = [Index(fields=["title"]), Index(fields=["user", "created"])]`. URLs: `note-list`, `note-search`.
+
+django-filter, reusable:
+
+```text
+class NoteFilter(django_filters.FilterSet):
+    q = django_filters.CharFilter(method="search_all")
+    def search_all(self, qs, name, value):
+        return qs.filter(Q(title__icontains=value) | Q(content__icontains=value)).distinct()
+
+NoteFilter(request.GET, queryset=Note.objects.filter(user=request.user))
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-search-basic-q1", "type": "mcq",
+    "prompt": "Why add .distinct() when searching across tags__name__icontains?",
+    "options": [
+      {"id": "a", "text": "The M2M join returns one row per matching tag, duplicating notes"},
+      {"id": "b", "text": "icontains is case-sensitive"},
+      {"id": "c", "text": "It speeds the query"},
+      {"id": "d", "text": "It adds an index"}
+    ],
+    "correct": "a",
+    "explanation": "Joins multiply rows; distinct collapses them back to unique notes." },
+  { "id": "ip45-search-basic-q2", "type": "mcq",
+    "prompt": "Why scope the filterset queryset with user=request.user?",
+    "options": [
+      {"id": "a", "text": "Tenancy/ownership: users must only search their own notes"},
+      {"id": "b", "text": "Performance only"},
+      {"id": "c", "text": "django-filter requires it"},
+      {"id": "d", "text": "To enable indexes"}
+    ],
+    "correct": "a",
+    "explanation": "Filters narrow data but do not authorize it; scope the base queryset." }
+] }
+```
+
+## Search in DRF and Postgres full-text
+
+```text
+INSTALLED_APPS += ["django_filters"]
+REST_FRAMEWORK = {"DEFAULT_FILTER_BACKENDS": [
+    "django_filters.rest_framework.DjangoFilterBackend",
+    "rest_framework.filters.SearchFilter",
+    "rest_framework.filters.OrderingFilter"]}
+
+class NoteViewSet(ModelViewSet):
+    serializer_class = NoteSerializer
+    search_fields = ["title", "content"]          # ?search=
+    filterset_fields = ["tags", "created"]
+    ordering_fields = ["created", "title"]
+    ordering = ["-created"]
+    def get_queryset(self):
+        return Note.objects.filter(user=self.request.user)
+# GET /api/notes/?search=python&ordering=-created
+```
+
+Postgres full-text, ranked:
+
+```text
+from django.contrib.postgres.search import SearchVector, SearchQuery, SearchRank
+vector = SearchVector("title", weight="A") + SearchVector("content", weight="B")
+Note.objects.annotate(rank=SearchRank(vector, SearchQuery(q))).filter(rank__gte=0.1).order_by("-rank")
+```
+
+Index it with GIN (migration `AddIndex`): `GinIndex(SearchVector("title", "content", config="english"), name="note_search_gin_idx")`.
+
+Template form:
+
+```html
+<form method="get" action="{% url 'note-search' %}">
+  <input name="q" value="{{ q }}">
+</form>
+{% for note in notes %}{{ note.title }} {{ note.content|truncatewords:20 }}{% empty %}No results{% endfor %}
+```
+
+| Performance lever | Why |
+|---|---|
+| `db_index` / composite index | fast filters |
+| `select_related` | no N+1 on FK |
+| `only()` | fewer columns |
+| SearchVector + GIN | real full-text |
+| `distinct()` | M2M duplicates |
+| Paginator | bounded pages |
+
+Decision guide: simple uses Q + `icontains`; reusable filters use django-filter; API uses `SearchFilter`; Postgres-quality ranking uses `SearchVector` + GIN.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-search-drf-q1", "type": "mcq",
+    "prompt": "Which query parameter does DRF SearchFilter read by default?",
+    "options": [
+      {"id": "a", "text": "?search="},
+      {"id": "b", "text": "?q="},
+      {"id": "c", "text": "?filter="},
+      {"id": "d", "text": "?query="}
+    ],
+    "correct": "a",
+    "explanation": "SearchFilter's default search_param is 'search', matched against search_fields." },
+  { "id": "ip45-search-fts-q1", "type": "mcq",
+    "prompt": "Why create a GinIndex on the SearchVector expression?",
+    "options": [
+      {"id": "a", "text": "Without it, full-text queries compute vectors per row (seq scan)"},
+      {"id": "b", "text": "GIN is required for icontains"},
+      {"id": "c", "text": "It orders results"},
+      {"id": "d", "text": "It deduplicates rows"}
+    ],
+    "correct": "a",
+    "explanation": "The GIN index over the same vector expression lets Postgres match search terms without scanning the table." },
+  { "id": "ip45-search-fts-q2", "type": "mcq",
+    "prompt": "What does weight='A' on a SearchVector do?",
+    "options": [
+      {"id": "a", "text": "Makes matches in that field rank higher than lower-weighted fields"},
+      {"id": "b", "text": "Marks the field required"},
+      {"id": "c", "text": "Sorts alphabetically"},
+      {"id": "d", "text": "Disables stemming"}
+    ],
+    "correct": "a",
+    "explanation": "Weights A to D feed SearchRank so a title hit beats a body hit." }
+] }
+```
+
+## Key takeaways
+
+- APIView for custom logic, generics/mixins for single endpoints, ViewSets plus a Router for CRUD; override `perform_*` hooks, `get_queryset`, `get_serializer_class`, `get_permissions` (branch on `self.action`).
+- `@action(detail=...)` adds resource routes; `DefaultRouter` adds the API root; delete returns 204, create 201.
+- Serializers: explicit `Meta.fields`, `validate_<field>` then `validate()`, `write_only` for secrets, writable nested data needs `create`/`update` overrides inside a transaction.
+- Kill serializer N+1 with `select_related` / `prefetch_related` / `annotate`; flatten with `source`; bound RAM with `only`, `values`, `iterator`; stream, cache or Celery for big outputs.
+- Search ladder: Q + `icontains` (+ `distinct()` for M2M), django-filter, DRF `SearchFilter`/`OrderingFilter`, Postgres `SearchVector` + GIN.
+- Always scope the base queryset to the user; filters narrow data, they do not authorize it.
+$md$, 25, $json$[{"id":"ip45-drf-view-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-view-q2","type":"mcq","correct":"b"},{"id":"ip45-drf-generic-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-generic-q2","type":"mcq","correct":"c"},{"id":"ip45-drf-generic-q3","type":"mcq","correct":"b"},{"id":"ip45-drf-vset-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-vset-q2","type":"mcq","correct":"a"},{"id":"ip45-drf-ser-q1","type":"mcq","correct":"b"},{"id":"ip45-drf-ser-q2","type":"mcq","correct":"a"},{"id":"ip45-drf-ser-q3","type":"mcq","correct":"b"},{"id":"ip45-drf-nest-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-perf-q1","type":"mcq","correct":"a"},{"id":"ip45-drf-perf-q2","type":"mcq","correct":"b"},{"id":"ip45-drf-perf-q3","type":"mcq","correct":"a"},{"id":"ip45-search-basic-q1","type":"mcq","correct":"a"},{"id":"ip45-search-basic-q2","type":"mcq","correct":"a"},{"id":"ip45-search-drf-q1","type":"mcq","correct":"a"},{"id":"ip45-search-fts-q1","type":"mcq","correct":"a"},{"id":"ip45-search-fts-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('48194256-e015-58c2-99d5-4c9e29b00f68', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: DRF Authentication, Permissions, Throttling and Production', 'notes', 25, $md$DRF security and production hardening in one place. It builds on the generic API security lesson (backend-apis) and the request lifecycle (position 1); this adds DRF's concrete classes, settings and the traps interviewers probe.
+
+## The request pipeline and authentication classes
+
+Order: authentication, then permissions (403 on failure), then throttling (429), then the view. An authentication failure produces 401 with a `WWW-Authenticate` header when the first authenticator defines `authenticate_header()`; otherwise it is 403. Authentication sets `request.user` and `request.auth` but does not reject by itself; the first authenticator that returns non-`None` wins, otherwise the user is `AnonymousUser` (configurable via `UNAUTHENTICATED_USER`).
+
+| Class | How it works | Use for |
+|---|---|---|
+| `BasicAuthentication` | `Authorization: Basic base64(user:pass)` | dev/testing only |
+| `SessionAuthentication` | Django session cookie; CSRF enforced on unsafe methods | same-origin browser apps, browsable API |
+| `TokenAuthentication` | `Authorization: Token <key>`; one token per user in `authtoken_token` | mobile/CLI |
+| `JWTAuthentication` (SimpleJWT) | `Authorization: Bearer <access>`; expiring | SPAs, production |
+| `RemoteUserAuthentication` | delegates to `RemoteUserBackend`; web server sets the user (Kerberos/LDAP via nginx/Apache headers) | SSO |
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-auth-pipe-q1", "type": "mcq",
+    "prompt": "A valid user lacks the permission for an endpoint. Which status do they get?",
+    "options": [
+      {"id": "a", "text": "401"},
+      {"id": "b", "text": "403"},
+      {"id": "c", "text": "429"},
+      {"id": "d", "text": "404"}
+    ],
+    "correct": "b",
+    "explanation": "Authenticated but not permitted is 403; 401 means credentials missing/invalid; 429 is throttling." },
+  { "id": "ip45-auth-pipe-q2", "type": "mcq",
+    "prompt": "What does an authentication class do when it does not recognise the request?",
+    "options": [
+      {"id": "a", "text": "Raises AuthenticationFailed"},
+      {"id": "b", "text": "Returns None so the next authenticator is tried"},
+      {"id": "c", "text": "Returns False"},
+      {"id": "d", "text": "Sets AnonymousUser immediately"}
+    ],
+    "correct": "b",
+    "explanation": "None means not my scheme; raising AuthenticationFailed means my scheme but bad credentials and ends the chain with 401." },
+  { "id": "ip45-auth-pipe-q3", "type": "mcq",
+    "prompt": "Which class is the usual choice for a browser SPA in production needing token expiry?",
+    "options": [
+      {"id": "a", "text": "BasicAuthentication"},
+      {"id": "b", "text": "JWT (SimpleJWT) Bearer"},
+      {"id": "c", "text": "RemoteUserAuthentication"},
+      {"id": "d", "text": "TokenAuthentication, because it expires"}
+    ],
+    "correct": "b",
+    "explanation": "DRF's built-in tokens never expire by default; JWT access tokens are short-lived with refresh." }
+] }
+```
+
+## Token authentication and custom authenticators
+
+Token setup: add `rest_framework.authtoken` to `INSTALLED_APPS` and run `migrate`; create tokens with `Token.objects.get_or_create(user=user)`; expose `obtain_auth_token` at `path("api/token/", obtain_auth_token)`. Tokens never expire by default.
+
+```text
+class LoginView(APIView):
+    permission_classes = [AllowAny]; authentication_classes = []
+    def post(self, request):
+        user = authenticate(username=request.data["username"], password=request.data["password"])
+        if not user:
+            return Response({"error": "Invalid credentials"}, status=400)
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response({"token": token.key})
+
+class LogoutView(APIView):
+    def post(self, request):
+        request.user.auth_token.delete()
+        return Response(status=204)
+```
+
+Custom authentication: subclass `BaseAuthentication`. `authenticate()` returns `None` to skip, `(user, auth)` on success, or raises `AuthenticationFailed` for an immediate 401. `authenticate_header()` returns the scheme (e.g. `'X-API-Key'`) so 401 includes `WWW-Authenticate`.
+
+```text
+class ApiKeyAuthentication(BaseAuthentication):
+    def authenticate(self, request):
+        key = request.headers.get("X-API-Key")
+        if not key:
+            return None
+        try:
+            user = User.objects.get(profile__api_key=key)
+        except User.DoesNotExist:
+            raise AuthenticationFailed("Invalid API key")
+        return (user, key)
+    def authenticate_header(self, request):
+        return "X-API-Key"
+```
+
+Setting auth: globally `REST_FRAMEWORK["DEFAULT_AUTHENTICATION_CLASSES"]`; per view `authentication_classes = [...]`; function views `@api_view` plus `@authentication_classes([...])`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-auth-token-q1", "type": "mcq",
+    "prompt": "Why does LoginView set authentication_classes = []?",
+    "options": [
+      {"id": "a", "text": "So a stale or bad token header does not fail the login request before it runs (and session CSRF is skipped)"},
+      {"id": "b", "text": "To disable permissions"},
+      {"id": "c", "text": "It is required by Token"},
+      {"id": "d", "text": "To speed the response"}
+    ],
+    "correct": "a",
+    "explanation": "Login is anonymous by nature; running authenticators could reject or demand CSRF before credentials are even checked." },
+  { "id": "ip45-auth-token-q2", "type": "mcq",
+    "prompt": "A custom authenticator should raise AuthenticationFailed when:",
+    "options": [
+      {"id": "a", "text": "The header is absent"},
+      {"id": "b", "text": "The header is present but the credential is invalid"},
+      {"id": "c", "text": "The user is anonymous"},
+      {"id": "d", "text": "Always"}
+    ],
+    "correct": "b",
+    "explanation": "Absent means return None so other authenticators can try; present-but-wrong is a definite failure." }
+] }
+```
+
+## Permissions
+
+`has_permission` is evaluated on every permission class (all must pass). `has_object_permission` runs only when `check_object_permissions(request, obj)` is called, which `get_object()` does automatically; a custom `get_object` must call it manually.
+
+Built-ins: `AllowAny`; `IsAuthenticated`; `IsAdminUser` (checks `is_staff`); `IsAuthenticatedOrReadOnly`; `DjangoModelPermissions` (needs a `queryset`; GET none or view, POST `add_`, PUT/PATCH `change_`, DELETE `delete_`); `DjangoModelPermissionsOrAnonReadOnly`; `DjangoObjectPermissions` (needs django-guardian).
+
+```text
+class IsOwnerOrReadOnly(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return request.method in SAFE_METHODS or obj.owner == request.user
+
+class WhitelistedIPPermission(BasePermission):
+    def has_permission(self, request, view):
+        return request.META["REMOTE_ADDR"] in settings.ALLOWED_IPS
+
+class IsSupervisor(BasePermission):
+    message = "Supervisors only."
+    def has_permission(self, request, view):
+        return request.user.groups.filter(name="supervisor").exists()
+```
+
+Combining: a list means AND; `|` is OR and `&` is AND (operators since DRF 3.9), e.g. `permission_classes = [(IsAuthenticated & IsOwnerOrReadOnly) | IsAdminUser]`. Set defaults in `DEFAULT_PERMISSION_CLASSES`, override per view, via `@permission_classes`, or in a ViewSet's `get_permissions` branching on `self.action`. Secure-by-default: set global `IsAuthenticated` and opt out with `AllowAny`.
+
+Real-world setups: public-read/auth-write uses `IsAuthenticatedOrReadOnly`; fully private uses `IsAuthenticated`; mixed keeps the default private and gives `PublicStatsView` `permission_classes = [AllowAny]` and `authentication_classes = []`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-auth-perm-q1", "type": "mcq",
+    "prompt": "IsOwnerOrReadOnly.has_object_permission is never called in your custom get_object. Why?",
+    "options": [
+      {"id": "a", "text": "You did not call self.check_object_permissions(request, obj)"},
+      {"id": "b", "text": "SAFE_METHODS blocks it"},
+      {"id": "c", "text": "has_permission overrides it"},
+      {"id": "d", "text": "DRF caches permissions"}
+    ],
+    "correct": "a",
+    "explanation": "Only the default get_object() triggers object permission checks automatically." },
+  { "id": "ip45-auth-perm-q2", "type": "mcq",
+    "prompt": "permission_classes = [A, B] means:",
+    "options": [
+      {"id": "a", "text": "A or B must pass"},
+      {"id": "b", "text": "Both A and B must pass"},
+      {"id": "c", "text": "Only A is checked"},
+      {"id": "d", "text": "B overrides A"}
+    ],
+    "correct": "b",
+    "explanation": "A list is AND; use the | operator for OR." },
+  { "id": "ip45-auth-perm-q3", "type": "mcq",
+    "prompt": "IsAdminUser checks which attribute?",
+    "options": [
+      {"id": "a", "text": "is_superuser"},
+      {"id": "b", "text": "is_staff"},
+      {"id": "c", "text": "is_active"},
+      {"id": "d", "text": "groups"}
+    ],
+    "correct": "b",
+    "explanation": "IsAdminUser is true for user.is_staff." },
+  { "id": "ip45-auth-perm-q4", "type": "mcq",
+    "prompt": "What does DjangoModelPermissions require on the view?",
+    "options": [
+      {"id": "a", "text": "A queryset attribute (to derive the model)"},
+      {"id": "b", "text": "django-guardian"},
+      {"id": "c", "text": "A throttle scope"},
+      {"id": "d", "text": "A router"}
+    ],
+    "correct": "a",
+    "explanation": "It maps HTTP methods to add/change/delete model permissions using the queryset's model; guardian is for per-object permissions." }
+] }
+```
+
+## Throttling
+
+Built-ins: `AnonRateThrottle` (keyed by IP), `UserRateThrottle` (keyed by user id), `ScopedRateThrottle` (set `throttle_scope = "login"` on a view).
+
+```text
+REST_FRAMEWORK = {
+  "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle",
+                               "rest_framework.throttling.UserRateThrottle"],
+  "DEFAULT_THROTTLE_RATES": {"anon": "100/day", "user": "1000/day",
+                             "login": "5/min", "uploads": "10/hour"},
+}
+
+class BurstRateThrottle(UserRateThrottle):     scope = "burst"       # "60/min"
+class SustainedRateThrottle(UserRateThrottle): scope = "sustained"   # "1000/day"
+```
+
+Exceeding a rate returns 429; adjust rates when clients hit it.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-auth-throttle-q1", "type": "mcq",
+    "prompt": "To limit only the login endpoint to 5 requests/min you use:",
+    "options": [
+      {"id": "a", "text": "ScopedRateThrottle with throttle_scope='login' and a 'login': '5/min' rate"},
+      {"id": "b", "text": "AnonRateThrottle globally"},
+      {"id": "c", "text": "A permission class"},
+      {"id": "d", "text": "CONN_MAX_AGE"}
+    ],
+    "correct": "a",
+    "explanation": "Scoped throttles look up the rate by the view's scope name in DEFAULT_THROTTLE_RATES." },
+  { "id": "ip45-auth-throttle-q2", "type": "mcq",
+    "prompt": "What identifies an anonymous client for AnonRateThrottle?",
+    "options": [
+      {"id": "a", "text": "User id"},
+      {"id": "b", "text": "The client IP address"},
+      {"id": "c", "text": "Session key"},
+      {"id": "d", "text": "Token"}
+    ],
+    "correct": "b",
+    "explanation": "Anonymous requests are keyed by IP (behind a proxy this needs correct forwarded-header handling)." }
+] }
+```
+
+## JWT with SimpleJWT and session auth
+
+```text
+# pip install djangorestframework-simplejwt
+REST_FRAMEWORK = {"DEFAULT_AUTHENTICATION_CLASSES": [
+    "rest_framework_simplejwt.authentication.JWTAuthentication"]}
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+urlpatterns = [
+    path("api/token/", TokenObtainPairView.as_view()),         # POST -> access + refresh
+    path("api/token/refresh/", TokenRefreshView.as_view()),
+    path("api/token/verify/", TokenVerifyView.as_view()),
+]
+```
+
+Flow: POST username/password, get `access` + `refresh`; send `Authorization: Bearer <access>`; when it expires, POST the refresh token for a new access token. Custom claims: subclass `TokenObtainPairSerializer`, override `get_token(cls, user)` to add `token["role"]` and `token["email"]`, and point a `TokenObtainPairView` subclass's `serializer_class` at it.
+
+Session auth uses Django `login()`/`logout()`. DRF enforces CSRF for session-authenticated unsafe requests, so AJAX/fetch must send the `X-CSRFToken` header (value from the `csrftoken` cookie) and `credentials: "same-origin"`:
+
+```text
+const csrf = getCookie("csrftoken");
+fetch("/api/notes/", {
+  method: "POST", credentials: "same-origin",
+  headers: {"X-CSRFToken": csrf, "Content-Type": "application/json"},
+  body: JSON.stringify(data),
+});
+```
+
+Decision tree: no auth means `AllowAny`; browser same-origin means Session; need expiry means JWT; otherwise Token. Debug by status: 401 check header format, 403 check permission classes, 429 adjust rates.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-auth-jwt-q1", "type": "mcq",
+    "prompt": "What do ROTATE_REFRESH_TOKENS plus BLACKLIST_AFTER_ROTATION achieve?",
+    "options": [
+      {"id": "a", "text": "Each refresh issues a new refresh token and invalidates the old one, limiting stolen-token reuse"},
+      {"id": "b", "text": "Access tokens never expire"},
+      {"id": "c", "text": "Tokens are encrypted"},
+      {"id": "d", "text": "Logins are throttled"}
+    ],
+    "correct": "a",
+    "explanation": "Rotation plus blacklisting makes refresh tokens single-use." },
+  { "id": "ip45-auth-jwt-q2", "type": "mcq",
+    "prompt": "A fetch POST with session auth returns 403 CSRF failed. The fix:",
+    "options": [
+      {"id": "a", "text": "Send X-CSRFToken from the csrftoken cookie with credentials: 'same-origin'"},
+      {"id": "b", "text": "Switch to GET"},
+      {"id": "c", "text": "Remove permissions"},
+      {"id": "d", "text": "Add a throttle"}
+    ],
+    "correct": "a",
+    "explanation": "SessionAuthentication enforces CSRF on unsafe methods; Token and JWT do not use cookies and are not subject to it." },
+  { "id": "ip45-auth-jwt-q3", "type": "mcq",
+    "prompt": "How do you add a role claim to the JWT payload?",
+    "options": [
+      {"id": "a", "text": "Subclass TokenObtainPairSerializer and override get_token"},
+      {"id": "b", "text": "Edit SIMPLE_JWT['ROLE']"},
+      {"id": "c", "text": "Set it in the permission class"},
+      {"id": "d", "text": "Add it to the URL"}
+    ],
+    "correct": "a",
+    "explanation": "get_token builds the token; add your claims there and point the obtain view's serializer_class to it." }
+] }
+```
+
+## Production: reverse proxy, TextChoices and safe errors
+
+Behind a TLS-terminating proxy Django only sees plain HTTP, so `request.is_secure()`, redirects and absolute URLs are wrong unless you trust the forwarded header:
+
+```text
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")   # trust X-Forwarded-Proto
+CSRF_TRUSTED_ORIGINS = ["https://app.example.com"]               # cross-domain frontend
+```
+
+```text
+# nginx
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Only enable the header when the proxy always sets it (otherwise clients can spoof it).
+
+`TextChoices` members are `str` subclasses: compare directly (`status == Status.ACTIVE`), no `.value` needed.
+
+Sanitise errors: never return `str(err)` to clients. It leaks internals and enables log forging.
+
+```text
+# anti-pattern
+except Exception as err:
+    error_message = str(err)
+    logger.error(error_message)
+    return create_api_response(message="An unexpected error occurred",
+                               http_status=500, errors={"detail": error_message})
+```
+
+Log the exception server-side (with context) and return a generic message or a structured error object (a class serialised to JSON) instead of ad-hoc strings. Validate and normalise input at the boundary first:
+
+```text
+email = row_data.get("Email", "").strip().lower()
+if not is_valid_email(email):
+    error_msg = f"Invalid email format in row {row_idx}: {email}"
+```
+
+`transaction.atomic` rolls back every write if an exception escapes the block; see the transactions lesson (21).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-prod-proxy-q1", "type": "mcq",
+    "prompt": "Why set SECURE_PROXY_SSL_HEADER behind nginx?",
+    "options": [
+      {"id": "a", "text": "Django only sees HTTP from the proxy, so it must trust X-Forwarded-Proto to know the original scheme was https"},
+      {"id": "b", "text": "To enable gzip"},
+      {"id": "c", "text": "To disable CSRF"},
+      {"id": "d", "text": "To speed static files"}
+    ],
+    "correct": "a",
+    "explanation": "Without it, is_secure() is False and secure-cookie/redirect/absolute-URL logic misbehaves. Only trust it if the proxy overwrites the header." },
+  { "id": "ip45-prod-err-q1", "type": "mcq",
+    "prompt": "Why is errors={'detail': str(err)} in a 500 response a problem?",
+    "options": [
+      {"id": "a", "text": "It leaks internals to clients and can enable log forging; log server-side and return a generic message"},
+      {"id": "b", "text": "It is slow"},
+      {"id": "c", "text": "JSON cannot hold strings"},
+      {"id": "d", "text": "It breaks transactions"}
+    ],
+    "correct": "a",
+    "explanation": "Exception text can contain SQL, paths or user-controlled data." },
+  { "id": "ip45-prod-choices-q1", "type": "mcq",
+    "prompt": "With class Status(models.TextChoices), how do you compare a field?",
+    "options": [
+      {"id": "a", "text": "obj.status == Status.ACTIVE (members are str subclasses)"},
+      {"id": "b", "text": "obj.status == Status.ACTIVE.value only"},
+      {"id": "c", "text": "obj.status is Status.ACTIVE"},
+      {"id": "d", "text": "str(obj.status) == Status"}
+    ],
+    "correct": "a",
+    "explanation": "TextChoices members compare equal to their string values, so .value is unnecessary." }
+] }
+```
+
+## Best practices and multi-tenant feature flags
+
+Why best practices exist: they control complexity, prevent performance degradation, cut technical debt, enforce consistency, reduce regressions and keep code readable and testable.
+
+DRF/API practices:
+- A consistent, versionable API surface.
+- Avoid N+1: `select_related` for FK/O2O, `prefetch_related` for reverse/M2M.
+- Thin views; logic in services or serializers.
+- Guard data exposure through explicit serializer fields and scoped querysets.
+- Stable frontend/backend contracts: standard error shapes, shared validation, and clear API specs so teams can work in parallel.
+
+Multi-tenant feature flags use a sparse override pattern: tenant tables are empty by default and rows exist only for overrides. Evaluation order: tenant override, then central default, then `False`. Keep a YAML file as the source of truth, cache evaluation per request, use a MurmurHash of the tenant/user id for percentage rollouts, and combine flags with ABAC/state-based access control. Write audit logs asynchronously so they never slow the request.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-prod-flags-q1", "type": "mcq",
+    "prompt": "In a sparse-override feature flag design, what is the evaluation order?",
+    "options": [
+      {"id": "a", "text": "Tenant override, then central default, then False"},
+      {"id": "b", "text": "Central default, then tenant override"},
+      {"id": "c", "text": "Always False"},
+      {"id": "d", "text": "Random"}
+    ],
+    "correct": "a",
+    "explanation": "Rows exist only for tenants that deviate; everyone else inherits the central default, and an unknown flag is off." },
+  { "id": "ip45-prod-flags-q2", "type": "mcq",
+    "prompt": "Why hash (MurmurHash) the id for percentage rollouts?",
+    "options": [
+      {"id": "a", "text": "Deterministic bucketing: the same tenant/user stays in or out as the percentage grows"},
+      {"id": "b", "text": "For encryption"},
+      {"id": "c", "text": "To avoid caching"},
+      {"id": "d", "text": "To order flags"}
+    ],
+    "correct": "a",
+    "explanation": "A stable hash gives consistent assignment without storing per-user state." }
+] }
+```
+
+## Key takeaways
+
+- Pipeline: authentication, permissions (403), throttling (429), then view; 401 comes with `WWW-Authenticate`. Authenticators return `None` to skip and raise `AuthenticationFailed` to stop.
+- Choose by client: Session (same-origin, CSRF), Token (simple/mobile, never expires), JWT (SPAs, short-lived plus rotating refresh), RemoteUser (SSO).
+- Permissions are ANDed in a list; `|` and `&` compose; object permissions only run through `check_object_permissions`; default global `IsAuthenticated` and opt out.
+- Throttle with Anon/User/Scoped classes and `DEFAULT_THROTTLE_RATES`; 429 on excess.
+- Behind a proxy set `SECURE_PROXY_SSL_HEADER` and `CSRF_TRUSTED_ORIGINS`; never return `str(err)`; log server-side and return structured errors.
+- Feature flags: sparse tenant overrides, central default, safe `False` fallback, deterministic hashing for rollouts.
+$md$, 25, $json$[{"id":"ip45-auth-pipe-q1","type":"mcq","correct":"b"},{"id":"ip45-auth-pipe-q2","type":"mcq","correct":"b"},{"id":"ip45-auth-pipe-q3","type":"mcq","correct":"b"},{"id":"ip45-auth-token-q1","type":"mcq","correct":"a"},{"id":"ip45-auth-token-q2","type":"mcq","correct":"b"},{"id":"ip45-auth-perm-q1","type":"mcq","correct":"a"},{"id":"ip45-auth-perm-q2","type":"mcq","correct":"b"},{"id":"ip45-auth-perm-q3","type":"mcq","correct":"b"},{"id":"ip45-auth-perm-q4","type":"mcq","correct":"a"},{"id":"ip45-auth-throttle-q1","type":"mcq","correct":"a"},{"id":"ip45-auth-throttle-q2","type":"mcq","correct":"b"},{"id":"ip45-auth-jwt-q1","type":"mcq","correct":"a"},{"id":"ip45-auth-jwt-q2","type":"mcq","correct":"a"},{"id":"ip45-auth-jwt-q3","type":"mcq","correct":"a"},{"id":"ip45-prod-proxy-q1","type":"mcq","correct":"a"},{"id":"ip45-prod-err-q1","type":"mcq","correct":"a"},{"id":"ip45-prod-choices-q1","type":"mcq","correct":"a"},{"id":"ip45-prod-flags-q1","type":"mcq","correct":"a"},{"id":"ip45-prod-flags-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('b9d97e9a-1d5d-5786-9d42-7b2bdc76a73b', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: File Uploads in Django and DRF', 'notes', 40, $md$File uploads are a common interview topic because they touch parsing, validation, storage, security and production architecture at once. The FastAPI version (`UploadFile`) is in the FastAPI uploads note; this one is Django and DRF.
+
+## The pipeline and who owns what
+
+```text
+Client -> multipart/form-data -> View/API -> Validation -> Model -> Storage -> URL access
+```
+
+| Layer | Responsibility |
+|---|---|
+| Model | File reference + storage config |
+| Form / Serializer | Validation |
+| View / API | Request handling |
+| Storage | Physical file persistence |
+
+The model and storage are identical across Django and DRF. The only difference is the validation layer (Form vs Serializer).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q1", "type": "mcq", "prompt": "What does the database column of a `FileField` actually hold?",
+    "options": [
+      {"id":"a","text":"The file bytes"},
+      {"id":"b","text":"The path/name of the file in the storage backend"},
+      {"id":"c","text":"A base64 string"},
+      {"id":"d","text":"A hash of the file only"}
+    ], "correct": "b",
+    "explanation": "The DB stores a reference; the storage backend persists the bytes." }
+] }
+```
+
+## Settings, FileField vs ImageField, and safe paths
+
+```text
+# settings.py
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# Upload limits (protect server memory)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+```
+
+| Feature | FileField | ImageField |
+|---|---|---|
+| Type support | Any file | Images only |
+| Validation | None | Uses Pillow |
+| Metadata (width/height) | No | Yes |
+| Dependency | None | Pillow required |
+
+Internally `ImageField` = `FileField` + image parsing. Both store the file path in the DB and use the same storage backend. `ImageField` is not "secure", only slightly stricter.
+
+```text
+file = models.FileField(upload_to="files/")           # PDFs, ZIPs, CSVs
+image = models.ImageField(upload_to="images/")        # strict image-only
+image = models.ImageField(upload_to="images/", width_field="width", height_field="height")
+```
+
+```bash
+pip install Pillow
+```
+
+Production-grade model with a random path:
+
+```text
+import uuid
+from django.db import models
+
+def upload_path(instance, filename):
+    ext = filename.split('.')[-1]
+    return f"uploads/{uuid.uuid4()}.{ext}"
+
+class Document(models.Model):
+    file = models.FileField(upload_to=upload_path)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+```
+
+This prevents filename collision, avoids user-controlled paths, and scales cleanly.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q2", "type": "mcq", "prompt": "Why use `upload_to=upload_path` returning a uuid name rather than the client filename?",
+    "options": [
+      {"id":"a","text":"It is faster"},
+      {"id":"b","text":"It prevents collisions and overwrites and avoids user-controlled paths"},
+      {"id":"c","text":"Django requires it"},
+      {"id":"d","text":"It compresses the file"}
+    ], "correct": "b",
+    "explanation": "Two users uploading report.pdf would overwrite each other; client names can also carry path tricks." },
+  { "id": "ip45-dj-up-q3", "type": "mcq", "prompt": "Which statement about ImageField is true?",
+    "options": [
+      {"id":"a","text":"It needs no dependency"},
+      {"id":"b","text":"It is FileField plus Pillow-based image parsing, and can fill width/height fields"},
+      {"id":"c","text":"It stores image bytes in the DB"},
+      {"id":"d","text":"It makes uploads fully secure"}
+    ], "correct": "b",
+    "explanation": "Pillow is required; the check is stricter but not a security guarantee." }
+] }
+```
+
+## The Django (template) flow
+
+```text
+# forms.py
+class DocumentForm(forms.ModelForm):
+    class Meta:
+        model = Document
+        fields = ["file"]
+
+    def clean_file(self):
+        file = self.cleaned_data["file"]
+        if file.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Max 5MB allowed")
+        return file
+
+# views.py
+def upload_file(request):
+    if request.method == "POST":
+        form = DocumentForm(request.POST, request.FILES)     # files come from request.FILES
+        if form.is_valid():
+            form.save()
+            return redirect("success")
+    else:
+        form = DocumentForm()
+    return render(request, "upload.html", {"form": form})
+```
+
+```html
+<!-- template (mandatory enctype) -->
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Upload</button>
+</form>
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q4", "type": "mcq", "prompt": "The form submits but `request.FILES` is empty and the file field fails validation. Most likely cause?",
+    "options": [
+      {"id":"a","text":"The form tag is missing enctype=\"multipart/form-data\""},
+      {"id":"b","text":"MEDIA_URL is empty"},
+      {"id":"c","text":"Pillow is missing"},
+      {"id":"d","text":"DEBUG is False"}
+    ], "correct": "a",
+    "explanation": "Without multipart encoding the browser sends only the file name, and the view must also pass request.FILES to the form." }
+] }
+```
+
+## The DRF flow
+
+```text
+# serializers.py
+class DocumentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Document
+        fields = ["id", "file", "uploaded_at"]
+
+    def validate_file(self, file):
+        if file.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("Max 5MB allowed")
+        return file
+
+# views.py
+class FileUploadAPIView(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        serializer = DocumentSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=201)
+        return Response(serializer.errors, status=400)
+
+# Better approach
+class DocumentViewSet(ModelViewSet):
+    queryset = Document.objects.all()
+    serializer_class = DocumentSerializer
+    parser_classes = [MultiPartParser, FormParser]
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q5", "type": "mcq", "prompt": "A DRF upload endpoint returns 400 with 'no file was submitted' although the client sends a file. First thing to check?",
+    "options": [
+      {"id":"a","text":"parser_classes lacks MultiPartParser/FormParser"},
+      {"id":"b","text":"The database is down"},
+      {"id":"c","text":"CORS"},
+      {"id":"d","text":"The serializer has too many fields"}
+    ], "correct": "a",
+    "explanation": "A JSON-only parser cannot read multipart bodies. Missing parser_classes is the classic cause." }
+] }
+```
+
+## Accessing and serving files, production architecture
+
+```text
+instance.file.url   # public URL
+instance.file.path  # server path (not available on remote storages like S3)
+
+# dev only
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+```
+
+Production (non-negotiable): do not serve media through Django. Use AWS S3 via `django-storages`, Cloudinary, or Nginx.
+
+```text
+DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+```
+
+Performance: Django streams uploads using `.chunks()`, so avoid reading the entire file into memory. For heavy workloads use background jobs (Celery) and async processing.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q6", "type": "mcq", "prompt": "Which is right for serving user uploads in production?",
+    "options": [
+      {"id":"a","text":"static(settings.MEDIA_URL, ...) in urls.py"},
+      {"id":"b","text":"Object storage (S3 via django-storages) or Nginx/CDN, not Django"},
+      {"id":"c","text":"Store bytes in a TextField"},
+      {"id":"d","text":"Serve from MEDIA_ROOT with runserver"}
+    ], "correct": "b",
+    "explanation": "The static() helper is dev only; Django workers should not stream media." }
+] }
+```
+
+## Security controls and failure modes
+
+Mandatory controls (do not rely on defaults):
+
+- File size validation
+- MIME type validation (not extension)
+- Randomized filenames
+- Restrict executable uploads
+- Virus scanning (production)
+- Private storage plus signed URLs for sensitive files
+
+| Issue | Root cause |
+|---|---|
+| File missing | forgot `request.FILES` |
+| DRF upload fails | missing `parser_classes` |
+| 413 error | file too large |
+| File overwritten | no unique naming |
+| File inaccessible | MEDIA config wrong |
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q7", "type": "mcq", "prompt": "Users upload `evil.php` renamed to `photo.jpg`. Which check actually catches this?",
+    "options": [
+      {"id":"a","text":"Checking the file extension"},
+      {"id":"b","text":"Validating the real content type (MIME sniffing / image parsing) and restricting executables"},
+      {"id":"c","text":"Checking file.size"},
+      {"id":"d","text":"Nothing can"}
+    ], "correct": "b",
+    "explanation": "Extensions are user controlled. Validate the content itself." }
+] }
+```
+
+## Key takeaways
+
+End-to-end flow: (1) client sends `multipart/form-data`, (2) Django/DRF parses it, (3) validation runs, (4) the storage backend stores the file, (5) the DB stores the path, (6) the file is served by URL/CDN.
+
+- Model plus storage are the same in Django and DRF; validation differs (Form vs Serializer).
+- Most production bugs: missing parser, bad validation, poor file naming.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-up-q8", "type": "mcq", "prompt": "Which three mistakes cause most upload bugs?",
+    "options": [
+      {"id":"a","text":"Missing parser, weak validation, poor naming strategy"},
+      {"id":"b","text":"Using Pillow, using uuid, using S3"},
+      {"id":"c","text":"Using ModelForm, using DRF, using chunks"},
+      {"id":"d","text":"Setting MEDIA_URL"}
+    ], "correct": "a",
+    "explanation": "Parsing, validation and naming are where uploads usually break." }
+] }
+```
+$md$, 25, $json$[{"id":"ip45-dj-up-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-up-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-up-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-up-q4","type":"mcq","correct":"a"},{"id":"ip45-dj-up-q5","type":"mcq","correct":"a"},{"id":"ip45-dj-up-q6","type":"mcq","correct":"b"},{"id":"ip45-dj-up-q7","type":"mcq","correct":"b"},{"id":"ip45-dj-up-q8","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('973900bd-3fdd-5294-abeb-a3022b7731e9', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Python Exception Internals for Django Interviews', 'notes', 41, $md$Part 1 of a three-note exception-handling series (Python core, then Django and DRF, then database, logging, Celery and signals). Interviewers ask about Django error handling, but they probe the Python rules underneath first. The context-manager `__exit__` protocol is also covered in the functions deep-dive; here it is shown only for its exception behaviour.
+
+## How Python handles an exception
+
+- Every exception is an object inheriting from `BaseException`.
+- When raised, Python unwinds the call stack frame by frame looking for a matching `except`.
+- If none is found, the traceback is printed and the program exits.
+- The info is available as `sys.exc_info()` which returns `(type, value, traceback)`.
+
+```text
+BaseException
+├── SystemExit              <- sys.exit(), not caught by except Exception
+├── KeyboardInterrupt       <- Ctrl+C
+├── GeneratorExit           <- generator.close()
+└── Exception               <- everything you normally catch
+    ├── StopIteration
+    ├── ArithmeticError
+    │   └── ZeroDivisionError
+    ├── LookupError
+    │   ├── KeyError
+    │   └── IndexError
+    ├── OSError
+    │   ├── FileNotFoundError
+    │   ├── PermissionError
+    │   └── TimeoutError
+    ├── ValueError
+    ├── TypeError
+    ├── AttributeError
+    ├── NameError
+    ├── RuntimeError
+    │   └── RecursionError
+    ├── NotImplementedError
+    └── ImportError
+        └── ModuleNotFoundError
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-exc-q1", "type": "mcq", "prompt": "Which exceptions are NOT caught by `except Exception`?",
+    "options": [
+      {"id":"a","text":"ValueError and KeyError"},
+      {"id":"b","text":"SystemExit, KeyboardInterrupt and GeneratorExit"},
+      {"id":"c","text":"OSError and its subclasses"},
+      {"id":"d","text":"RecursionError"}
+    ], "correct": "b",
+    "explanation": "Those three inherit directly from BaseException, so a normal except Exception lets them through." }
+] }
+```
+
+## try / except / else / finally
+
+```python
+def do_something():
+    return int("42")
+
+
+def process(result):
+    print("processed", result)
+
+
+def cleanup():
+    print("cleanup always runs")
+
+
+try:
+    result = do_something()         # monitored block
+except ValueError as e:             # specific first
+    print("value error", e)
+except (KeyError, IndexError):      # multiple types
+    print("lookup error")
+except Exception as e:              # catch-all (broad)
+    print("unexpected", e)
+    raise                           # re-raise same exception
+else:
+    process(result)                 # runs ONLY if no exception was raised in try
+finally:
+    cleanup()                       # ALWAYS runs, even with return/break/continue in try
+```
+
+- Order specific exceptions before general ones.
+- `else` keeps the success path out of the monitored block, so you do not accidentally catch errors from it.
+- `finally` runs even when `try` returns. It does not run on `os._exit()`, `SIGKILL`, or a crash of the interpreter itself.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-exc-q2", "type": "mcq", "prompt": "When does the `else` block of a try statement run?",
+    "options": [
+      {"id":"a","text":"Always"},
+      {"id":"b","text":"Only when the try block raised no exception"},
+      {"id":"c","text":"Only when an exception was caught"},
+      {"id":"d","text":"Only after finally"}
+    ], "correct": "b",
+    "explanation": "else is the no-exception path; errors raised inside else are not caught by the preceding excepts." },
+  { "id": "ip45-dj-exc-q3", "type": "mcq", "prompt": "In which case does `finally` NOT run?",
+    "options": [
+      {"id":"a","text":"The try block returns"},
+      {"id":"b","text":"os._exit() is called or the process is killed with SIGKILL"},
+      {"id":"c","text":"An exception is raised and caught"},
+      {"id":"d","text":"A break inside a loop"}
+    ], "correct": "b",
+    "explanation": "Those terminate the process without unwinding." }
+] }
+```
+
+## raise variants and chaining
+
+```python
+def demo():
+    try:
+        try:
+            {}["missing"]
+        except KeyError as e:
+            raise RuntimeError("wrap") from e      # explicit chain: sets __cause__
+    except RuntimeError as err:
+        assert isinstance(err.__cause__, KeyError)
+
+    try:
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            raise ValueError("while handling")     # implicit: sets __context__
+    except ValueError as err:
+        assert isinstance(err.__context__, ZeroDivisionError)
+        assert err.__cause__ is None
+
+    try:
+        try:
+            1 / 0
+        except ZeroDivisionError:
+            raise ValueError("hidden") from None   # suppress chaining in the display
+    except ValueError as err:
+        assert err.__suppress_context__
+
+
+demo()
+print("ok")
+```
+
+| Form | Meaning |
+|---|---|
+| `raise ValueError("bad")` | raise new |
+| `raise` | re-raise the current exception (inside `except`) with the original traceback |
+| `raise RuntimeError("wrap") from e` | chain: sets `__cause__` |
+| `raise RuntimeError("wrap") from None` | suppress chaining |
+
+`__cause__` is set explicitly via `raise X from Y` (shows "The above exception was the direct cause"). `__context__` is set implicitly whenever an exception occurs while another is being handled. `raise exc` raises a new instance and resets the traceback origin; bare `raise` keeps it.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-exc-q4", "type": "mcq", "prompt": "What is the difference between `__cause__` and `__context__`?",
+    "options": [
+      {"id":"a","text":"None, they are aliases"},
+      {"id":"b","text":"__cause__ is set by raise X from Y; __context__ is set implicitly when raised during handling of another exception"},
+      {"id":"c","text":"__context__ is only for SystemExit"},
+      {"id":"d","text":"__cause__ is only set by finally"}
+    ], "correct": "b",
+    "explanation": "Explicit chain versus implicit chain." },
+  { "id": "ip45-dj-exc-q5", "type": "mcq", "prompt": "Inside an `except` block you want to re-raise the same error and keep the original traceback. Use:",
+    "options": [
+      {"id":"a","text":"raise exc"},
+      {"id":"b","text":"raise"},
+      {"id":"c","text":"raise from None"},
+      {"id":"d","text":"return exc"}
+    ], "correct": "b",
+    "explanation": "Bare raise re-raises the active exception unchanged." }
+] }
+```
+
+## Context managers and custom exception hierarchies
+
+```text
+class ManagedResource:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        cleanup()
+        return False     # False = exception propagates
+                         # True  = exception suppressed
+
+with ManagedResource() as r:
+    risky()
+```
+
+Returning a truthy value from `__exit__` swallows the exception, so do it only deliberately.
+
+Custom exception best practice is a domain-based hierarchy with one base per application:
+
+```python
+class AppException(Exception):
+    """Base for all app exceptions"""
+
+    def __init__(self, message, code=None, detail=None):
+        super().__init__(message)
+        self.code = code
+        self.detail = detail
+
+
+class NotFoundException(AppException):
+    pass
+
+
+class ValidationException(AppException):
+    pass
+
+
+class PermissionException(AppException):
+    pass
+
+
+try:
+    raise NotFoundException("User not found", code="USER_404")
+except AppException as e:
+    assert e.code == "USER_404"
+    print(e, e.code)
+```
+
+A single base lets one `except AppException` (or one middleware or exception handler) translate every domain error to an HTTP response, which is how the Django and DRF notes use it.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-exc-q6", "type": "mcq", "prompt": "`__exit__` returns True. What happens to an exception raised in the with-body?",
+    "options": [
+      {"id":"a","text":"It propagates"},
+      {"id":"b","text":"It is suppressed"},
+      {"id":"c","text":"It is converted to RuntimeError"},
+      {"id":"d","text":"The program exits"}
+    ], "correct": "b",
+    "explanation": "A truthy return value tells Python the exception was handled." },
+  { "id": "ip45-dj-exc-q7", "type": "mcq", "prompt": "Why create one base `AppException` for a project?",
+    "options": [
+      {"id":"a","text":"Python requires it"},
+      {"id":"b","text":"One handler can catch and map all domain errors, and subclasses stay typed"},
+      {"id":"c","text":"It speeds up exceptions"},
+      {"id":"d","text":"It disables tracebacks"}
+    ], "correct": "b",
+    "explanation": "A shared base is the hook for middleware or API exception handlers." }
+] }
+```
+
+## Key takeaways
+
+- Exceptions are objects; they unwind the stack; `except Exception` does not catch `SystemExit`, `KeyboardInterrupt` or `GeneratorExit`.
+- `else` = success path, `finally` = always (except process death).
+- `raise` re-raises with the original traceback; `from e` sets `__cause__`; `from None` hides context.
+- `except Exception` vs `except BaseException`: use `BaseException` only in cleanup that must run for everything.
+- One base exception per domain with typed subclasses.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-exc-q8", "type": "mcq", "prompt": "When is `except BaseException` appropriate?",
+    "options": [
+      {"id":"a","text":"Everywhere, to be safe"},
+      {"id":"b","text":"Only in cleanup code that must run for absolutely everything"},
+      {"id":"c","text":"Never in any program"},
+      {"id":"d","text":"For validating user input"}
+    ], "correct": "b",
+    "explanation": "It also catches Ctrl+C and sys.exit, which normal code should let through." }
+] }
+```
+$md$, 20, $json$[{"id":"ip45-dj-exc-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q5","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q6","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q7","type":"mcq","correct":"b"},{"id":"ip45-dj-exc-q8","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('8245aead-9260-5bea-912d-ecec42528ad6', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Django and DRF Exception Handling', 'notes', 42, $md$Part 2 of the exception series. It builds on the Python core note (previous) and on the request-lifecycle lesson (middleware order). The next note covers DB exceptions, logging, Celery and signals.
+
+## Django's built-in exceptions
+
+From `django.core.exceptions` (and `django.http`):
+
+| Exception | HTTP status | Trigger |
+|---|---|---|
+| `Http404` | 404 | `get_object_or_404()`, manual raise |
+| `PermissionDenied` | 403 | Authorization failures |
+| `SuspiciousOperation` | 400 | Bad client behavior |
+| `ObjectDoesNotExist` | none | `Model.DoesNotExist` base |
+| `MultipleObjectsReturned` | none | `.get()` returns more than 1 |
+| `ValidationError` | none | Forms, model `clean()` |
+| `ImproperlyConfigured` | 500 | Settings errors |
+| `FieldDoesNotExist` | none | Bad field name in query |
+
+`get_object_or_404(User, pk=pk)` internally raises `Http404` if `DoesNotExist`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q1", "type": "mcq", "prompt": "`Model.objects.get(...)` matches two rows. What is raised?",
+    "options": [
+      {"id":"a","text":"DoesNotExist"},
+      {"id":"b","text":"MultipleObjectsReturned"},
+      {"id":"c","text":"Http404"},
+      {"id":"d","text":"IntegrityError"}
+    ], "correct": "b",
+    "explanation": "get() expects exactly one row; zero raises DoesNotExist, many raises MultipleObjectsReturned." }
+] }
+```
+
+## Django request to response exception flow
+
+```text
+Incoming Request
+      |
+      v
+Middleware Stack          <- process_request() top to bottom
+      |
+      v
+URL Resolver              <- raises Http404 if no URL match
+      |
+      v
+View                      <- your code runs here
+  raises Http404          --> handler404 (404 response)
+  raises PermissionDenied --> handler403 (403 response)
+  raises other            --> middleware.process_exception()
+                                 |
+                                 v
+                    each middleware checked:
+                    returns None?     -> move to next middleware
+                    returns Response? -> use it, stop
+                                 |
+                                 v
+                        handler500 (500)
+```
+
+Middleware with `process_exception`:
+
+```text
+class ExceptionMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        if isinstance(exception, AppException):
+            return JsonResponse(
+                {"error": str(exception), "code": exception.code},
+                status=400
+            )
+        return None      # None means "I don't handle this, pass it on"
+```
+
+Custom error handlers:
+
+```text
+# project/urls.py
+handler400 = 'myapp.views.errors.bad_request'
+handler403 = 'myapp.views.errors.forbidden'
+handler404 = 'myapp.views.errors.not_found'
+handler500 = 'myapp.views.errors.server_error'
+
+# myapp/views/errors.py
+def not_found(request, exception):
+    return JsonResponse({"error": "Not found"}, status=404)
+
+def server_error(request):
+    return JsonResponse({"error": "Server error"}, status=500)
+```
+
+Model-level validation:
+
+```text
+class Product(models.Model):
+    price = models.DecimalField(...)
+
+    def clean(self):
+        if self.price < 0:
+            raise ValidationError({"price": "Price cannot be negative"})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()          # triggers clean() and field validation
+        super().save(*args, **kwargs)
+```
+
+`clean()` is not called by `save()` on its own; `full_clean()` is what runs it.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q2", "type": "mcq", "prompt": "What does `return None` from `process_exception` mean?",
+    "options": [
+      {"id":"a","text":"Return an empty 200"},
+      {"id":"b","text":"This middleware does not handle it; Django tries the next middleware, then handler500"},
+      {"id":"c","text":"Retry the view"},
+      {"id":"d","text":"Swallow the exception"}
+    ], "correct": "b",
+    "explanation": "None means pass on; a response means stop and use it." },
+  { "id": "ip45-dj-dex-q3", "type": "mcq", "prompt": "A model has a `clean()` that raises ValidationError, but `Model.objects.create(price=-1)` succeeds. Why?",
+    "options": [
+      {"id":"a","text":"clean() only runs via full_clean() (forms call it); save() does not call it unless you do"},
+      {"id":"b","text":"Decimal fields skip validation"},
+      {"id":"c","text":"ValidationError is ignored in models"},
+      {"id":"d","text":"The ORM catches it"}
+    ], "correct": "a",
+    "explanation": "Call self.full_clean() in save() or validate through a ModelForm/serializer." }
+] }
+```
+
+## DRF exception hierarchy and flow
+
+```text
+Exception
+└── APIException                  <- base (status_code = 500, default_detail, default_code)
+    ├── ParseError              400  malformed request body
+    ├── AuthenticationFailed    401  bad credentials
+    ├── NotAuthenticated        401  not logged in
+    ├── PermissionDenied        403  no permission
+    ├── NotFound                404  resource missing
+    ├── MethodNotAllowed        405  wrong HTTP method
+    ├── NotAcceptable           406  bad Accept header
+    ├── UnsupportedMediaType    415  bad Content-Type
+    ├── Throttled               429  rate limit hit
+    └── ValidationError         400  serializer invalid
+```
+
+```text
+Request
+  |
+  v
+APIView.dispatch()
+  |-- authentication_classes -> AuthenticationFailed / NotAuthenticated
+  |-- permission_classes     -> PermissionDenied
+  |-- throttle_classes       -> Throttled
+  v
+View method (get/post/put/delete)
+  |-- serializer.is_valid(raise_exception=True) -> ValidationError (DRF)
+  |-- any APIException subclass
+  v
+APIView.handle_exception(exc)
+  |-- translate Django exceptions: Http404 -> NotFound, PermissionDenied -> PermissionDenied (DRF)
+  |-- calls EXCEPTION_HANDLER from settings (default: rest_framework.views.exception_handler)
+  |-- returns Response or raises further
+```
+
+The default handler (simplified):
+
+```text
+def exception_handler(exc, context):
+    if isinstance(exc, Http404):
+        exc = exceptions.NotFound()
+    elif isinstance(exc, PermissionDenied):
+        exc = exceptions.PermissionDenied()
+
+    if isinstance(exc, exceptions.APIException):
+        headers = {}
+        if isinstance(exc, exceptions.Throttled):
+            headers['Retry-After'] = exc.wait
+        data = exc.detail                    # already a dict/list
+        return Response(data, status=exc.status_code, headers=headers)
+
+    return None                              # unhandled -> Django 500
+```
+
+In `APIView.handle_exception()` Django's `Http404` is converted to `rest_framework.exceptions.NotFound` before reaching the handler.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q4", "type": "mcq", "prompt": "Where is Django's `Http404` turned into a DRF 404 JSON response?",
+    "options": [
+      {"id":"a","text":"In the URL resolver"},
+      {"id":"b","text":"In the exception handler / APIView.handle_exception, which converts it to NotFound"},
+      {"id":"c","text":"In the template engine"},
+      {"id":"d","text":"By the browser"}
+    ], "correct": "b",
+    "explanation": "DRF translates Http404 and Django PermissionDenied before building the Response." },
+  { "id": "ip45-dj-dex-q5", "type": "mcq", "prompt": "What extra header does the default handler add for a `Throttled` exception?",
+    "options": [
+      {"id":"a","text":"Retry-After"},
+      {"id":"b","text":"X-Rate"},
+      {"id":"c","text":"Location"},
+      {"id":"d","text":"WWW-Authenticate"}
+    ], "correct": "a",
+    "explanation": "Throttled carries a wait time, sent as Retry-After." }
+] }
+```
+
+## The custom exception handler pattern
+
+```text
+# myapp/exceptions.py
+import logging
+from rest_framework.views import exception_handler
+from rest_framework.response import Response
+from rest_framework import status
+
+logger = logging.getLogger(__name__)
+
+def custom_exception_handler(exc, context):
+    # 1. Let DRF handle its own exceptions first
+    response = exception_handler(exc, context)
+
+    # 2. If DRF handled it, reshape the response
+    if response is not None:
+        response.data = {
+            "success": False,
+            "status_code": response.status_code,
+            "error": {"type": exc.__class__.__name__, "detail": response.data},
+        }
+        return response
+
+    # 3. Handle your custom domain exceptions
+    if isinstance(exc, NotFoundException):
+        return Response({"success": False,
+                         "error": {"type": "NotFound", "detail": str(exc)}},
+                        status=status.HTTP_404_NOT_FOUND)
+
+    if isinstance(exc, ValidationException):
+        return Response({"success": False,
+                         "error": {"type": "Validation", "detail": str(exc)}},
+                        status=status.HTTP_400_BAD_REQUEST)
+
+    # 4. Unhandled -> log it, return generic 500
+    logger.exception("Unhandled exception", exc_info=exc)
+    return Response({"success": False,
+                     "error": {"type": "ServerError", "detail": "Internal server error"}},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+```
+
+```text
+# settings.py
+REST_FRAMEWORK = {
+    'EXCEPTION_HANDLER': 'myapp.exceptions.custom_exception_handler'
+}
+```
+
+If the handler returns `None` for an unhandled exception, DRF falls back to Django's 500 mechanism, which with `DEBUG=False` returns a plain HTML 500 page, not JSON. That is why a custom handler should end with a JSON 500. Never put raw `str(exc)` in a 500 response; log the details server-side.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q6", "type": "mcq", "prompt": "Your custom_exception_handler returns None for an unexpected KeyError. What does an API client receive?",
+    "options": [
+      {"id":"a","text":"A JSON 500 in your format"},
+      {"id":"b","text":"Django's default 500 (an HTML page when DEBUG=False), not your JSON shape"},
+      {"id":"c","text":"A 200"},
+      {"id":"d","text":"A 404"}
+    ], "correct": "b",
+    "explanation": "Always end the handler with a JSON 500 so every error has one shape." },
+  { "id": "ip45-dj-dex-q7", "type": "mcq", "prompt": "How do you stop internals leaking in 500 responses?",
+    "options": [
+      {"id":"a","text":"Return str(exc) so clients can debug"},
+      {"id":"b","text":"Return a generic message and log the details server-side"},
+      {"id":"c","text":"Set DEBUG=True"},
+      {"id":"d","text":"Catch and ignore silently"}
+    ], "correct": "b",
+    "explanation": "Clients get a generic body; the traceback goes to the logs." }
+] }
+```
+
+## Custom APIException subclasses
+
+```text
+from rest_framework.exceptions import APIException
+from rest_framework import status
+
+class ServiceUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Service temporarily unavailable"
+    default_code = "service_unavailable"
+
+class BusinessRuleViolation(APIException):
+    status_code = status.HTTP_422_UNPROCESSABLE_ENTITY
+    default_detail = "Business rule violated"
+    default_code = "business_rule_violation"
+
+    def __init__(self, detail=None, rule=None):
+        super().__init__(detail)
+        self.rule = rule
+```
+
+Subclassing `APIException` makes the default handler produce the right status automatically; you only set `status_code`, `default_detail` and `default_code`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q8", "type": "mcq", "prompt": "What must a custom APIException subclass define to be rendered with the right HTTP status by the default handler?",
+    "options": [
+      {"id":"a","text":"status_code (plus default_detail/default_code for the message)"},
+      {"id":"b","text":"A custom middleware"},
+      {"id":"c","text":"handler500"},
+      {"id":"d","text":"A serializer"}
+    ], "correct": "a",
+    "explanation": "The default handler reads status_code and detail from any APIException." }
+] }
+```
+
+## Serializer validation errors
+
+```text
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['username', 'email', 'age']
+
+    # Field-level validation
+    def validate_email(self, value):
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("Email already in use")
+        return value
+
+    # Object-level validation
+    def validate(self, data):
+        if data['age'] < 18 and data['role'] == 'admin':
+            raise serializers.ValidationError("Admins must be 18+")
+        return data
+
+# In view
+serializer = UserSerializer(data=request.data)
+if not serializer.is_valid():
+    return Response(serializer.errors, status=400)      # manual
+
+serializer.is_valid(raise_exception=True)               # raises ValidationError, handler picks it up
+```
+
+Response shape:
+
+```json
+{
+  "username": ["This field is required."],
+  "email": ["Email already in use."],
+  "non_field_errors": ["Admins must be 18+"]
+}
+```
+
+Field errors are keyed by field name. Non-field errors (from `validate()`) are under `non_field_errors`. Prefer `raise_exception=True`, so errors flow through the single exception handler.
+
+ViewSet pattern:
+
+```text
+class UserViewSet(viewsets.ModelViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)           # let DRF handle
+
+        try:
+            user = self.service.create_user(serializer.validated_data)
+        except IntegrityError as e:
+            raise ValidationError({"detail": "User already exists"}) from e
+        except ExternalServiceError as e:
+            raise ServiceUnavailable() from e
+
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q9", "type": "mcq", "prompt": "Where do errors raised in `validate()` (object level) appear in the response?",
+    "options": [
+      {"id":"a","text":"Under the first field"},
+      {"id":"b","text":"Under non_field_errors"},
+      {"id":"c","text":"They are dropped"},
+      {"id":"d","text":"In a header"}
+    ], "correct": "b",
+    "explanation": "Field validators key by field name; cross-field validate() errors use non_field_errors." }
+] }
+```
+
+## Key takeaways
+
+- Django: `Http404` -> handler404, `PermissionDenied` -> handler403, other view exceptions go through `process_exception` (None = pass on) then handler500.
+- DRF: `APIException` subclasses carry their own status; `handle_exception` translates Django exceptions and calls `EXCEPTION_HANDLER`.
+- Wrap the default handler in a custom one, add domain exceptions, and always finish with a generic JSON 500.
+- Use `is_valid(raise_exception=True)`; wrap lower-level errors with `raise X from e`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dex-q10", "type": "mcq", "prompt": "Which single setting wires a project-wide DRF error format?",
+    "options": [
+      {"id":"a","text":"REST_FRAMEWORK['EXCEPTION_HANDLER']"},
+      {"id":"b","text":"handler500 in urls.py"},
+      {"id":"c","text":"MIDDLEWARE"},
+      {"id":"d","text":"LOGGING"}
+    ], "correct": "a",
+    "explanation": "It points DRF at your handler function." }
+] }
+```
+$md$, 25, $json$[{"id":"ip45-dj-dex-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-dex-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-dex-q3","type":"mcq","correct":"a"},{"id":"ip45-dj-dex-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-dex-q5","type":"mcq","correct":"a"},{"id":"ip45-dj-dex-q6","type":"mcq","correct":"b"},{"id":"ip45-dj-dex-q7","type":"mcq","correct":"b"},{"id":"ip45-dj-dex-q8","type":"mcq","correct":"a"},{"id":"ip45-dj-dex-q9","type":"mcq","correct":"b"},{"id":"ip45-dj-dex-q10","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('02767549-8edb-5d5a-8700-e38bee3e78d5', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: DB, Logging, Celery and Signal Exceptions, Plus Golden Rules', 'notes', 43, $md$Part 3 of the exception series: the layers around the view (database, logging, Celery, signals), the full architecture, the quick-fire answers and the golden rules. Transaction semantics are covered in depth in the databases transactions lesson, and retry settings in the Celery lesson; this note only shows how exceptions interact with them.
+
+## Database exceptions
+
+```text
+from django.db import IntegrityError, DatabaseError, transaction
+
+def create_order(data):
+    try:
+        with transaction.atomic():            # savepoint
+            order = Order.objects.create(**data)
+            OrderItem.objects.bulk_create(items)
+            send_confirmation(order)          # if this raises -> rollback
+    except IntegrityError as e:
+        raise ValidationError("Duplicate entry or constraint violated") from e
+    except DatabaseError as e:
+        logger.error("DB error: %s", e)
+        raise ServiceUnavailable() from e
+```
+
+| Exception | Cause |
+|---|---|
+| `IntegrityError` | Unique/FK constraint violation |
+| `OperationalError` | DB connection lost, timeout |
+| `DataError` | Data out of range for field |
+| `ProgrammingError` | Bad SQL, wrong table |
+| `DatabaseError` | Base for all DB errors |
+
+Any exception that propagates out of `with transaction.atomic():` rolls back everything inside that block; if nested, it rolls back to the savepoint. Catch `IntegrityError` outside the atomic block, not inside it, or the transaction is left broken.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-q1", "type": "mcq", "prompt": "An exception propagates out of a `with transaction.atomic():` block. What happens to the writes inside?",
+    "options": [
+      {"id":"a","text":"They are committed"},
+      {"id":"b","text":"They are rolled back (to the savepoint if nested)"},
+      {"id":"c","text":"Only the last one is rolled back"},
+      {"id":"d","text":"They stay pending"}
+    ], "correct": "b",
+    "explanation": "Leaving atomic via an exception triggers rollback." },
+  { "id": "ip45-dj-dbx-q2", "type": "mcq", "prompt": "Which exception signals a dropped DB connection or timeout?",
+    "options": [
+      {"id":"a","text":"IntegrityError"},
+      {"id":"b","text":"OperationalError"},
+      {"id":"c","text":"DataError"},
+      {"id":"d","text":"ProgrammingError"}
+    ], "correct": "b",
+    "explanation": "IntegrityError is a constraint, DataError is range, ProgrammingError is bad SQL." }
+] }
+```
+
+## Logging exceptions
+
+```text
+import logging
+logger = logging.getLogger(__name__)
+
+logger.exception("Something failed")             # message + full traceback
+logger.error("Failed", exc_info=True)            # same, manual
+
+logger.error(
+    "Order creation failed",
+    extra={"user_id": user.id, "order_data": data},     # context
+    exc_info=True,
+)
+```
+
+```text
+# settings.py - production logging
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {'format': '{levelname} {asctime} {module} {process} {message}', 'style': '{'}
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'verbose'},
+        'file': {
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': 'logs/app.log',
+            'maxBytes': 1024 * 1024 * 10,     # 10MB
+            'backupCount': 5,
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'django': {'handlers': ['console'], 'level': 'WARNING'},
+        'myapp': {'handlers': ['console', 'file'], 'level': 'DEBUG', 'propagate': False},
+    },
+}
+```
+
+`logger.exception` only makes sense inside an `except` block. `RotatingFileHandler` caps disk use (10MB x 5 backups). Log at the boundary where you catch and do not re-raise.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-q3", "type": "mcq", "prompt": "Which call logs the message together with the current traceback?",
+    "options": [
+      {"id":"a","text":"logger.info(msg)"},
+      {"id":"b","text":"logger.exception(msg) inside an except block"},
+      {"id":"c","text":"print(msg)"},
+      {"id":"d","text":"logger.debug(msg)"}
+    ], "correct": "b",
+    "explanation": "logger.exception is logger.error with exc_info=True." }
+] }
+```
+
+## Celery task exceptions
+
+```text
+from celery import shared_task
+from celery.utils.log import get_task_logger
+
+logger = get_task_logger(__name__)
+
+@shared_task(
+    bind=True,
+    max_retries=3,
+    default_retry_delay=60,
+    autoretry_for=(ExternalAPIError,),     # auto-retry on these
+    retry_backoff=True,                    # exponential backoff
+)
+def send_email_task(self, user_id):
+    try:
+        user = User.objects.get(pk=user_id)
+        send_email(user)
+    except User.DoesNotExist:
+        logger.error("User %s not found, not retrying", user_id)
+        return                              # do not retry for this
+    except ExternalAPIError as exc:
+        logger.warning("Email API failed, retrying...")
+        raise self.retry(exc=exc, countdown=2 ** self.request.retries)
+    except Exception:
+        logger.exception("Unexpected error in email task")
+        raise                               # let Celery mark as FAILURE
+```
+
+Retry transient failures with backoff; do not retry permanent ones (a missing row will still be missing). Re-raise unexpected errors so the task is recorded as FAILURE.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-q4", "type": "mcq", "prompt": "In a Celery task, `User.DoesNotExist` is raised. What should you do?",
+    "options": [
+      {"id":"a","text":"Retry 3 times with backoff"},
+      {"id":"b","text":"Log and return without retrying; it is permanent"},
+      {"id":"c","text":"Swallow silently with no log"},
+      {"id":"d","text":"Call sys.exit"}
+    ], "correct": "b",
+    "explanation": "Retries only help transient errors like network failures." }
+] }
+```
+
+## Signals and exceptions
+
+```text
+@receiver(post_save, sender=Order)
+def order_saved(sender, instance, created, **kwargs):
+    try:
+        if created:
+            notify_warehouse(instance)
+    except Exception:
+        logger.exception("Warehouse notification failed for order %s", instance.pk)
+        # do not re-raise: it would break the save caller
+```
+
+Signal exceptions propagate to the caller and can break the originating view, so always wrap handler bodies in try/except and do not re-raise. A signal failure does not roll the DB write back by default.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-q5", "type": "mcq", "prompt": "An unhandled exception in a `post_save` receiver does what?",
+    "options": [
+      {"id":"a","text":"Is ignored by Django"},
+      {"id":"b","text":"Propagates to the code that called save(), possibly breaking the view"},
+      {"id":"c","text":"Retries automatically"},
+      {"id":"d","text":"Only logs"}
+    ], "correct": "b",
+    "explanation": "Wrap receivers in try/except and log." }
+] }
+```
+
+## The full architecture
+
+```text
+Request
+  |
+[Django Middleware]  process_request can short-circuit; process_exception catches unhandled view exceptions
+  |
+[DRF Authentication / Permission / Throttle]  -> AuthenticationFailed, PermissionDenied, Throttled
+  |
+[View / ViewSet method]
+  |-- Serializer.is_valid(raise_exception=True)  -> ValidationError (DRF)
+  |-- Service layer                              -> domain exceptions (custom)
+  |-- ORM / DB calls                             -> IntegrityError, OperationalError
+  |-- anything unhandled bubbles up
+  |
+[APIView.handle_exception()]  Http404 -> NotFound, Django PermissionDenied -> DRF PermissionDenied
+  |
+[EXCEPTION_HANDLER (custom_exception_handler)]  APIException subclasses, domain exceptions, logs unknowns -> 500
+  |
+[Response -> Client]
+```
+
+## Interview quick-fire
+
+- **`raise` vs `raise exc`**: `raise` re-raises with the original traceback; `raise exc` raises a new instance and resets the traceback origin.
+- **When does `finally` not run?** `os._exit()`, `SIGKILL`, or an interpreter crash.
+- **How does DRF convert Django's `Http404`?** `APIView.handle_exception()` converts it to `rest_framework.exceptions.NotFound` before the handler.
+- **`return None` from `process_exception`?** "I don't handle this"; Django goes to the next middleware, then `handler500`.
+- **`except Exception` vs `except BaseException`?** The first misses `SystemExit`, `KeyboardInterrupt`, `GeneratorExit`.
+- **Field vs non-field errors?** Field errors keyed by field name; `validate()` errors under `non_field_errors`.
+- **Custom handler returns None?** Falls back to Django's 500, an HTML page with `DEBUG=False`, so always end with a JSON 500.
+- **`transaction.atomic()` plus exception?** Rollback of the block, to the savepoint if nested.
+- **`__cause__` vs `__context__`?** Explicit `from` vs implicit during handling.
+- **Preventing leaks?** Generic messages to clients, details in server logs, never raw `str(exc)` on 500s.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-q6", "type": "mcq", "prompt": "A signal receiver fails and you catch the error. What is the correct handling?",
+    "options": [
+      {"id":"a","text":"Log it and do not re-raise"},
+      {"id":"b","text":"Re-raise so the caller knows"},
+      {"id":"c","text":"Pass silently"},
+      {"id":"d","text":"Call os._exit"}
+    ], "correct": "a",
+    "explanation": "Log with the traceback; re-raising would break the originating save." }
+] }
+```
+
+## Golden rules
+
+```text
+1.  Never use bare `except:` - always specify a type
+2.  Never swallow exceptions silently (`except: pass`)
+3.  Use `raise X from Y` to preserve root cause
+4.  Always log at the boundary where you catch and don't re-raise
+5.  Custom exceptions: one base per domain, typed subclasses
+6.  In DRF: always use a custom exception_handler in production
+7.  Serializer validation: prefer raise_exception=True over manual checks
+8.  DB operations: always wrap in transaction.atomic() + IntegrityError catch
+9.  Async tasks: always handle retries explicitly with backoff
+10. Signal handlers: always wrap in try/except, never re-raise
+```
+
+## Key takeaways
+
+- Map DB errors (`IntegrityError` to a validation error, other `DatabaseError` to a 503) at the service boundary, inside or around `atomic`.
+- Log with `logger.exception`, structured `extra=`, rotating handlers.
+- Celery: retry transient, fail fast on permanent. Signals: catch, log, do not re-raise.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-dbx-q7", "type": "mcq", "prompt": "Which rule is in the golden list?",
+    "options": [
+      {"id":"a","text":"Use bare except: to be safe"},
+      {"id":"b","text":"Use raise X from Y to preserve the root cause"},
+      {"id":"c","text":"Re-raise from signal handlers"},
+      {"id":"d","text":"Return str(exc) from 500 handlers"}
+    ], "correct": "b",
+    "explanation": "Chained exceptions keep the original failure visible." }
+] }
+```
+$md$, 25, $json$[{"id":"ip45-dj-dbx-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q5","type":"mcq","correct":"b"},{"id":"ip45-dj-dbx-q6","type":"mcq","correct":"a"},{"id":"ip45-dj-dbx-q7","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('966ba480-daf4-53fc-8ede-1f7c4dfd1c1e', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Flask vs Django Lifecycle, Middleware Examples, ORM vs Raw SQL', 'notes', 44, $md$The seven-step Django request cycle is covered in the request-lifecycle lesson. This note adds the Flask side, the comparison table, concrete middleware examples, and the ORM-vs-raw-SQL question.
+
+## Request/response cycle: Django vs Flask
+
+Django (summary of the 7 steps): WSGI server receives the request, request-phase middleware runs top-down, `urls.py` routes to a view, the view runs logic and hits the DB, an optional template renders, response-phase middleware runs bottom-up, the response is sent.
+
+```text
+Django: Request -> Middleware -> urls.py -> View -> (Model + Template) -> Middleware -> Response
+```
+
+Flask:
+
+1. Request comes in, the WSGI server receives it.
+2. `before_request` hooks run (`@app.before_request`: auth checks, DB setup).
+3. URL routing: `@app.route()` maps the URL to a view function.
+4. The view executes logic, optionally querying a DB via an ORM such as SQLAlchemy.
+5. Response creation: `render_template()`, `jsonify()` or a `Response` object.
+6. `after_request` hooks run (`@app.after_request`: add headers, logging).
+7. Response sent.
+
+```text
+Flask: Request -> before_request -> Route -> View -> after_request -> Response
+```
+
+| | Django | Flask |
+|---|---|---|
+| Middleware | Class-based, configured in `settings.py` | Function hooks (`before/after_request`) |
+| Routing | Centralized `urls.py` | Decorators on view functions |
+| Structure | Full-stack, batteries included | Lightweight, minimal by default |
+
+One-line interview summary: a request enters the WSGI server, passes through middleware/hooks, gets routed to a view, the view processes logic and returns a response, which passes through middleware again before reaching the client.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-lc-q1", "type": "mcq", "prompt": "Which Flask mechanism plays the role of Django's response-phase middleware (adding headers, logging)?",
+    "options": [
+      {"id":"a","text":"@app.before_request"},
+      {"id":"b","text":"@app.after_request"},
+      {"id":"c","text":"@app.route"},
+      {"id":"d","text":"urls.py"}
+    ], "correct": "b",
+    "explanation": "after_request hooks run after the view and receive the response." },
+  { "id": "ip45-dj-lc-q2", "type": "mcq", "prompt": "Where is routing defined in Django versus Flask?",
+    "options": [
+      {"id":"a","text":"Django: decorators; Flask: urls.py"},
+      {"id":"b","text":"Django: centralized urls.py; Flask: decorators on view functions"},
+      {"id":"c","text":"Both use urls.py"},
+      {"id":"d","text":"Both use decorators"}
+    ], "correct": "b",
+    "explanation": "Django centralizes URL patterns; Flask attaches routes to functions." }
+] }
+```
+
+## Middleware examples
+
+Middleware sits between the request and response cycle: it intercepts requests before they reach the view and responses before they reach the client.
+
+```text
+Client -> Middleware 1 -> Middleware 2 -> View -> Middleware 2 -> Middleware 1 -> Client
+```
+
+Django registration and a skeleton:
+
+```text
+# settings.py
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'myapp.middleware.CustomMiddleware',  # your custom middleware
+]
+
+class CustomMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response  # called once on startup
+
+    def __call__(self, request):
+        # ---- Before view ----
+        print("Before request")
+
+        response = self.get_response(request)  # calls the view
+
+        # ---- After view ----
+        print("After response")
+        return response
+```
+
+Real-world example, an auth token check that short-circuits:
+
+```text
+class AuthMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        token = request.headers.get("Authorization")
+
+        if not token:
+            from django.http import JsonResponse
+            return JsonResponse({"error": "Unauthorized"}, status=401)
+
+        response = self.get_response(request)
+        return response
+```
+
+FastAPI (Starlette) equivalent:
+
+```text
+from fastapi import FastAPI
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+import time
+
+app = FastAPI()
+
+class TimingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        start = time.time()
+        response = await call_next(request)  # calls the route handler
+        duration = time.time() - start
+        response.headers["X-Response-Time"] = str(duration)
+        return response
+
+app.add_middleware(TimingMiddleware)
+```
+
+| Use case | Example |
+|---|---|
+| Authentication | Check token on every request |
+| Logging | Log request method, URL, status |
+| CORS | Add cross-origin headers |
+| Rate limiting | Block excessive requests |
+| Timing | Measure response time |
+
+Key points:
+
+- Middleware follows the chain of responsibility pattern.
+- In Django, order in the `MIDDLEWARE` list matters: top-down on request, bottom-up on response.
+- `__init__` runs once at server startup; `__call__` runs on every request.
+- Middleware should always return a response object.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-lc-q3", "type": "mcq", "prompt": "When does a class-based Django middleware's `__init__` run?",
+    "options": [
+      {"id":"a","text":"On every request"},
+      {"id":"b","text":"Once, at server startup; __call__ runs per request"},
+      {"id":"c","text":"Only on errors"},
+      {"id":"d","text":"Only for POST"}
+    ], "correct": "b",
+    "explanation": "Per-request state must not be stored on self; it is shared across requests." },
+  { "id": "ip45-dj-lc-q4", "type": "mcq", "prompt": "AuthMiddleware returns a 401 JsonResponse when the token is missing. What happens to the view?",
+    "options": [
+      {"id":"a","text":"It still runs"},
+      {"id":"b","text":"It never runs; the response travels back up through earlier middleware"},
+      {"id":"c","text":"It runs twice"},
+      {"id":"d","text":"It runs after the response"}
+    ], "correct": "b",
+    "explanation": "Not calling get_response short-circuits the chain." }
+] }
+```
+
+## ORM vs raw queries
+
+An ORM (Hibernate, SQLAlchemy, Sequelize, Django ORM) lets you use language objects instead of SQL. A raw query is plain SQL sent directly to the database.
+
+| Feature | ORM | Raw query |
+|---|---|---|
+| Syntax | Language objects/methods | Plain SQL |
+| Speed (dev) | Faster to write | Slower to write |
+| Performance | Slightly slower | Faster |
+| Readability | High (for simple queries) | Better for complex queries |
+| DB dependency | Database agnostic | Tied to specific DB |
+| Control | Less control | Full control |
+| Security | Auto prevents SQL injection | Manual handling needed |
+| Learning curve | Need to learn ORM API | Need SQL knowledge |
+
+Use the ORM for CRUD-heavy apps, rapid development, teams more comfortable with the app language than SQL, and DB portability. Use raw queries for complex joins, aggregations or stored procedures, performance-critical operations, and fine-tuned query optimization.
+
+Common follow-up, "Can you use both together?": yes. Most ORMs allow a raw-query fallback; the best practice in large applications is ORM for standard operations and raw SQL for complex or performance-sensitive ones. (Django's raw-SQL fallback is shown in the ORM and querysets lesson.)
+
+One-liner: ORM improves developer productivity and safety, raw queries give performance and full control; use both depending on the case.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-lc-q5", "type": "mcq", "prompt": "Which statement about ORM vs raw SQL is correct?",
+    "options": [
+      {"id":"a","text":"Raw SQL automatically prevents SQL injection"},
+      {"id":"b","text":"ORMs parameterize by default and are DB-agnostic; raw SQL gives full control but needs manual injection care"},
+      {"id":"c","text":"ORMs are always faster"},
+      {"id":"d","text":"You must pick one for the whole project"}
+    ], "correct": "b",
+    "explanation": "The trade-off is productivity and safety against control and peak performance." }
+] }
+```
+
+## Key takeaways
+
+- Django: centralized `urls.py` plus class-based middleware; Flask: route decorators plus `before_request`/`after_request`.
+- Middleware is a chain: order matters, `__init__` once, `__call__` per request, always return a response.
+- ORM for the common path, raw SQL for complex or hot queries; mixing both is normal.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-lc-q6", "type": "mcq", "prompt": "Best-practice answer to 'ORM or raw SQL?' in a large app:",
+    "options": [
+      {"id":"a","text":"Only ORM"},
+      {"id":"b","text":"Only raw SQL"},
+      {"id":"c","text":"ORM by default, raw SQL for complex or performance-critical queries"},
+      {"id":"d","text":"Stored procedures only"}
+    ], "correct": "c",
+    "explanation": "Use each where it fits." }
+] }
+```
+$md$, 15, $json$[{"id":"ip45-dj-lc-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-lc-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-lc-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-lc-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-lc-q5","type":"mcq","correct":"b"},{"id":"ip45-dj-lc-q6","type":"mcq","correct":"c"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('fca8a6e8-c08b-5f69-9ba8-8a29b9d92bad', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', 'Notes: Celery Interview Gaps (apply_async, Time Limits, Brokers, Monitoring)', 'notes', 45, $md$The Celery background-workers lesson already covers broker vs backend, idempotency, `acks_late`, `worker_prefetch_multiplier`, retries, chain/group/chord, queue routing and Beat. This note adds only the interview points it leaves out.
+
+## delay vs apply_async
+
+```text
+task.delay(1)                       # shortcut
+task.apply_async(args=[1])          # equivalent, but configurable
+```
+
+`apply_async` adds `countdown`, `eta`, `expires`, `priority` and `routing`. `delay` is the simple case; `apply_async` is the configurable one.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-cel-q1", "type": "mcq", "prompt": "You need a task to run in 10 minutes and be dropped if not started within an hour. Which call?",
+    "options": [
+      {"id":"a","text":"task.delay(1)"},
+      {"id":"b","text":"task.apply_async(args=[1], countdown=600, expires=3600)"},
+      {"id":"c","text":"time.sleep(600) then delay"},
+      {"id":"d","text":"task.run()"}
+    ], "correct": "b",
+    "explanation": "delay takes only task arguments; scheduling options need apply_async." }
+] }
+```
+
+## Soft vs hard time limits
+
+- `task_soft_time_limit` raises `SoftTimeLimitExceeded` inside the task, so it can be caught and cleaned up.
+- `task_time_limit` is the hard kill.
+
+Together they guard against runaway or long-running tasks.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-cel-q2", "type": "mcq", "prompt": "What distinguishes task_soft_time_limit from task_time_limit?",
+    "options": [
+      {"id":"a","text":"Nothing"},
+      {"id":"b","text":"Soft raises a catchable exception inside the task; hard kills it"},
+      {"id":"c","text":"Soft applies to the broker only"},
+      {"id":"d","text":"Hard is catchable, soft is not"}
+    ], "correct": "b",
+    "explanation": "Use soft to clean up gracefully; hard is the backstop." }
+] }
+```
+
+## Redis vs RabbitMQ as broker
+
+| Redis | RabbitMQ |
+|---|---|
+| Easy setup, very fast | More complex, very reliable |
+| Less durable | Highly durable |
+| Simple routing | Advanced routing |
+
+Redis for simplicity, RabbitMQ when message durability is critical.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-cel-q3", "type": "mcq", "prompt": "Losing queued messages on a broker restart is unacceptable. Which broker fits better?",
+    "options": [
+      {"id":"a","text":"Redis, always"},
+      {"id":"b","text":"RabbitMQ, for durability and advanced routing"},
+      {"id":"c","text":"Neither"},
+      {"id":"d","text":"The result backend"}
+    ], "correct": "b",
+    "explanation": "RabbitMQ is more durable; Redis wins on simplicity and speed." }
+] }
+```
+
+## Queue isolation and monitoring
+
+Isolate workloads on separate queues so a slow task type (PDF generation) cannot starve a fast one (emails). Monitor with Flower, Prometheus/Grafana and Sentry; track queue length, failure and retry rates, worker memory and task duration. Without monitoring, Celery is a black box.
+
+"Beat schedules, workers execute": Beat only enqueues recurring tasks onto the broker.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-cel-q4", "type": "mcq", "prompt": "Slow PDF tasks delay password-reset emails. Best fix?",
+    "options": [
+      {"id":"a","text":"More retries"},
+      {"id":"b","text":"Route them to separate queues with dedicated workers"},
+      {"id":"c","text":"Increase prefetch"},
+      {"id":"d","text":"Run PDFs in the request"}
+    ], "correct": "b",
+    "explanation": "Queue isolation keeps fast work from waiting behind slow work." }
+] }
+```
+
+## Key takeaways
+
+Celery in one sentence: Django publishes tasks to a broker, workers execute them in the background, results land in a backend. Reliability comes from late acknowledgement (at-least-once delivery), idempotent tasks, retries with backoff, Beat scheduling and per-queue routing, plus monitoring. Broker is for message transport, backend is for result persistence.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-dj-cel-q5", "type": "mcq", "prompt": "Broker vs result backend:",
+    "options": [
+      {"id":"a","text":"Broker delivers tasks to workers; backend stores results after execution"},
+      {"id":"b","text":"They are the same"},
+      {"id":"c","text":"Backend delivers tasks"},
+      {"id":"d","text":"Broker stores results"}
+    ], "correct": "a",
+    "explanation": "Transport versus persistence." }
+] }
+```
+$md$, 12, $json$[{"id":"ip45-dj-cel-q1","type":"mcq","correct":"b"},{"id":"ip45-dj-cel-q2","type":"mcq","correct":"b"},{"id":"ip45-dj-cel-q3","type":"mcq","correct":"b"},{"id":"ip45-dj-cel-q4","type":"mcq","correct":"b"},{"id":"ip45-dj-cel-q5","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
 -- Section: FastAPI
 INSERT INTO course_sections (id, course_id, title, position, group_title)
 VALUES ('664704ca-2f8a-5e06-a40e-1c562e5ae9ad', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'FastAPI', 8, 'Backend')
@@ -34045,6 +37882,934 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('d5f3eb6d-5211-5658-b958-f71a7babd3cc', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'Practice Test: FastAPI', 'assessment', 5, 20, 'dc343df8-d582-5dc3-99ff-2c6bea6e51c5')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('496f65ab-d1bb-5839-9c7a-a1dbeaacc6e4', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'Notes: FastAPI Foundations, Pydantic and Middleware', 'notes', 20, $md$This note fills the gaps around the FastAPI lessons you have already done. The async model and `Depends` live in the ASGI and dependency-injection lessons, and `RequestValidationError` handlers live in the API error-handling lesson. What follows is the layer those lessons assume: what FastAPI is built from, how Pydantic validates, and how middleware differs from a dependency.
+
+## Why FastAPI: Starlette plus Pydantic
+
+FastAPI is two libraries glued together by type hints.
+
+- **Starlette** is the ASGI toolkit: routing, middleware, WebSockets, background tasks, the test client.
+- **Pydantic** is the data-validation layer.
+- Request validation and the OpenAPI docs are generated from Python type hints: Swagger UI at `/docs`, ReDoc at `/redoc`.
+- It is async-native from the ground up, not retrofitted like Flask. For I/O-bound work its performance is comparable to Node.js and Go, because of ASGI.
+
+Mental model: WSGI frameworks handle one request per thread, like a cook who stands and stares at the oven. ASGI lets one thread juggle many requests: start dish A, put it in the oven, move to dish B while A bakes.
+
+**Starlette vs FastAPI** (rapid-fire Q13): Starlette is the generic ASGI framework. FastAPI adds Pydantic validation, `Depends` injection, and automatic OpenAPI generation on top of it.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-found-q1", "type": "mcq", "prompt": "What does FastAPI add on top of Starlette?",
+    "options": [
+      {"id":"a","text":"The ASGI server itself"},
+      {"id":"b","text":"Pydantic validation, Depends injection and auto-generated OpenAPI docs driven by type hints"},
+      {"id":"c","text":"An ORM and an admin site"},
+      {"id":"d","text":"WSGI compatibility"}
+    ], "correct": "b",
+    "explanation": "Starlette supplies routing, middleware and ASGI plumbing. FastAPI layers type-hint driven validation (Pydantic), dependency injection and OpenAPI docs over it. It has no ORM or admin." }
+] }
+```
+
+## Pydantic: the validation layer
+
+- Models define request and response schemas from type hints. Invalid input becomes an automatic **422** with field-level errors, with no manual `if` checks.
+- **Pydantic v2 syntax**: `@field_validator` and `model_config = ConfigDict(from_attributes=True)` replace v1's `@validator` and `Config.orm_mode`.
+- `BaseModel` is for data. `BaseSettings` (from the separate `pydantic-settings` package in v2) is for env-var-driven config, 12-factor style, reading from `.env`.
+- Nested models, `Optional` or `| None` fields with defaults, and `Field(...)` constraints (`min_length`, `gt`, `pattern`).
+- **`response_model=`** filters and shapes the output. Even if the DB object has extra fields, only schema fields are returned. This is security-relevant: it stops password hashes leaking.
+
+```text
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)   # build from ORM objects
+    id: int
+    email: str = Field(min_length=3)
+
+    @field_validator("email")
+    @classmethod
+    def lower(cls, v):
+        return v.lower()
+
+@app.get("/me", response_model=UserOut)   # password_hash on the ORM row is never serialised
+def me(user = Depends(get_current_user)):
+    return user
+```
+
+Rapid-fire Q6, `response_model` vs returning a dict: a bare dict ships whatever you put in it. `response_model` validates and filters the response to the declared schema and documents it in OpenAPI.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-pyd-q1", "type": "mcq", "prompt": "Your ORM `User` row has a `password_hash` column. The route returns the ORM object with `response_model=UserOut` (no hash field). What does the client see?",
+    "options": [
+      {"id":"a","text":"The whole row, including password_hash"},
+      {"id":"b","text":"Only the fields declared on UserOut"},
+      {"id":"c","text":"A 500 error because the schemas differ"},
+      {"id":"d","text":"A 422 validation error"}
+    ], "correct": "b",
+    "explanation": "response_model filters the output down to the declared schema, so extra attributes such as password_hash are dropped." },
+  { "id": "ip45-fa-pyd-q2", "type": "mcq", "prompt": "In Pydantic v2, how do you configure a model to be built from ORM attributes?",
+    "options": [
+      {"id":"a","text":"class Config: orm_mode = True"},
+      {"id":"b","text":"model_config = ConfigDict(from_attributes=True)"},
+      {"id":"c","text":"@validator('*')"},
+      {"id":"d","text":"BaseSettings"}
+    ], "correct": "b",
+    "explanation": "v2 replaced Config.orm_mode with model_config = ConfigDict(from_attributes=True), and @validator with @field_validator. BaseSettings is for env config." }
+] }
+```
+
+## Middleware: ordering, built-ins, and how it differs from Depends
+
+Middleware runs before and after every request: logging, timing, CORS, auth headers. Register with `@app.middleware("http")` or `app.add_middleware(...)`.
+
+```text
+import time
+from fastapi import FastAPI
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+
+app = FastAPI()
+
+class TimingMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        start = time.time()
+        response = await call_next(request)          # calls the route handler
+        response.headers["X-Response-Time"] = str(time.time() - start)
+        return response
+
+app.add_middleware(TimingMiddleware)
+```
+
+- **Order matters**: middleware wraps in the order added, like layers of an onion.
+- **Built-ins**: `CORSMiddleware`, `GZipMiddleware`, `TrustedHostMiddleware`.
+- **Middleware vs `Depends`**: middleware runs for every request globally and cannot easily see path params. A dependency is route-specific and can read path params.
+- Common middleware uses: authentication on every request, logging method, URL and status, CORS headers, rate limiting, timing.
+- Middleware follows the chain-of-responsibility pattern. Whatever it wraps, it should always hand back a response object.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-mw-q1", "type": "mcq", "prompt": "You need a permission check that depends on the `{project_id}` path parameter, on only some routes. Middleware or dependency?",
+    "options": [
+      {"id":"a","text":"Middleware, because it runs on every request"},
+      {"id":"b","text":"A dependency, because it is route-specific and can read path params"},
+      {"id":"c","text":"CORSMiddleware"},
+      {"id":"d","text":"GZipMiddleware"}
+    ], "correct": "b",
+    "explanation": "Middleware is global and has no easy access to resolved path params. Dependencies attach per route and receive path and query params." },
+  { "id": "ip45-fa-mw-q2", "type": "mcq", "prompt": "Which statement about middleware ordering is correct?",
+    "options": [
+      {"id":"a","text":"Order is irrelevant"},
+      {"id":"b","text":"Middleware wraps in the order added, like onion layers"},
+      {"id":"c","text":"Only the last middleware runs"},
+      {"id":"d","text":"They run in parallel"}
+    ], "correct": "b",
+    "explanation": "Each middleware wraps the next, so ordering decides what sees the request first and the response last." }
+] }
+```
+
+## Authorization beyond authentication
+
+Authentication (`OAuth2PasswordBearer`, `get_current_user`, passlib with bcrypt) is in the dependency-injection and API-security lessons. The extra point from these notes: authentication alone is not enough. Add **authorization** via OAuth2 scopes or custom role-check dependencies, for example `Depends(require_role("admin"))` built on `get_current_user`, and return 401 for a bad token but 403 for a valid user lacking rights.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-authz-q1", "type": "mcq", "prompt": "A valid, authenticated user calls an admin-only route. Which status is correct?",
+    "options": [
+      {"id":"a","text":"401"},
+      {"id":"b","text":"403"},
+      {"id":"c","text":"404"},
+      {"id":"d","text":"422"}
+    ], "correct": "b",
+    "explanation": "401 means not authenticated. 403 means authenticated but not permitted. Scopes or role dependencies implement that second check." }
+] }
+```
+
+## Key takeaways
+
+- FastAPI = Starlette (ASGI plumbing) + Pydantic (validation), glued by type hints.
+- Pydantic v2: `field_validator`, `ConfigDict(from_attributes=True)`, `pydantic-settings` for env config.
+- `response_model` filters output and is a leak-prevention tool.
+- Middleware is global and ordered; dependencies are per route and path-aware.
+- Authorization (scopes or roles) is a separate step from authentication.
+$md$, 20, $json$[{"id":"ip45-fa-found-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-pyd-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-pyd-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-mw-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-mw-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-authz-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('56c063b5-3e16-5ae3-905c-d174062ce840', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'Notes: Offloading Blocking Work, WSGI/ASGI Callables and Flask vs FastAPI', 'notes', 21, $md$The ASGI-and-async lesson already covers the event loop, `await`, `asyncio.gather` and the blocking-in-async trap. This note adds the pieces interviewers use as follow-ups: how to offload blocking work, why CPU-bound work is different, what the WSGI and ASGI callables actually look like, how to mix the two worlds, and the Flask vs FastAPI comparison.
+
+## Offloading blocking calls and CPU-bound work
+
+- `async def` route: runs directly on the event loop. Right for I/O only with async libraries (`asyncpg`, `httpx`, `motor`, `aioredis`, `aiofiles`).
+- `def` route: FastAPI runs it in an external thread pool (via `run_in_executor`), so blocking code does not stall the loop.
+- If you must call blocking code from inside `async def`, offload it with `run_in_threadpool()` (Starlette) or `asyncio.to_thread()`.
+- Do not force everything to be async. For sync-only libraries, plain `def` is safer than mixing sync calls into `async def`.
+- **CPU-bound work blocks the loop regardless of async or sync**, because there is no I/O wait to yield during. For heavy computation use multiprocessing or a task queue (Celery, RQ), not just async.
+
+| | `async def` | `def` |
+|---|---|---|
+| Runs in | Main event loop | External thread pool |
+| Blocks event loop? | Only if you call blocking code | No (offloaded) |
+| Use when | I/O-bound with async libraries | Sync libraries (`psycopg2`, `requests`) |
+
+```python
+import asyncio
+import time
+
+
+def blocking_call():
+    time.sleep(1)          # stands in for requests.get / a sync DB driver
+    return "done"
+
+
+async def handler():
+    # offload to a worker thread so the event loop stays free
+    return await asyncio.to_thread(blocking_call)
+
+
+async def main():
+    results = await asyncio.gather(handler(), handler(), handler())
+    print(results)
+
+
+start = time.perf_counter()
+asyncio.run(main())
+print(f"elapsed ~{time.perf_counter() - start:.1f}s")   # ~1s, not 3s
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-offload-q1", "type": "mcq", "prompt": "An `async def` route must call a sync-only library (`requests`). Best fix?",
+    "options": [
+      {"id":"a","text":"Call it directly; async def makes it non-blocking"},
+      {"id":"b","text":"Wrap it with asyncio.to_thread / run_in_threadpool, or make the route a plain def"},
+      {"id":"c","text":"Add more middleware"},
+      {"id":"d","text":"Use time.sleep to space the calls"}
+    ], "correct": "b",
+    "explanation": "A blocking call inside async def freezes the loop. Offload to a thread, or declare the route with def so FastAPI runs it in its threadpool." },
+  { "id": "ip45-fa-offload-q2", "type": "mcq", "prompt": "A route does heavy image processing (pure CPU). Which is the right approach?",
+    "options": [
+      {"id":"a","text":"async def is enough because async makes everything concurrent"},
+      {"id":"b","text":"Use multiprocessing or a task queue such as Celery or RQ"},
+      {"id":"c","text":"Use asyncio.sleep(0) in a loop"},
+      {"id":"d","text":"Switch to GZipMiddleware"}
+    ], "correct": "b",
+    "explanation": "CPU-bound work has no I/O wait to yield on, so it blocks the loop regardless. It needs another process." }
+] }
+```
+
+## WSGI and ASGI: the actual callables
+
+**WSGI** (PEP 3333) is the synchronous standard interface between Python web apps and servers. **ASGI** is its async successor, built for `async`/`await` and for more than request/response HTTP (WebSockets, HTTP/2, SSE).
+
+| | WSGI | ASGI |
+|---|---|---|
+| Model | One request per thread/process, blocking I/O | Event loop, thousands of concurrent connections |
+| Protocols | HTTP only | HTTP, HTTP/2, WebSockets, SSE |
+| Servers | Gunicorn, uWSGI, mod_wsgi, Waitress | Uvicorn, Daphne, Hypercorn, Granian |
+| Frameworks | Flask, Django (sync), Bottle, Pyramid | FastAPI, Starlette, Django (async), Quart, Sanic |
+| Memory scaling | Linear with concurrent requests | Flat, one loop serves many connections |
+| Pros | Mature, stable, huge ecosystem | High concurrency, long-lived connections |
+| Cons | No WebSockets, blocks on slow I/O | Needs async libraries throughout, harder to debug |
+
+```text
+# WSGI callable
+def app(environ, start_response):
+    start_response('200 OK', [('Content-Type', 'text/plain')])
+    return [b'Hello']
+
+# ASGI callable
+async def app(scope, receive, send):
+    await send({'type': 'http.response.start', 'status': 200,
+                'headers': [[b'content-type', b'text/plain']]})
+    await send({'type': 'http.response.body', 'body': b'Hello'})
+```
+
+- `environ` (WSGI): CGI-style dict (`REQUEST_METHOD`, `PATH_INFO`, ...). `start_response` sets status and headers. The return value is an iterable of bytes.
+- `scope` (ASGI): connection metadata (type, path, headers). `receive` and `send` are async functions for reading and writing events. `scope` also carries lifespan (startup/shutdown) events.
+
+One-liner: "WSGI is the synchronous, HTTP-only standard for Python web apps, one thread per request. ASGI is its async successor: an event loop that handles thousands of connections and adds WebSocket and HTTP/2 support, at the cost of needing an async-compatible stack."
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-callable-q1", "type": "mcq", "prompt": "Which signature is an ASGI application?",
+    "options": [
+      {"id":"a","text":"def app(environ, start_response)"},
+      {"id":"b","text":"async def app(scope, receive, send)"},
+      {"id":"c","text":"def app(request)"},
+      {"id":"d","text":"async def app(environ)"}
+    ], "correct": "b",
+    "explanation": "ASGI apps are async callables taking scope, receive and send. The environ/start_response pair is WSGI." },
+  { "id": "ip45-fa-callable-q2", "type": "mcq", "prompt": "Which protocol can plain WSGI not serve?",
+    "options": [
+      {"id":"a","text":"HTTP GET"},
+      {"id":"b","text":"WebSockets"},
+      {"id":"c","text":"POST with JSON"},
+      {"id":"d","text":"Static files"}
+    ], "correct": "b",
+    "explanation": "WSGI models one request and one response. Long-lived bidirectional connections need ASGI." }
+] }
+```
+
+## Mixing sync and async: adapters and the async-ORM trap
+
+- ASGI can host WSGI apps through an adapter: `asgiref.wsgi.WsgiToAsgi`.
+- Django 3.0+ supports both deployment modes. `sync_to_async` and `async_to_sync` (from `asgiref`) let you mix sync and async code inside an ASGI app.
+- Full async benefit needs async DB drivers (`asyncpg`, `databases`, Motor). An async view that calls a sync ORM underneath still blocks.
+- Decision: WSGI for traditional CRUD, existing sync codebases, or sync-only libraries. ASGI for WebSockets, streaming, high-concurrency I/O-bound workloads, or microservices.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-adapt-q1", "type": "mcq", "prompt": "A Django `async def` view calls the regular sync ORM directly. What is the effect?",
+    "options": [
+      {"id":"a","text":"Fully non-blocking, because the view is async"},
+      {"id":"b","text":"It still blocks; you need async drivers or sync_to_async wrapping"},
+      {"id":"c","text":"Django raises a syntax error"},
+      {"id":"d","text":"Queries are cached automatically"}
+    ], "correct": "b",
+    "explanation": "Async at the view level does not make the sync ORM non-blocking. Use async drivers or wrap the sync call with sync_to_async." }
+] }
+```
+
+## Flask vs FastAPI
+
+| | Flask | FastAPI |
+|---|---|---|
+| Type | Synchronous (WSGI) | Asynchronous (ASGI) |
+| Release | 2010 | 2018 |
+| Performance | Moderate | High (one of the fastest Python frameworks) |
+| Learning curve | Very easy | Easy if you know type hints |
+
+Five key differences:
+
+1. **Async**: Flask has no native async (needs workarounds). FastAPI is built on `asyncio`.
+2. **Validation**: Flask needs Marshmallow or WTForms separately. FastAPI validates with Pydantic out of the box.
+3. **Docs**: Flask has none by default (Flask-Swagger manually). FastAPI generates Swagger UI and ReDoc.
+4. **Type hints**: optional and unused by Flask itself. Core to FastAPI, driving validation and docs.
+5. **Use case**: Flask suits traditional web apps, simple REST APIs, monoliths. FastAPI suits high-performance APIs, ML model serving, microservices.
+
+Performance vs Flask/Django (rapid-fire Q12): the gain comes from ASGI and async I/O (one loop serves many waiting requests) plus Starlette's lean core. It does not make CPU-bound code faster.
+
+One-liner: "Flask is a lightweight synchronous framework good for simple web apps, while FastAPI is a modern async framework with built-in validation, type safety and auto documentation, making it better suited for high-performance APIs."
+
+How the Flask request cycle compares to Django is in the Django lifecycle note.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-flask-q1", "type": "mcq", "prompt": "Why is FastAPI faster than Flask for typical API workloads?",
+    "options": [
+      {"id":"a","text":"It compiles Python to C"},
+      {"id":"b","text":"ASGI plus async I/O lets one loop serve many waiting requests"},
+      {"id":"c","text":"It skips validation"},
+      {"id":"d","text":"It makes CPU-bound code faster"}
+    ], "correct": "b",
+    "explanation": "The advantage is concurrency during I/O waits. CPU-bound code gains nothing." },
+  { "id": "ip45-fa-flask-q2", "type": "mcq", "prompt": "Which is built into FastAPI but needs an extra library in Flask?",
+    "options": [
+      {"id":"a","text":"Request validation from type hints (Pydantic) and automatic Swagger docs"},
+      {"id":"b","text":"Routing"},
+      {"id":"c","text":"Returning JSON"},
+      {"id":"d","text":"Running on port 8000"}
+    ], "correct": "a",
+    "explanation": "Flask relies on Marshmallow or WTForms for validation and extensions for docs." }
+] }
+```
+
+## Key takeaways
+
+- Blocking call in `async def`: offload with `asyncio.to_thread` / `run_in_threadpool`, or use plain `def`.
+- CPU-bound work blocks the loop regardless; use processes or a task queue.
+- WSGI = `(environ, start_response)`, ASGI = `async (scope, receive, send)`; adapters exist (`WsgiToAsgi`, `sync_to_async`, `async_to_sync`).
+- An async view over a sync ORM still blocks.
+- FastAPI beats Flask on concurrency, built-in validation and docs, not on raw CPU speed.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-takeaway-q1", "type": "mcq", "prompt": "Which adapter lets an ASGI server host a WSGI app?",
+    "options": [
+      {"id":"a","text":"asgiref.wsgi.WsgiToAsgi"},
+      {"id":"b","text":"GZipMiddleware"},
+      {"id":"c","text":"BackgroundTasks"},
+      {"id":"d","text":"TestClient"}
+    ], "correct": "a",
+    "explanation": "WsgiToAsgi wraps a WSGI callable so an ASGI server can run it." }
+] }
+```
+$md$, 20, $json$[{"id":"ip45-fa-offload-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-offload-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-callable-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-callable-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-adapt-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-flask-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-flask-q2","type":"mcq","correct":"a"},{"id":"ip45-fa-takeaway-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('fe790ece-f400-5480-b959-c7221499c148', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'Notes: FastAPI Database, Testing, Practical Gotchas and Deployment', 'notes', 22, $md$Follow-up territory once you have the basics: how FastAPI talks to a database without N+1 and pool exhaustion, the error-handling and testing details, the practical gotchas (CORS, streaming, rate limiting, pagination) and how it runs in production. The `yield` session dependency, `dependency_overrides` basics, `RequestValidationError` handlers, and WebSockets are covered in the dependency-injection, API error-handling, testing and WebSocket lessons; this note only adds what those leave out.
+
+## Database integration: async SQLAlchemy, N+1 and pooling
+
+- Typical stack: SQLAlchemy (sync, or async via `asyncpg` plus `SQLAlchemy[asyncio]`), or an ORM such as Tortoise or SQLModel. Alembic handles migrations.
+- Session per request via a `yield` dependency, so the session closes even when the route raises.
+- **N+1 query problem**: one query for the parent rows, then one more per row to load a relationship. Avoid it with eager loading: `selectinload` (a second `IN (...)` query, good for collections) or `joinedload` (one JOIN, good for single related rows).
+- In async SQLAlchemy lazy loading is worse than slow: touching an unloaded relationship outside an awaited call raises, so eager loading is mandatory, not an optimisation.
+- **Connection pooling** matters under concurrent load: each request borrowing a fresh connection exhausts the database. Tune pool size against DB limits and the number of worker processes (each worker has its own pool).
+
+```text
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+@app.get("/authors")
+async def authors(db: AsyncSession = Depends(get_db)):
+    stmt = select(Author).options(selectinload(Author.books))   # 2 queries total, not N+1
+    result = await db.execute(stmt)
+    return result.scalars().all()
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-db-q1", "type": "mcq", "prompt": "Listing 100 authors and then reading `author.books` for each fires 101 queries. What is this and what fixes it?",
+    "options": [
+      {"id":"a","text":"Connection leak; increase the pool size"},
+      {"id":"b","text":"N+1; eager load with selectinload or joinedload"},
+      {"id":"c","text":"Deadlock; add a lock"},
+      {"id":"d","text":"Cache stampede; add a TTL"}
+    ], "correct": "b",
+    "explanation": "One query for parents plus one per child is N+1. selectinload (IN query) or joinedload (JOIN) load the relation up front." },
+  { "id": "ip45-fa-db-q2", "type": "mcq", "prompt": "You run 4 Uvicorn workers, each with a pool of 20 connections. How many connections can the app open to the DB at most?",
+    "options": [
+      {"id":"a","text":"20, the pool is shared"},
+      {"id":"b","text":"80, each worker process has its own pool"},
+      {"id":"c","text":"4"},
+      {"id":"d","text":"Unlimited"}
+    ], "correct": "b",
+    "explanation": "Pools are per process. Size pools against the database connection limit multiplied by the worker count." }
+] }
+```
+
+## Error handling: the parts that are easy to forget
+
+- `HTTPException(status_code, detail)` is the standard way to return an error.
+- `@app.exception_handler(CustomException)` centralises formatting instead of scattering `try/except` in routes.
+- Pydantic 422s are automatic; override with a `RequestValidationError` handler for custom formatting (covered in the API error-handling lesson).
+- Add a **global handler for unhandled exceptions (500s)**: log the traceback server-side and return a safe generic message. Never leak stack traces to clients in production.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-err-q1", "type": "mcq", "prompt": "What should the global 500 handler send to the client?",
+    "options": [
+      {"id":"a","text":"The full stack trace to help debugging"},
+      {"id":"b","text":"A generic message; the details are logged server-side"},
+      {"id":"c","text":"Nothing, close the connection"},
+      {"id":"d","text":"The SQL that failed"}
+    ], "correct": "b",
+    "explanation": "Tracebacks leak internals. Log them, respond with a safe generic body." }
+] }
+```
+
+## Testing without a real server or database
+
+- `TestClient` (from `starlette.testclient`, built on `httpx`) calls routes without running a live server.
+- `app.dependency_overrides[get_db] = get_test_db` swaps the real DB for a test DB or fake cleanly. Clear the dict after the test.
+- For `async` routes use `httpx.AsyncClient` with `ASGITransport` and `pytest-asyncio`.
+
+```text
+def override_get_db():
+    return FakeDB()
+
+app.dependency_overrides[get_db] = override_get_db
+client = TestClient(app)
+assert client.get("/users").status_code == 200
+```
+
+This ease of mocking is one reason teams reach for FastAPI in microservices: dependencies are explicit parameters, so a test can replace any of them.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-test-q1", "type": "mcq", "prompt": "How do you test a route that depends on `get_db` without touching the real database?",
+    "options": [
+      {"id":"a","text":"Monkeypatch the sqlalchemy package"},
+      {"id":"b","text":"Set app.dependency_overrides[get_db] to a test or fake provider"},
+      {"id":"c","text":"Run the tests against production"},
+      {"id":"d","text":"Disable Depends"}
+    ], "correct": "b",
+    "explanation": "dependency_overrides maps a dependency callable to a replacement for the duration of the test." }
+] }
+```
+
+## Practical gotchas: CORS, uploads vs bytes, streaming
+
+- **CORS** via `CORSMiddleware`: `allow_origins`, `allow_credentials`, `allow_methods`. Common real-world bug: a wildcard `*` origin does not work with `allow_credentials=True`. List explicit origins when cookies or auth headers are sent.
+- **Uploads**: `UploadFile` is spooled to disk when large (memory efficient). A `bytes` parameter loads the whole body into memory. Details and code are in the uploads and caching note.
+- **Streaming**: `StreamingResponse` sends large files or generated data in chunks without loading everything into memory.
+
+```text
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://app.example.com"],   # not ["*"] when credentials are on
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/export")
+def export():
+    return StreamingResponse(generate_rows(), media_type="text/csv")
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-cors-q1", "type": "mcq", "prompt": "The browser blocks credentialed requests although `allow_origins=['*']` is set. Why?",
+    "options": [
+      {"id":"a","text":"A wildcard origin is not allowed together with allow_credentials=True"},
+      {"id":"b","text":"CORS only works over HTTP"},
+      {"id":"c","text":"GZipMiddleware is missing"},
+      {"id":"d","text":"The route must be async"}
+    ], "correct": "a",
+    "explanation": "With credentials the spec requires explicit origins; list them instead of using *." },
+  { "id": "ip45-fa-cors-q2", "type": "mcq", "prompt": "Which response class avoids loading a very large export fully into memory?",
+    "options": [
+      {"id":"a","text":"JSONResponse"},
+      {"id":"b","text":"StreamingResponse"},
+      {"id":"c","text":"HTMLResponse"},
+      {"id":"d","text":"RedirectResponse"}
+    ], "correct": "b",
+    "explanation": "StreamingResponse consumes a generator chunk by chunk." }
+] }
+```
+
+## Rate limiting, pagination, settings, versioning
+
+- **Rate limiting** is not built in. Do it in middleware, with a library such as `slowapi`, or at the infrastructure level (nginx or an API gateway). The infra layer is usually best because it protects every worker.
+- **Pagination**: limit/offset or cursor-based, implemented through query params in a reusable dependency (`pagination(skip: int = 0, limit: int = 10)` returned from `Depends`). Cursor pagination stays stable and fast on large or changing tables; offset is simpler but drifts and slows down deep pages.
+- **Settings**: `pydantic-settings` `BaseSettings` reading from `.env`, 12-factor style, exposed through a `get_settings` dependency.
+- **Versioning**: URL prefixes (`/v1/`, `/v2/`) or `APIRouter` instances with different prefixes, the usual pattern for large apps.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-misc-q1", "type": "mcq", "prompt": "Where is rate limiting best enforced for a multi-worker FastAPI deployment?",
+    "options": [
+      {"id":"a","text":"It is built into FastAPI by default"},
+      {"id":"b","text":"At the edge (nginx or API gateway), or with a shared-store library such as slowapi"},
+      {"id":"c","text":"Inside each worker with a Python dict"},
+      {"id":"d","text":"In the Pydantic model"}
+    ], "correct": "b",
+    "explanation": "FastAPI has no built-in limiter. Per-process memory counters do not agree across workers; use the edge or a shared store." },
+  { "id": "ip45-fa-misc-q2", "type": "mcq", "prompt": "Why prefer cursor pagination over offset on a large, frequently changing table?",
+    "options": [
+      {"id":"a","text":"It needs no query parameters"},
+      {"id":"b","text":"Results stay stable as rows change and deep pages stay fast"},
+      {"id":"c","text":"It returns all rows at once"},
+      {"id":"d","text":"It avoids indexes"}
+    ], "correct": "b",
+    "explanation": "Offset scans and skips rows and shifts when data is inserted; a cursor seeks directly from the last seen key." }
+] }
+```
+
+## Deployment and scaling
+
+- **Uvicorn** is the ASGI server. In production run it behind **Gunicorn with `UvicornWorker`** for multi-process supervision, or plain Uvicorn with `--workers N`.
+- **One worker = one process = one event loop.** Scaling CPU-bound load needs more workers (processes), not more `async`.
+- Put a reverse proxy or load balancer (nginx, cloud LB) in front, and scale horizontally across machines. Keep the app stateless: shared state belongs in Redis or the database, not in process memory.
+- Offload long jobs to a queue (Celery, RQ, Arq) so web workers stay responsive.
+
+```text
+gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4 -b 0.0.0.0:8000
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-deploy-q1", "type": "mcq", "prompt": "Your FastAPI app is CPU-bound and one core is saturated. What helps most?",
+    "options": [
+      {"id":"a","text":"Convert every route to async def"},
+      {"id":"b","text":"Run more worker processes (and offload heavy jobs to a queue)"},
+      {"id":"c","text":"Add GZipMiddleware"},
+      {"id":"d","text":"Increase the DB pool size"}
+    ], "correct": "b",
+    "explanation": "One worker is one process with one event loop on one core. CPU scaling means more processes or offloaded workers." }
+] }
+```
+
+## Key takeaways
+
+- Avoid N+1 with `selectinload` or `joinedload`; in async SQLAlchemy lazy loads fail outright. Pools are per worker.
+- Global 500 handler: log inside, generic message outside.
+- Test by overriding dependencies; use `AsyncClient` plus `ASGITransport` for async routes.
+- CORS: no `*` with credentials. Stream large responses.
+- Rate limit at the edge or with a shared store; paginate through a dependency.
+- Scale with Gunicorn plus `UvicornWorker` (or `--workers`) and keep the app stateless.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-take22-q1", "type": "mcq", "prompt": "Which statement about workers is true?",
+    "options": [
+      {"id":"a","text":"Workers share one event loop"},
+      {"id":"b","text":"Each worker is a separate process with its own event loop and connection pool"},
+      {"id":"c","text":"Workers always share memory"},
+      {"id":"d","text":"A single worker can use every CPU core for Python code"}
+    ], "correct": "b",
+    "explanation": "Workers are processes. State kept in process memory is not shared between them." }
+] }
+```
+$md$, 25, $json$[{"id":"ip45-fa-db-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-db-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-err-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-test-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-cors-q1","type":"mcq","correct":"a"},{"id":"ip45-fa-cors-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-misc-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-misc-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-deploy-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-take22-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('419cd26d-111d-5793-88c1-56490f3fe0d2', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'Notes: FastAPI Uploads, Caching and DI vs Django', 'notes', 23, $md$Three things the existing FastAPI lessons do not cover: handling file uploads, caching (FastAPI has no built-in cache), and the interview framing of dependency injection as explicit in FastAPI versus implicit in Django. The mechanics of `Depends`, `yield` and `use_cache` are in the dependency-injection lesson. Django file uploads are in the Django section notes.
+
+## File uploads with UploadFile
+
+Install the form parser first: FastAPI will not parse form or file data without `python-multipart`.
+
+```bash
+pip install fastapi python-multipart
+```
+
+```text
+from fastapi import FastAPI, File, Form, UploadFile
+from typing import List
+import shutil
+
+app = FastAPI()
+
+@app.post("/upload")
+async def upload_file(file: UploadFile = File(...)):
+    contents = await file.read()
+    return {"filename": file.filename, "content_type": file.content_type, "size": len(contents)}
+
+@app.post("/upload-multiple")
+async def upload_multiple(files: List[UploadFile] = File(...)):
+    return [{"filename": f.filename} for f in files]
+
+@app.post("/upload-save")
+async def save_file(file: UploadFile = File(...)):
+    with open(f"uploads/{file.filename}", "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)       # streams, no full read into memory
+    return {"saved": file.filename}
+
+@app.post("/upload-with-form")
+async def upload_with_form(name: str = Form(...), file: UploadFile = File(...)):
+    return {"name": name, "filename": file.filename}
+```
+
+| Property | Description |
+|---|---|
+| `file.filename` | Original file name |
+| `file.content_type` | MIME type (for example `image/png`) |
+| `await file.read()` | Read the entire file into memory |
+| `file.file` | `SpooledTemporaryFile`, use with `shutil` |
+| `File(...)` | Required file field |
+| `File(None)` | Optional file field |
+
+- `UploadFile` is preferred over `bytes` because it uses a spooled temp file (memory efficient). A `bytes` parameter loads the whole upload into memory.
+- Use `shutil.copyfileobj()` for large files so you do not load everything into memory.
+- For async saving of large files use `aiofiles`.
+- Mixing a file and a form field is fine (multipart). Mixing a file and a JSON body in one request is not; use `Form` fields.
+- The `filename` is user-controlled: the example saves under it for brevity, but production code generates its own random name and checks size and MIME type (see the Django uploads note for the security checklist).
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-upload-q1", "type": "mcq", "prompt": "A file route returns 'form data requires python-multipart' on startup. What is wrong?",
+    "options": [
+      {"id":"a","text":"The route must be a plain def"},
+      {"id":"b","text":"python-multipart is not installed"},
+      {"id":"c","text":"CORS is misconfigured"},
+      {"id":"d","text":"The file is too large"}
+    ], "correct": "b",
+    "explanation": "FastAPI relies on python-multipart to parse multipart/form-data. It is a separate install." },
+  { "id": "ip45-fa-upload-q2", "type": "mcq", "prompt": "Why is `UploadFile` preferred over a `bytes` parameter for uploads?",
+    "options": [
+      {"id":"a","text":"It validates MIME types automatically"},
+      {"id":"b","text":"It uses a spooled temporary file instead of loading the whole body into memory"},
+      {"id":"c","text":"It is faster for tiny files only"},
+      {"id":"d","text":"It encrypts the file"}
+    ], "correct": "b",
+    "explanation": "UploadFile spools to disk past a size threshold. bytes holds the entire upload in memory." }
+] }
+```
+
+## Caching in FastAPI
+
+FastAPI has no built-in cache. Use a library or implement cache-aside by hand. (The caching-framework lesson in the Django section and the Redis caching lesson cover the patterns in depth; this is the FastAPI-specific wiring.)
+
+`fastapi-cache2` is the most popular library, initialised in the `lifespan` handler:
+
+```text
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi_cache import FastAPICache
+from fastapi_cache.backends.redis import RedisBackend
+from fastapi_cache.decorator import cache
+from redis import asyncio as aioredis
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    redis = aioredis.from_url("redis://localhost")
+    FastAPICache.init(RedisBackend(redis), prefix="fastapi-cache")
+    yield
+
+app = FastAPI(lifespan=lifespan)
+
+@app.get("/data")
+@cache(expire=60)          # cache for 60 seconds
+async def get_data():
+    return expensive_operation()
+```
+
+Manual cache-aside with Redis:
+
+```text
+import json, redis
+r = redis.Redis(host="localhost", port=6379)
+
+@app.get("/user/{id}")
+async def get_user(id: int):
+    cached = r.get(f"user:{id}")
+    if cached:
+        return json.loads(cached)
+    user = db.query(id)
+    r.setex(f"user:{id}", 300, json.dumps(user))     # TTL = 300s
+    return user
+```
+
+Note: the sync `redis.Redis` client blocks the event loop inside an `async def` route. In real code use the async client (`redis.asyncio`) or declare the route with `def`.
+
+| Strategy | When to use |
+|---|---|
+| TTL (time-to-live) | Data that changes predictably |
+| Manual delete | After write or update operations |
+| Cache-aside | Load on demand, the most common pattern |
+| Write-through | Write to cache and DB simultaneously |
+
+Interview points:
+
+- Cache-aside is the most used pattern in both Django and FastAPI; Redis is the production backend (TTL, pub/sub, persistence).
+- Always handle a cache miss gracefully by falling back to the database.
+- Cache invalidation is one of the hardest problems; be ready to discuss it.
+- Cache read-heavy, rarely changing data.
+- Namespace keys for user-specific data (`user:{id}:profile`) so one user never receives another's cached response.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-cache-q1", "type": "mcq", "prompt": "Why is the `r.get(...)` call with the sync `redis.Redis` client a problem inside an `async def` route?",
+    "options": [
+      {"id":"a","text":"Redis does not support GET"},
+      {"id":"b","text":"It is a blocking call that stalls the event loop; use the async client or a def route"},
+      {"id":"c","text":"TTL is ignored"},
+      {"id":"d","text":"It returns bytes"}
+    ], "correct": "b",
+    "explanation": "A blocking network call in async def freezes every other request on that loop." },
+  { "id": "ip45-fa-cache-q2", "type": "mcq", "prompt": "Cached `/profile` responses are keyed only by the path. What goes wrong?",
+    "options": [
+      {"id":"a","text":"Nothing"},
+      {"id":"b","text":"One user can be served another user's cached data; namespace by user id"},
+      {"id":"c","text":"Redis runs out of keys"},
+      {"id":"d","text":"The TTL becomes zero"}
+    ], "correct": "b",
+    "explanation": "User-specific data needs a key such as user:{id}:profile." }
+] }
+```
+
+## Dependency injection: explicit in FastAPI, implicit in Django
+
+Plain-language definition: dependency injection means giving a function the things it needs from outside instead of creating them inside.
+
+```text
+def get_users():
+    db = DatabaseConnection()      # tightly coupled
+
+def get_users(db: DatabaseConnection):     # injected, caller decides what db is
+    return db.fetch_users()
+```
+
+In Django you rarely see DI: the ORM is a global (`User.objects.all()`), so the dependency is implicit and hidden coupling follows. You cannot easily swap the DB, mock the ORM, control the lifecycle or inject an alternate service. FastAPI makes the dependency an explicit parameter:
+
+```text
+def get_users(db: Session = Depends(get_db)):
+    return db.query(User).all()
+```
+
+FastAPI runs `get_db()`, creates the session, passes it in, and closes it after the response. Testing follows directly:
+
+```text
+def override_get_db():
+    return FakeDB()
+
+app.dependency_overrides[get_db] = override_get_db     # tests run without a real DB
+```
+
+Where DI is used in real projects:
+
+| Use case | Example |
+|---|---|
+| Database session | `get_db` |
+| Authentication | `get_current_user` |
+| Permissions | `check_admin` |
+| Caching | `get_redis` |
+| External APIs | `get_s3_client` |
+| Settings | `get_settings` |
+| Logging | `get_logger` |
+| Multi-tenant apps | `get_tenant` |
+| Feature flags | `get_feature_service` |
+
+| Feature | Django | FastAPI |
+|---|---|---|
+| Dependency injection | Hidden / implicit | Explicit with `Depends` |
+| Architecture | Monolithic | Microservice-ready |
+| Testing | Hard to mock | Easy override |
+| Resource lifecycle | Django controlled | Developer controlled |
+| Async support | Limited | Native |
+| Reusability | Medium | Very high |
+
+Interviewers ask about DI because it shows you understand clean architecture, resource lifecycle, decoupling and testability.
+
+One-line definition: "Dependency Injection in FastAPI is a built-in system using `Depends()` that provides external resources like database connections, authentication or services to route functions automatically, enabling loose coupling, reusability and easier testing."
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-di-q1", "type": "mcq", "prompt": "Why is mocking the database easier in FastAPI than in a typical Django view?",
+    "options": [
+      {"id":"a","text":"FastAPI has no database layer"},
+      {"id":"b","text":"The DB is an explicit Depends parameter that dependency_overrides can replace, whereas Django views use the global ORM"},
+      {"id":"c","text":"FastAPI always uses SQLite"},
+      {"id":"d","text":"Django forbids tests"}
+    ], "correct": "b",
+    "explanation": "Explicit parameters are replaceable per test; a global ORM is implicit coupling." }
+] }
+```
+
+## Key takeaways
+
+- Uploads: install `python-multipart`; prefer `UploadFile`; stream with `shutil.copyfileobj` or `aiofiles`; never trust the client filename.
+- No built-in cache: `fastapi-cache2` initialised in `lifespan`, or manual cache-aside with an async Redis client.
+- Always namespace user-specific cache keys and fall back to the DB on a miss.
+- DI is explicit in FastAPI (`Depends`) and implicit in Django (global ORM); that difference drives the testing story.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-take23-q1", "type": "mcq", "prompt": "Which is the most commonly used cache pattern in both Django and FastAPI?",
+    "options": [
+      {"id":"a","text":"Write-through"},
+      {"id":"b","text":"Cache-aside (load on miss, then store)"},
+      {"id":"c","text":"Write-behind"},
+      {"id":"d","text":"Refresh-ahead"}
+    ], "correct": "b",
+    "explanation": "Cache-aside is simple and tolerant of cache failure: on a miss, read the DB and populate the cache." }
+] }
+```
+$md$, 25, $json$[{"id":"ip45-fa-upload-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-upload-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-cache-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-cache-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-di-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-take23-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('309c13e0-a943-54e2-8e41-759c11fa3f49', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'Notes: FastAPI Rapid-Fire Interview Questions', 'notes', 24, $md$The 14 short-answer FastAPI questions that come up most, with the one-line answer first and the lesson that explains it. Use it as a final-day drill.
+
+## Async, blocking and dependencies (Q1-Q4)
+
+1. **`async def` vs `def` routes**: `async def` runs on the event loop (use with async libraries); `def` runs in a threadpool, so blocking code is safe there.
+2. **Blocking code in an async route**: it freezes the whole loop for every other request. Offload with `asyncio.to_thread` / `run_in_threadpool`, or declare the route `def`.
+3. **`Depends` and caching**: a dependency is resolved once per request and reused across sub-dependencies (`use_cache=True` by default); pass `use_cache=False` to force a fresh call.
+4. **Purpose of `yield` in a dependency**: code before `yield` is setup (open a DB session), code after is teardown (close it) and runs even when the route raises.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-rf1-q1", "type": "mcq", "prompt": "A dependency `get_db` is used by the route and by two sub-dependencies in the same request. How many times does it run by default?",
+    "options": [
+      {"id":"a","text":"Three"},
+      {"id":"b","text":"Once; the result is cached for the request (use_cache=True)"},
+      {"id":"c","text":"Never"},
+      {"id":"d","text":"Once per worker"}
+    ], "correct": "b",
+    "explanation": "Within one request FastAPI caches a dependency's result unless use_cache=False." },
+  { "id": "ip45-fa-rf1-q2", "type": "mcq", "prompt": "What is the `yield` in a dependency for?",
+    "options": [
+      {"id":"a","text":"Streaming the response"},
+      {"id":"b","text":"Separating setup from teardown so cleanup runs after the response, even on errors"},
+      {"id":"c","text":"Making the dependency async"},
+      {"id":"d","text":"Caching across requests"}
+    ], "correct": "b",
+    "explanation": "Everything after yield is the finally-style cleanup, such as closing a session." }
+] }
+```
+
+## Docs, schemas and auth (Q5-Q7)
+
+5. **How OpenAPI docs are generated**: FastAPI inspects route signatures, type hints and Pydantic models at startup and builds an OpenAPI schema, served as Swagger UI at `/docs` and ReDoc at `/redoc`.
+6. **`response_model` vs returning a dict**: a dict ships whatever is in it; `response_model` validates and filters the output to the declared schema (no leaked password hash) and documents it.
+7. **JWT auth**: `OAuth2PasswordBearer` extracts the bearer token, a `get_current_user` dependency decodes and verifies it, and routes depend on that. Return 401 for a bad token, 403 for a valid user lacking rights.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-rf2-q1", "type": "mcq", "prompt": "Where does the content of `/docs` come from?",
+    "options": [
+      {"id":"a","text":"A hand-written YAML file"},
+      {"id":"b","text":"The OpenAPI schema FastAPI builds from route signatures, type hints and Pydantic models"},
+      {"id":"c","text":"A separate Swagger server"},
+      {"id":"d","text":"The database"}
+    ], "correct": "b",
+    "explanation": "The schema is generated from your code, so docs stay in sync." }
+] }
+```
+
+## Background work, errors and testing (Q8-Q10)
+
+8. **`BackgroundTasks` vs Celery**: `BackgroundTasks` runs after the response in the same process; fine for light fire-and-forget work (send an email). Celery gives a separate worker, retries, persistence and scheduling for heavy or must-not-lose jobs.
+9. **Global validation error handling**: register `@app.exception_handler(RequestValidationError)` to reshape the 422 body; add a catch-all `Exception` handler for 500s that logs and returns a generic message.
+10. **Testing without a real DB**: `TestClient` plus `app.dependency_overrides[get_db] = fake_provider`.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-rf3-q1", "type": "mcq", "prompt": "Generating a report that takes 5 minutes and must survive a restart. BackgroundTasks or Celery?",
+    "options": [
+      {"id":"a","text":"BackgroundTasks"},
+      {"id":"b","text":"Celery (or another queue); BackgroundTasks dies with the web process"},
+      {"id":"c","text":"Middleware"},
+      {"id":"d","text":"A global variable"}
+    ], "correct": "b",
+    "explanation": "Durable, long, retryable work belongs in a queue with separate workers." }
+] }
+```
+
+## Database, performance and scaling (Q11-Q14)
+
+11. **N+1 in async SQLAlchemy**: lazy loading is not allowed in async, so eager load with `selectinload` or `joinedload`.
+12. **Performance vs Flask/Django**: ASGI plus async I/O lets one loop serve many waiting requests. It does not speed up CPU-bound code.
+13. **Starlette vs FastAPI**: Starlette is the ASGI toolkit; FastAPI adds Pydantic validation, `Depends` and OpenAPI generation.
+14. **Scaling in production**: Gunicorn with `UvicornWorker` (or `--workers N`) behind nginx or a load balancer; keep the app stateless, use Redis for shared state, a queue for long jobs, a sized connection pool per worker, and scale horizontally.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-rf4-q1", "type": "mcq", "prompt": "Which is the right order of fixes for a slow, CPU-heavy endpoint?",
+    "options": [
+      {"id":"a","text":"Make it async def"},
+      {"id":"b","text":"Offload to a queue or process pool and scale worker processes"},
+      {"id":"c","text":"Add CORS"},
+      {"id":"d","text":"Switch to Flask"}
+    ], "correct": "b",
+    "explanation": "Async helps I/O waits only. CPU work needs more processes." },
+  { "id": "ip45-fa-rf4-q2", "type": "mcq", "prompt": "In an async SQLAlchemy route you access `author.books` lazily. What happens?",
+    "options": [
+      {"id":"a","text":"It works normally"},
+      {"id":"b","text":"It raises; load the relationship up front with selectinload or joinedload"},
+      {"id":"c","text":"It is cached"},
+      {"id":"d","text":"It returns None silently always"}
+    ], "correct": "b",
+    "explanation": "Lazy IO cannot happen implicitly in async, so eager loading is required." }
+] }
+```
+
+## Key takeaways
+
+- Know the one-liner for each of the 14, then the lesson behind it: offload and WSGI/ASGI (note 21), DB, testing and deployment (note 22), uploads, caching and DI (note 23), Pydantic and middleware (note 20).
+- Recurring themes: do not block the loop, filter output with `response_model`, override dependencies in tests, scale by processes.
+
+```knowledge-check
+{ "questions": [
+  { "id": "ip45-fa-take24-q1", "type": "mcq", "prompt": "What single idea ties together async def, to_thread, workers and queues?",
+    "options": [
+      {"id":"a","text":"Never block the event loop; put blocking or CPU work somewhere else"},
+      {"id":"b","text":"Always use sync code"},
+      {"id":"c","text":"Avoid type hints"},
+      {"id":"d","text":"Use one worker only"}
+    ], "correct": "a",
+    "explanation": "One loop per worker; anything slow must leave it." }
+] }
+```
+$md$, 20, $json$[{"id":"ip45-fa-rf1-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-rf1-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-rf2-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-rf3-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-rf4-q1","type":"mcq","correct":"b"},{"id":"ip45-fa-rf4-q2","type":"mcq","correct":"b"},{"id":"ip45-fa-take24-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Databases (PostgreSQL)
 INSERT INTO course_sections (id, course_id, title, position, group_title)
@@ -35223,6 +39988,668 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('cf13b8bc-cdd1-5666-be68-490264f81282', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'c191ae21-8256-5909-978a-09cafcfbeb15', 'Practice Test: Databases', 'assessment', 6, 20, '97f16738-c2c1-5c7e-86b2-dab8a37816aa')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('819bddf1-7690-5590-a9fd-f90c2365840c', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'c191ae21-8256-5909-978a-09cafcfbeb15', 'Notes: Keys, Foreign Key Rules, Schema Basics and Normal Forms Beyond 3NF', 'notes', 20, $md$The schema questions interviewers open with: which key is which, what happens when a parent row is deleted, which type holds money, and how far normalization goes. This builds on the 1NF-3NF and denormalization material in the database-design lesson of the LLD section; this note adds the key vocabulary, BCNF/4NF/5NF, and the schema-level rules that lesson does not list.
+
+## Types of keys
+
+- **Primary key**: unique and NOT NULL, one per table, automatically indexed. Should be set on insert and generally never changed afterwards.
+- **Unique key**: unique, NULL allowed (and multiple NULLs are allowed), many per table.
+- **Foreign key**: references a parent's primary or unique key and enforces referential integrity. It can only hold a value that exists in the referenced key (or NULL), it may have a different name from the key it references, and it is **not** required to be unique (usually it is not). The referenced table is the master/primary table, the referencing table the foreign table.
+- **Composite (compound) key**: uniqueness on the combination of columns, not on each column alone.
+- **Super key**: any column set that guarantees uniqueness, even with unnecessary extra columns (not minimal). A table with n attributes has at most `2^n - 1` super keys.
+- **Candidate key**: a minimal super key (no redundant attribute), cannot contain NULLs. One candidate key is chosen as the primary key; the rest become **alternate keys**.
+
+Memory hook: the primary key is an Aadhaar card (one, mandatory, never shared); a unique key is an optional nickname field (no duplicates if present).
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-keys-q1", "type": "mcq", "prompt": "Which statement about a foreign key is true?",
+      "options": [
+        {"id":"a","text":"It must be unique and NOT NULL, like a primary key"},
+        {"id":"b","text":"It can hold only values present in the referenced key, or NULL, and it is not required to be unique"},
+        {"id":"c","text":"It must have exactly the same column name as the key it references"},
+        {"id":"d","text":"A table can have only one foreign key"}],
+      "correct": "b",
+      "explanation": "A foreign key points at a parent's key, so its values must exist there (or be NULL). Many child rows share one parent, so it is normally not unique, and its name can differ." },
+    { "id": "ip45-notes-keys-q2", "type": "mcq", "prompt": "What is the difference between a super key and a candidate key?",
+      "options": [
+        {"id":"a","text":"A candidate key is a minimal super key with no redundant attribute"},
+        {"id":"b","text":"A super key can never contain more than one column"},
+        {"id":"c","text":"A candidate key may contain NULLs, a super key may not"},
+        {"id":"d","text":"They are the same thing"}],
+      "correct": "a",
+      "explanation": "Any uniqueness-guaranteeing set is a super key; remove every redundant attribute and what is left is a candidate key. One becomes the primary key, the rest are alternate keys." }
+] }
+```
+
+## ON DELETE behavior for foreign keys
+
+What happens to child rows when the parent row is deleted:
+
+- **RESTRICT** (the default): blocks the delete while children exist.
+- **CASCADE**: deletes the children too.
+- **SET NULL**: nulls the child's foreign-key column.
+
+Memory hook: a landlord (parent row) cannot leave while tenants (child rows) live there, unless you say demolish (`CASCADE`) or blank the field (`SET NULL`).
+
+```sql
+CREATE TABLE orders (
+    id          BIGINT PRIMARY KEY,
+    customer_id BIGINT REFERENCES customers(id) ON DELETE RESTRICT
+);
+CREATE TABLE order_items (
+    id       BIGINT PRIMARY KEY,
+    order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    coupon_id BIGINT REFERENCES coupons(id) ON DELETE SET NULL
+);
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-ondelete-q1", "type": "mcq", "prompt": "A customer row is deleted and the foreign key has no ON DELETE clause. Orders for that customer still exist. What happens?",
+      "options": [
+        {"id":"a","text":"The delete is blocked (RESTRICT is the default)"},
+        {"id":"b","text":"The orders are deleted too"},
+        {"id":"c","text":"The orders' customer_id is set to NULL"},
+        {"id":"d","text":"The delete succeeds and the orders keep a dangling id"}],
+      "correct": "a",
+      "explanation": "Without an explicit action the foreign key restricts the delete. CASCADE and SET NULL must be asked for." }
+] }
+```
+
+## DELETE vs TRUNCATE vs DROP, and data types worth knowing
+
+| | Scope | Rollback | Structure |
+|---|---|---|---|
+| `DELETE` | Rows (optionally filtered) | Yes | Stays |
+| `TRUNCATE` | All rows | No (in MySQL; PostgreSQL does allow it inside a transaction because DDL is transactional) | Stays |
+| `DROP` | Everything | No | Gone |
+
+Data types interviewers probe:
+
+- **DECIMAL** is exact, **FLOAT** is approximate with rounding errors: always DECIMAL (or integer minor units) for money.
+- **VARCHAR** is variable-length and the default choice. **CHAR** is fixed-length: only for genuinely constant-length data such as country codes; it avoids a length prefix but wastes space when padded.
+- **TIMESTAMPTZ** (Postgres) normalizes to UTC and is right for multi-region systems; plain `TIMESTAMP` has no timezone awareness.
+- **JSONB** (Postgres) is binary-encoded and indexable, good for flexible per-row config; plain `JSON` is stored as text.
+
+```sql
+ALTER TABLE buyers ADD COLUMN config JSONB DEFAULT '{}';
+SELECT id FROM buyers WHERE config ? 'amountTolerance';  -- key-existence filter
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-types-q1", "type": "mcq", "prompt": "Which type should store invoice amounts, and why?",
+      "options": [
+        {"id":"a","text":"FLOAT, because it is faster"},
+        {"id":"b","text":"DECIMAL, because it is exact and FLOAT has rounding errors"},
+        {"id":"c","text":"CHAR, because amounts have a fixed length"},
+        {"id":"d","text":"JSONB, because it is flexible"}],
+      "correct": "b",
+      "explanation": "Money must not drift by rounding, so use an exact type." },
+    { "id": "ip45-notes-types-q2", "type": "mcq", "prompt": "Which statement removes only some rows (filtered by a condition), keeps the table structure, and can be rolled back?",
+      "options": [
+        {"id":"a","text":"DROP"},
+        {"id":"b","text":"TRUNCATE"},
+        {"id":"c","text":"DELETE with a WHERE clause"},
+        {"id":"d","text":"ALTER"}],
+      "correct": "c",
+      "explanation": "DELETE works on a filtered subset of rows and is rollback-able; TRUNCATE removes all rows and DROP removes the table itself." }
+] }
+```
+
+## Normal forms beyond 3NF: BCNF, 4NF, 5NF
+
+Recap of what each form removes: 1NF non-atomic values and repeating groups, 2NF partial dependencies (only matters with a composite key), 3NF transitive dependencies (`EmployeeID -> DeptID -> DeptName`: move `DeptName` to a `Department` table). Beyond that:
+
+- **BCNF** is a stricter 3NF: for every functional dependency `X -> Y`, X must be a super key. 3NF allows some exceptions; BCNF does not.
+- **4NF**: BCNF plus no multi-valued dependencies. One employee with several skills AND several hobbies in one table forces every skill-hobby combination; split into separate skills and hobbies tables.
+- **5NF**: 4NF plus no join dependency (the table cannot be reconstructed by joining smaller tables except via candidate keys). Rarely needed in practice.
+
+Interview tip: most real-world databases are normalized to **3NF or BCNF**; going further costs performance through excess joins. Denormalization (see the LLD database-design lesson) is the deliberate step back, for read-heavy workloads, pre-computed aggregates such as `order_total`, and sharded stores where cross-node joins are unsupported or costly. The trade: faster reads and simpler queries versus slower writes, redundancy, and inconsistency risk.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-nf-q1", "type": "mcq", "prompt": "An employee has several skills and several hobbies, all stored in one table so every skill pairs with every hobby. Which normal form does this violate and what is the fix?",
+      "options": [
+        {"id":"a","text":"2NF; add a composite key"},
+        {"id":"b","text":"4NF; split into separate skills and hobbies tables"},
+        {"id":"c","text":"1NF; store skills as comma-separated text"},
+        {"id":"d","text":"5NF; add an index"}],
+      "correct": "b",
+      "explanation": "Two independent multi-valued facts about the same key is a multi-valued dependency, which 4NF removes by separating them." }
+] }
+```
+
+## Table cloning, temp tables, views and SQL injection basics
+
+Quick-recall fundamentals that show up in screening rounds (the SQL Mastery course teaches querying itself in depth):
+
+- **Simple clone** copies data but not indexes or keys: `CREATE TABLE t SELECT * FROM original;` (MySQL form; Postgres uses `CREATE TABLE t AS SELECT ...`).
+- **Shallow clone** copies only the structure: `CREATE TABLE t LIKE original;`
+- **Deep clone** copies structure and data: `CREATE TABLE t LIKE o; INSERT INTO t SELECT * FROM o;`
+- **Temporary table**: exists for the session only (`CREATE TEMPORARY TABLE ...`; the `#name` form is SQL Server).
+- **View**: a virtual table over a stored query; `CREATE VIEW v AS SELECT * FROM employee WHERE name LIKE 'a%';`
+- **Correlated subquery**: references the outer row, e.g. `WHERE EXISTS (SELECT 1 FROM population p WHERE p.state = s.state)`.
+- `LIKE`: `%` is zero or more characters, `_` exactly one.
+- Relationships: one-to-one (user to profile), one-to-many (post to comments), many-to-many (needs a junction table).
+- **SQL injection** concept: unsanitized input such as `password = '' OR '1'='1'` turns the WHERE into an always-true condition and bypasses the check. The fix is parameterized queries, never string concatenation.
+
+```sql
+CREATE TABLE employee_copy (LIKE employee INCLUDING ALL);       -- Postgres shallow clone
+INSERT INTO employee_copy SELECT * FROM employee;               -- deep clone, step 2
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-basics-q1", "type": "mcq", "prompt": "What makes `WHERE user_id = 1 AND password = '' OR '1'='1'` dangerous?",
+      "options": [
+        {"id":"a","text":"OR '1'='1' is always true, so unsanitized input can bypass the password check"},
+        {"id":"b","text":"It is a syntax error"},
+        {"id":"c","text":"It locks the table"},
+        {"id":"d","text":"It drops the users table"}],
+      "correct": "a",
+      "explanation": "Concatenated input injects a tautology. Parameterized queries keep input as data, never as SQL." },
+    { "id": "ip45-notes-basics-q2", "type": "mcq", "prompt": "Which clone copies the table structure only, with no rows?",
+      "options": [
+        {"id":"a","text":"Simple clone"},
+        {"id":"b","text":"Shallow clone (CREATE TABLE ... LIKE)"},
+        {"id":"c","text":"Deep clone"},
+        {"id":"d","text":"A view"}],
+      "correct": "b",
+      "explanation": "LIKE copies the definition; the deep clone then adds INSERT ... SELECT to copy data." }
+] }
+```
+
+## Key takeaways
+
+- Know super, candidate, primary, alternate, unique, foreign and composite keys and which allow NULL.
+- Foreign keys default to RESTRICT; CASCADE and SET NULL are explicit choices.
+- DECIMAL for money, TIMESTAMPTZ for multi-region time, JSONB for indexable flexible config.
+- Practical schemas stop at 3NF/BCNF; 4NF and 5NF are rarely needed.
+$md$, 20, $json$[{"id":"ip45-notes-keys-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-keys-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-ondelete-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-types-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-types-q2","type":"mcq","correct":"c"},{"id":"ip45-notes-nf-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-basics-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-basics-q2","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('916a2b6e-b67c-5177-b4c6-3d9143462045', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'c191ae21-8256-5909-978a-09cafcfbeb15', 'Notes: Index Types and the Low-Cardinality Problem', 'notes', 21, $md$The Indexing lesson covers how a B-tree finds a row, selectivity, EXPLAIN ANALYZE and the leftmost-prefix rule, and the hierarchical-data lesson covers a partial index in use. This note adds the full catalogue of index types interviewers ask you to name, and the deeper "why does a low-cardinality index fail" answer, with the fixes.
+
+## Index types and when to use them
+
+- **B-tree** (default): equality, range, `ORDER BY`, `GROUP BY`.
+- **Hash**: exact equality only, no range support. Postgres: `USING HASH`.
+- **Composite**: queries filtering on several columns; the left-prefix rule applies.
+- **Unique**: enforces uniqueness (a duplicate insert errors).
+- **Full-text**: MySQL `FULLTEXT` with `MATCH ... AGAINST`; Postgres `GIN` over `to_tsvector` with `@@ to_tsquery`.
+- **Partial (filtered)**: index only a subset of rows, saving space.
+- **Clustered vs non-clustered**: the clustered index is the table's physical order and is created automatically on the primary key (InnoDB); a non-clustered index is a separate structure pointing back at rows.
+
+```sql
+CREATE INDEX idx_age ON users(age);                          -- B-tree: range and ORDER BY
+CREATE INDEX idx_id_hash ON users USING HASH (id);           -- WHERE id = 5 only, not id > 5
+CREATE INDEX idx_city_status ON orders(city, status);        -- usable for city, or city+status; NOT status alone
+CREATE UNIQUE INDEX idx_email ON users(email);
+CREATE INDEX idx_content ON articles USING GIN (to_tsvector('english', content));
+SELECT * FROM articles WHERE to_tsvector('english', content) @@ to_tsquery('database & indexing');
+CREATE INDEX idx_active_users ON users(email) WHERE status = 'active';
+-- inspect / drop
+SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'users';   -- MySQL: SHOW INDEX FROM users;
+DROP INDEX idx_age;                                                     -- MySQL: DROP INDEX idx_age ON users;
+```
+
+Key interview points: too many indexes slow `INSERT`/`UPDATE`/`DELETE`; index columns used in `WHERE`, `JOIN` and `ORDER BY`; high-cardinality columns benefit most (email beats gender); always run `EXPLAIN` to confirm the index is actually used.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-idxtypes-q1", "type": "mcq", "prompt": "With an index on `orders(city, status)`, which query cannot use it?",
+      "options": [
+        {"id":"a","text":"WHERE city = 'NYC'"},
+        {"id":"b","text":"WHERE city = 'NYC' AND status = 'active'"},
+        {"id":"c","text":"WHERE status = 'active'"},
+        {"id":"d","text":"WHERE city = 'NYC' ORDER BY status"}],
+      "correct": "c",
+      "explanation": "The left column is skipped, so the left-prefix rule is broken." },
+    { "id": "ip45-notes-idxtypes-q2", "type": "mcq", "prompt": "Which index type supports only exact equality lookups?",
+      "options": [
+        {"id":"a","text":"B-tree"},
+        {"id":"b","text":"Hash"},
+        {"id":"c","text":"Composite"},
+        {"id":"d","text":"Partial"}],
+      "correct": "b",
+      "explanation": "Hash indexes cannot serve ranges or ordering, so `id > 5` falls back to another plan." }
+] }
+```
+
+## Why low-cardinality indexes fail
+
+It is an I/O amplification problem. The index lookup is cheap; fetching the actual rows is what kills performance.
+
+```text
+Index Value -> Index Page -> Data Page (Heap)
+                 fast          expensive
+```
+
+- **Heap fetch is the bottleneck.** Even with index pages cached, each matching row still needs a separate disk read. A boolean or `status` column matches thousands of rows, so thousands of random I/Os.
+- **Writes suffer.** Many rows sharing one index key create hot pages, latch contention and page splits under concurrency; boolean/status indexes are especially harmful in high-write OLTP.
+- **The optimizer can lie.** Stale statistics, missing histograms, correlated predicates and generic plans make it misestimate row counts and choose a bad plan even when a good index exists.
+- **Correlation matters more than cardinality alone.** In `WHERE status = 'pending' AND created_at >= NOW() - INTERVAL '1 day'`, if pending rows cluster in recent timestamps, physical correlation cuts I/O sharply; Postgres **extended statistics** help the optimizer see that.
+- **Physical layout:** a heap table keeps rows in arrival order (low-cardinality values scattered, random I/O per fetch); a clustered table keeps rows sorted by key (values grouped, sequential reads). InnoDB is always PK-clustered; in Postgres use `CLUSTER` or partitioning for the same effect.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-lowcard-q1", "type": "mcq", "prompt": "Why can an index on a low-cardinality `status` column be slower than a sequential scan?",
+      "options": [
+        {"id":"a","text":"The index lookup itself is slow"},
+        {"id":"b","text":"Each of the many matching rows needs a random heap read, which costs more than scanning sequentially"},
+        {"id":"c","text":"Indexes cannot be created on text columns"},
+        {"id":"d","text":"The index is always stale"}],
+      "correct": "b",
+      "explanation": "The index page is cheap; the per-row heap fetches are the random I/O amplification." },
+    { "id": "ip45-notes-lowcard-q2", "type": "mcq", "prompt": "Rows with the same low-cardinality value are scattered across the heap. What physical change reduces the I/O?",
+      "options": [
+        {"id":"a","text":"Cluster or partition the table so those values are grouped"},
+        {"id":"b","text":"Add more indexes on the same column"},
+        {"id":"c","text":"Switch to a hash index"},
+        {"id":"d","text":"Nothing, layout does not matter"}],
+      "correct": "a",
+      "explanation": "Grouped values turn random fetches into sequential reads." }
+] }
+```
+
+## The fixes, and how to validate them
+
+1. **Partition instead of index.** If a low-cardinality column is the primary filter, partitioning prunes whole partitions rather than doing random row fetches. Rule: partition first, index second.
+2. **Composite index, high-cardinality column first.** `(user_id, status)` is usually better than `(status, user_id)`. Put the low-cardinality column first only if every query uses it or it enables partition pruning.
+3. **Covering index** to eliminate heap access: include every column the query needs. A low-cardinality covering index can beat a high-cardinality non-covering one.
+4. **Partial index**: index only what matters and skip terminal states such as `completed` or `cancelled`.
+5. **Bitmap index** only for read-heavy analytics (OLAP, star schemas). Never in OLTP: row updates become block-level locks and cause massive contention.
+
+```sql
+CREATE INDEX idx_pending ON orders (id) WHERE status = 'pending';
+```
+
+Measure, do not guess: `EXPLAIN (ANALYZE, BUFFERS)` and look for a high heap-fetch count (the index is causing random I/O), high rows-removed-by-filter (poor selectivity), and an index scan slower than a seq scan (drop the index). Re-analyze tables proactively and monitor plan stability.
+
+| Situation | Solution |
+|---|---|
+| Column is your primary filter | Partition the table |
+| Querying multiple columns | Composite index, high-cardinality first |
+| Only one value is queried often | Partial index on that value |
+| Heap access is the bottleneck | Covering index |
+| Read-heavy analytics only | Bitmap index |
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-lowcardfix-q1", "type": "mcq", "prompt": "Only `status = 'pending'` rows are queried often, and they are a small slice of a huge table. Best fix?",
+      "options": [
+        {"id":"a","text":"A partial index `WHERE status = 'pending'`"},
+        {"id":"b","text":"A bitmap index in the OLTP database"},
+        {"id":"c","text":"A full index on status including completed rows"},
+        {"id":"d","text":"Drop all indexes"}],
+      "correct": "a",
+      "explanation": "It indexes only the queried slice and skips high-volume terminal states." },
+    { "id": "ip45-notes-lowcardfix-q2", "type": "mcq", "prompt": "Which EXPLAIN signal says an index is hurting rather than helping?",
+      "options": [
+        {"id":"a","text":"The index scan is slower than a seq scan, or heap fetches are very high"},
+        {"id":"b","text":"The plan uses an Index Cond"},
+        {"id":"c","text":"The planner reports 0 rows removed by filter"},
+        {"id":"d","text":"The query returns quickly"}],
+      "correct": "a",
+      "explanation": "Compare against a seq scan and watch heap fetches and rows removed by filter; if the index loses, drop it." }
+] }
+```
+
+## Key takeaways
+
+- Name the index types and their query shapes: B-tree (range), hash (equality), GIN (full-text/JSON), partial, composite, unique, clustered.
+- Low cardinality hurts because of heap fetches and write contention, not the index lookup.
+- Order: partition, then composite (high cardinality first), covering, partial; bitmap only for OLAP.
+- Verify every claim with `EXPLAIN (ANALYZE, BUFFERS)`.
+$md$, 25, $json$[{"id":"ip45-notes-idxtypes-q1","type":"mcq","correct":"c"},{"id":"ip45-notes-idxtypes-q2","type":"mcq","correct":"b"},{"id":"ip45-notes-lowcard-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-lowcard-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-lowcardfix-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-lowcardfix-q2","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('1cc3e76a-8b8c-535a-b95b-6797ff414e0a', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'c191ae21-8256-5909-978a-09cafcfbeb15', 'Notes: Deadlocks in Depth, and PostgreSQL vs MySQL', 'notes', 22, $md$The Transactions lesson shows deadlock prevention by sorting lock order in a bank transfer and covers ACID and isolation levels. This note adds the generic deadlock answer (causes, the full avoidance list, how the database resolves one) and the PostgreSQL vs MySQL comparison interviewers ask when your project used Postgres.
+
+## Deadlocks: why they happen and how to avoid them
+
+A deadlock is a circular wait: transaction A locks row 1 and waits for row 2, B locks row 2 and waits for row 1, and neither can proceed.
+
+| Cause | Explanation |
+|---|---|
+| Inconsistent lock order | T1 locks A then B, T2 locks B then A |
+| Long-running transactions | Locks held too long |
+| Too many rows locked | Unnecessarily broad locks |
+| Missing indexes | A full scan locks more rows |
+| High concurrency | Many transactions competing for the same data |
+
+How to avoid:
+
+1. Acquire locks in the same order in every transaction.
+2. Keep transactions short; no user input or API calls mid-transaction.
+3. Index your `WHERE` columns so fewer rows are locked.
+4. Lower the isolation level where safe (`READ COMMITTED` instead of `SERIALIZABLE`).
+5. Use `SELECT ... FOR UPDATE` carefully: lock only rows you intend to update.
+6. Implement retry on the deadlock error code; some deadlocks are unavoidable.
+7. Never hold a DB lock across a call to another service.
+
+How databases resolve one: a deadlock detector periodically checks the wait graph for cycles, picks a **victim**, rolls it back, and lets the other proceed.
+
+One-liner: "A deadlock is a circular wait between transactions. I avoid it with consistent lock ordering, short transactions, proper indexes and retry logic."
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-deadlock-q1", "type": "mcq", "prompt": "Why does a missing index make deadlocks more likely?",
+      "options": [
+        {"id":"a","text":"A full scan locks more rows, widening the window for circular waits"},
+        {"id":"b","text":"Missing indexes disable the deadlock detector"},
+        {"id":"c","text":"It forces SERIALIZABLE isolation"},
+        {"id":"d","text":"It makes locks permanent"}],
+      "correct": "a",
+      "explanation": "More rows locked means more chances that two transactions each hold something the other needs." },
+    { "id": "ip45-notes-deadlock-q2", "type": "mcq", "prompt": "The database's deadlock detector finds a cycle in the wait graph. What does it do?",
+      "options": [
+        {"id":"a","text":"Kills and rolls back one victim transaction so the other can proceed"},
+        {"id":"b","text":"Waits forever"},
+        {"id":"c","text":"Commits both transactions"},
+        {"id":"d","text":"Restarts the server"}],
+      "correct": "a",
+      "explanation": "That is why application code must be ready to retry the victim transaction." }
+] }
+```
+
+## PostgreSQL vs MySQL: engine, SQL features and indexing
+
+| | PostgreSQL | MySQL |
+|---|---|---|
+| Type | Object-relational (ORDBMS) | Relational (RDBMS) |
+| License / owner | PostgreSQL License, Global Dev Group | GPL v2 + Oracle commercial; forks MariaDB, Percona |
+| DDL in transactions | Transactional: you can `ROLLBACK` a `CREATE TABLE` | DDL auto-commits |
+| CTEs | Yes, incl. recursive and writable | Yes (8.0+) |
+| Window functions, lateral joins | Yes | Yes (8.0+) |
+| FULL OUTER JOIN | Yes | Emulated only |
+| `RETURNING` | Yes | No |
+| JSON | `JSONB` binary, indexed, operator-rich; arrays, hstore, ranges, domains | `JSON` + generated columns, no JSONB |
+| Index types | B-tree, Hash, GIN/GiST (full-text, JSON, geo), BRIN (huge append-only), partial, expression | B-tree, Hash (8.0+), expression (8.0+); no GIN/GiST/BRIN or partial |
+| Storage engines | Single heap engine (pluggable table access methods) | Pluggable: InnoDB (default, ACID), MyISAM (legacy, no transactions), Memory, CSV, Archive |
+
+Both are fully ACID via MVCC and both support replication and are production-proven. Postgres keeps old row versions in the heap, so it needs `VACUUM`/autovacuum; MySQL keeps them in a separate undo log (no VACUUM, but the undo log can bloat on long transactions).
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-pgmysql-q1", "type": "mcq", "prompt": "How does MVCC cleanup differ between PostgreSQL and MySQL InnoDB?",
+      "options": [
+        {"id":"a","text":"Postgres leaves old row versions in the heap and needs VACUUM; MySQL stores them in an undo log"},
+        {"id":"b","text":"Neither uses MVCC"},
+        {"id":"c","text":"MySQL needs VACUUM, Postgres does not"},
+        {"id":"d","text":"Both delete old versions instantly"}],
+      "correct": "a",
+      "explanation": "That is the core operational difference: autovacuum tuning in Postgres versus undo-log bloat from long transactions in MySQL." },
+    { "id": "ip45-notes-pgmysql-q2", "type": "mcq", "prompt": "Which is true about DDL?",
+      "options": [
+        {"id":"a","text":"In MySQL you can roll back a CREATE TABLE"},
+        {"id":"b","text":"In PostgreSQL DDL is transactional, so a CREATE TABLE can be rolled back"},
+        {"id":"c","text":"Neither database supports DDL inside a transaction"},
+        {"id":"d","text":"PostgreSQL auto-commits every DDL"}],
+      "correct": "b",
+      "explanation": "MySQL DDL auto-commits; Postgres lets schema changes participate in the transaction." }
+] }
+```
+
+## Performance, replication and choosing between them
+
+- **Performance:** simple reads and high concurrency favour MySQL (lower overhead); complex queries and analytics favour PostgreSQL (better planner, parallel query); write-heavy OLTP is roughly equal; partitioning favours Postgres (declarative, more strategies).
+- **Replication and HA:** Postgres has physical streaming, built-in row-level logical, and synchronous replication, with tools Patroni, pgBouncer, Repmgr. MySQL has binlog replication, row/statement/mixed logical replication and semi-sync, with Group Replication, Orchestrator, Vitess.
+- **Extensions:** Postgres has pgvector (AI embeddings), PostGIS (geospatial), TimescaleDB (time series), Citus (distributed), pg_partman. MySQL has fewer native extensions and leans on application-layer solutions.
+- **Choose PostgreSQL** for complex queries/analytics/reporting, JSONB, geospatial, vectors, strong SQL compliance, transactional DDL. **Choose MySQL** for simple CRUD at massive scale (WordPress/Shopify-style), a LAMP/LEMP stack, wide hosting support and lowest operational cost, or a team already experienced with it.
+
+```text
+Postgres  ->  power, compliance, extensibility, JSON, geo, AI
+MySQL     ->  speed on simple ops, ecosystem, wide support, ease
+Both      ->  ACID, MVCC, replication, open-source, production-proven
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-pgchoose-q1", "type": "mcq", "prompt": "A product needs embedding search, geospatial queries and heavy JSON documents in one relational store. Which fits best and why?",
+      "options": [
+        {"id":"a","text":"PostgreSQL, with pgvector, PostGIS and JSONB"},
+        {"id":"b","text":"MySQL, because it has more extensions"},
+        {"id":"c","text":"MyISAM, because it is fastest"},
+        {"id":"d","text":"Neither can do this"}],
+      "correct": "a",
+      "explanation": "These are exactly the Postgres extension and data-type strengths." }
+] }
+```
+
+## Key takeaways
+
+- Deadlock = circular wait; prevent with lock order, short transactions, indexes and retries; the DB kills one victim.
+- Postgres: transactional DDL, RETURNING, JSONB, GIN/BRIN/partial indexes, VACUUM. MySQL: InnoDB undo log, simple-read speed, wide hosting.
+- Answer "which database" by workload, not preference.
+$md$, 20, $json$[{"id":"ip45-notes-deadlock-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-deadlock-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-pgmysql-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-pgmysql-q2","type":"mcq","correct":"b"},{"id":"ip45-notes-pgchoose-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('f36f1f59-d782-554d-bc16-0c403560512b', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'c191ae21-8256-5909-978a-09cafcfbeb15', 'Notes: SQL Query Patterns, Django Managers and the 100-Question Bank', 'notes', 23, $md$Query-writing questions come up in nearly every backend round. The Query Optimization lesson covers WHERE vs HAVING, join types and anti-joins; this note adds the patterns it does not: finding duplicates, logical execution order, UNION vs UNION ALL, the NOT IN NULL trap, window functions, the Django Manager vs QuerySet answer, and a map of the 100-question data-engineering bank with study resources.
+
+## Finding duplicates
+
+```sql
+-- single column
+SELECT name, COUNT(*) FROM employees GROUP BY name HAVING COUNT(*) > 1;
+-- multiple columns
+SELECT name, dept, COUNT(*) FROM employees GROUP BY name, dept HAVING COUNT(*) > 1;
+-- the rows themselves, with ROW_NUMBER (most asked)
+SELECT * FROM (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY name ORDER BY id) AS rn
+    FROM employees
+) t
+WHERE rn > 1;
+```
+
+`rn = 1` is the original to keep, `rn > 1` are the duplicates. Say in the interview: `GROUP BY ... HAVING COUNT(*) > 1` for simple detection, `ROW_NUMBER()` when you must identify or delete specific duplicate rows. An `IN (subquery)` on the grouped names is a third form for fetching full rows.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-dups-q1", "type": "mcq", "prompt": "You must delete every duplicate row but keep one per name. Which approach identifies the rows to delete?",
+      "options": [
+        {"id":"a","text":"GROUP BY name HAVING COUNT(*) > 1 returns the exact rows to delete"},
+        {"id":"b","text":"ROW_NUMBER() OVER (PARTITION BY name ORDER BY id), then delete rows where rn > 1"},
+        {"id":"c","text":"SELECT DISTINCT name"},
+        {"id":"d","text":"UNION ALL the table with itself"}],
+      "correct": "b",
+      "explanation": "GROUP BY collapses rows so you cannot point at individual extras; ROW_NUMBER numbers each row inside its group so rn > 1 marks the removable ones." }
+] }
+```
+
+## Logical execution order and UNION vs UNION ALL
+
+SQL is written `SELECT ... FROM ... WHERE ...` but evaluated as `FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY`. That is why a `SELECT` alias cannot be used in `WHERE` or `HAVING` (not yet defined) but can be used in `ORDER BY`, and why `WHERE` filters rows before grouping while `HAVING` filters groups after.
+
+`UNION` deduplicates the combined result (an extra sort or hash pass, slower). `UNION ALL` keeps duplicates and is faster; prefer it when duplicates are impossible or acceptable. Both require the same column count and compatible types in every `SELECT`.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-order-q1", "type": "mcq", "prompt": "Why does `SELECT price * qty AS total FROM t WHERE total > 100` fail?",
+      "options": [
+        {"id":"a","text":"WHERE runs before SELECT, so the alias total does not exist yet"},
+        {"id":"b","text":"Aliases are not allowed in SQL"},
+        {"id":"c","text":"qty must be grouped first"},
+        {"id":"d","text":"total is a reserved word"}],
+      "correct": "a",
+      "explanation": "The logical order evaluates WHERE before SELECT. ORDER BY runs after SELECT, so it can use the alias." },
+    { "id": "ip45-notes-union-q1", "type": "mcq", "prompt": "Two tables never share rows and you only need all rows combined. Which is better and why?",
+      "options": [
+        {"id":"a","text":"UNION, because it is safer"},
+        {"id":"b","text":"UNION ALL, because it skips the dedup sort or hash pass"},
+        {"id":"c","text":"They are always identical in cost"},
+        {"id":"d","text":"UNION ALL, because it removes duplicates faster"}],
+      "correct": "b",
+      "explanation": "Deduplication is pure overhead when duplicates cannot occur." }
+] }
+```
+
+## NOT IN vs NOT EXISTS
+
+`NOT IN` silently returns zero rows for the whole query if the subquery contains any `NULL`, because `x <> NULL` is unknown. `NOT EXISTS` is NULL-safe because it checks row by row through correlation. Prefer `NOT EXISTS` for exclusion queries.
+
+```sql
+-- customers who never ordered: NULL-safe
+SELECT c.id FROM customers c
+WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-notin-q1", "type": "mcq", "prompt": "`SELECT * FROM a WHERE id NOT IN (SELECT a_id FROM b)` returns no rows although some ids are absent from b. Likely cause?",
+      "options": [
+        {"id":"a","text":"b.a_id contains a NULL"},
+        {"id":"b","text":"a has no primary key"},
+        {"id":"c","text":"NOT IN needs an index"},
+        {"id":"d","text":"The subquery must use DISTINCT"}],
+      "correct": "a",
+      "explanation": "Comparing to NULL is unknown, so no row passes. Rewrite with NOT EXISTS." }
+] }
+```
+
+## Window functions
+
+They operate across a set of rows without collapsing them, unlike `GROUP BY`, which returns one row per group.
+
+- `ROW_NUMBER()`: unique sequence per partition, no ties.
+- `RANK()`: ties share a rank and leave gaps (1, 2, 2, 4).
+- `DENSE_RANK()`: ties share a rank, no gaps (1, 2, 2, 3).
+- `LAG()` / `LEAD()`: read the previous/next row's value without a self-join.
+- Aggregates with `OVER`: running totals.
+
+```sql
+-- Nth highest salary per department (N = 2): use DENSE_RANK so ties do not skip ranks
+SELECT * FROM (
+    SELECT e.*, DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS rk
+    FROM employees e
+) t WHERE rk = 2;
+
+-- running total
+SELECT id, amount, SUM(amount) OVER (ORDER BY created_at) AS running_total FROM invoices;
+
+-- change versus previous row
+SELECT day, revenue, revenue - LAG(revenue) OVER (ORDER BY day) AS delta FROM daily_revenue;
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-window-q1", "type": "mcq", "prompt": "Salaries are 100, 90, 90, 80. What does DENSE_RANK give for 80?",
+      "options": [
+        {"id":"a","text":"2"},
+        {"id":"b","text":"3"},
+        {"id":"c","text":"4"},
+        {"id":"d","text":"1"}],
+      "correct": "b",
+      "explanation": "Ranks are 1, 2, 2, 3 with no gap after the tie. RANK would give 4." },
+    { "id": "ip45-notes-window-q2", "type": "mcq", "prompt": "Which function reads the previous row's value without a self-join?",
+      "options": [
+        {"id":"a","text":"LEAD"},
+        {"id":"b","text":"LAG"},
+        {"id":"c","text":"NTILE"},
+        {"id":"d","text":"COUNT"}],
+      "correct": "b",
+      "explanation": "LAG looks backward, LEAD forward." }
+] }
+```
+
+## Django Manager vs QuerySet
+
+Say first: a Manager is the interface that provides database query operations to a model; Django gives every model an `objects` manager. Custom managers move reusable query logic to the model level and keep views and serializers clean. This builds on the ORM and QuerySets lesson in the Django section.
+
+```python
+class ActiveUserManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_active=True)
+
+class User(models.Model):
+    name = models.CharField(max_length=100)
+    is_active = models.BooleanField(default=True)
+
+    objects = models.Manager()          # default manager
+    active_users = ActiveUserManager()  # custom manager
+```
+
+- Override `get_queryset()` to filter by default. A model can have several managers; the first declared is the default one.
+- **Manager vs QuerySet:** the Manager is the entry point that gives you a QuerySet; the QuerySet is the lazy collection of results, and the Manager delegates to QuerySet methods internally.
+- **Use in DRF:** in a ViewSet's `get_queryset()` return `User.active_users.all()`; the serializer then receives the filtered data.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-manager-q1", "type": "mcq", "prompt": "What is the relationship between a Manager and a QuerySet?",
+      "options": [
+        {"id":"a","text":"The Manager is the model-level entry point that returns QuerySets; the QuerySet is the actual collection of results"},
+        {"id":"b","text":"They are two names for the same object"},
+        {"id":"c","text":"A QuerySet creates Managers"},
+        {"id":"d","text":"A Manager only exists inside serializers"}],
+      "correct": "a",
+      "explanation": "Managers are reached via Model.objects (or a custom name) and hand back QuerySets." },
+    { "id": "ip45-notes-manager-q2", "type": "mcq", "prompt": "How do you make a custom manager return only active users by default?",
+      "options": [
+        {"id":"a","text":"Override get_queryset() and add .filter(is_active=True)"},
+        {"id":"b","text":"Override __init__ on the model"},
+        {"id":"c","text":"Add a database trigger"},
+        {"id":"d","text":"Rename objects"}],
+      "correct": "a",
+      "explanation": "get_queryset is the hook every manager method builds on." }
+] }
+```
+
+## The 100-question data-engineering bank and study resources
+
+A map of the "Top 100 SQL Interview Questions (Data Engineering)" by category, so you can check coverage of your own preparation:
+
+| Questions | Category | Examples |
+|---|---|---|
+| Q1-10 | Select basics | filtering, sorting, DISTINCT, LIMIT |
+| Q11-20 | Joins | inner/left/full, self join, anti-join |
+| Q21-30 | Aggregation | GROUP BY, HAVING, conditional aggregates |
+| Q31-40 | Window functions | ranking, LAG/LEAD, running totals |
+| Q41-50 | Subqueries and CTEs | correlated subqueries, recursive CTEs |
+| Q51-60 | Data modeling | star vs snowflake, surrogate vs natural key, SCD types 1/2/3, fact vs dimension, OLTP vs OLAP |
+| Q61-70 | Indexes and performance | index choice, EXPLAIN, partitioning |
+| Q71-80 | Data cleaning | NULL handling, dedup, type casts |
+| Q81-90 | Advanced / DE | materialized view, incremental loads and watermarking, idempotent ETL, UPSERT/MERGE, late-arriving data, optimistic vs pessimistic locking |
+| Q91-100 | Real-world | active every month, top-3 per department, month-over-month growth, consecutive-day logins, median without `MEDIAN()`, 24-hour cancellations, cohort retention, never-sold products, data-quality checks, row-count reconciliation |
+
+Closing thought: most developers stop at CRUD. Engineers who understand query optimization, transaction behavior, index strategy and isolation levels become performance problem solvers.
+
+Study resources (beginner): SQL Tutorial - Full Database Course for Beginners (youtube.com/watch?v=HXV3zeQKqGY), Learn SQL Beginner to Advanced in Under 4 Hours (youtube.com/watch?v=OT1RErkfLNQ), Mosh SQL Full Course as an alternative (youtube.com/watch?v=7S_tz1z_5bA).
+
+Performance: Database Indexing Explained with PostgreSQL (youtube.com/watch?v=-qNSXK7s7_w), When Indexes Are Useless, The Backend Engineering Show (youtube.com/watch?v=oebtXK16WuU), Postgres Explain Explained (youtube.com/watch?v=P7EUFtjeAmI).
+
+Playlists: Database Engineering (ACID, concurrency, internals) at youtube.com/playlist?list=PLQnljOFTspQXjD0HOzN7P2tgzu7scWpl2; PostgreSQL Deep Series (practical + internals) at youtube.com/playlist?list=PLQnljOFTspQWGrOqslniFlRcwxyY94cjj.
+
+Further reading: SQL Q&A on Internshala (trainings.internshala.com/blog/sql-query-interview-questions-and-answers/), SQL on GeeksforGeeks (geeksforgeeks.org/sql/sql-interview-questions/), SQL on InterviewBit (interviewbit.com/sql-interview-questions/), DBMS on GeeksforGeeks (geeksforgeeks.org/dbms/commonly-asked-dbms-interview-questions/), DBMS on InterviewBit (interviewbit.com/dbms-interview-questions/).
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-bank-q1", "type": "mcq", "prompt": "An ETL job may be retried after a partial failure. Which property must the load have so reruns do not duplicate data?",
+      "options": [
+        {"id":"a","text":"Idempotency, typically via UPSERT/MERGE keyed on a natural or business key"},
+        {"id":"b","text":"Using FLOAT columns"},
+        {"id":"c","text":"Disabling constraints"},
+        {"id":"d","text":"Always TRUNCATE the source"}],
+      "correct": "a",
+      "explanation": "An idempotent load produces the same final state however many times it runs." }
+] }
+```
+
+## Key takeaways
+
+- Duplicates: GROUP BY/HAVING to detect, ROW_NUMBER with rn > 1 to target rows.
+- Evaluation order is FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY; aliases only work from ORDER BY onward.
+- UNION ALL unless you need dedup; NOT EXISTS over NOT IN when NULLs are possible.
+- RANK leaves gaps, DENSE_RANK does not, ROW_NUMBER never ties; LAG/LEAD replace self-joins.
+- A Manager gives QuerySets; override `get_queryset()` for default filters.
+$md$, 25, $json$[{"id":"ip45-notes-dups-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-order-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-union-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-notin-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-window-q1","type":"mcq","correct":"b"},{"id":"ip45-notes-window-q2","type":"mcq","correct":"b"},{"id":"ip45-notes-manager-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-manager-q2","type":"mcq","correct":"a"},{"id":"ip45-notes-bank-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Caching, Queues & Distributed Systems
 INSERT INTO course_sections (id, course_id, title, position, group_title)
@@ -36743,6 +42170,571 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('a96bf611-f654-52b3-9300-5fb8f7a39f0f', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '8d938103-920c-5179-bdac-4c8d5b336a8a', 'Practice Test: Caching, Queues and Distributed Systems', 'assessment', 8, 24, '6c25977e-b049-57be-bb85-c2cf38e7f292')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('79785477-08ed-52a4-bd79-71f8c148d008', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '8d938103-920c-5179-bdac-4c8d5b336a8a', 'Notes: Celery + Redis Task Batching', 'notes', 20, $md$One Celery task per event is the default, and it falls over when events arrive in bursts. This lesson is a worked design question: buffer events in Redis, flush on a time window or a max size, and defend every edge. It builds on the Celery lesson (retries, idempotency, `countdown`) and the Redis lessons (lists, TTL keys, `SET NX`, persistence); here they combine into one pattern, plus the production hardening a reviewer would ask for.
+
+## The problem and the requirements
+
+Triggering one Celery task per event causes high worker load, excess broker traffic, possible overload of downstream external systems, and wasted resources. The goal is to collect events over a short window and process them as one batch.
+
+Requirements to state out loud in the interview:
+- Batch for up to 5 minutes after the first event arrives, then process all at once.
+- Process immediately if the batch hits a max size before the window ends.
+- Use existing infra (Redis + Celery).
+- No duplicate batch triggers or race conditions.
+- Window and max size configurable.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-problem-q1", "type": "mcq",
+      "prompt": "Why is one Celery task per incoming event a poor fit for a burst of small events that hit an external API?",
+      "options": [
+        {"id":"a","text":"Celery cannot run more than one task at a time"},
+        {"id":"b","text":"It multiplies worker load and broker traffic and can overload the downstream system, where one batch would do the work once"},
+        {"id":"c","text":"Tasks cannot be given arguments"},
+        {"id":"d","text":"Redis refuses more than one message per second"}
+      ], "correct": "b",
+      "explanation": "Per-event tasks mean high worker/broker load and potential downstream overload. Batching collects events over a window and processes them together." }
+] }
+```
+
+## Approaches compared
+
+| Method | Pros | Cons | Use case |
+| --- | --- | --- | --- |
+| Immediate Celery tasks | Simple, real-time | High worker/broker load | Low volume or real-time-critical |
+| Periodic batch (Celery Beat) | Simple, scheduled | Fixed intervals, may run empty | Acceptable latency, continuous load |
+| DB buffer + batch | Durable, auditable, no new infra | Slower than Redis, adds DB load, needs row locking, cleanup logic | Persistence/audit required |
+| **Redis buffer + timer flag + delayed task (chosen)** | Fast, scalable, minimal overhead | Needs Redis, fixed (configurable) delay | Efficient batching with flexible timing |
+| In-memory app buffer | Simple, no deps | Lost on restart, breaks across multiple instances | Single-process only |
+| Broker features (RabbitMQ TTL / DLX) | Offloads buffering to broker | Complex config, limited control, broker-specific | Already on RabbitMQ |
+| Custom Celery task buffering | Integrated | Complex, not scalable | Small/experimental |
+| External MQ / streaming (Kafka, SQS) | Enterprise scale, durable | Heavy infra and ops | Very high-volume distributed systems |
+| Serverless scheduled function | Auto-scaling, managed | Vendor lock-in, variable latency | Cloud-native event-driven |
+
+**Why Redis:** already in the stack; lists are fast in-memory buffers; TTL keys act as a distributed timer/lock to prevent duplicate triggers; `apply_async(countdown=...)` schedules the flush after the window; it fits the Celery ecosystem.
+
+**If Redis must be avoided:** DB buffering plus a scheduled batch task is the simplest fallback. Keep window and size configurable, use row locking or transactions, and expect more DB load and a slower trigger response.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-approaches-q1", "type": "mcq",
+      "prompt": "Which approach is the right answer when the batch buffer must survive a restart and be auditable, and you do not want new infrastructure?",
+      "options": [
+        {"id":"a","text":"In-memory app buffer"},
+        {"id":"b","text":"DB buffer plus a scheduled batch task, with row locking or transactions"},
+        {"id":"c","text":"Serverless scheduled function"},
+        {"id":"d","text":"Immediate Celery tasks"}
+      ], "correct": "b",
+      "explanation": "A DB buffer is durable and auditable with no new infra, at the cost of more DB load and slower trigger response. An in-memory buffer is lost on restart and breaks across instances." },
+    { "id": "bs-n20-approaches-q2", "type": "mcq",
+      "prompt": "What role does the TTL key play in the Redis buffer design?",
+      "options": [
+        {"id":"a","text":"It stores the events"},
+        {"id":"b","text":"It acts as a distributed timer/lock so only one delayed flush is scheduled per window"},
+        {"id":"c","text":"It encrypts the buffer"},
+        {"id":"d","text":"It sets the Celery concurrency"}
+      ], "correct": "b",
+      "explanation": "The flag with TTL equal to the window marks that a flush is already scheduled, preventing duplicate triggers." }
+] }
+```
+
+## Architecture
+
+1. Push each event onto a Redis list.
+2. If list length >= max batch size, trigger the batch immediately.
+3. Else if no timer flag exists, set the flag (TTL = window) and schedule the batch task with `countdown=window`.
+4. The batch task drains the list and processes everything in one go.
+
+## Implementation
+
+```py
+import json
+import redis
+from celery import shared_task
+from django.conf import settings
+
+r = redis.Redis()
+
+BUFFER_KEY = 'buffer:task_queue'
+TIMER_FLAG = 'timer:task_queue'
+MAX_BATCH_SIZE = getattr(settings, 'CELERY_BATCH_MAX_SIZE', 100)
+BATCH_WINDOW_SECONDS = getattr(settings, 'CELERY_BATCH_WINDOW_SECONDS', 300)
+
+@shared_task
+def submit_task_to_buffer(data):
+    r.rpush(BUFFER_KEY, json.dumps(data))
+    buffer_len = r.llen(BUFFER_KEY)
+    timer_exists = r.exists(TIMER_FLAG)
+
+    if buffer_len >= MAX_BATCH_SIZE:
+        r.delete(TIMER_FLAG)
+        process_batch.apply_async()
+    else:
+        if not timer_exists:
+            r.set(TIMER_FLAG, '1', ex=BATCH_WINDOW_SECONDS)
+            process_batch.apply_async(countdown=BATCH_WINDOW_SECONDS)
+
+@shared_task
+def process_batch():
+    tasks = []
+    while True:
+        raw = r.lpop(BUFFER_KEY)
+        if raw is None:
+            break
+        tasks.append(json.loads(raw))
+
+    if not tasks:
+        return
+
+    for task in tasks:
+        process_task(task)
+```
+
+The window and max size come from Django settings (`CELERY_BATCH_WINDOW_SECONDS`, `CELERY_BATCH_MAX_SIZE`), which satisfies the "configurable" requirement.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-impl-q1", "type": "mcq",
+      "prompt": "In the implementation, what happens when the list length reaches MAX_BATCH_SIZE before the window ends?",
+      "options": [
+        {"id":"a","text":"The producer waits for the window to expire"},
+        {"id":"b","text":"The timer flag is deleted and process_batch is queued immediately, without a countdown"},
+        {"id":"c","text":"The oldest event is dropped"},
+        {"id":"d","text":"An exception is raised"}
+      ], "correct": "b",
+      "explanation": "Hitting max size triggers an immediate flush; the flag is cleared so the next event can start a new window." }
+] }
+```
+
+## Review notes: why that code is not fully safe
+
+The original claimed "Redis atomic ops ensure concurrency safety", but this code is not fully safe:
+
+- `exists` then `set` is check-then-act: two concurrent producers can both see no flag and schedule two delayed flushes. Fix: `r.set(TIMER_FLAG, '1', ex=BATCH_WINDOW_SECONDS, nx=True)` and schedule only if it returns true.
+- Size-triggered flushes do not cancel the already-scheduled delayed task, so it later fires on an empty (or partial) buffer. Harmless given the empty-check, but count it in metrics.
+- Draining with an `LPOP` loop while producers push means a batch has no fixed boundary. For a clean cut, atomically `RENAME` the list to a per-batch key (or `LPOP key count`, or `LRANGE` + `LTRIM` in a `MULTI`) and process that.
+- Items popped then lost to a worker crash are gone. Pop into a processing list (`LMOVE`) and ack after success if loss matters.
+
+```py
+# the race-free scheduling decision
+if r.set(TIMER_FLAG, '1', ex=BATCH_WINDOW_SECONDS, nx=True):
+    process_batch.apply_async(countdown=BATCH_WINDOW_SECONDS)
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-review-q1", "type": "mcq",
+      "prompt": "Two producers run `exists(TIMER_FLAG)` at the same moment, both get false, and both schedule a flush. What is the fix?",
+      "options": [
+        {"id":"a","text":"Add a sleep before the check"},
+        {"id":"b","text":"Make it one atomic step: SET with nx=True and ex=window, scheduling only when it returns true"},
+        {"id":"c","text":"Use a bigger Redis instance"},
+        {"id":"d","text":"Lower the window to 1 second"}
+      ], "correct": "b",
+      "explanation": "exists then set is check-then-act. SET NX with expiry is a single atomic command, so exactly one producer wins the right to schedule." },
+    { "id": "bs-n20-review-q2", "type": "mcq",
+      "prompt": "A worker pops 100 items with LPOP and crashes before processing them. Which change prevents the loss?",
+      "options": [
+        {"id":"a","text":"Pop into a processing list with LMOVE and remove items only after success"},
+        {"id":"b","text":"Use RPUSH instead of LPOP"},
+        {"id":"c","text":"Delete the timer flag"},
+        {"id":"d","text":"Nothing, Redis lists are durable by default"}
+      ], "correct": "a",
+      "explanation": "Moving items to a processing list lets a recovery job re-drive anything that was never acknowledged." }
+] }
+```
+
+## Caveats and testing checklist
+
+Caveats:
+- Adds latency up to the batch window.
+- Redis is in-memory, so data is lost on restart unless persistence is on (next section).
+- Batch processing must be idempotent and handle partial failure.
+- Log and monitor batch sizes and the trigger reason (time vs size).
+
+Testing checklist:
+- Flush after the window when count < max.
+- Immediate flush at max size.
+- Many concurrent submissions.
+- Empty buffer and repeated batch runs.
+
+Next steps noted at the time: batch-size/timing metrics, error handling plus retries, an optional manual-trigger endpoint, ops docs.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-caveats-q1", "type": "mcq",
+      "prompt": "Why must the batch processor be idempotent?",
+      "options": [
+        {"id":"a","text":"Because Redis lists forbid duplicates"},
+        {"id":"b","text":"Because retries, redelivery and partial failure can run the same items more than once"},
+        {"id":"c","text":"Because Celery only runs each task once"},
+        {"id":"d","text":"Because batches are always size 1"}
+      ], "correct": "b",
+      "explanation": "Partial failure plus retry means some items can be processed twice; the handler must tolerate that." }
+] }
+```
+
+## Redis persistence config for the buffer
+
+The buffer is only as durable as Redis. Two mechanisms, set in `redis.conf`.
+
+**RDB snapshots**, a periodic dataset dump:
+
+```
+save 900 1      # after 15 min if >=1 key changed
+save 300 10     # after 5 min if >=10 keys changed
+save 60 10000   # after 60 s if >=10,000 keys changed
+dir /var/lib/redis
+```
+
+Add `save 60 1` for more frequent snapshots. Redis loads the latest dump on restart.
+
+**AOF (append-only file)** logs every write:
+
+```
+appendonly yes
+appendfilename "appendonly.aof"
+appendfsync everysec          # always = safest/slowest, no = fastest/least safe
+auto-aof-rewrite-percentage 100
+auto-aof-rewrite-min-size 64mb
+```
+
+`everysec` is the usual durability/performance balance; auto-rewrite keeps the AOF compact. Restart Redis, then verify:
+
+```bash
+redis-cli CONFIG GET save
+redis-cli CONFIG GET appendonly
+redis-cli info persistence
+# confirm dump.rdb / appendonly.aof exist, then simulate a restart
+```
+
+Recommended: run **RDB + AOF together** (RDB for fast restarts, AOF for durability), and alert on persistence errors. If persistence is still not enough, also write tasks to a durable DB table or MQ, keep processing idempotent so retries are safe, alert on task loss, and use Redis replication/failover for critical systems. For the RDB/AOF trade-off itself, see the persistence section of the Redis advanced patterns lesson; this adds the concrete config and verification.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-persist-q1", "type": "mcq",
+      "prompt": "Which setting is the usual durability/performance balance for AOF?",
+      "options": [
+        {"id":"a","text":"appendfsync always"},
+        {"id":"b","text":"appendfsync everysec"},
+        {"id":"c","text":"appendfsync no"},
+        {"id":"d","text":"save 900 1"}
+      ], "correct": "b",
+      "explanation": "everysec loses at most about a second of writes on a crash without the per-write fsync cost of always; no is fastest but least safe." },
+    { "id": "bs-n20-persist-q2", "type": "mcq",
+      "prompt": "Why run RDB and AOF together?",
+      "options": [
+        {"id":"a","text":"RDB gives fast restarts, AOF gives a small data-loss window"},
+        {"id":"b","text":"They are required by Celery"},
+        {"id":"c","text":"AOF cannot be used alone"},
+        {"id":"d","text":"RDB replaces replication"}
+      ], "correct": "a",
+      "explanation": "Snapshots restore quickly; the append log narrows what is lost between snapshots." }
+] }
+```
+
+## Worked example: a 100,000-email campaign
+
+**Q: How would you process a 100,000-email campaign without blocking users?**
+
+- The API receives the request and returns immediately (202 Accepted, not a blocking 200).
+- Store the job in the DB (durable, survives a worker crash).
+- Push a task to the Celery queue.
+- Worker(s) process emails in chunks (do not fan out 100K individual tasks; batch).
+- Retry failures with backoff, cap the retry count, dead-letter after max retries.
+- Track progress asynchronously (a job status endpoint or websocket push, not polling the email send itself).
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n20-email-q1", "type": "mcq",
+      "prompt": "What should the API return for the campaign request, and what should it avoid doing?",
+      "options": [
+        {"id":"a","text":"202 Accepted immediately, with the job stored durably; it must not send 100K emails inline"},
+        {"id":"b","text":"200 after all emails are sent"},
+        {"id":"c","text":"500 until the queue is empty"},
+        {"id":"d","text":"Enqueue 100K separate tasks inside the request"}
+      ], "correct": "a",
+      "explanation": "Return fast, persist the job, and let chunked workers do the sending with bounded retries and a dead-letter path." }
+] }
+```
+
+## Key takeaways
+
+- Batching = Redis list buffer + TTL flag + `apply_async(countdown=window)` + size trigger; window and size from settings.
+- Guard the flag with `SET NX EX`, cut batches atomically (`RENAME`, `LPOP count`, or `LRANGE`+`LTRIM`), and use `LMOVE` when loss matters.
+- Idempotent processing, metrics on trigger reason, and RDB+AOF persistence.
+- For big fan-out jobs: 202, durable job row, chunked tasks, backoff with a cap, dead-letter, async progress.
+$md$, 25, $json$[{"id":"bs-n20-problem-q1","type":"mcq","correct":"b"},{"id":"bs-n20-approaches-q1","type":"mcq","correct":"b"},{"id":"bs-n20-approaches-q2","type":"mcq","correct":"b"},{"id":"bs-n20-impl-q1","type":"mcq","correct":"b"},{"id":"bs-n20-review-q1","type":"mcq","correct":"b"},{"id":"bs-n20-review-q2","type":"mcq","correct":"a"},{"id":"bs-n20-caveats-q1","type":"mcq","correct":"b"},{"id":"bs-n20-persist-q1","type":"mcq","correct":"b"},{"id":"bs-n20-persist-q2","type":"mcq","correct":"a"},{"id":"bs-n20-email-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('2596cc6d-19db-5ff1-8e92-db3a5833240a', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '8d938103-920c-5179-bdac-4c8d5b336a8a', 'Notes: Redis, Messaging and Multi-Tenant Recall Sheet', 'notes', 21, $md$A recall sheet for the Redis, messaging and multi-tenant SaaS questions that come up in backend rounds. Each section links to the lesson that teaches it in depth and adds only the pieces those lessons leave out (RabbitMQ vocabulary, delivery semantics, and the one-line "know" points for three HLD questions).
+
+## Redis topics checklist
+
+Be able to explain each of these in two sentences and one use case:
+- Pub/Sub (fire-and-forget fan-out; no replay, so use streams when messages must not be lost).
+- Rate limiting: token bucket with `INCR` + `EXPIRE`.
+- Session storage: a session id as the key, the session payload as the value, TTL equal to the session lifetime, so expiry is automatic and every app instance sees the same session.
+- Distributed locking: `SETNX` (`SET key val NX PX ttl`) and Redlock.
+- TTL and expiry policies.
+- Eviction policies: LRU, LFU, random, `noeviction`.
+
+Depth lives in the Redis caching and advanced-patterns lessons (rate limiter, pub/sub vs streams, eviction) and the distributed locks lesson (Redlock). Session storage and TTL-as-lifetime are the parts to rehearse from this sheet.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n21-redis-q1", "type": "mcq",
+      "prompt": "Why is Redis a good session store for several app instances behind a load balancer?",
+      "options": [
+        {"id":"a","text":"Every instance reads the same shared store, and a TTL expires idle sessions automatically"},
+        {"id":"b","text":"It makes sessions immutable"},
+        {"id":"c","text":"It removes the need for a session id"},
+        {"id":"d","text":"It encrypts cookies"}
+      ], "correct": "a",
+      "explanation": "Shared in-memory state keeps sessions consistent across instances, and TTL gives automatic expiry." },
+    { "id": "bs-n21-redis-q2", "type": "mcq",
+      "prompt": "Which eviction policy refuses new writes instead of removing keys when memory is full?",
+      "options": [
+        {"id":"a","text":"allkeys-lru"},
+        {"id":"b","text":"allkeys-lfu"},
+        {"id":"c","text":"noeviction"},
+        {"id":"d","text":"allkeys-random"}
+      ], "correct": "c",
+      "explanation": "noeviction returns errors on writes at the memory limit; the others evict keys to make room." }
+] }
+```
+
+## Messaging checklist and RabbitMQ model
+
+Topics to be fluent in:
+- Kafka: topics, partitions, consumer groups, offsets.
+- RabbitMQ: exchanges, queues, routing keys.
+- Event-driven architecture.
+- Message queue delivery: at-least-once vs exactly-once.
+- Eventual consistency, distributed transactions, Saga (choreography vs orchestration), CQRS.
+
+Honesty note from the author's own prep: this was a known gap, so claim only what you have actually built; saying "I know the model and have used Celery/Redis queues" beats overclaiming Kafka or RabbitMQ production experience.
+
+RabbitMQ model in one paragraph: a producer publishes to an **exchange**, not directly to a queue. The exchange applies its type's rule and the **routing key** (matched against bindings) to route the message into one or more **queues**; consumers read from queues. Kafka differs: a topic is split into partitions, consumers in a **consumer group** share partitions, and each consumer tracks an **offset**, so messages can be replayed.
+
+Delivery semantics: **at-least-once** (ack after processing, so redelivery can duplicate; requires idempotent consumers) is the practical default. **Exactly-once** end to end is mostly achieved as at-least-once delivery plus idempotent processing (dedupe key), not by the broker alone. Saga and the outbox pattern are covered in the distributed-transactions and async-pipelines lessons; Kafka in the Kafka lesson.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n21-msg-q1", "type": "mcq",
+      "prompt": "In RabbitMQ, where does a producer send a message?",
+      "options": [
+        {"id":"a","text":"Straight into a consumer"},
+        {"id":"b","text":"To an exchange, which routes it to queues using bindings and the routing key"},
+        {"id":"c","text":"To a partition chosen by offset"},
+        {"id":"d","text":"To a topic that every consumer group replays"}
+      ], "correct": "b",
+      "explanation": "Producers publish to exchanges; exchanges route into queues. Partitions and offsets are Kafka concepts." },
+    { "id": "bs-n21-msg-q2", "type": "mcq",
+      "prompt": "What is the practical way to get effectively-once processing?",
+      "options": [
+        {"id":"a","text":"At-least-once delivery with idempotent consumers (dedupe key)"},
+        {"id":"b","text":"At-most-once delivery with no acks"},
+        {"id":"c","text":"Disabling retries"},
+        {"id":"d","text":"Using a larger queue"}
+      ], "correct": "a",
+      "explanation": "Redelivery can duplicate messages, so the consumer makes duplicates harmless; that is how exactly-once behaviour is built in practice." }
+] }
+```
+
+## Multi-tenant SaaS: tenancy, RBAC, feature flags
+
+**Three tenancy models:**
+1. Shared DB, shared schema (a `tenant_id` column on every table): cheapest, weakest isolation.
+2. Shared DB, separate schema per tenant: better isolation, but migrations fan out per schema.
+3. Separate DB per tenant: strongest isolation, needed for compliance or data residency, highest cost and ops load.
+
+**RBAC:** User -> Role -> Permission. Always check the **permission**, not the role name. Pitfall: `if user.role == "admin"` hard-codes role names into handlers and breaks the moment a role is renamed or a custom role is added.
+
+**Feature flags:** per-tenant enablement, plan gating keyed by tier, and the check happens at the API boundary so a disabled feature is rejected server-side, not just hidden in the UI.
+
+Full treatment: the multi-tenant SaaS system design lesson and the observability/security lesson (RBAC).
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n21-tenant-q1", "type": "mcq",
+      "prompt": "Which tenancy model fits a customer who demands data residency and compliance isolation?",
+      "options": [
+        {"id":"a","text":"Shared DB, shared schema"},
+        {"id":"b","text":"Shared DB, separate schema"},
+        {"id":"c","text":"Separate database per tenant"},
+        {"id":"d","text":"A tenant_id column only"}
+      ], "correct": "c",
+      "explanation": "A database per tenant gives the strongest isolation and residency control, at the highest cost." },
+    { "id": "bs-n21-tenant-q2", "type": "mcq",
+      "prompt": "Why is `if user.role == \"admin\"` a pitfall?",
+      "options": [
+        {"id":"a","text":"It is slower than a permission check"},
+        {"id":"b","text":"It ties logic to role names; the check should be on a permission, which roles map to"},
+        {"id":"c","text":"Roles cannot be stored in a database"},
+        {"id":"d","text":"It only works in Django"}
+      ], "correct": "b",
+      "explanation": "Permission checks survive role renames and custom roles; role-name checks do not." }
+] }
+```
+
+## HLD recall stubs: payment, autocomplete, checkout
+
+One-screen answers to rehearse; the full designs are in the payment, search autocomplete and e-commerce checkout system-design lessons.
+
+**Payment system:**
+- Idempotency keys on every payment request.
+- State machine: pending -> authorized -> captured -> settled / failed / refunded.
+- Saga with compensation for multi-step flows.
+- Webhooks: idempotent and signature-verified.
+
+**Search autocomplete:**
+- Trie for prefix lookup, top-K per prefix.
+- Redis cache for hot prefixes.
+- Target latency under 100 ms.
+
+**E-commerce checkout:**
+- Inventory reservation (decide add-to-cart vs checkout) with a TTL so abandoned reservations release.
+- Order state machine: created -> paid -> shipped -> delivered -> refunded.
+- Payment retry that is bounded and idempotent.
+- Event fan-out to downstream services.
+
+```knowledge-check
+{ "questions": [
+    { "id": "bs-n21-hld-q1", "type": "mcq",
+      "prompt": "A payment webhook is delivered twice. What keeps the system correct?",
+      "options": [
+        {"id":"a","text":"Idempotent handling keyed on the event, after verifying the signature"},
+        {"id":"b","text":"Ignoring signatures to go faster"},
+        {"id":"c","text":"Processing twice and refunding later"},
+        {"id":"d","text":"Disabling retries on the provider"}
+      ], "correct": "a",
+      "explanation": "Webhooks are at-least-once; verify the signature and dedupe so a repeat has no extra effect." },
+    { "id": "bs-n21-hld-q2", "type": "mcq",
+      "prompt": "Why put a TTL on a checkout inventory reservation?",
+      "options": [
+        {"id":"a","text":"To speed up payments"},
+        {"id":"b","text":"So stock held by abandoned checkouts is released automatically"},
+        {"id":"c","text":"To encrypt the cart"},
+        {"id":"d","text":"To order events"}
+      ], "correct": "b",
+      "explanation": "Without expiry, abandoned carts would hold inventory forever." }
+] }
+```
+
+## Key takeaways
+
+- Redis checklist: pub/sub, token-bucket rate limit, session store with TTL, `SET NX` locks and Redlock, eviction policies.
+- RabbitMQ routes producer -> exchange -> (binding + routing key) -> queue; Kafka uses partitions, consumer groups and offsets.
+- Default to at-least-once delivery plus idempotent consumers; claim only what you have built.
+- Tenancy: shared schema, schema per tenant, DB per tenant; RBAC checks permissions, not role names; flags gate at the API boundary.
+- Payment, autocomplete and checkout stubs: idempotency, state machines, Saga, TTL reservations, trie plus hot-prefix cache.
+$md$, 20, $json$[{"id":"bs-n21-redis-q1","type":"mcq","correct":"a"},{"id":"bs-n21-redis-q2","type":"mcq","correct":"c"},{"id":"bs-n21-msg-q1","type":"mcq","correct":"b"},{"id":"bs-n21-msg-q2","type":"mcq","correct":"a"},{"id":"bs-n21-tenant-q1","type":"mcq","correct":"c"},{"id":"bs-n21-tenant-q2","type":"mcq","correct":"b"},{"id":"bs-n21-hld-q1","type":"mcq","correct":"a"},{"id":"bs-n21-hld-q2","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('9cf7778f-b01b-5bdc-bef0-62b7c47c557a', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '8d938103-920c-5179-bdac-4c8d5b336a8a', 'Notes: Linux, Security Operations and the Backend Roadmap', 'notes', 40, $md$Backend interviews close with "where do you run it and how do you secure it". This note collects the Linux and security-operations vocabulary that screening rounds expect, and the backend learning roadmap that ties the databases, caching and queue lessons together.
+
+## Linux basics for backend engineers
+
+- **Popular distributions:** Debian, Red Hat, CentOS, Ubuntu.
+- **Why Linux:** it is open source, which gives more control over the operating system and over network communication, which is why most servers run it.
+- **Terminal emulators:** Terminator, eterm, xterm, Konsole, GNOME Terminal. They are front ends to a shell; the commands are the same in all of them.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-linux-q1", "type": "mcq", "prompt": "Which is a Linux distribution rather than a terminal emulator?",
+      "options": [
+        {"id":"a","text":"Konsole"},
+        {"id":"b","text":"xterm"},
+        {"id":"c","text":"Debian"},
+        {"id":"d","text":"GNOME Terminal"}],
+      "correct": "c",
+      "explanation": "Debian, Red Hat, CentOS and Ubuntu are distributions; the others are terminal emulators." }
+] }
+```
+
+## Security Operations Center (SOC) tooling
+
+A SOC is a security-analysis practice; an operating system can be configured as a strong security-analysis platform. Common tools:
+
+- **Wireshark**: packet capture to observe and analyze network traffic.
+- **IDS** (Intrusion Detection System): real-time traffic monitoring and inspection.
+- **Firewalls**: allow or block traffic by rule.
+- **Log manager / SIEM**: central collection and correlation of logs.
+- **Ticketing system**: tracks each alert through investigation to resolution.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-soc-q1", "type": "mcq", "prompt": "Which tool inspects network traffic in real time to flag suspicious activity?",
+      "options": [
+        {"id":"a","text":"IDS"},
+        {"id":"b","text":"A ticketing system"},
+        {"id":"c","text":"A terminal emulator"},
+        {"id":"d","text":"A load balancer"}],
+      "correct": "a",
+      "explanation": "An intrusion detection system watches traffic live; Wireshark captures packets for analysis, and a SIEM correlates logs." }
+] }
+```
+
+## Penetration testing
+
+Penetration testing looks for vulnerabilities in a network or computer by actively attacking it, under authorization. Typical techniques are packet generation, port scanning and proof-of-concept exploits. Contrast with an IDS, which passively watches for attacks.
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-pentest-q1", "type": "mcq", "prompt": "What distinguishes penetration testing from an IDS?",
+      "options": [
+        {"id":"a","text":"Pen testing actively attacks to find weaknesses; an IDS passively monitors for attacks"},
+        {"id":"b","text":"They are identical"},
+        {"id":"c","text":"An IDS performs port scans against the network"},
+        {"id":"d","text":"Pen testing only reads logs"}],
+      "correct": "a",
+      "explanation": "Pen testing is offensive and authorized; an IDS is defensive monitoring." }
+] }
+```
+
+## The backend roadmap
+
+Request path: frontend, API request, server, database. Learn in this order:
+
+1. HTTP fundamentals, practised with `curl`.
+2. REST APIs: CRUD and HTTP methods.
+3. A backend framework: Node.js (JavaScript), Django (Python), Spring (Java).
+4. Databases: SQL (MySQL, Oracle; PostgreSQL in this course) and NoSQL (MongoDB, Redis, Firebase, Elasticsearch).
+5. Git.
+6. Linux commands.
+7. Servers.
+8. Cloud providers: Google Cloud, AWS, Microsoft Azure.
+
+```bash
+curl -i https://api.example.com/health        # inspect status line and headers
+curl -X POST https://api.example.com/items -H 'Content-Type: application/json' -d '{"name":"x"}'
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "ip45-notes-roadmap-q1", "type": "mcq", "prompt": "Which tool is suggested for learning HTTP fundamentals hands-on?",
+      "options": [
+        {"id":"a","text":"curl"},
+        {"id":"b","text":"Wireshark only"},
+        {"id":"c","text":"A bitmap index"},
+        {"id":"d","text":"Konsole"}],
+      "correct": "a",
+      "explanation": "curl lets you send raw requests and read status codes and headers directly." }
+] }
+```
+
+## Key takeaways
+
+- Linux dominates servers because it is open source and gives control over the OS and network.
+- SOC stack: Wireshark, IDS, firewall, SIEM, ticketing. Pen testing is authorized active attack.
+- Roadmap: HTTP, REST, framework, SQL/NoSQL, Git, Linux, servers, cloud.
+$md$, 15, $json$[{"id":"ip45-notes-linux-q1","type":"mcq","correct":"c"},{"id":"ip45-notes-soc-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-pentest-q1","type":"mcq","correct":"a"},{"id":"ip45-notes-roadmap-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: APIs, Security & Deployment
 INSERT INTO course_sections (id, course_id, title, position, group_title)
@@ -39344,6 +45336,2058 @@ ON CONFLICT (assessment_id, question_id) DO UPDATE SET version_id=EXCLUDED.versi
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, assessment_id)
 VALUES ('25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Practice Test: APIs, Security and Deployment', 'assessment', 9, 30, 'ae38d62f-0e84-5516-a7b4-69484233bdad')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('1d77cdcb-b981-5c56-90c7-53db93dd053e', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: REST Constraints, GraphQL & HTTP Basics', 'notes', 20, $md$Builds on the REST API design lesson (Richardson model, CRUD, REST vs SOAP, TLS handshake) and the GraphQL lesson in the frontend section. This adds the interview wording the notes carry on top: what "REST" literally means, the six constraints, GraphQL's REST comparison table, status-code distinctions, the full idempotency answer and a worked task API.
+
+## REST word by word
+
+The name describes how it works.
+
+- **Representational**: the server never sends the actual resource (DB row, file). It sends a *representation*, usually JSON or XML. The real data stays on the server; you get a copy formatted for transfer.
+- **State**: the current data/condition of a resource at a point in time (a profile, a cart's contents, a post). `PUT`/`PATCH` change that state on the server.
+- **Transfer**: the representation moves over a network, typically HTTP.
+
+```json
+{
+  "id": 42,
+  "name": "Arjun",
+  "email": "arjun@example.com"
+}
+```
+
+| Word | Meaning |
+|---|---|
+| **Representational** | A formatted copy of the data (JSON, XML) |
+| **State** | The current data/condition of a resource |
+| **Transfer** | Moving that representation over HTTP |
+
+> "Send me a representation of the current state of a resource over the network."
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-rest-word-q1", "type": "mcq", "prompt": "In REST, what does a GET /users/42 response actually contain?",
+    "options": [{"id":"a","text":"The database row itself"},{"id":"b","text":"A representation (e.g. JSON) of the resource's current state"},{"id":"c","text":"A session object for the user"},{"id":"d","text":"Executable code for the client"}],
+    "correct": "b", "explanation": "The real data lives on the server; the client receives a formatted copy (a representation) of its state." }
+] }
+```
+
+## REST vs RESTful and the six constraints
+
+**REST** is an architectural style (Roy Fielding, 2000 dissertation), not a protocol or standard. The six constraints:
+
+1. **Client-Server**: separation of concerns between UI and data storage
+2. **Stateless**: each request carries all info needed; no session stored on the server
+3. **Cacheable**: responses declare themselves cacheable or not
+4. **Uniform Interface**: consistent way to interact with resources (URIs, HTTP verbs)
+5. **Layered System**: client can't tell whether it talks directly to the server
+6. **Code on Demand** *(optional)*: server can send executable code to the client
+
+**RESTful** is the adjective: an API that implements those principles. It typically uses HTTP verbs correctly, resource URLs (`/users/42`, not `/getUser?id=42`), stateless communication, standard status codes and JSON/XML.
+
+| Term | Analogy |
+|---|---|
+| REST | The rules of chess |
+| RESTful | A game being *played* by those rules |
+
+Many APIs that call themselves RESTful aren't fully compliant (for example they keep session state). These are called **REST-like** or **REST-ish**. In everyday use the two terms are interchangeable, which is technically imprecise but accepted.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-rest-constraints-q1", "type": "mcq", "prompt": "Which is the only OPTIONAL REST constraint?",
+    "options": [{"id":"a","text":"Stateless"},{"id":"b","text":"Cacheable"},{"id":"c","text":"Code on Demand"},{"id":"d","text":"Layered System"}],
+    "correct": "c", "explanation": "Code on Demand (server sends executable code to the client) is the single optional constraint." },
+  { "id": "backend-apis-notes-rest-constraints-q2", "type": "mcq", "prompt": "An API uses JSON over HTTP but stores login state in server memory per client. What is it?",
+    "options": [{"id":"a","text":"Fully RESTful"},{"id":"b","text":"REST-like, because it violates the stateless constraint"},{"id":"c","text":"SOAP"},{"id":"d","text":"GraphQL"}],
+    "correct": "b", "explanation": "Server-side session state breaks statelessness, so it is REST-ish rather than fully RESTful." }
+] }
+```
+
+## REST vs GraphQL
+
+**GraphQL** (Facebook, 2015) is a query language for APIs where the client specifies exactly the data it needs in one request.
+
+| Problem with REST | GraphQL fix |
+|---|---|
+| **Over-fetching**: endpoint returns more fields than needed | Client asks for only the fields it wants |
+| **Under-fetching**: data spread over several endpoints (extra round trips) | One query traverses relationships and returns nested data |
+| Many endpoints (`/users/:id`, `/users/:id/posts`, ...) | One endpoint (`/graphql`), many possible queries |
+
+```graphql
+query {
+  user(id: "42") {
+    name
+    posts(limit: 5) {
+      title
+    }
+  }
+}
+```
+
+```json
+{
+  "data": {
+    "user": {
+      "name": "Arjun",
+      "posts": [{ "title": "Post 1" }, { "title": "Post 2" }]
+    }
+  }
+}
+```
+
+| Concept | Purpose |
+|---|---|
+| **Schema** | Strongly-typed contract of all queries/types (SDL, Schema Definition Language) |
+| **Query** | Read operation, client-shaped fetch |
+| **Mutation** | Write operation (create/update/delete) |
+| **Subscription** | Real-time updates over WebSocket (e.g. live chat) |
+| **Resolver** | Server function that fetches the data for one field |
+
+| Feature | REST | GraphQL |
+|---|---|---|
+| Endpoints | Many (per resource) | Single (`/graphql`) |
+| Data shape | Fixed by server | Chosen by client |
+| Over/under-fetching | Common problem | Solved by design |
+| Versioning | URI/header versioning | Usually versionless: evolve schema, deprecate fields |
+| Caching | Easy (HTTP caching, CDN, `GET`) | Harder (single endpoint, usually `POST`; needs Apollo/Relay client cache) |
+| Error handling | HTTP status codes | Always `200 OK`; errors in an `errors` array in the body |
+| File uploads | Native (multipart) | Needs extensions/conventions |
+| Learning curve | Lower | Higher (schema, resolvers, N+1) |
+
+**N+1 resolver problem:** resolving a list of users, then each user's posts, fires one query per user. Fix with a batching layer, most commonly **DataLoader**, which batches and dedupes resolver calls within one request tick.
+
+**When to use what:** REST for simple CRUD, public APIs, when HTTP caching matters and clients are simple. GraphQL for complex/nested data, many client types (web, mobile) with different needs, and fast-evolving front ends where you don't want to version the API.
+
+> "REST exposes fixed-shape resources per endpoint; GraphQL exposes a single typed schema and lets the client ask for exactly the fields it needs in one round trip. GraphQL fixes over/under-fetching but trades away easy HTTP caching and needs care around the N+1 resolver problem."
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-graphql-q1", "type": "mcq", "prompt": "A GraphQL request fails inside a resolver. What does the HTTP status usually look like?",
+    "options": [{"id":"a","text":"500 with no body"},{"id":"b","text":"200 OK with an errors array in the body"},{"id":"c","text":"404"},{"id":"d","text":"422"}],
+    "correct": "b", "explanation": "GraphQL conventionally returns 200 and reports errors in the response body's errors array." },
+  { "id": "backend-apis-notes-graphql-q2", "type": "mcq", "prompt": "Why is HTTP/CDN caching harder with GraphQL than REST?",
+    "options": [{"id":"a","text":"It uses UDP"},{"id":"b","text":"Single endpoint, usually POST, so URL-based caching doesn't apply"},{"id":"c","text":"Responses are always encrypted"},{"id":"d","text":"It has no schema"}],
+    "correct": "b", "explanation": "REST caches per URL on GET; GraphQL funnels everything through one POST endpoint, so clients like Apollo/Relay cache instead." }
+] }
+```
+
+## HTTP vs HTTPS: the interview answer
+
+HTTPS is HTTP with SSL/TLS encryption. Ports, certificate types and the handshake are in the REST API design lesson. In short: HTTP is plain text and vulnerable; HTTPS is encrypted, needs a certificate and uses `https://`.
+
+Simplified flow: client asks for a secure connection, server sends its certificate, client verifies it, an encrypted tunnel is established, data flows through it.
+
+Why it matters:
+- **Data encryption**: unreadable to attackers, prevents man-in-the-middle
+- **Authentication**: confirms you're talking to the real server
+- **Data integrity**: can't be tampered with in transit
+- **SEO and trust**: Google ranks HTTPS higher; browsers flag HTTP as "Not Secure"
+
+> "HTTPS is HTTP with encryption using SSL/TLS. It secures data in transit between client and server, preventing eavesdropping and tampering, whereas HTTP sends data in plain text."
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-https-q1", "type": "mcq", "prompt": "Which is NOT something HTTPS gives you?",
+    "options": [{"id":"a","text":"Encryption in transit"},{"id":"b","text":"Server authentication via certificate"},{"id":"c","text":"Integrity against tampering in transit"},{"id":"d","text":"Protection against SQL injection in your app"}],
+    "correct": "d", "explanation": "TLS protects the channel only; application-level flaws like SQL injection are unaffected." }
+] }
+```
+
+## Status codes: the table and the distinctions
+
+| Code | Name | When to use |
+|---|---|---|
+| 200 | OK | Successful GET, PUT, PATCH |
+| 201 | Created | Resource created (POST) |
+| 204 | No Content | Successful DELETE (no body) |
+| 301 | Moved Permanently | URL permanently changed |
+| 304 | Not Modified | Cached version still valid |
+| 400 | Bad Request | Invalid request body / validation failed |
+| 401 | Unauthorized | Not authenticated (no/invalid token) |
+| 403 | Forbidden | Authenticated but no permission |
+| 404 | Not Found | Resource doesn't exist |
+| 409 | Conflict | Duplicate resource (e.g. email exists) |
+| 422 | Unprocessable Entity | Semantic validation error |
+| 429 | Too Many Requests | Rate limit exceeded |
+| 500 | Internal Server Error | Unexpected server crash |
+| 502 | Bad Gateway | Upstream service failed |
+| 503 | Service Unavailable | Server down / overloaded |
+
+- **401 vs 403**: 401 = *who are you?*, 403 = *I know who you are, but no.*
+- **400 vs 422**: 400 = bad syntax, 422 = valid syntax but fails business/validation rules
+- **201 vs 200**: return 201 whenever a new resource is created
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-status-q1", "type": "mcq", "prompt": "A valid token belongs to a user who lacks permission for the resource. Which code?",
+    "options": [{"id":"a","text":"401"},{"id":"b","text":"403"},{"id":"c","text":"404"},{"id":"d","text":"409"}],
+    "correct": "b", "explanation": "403: identity is known but access is denied. 401 is for missing/invalid credentials." },
+  { "id": "backend-apis-notes-status-q2", "type": "mcq", "prompt": "A gateway calls an upstream service that is failing. Which code fits?",
+    "options": [{"id":"a","text":"502 Bad Gateway"},{"id":"b","text":"304 Not Modified"},{"id":"c","text":"204 No Content"},{"id":"d","text":"422"}],
+    "correct": "a", "explanation": "502 means an upstream service returned a failure; 503 means this server is down or overloaded." }
+] }
+```
+
+## Idempotency: the full interview answer
+
+An operation is idempotent if doing it many times equals doing it once: `f(f(x)) = f(x)`. Setting a value to 10 five times still gives 10; adding 10 five times does not.
+
+| Method | Idempotent | Reason |
+|---|---|---|
+| GET | Yes | Only reads |
+| PUT | Yes | Replaces with the same data each time |
+| DELETE | Yes | Deleting an already-deleted resource = same state |
+| POST | No | Creates a new resource each time |
+| PATCH | No (usually) | Partial update may differ per call |
+
+Why it matters: safe retries in APIs/microservices, network-failure retries in distributed systems (no double charges), and message queues that deliver more than once.
+
+**"How do you implement idempotency?"**
+
+> Idempotency ensures that retrying the same request (network failure, timeout) doesn't cause duplicate side effects like double charges.
+>
+> I use an **Idempotency Key**: a UUID the client generates once per intent and sends as a header. On retry the same key is reused.
+>
+> On the server, before processing, I check whether the key exists in Redis or the DB. If yes, I replay the stored response and run no business logic. If no, I process and atomically store the result against the key.
+>
+> For races (two retries at once) I rely on a DB unique constraint and catch the `IntegrityError`, or Redis `SET NX`, which is atomic.
+>
+> On the React client I keep the key in `sessionStorage` so it survives a refresh, and clear it only on success, so any failure retries with the same key.
+>
+> In production, Redis with a 24-hour TTL is preferred for speed; the DB gives stronger durability for financial transactions.
+
+| Question | Answer |
+|---|---|
+| Where do you store the key? | Redis for speed, DB for durability; use both in payments |
+| What's the TTL? | 24 hours is standard, long enough to cover any retry window |
+| Who generates the key? | Always the **client**; if the server generated it, retries couldn't match |
+| Is PUT idempotent by default? | Yes: same payload, same result. POST is not |
+| PATCH idempotent? | Not always: `set name=X` is, `increment by 1` is not |
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-idempotency-q1", "type": "mcq", "prompt": "Who should generate the idempotency key?",
+    "options": [{"id":"a","text":"The server on first request"},{"id":"b","text":"The client, once per intent, reused on retries"},{"id":"c","text":"The load balancer"},{"id":"d","text":"The database"}],
+    "correct": "b", "explanation": "A server-generated key can't match a retried request; the client must reuse the same key." },
+  { "id": "backend-apis-notes-idempotency-q2", "type": "mcq", "prompt": "Two retries with the same key arrive simultaneously. What prevents double processing?",
+    "options": [{"id":"a","text":"A DB unique constraint or atomic Redis SET NX"},{"id":"b","text":"A longer TTL"},{"id":"c","text":"Using PATCH"},{"id":"d","text":"Returning 201"}],
+    "correct": "a", "explanation": "An atomic claim of the key means only one request wins; the other replays or fails on the constraint." }
+] }
+```
+
+## Worked example: task API design
+
+Sample object:
+
+```json
+{
+  "id": "TASK-1001",
+  "title": "Prepare monthly report",
+  "description": "Generate and review monthly sales report",
+  "status": "OPEN",
+  "priority": "HIGH",
+  "assignedTo": "john.doe",
+  "createdBy": "manager1",
+  "createdAt": "2026-06-12T10:00:00Z",
+  "updatedAt": "2026-06-12T10:00:00Z",
+  "dueDate": "2026-06-20T23:59:59Z"
+}
+```
+
+| Action | Method & path | Payload | Response | Status |
+|---|---|---|---|---|
+| Create | `POST /api/v1/task` | `{title, description, priority, assignedTo, dueDate}` | full task (id, createdAt, createdBy, updatedAt, ...) | 201 |
+| Get | `GET /api/v1/task/:id` | none | full task | 200 |
+| Update | `PATCH /api/v1/task/:id` | any of title, description, priority, assignedTo, dueDate | full task | 200 |
+| Delete | `DELETE /api/v1/task/:id` | none | none | 204 |
+| List | `GET /api/v1/task` | none | array of tasks | 200 |
+
+List filtering and pagination:
+
+```http
+GET /api/v1/tasks?status=open&limit=10
+```
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-taskapi-q1", "type": "mcq", "prompt": "Which status does a successful POST that creates a task return?",
+    "options": [{"id":"a","text":"200"},{"id":"b","text":"201"},{"id":"c","text":"202"},{"id":"d","text":"204"}],
+    "correct": "b", "explanation": "201 Created signals a new resource; DELETE returns 204 with no body." }
+] }
+```
+
+## Key takeaways
+
+- REST = Representational State Transfer: a copy of a resource's state moved over HTTP. Six constraints, one optional (Code on Demand).
+- RESTful is an API that plays by those rules; many are only REST-ish.
+- GraphQL fixes over/under-fetching with one typed endpoint but costs HTTP caching and needs DataLoader for N+1.
+- 401 = identity, 403 = permission; 400 = syntax, 422 = semantics; 201 for creates.
+- Idempotency: client-generated key, store the result in Redis (24h TTL) or the DB, atomic claim to beat races.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-rest-takeaways-q1", "type": "mcq", "prompt": "Which pairing is correct?",
+    "options": [{"id":"a","text":"PUT is not idempotent, POST is"},{"id":"b","text":"PUT is idempotent, POST is not"},{"id":"c","text":"Both are idempotent"},{"id":"d","text":"Neither is idempotent"}],
+    "correct": "b", "explanation": "PUT replaces with the same payload each time; POST creates a new resource per call." }
+] }
+```
+$md$, 25, $json$[{"id":"backend-apis-notes-rest-word-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-rest-constraints-q1","type":"mcq","correct":"c"},{"id":"backend-apis-notes-rest-constraints-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-graphql-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-graphql-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-https-q1","type":"mcq","correct":"d"},{"id":"backend-apis-notes-status-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-status-q2","type":"mcq","correct":"a"},{"id":"backend-apis-notes-idempotency-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-idempotency-q2","type":"mcq","correct":"a"},{"id":"backend-apis-notes-taskapi-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-rest-takeaways-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('d025a979-e1d9-5814-8038-48e0451e6845', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Pagination and Keyset (Seek) Method', 'notes', 21, $md$The REST API design lesson already compares offset and cursor pagination and shows the composite `(created_at, id)` tuple comparison. This adds the formal "keyset / seek method" name, the cursor-encoding rules, the response shape, the page-size cap gotcha and the interview checklist.
+
+## Offset vs cursor in SQL
+
+Pagination splits a large dataset into chunks for performance and UX.
+
+```sql
+SELECT * FROM users
+ORDER BY id
+LIMIT 10 OFFSET 20;  -- page 3 (skip 20, take 10)
+```
+
+```text
+page = 3, limit = 10
+offset = (page - 1) * limit = 20
+```
+
+Offset: simple, can jump to any page; slow on large datasets (the DB still scans skipped rows) and inconsistent if data changes.
+
+```sql
+SELECT * FROM users
+WHERE id > 20        -- last seen id (cursor)
+ORDER BY id
+LIMIT 10;
+```
+
+Cursor: fast and consistent (no duplicate/skipped rows on insert/delete); can't jump to an arbitrary page.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-pagination-sql-q1", "type": "mcq", "prompt": "Why does OFFSET 1000000 LIMIT 10 get slow?",
+    "options": [{"id":"a","text":"The DB still scans and discards the skipped rows"},{"id":"b","text":"LIMIT disables indexes"},{"id":"c","text":"OFFSET locks the table"},{"id":"d","text":"It sorts twice in the client"}],
+    "correct": "a", "explanation": "Offset cost grows with the offset (O(n)); keyset seeks straight past the last seen key via an index." }
+] }
+```
+
+## Keyset pagination (the formal name for cursor-based)
+
+"Cursor-based" is the API-facing name. **Keyset pagination** (the **seek method**) is the SQL-level technique: the cursor is the actual value(s) of the last row's sort key(s), used in a `WHERE` clause to seek past everything already seen.
+
+Single-column:
+
+```sql
+SELECT * FROM users
+WHERE id > 20            -- last row's id from the previous page
+ORDER BY id
+LIMIT 10;
+```
+
+Composite, needed once the sort column isn't unique:
+
+```sql
+SELECT * FROM posts
+WHERE (created_at, id) < (:last_created_at, :last_id)   -- tuple/row comparison
+ORDER BY created_at DESC, id DESC
+LIMIT 10;
+```
+
+Without the tie-breaker (`id`), rows sharing a `created_at` can be skipped or duplicated across pages.
+
+Why the terms are interchangeable: most APIs wrap the keyset values in one opaque, Base64-encoded cursor token, so clients can't infer or tamper with the underlying columns.
+
+- Sort keys must be **indexed** (ideally a covering index matching the `ORDER BY`), otherwise keyset buys nothing.
+- Include a **unique tie-breaker** whenever the primary sort column can repeat.
+- Encode the cursor (e.g. Base64 of `"{created_at}|{id}"`) so it is opaque and URL-safe.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-pagination-keyset-q1", "type": "mcq", "prompt": "You paginate posts by created_at DESC. Why add id to the keyset?",
+    "options": [{"id":"a","text":"To make the URL shorter"},{"id":"b","text":"Ties on created_at could otherwise skip or duplicate rows between pages"},{"id":"c","text":"To allow jumping to page N"},{"id":"d","text":"It is required by Base64"}],
+    "correct": "b", "explanation": "A unique tie-breaker gives a total order, so the seek position is unambiguous." },
+  { "id": "backend-apis-notes-pagination-keyset-q2", "type": "mcq", "prompt": "Why Base64-encode the cursor?",
+    "options": [{"id":"a","text":"To encrypt it against attackers"},{"id":"b","text":"To keep it opaque and URL-safe so clients can't hand-craft seek positions"},{"id":"c","text":"To speed up the query"},{"id":"d","text":"To compress rows"}],
+    "correct": "b", "explanation": "Encoding is obfuscation, not security: it keeps the cursor opaque and URL-safe." }
+] }
+```
+
+## REST design, response shape and the page-size gotcha
+
+```text
+GET /users?page=2&limit=10          -> offset-based
+GET /users?cursor=abc123&limit=10   -> cursor-based
+```
+
+```json
+{
+  "data": [],
+  "pagination": {
+    "total": 100,
+    "page": 2,
+    "limit": 10,
+    "totalPages": 10,
+    "nextCursor": "xyz"
+  }
+}
+```
+
+`data` holds the items (return `[]`, never `null`); `nextCursor` is only for cursor-based. Offset responses use `page`/`totalPages`.
+
+**Gotcha seen in practice:** backends often cap page size, so a bigger `limit` still returns only the server maximum. Check the API's max `limit` and keep paging until `next`/`cursor` is empty. Never assume one call returns everything.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-pagination-rest-q1", "type": "mcq", "prompt": "You request limit=1000 but get 100 items. What should a client do?",
+    "options": [{"id":"a","text":"Assume that is all the data"},{"id":"b","text":"Follow the next cursor/page until it is empty"},{"id":"c","text":"Retry with limit=10000"},{"id":"d","text":"Switch to POST"}],
+    "correct": "b", "explanation": "The server caps page size; the end of data is signalled by an empty next/cursor." }
+] }
+```
+
+## When to use which
+
+| Scenario | Use |
+|---|---|
+| Admin panels, small data | Offset |
+| Infinite scroll, feeds | Cursor |
+| Large tables (millions of rows) | Cursor |
+| Need "Go to page 5" | Offset |
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-pagination-choice-q1", "type": "mcq", "prompt": "An infinite-scroll feed over a table with millions of rows should use:",
+    "options": [{"id":"a","text":"Offset pagination"},{"id":"b","text":"Cursor (keyset) pagination"},{"id":"c","text":"No pagination"},{"id":"d","text":"Random sampling"}],
+    "correct": "b", "explanation": "Feeds and huge tables need fast, stable paging; users never jump to an arbitrary page." }
+] }
+```
+
+## Key takeaways
+
+- Offset degrades at O(n) with large offsets; keyset seeks via an index.
+- Cursor columns must be indexed and unique (add a tie-breaker).
+- Always use `ORDER BY`; without it results are non-deterministic.
+- Encode the cursor (Base64) so it stays opaque.
+- Respect server page-size caps and page until the cursor is empty.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-pagination-takeaways-q1", "type": "mcq", "prompt": "What happens if you paginate without ORDER BY?",
+    "options": [{"id":"a","text":"Results are non-deterministic across pages"},{"id":"b","text":"Results are sorted by id automatically"},{"id":"c","text":"The query errors"},{"id":"d","text":"The DB switches to keyset"}],
+    "correct": "a", "explanation": "Without ORDER BY the DB may return rows in any order, so pages can overlap or miss rows." }
+] }
+```
+$md$, 15, $json$[{"id":"backend-apis-notes-pagination-sql-q1","type":"mcq","correct":"a"},{"id":"backend-apis-notes-pagination-keyset-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-pagination-keyset-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-pagination-rest-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-pagination-choice-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-pagination-takeaways-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('6a5e53e5-ef4d-52cc-8035-94ec83906808', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Error Response Design and Versioning Answers', 'notes', 22, $md$Builds on the versioning and error-handling lesson (standard error shape, status codes, breaking changes). This adds the full error payload fields (`errorCode`, `traceId`), the multi-error validation shape, the 500 good/bad example, and the four versioning styles with the interview answer.
+
+## Error response design
+
+A good error is **consistent, informative and actionable**: what went wrong, why, and what to do next.
+
+```json
+{
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Email address is invalid",
+  "errorCode": "INVALID_EMAIL",
+  "path": "/api/users/register",
+  "timestamp": "2024-03-22T10:15:30Z",
+  "traceId": "abc-123-xyz"
+}
+```
+
+| Field | Purpose |
+|---|---|
+| `status` | HTTP status code |
+| `error` | Short error name |
+| `message` | Human-readable description |
+| `errorCode` | App-specific code for client logic |
+| `path` | Endpoint where the error occurred |
+| `timestamp` | When it happened |
+| `traceId` | Debugging / log correlation |
+
+Use the standard codes (400, 401, 403, 404, 409, 422, 429, 500); don't invent app-specific HTTP codes for things they already cover.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-errors-shape-q1", "type": "mcq", "prompt": "What is the traceId in an error body for?",
+    "options": [{"id":"a","text":"Letting the client branch on error type"},{"id":"b","text":"Mapping a client-reported error to server logs"},{"id":"c","text":"Authenticating the request"},{"id":"d","text":"Caching the response"}],
+    "correct": "b", "explanation": "The server logs the traceId so support can correlate a user's error report with the exact log lines. errorCode is for client logic." }
+] }
+```
+
+## Validation errors and design rules
+
+Return **all** validation errors at once, not one by one.
+
+```json
+{
+  "status": 400,
+  "message": "Validation failed",
+  "errors": [
+    { "field": "email", "message": "Email is required" },
+    { "field": "age",   "message": "Age must be a positive number" }
+  ]
+}
+```
+
+Rules:
+- **Never expose internals**: no stack traces, DB errors or SQL.
+- **Use error codes** (`USER_NOT_FOUND`) so clients handle errors without parsing messages.
+- **User-friendly messages for 4xx, generic for 5xx.**
+- **Global exception handler** (`@ControllerAdvice` in Spring, middleware in Express/FastAPI/Django) instead of per-controller handling.
+- **Log the traceId** server-side.
+
+```json
+{ "message": "NullPointerException at line 42 in UserService.java" }
+```
+
+That is the bad 500 (leaks internals). The good one:
+
+```json
+{ "status": 500, "message": "Something went wrong. Please try again later.", "traceId": "xyz-789" }
+```
+
+> "Error responses should be consistent, use correct HTTP codes, include an app-specific error code for programmatic handling, never leak internals, and be handled centrally via a global exception handler."
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-errors-rules-q1", "type": "mcq", "prompt": "Three form fields are invalid. How should the API respond?",
+    "options": [{"id":"a","text":"Report only the first error"},{"id":"b","text":"Return all three in an errors array"},{"id":"c","text":"Return 500"},{"id":"d","text":"Return 200 with a flag"}],
+    "correct": "b", "explanation": "Returning every validation error at once saves the user round trips." },
+  { "id": "backend-apis-notes-errors-rules-q2", "type": "mcq", "prompt": "Which 500 body is acceptable?",
+    "options": [{"id":"a","text":"The stack trace for debugging"},{"id":"b","text":"The failing SQL statement"},{"id":"c","text":"A generic message plus a traceId"},{"id":"d","text":"The exception class name"}],
+    "correct": "c", "explanation": "Generic text to the client, details only in server logs keyed by traceId." }
+] }
+```
+
+## Versioning styles
+
+A way to change an API without breaking existing clients.
+
+1. **URI path**: simple, visible, easy to test in a browser; arguably violates REST (the URI should name a resource, not a version).
+
+```text
+GET /api/v1/users
+GET /api/v2/users
+```
+
+2. **Query parameter**: easy and backward compatible by default; easy to overlook, not standard.
+
+```text
+GET /api/users?version=1
+```
+
+3. **Custom header**: clean URLs, follows REST; invisible in the browser, harder to test.
+
+```text
+GET /api/users
+X-API-Version: 1
+```
+
+4. **Accept header (media type / content negotiation)**: most REST-compliant; complex, needs tools like Postman.
+
+```text
+GET /api/users
+Accept: application/vnd.company.v1+json
+```
+
+URI versioning is the most widely used in practice because it is simple and explicit.
+
+| Point | Answer |
+|---|---|
+| When to version? | Breaking changes: removing fields, changing data types, auth changes |
+| Non-breaking changes | Adding new fields needs no new version |
+| Deprecation | Announce a sunset date, support the old version for a transition period |
+| Granularity | Version the whole API or per resource |
+
+Real world: Stripe uses **date-based versioning** (`2023-10-16`) pinned per API key; each client stays on its version until it upgrades explicitly.
+
+> "URI versioning is the most practical approach. I use it to isolate breaking changes, maintain backward compatibility, and clearly communicate API evolution to consumers."
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-versioning-q1", "type": "mcq", "prompt": "Which change does NOT require a new API version?",
+    "options": [{"id":"a","text":"Removing a response field"},{"id":"b","text":"Changing a field from string to integer"},{"id":"c","text":"Adding a new optional response field"},{"id":"d","text":"Changing the auth scheme"}],
+    "correct": "c", "explanation": "Additive changes are non-breaking; removals, type changes and auth changes break clients." },
+  { "id": "backend-apis-notes-versioning-q2", "type": "mcq", "prompt": "How does Stripe pin versions?",
+    "options": [{"id":"a","text":"URI path /v1 only"},{"id":"b","text":"Date-based version pinned per API key"},{"id":"c","text":"A query parameter"},{"id":"d","text":"By subdomain"}],
+    "correct": "b", "explanation": "Each account/key stays on the date version it started with until it explicitly upgrades." }
+] }
+```
+
+## Key takeaways
+
+- Error bodies: status, error, message, errorCode, path, timestamp, traceId.
+- Return every validation error at once; never leak internals on 5xx.
+- Handle errors in one global handler.
+- URI versioning is the practical default; header and Accept styles are cleaner but harder to test.
+- Version on breaking changes only; announce sunset dates.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-errors-takeaways-q1", "type": "mcq", "prompt": "Where should error handling live?",
+    "options": [{"id":"a","text":"Duplicated in every controller"},{"id":"b","text":"A single global exception handler or middleware"},{"id":"c","text":"Only in the client"},{"id":"d","text":"In the database"}],
+    "correct": "b", "explanation": "Central handling keeps error shape consistent and avoids duplicated logic." }
+] }
+```
+$md$, 15, $json$[{"id":"backend-apis-notes-errors-shape-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-errors-rules-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-errors-rules-q2","type":"mcq","correct":"c"},{"id":"backend-apis-notes-versioning-q1","type":"mcq","correct":"c"},{"id":"backend-apis-notes-versioning-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-errors-takeaways-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('c1a8cfa2-2022-5c1d-8e1b-98e9e477bd54', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Web and API Security Checklist', 'notes', 23, $md$Builds on the API security and authentication lesson (JWT/OAuth, CSRF basics, parameterized queries, OWASP list, password hashing, API key lifecycle) and the frontend web-security lesson (XSS, CORS, CSP). This adds the interview detail those skip: SQL injection types and layered defenses, XSS types and sinks, extra CSRF defenses, secret-storage options, ALLOWED_HOSTS vs CORS, and the production API security checklist. Full JWT depth lives in the engineering-playbook api-auth lessons.
+
+## SQL injection: types and layered prevention
+
+An attacker injects SQL through input to manipulate the query. Vulnerable login:
+
+```sql
+SELECT * FROM users WHERE username = 'admin' AND password = '123';
+```
+
+Attacker input `' OR '1'='1` turns it into:
+
+```sql
+SELECT * FROM users WHERE username = '' OR '1'='1' AND password = '' OR '1'='1';
+```
+
+This returns all users, so login is bypassed.
+
+| Type | Description |
+|---|---|
+| Classic | Directly manipulates the query |
+| Blind | No visible output; attacker infers from app behaviour |
+| Time-based | Uses `SLEEP()` to infer data via response delay |
+| Error-based | Extracts data from database error messages |
+
+Prevention, in order of importance:
+
+1. **Parameterized queries / prepared statements**: input is treated as data, not code.
+
+```text
+PreparedStatement stmt = conn.prepareStatement(
+  "SELECT * FROM users WHERE username = ? AND password = ?"
+);
+stmt.setString(1, username);
+stmt.setString(2, password);
+```
+
+2. **Stored procedures**: logic stays in the DB, inputs passed safely.
+
+```sql
+EXEC sp_login @username, @password
+```
+
+3. **Input validation and whitelisting**: reject unexpected characters (`'`, `-`, `;`, `/*`), accept only expected formats.
+4. **ORM** (Hibernate, SQLAlchemy) parameterizes internally.
+5. **Least privilege**: the app DB user should not have `DROP`, `ALTER` or admin rights.
+6. **Error handling**: never show raw DB errors; log server-side.
+7. **WAF**: blocks common SQLi patterns at the network level; an extra layer, not a replacement.
+
+> SQL injection manipulates queries through unsanitized input. The best prevention is prepared statements, combined with input validation, least privilege and proper error handling.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-sqli-q1", "type": "mcq", "prompt": "An attacker uses SLEEP(5) to learn whether a condition is true. Which SQLi type?",
+    "options": [{"id":"a","text":"Classic"},{"id":"b","text":"Error-based"},{"id":"c","text":"Time-based blind"},{"id":"d","text":"Stored"}],
+    "correct": "c", "explanation": "Time-based injection infers data from response delays when there is no visible output." },
+  { "id": "backend-apis-notes-security-sqli-q2", "type": "mcq", "prompt": "Is a WAF a sufficient fix for SQL injection?",
+    "options": [{"id":"a","text":"Yes, it replaces prepared statements"},{"id":"b","text":"No, it is an extra layer; use parameterized queries first"},{"id":"c","text":"Yes, if the DB is on a private network"},{"id":"d","text":"Only for blind SQLi"}],
+    "correct": "b", "explanation": "A WAF filters known patterns but can be bypassed; the root fix is separating code from data." }
+] }
+```
+
+## XSS: types and prevention
+
+XSS is an attacker injecting scripts into a page that execute in another user's browser.
+
+| Type | How it works |
+|---|---|
+| Stored XSS | Malicious script saved in DB, served to all users |
+| Reflected XSS | Script in the URL, reflected in the response |
+| DOM-based XSS | Script executed via client-side DOM manipulation |
+
+Prevention:
+
+1. **Output encoding**: `<` to `&lt;`, `>` to `&gt;`, `"` to `&quot;`, `'` and `&` too.
+2. **CSP header** restricts which scripts run:
+
+```text
+Content-Security-Policy: script-src 'self'
+```
+
+3. **HttpOnly and Secure cookie flags** (limits session hijacking since JS can't read the cookie):
+
+```text
+Set-Cookie: session=abc; HttpOnly; Secure
+```
+
+4. **Avoid dangerous sinks**:
+
+```text
+element.innerHTML = userInput     // wrong
+document.write(userInput)         // wrong
+element.textContent = userInput   // safe
+```
+
+5. **Validate and sanitize** on client and server (DOMPurify for HTML input).
+6. **Modern frameworks** (React, Angular, Vue) auto-escape; avoid `dangerouslySetInnerHTML`.
+
+> XSS is prevented by encoding output, sanitizing input, CSP, HttpOnly cookies, and avoiding sinks like innerHTML with user data.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-xss-q1", "type": "mcq", "prompt": "A comment containing a script is saved and shown to every visitor. Which XSS?",
+    "options": [{"id":"a","text":"Reflected"},{"id":"b","text":"Stored"},{"id":"c","text":"DOM-based"},{"id":"d","text":"CSRF"}],
+    "correct": "b", "explanation": "Stored XSS persists in the DB and hits everyone who views the content." },
+  { "id": "backend-apis-notes-security-xss-q2", "type": "mcq", "prompt": "Which DOM assignment is safe for untrusted text?",
+    "options": [{"id":"a","text":"element.innerHTML = s"},{"id":"b","text":"document.write(s)"},{"id":"c","text":"element.textContent = s"},{"id":"d","text":"eval(s)"}],
+    "correct": "c", "explanation": "textContent treats the string as text, not markup." }
+] }
+```
+
+## CSRF: the extra defenses
+
+CSRF exploits the browser's automatic cookie sending: a malicious site makes your logged-in browser call `bank.com/transfer?amount=1000&to=attacker`. The basics (token, SameSite, Origin check) are in the security lesson. Two more, plus the framing:
+
+- **Double submit cookie**: send the CSRF token both as a cookie and as a request parameter; the server checks the two match. Useful for stateless APIs.
+- **Custom request header** (for APIs): require e.g. `X-Requested-With: XMLHttpRequest`. Cross-origin requests can't set custom headers without a CORS preflight, which the server denies.
+- Origin/Referer checks can be bypassed or missing, so they are not relied on alone.
+
+> CSRF exploits automatic cookie sending. The best defenses are CSRF tokens to validate request origin and SameSite cookies to stop cross-origin cookie sending.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-csrf-q1", "type": "mcq", "prompt": "Why does requiring a custom header like X-Requested-With help against CSRF?",
+    "options": [{"id":"a","text":"Browsers encrypt custom headers"},{"id":"b","text":"Cross-origin custom headers trigger a CORS preflight the server denies"},{"id":"c","text":"Cookies are removed"},{"id":"d","text":"It forces HTTPS"}],
+    "correct": "b", "explanation": "A plain cross-site form or image can't add custom headers; scripts that try need a preflight which fails." },
+  { "id": "backend-apis-notes-security-csrf-q2", "type": "mcq", "prompt": "In double-submit cookie CSRF protection, the server verifies:",
+    "options": [{"id":"a","text":"The token in the cookie equals the token in the request body/header"},{"id":"b","text":"The IP address matches"},{"id":"c","text":"The password hash"},{"id":"d","text":"The TLS version"}],
+    "correct": "a", "explanation": "An attacker's site can't read the cookie value to echo it in the request, so a mismatch means forgery." }
+] }
+```
+
+## Password hashing: salt and rainbow tables
+
+Fast hashes (MD5, SHA256) allow billions of guesses per second, so password hashes are intentionally slow. The algorithm table (bcrypt, Argon2id, scrypt, PBKDF2, MD5) is in the security lesson. Concepts worth knowing cold:
+
+| Concept | What it means |
+|---|---|
+| Salt | Random value added before hashing; prevents rainbow tables |
+| Work factor | Controls computation time; raise it as hardware improves |
+| Memory hardness | Forces RAM use; slows GPU/ASIC attacks |
+| Rainbow table | Precomputed hash lookup; defeated by salting |
+
+bcrypt output embeds algorithm, cost, salt and hash in one string, default cost 10-12 (each increment doubles the work):
+
+```text
+$2b$12$<22-char salt><31-char hash>
+```
+
+Argon2 variants: `Argon2i` (side-channel resistant), `Argon2d` (faster, GPU-resistant), `Argon2id` (hybrid, recommended).
+
+> Use bcrypt or Argon2id: slow by design, salted, and Argon2id is memory-hard so GPU brute force is very expensive.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-hashing-q1", "type": "mcq", "prompt": "What does a per-password salt defeat?",
+    "options": [{"id":"a","text":"Man-in-the-middle"},{"id":"b","text":"Rainbow table (precomputed hash) lookups"},{"id":"c","text":"SQL injection"},{"id":"d","text":"CSRF"}],
+    "correct": "b", "explanation": "With a unique salt, precomputed tables are useless and identical passwords hash differently." }
+] }
+```
+
+## Secret storage options
+
+Secrets: API keys, passwords, DB credentials, tokens, certificates. Never hardcode, commit to Git, or keep in plain text files.
+
+1. **Environment variables**: injected at runtime; `.env` locally, gitignored.
+2. **Secret managers** (production standard): AWS Secrets Manager, HashiCorp Vault, Azure Key Vault, GCP Secret Manager. Central storage, access control, rotation, audit logs.
+3. **CI/CD secrets**: GitHub Actions Secrets, GitLab CI Variables; injected as env vars, never printed in logs.
+4. **Kubernetes Secrets**: base64-encoded objects mounted as env vars or volumes (often paired with Vault for stronger encryption). Base64 is encoding, not encryption.
+5. **Encrypted config files**: SOPS or Ansible Vault; the encrypted file is safe to commit.
+
+| Principle | Meaning |
+|---|---|
+| Least privilege | Only grant access to who/what needs it |
+| Rotation | Secrets expire and rotate regularly |
+| Audit logging | Track who accessed which secret and when |
+| Never log secrets | Mask them in all application logs |
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-secrets-q1", "type": "mcq", "prompt": "Which tool lets you commit an encrypted config file to Git safely?",
+    "options": [{"id":"a","text":"SOPS"},{"id":"b","text":"nginx"},{"id":"c","text":"DOMPurify"},{"id":"d","text":"Spectral"}],
+    "correct": "a", "explanation": "SOPS (or Ansible Vault) encrypts values so only the encrypted file lives in version control." },
+  { "id": "backend-apis-notes-security-secrets-q2", "type": "mcq", "prompt": "A Kubernetes Secret is stored base64-encoded. Is that encryption?",
+    "options": [{"id":"a","text":"Yes, AES-256"},{"id":"b","text":"No, it is only encoding; add encryption at rest or Vault"},{"id":"c","text":"Yes, but only in prod"},{"id":"d","text":"It is hashed"}],
+    "correct": "b", "explanation": "Base64 is trivially reversible, so protect Secrets with RBAC, encryption at rest or an external manager." }
+] }
+```
+
+## API keys: frontend exposure and leak response
+
+**"What's wrong with putting an API key in frontend code?"** It is publicly visible to anyone who inspects the source or network requests. Proxy API calls through your backend, which holds the key.
+
+**If a key leaks:**
+
+1. Revoke the key immediately
+2. Audit logs for unauthorized usage
+3. Generate a new key
+4. Investigate how it leaked and fix the cause
+
+Also: send keys in headers (`Authorization: Bearer <key>`), never URLs (URLs get logged); separate keys per environment and per service; rotate about every 90 days; prefer short-lived tokens; alert on unusual volume or unknown IPs.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-apikey-q1", "type": "mcq", "prompt": "Your third-party API key shipped in the React bundle. The right fix is:",
+    "options": [{"id":"a","text":"Obfuscate the bundle"},{"id":"b","text":"Call the API via your backend, which holds the key, and rotate the exposed key"},{"id":"c","text":"Move the key to localStorage"},{"id":"d","text":"Add it to the URL"}],
+    "correct": "b", "explanation": "Anything shipped to the browser is public; proxy server-side and revoke the leaked key." },
+  { "id": "backend-apis-notes-security-apikey-q2", "type": "mcq", "prompt": "First step when a key is confirmed leaked?",
+    "options": [{"id":"a","text":"Write a postmortem"},{"id":"b","text":"Revoke it immediately"},{"id":"c","text":"Wait for abuse"},{"id":"d","text":"Rename the env var"}],
+    "correct": "b", "explanation": "Revoke first, then audit usage, issue a new key and fix the root cause." }
+] }
+```
+
+## CORS and ALLOWED_HOSTS
+
+Basics (Same-Origin Policy, preflight, `Allow-Credentials` needing an explicit origin) are in the web-security lesson. Key points to restate:
+
+- CORS is enforced by the **browser**; server-to-server calls aren't affected.
+- `Access-Control-Allow-Origin: *` is a bad idea for authenticated APIs.
+
+```text
+Access-Control-Allow-Origin: https://frontend.com
+Access-Control-Allow-Methods: GET, POST, PUT
+Access-Control-Allow-Headers: Content-Type, Authorization
+```
+
+Django's two controls are easy to conflate:
+
+| | `ALLOWED_HOSTS` | `CORS_ALLOWED_ORIGINS` |
+|---|---|---|
+| Protects against | Host header attacks (cache poisoning, password-reset-link poisoning, malicious absolute URLs) | Unauthorized cross-origin JS reading the response |
+| Enforced by | Django (server-side) | The browser |
+| Checks | Request `Host` header | Request `Origin` header |
+| On mismatch | Django returns `400` before any view runs | Browser blocks the response from JS (request may still reach the server) |
+| Scope | Which domains this instance serves at all | Which frontend origins may call the API from a browser |
+
+```text
+ALLOWED_HOSTS = [
+    "example.com",
+    "www.example.com",
+]
+```
+
+Without a locked-down `ALLOWED_HOSTS`, an attacker can send an arbitrary `Host` header and make Django build absolute URLs (password-reset links) pointing at their domain.
+
+Deploy checklist: run `python manage.py check --deploy`; golden rule is `DEBUG = False` plus secure cookie and HTTPS settings before production.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-hosts-q1", "type": "mcq", "prompt": "A request arrives with Host: evil.com. What does Django do when ALLOWED_HOSTS excludes it?",
+    "options": [{"id":"a","text":"Serves it normally"},{"id":"b","text":"Returns 400 before any view runs"},{"id":"c","text":"Adds a CORS header"},{"id":"d","text":"Redirects to HTTPS"}],
+    "correct": "b", "explanation": "ALLOWED_HOSTS is a server-side Host header check that rejects mismatches with 400." },
+  { "id": "backend-apis-notes-security-hosts-q2", "type": "mcq", "prompt": "Which command audits Django production security settings?",
+    "options": [{"id":"a","text":"python manage.py check --deploy"},{"id":"b","text":"python manage.py migrate"},{"id":"c","text":"python manage.py collectstatic"},{"id":"d","text":"python manage.py shell"}],
+    "correct": "a", "explanation": "check --deploy flags insecure settings such as DEBUG, cookie flags and missing HSTS." }
+] }
+```
+
+## API security checklist
+
+**Authentication and authorization**
+- OAuth 2.0 / OpenID Connect for delegated access
+- JWTs: short expiry (15 min access, 7 day refresh), signed with RS256
+- API keys for server-to-server only
+- RBAC and least privilege per key/token
+- Never use Basic Auth in production
+
+**Transport**
+- HTTPS / TLS 1.2+ everywhere; redirect HTTP to HTTPS
+- Pin certificates for mobile clients
+- Enable HSTS:
+
+```text
+Strict-Transport-Security: max-age=31536000
+```
+
+**Input validation**
+
+```text
+Every field -> validate type, length, format, range
+Reject unexpected fields (allowlist, not blocklist)
+Sanitize before storing: prevent SQLi, XSS, command injection
+Parameterized queries, never string-concatenated SQL
+```
+
+**Rate limiting**: limit per user/IP (e.g. 100 req/min) against brute force and DDoS; return `429` with `Retry-After`.
+
+| Layer | Tool |
+|---|---|
+| Global | Nginx / Cloudflare |
+| Per-user | Token bucket / sliding window |
+| Per-endpoint | Stricter limits on auth routes |
+
+**Data security**: AES-256 at rest, TLS in transit, mask tokens/passwords/PII in logs, bcrypt/Argon2 for passwords (never MD5/SHA1).
+
+**API gateway** (AWS API Gateway, Kong):
+
+```text
+Centralize auth at the gateway layer
+Strip internal headers before forwarding
+Log all requests with correlation IDs
+Block unexpected HTTP methods
+Set strict CORS policy
+```
+
+**Security headers:**
+
+```text
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Content-Security-Policy: default-src 'self'
+X-XSS-Protection: 1; mode=block
+```
+
+**Versioning as security**: version the API (`/v1/`, `/v2/`) so old vulnerable versions can be retired.
+
+**Logging and monitoring**: log IP, endpoint, status, latency, user ID. Never log passwords, tokens or full card numbers. Alert on 4xx/5xx spikes, unusual geo-access, brute-force attempts and bursts of 401s. Use SIEM tools (Datadog, Splunk, ELK).
+
+| What | How |
+|---|---|
+| Pen testing | OWASP ZAP, Burp Suite |
+| Dependency vulns | `npm audit`, `pip-audit`, Snyk |
+| SAST | SonarQube, Semgrep |
+| API spec linting | Spectral (OpenAPI rules) |
+
+**Mindset:** treat every input as hostile, every token as temporary, every secret as already leaked until proven otherwise.
+
+> Secure an API through strong authentication, input validation, rate limiting, HTTPS, proper access control and continuous monitoring.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-checklist-q1", "type": "mcq", "prompt": "What does the HSTS header do?",
+    "options": [{"id":"a","text":"Tells browsers to use HTTPS only for the domain for max-age seconds"},{"id":"b","text":"Blocks framing of the page"},{"id":"c","text":"Disables inline scripts"},{"id":"d","text":"Limits request rate"}],
+    "correct": "a", "explanation": "Strict-Transport-Security makes browsers refuse plain HTTP to the host, defeating downgrade attacks." },
+  { "id": "backend-apis-notes-security-checklist-q2", "type": "mcq", "prompt": "Which header stops your page being embedded in an attacker's iframe (clickjacking)?",
+    "options": [{"id":"a","text":"X-Content-Type-Options: nosniff"},{"id":"b","text":"X-Frame-Options: DENY"},{"id":"c","text":"Retry-After"},{"id":"d","text":"Access-Control-Allow-Origin"}],
+    "correct": "b", "explanation": "X-Frame-Options: DENY (or CSP frame-ancestors) prevents framing; nosniff stops MIME sniffing." },
+  { "id": "backend-apis-notes-security-checklist-q3", "type": "mcq", "prompt": "Which tool finds known-vulnerable Python dependencies?",
+    "options": [{"id":"a","text":"pip-audit"},{"id":"b","text":"Burp Suite"},{"id":"c","text":"Spectral"},{"id":"d","text":"Kong"}],
+    "correct": "a", "explanation": "pip-audit (like npm audit or Snyk) checks dependencies against vulnerability databases; Burp is for pen testing." }
+] }
+```
+
+## Key takeaways
+
+- SQLi: prepared statements first, then validation, least privilege, hidden errors, WAF as a bonus layer.
+- XSS: encode output, CSP, HttpOnly cookies, avoid innerHTML/document.write.
+- CSRF: tokens and SameSite; double-submit cookie and custom headers for APIs.
+- Secrets live in env vars or a manager, never in code, Git or logs; rotate and audit.
+- ALLOWED_HOSTS guards the Host header server-side; CORS is browser-enforced.
+- Ship with HTTPS, HSTS, security headers, rate limits, gateway controls, logging and regular scans.
+
+```knowledge-check
+{ "questions": [
+  { "id": "backend-apis-notes-security-takeaways-q1", "type": "mcq", "prompt": "Which layer of defense is the PRIMARY fix for SQL injection?",
+    "options": [{"id":"a","text":"WAF"},{"id":"b","text":"Parameterized queries"},{"id":"c","text":"HTTPS"},{"id":"d","text":"Rate limiting"}],
+    "correct": "b", "explanation": "Parameterized queries keep input as data; the others only reduce exposure or add noise." }
+] }
+```
+$md$, 25, $json$[{"id":"backend-apis-notes-security-sqli-q1","type":"mcq","correct":"c"},{"id":"backend-apis-notes-security-sqli-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-xss-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-xss-q2","type":"mcq","correct":"c"},{"id":"backend-apis-notes-security-csrf-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-csrf-q2","type":"mcq","correct":"a"},{"id":"backend-apis-notes-security-hashing-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-secrets-q1","type":"mcq","correct":"a"},{"id":"backend-apis-notes-security-secrets-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-apikey-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-apikey-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-hosts-q1","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-hosts-q2","type":"mcq","correct":"a"},{"id":"backend-apis-notes-security-checklist-q1","type":"mcq","correct":"a"},{"id":"backend-apis-notes-security-checklist-q2","type":"mcq","correct":"b"},{"id":"backend-apis-notes-security-checklist-q3","type":"mcq","correct":"a"},{"id":"backend-apis-notes-security-takeaways-q1","type":"mcq","correct":"b"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('cd569ba9-7852-53ea-a643-a8229760f780', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Containers, Nginx and Gunicorn Deployment', 'notes', 40, $md$The Docker and containers lesson covers layers, multi-stage builds, compose and healthchecks. This lesson adds the interview-level vocabulary around it: what a container really is, image vs container, Nginx's six roles, the Gunicorn socket/service files behind Nginx, and a few ops snippets.
+
+## What containerization is
+
+Containerization packages an application with its dependencies so it runs the same everywhere.
+
+| | Container | VM |
+| --- | --- | --- |
+| OS | Shares the host kernel | Full guest OS |
+| Size | MBs | GBs |
+| Startup | Seconds | Minutes |
+| Isolation | Process level | Hardware level |
+| Performance | Near-native | Hypervisor overhead |
+
+Key concepts: **Image** (the class), **Container** (the object, a running instance), **Dockerfile** (the recipe), **Registry** (Docker Hub, ECR), **Orchestration** (Kubernetes).
+
+How isolation works: **namespaces** isolate what a process can see (process, network, filesystem); **cgroups** limit and monitor what it can use (CPU, memory, I/O).
+
+Benefits: portability, isolation, scalability, consistency, resource efficiency. Tools: Docker, Kubernetes, Podman (daemonless), Docker Compose.
+
+Real-world example: a Node version mismatch between developers and the server is eliminated by shipping the runtime inside the image.
+
+Interview one-liners: "Containers are lightweight, portable, isolated environments that share the host OS kernel." "Docker builds and runs containers; Kubernetes orchestrates them at scale."
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n40-container-q1", "type": "mcq",
+      "prompt": "What do cgroups do for a container?",
+      "options": [
+        {"id":"a","text":"Isolate the filesystem view"},
+        {"id":"b","text":"Limit and monitor CPU, memory and I/O"},
+        {"id":"c","text":"Provide a separate kernel"},
+        {"id":"d","text":"Build the image"}
+      ], "correct": "b",
+      "explanation": "Namespaces isolate what a process sees; cgroups cap and meter the resources it uses." },
+    { "id": "backend-apis-n40-container-q2", "type": "mcq",
+      "prompt": "Why do containers start in seconds while VMs take minutes?",
+      "options": [
+        {"id":"a","text":"They share the host kernel and do not boot a full guest OS"},
+        {"id":"b","text":"They use hardware virtualization"},
+        {"id":"c","text":"They are always smaller than 1 MB"},
+        {"id":"d","text":"They skip networking"}
+      ], "correct": "a",
+      "explanation": "No guest OS boot is needed; a container is an isolated process on the host kernel." }
+] }
+```
+
+## Image vs container
+
+Analogy: the image is a cookie cutter, the container is a cookie.
+
+| | Image | Container |
+| --- | --- | --- |
+| State | Static | Dynamic (running or stopped) |
+| Storage | On disk | Memory plus a thin writable layer |
+| Mutability | Read-only | Writable (changes are lost when the container is removed) |
+| Creation | Built from a Dockerfile | Created with `docker run` |
+
+```bash
+docker build -t myapp .   # build an image from the Dockerfile
+docker run myapp          # start a container from the image
+docker ps                 # list running containers
+docker images             # list local images
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n40-image-q1", "type": "mcq",
+      "prompt": "You write a file inside a running container, then remove the container. What happens to the file?",
+      "options": [
+        {"id":"a","text":"It is saved into the image"},
+        {"id":"b","text":"It is lost, because the writable layer goes away with the container (use a volume to persist)"},
+        {"id":"c","text":"It moves to the registry"},
+        {"id":"d","text":"It is kept in the Dockerfile"}
+      ], "correct": "b",
+      "explanation": "Images are read-only; container writes live in a thin layer that is discarded on removal." }
+] }
+```
+
+## Nginx: six roles
+
+1. **Reverse proxy**: forwards client requests to backend servers.
+2. **Load balancer**: spreads traffic across instances (`round-robin`, `least_conn`, `ip_hash`).
+3. **Static file server**: serves HTML/CSS/JS/images directly, fast.
+4. **SSL/TLS termination**: handles HTTPS so the app speaks plain HTTP internally.
+5. **Caching**: caches responses to cut backend load.
+6. **Rate limiting / security**: throttles abusive clients and hides backend servers.
+
+| Without Nginx | With Nginx |
+| --- | --- |
+| App handles TLS, static files and raw traffic itself | Nginx terminates TLS and serves static files |
+| Single instance exposed directly | Load balanced across instances |
+| No caching or throttling layer | Caching and rate limiting at the edge |
+| Backend directly reachable | Backend hidden behind the proxy |
+
+Deployment pattern:
+
+```text
+Client -> Nginx (80/443)
+            /api -> App (port 3000)
+            /    -> Static files
+            Load balance -> Instance 1, 2, 3
+```
+
+Load balancing algorithm theory is in the load balancing lesson; the author also flagged studying 8 load balancer algorithms beyond round-robin, `least_conn` and `ip_hash`.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n40-nginx-q1", "type": "mcq",
+      "prompt": "Which Nginx role lets your Django app speak plain HTTP internally while clients use HTTPS?",
+      "options": [
+        {"id":"a","text":"Static file server"},
+        {"id":"b","text":"SSL/TLS termination"},
+        {"id":"c","text":"Rate limiting"},
+        {"id":"d","text":"Caching"}
+      ], "correct": "b",
+      "explanation": "Nginx terminates TLS at the edge and proxies plain HTTP to the app." },
+    { "id": "backend-apis-n40-nginx-q2", "type": "mcq",
+      "prompt": "Which Nginx balancing method keeps a given client IP on the same backend?",
+      "options": [
+        {"id":"a","text":"round-robin"},
+        {"id":"b","text":"least_conn"},
+        {"id":"c","text":"ip_hash"},
+        {"id":"d","text":"random"}
+      ], "correct": "c",
+      "explanation": "ip_hash hashes the client address so it maps consistently to one server." }
+] }
+```
+
+## Gunicorn behind Nginx: .sock, .service, .socket
+
+Three files make Gunicorn a managed service:
+- **`.sock`**: a Unix domain socket used for inter-process communication between Nginx and Gunicorn; faster than TCP on the same host.
+- **`.service`**: the systemd unit that runs and manages the Gunicorn process.
+- **`.socket`**: the systemd socket unit that creates the `.sock` and enables socket activation (systemd listens first and starts Gunicorn on the first connection).
+
+Django must trust the proxy headers once TLS ends at Nginx: set `SECURE_PROXY_SSL_HEADER` (reads `X-Forwarded-Proto` so `request.is_secure()` is correct) and `CSRF_TRUSTED_ORIGINS` for the public HTTPS origin.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n40-gunicorn-q1", "type": "mcq",
+      "prompt": "What is the job of the systemd `.socket` unit?",
+      "options": [
+        {"id":"a","text":"Run the Django migrations"},
+        {"id":"b","text":"Create the Unix socket and start Gunicorn on first connection (socket activation)"},
+        {"id":"c","text":"Terminate TLS"},
+        {"id":"d","text":"Load balance across servers"}
+      ], "correct": "b",
+      "explanation": ".socket owns the listening socket; .service runs Gunicorn; Nginx talks to the .sock." },
+    { "id": "backend-apis-n40-gunicorn-q2", "type": "mcq",
+      "prompt": "Why set SECURE_PROXY_SSL_HEADER when Nginx terminates TLS?",
+      "options": [
+        {"id":"a","text":"So Django can tell the original request was HTTPS via X-Forwarded-Proto"},
+        {"id":"b","text":"To disable CSRF"},
+        {"id":"c","text":"To enable gzip"},
+        {"id":"d","text":"To change the Unix socket path"}
+      ], "correct": "a",
+      "explanation": "Without it Django sees plain HTTP from the proxy and mishandles secure-cookie and redirect logic." }
+] }
+```
+
+## Ops snippets: WSL DNS fix and cloned-VM identity
+
+WSL with systemd-resolved, when DNS breaks:
+
+```bash
+sudo rm /etc/resolv.conf
+sudo ln -s /run/systemd/resolve/resolv.conf /etc/resolv.conf
+```
+
+A cloned Linux VM shares the original's machine-id, so clones collide on DHCP leases and systemd identity. Reset it and the hostname:
+
+```bash
+sudo rm -rf /etc/machine-id
+sudo systemd-machine-id-setup
+sudo hostnamectl set-hostname nayan
+hostname
+sudo reboot
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n40-ops-q1", "type": "mcq",
+      "prompt": "Two cloned VMs get the same DHCP address and confuse the network. What is the likely cause and fix?",
+      "options": [
+        {"id":"a","text":"Shared /etc/machine-id; regenerate it with systemd-machine-id-setup and set a unique hostname"},
+        {"id":"b","text":"Different kernels; reinstall"},
+        {"id":"c","text":"Docker bridge conflict; restart Docker"},
+        {"id":"d","text":"Nginx cache; clear it"}
+      ], "correct": "a",
+      "explanation": "Clones that keep one machine-id present the same identity to DHCP and systemd." }
+] }
+```
+
+## CI/CD sketch and 40 Days of Kubernetes start
+
+CI/CD target setup: self-hosted GitLab; the React + Django + Celery + Redis stack all containerized; Dev and Staging mirror production; GitLab Runners auto-deploy to Kubernetes clusters (Minikube or k3s for the lower environments).
+
+"40 Days of Kubernetes" notes, days 1-3:
+- Setup: `alias k=kubectl` in `~/.bash_profile`, then `source ~/.bash_profile`.
+- Day 1: Docker vs VM (containers share the host kernel).
+- Day 2: basic Docker commands.
+- Day 3: multi-stage builds (covered in the Docker lesson).
+
+The Kubernetes architecture and kubectl lesson in this section continues from here.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n40-cicd-q1", "type": "mcq",
+      "prompt": "Why mirror production in Dev and Staging environments?",
+      "options": [
+        {"id":"a","text":"To catch environment-specific failures before production"},
+        {"id":"b","text":"To avoid writing tests"},
+        {"id":"c","text":"To reduce image size"},
+        {"id":"d","text":"To skip code review"}
+      ], "correct": "a",
+      "explanation": "Parity makes a pass in staging a meaningful signal for production." }
+] }
+```
+
+## Key takeaways
+
+- Containers share the host kernel; namespaces isolate, cgroups limit; image = class, container = object with a throwaway writable layer.
+- Nginx: reverse proxy, load balancer, static server, TLS termination, caching, rate limiting.
+- Gunicorn: `.socket` activates, `.service` runs, `.sock` is the fast local link; tell Django about the proxy headers.
+- Clone VMs need a fresh machine-id and hostname.
+$md$, 25, $json$[{"id":"backend-apis-n40-container-q1","type":"mcq","correct":"b"},{"id":"backend-apis-n40-container-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n40-image-q1","type":"mcq","correct":"b"},{"id":"backend-apis-n40-nginx-q1","type":"mcq","correct":"b"},{"id":"backend-apis-n40-nginx-q2","type":"mcq","correct":"c"},{"id":"backend-apis-n40-gunicorn-q1","type":"mcq","correct":"b"},{"id":"backend-apis-n40-gunicorn-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n40-ops-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n40-cicd-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('870700f3-372b-5b3b-9f74-c8c07db892f9', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Optimizing Backend Memory and CPU', 'notes', 41, $md$An 8-point checklist for the interview question "how would you optimize a Python backend's memory and CPU?". Caching, Celery and Docker have their own lessons; this lesson stitches them into one answer and adds worker sizing, pooling and profiling.
+
+## 1. Async where it matters
+
+FastAPI handles I/O concurrency natively:
+
+```py
+@app.get("/users")
+async def get_users():
+    return await db.fetch_all("SELECT * FROM users")
+```
+
+Django 4.1+ supports async views. Rule: async helps I/O-bound work; never use it for CPU-bound work (offload that to workers).
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-async-q1", "type": "mcq",
+      "prompt": "Which workload does async NOT speed up?",
+      "options": [
+        {"id":"a","text":"Waiting on database queries"},
+        {"id":"b","text":"Calling external HTTP APIs"},
+        {"id":"c","text":"CPU-bound number crunching"},
+        {"id":"d","text":"Reading from a socket"}
+      ], "correct": "c",
+      "explanation": "Async overlaps waiting; CPU-bound work still occupies the event loop and needs worker processes." }
+] }
+```
+
+## 2. Database efficiency
+
+- Fix N+1 queries with `select_related` (FK/one-to-one) and `prefetch_related` (many).
+- Fetch fewer columns with `.only()` / `.defer()`.
+- Add indexes on filtered and joined columns.
+- Paginate every list.
+
+```py
+# N+1: one query per user for the profile
+for user in User.objects.all():
+    print(user.profile.bio)
+
+# fixed: one joined query
+for user in User.objects.select_related("profile"):
+    print(user.profile.bio)
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-db-q1", "type": "mcq",
+      "prompt": "A loop reads `user.profile.bio` for 1,000 users and issues 1,001 queries. What is the fix?",
+      "options": [
+        {"id":"a","text":"select_related(\"profile\") on the queryset"},
+        {"id":"b","text":"Add more Gunicorn workers"},
+        {"id":"c","text":"Switch to async"},
+        {"id":"d","text":"Cache the whole table in a global"}
+      ], "correct": "a",
+      "explanation": "select_related joins the profile in the same query, removing the per-row lookup." }
+] }
+```
+
+## 3. Caching
+
+Cache hot reads in Redis (or Django's cache API / `@cache_page`) with a timeout.
+
+```py
+from django.core.cache import cache
+
+def get_product(pid):
+    key = f"product:{pid}"
+    product = cache.get(key)
+    if product is None:
+        product = Product.objects.get(id=pid)
+        cache.set(key, product, timeout=300)
+    return product
+```
+
+FastAPI: `aiocache` or `aioredis`. See the Redis caching lesson for stampede and invalidation.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-cache-q1", "type": "mcq",
+      "prompt": "What does `timeout=300` in `cache.set` do?",
+      "options": [
+        {"id":"a","text":"Expires the entry after 300 seconds so stale data is bounded"},
+        {"id":"b","text":"Limits the cache to 300 keys"},
+        {"id":"c","text":"Retries the DB 300 times"},
+        {"id":"d","text":"Sets 300 workers"}
+      ], "correct": "a",
+      "explanation": "The TTL bounds staleness and memory use." }
+] }
+```
+
+## 4. Background tasks
+
+Move slow work off the request path: Celery for durable jobs, FastAPI `BackgroundTasks` for light fire-and-forget.
+
+```py
+@app.post("/report")
+async def create_report(background_tasks: BackgroundTasks):
+    background_tasks.add_task(generate_report)
+    return {"status": "queued"}
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-bg-q1", "type": "mcq",
+      "prompt": "When should you prefer Celery over FastAPI BackgroundTasks?",
+      "options": [
+        {"id":"a","text":"The job must survive a restart, be retried and be scaled across workers"},
+        {"id":"b","text":"The job takes a few milliseconds"},
+        {"id":"c","text":"You want no broker"},
+        {"id":"d","text":"The job is CPU-free and trivial"}
+      ], "correct": "a",
+      "explanation": "BackgroundTasks run in the app process and die with it; Celery gives durability, retries and scaling." }
+] }
+```
+
+## 5. Worker configuration
+
+Use Gunicorn with Uvicorn workers for ASGI, sized at about `2 * CPU + 1`.
+
+```bash
+gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker      # FastAPI
+gunicorn myproject.wsgi:application -w 4                      # Django
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-workers-q1", "type": "mcq",
+      "prompt": "On a 4-core box, the classic Gunicorn worker rule suggests how many workers?",
+      "options": [
+        {"id":"a","text":"2"},
+        {"id":"b","text":"9"},
+        {"id":"c","text":"100"},
+        {"id":"d","text":"1"}
+      ], "correct": "b",
+      "explanation": "2 * 4 + 1 = 9, then tune against memory and measured load." }
+] }
+```
+
+## 6. Avoiding memory leaks
+
+- Avoid large global structures that grow forever.
+- Stream with generators instead of loading everything.
+- Use `with` blocks so files and connections close.
+
+```py
+def read_large_file(path):
+    with open(path) as f:
+        for line in f:
+            yield line
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-memory-q1", "type": "mcq",
+      "prompt": "Why does `read_large_file` use `yield`?",
+      "options": [
+        {"id":"a","text":"It streams one line at a time, keeping memory flat"},
+        {"id":"b","text":"It compresses the file"},
+        {"id":"c","text":"It makes the read faster by caching"},
+        {"id":"d","text":"It closes the file twice"}
+      ], "correct": "a",
+      "explanation": "A generator never materializes the whole file." }
+] }
+```
+
+## 7. Connection pooling
+
+Reuse DB connections instead of reconnecting per request. Django: `CONN_MAX_AGE: 60` in `DATABASES`. SQLAlchemy: `pool_size` on the engine.
+
+```py
+DATABASES = {"default": {"ENGINE": "django.db.backends.postgresql", "CONN_MAX_AGE": 60}}
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-pool-q1", "type": "mcq",
+      "prompt": "What does Django's `CONN_MAX_AGE: 60` do?",
+      "options": [
+        {"id":"a","text":"Keeps a DB connection open and reused for up to 60 seconds"},
+        {"id":"b","text":"Deletes rows older than 60 days"},
+        {"id":"c","text":"Caps queries to 60 per request"},
+        {"id":"d","text":"Sets a 60 second request timeout"}
+      ], "correct": "a",
+      "explanation": "Persistent connections avoid the handshake cost on every request." }
+] }
+```
+
+## 8. Profiling and monitoring
+
+| Tool | Use |
+| --- | --- |
+| cProfile / py-spy | CPU hot spots (py-spy attaches to a live process) |
+| memory_profiler | Line-by-line memory use |
+| Django Debug Toolbar | Query counts and timings per request |
+| Prometheus + Grafana | Metrics and dashboards |
+| Sentry | Error tracking |
+
+Interview summary, four areas: efficient I/O (async), efficient DB (N+1, indexes, pooling), efficient processing (caching, background tasks, workers), and observability (profile before optimizing).
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n41-profile-q1", "type": "mcq",
+      "prompt": "Which tool inspects a running production Python process for CPU hot spots without code changes?",
+      "options": [
+        {"id":"a","text":"py-spy"},
+        {"id":"b","text":"Django Debug Toolbar"},
+        {"id":"c","text":"Sentry"},
+        {"id":"d","text":"memory_profiler"}
+      ], "correct": "a",
+      "explanation": "py-spy samples a live process externally; the toolbar is a dev-time tool and Sentry tracks errors." }
+] }
+```
+
+## Key takeaways
+
+- Async for I/O only; offload CPU work; fix N+1 with `select_related`/`prefetch_related`; paginate and index.
+- Cache with TTLs, background-task slow work, size workers near `2*CPU+1`, pool DB connections (`CONN_MAX_AGE`).
+- Stream with generators and `with`; measure with py-spy/cProfile before changing anything.
+$md$, 20, $json$[{"id":"backend-apis-n41-async-q1","type":"mcq","correct":"c"},{"id":"backend-apis-n41-db-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n41-cache-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n41-bg-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n41-workers-q1","type":"mcq","correct":"b"},{"id":"backend-apis-n41-memory-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n41-pool-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n41-profile-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('6159a7a3-07d3-5658-98c4-511805c4ca2a', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Kubernetes Architecture and kubectl', 'notes', 42, $md$Pods, Deployments, Services, namespaces and DaemonSets are taught hands-on in the 100-days-of-devops course (pods, deployments and rollouts, services/endpoints/FQDN, namespaces, probes, DaemonSets, scheduling and taints). This lesson is the interview recall layer: cluster components, ways to create a cluster, node maintenance, a kubectl cheat sheet, and the gaps those days leave.
+
+## Cluster architecture
+
+**Control plane:** API Server (front door for every kubectl call), etcd (the cluster state store), Scheduler (places pods on nodes), Controller Manager (reconciles actual state toward desired state).
+
+**Worker node:** kubelet (runs pods on the node), kube-proxy (service networking rules), container runtime (containerd or CRI-O).
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-arch-q1", "type": "mcq",
+      "prompt": "Which component stores all cluster state?",
+      "options": [
+        {"id":"a","text":"kubelet"},
+        {"id":"b","text":"etcd"},
+        {"id":"c","text":"kube-proxy"},
+        {"id":"d","text":"Scheduler"}
+      ], "correct": "b",
+      "explanation": "etcd is the key-value store behind the API server." },
+    { "id": "backend-apis-n42-arch-q2", "type": "mcq",
+      "prompt": "Which component decides which node a new pod runs on?",
+      "options": [
+        {"id":"a","text":"Scheduler"},
+        {"id":"b","text":"kubelet"},
+        {"id":"c","text":"containerd"},
+        {"id":"d","text":"Controller Manager"}
+      ], "correct": "a",
+      "explanation": "The Scheduler assigns pods to nodes; the kubelet then runs them." }
+] }
+```
+
+## Creating a cluster
+
+```bash
+kind create cluster --name my-cluster
+minikube start --driver=docker
+```
+
+Multi-node kind (control plane plus 2 workers), applied with `kind create cluster --config config.yaml`:
+
+```yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
+```
+
+Switch between clusters:
+
+```bash
+kubectl config get-contexts
+kubectl config use-context kind-my-cluster
+kubectl config view
+```
+
+Managed (EKS) and self-built (kubeadm):
+
+```bash
+eksctl create cluster --name my-cluster --region ap-south-1 \
+  --nodegroup-name workers --node-type t3.medium --nodes 2
+
+# kubeadm
+kubeadm init --pod-network-cidr=10.244.0.0/16
+mkdir -p $HOME/.kube && sudo cp /etc/kubernetes/admin.conf $HOME/.kube/config
+# apply the Flannel CNI manifest, then on each worker:
+kubeadm join <master-ip>:6443 --token <token> --discovery-token-ca-cert-hash sha256:<hash>
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-create-q1", "type": "mcq",
+      "prompt": "After `kubeadm init`, why must you install a CNI such as Flannel?",
+      "options": [
+        {"id":"a","text":"Pods need a network plugin to communicate; nodes stay NotReady without one"},
+        {"id":"b","text":"It installs kubectl"},
+        {"id":"c","text":"It generates the join token"},
+        {"id":"d","text":"It creates etcd"}
+      ], "correct": "a",
+      "explanation": "kubeadm does not ship a pod network; the CNI provides it." },
+    { "id": "backend-apis-n42-create-q2", "type": "mcq",
+      "prompt": "Which command switches kubectl to a different cluster?",
+      "options": [
+        {"id":"a","text":"kubectl config use-context <name>"},
+        {"id":"b","text":"kubectl switch <name>"},
+        {"id":"c","text":"kubectl get-contexts <name>"},
+        {"id":"d","text":"kubectl cluster set <name>"}
+      ], "correct": "a",
+      "explanation": "Contexts bundle cluster, user and namespace; use-context selects one." }
+] }
+```
+
+## Node maintenance
+
+```bash
+kubectl get nodes
+kubectl describe node <node>
+kubectl cordon <node>                       # stop scheduling new pods
+kubectl drain <node> --ignore-daemonsets    # evict pods safely
+kubectl uncordon <node>                     # resume scheduling
+kubectl top nodes                           # resource usage (needs metrics-server)
+kubectl top pods
+```
+
+`cordon` blocks new pods only; `drain` also evicts existing ones (DaemonSet pods are skipped via `--ignore-daemonsets`).
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-node-q1", "type": "mcq",
+      "prompt": "You must patch a node. What is the safe sequence?",
+      "options": [
+        {"id":"a","text":"drain --ignore-daemonsets, patch and reboot, then uncordon"},
+        {"id":"b","text":"delete the node object, then reboot"},
+        {"id":"c","text":"uncordon, then patch"},
+        {"id":"d","text":"scale replicas to 0"}
+      ], "correct": "a",
+      "explanation": "Drain evicts workloads gracefully, you patch, then uncordon returns the node to service." }
+] }
+```
+
+## Namespaces and deployments with kubectl
+
+```bash
+kubectl get namespaces
+kubectl create namespace dev
+kubectl config set-context --current --namespace=dev
+
+kubectl apply -f deployment.yaml
+kubectl get deployments
+kubectl scale deployment my-app --replicas=5
+kubectl set image deploy/my-app my-app=my-app:1.9.1
+kubectl rollout status deploy/my-app
+kubectl rollout history deploy/my-app
+kubectl rollout undo deploy/my-app
+```
+
+A Deployment manages a ReplicaSet and performs a traffic-aware rolling update. Minimal Deployment:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deploy
+  labels:
+    env: demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      env: demo
+  template:
+    metadata:
+      labels:
+        env: demo
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-deploy-q1", "type": "mcq",
+      "prompt": "A rollout to 1.9.1 breaks production. Which command restores the previous version?",
+      "options": [
+        {"id":"a","text":"kubectl rollout undo deploy/my-app"},
+        {"id":"b","text":"kubectl delete namespace dev"},
+        {"id":"c","text":"kubectl uncordon"},
+        {"id":"d","text":"kubectl cordon"}
+      ], "correct": "a",
+      "explanation": "rollout undo returns the Deployment to its previous ReplicaSet revision." }
+] }
+```
+
+## Pods, imperative vs declarative, `1/1`
+
+```bash
+kubectl get pods -A
+kubectl get pods -o wide
+kubectl logs -f <pod>
+kubectl exec -it <pod> -- /bin/sh
+kubectl describe pod <pod>
+kubectl edit pod <pod>
+kubectl delete pod <pod>
+kubectl explain pod
+```
+
+Imperative creates directly; declarative applies a file. Generate YAML without creating anything:
+
+```bash
+kubectl run nginx-pod --image=nginx:latest
+kubectl run nginx-pod --image=nginx:latest --dry-run=client -o yaml > sample.yaml
+kubectl apply -f sample.yaml
+```
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-pod
+spec:
+  containers:
+    - name: nginx-container
+      image: nginx:latest
+```
+
+In `kubectl get pods`, `1/1` in READY means ready containers over total containers in the pod.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-pods-q1", "type": "mcq",
+      "prompt": "What does READY `1/2` mean for a pod?",
+      "options": [
+        {"id":"a","text":"One of its two containers is ready"},
+        {"id":"b","text":"One of two replicas exists"},
+        {"id":"c","text":"One restart out of two allowed"},
+        {"id":"d","text":"One node out of two"}
+      ], "correct": "a",
+      "explanation": "READY is ready containers / total containers in that pod." },
+    { "id": "backend-apis-n42-pods-q2", "type": "mcq",
+      "prompt": "How do you generate a pod manifest without creating the pod?",
+      "options": [
+        {"id":"a","text":"kubectl run ... --dry-run=client -o yaml"},
+        {"id":"b","text":"kubectl explain pod"},
+        {"id":"c","text":"kubectl top pods"},
+        {"id":"d","text":"kubectl edit pod"}
+      ], "correct": "a",
+      "explanation": "Dry-run client side with YAML output prints the object without sending it." }
+] }
+```
+
+## Key objects and Services
+
+| Object | Purpose |
+| --- | --- |
+| Pod | Smallest deployable unit (one or more containers) |
+| Deployment | Replicas plus rolling updates |
+| Service | Stable endpoint for changing pod IPs |
+| ConfigMap | Non-secret configuration |
+| Secret | Sensitive data (base64-encoded, not encrypted by default) |
+| Ingress | HTTP routing into the cluster |
+| HPA | Autoscale pods on metrics |
+| DaemonSet | One pod per node |
+
+Pod IPs change when pods restart, so a Service gives a stable address. Service types: **ClusterIP** (default, internal only), **NodePort** (opens a port on every node), **LoadBalancer** (cloud load balancer). Port fields: `port` is the Service port, `targetPort` the container port, `nodePort` the node-level port.
+
+```bash
+kubectl get endpoints         # or: kubectl get ep
+kubectl expose deploy/nginx-demo --name=svc-demo --port 80 -n demo
+```
+
+DNS across namespaces uses `<service>.<namespace>.svc.cluster.local`; pods get search domains in `/etc/resolv.conf`, so short names work inside the same namespace.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-svc-q1", "type": "mcq",
+      "prompt": "Which Service type is the default and reachable only inside the cluster?",
+      "options": [
+        {"id":"a","text":"ClusterIP"},
+        {"id":"b","text":"NodePort"},
+        {"id":"c","text":"LoadBalancer"},
+        {"id":"d","text":"ExternalName"}
+      ], "correct": "a",
+      "explanation": "ClusterIP is the default and internal-only." },
+    { "id": "backend-apis-n42-svc-q2", "type": "mcq",
+      "prompt": "A pod in namespace `web` needs service `db` in namespace `data`. Which name works?",
+      "options": [
+        {"id":"a","text":"db.data.svc.cluster.local"},
+        {"id":"b","text":"db.web.svc.cluster.local"},
+        {"id":"c","text":"data.db.local"},
+        {"id":"d","text":"db"}
+      ], "correct": "a",
+      "explanation": "The short name resolves only in the same namespace; cross-namespace needs service.namespace." }
+] }
+```
+
+## DaemonSet supplement
+
+A DaemonSet runs one pod per node: new nodes get one automatically, removed nodes' pods are garbage-collected. Use cases: log shippers (Fluentd, Filebeat), monitoring agents (Node Exporter, Datadog), CNI plugins (Calico, Flannel), storage daemons (Ceph, Gluster).
+
+```yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: log-collector
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels:
+      app: log-collector
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app: log-collector
+    spec:
+      nodeSelector:
+        disktype: ssd
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: fluentd
+          image: fluentd:v1.14
+          resources:
+            limits:
+              memory: 200Mi
+              cpu: 100m
+          volumeMounts:
+            - name: varlog
+              mountPath: /var/log
+      volumes:
+        - name: varlog
+          hostPath:
+            path: /var/log
+```
+
+```bash
+kubectl get daemonset -n kube-system
+kubectl describe daemonset log-collector -n kube-system
+kubectl rollout status daemonset/log-collector -n kube-system
+kubectl rollout undo daemonset/log-collector -n kube-system
+```
+
+| | DaemonSet | Deployment |
+| --- | --- | --- |
+| Pod count | One per (matching) node | Fixed replica count |
+| Scheduling | Follows nodes | Scheduler picks nodes |
+| Typical use | Node-level agents | Stateless apps |
+
+Tolerations let node-level pods such as `kube-proxy` and CNI run on tainted nodes (for example the control plane).
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-ds-q1", "type": "mcq",
+      "prompt": "Why does a log-collector DaemonSet need a toleration for the control-plane taint?",
+      "options": [
+        {"id":"a","text":"Control-plane nodes are tainted NoSchedule, and without it no log pod runs there"},
+        {"id":"b","text":"Tolerations raise CPU limits"},
+        {"id":"c","text":"It selects SSD disks"},
+        {"id":"d","text":"It enables rollouts"}
+      ], "correct": "a",
+      "explanation": "Taints repel pods; a matching toleration lets the DaemonSet pod schedule onto those nodes." }
+] }
+```
+
+## Interview angle and activity log
+
+EigenAlign-style answer for "how did you run multi-tenant workloads on Kubernetes": a multi-tenant deployment with liveness and readiness probes per service; a GitLab CI pipeline validate -> test -> build -> push -> deploy; node affinity for tenant isolation; resource quotas per namespace so one tenant cannot starve others.
+
+Hands-on log from the notes: K8s fundamentals, TLP, Helm validation, ArgoCD and Jenkins for CD, GitOps, Kustomize, rolling updates, containerd, and a single-node cluster created. Diagrams referenced in the original notes (control plane, imperative vs declarative) were images and are not reproduced here.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n42-interview-q1", "type": "mcq",
+      "prompt": "Which Kubernetes feature stops one tenant's namespace from consuming all cluster resources?",
+      "options": [
+        {"id":"a","text":"ResourceQuota per namespace"},
+        {"id":"b","text":"A bigger node"},
+        {"id":"c","text":"A readiness probe"},
+        {"id":"d","text":"An Ingress"}
+      ], "correct": "a",
+      "explanation": "ResourceQuota caps aggregate CPU, memory and object counts per namespace." }
+] }
+```
+
+## Key takeaways
+
+- Control plane: API server, etcd, scheduler, controller manager. Worker: kubelet, kube-proxy, runtime.
+- Create clusters with kind, minikube, eksctl or kubeadm (plus a CNI); switch with contexts.
+- Maintain nodes with cordon, drain `--ignore-daemonsets`, uncordon; inspect with `kubectl top`.
+- Prefer declarative `apply -f`; use `--dry-run=client -o yaml` to scaffold; `rollout undo` to recover.
+- Services give stable addressing; ClusterIP default; cross-namespace DNS via `svc.namespace.svc.cluster.local`.
+- DaemonSets are one-per-node with tolerations for tainted nodes.
+$md$, 25, $json$[{"id":"backend-apis-n42-arch-q1","type":"mcq","correct":"b"},{"id":"backend-apis-n42-arch-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n42-create-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n42-create-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n42-node-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n42-deploy-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n42-pods-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n42-pods-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n42-svc-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n42-svc-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n42-ds-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n42-interview-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
+
+INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
+VALUES ('33b01a29-507d-5b18-9315-aa7442a90471', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'Notes: Express, CSP, Auth Basics and Deploying a SPA', 'notes', 43, $md$Notes from learning the Node side of the web stack: a minimal Express server, a Content-Security-Policy experiment, API and auth fundamentals, build tooling, and how a React single-page app gets deployed. CSP theory is in the web security lesson and token auth in the API security lesson; this lesson keeps the hands-on experiment and the deployment steps.
+
+## Express basics
+
+```bash
+npm init
+npm install express
+npm install nodemon     # restart on file change
+```
+
+```js
+const express = require("express");
+const app = express();
+
+app.get("/", (req, res) => {
+  res.send("Hello");
+});
+
+app.listen(3000);
+```
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-express-q1", "type": "mcq",
+      "prompt": "What is `nodemon` for?",
+      "options": [
+        {"id":"a","text":"Restarting the Node server automatically when files change during development"},
+        {"id":"b","text":"Minifying production bundles"},
+        {"id":"c","text":"Terminating TLS"},
+        {"id":"d","text":"Running database migrations"}
+      ], "correct": "a",
+      "explanation": "nodemon watches files and restarts the process; it is a dev tool." }
+] }
+```
+
+## Content-Security-Policy experiment
+
+A middleware sets the header on every response, and `express.static` serves a `public` folder:
+
+```js
+const express = require("express");
+const app = express();
+
+app.use((req, res, next) => {
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self';" + "script-src 'self' https://unpkg.com;"
+  );
+  next();
+});
+
+app.use(express.static(__dirname + "/public"));
+app.get("/", (req, res) => res.sendFile(__dirname + "/public/index.html"));
+app.listen(3000);
+```
+
+Results of the experiment:
+- A page loading the React UMD build from `https://unpkg.com` works, because unpkg is allow-listed in `script-src`.
+- An inline `<script>` is blocked. (The test page's inline script was a short-polling stub: `getDataFromApi = async () => {}`.)
+- Adding `'unsafe-inline'` makes it run, but weakens XSS protection because injected inline scripts run too.
+
+Safer options than `'unsafe-inline'`: move the code to an external `.js` file, or use a per-request nonce (`script-src 'nonce-<random>'` with `<script nonce="...">`) or a hash. In production use the `helmet` package (`helmet.contentSecurityPolicy`) rather than hand-writing headers. See the web security lesson for the full threat model.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-csp-q1", "type": "mcq",
+      "prompt": "With `script-src 'self' https://unpkg.com`, what happens to an inline `<script>` block?",
+      "options": [
+        {"id":"a","text":"It is blocked unless you add a nonce, hash or 'unsafe-inline'"},
+        {"id":"b","text":"It runs because it is on the same origin"},
+        {"id":"c","text":"It runs only on HTTPS"},
+        {"id":"d","text":"It is rewritten by the browser"}
+      ], "correct": "a",
+      "explanation": "Inline scripts need explicit permission; a nonce or hash is the safe way." },
+    { "id": "backend-apis-n43-csp-q2", "type": "mcq",
+      "prompt": "Why avoid `'unsafe-inline'`?",
+      "options": [
+        {"id":"a","text":"It lets any injected inline script run, undoing XSS protection"},
+        {"id":"b","text":"It slows down Express"},
+        {"id":"c","text":"It blocks unpkg"},
+        {"id":"d","text":"It disables caching"}
+      ], "correct": "a",
+      "explanation": "CSP's value is refusing unknown inline code; unsafe-inline removes that." }
+] }
+```
+
+## APIs, endpoints and JSON in Node
+
+- **API**: a contract for programs to talk to each other.
+- **Endpoint**: a URL path with its parameters and authentication requirements.
+- **JSON**: the usual data format. `JSON.parse` turns a string into an object; `JSON.stringify` turns an object into a string.
+
+```js
+const https = require("https");
+
+https.get("https://api.example.com/data", (response) => {
+  let body = "";
+  response.on("data", (chunk) => (body += chunk));
+  response.on("end", () => console.log(JSON.parse(body)));
+});
+```
+
+Node apps can be written in JavaScript or TypeScript.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-json-q1", "type": "mcq",
+      "prompt": "You receive a response body as a string and need an object. Which call?",
+      "options": [
+        {"id":"a","text":"JSON.parse"},
+        {"id":"b","text":"JSON.stringify"},
+        {"id":"c","text":"Object.freeze"},
+        {"id":"d","text":"String.split"}
+      ], "correct": "a",
+      "explanation": "parse: string to object; stringify: object to string." }
+] }
+```
+
+## Authentication: sessions vs tokens
+
+Why authenticate: the server must know who is calling. Basic flow: the client sends credentials and the server answers yes or no.
+
+A bare "yes" cannot be cached and reused, because a client could fake it. So the server gives back something verifiable:
+- **Server-side session**: the server stores an identifier (and state) and the client sends the identifier back on each request.
+- **Token**: the server issues a signed token without storing permission state, and the client sends it on every request.
+
+The client stores it in `localStorage` or a cookie. See the API security lesson for JWT and cookie trade-offs (httpOnly cookies resist XSS theft; `localStorage` does not).
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-auth-q1", "type": "mcq",
+      "prompt": "What is the main difference between a session and a token approach?",
+      "options": [
+        {"id":"a","text":"Sessions keep state on the server; tokens carry verifiable claims so the server need not store them"},
+        {"id":"b","text":"Sessions need HTTPS, tokens do not"},
+        {"id":"c","text":"Tokens cannot be stored in cookies"},
+        {"id":"d","text":"Sessions never expire"}
+      ], "correct": "a",
+      "explanation": "Server-side sessions are stateful; tokens are self-contained and stateless to the server." }
+] }
+```
+
+## Build tools: Babel and Parcel
+
+- **Babel** compiles modern JS/JSX to code older environments run.
+- **HMR** (hot module replacement) swaps changed modules in the browser without a full reload.
+- **Parcel** is a zero-config bundler: watching, caching, bundling, minification, compression, consistent hashing, code splitting, differential bundling, older-browser support and tree shaking.
+
+```bash
+npx parcel build index.html
+```
+
+The bundling lesson in the frontend section covers bundlers in more depth.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-build-q1", "type": "mcq",
+      "prompt": "What does tree shaking do?",
+      "options": [
+        {"id":"a","text":"Removes unused exports from the bundle"},
+        {"id":"b","text":"Restarts the dev server"},
+        {"id":"c","text":"Compiles JSX to JS"},
+        {"id":"d","text":"Encrypts the bundle"}
+      ], "correct": "a",
+      "explanation": "Dead code that nothing imports is dropped to shrink the bundle." }
+] }
+```
+
+## Deploying a React SPA
+
+Checklist: test, optimize, build, upload, configure the server.
+
+Lazy-load routes so users download a page only when they visit it:
+
+```jsx
+const NewQuote = React.lazy(() => import("./pages/NewQuote"));
+
+<Suspense fallback={<div>Loading...</div>}>
+  <Switch>
+    <Route path="/new-quote" component={NewQuote} />
+  </Switch>
+</Suspense>
+```
+
+`npm run build` produces a `build` folder: a static site (HTML, CSS, JS) you can put on any static host such as Google Firebase, AWS or GitHub Pages.
+
+Firebase Hosting:
+
+```bash
+npm install -g firebase-tools
+firebase login
+firebase init
+# choose Hosting -> pick the project -> public directory: build
+# configure as a single-page app: yes -> GitHub integration: skip
+firebase deploy
+```
+
+The single-page-app answer rewrites all routes to `index.html` so client-side routing survives a refresh.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-spa-q1", "type": "mcq",
+      "prompt": "Why configure Firebase Hosting as a single-page app?",
+      "options": [
+        {"id":"a","text":"So every path serves index.html and client-side routes work on refresh"},
+        {"id":"b","text":"To enable server-side rendering"},
+        {"id":"c","text":"To compile the app"},
+        {"id":"d","text":"To enable a database"}
+      ], "correct": "a",
+      "explanation": "Without the rewrite, a deep link returns 404 because no such file exists." },
+    { "id": "backend-apis-n43-spa-q2", "type": "mcq",
+      "prompt": "What does `React.lazy` with `Suspense` achieve?",
+      "options": [
+        {"id":"a","text":"Loads a route's code on demand, showing a fallback while it loads"},
+        {"id":"b","text":"Caches API responses"},
+        {"id":"c","text":"Pre-renders on the server"},
+        {"id":"d","text":"Removes unused CSS"}
+      ], "correct": "a",
+      "explanation": "Dynamic import splits the bundle; Suspense renders the fallback until the chunk arrives." }
+] }
+```
+
+## AWS deployment services
+
+- **Elastic Beanstalk**: a managed platform that provisions EC2, load balancing, auto-scaling groups, CloudWatch monitoring and S3 for you.
+- Related building blocks: load balancer (LB), SNS (notifications), S3 (storage).
+- CI/CD toolchain: **CodePipeline** (orchestrates stages), **CodeBuild** (builds and tests), **CodeDeploy** (rolls out to targets), plus EBS volumes for instance storage.
+- Still to learn from the notes: Route 53 (DNS), cron jobs, and architecture patterns.
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-n43-aws-q1", "type": "mcq",
+      "prompt": "Which AWS service builds and tests code inside a CI/CD pipeline?",
+      "options": [
+        {"id":"a","text":"CodeBuild"},
+        {"id":"b","text":"CodeDeploy"},
+        {"id":"c","text":"Route 53"},
+        {"id":"d","text":"SNS"}
+      ], "correct": "a",
+      "explanation": "CodeBuild compiles and tests; CodeDeploy ships; CodePipeline connects the stages." }
+] }
+```
+
+## Key takeaways
+
+- Express: `app.get`, `app.listen`, `express.static`; nodemon for dev restarts.
+- CSP: allow-list sources, block inline scripts; use a nonce or hash (not `'unsafe-inline'`); `helmet` in production.
+- JSON: `parse` vs `stringify`; sessions are server-state, tokens are self-contained.
+- A React build is a static site: lazy-load routes, `npm run build`, host on Firebase/S3/Pages with an SPA rewrite.
+- AWS: Beanstalk for managed hosting; CodePipeline, CodeBuild and CodeDeploy for CI/CD.
+$md$, 25, $json$[{"id":"backend-apis-n43-express-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n43-csp-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n43-csp-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n43-json-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n43-auth-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n43-build-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n43-spa-q1","type":"mcq","correct":"a"},{"id":"backend-apis-n43-spa-q2","type":"mcq","correct":"a"},{"id":"backend-apis-n43-aws-q1","type":"mcq","correct":"a"}]$json$::jsonb)
+ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 
 -- Section: Frontend
 INSERT INTO course_sections (id, course_id, title, position, group_title)
@@ -49690,9 +57734,9 @@ INSERT INTO enrollments (id, user_id, course_id, enrolled_by)
 VALUES ('ba054343-59df-5bb2-8c3a-5f8232769e49', '00000000-0000-0000-0000-000000000014', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '00000000-0000-0000-0000-000000000012')
 ON CONFLICT (user_id, course_id) DO NOTHING;
 
-UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('05adef53-8f5d-555c-bb28-6f17214ee1ff', 'b635773a-549c-5fc8-b1a5-221f5bd7aca4', '0b15162c-1958-56f8-8051-a65661dd5c59', 'bc6ef258-e809-50e6-a387-8cf12075ee68', '525591b7-9eb0-5755-8ded-956504d1b49b', '83fbe8e0-5258-5f35-bca4-d6d8d2c33bee', '51ee0df4-b14d-50a8-91e0-961f74186a76', '5ed85dfe-9e30-521a-a269-73192e4e9443', '4a54bcd5-766d-56b0-ad48-6d22850e922a', '741e484b-6bfc-5e5e-a41d-c1a53a5e7b1d', 'e42ba284-bff7-5a34-a6ba-5a658bfb68b6', '4badd923-0b09-571b-a0f2-d52c955eb4cc', '43558d8c-4723-5685-b97d-51a8dfe08a6d', '059571c8-8db6-5cda-8a26-e3510a7c1bc3', '6bc1a62b-fdab-52a8-90f7-5642ea45d19f', '2259453d-5eff-5094-b072-35a69dd8047f', '8e4271e0-6673-54e7-a1e7-21b90ed60f4c', '64391457-2d79-521a-9131-3aeac2624109', '49350c5a-647a-5195-a747-2d8a90116204', 'cf53dcbf-f92d-575d-bcbc-2395bc0b756b', '4bf22d3f-e6cf-5c78-9086-bcaadc1f9bb8', '5fee674b-6ba1-57ff-a02a-998d900855ff', 'c72a1efc-e65c-5b9b-a3a7-ec2bfb862ca9', '542a5eee-5066-58f0-b3bb-4fa4331c0034', '8f75854c-b162-563f-8c21-2b2ac13a5f88', 'ba16c421-b30b-50ae-926b-48c64402fd46', 'b5e158f8-4bcd-52a1-adbc-74817c247153', 'e3ae38cc-8a35-5814-ae00-0eebcaf106ff', '2684322f-7adf-53c7-ae93-43c7df6ce828', 'a111eb17-820a-5ea2-a322-3943bfbacddc', 'a1040ce2-65bd-50ee-83b0-fff619a21e6f', '93b4d0e2-9a8c-51ce-a628-54567103f1fc', '05dd7fa4-0008-5e04-8e14-91fc3dc56244', '2c49feae-ec5c-56e2-a8b9-433ed7089c3b', 'ab4e2103-c014-5e00-9336-d51c973e9409', 'f3934f80-c16e-5039-9ac7-3aa793c26324', 'fa732a8b-89ff-56bc-a3c3-c3cce3f7a317', '87676dd7-0d30-51f5-9b50-a444341e632f', '29066a39-d2dd-5f0c-bc83-71a3eb9466e1', '210e5e75-f519-5270-aa1a-a12855f8b089', 'd15371fb-0538-5524-b944-597caa3c34a0', 'c3375b41-34d9-5cd7-800f-3f6c48c893c8', '7552d969-2714-5eee-bf66-5cfac378d16c', '1527a7fc-b1bc-510d-b432-71d7d1c976f2', 'd8abdf4f-39a8-59aa-9c5f-5b25d6006161', '49c752b1-18bf-5083-afdf-5fbd4c85d6b0', 'ef068c05-7907-5b88-8beb-fc615d587bb4', '5e3c1251-1dea-5521-b012-b1ad13321e14', '27d70b83-447d-5317-9774-f0ddc61fab0b', 'bc97172a-01d1-54d3-af0e-f950c4ae5505', '33df883e-5fc6-5b8f-861a-fa1a8726ee94', 'c30d133e-ba62-5323-b6a7-f51aa4928368', 'c502517e-0243-55a9-b214-988950be85e8', '4a4b0287-9661-54cc-9b90-de52b98d298e', '6f8fe1e7-db67-5575-964e-46cb44ca8083', '911ecaf1-9b0c-55ce-b50c-bfb5616fee98', '5d8f50f9-2161-5b46-a699-75d661289f8e', 'a63ffa85-88c2-5873-bcdf-7460fb745e67', '5a017879-7597-54ad-b1bd-890e410471ef', '524a8afc-d51f-5eaf-8145-d130f1b1810d', '6904c7a4-3409-5381-a58b-c39ce4e8d6e7', 'b331064f-1c8e-5a11-ba9a-89fce92b98b5', 'c14c505c-9f0d-5aec-b50a-90464fb042f7', 'be0e89dd-3289-5cc3-a5d5-85b916e86159', 'cd0405c3-3499-58ae-a97f-69f7c8872ad9', 'b48ce18e-4113-5543-af12-94a2801ee0d8', '1ba15a8c-ea9b-5413-a7a9-295096d433f0', '847afced-b0da-5e1b-9243-94409315f84d', '09345fa3-c4a8-5ced-b260-b18e73e063c2', '501837ae-a27f-5860-a9fd-60100b7e6759', '03a57ca7-a277-582f-b949-1a89278ed025', '41a486cc-2a43-5742-9706-d8db5a8e78b3', '912207af-576b-52c9-b914-7ec49f1dc8d7', 'c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9', '7ec7483f-cdc5-5ab6-9b39-237e53b88017', '4fd70054-622b-54b4-b4b0-e1c3200d7a03', '89ec69c3-cabc-5396-9afb-6e03d43146d2', '45f48174-e5df-58af-987d-53a3af167b7b', '77df8da1-9843-5b96-965b-13bd5ba7f3da', 'dcaa4fa0-245b-53e7-a8b3-20113f09f3af', '8a40b8f6-f776-5aad-9a73-5bd377a5d7b3', 'd6f469c3-1935-5149-975f-2ba4704fdca9', '6e191304-ac88-517c-95ad-0a29cecd7213', '9f45b5b4-47e8-5baf-9afc-6a94dcf847bd', 'aad852eb-d4cd-5493-ab69-3168694c9ea4', 'af9a59c2-83b0-5db1-8165-e3d3be3270b8', 'fb416c2a-e67b-5dc5-9c18-bb601399fc18', '75b017cb-ebeb-5f83-a56f-ff124a3d5fe1', 'ef2b4cd7-2f58-591a-af5a-dbc88983c9ce', '8c29e62d-a285-5571-9c31-92e61a7c38a3', '14c83729-b33f-5563-9524-0ffd07d39c31', '57b699a4-98a9-5eb1-b5db-6cb2be4f8d4a', 'bd3b7394-eedb-5a70-8c9b-f8ffcacf8aa4', 'e1e6e26e-c7d9-546b-a435-75cf28b117e5', '7a76953d-b261-589d-a37a-0a678d7f736d', 'd612341d-a6e5-5ebf-a4ef-e5dfdd53ad63', '0c8e44c5-4857-52d7-8a0f-fd725c9d7273', '842d2146-26d7-5236-b12b-8a73b4a6ae30', 'f11286ab-ec02-500a-b866-c875b2266505', '0e2ba706-7495-52ac-bea2-5a7bf874becf', '318cc662-6114-55ed-82da-41b3bc7774d2', 'd5f3eb6d-5211-5658-b958-f71a7babd3cc', '97fcb34b-5029-5d8c-8afc-784a139bbcb4', 'a6acff73-3854-5854-8ca8-19c874de0cdc', '8de74b04-ee39-57ef-a685-3ae1f115301e', '79e3cb88-1308-57c4-8154-85ee38c52691', '31e38dab-3183-5e45-a1ae-5a1bf8593d4a', 'cf13b8bc-cdd1-5666-be68-490264f81282', 'e0956222-3618-5272-b225-344b7cea0d59', 'f449e3e9-cd9d-5f59-81c8-6211ab4956b2', 'cf34a937-a145-57d4-b239-d440a392d6bd', 'd2795e79-3e1d-5eac-8036-df86270bf45b', 'fa4f26e0-a0a9-5808-8f34-15c701f41500', 'a9113e20-92e1-5853-be43-05f3d3dafb7c', '18b8e007-50c5-5d58-81f9-4f3402394a20', 'a96bf611-f654-52b3-9300-5fb8f7a39f0f', 'e066066f-a3ff-56c0-b3d9-53178a09cac1', 'cf4b8941-19b8-5f5a-8744-e49f42371ee4', 'eeaef51a-cd44-5e1e-985e-bad681bd212a', 'e27efbd6-18b6-55f9-9b53-da3e8088c736', 'd8cc2394-d056-5efb-a660-8e13ecad4b11', '884aabba-8b62-5e0d-8a06-7427a65d344b', '37cc5dd6-ac55-54c6-8ba9-ceb07b564171', 'ec22fa7a-f6b7-5d68-a769-966cb0f27096', '25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '9ca80923-6288-5abd-a381-a3175d743473', 'e594280e-e4e4-5beb-88ad-84222feac163', 'a7a4581f-2f30-5c9e-8e9f-45f1b6b052fd', 'e1ab3626-3c6e-5cab-9c7b-e4451e90a78b', '694cc2b1-c7ae-5c85-9cd1-c832c574aee1', 'df4078ed-0a20-5307-8498-6a0203da4c0f', 'a7756340-15e9-5632-921d-0df63e66f5dc', '6666b725-143a-56af-93f2-372e1b635dfc', 'e69941f5-f3cf-52fc-be10-94ed8b9f05f5', '52066bde-c6e6-59dd-9fbc-514d86e28a3c', '05b7c165-0a1a-5fc1-87ed-202e3e55ba0b', 'b061598f-62da-5559-9b04-c26be4043179', 'dbc33b52-a126-5484-9271-7c041dc61925', '131e85f0-5b08-5c74-9249-570eb5901c1d', 'ab0d3724-8570-51cc-8b67-bf5bae299e47', 'acc10df9-554c-5869-8629-6268341c725a', 'a30bc084-640c-5928-b605-d84a9a4d7064', 'bc5b0610-d8d7-5d3e-a8ab-5f15a0c9f26f', '9fc00f14-9e68-5839-9185-21b1abd56c31', '58267029-df3f-58e4-a4d4-eb74d2d67a29', '23779568-edc1-5307-94e5-b69f652affc0', '5c5453a3-5eb8-52e7-809a-731dfb646cbe', '0b99a30d-15a8-50f2-87ba-aaf445eb3fa7', '98888140-7ac3-5862-9453-9e6902914a61', 'c269d721-0e65-5201-bb7b-bd0f147a34cf', '4ab28f22-4552-538a-bc43-d0a7d6e8a0f5', 'bffa1b0d-d79d-5210-9493-d97a5381be28', '29132054-6a6d-5232-98cc-3f91b25a8da9', '16a5749f-979d-504f-a88f-967c66d3274f', 'c5c7325b-5383-5658-ad01-38ea3601bfcb', 'cd465b67-5104-5d08-a1f1-daf6a91c85e5', '369e935c-622e-5dd4-ba43-03959a342620', 'c2d595a6-2c9d-5593-af50-018a8b0702f8', '0c71f074-46cd-5318-b07c-8efda92d5834', 'f6c28145-c26e-58b9-950a-7396ec6af353', 'a082d56e-9f7f-5102-a71c-4913bbdf043a', '21459acf-e889-542e-9c30-c163c45843b9', 'b2d4f3f0-3827-5ac1-baf1-d4874e157d9c', '95ee42d5-2f94-59be-976d-c5f9177bbabd', 'b5b6d7ea-0944-58c0-8040-118c6cb4ea88', '087ff4b1-b128-5ffb-a02b-cfd4e1127a55', '23d4e692-77a9-545d-9682-89228e843461', '8c98bd99-0862-5847-99e6-b795dd8fffdd', '609a4163-ff01-5127-9f96-f151b48a99f0', '7b42f38d-e435-5e0c-a9f3-edb81b366007', 'f72c6e53-4f56-5323-bc25-b0d3638329e9', 'f1f29aca-4893-5035-9294-610bcd6fdd00', 'baa1f646-a43a-5264-bbe7-36c8b1954dc2', '2b5d4746-9eff-5624-a6eb-64cb4cd5cf14', 'c54976e5-3934-54ae-b4ff-91dfee09cad1', 'd3ce0c8a-8cda-56f2-861a-781e47c2ca64', 'e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd') AND lab_id IS NOT NULL;
-DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('05adef53-8f5d-555c-bb28-6f17214ee1ff', 'b635773a-549c-5fc8-b1a5-221f5bd7aca4', '0b15162c-1958-56f8-8051-a65661dd5c59', 'bc6ef258-e809-50e6-a387-8cf12075ee68', '525591b7-9eb0-5755-8ded-956504d1b49b', '83fbe8e0-5258-5f35-bca4-d6d8d2c33bee', '51ee0df4-b14d-50a8-91e0-961f74186a76', '5ed85dfe-9e30-521a-a269-73192e4e9443', '4a54bcd5-766d-56b0-ad48-6d22850e922a', '741e484b-6bfc-5e5e-a41d-c1a53a5e7b1d', 'e42ba284-bff7-5a34-a6ba-5a658bfb68b6', '4badd923-0b09-571b-a0f2-d52c955eb4cc', '43558d8c-4723-5685-b97d-51a8dfe08a6d', '059571c8-8db6-5cda-8a26-e3510a7c1bc3', '6bc1a62b-fdab-52a8-90f7-5642ea45d19f', '2259453d-5eff-5094-b072-35a69dd8047f', '8e4271e0-6673-54e7-a1e7-21b90ed60f4c', '64391457-2d79-521a-9131-3aeac2624109', '49350c5a-647a-5195-a747-2d8a90116204', 'cf53dcbf-f92d-575d-bcbc-2395bc0b756b', '4bf22d3f-e6cf-5c78-9086-bcaadc1f9bb8', '5fee674b-6ba1-57ff-a02a-998d900855ff', 'c72a1efc-e65c-5b9b-a3a7-ec2bfb862ca9', '542a5eee-5066-58f0-b3bb-4fa4331c0034', '8f75854c-b162-563f-8c21-2b2ac13a5f88', 'ba16c421-b30b-50ae-926b-48c64402fd46', 'b5e158f8-4bcd-52a1-adbc-74817c247153', 'e3ae38cc-8a35-5814-ae00-0eebcaf106ff', '2684322f-7adf-53c7-ae93-43c7df6ce828', 'a111eb17-820a-5ea2-a322-3943bfbacddc', 'a1040ce2-65bd-50ee-83b0-fff619a21e6f', '93b4d0e2-9a8c-51ce-a628-54567103f1fc', '05dd7fa4-0008-5e04-8e14-91fc3dc56244', '2c49feae-ec5c-56e2-a8b9-433ed7089c3b', 'ab4e2103-c014-5e00-9336-d51c973e9409', 'f3934f80-c16e-5039-9ac7-3aa793c26324', 'fa732a8b-89ff-56bc-a3c3-c3cce3f7a317', '87676dd7-0d30-51f5-9b50-a444341e632f', '29066a39-d2dd-5f0c-bc83-71a3eb9466e1', '210e5e75-f519-5270-aa1a-a12855f8b089', 'd15371fb-0538-5524-b944-597caa3c34a0', 'c3375b41-34d9-5cd7-800f-3f6c48c893c8', '7552d969-2714-5eee-bf66-5cfac378d16c', '1527a7fc-b1bc-510d-b432-71d7d1c976f2', 'd8abdf4f-39a8-59aa-9c5f-5b25d6006161', '49c752b1-18bf-5083-afdf-5fbd4c85d6b0', 'ef068c05-7907-5b88-8beb-fc615d587bb4', '5e3c1251-1dea-5521-b012-b1ad13321e14', '27d70b83-447d-5317-9774-f0ddc61fab0b', 'bc97172a-01d1-54d3-af0e-f950c4ae5505', '33df883e-5fc6-5b8f-861a-fa1a8726ee94', 'c30d133e-ba62-5323-b6a7-f51aa4928368', 'c502517e-0243-55a9-b214-988950be85e8', '4a4b0287-9661-54cc-9b90-de52b98d298e', '6f8fe1e7-db67-5575-964e-46cb44ca8083', '911ecaf1-9b0c-55ce-b50c-bfb5616fee98', '5d8f50f9-2161-5b46-a699-75d661289f8e', 'a63ffa85-88c2-5873-bcdf-7460fb745e67', '5a017879-7597-54ad-b1bd-890e410471ef', '524a8afc-d51f-5eaf-8145-d130f1b1810d', '6904c7a4-3409-5381-a58b-c39ce4e8d6e7', 'b331064f-1c8e-5a11-ba9a-89fce92b98b5', 'c14c505c-9f0d-5aec-b50a-90464fb042f7', 'be0e89dd-3289-5cc3-a5d5-85b916e86159', 'cd0405c3-3499-58ae-a97f-69f7c8872ad9', 'b48ce18e-4113-5543-af12-94a2801ee0d8', '1ba15a8c-ea9b-5413-a7a9-295096d433f0', '847afced-b0da-5e1b-9243-94409315f84d', '09345fa3-c4a8-5ced-b260-b18e73e063c2', '501837ae-a27f-5860-a9fd-60100b7e6759', '03a57ca7-a277-582f-b949-1a89278ed025', '41a486cc-2a43-5742-9706-d8db5a8e78b3', '912207af-576b-52c9-b914-7ec49f1dc8d7', 'c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9', '7ec7483f-cdc5-5ab6-9b39-237e53b88017', '4fd70054-622b-54b4-b4b0-e1c3200d7a03', '89ec69c3-cabc-5396-9afb-6e03d43146d2', '45f48174-e5df-58af-987d-53a3af167b7b', '77df8da1-9843-5b96-965b-13bd5ba7f3da', 'dcaa4fa0-245b-53e7-a8b3-20113f09f3af', '8a40b8f6-f776-5aad-9a73-5bd377a5d7b3', 'd6f469c3-1935-5149-975f-2ba4704fdca9', '6e191304-ac88-517c-95ad-0a29cecd7213', '9f45b5b4-47e8-5baf-9afc-6a94dcf847bd', 'aad852eb-d4cd-5493-ab69-3168694c9ea4', 'af9a59c2-83b0-5db1-8165-e3d3be3270b8', 'fb416c2a-e67b-5dc5-9c18-bb601399fc18', '75b017cb-ebeb-5f83-a56f-ff124a3d5fe1', 'ef2b4cd7-2f58-591a-af5a-dbc88983c9ce', '8c29e62d-a285-5571-9c31-92e61a7c38a3', '14c83729-b33f-5563-9524-0ffd07d39c31', '57b699a4-98a9-5eb1-b5db-6cb2be4f8d4a', 'bd3b7394-eedb-5a70-8c9b-f8ffcacf8aa4', 'e1e6e26e-c7d9-546b-a435-75cf28b117e5', '7a76953d-b261-589d-a37a-0a678d7f736d', 'd612341d-a6e5-5ebf-a4ef-e5dfdd53ad63', '0c8e44c5-4857-52d7-8a0f-fd725c9d7273', '842d2146-26d7-5236-b12b-8a73b4a6ae30', 'f11286ab-ec02-500a-b866-c875b2266505', '0e2ba706-7495-52ac-bea2-5a7bf874becf', '318cc662-6114-55ed-82da-41b3bc7774d2', 'd5f3eb6d-5211-5658-b958-f71a7babd3cc', '97fcb34b-5029-5d8c-8afc-784a139bbcb4', 'a6acff73-3854-5854-8ca8-19c874de0cdc', '8de74b04-ee39-57ef-a685-3ae1f115301e', '79e3cb88-1308-57c4-8154-85ee38c52691', '31e38dab-3183-5e45-a1ae-5a1bf8593d4a', 'cf13b8bc-cdd1-5666-be68-490264f81282', 'e0956222-3618-5272-b225-344b7cea0d59', 'f449e3e9-cd9d-5f59-81c8-6211ab4956b2', 'cf34a937-a145-57d4-b239-d440a392d6bd', 'd2795e79-3e1d-5eac-8036-df86270bf45b', 'fa4f26e0-a0a9-5808-8f34-15c701f41500', 'a9113e20-92e1-5853-be43-05f3d3dafb7c', '18b8e007-50c5-5d58-81f9-4f3402394a20', 'a96bf611-f654-52b3-9300-5fb8f7a39f0f', 'e066066f-a3ff-56c0-b3d9-53178a09cac1', 'cf4b8941-19b8-5f5a-8744-e49f42371ee4', 'eeaef51a-cd44-5e1e-985e-bad681bd212a', 'e27efbd6-18b6-55f9-9b53-da3e8088c736', 'd8cc2394-d056-5efb-a660-8e13ecad4b11', '884aabba-8b62-5e0d-8a06-7427a65d344b', '37cc5dd6-ac55-54c6-8ba9-ceb07b564171', 'ec22fa7a-f6b7-5d68-a769-966cb0f27096', '25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '9ca80923-6288-5abd-a381-a3175d743473', 'e594280e-e4e4-5beb-88ad-84222feac163', 'a7a4581f-2f30-5c9e-8e9f-45f1b6b052fd', 'e1ab3626-3c6e-5cab-9c7b-e4451e90a78b', '694cc2b1-c7ae-5c85-9cd1-c832c574aee1', 'df4078ed-0a20-5307-8498-6a0203da4c0f', 'a7756340-15e9-5632-921d-0df63e66f5dc', '6666b725-143a-56af-93f2-372e1b635dfc', 'e69941f5-f3cf-52fc-be10-94ed8b9f05f5', '52066bde-c6e6-59dd-9fbc-514d86e28a3c', '05b7c165-0a1a-5fc1-87ed-202e3e55ba0b', 'b061598f-62da-5559-9b04-c26be4043179', 'dbc33b52-a126-5484-9271-7c041dc61925', '131e85f0-5b08-5c74-9249-570eb5901c1d', 'ab0d3724-8570-51cc-8b67-bf5bae299e47', 'acc10df9-554c-5869-8629-6268341c725a', 'a30bc084-640c-5928-b605-d84a9a4d7064', 'bc5b0610-d8d7-5d3e-a8ab-5f15a0c9f26f', '9fc00f14-9e68-5839-9185-21b1abd56c31', '58267029-df3f-58e4-a4d4-eb74d2d67a29', '23779568-edc1-5307-94e5-b69f652affc0', '5c5453a3-5eb8-52e7-809a-731dfb646cbe', '0b99a30d-15a8-50f2-87ba-aaf445eb3fa7', '98888140-7ac3-5862-9453-9e6902914a61', 'c269d721-0e65-5201-bb7b-bd0f147a34cf', '4ab28f22-4552-538a-bc43-d0a7d6e8a0f5', 'bffa1b0d-d79d-5210-9493-d97a5381be28', '29132054-6a6d-5232-98cc-3f91b25a8da9', '16a5749f-979d-504f-a88f-967c66d3274f', 'c5c7325b-5383-5658-ad01-38ea3601bfcb', 'cd465b67-5104-5d08-a1f1-daf6a91c85e5', '369e935c-622e-5dd4-ba43-03959a342620', 'c2d595a6-2c9d-5593-af50-018a8b0702f8', '0c71f074-46cd-5318-b07c-8efda92d5834', 'f6c28145-c26e-58b9-950a-7396ec6af353', 'a082d56e-9f7f-5102-a71c-4913bbdf043a', '21459acf-e889-542e-9c30-c163c45843b9', 'b2d4f3f0-3827-5ac1-baf1-d4874e157d9c', '95ee42d5-2f94-59be-976d-c5f9177bbabd', 'b5b6d7ea-0944-58c0-8040-118c6cb4ea88', '087ff4b1-b128-5ffb-a02b-cfd4e1127a55', '23d4e692-77a9-545d-9682-89228e843461', '8c98bd99-0862-5847-99e6-b795dd8fffdd', '609a4163-ff01-5127-9f96-f151b48a99f0', '7b42f38d-e435-5e0c-a9f3-edb81b366007', 'f72c6e53-4f56-5323-bc25-b0d3638329e9', 'f1f29aca-4893-5035-9294-610bcd6fdd00', 'baa1f646-a43a-5264-bbe7-36c8b1954dc2', '2b5d4746-9eff-5624-a6eb-64cb4cd5cf14', 'c54976e5-3934-54ae-b4ff-91dfee09cad1', 'd3ce0c8a-8cda-56f2-861a-781e47c2ca64', 'e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
-DELETE FROM course_modules WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('05adef53-8f5d-555c-bb28-6f17214ee1ff', 'b635773a-549c-5fc8-b1a5-221f5bd7aca4', '0b15162c-1958-56f8-8051-a65661dd5c59', 'bc6ef258-e809-50e6-a387-8cf12075ee68', '525591b7-9eb0-5755-8ded-956504d1b49b', '83fbe8e0-5258-5f35-bca4-d6d8d2c33bee', '51ee0df4-b14d-50a8-91e0-961f74186a76', '5ed85dfe-9e30-521a-a269-73192e4e9443', '4a54bcd5-766d-56b0-ad48-6d22850e922a', '741e484b-6bfc-5e5e-a41d-c1a53a5e7b1d', 'e42ba284-bff7-5a34-a6ba-5a658bfb68b6', '4badd923-0b09-571b-a0f2-d52c955eb4cc', '43558d8c-4723-5685-b97d-51a8dfe08a6d', '059571c8-8db6-5cda-8a26-e3510a7c1bc3', '6bc1a62b-fdab-52a8-90f7-5642ea45d19f', '2259453d-5eff-5094-b072-35a69dd8047f', '8e4271e0-6673-54e7-a1e7-21b90ed60f4c', '64391457-2d79-521a-9131-3aeac2624109', '49350c5a-647a-5195-a747-2d8a90116204', 'cf53dcbf-f92d-575d-bcbc-2395bc0b756b', '4bf22d3f-e6cf-5c78-9086-bcaadc1f9bb8', '5fee674b-6ba1-57ff-a02a-998d900855ff', 'c72a1efc-e65c-5b9b-a3a7-ec2bfb862ca9', '542a5eee-5066-58f0-b3bb-4fa4331c0034', '8f75854c-b162-563f-8c21-2b2ac13a5f88', 'ba16c421-b30b-50ae-926b-48c64402fd46', 'b5e158f8-4bcd-52a1-adbc-74817c247153', 'e3ae38cc-8a35-5814-ae00-0eebcaf106ff', '2684322f-7adf-53c7-ae93-43c7df6ce828', 'a111eb17-820a-5ea2-a322-3943bfbacddc', 'a1040ce2-65bd-50ee-83b0-fff619a21e6f', '93b4d0e2-9a8c-51ce-a628-54567103f1fc', '05dd7fa4-0008-5e04-8e14-91fc3dc56244', '2c49feae-ec5c-56e2-a8b9-433ed7089c3b', 'ab4e2103-c014-5e00-9336-d51c973e9409', 'f3934f80-c16e-5039-9ac7-3aa793c26324', 'fa732a8b-89ff-56bc-a3c3-c3cce3f7a317', '87676dd7-0d30-51f5-9b50-a444341e632f', '29066a39-d2dd-5f0c-bc83-71a3eb9466e1', '210e5e75-f519-5270-aa1a-a12855f8b089', 'd15371fb-0538-5524-b944-597caa3c34a0', 'c3375b41-34d9-5cd7-800f-3f6c48c893c8', '7552d969-2714-5eee-bf66-5cfac378d16c', '1527a7fc-b1bc-510d-b432-71d7d1c976f2', 'd8abdf4f-39a8-59aa-9c5f-5b25d6006161', '49c752b1-18bf-5083-afdf-5fbd4c85d6b0', 'ef068c05-7907-5b88-8beb-fc615d587bb4', '5e3c1251-1dea-5521-b012-b1ad13321e14', '27d70b83-447d-5317-9774-f0ddc61fab0b', 'bc97172a-01d1-54d3-af0e-f950c4ae5505', '33df883e-5fc6-5b8f-861a-fa1a8726ee94', 'c30d133e-ba62-5323-b6a7-f51aa4928368', 'c502517e-0243-55a9-b214-988950be85e8', '4a4b0287-9661-54cc-9b90-de52b98d298e', '6f8fe1e7-db67-5575-964e-46cb44ca8083', '911ecaf1-9b0c-55ce-b50c-bfb5616fee98', '5d8f50f9-2161-5b46-a699-75d661289f8e', 'a63ffa85-88c2-5873-bcdf-7460fb745e67', '5a017879-7597-54ad-b1bd-890e410471ef', '524a8afc-d51f-5eaf-8145-d130f1b1810d', '6904c7a4-3409-5381-a58b-c39ce4e8d6e7', 'b331064f-1c8e-5a11-ba9a-89fce92b98b5', 'c14c505c-9f0d-5aec-b50a-90464fb042f7', 'be0e89dd-3289-5cc3-a5d5-85b916e86159', 'cd0405c3-3499-58ae-a97f-69f7c8872ad9', 'b48ce18e-4113-5543-af12-94a2801ee0d8', '1ba15a8c-ea9b-5413-a7a9-295096d433f0', '847afced-b0da-5e1b-9243-94409315f84d', '09345fa3-c4a8-5ced-b260-b18e73e063c2', '501837ae-a27f-5860-a9fd-60100b7e6759', '03a57ca7-a277-582f-b949-1a89278ed025', '41a486cc-2a43-5742-9706-d8db5a8e78b3', '912207af-576b-52c9-b914-7ec49f1dc8d7', 'c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9', '7ec7483f-cdc5-5ab6-9b39-237e53b88017', '4fd70054-622b-54b4-b4b0-e1c3200d7a03', '89ec69c3-cabc-5396-9afb-6e03d43146d2', '45f48174-e5df-58af-987d-53a3af167b7b', '77df8da1-9843-5b96-965b-13bd5ba7f3da', 'dcaa4fa0-245b-53e7-a8b3-20113f09f3af', '8a40b8f6-f776-5aad-9a73-5bd377a5d7b3', 'd6f469c3-1935-5149-975f-2ba4704fdca9', '6e191304-ac88-517c-95ad-0a29cecd7213', '9f45b5b4-47e8-5baf-9afc-6a94dcf847bd', 'aad852eb-d4cd-5493-ab69-3168694c9ea4', 'af9a59c2-83b0-5db1-8165-e3d3be3270b8', 'fb416c2a-e67b-5dc5-9c18-bb601399fc18', '75b017cb-ebeb-5f83-a56f-ff124a3d5fe1', 'ef2b4cd7-2f58-591a-af5a-dbc88983c9ce', '8c29e62d-a285-5571-9c31-92e61a7c38a3', '14c83729-b33f-5563-9524-0ffd07d39c31', '57b699a4-98a9-5eb1-b5db-6cb2be4f8d4a', 'bd3b7394-eedb-5a70-8c9b-f8ffcacf8aa4', 'e1e6e26e-c7d9-546b-a435-75cf28b117e5', '7a76953d-b261-589d-a37a-0a678d7f736d', 'd612341d-a6e5-5ebf-a4ef-e5dfdd53ad63', '0c8e44c5-4857-52d7-8a0f-fd725c9d7273', '842d2146-26d7-5236-b12b-8a73b4a6ae30', 'f11286ab-ec02-500a-b866-c875b2266505', '0e2ba706-7495-52ac-bea2-5a7bf874becf', '318cc662-6114-55ed-82da-41b3bc7774d2', 'd5f3eb6d-5211-5658-b958-f71a7babd3cc', '97fcb34b-5029-5d8c-8afc-784a139bbcb4', 'a6acff73-3854-5854-8ca8-19c874de0cdc', '8de74b04-ee39-57ef-a685-3ae1f115301e', '79e3cb88-1308-57c4-8154-85ee38c52691', '31e38dab-3183-5e45-a1ae-5a1bf8593d4a', 'cf13b8bc-cdd1-5666-be68-490264f81282', 'e0956222-3618-5272-b225-344b7cea0d59', 'f449e3e9-cd9d-5f59-81c8-6211ab4956b2', 'cf34a937-a145-57d4-b239-d440a392d6bd', 'd2795e79-3e1d-5eac-8036-df86270bf45b', 'fa4f26e0-a0a9-5808-8f34-15c701f41500', 'a9113e20-92e1-5853-be43-05f3d3dafb7c', '18b8e007-50c5-5d58-81f9-4f3402394a20', 'a96bf611-f654-52b3-9300-5fb8f7a39f0f', 'e066066f-a3ff-56c0-b3d9-53178a09cac1', 'cf4b8941-19b8-5f5a-8744-e49f42371ee4', 'eeaef51a-cd44-5e1e-985e-bad681bd212a', 'e27efbd6-18b6-55f9-9b53-da3e8088c736', 'd8cc2394-d056-5efb-a660-8e13ecad4b11', '884aabba-8b62-5e0d-8a06-7427a65d344b', '37cc5dd6-ac55-54c6-8ba9-ceb07b564171', 'ec22fa7a-f6b7-5d68-a769-966cb0f27096', '25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '9ca80923-6288-5abd-a381-a3175d743473', 'e594280e-e4e4-5beb-88ad-84222feac163', 'a7a4581f-2f30-5c9e-8e9f-45f1b6b052fd', 'e1ab3626-3c6e-5cab-9c7b-e4451e90a78b', '694cc2b1-c7ae-5c85-9cd1-c832c574aee1', 'df4078ed-0a20-5307-8498-6a0203da4c0f', 'a7756340-15e9-5632-921d-0df63e66f5dc', '6666b725-143a-56af-93f2-372e1b635dfc', 'e69941f5-f3cf-52fc-be10-94ed8b9f05f5', '52066bde-c6e6-59dd-9fbc-514d86e28a3c', '05b7c165-0a1a-5fc1-87ed-202e3e55ba0b', 'b061598f-62da-5559-9b04-c26be4043179', 'dbc33b52-a126-5484-9271-7c041dc61925', '131e85f0-5b08-5c74-9249-570eb5901c1d', 'ab0d3724-8570-51cc-8b67-bf5bae299e47', 'acc10df9-554c-5869-8629-6268341c725a', 'a30bc084-640c-5928-b605-d84a9a4d7064', 'bc5b0610-d8d7-5d3e-a8ab-5f15a0c9f26f', '9fc00f14-9e68-5839-9185-21b1abd56c31', '58267029-df3f-58e4-a4d4-eb74d2d67a29', '23779568-edc1-5307-94e5-b69f652affc0', '5c5453a3-5eb8-52e7-809a-731dfb646cbe', '0b99a30d-15a8-50f2-87ba-aaf445eb3fa7', '98888140-7ac3-5862-9453-9e6902914a61', 'c269d721-0e65-5201-bb7b-bd0f147a34cf', '4ab28f22-4552-538a-bc43-d0a7d6e8a0f5', 'bffa1b0d-d79d-5210-9493-d97a5381be28', '29132054-6a6d-5232-98cc-3f91b25a8da9', '16a5749f-979d-504f-a88f-967c66d3274f', 'c5c7325b-5383-5658-ad01-38ea3601bfcb', 'cd465b67-5104-5d08-a1f1-daf6a91c85e5', '369e935c-622e-5dd4-ba43-03959a342620', 'c2d595a6-2c9d-5593-af50-018a8b0702f8', '0c71f074-46cd-5318-b07c-8efda92d5834', 'f6c28145-c26e-58b9-950a-7396ec6af353', 'a082d56e-9f7f-5102-a71c-4913bbdf043a', '21459acf-e889-542e-9c30-c163c45843b9', 'b2d4f3f0-3827-5ac1-baf1-d4874e157d9c', '95ee42d5-2f94-59be-976d-c5f9177bbabd', 'b5b6d7ea-0944-58c0-8040-118c6cb4ea88', '087ff4b1-b128-5ffb-a02b-cfd4e1127a55', '23d4e692-77a9-545d-9682-89228e843461', '8c98bd99-0862-5847-99e6-b795dd8fffdd', '609a4163-ff01-5127-9f96-f151b48a99f0', '7b42f38d-e435-5e0c-a9f3-edb81b366007', 'f72c6e53-4f56-5323-bc25-b0d3638329e9', 'f1f29aca-4893-5035-9294-610bcd6fdd00', 'baa1f646-a43a-5264-bbe7-36c8b1954dc2', '2b5d4746-9eff-5624-a6eb-64cb4cd5cf14', 'c54976e5-3934-54ae-b4ff-91dfee09cad1', 'd3ce0c8a-8cda-56f2-861a-781e47c2ca64', 'e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd');
+UPDATE course_modules SET type = 'notes', lab_id = NULL WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('05adef53-8f5d-555c-bb28-6f17214ee1ff', 'b635773a-549c-5fc8-b1a5-221f5bd7aca4', '0b15162c-1958-56f8-8051-a65661dd5c59', 'bc6ef258-e809-50e6-a387-8cf12075ee68', '525591b7-9eb0-5755-8ded-956504d1b49b', '83fbe8e0-5258-5f35-bca4-d6d8d2c33bee', '51ee0df4-b14d-50a8-91e0-961f74186a76', '5ed85dfe-9e30-521a-a269-73192e4e9443', '4a54bcd5-766d-56b0-ad48-6d22850e922a', '741e484b-6bfc-5e5e-a41d-c1a53a5e7b1d', 'e42ba284-bff7-5a34-a6ba-5a658bfb68b6', '4badd923-0b09-571b-a0f2-d52c955eb4cc', '43558d8c-4723-5685-b97d-51a8dfe08a6d', '059571c8-8db6-5cda-8a26-e3510a7c1bc3', '6bc1a62b-fdab-52a8-90f7-5642ea45d19f', '2259453d-5eff-5094-b072-35a69dd8047f', '8e4271e0-6673-54e7-a1e7-21b90ed60f4c', '64391457-2d79-521a-9131-3aeac2624109', '49350c5a-647a-5195-a747-2d8a90116204', 'cf53dcbf-f92d-575d-bcbc-2395bc0b756b', '4bf22d3f-e6cf-5c78-9086-bcaadc1f9bb8', '5fee674b-6ba1-57ff-a02a-998d900855ff', 'c72a1efc-e65c-5b9b-a3a7-ec2bfb862ca9', '542a5eee-5066-58f0-b3bb-4fa4331c0034', '8f75854c-b162-563f-8c21-2b2ac13a5f88', 'ba16c421-b30b-50ae-926b-48c64402fd46', 'b5e158f8-4bcd-52a1-adbc-74817c247153', 'e3ae38cc-8a35-5814-ae00-0eebcaf106ff', '2684322f-7adf-53c7-ae93-43c7df6ce828', 'a111eb17-820a-5ea2-a322-3943bfbacddc', 'a1040ce2-65bd-50ee-83b0-fff619a21e6f', '93b4d0e2-9a8c-51ce-a628-54567103f1fc', '05dd7fa4-0008-5e04-8e14-91fc3dc56244', '2c49feae-ec5c-56e2-a8b9-433ed7089c3b', 'ab4e2103-c014-5e00-9336-d51c973e9409', 'f3934f80-c16e-5039-9ac7-3aa793c26324', 'fa732a8b-89ff-56bc-a3c3-c3cce3f7a317', '87676dd7-0d30-51f5-9b50-a444341e632f', '29066a39-d2dd-5f0c-bc83-71a3eb9466e1', '210e5e75-f519-5270-aa1a-a12855f8b089', 'd15371fb-0538-5524-b944-597caa3c34a0', 'c3375b41-34d9-5cd7-800f-3f6c48c893c8', '7552d969-2714-5eee-bf66-5cfac378d16c', '1527a7fc-b1bc-510d-b432-71d7d1c976f2', 'd8abdf4f-39a8-59aa-9c5f-5b25d6006161', '49c752b1-18bf-5083-afdf-5fbd4c85d6b0', 'ef068c05-7907-5b88-8beb-fc615d587bb4', '5e3c1251-1dea-5521-b012-b1ad13321e14', '27d70b83-447d-5317-9774-f0ddc61fab0b', 'bc97172a-01d1-54d3-af0e-f950c4ae5505', '33df883e-5fc6-5b8f-861a-fa1a8726ee94', 'c30d133e-ba62-5323-b6a7-f51aa4928368', 'c502517e-0243-55a9-b214-988950be85e8', '4a4b0287-9661-54cc-9b90-de52b98d298e', '6f8fe1e7-db67-5575-964e-46cb44ca8083', '911ecaf1-9b0c-55ce-b50c-bfb5616fee98', '5d8f50f9-2161-5b46-a699-75d661289f8e', 'a63ffa85-88c2-5873-bcdf-7460fb745e67', '5a017879-7597-54ad-b1bd-890e410471ef', '524a8afc-d51f-5eaf-8145-d130f1b1810d', '6904c7a4-3409-5381-a58b-c39ce4e8d6e7', 'b331064f-1c8e-5a11-ba9a-89fce92b98b5', 'c14c505c-9f0d-5aec-b50a-90464fb042f7', 'be0e89dd-3289-5cc3-a5d5-85b916e86159', 'cd0405c3-3499-58ae-a97f-69f7c8872ad9', 'b48ce18e-4113-5543-af12-94a2801ee0d8', '1ba15a8c-ea9b-5413-a7a9-295096d433f0', '847afced-b0da-5e1b-9243-94409315f84d', '09345fa3-c4a8-5ced-b260-b18e73e063c2', '501837ae-a27f-5860-a9fd-60100b7e6759', '03a57ca7-a277-582f-b949-1a89278ed025', '41a486cc-2a43-5742-9706-d8db5a8e78b3', '912207af-576b-52c9-b914-7ec49f1dc8d7', 'c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9', '7ec7483f-cdc5-5ab6-9b39-237e53b88017', '4fd70054-622b-54b4-b4b0-e1c3200d7a03', '89ec69c3-cabc-5396-9afb-6e03d43146d2', '45f48174-e5df-58af-987d-53a3af167b7b', '77df8da1-9843-5b96-965b-13bd5ba7f3da', 'dcaa4fa0-245b-53e7-a8b3-20113f09f3af', '8a40b8f6-f776-5aad-9a73-5bd377a5d7b3', 'd6f469c3-1935-5149-975f-2ba4704fdca9', '6e191304-ac88-517c-95ad-0a29cecd7213', '9f45b5b4-47e8-5baf-9afc-6a94dcf847bd', 'aad852eb-d4cd-5493-ab69-3168694c9ea4', 'af9a59c2-83b0-5db1-8165-e3d3be3270b8', 'fb416c2a-e67b-5dc5-9c18-bb601399fc18', '75b017cb-ebeb-5f83-a56f-ff124a3d5fe1', 'ef2b4cd7-2f58-591a-af5a-dbc88983c9ce', '8c29e62d-a285-5571-9c31-92e61a7c38a3', '14c83729-b33f-5563-9524-0ffd07d39c31', '57b699a4-98a9-5eb1-b5db-6cb2be4f8d4a', 'bd3b7394-eedb-5a70-8c9b-f8ffcacf8aa4', 'e1e6e26e-c7d9-546b-a435-75cf28b117e5', '7a76953d-b261-589d-a37a-0a678d7f736d', 'd612341d-a6e5-5ebf-a4ef-e5dfdd53ad63', '0c8e44c5-4857-52d7-8a0f-fd725c9d7273', 'faf6d4d2-f18e-5299-828d-67b645ba1ad0', '3768c480-bc5d-56fa-9f93-fc1cf6f1d602', '524c99a0-2cf5-5277-abb1-854c89741deb', '17782df8-448c-5899-86a4-44a66dcbb8d8', '48194256-e015-58c2-99d5-4c9e29b00f68', 'b9d97e9a-1d5d-5786-9d42-7b2bdc76a73b', '973900bd-3fdd-5294-abeb-a3022b7731e9', '8245aead-9260-5bea-912d-ecec42528ad6', '02767549-8edb-5d5a-8700-e38bee3e78d5', '966ba480-daf4-53fc-8ede-1f7c4dfd1c1e', 'fca8a6e8-c08b-5f69-9ba8-8a29b9d92bad', '842d2146-26d7-5236-b12b-8a73b4a6ae30', 'f11286ab-ec02-500a-b866-c875b2266505', '0e2ba706-7495-52ac-bea2-5a7bf874becf', '318cc662-6114-55ed-82da-41b3bc7774d2', 'd5f3eb6d-5211-5658-b958-f71a7babd3cc', '496f65ab-d1bb-5839-9c7a-a1dbeaacc6e4', '56c063b5-3e16-5ae3-905c-d174062ce840', 'fe790ece-f400-5480-b959-c7221499c148', '419cd26d-111d-5793-88c1-56490f3fe0d2', '309c13e0-a943-54e2-8e41-759c11fa3f49', '97fcb34b-5029-5d8c-8afc-784a139bbcb4', 'a6acff73-3854-5854-8ca8-19c874de0cdc', '8de74b04-ee39-57ef-a685-3ae1f115301e', '79e3cb88-1308-57c4-8154-85ee38c52691', '31e38dab-3183-5e45-a1ae-5a1bf8593d4a', 'cf13b8bc-cdd1-5666-be68-490264f81282', '819bddf1-7690-5590-a9fd-f90c2365840c', '916a2b6e-b67c-5177-b4c6-3d9143462045', '1cc3e76a-8b8c-535a-b95b-6797ff414e0a', 'f36f1f59-d782-554d-bc16-0c403560512b', 'e0956222-3618-5272-b225-344b7cea0d59', 'f449e3e9-cd9d-5f59-81c8-6211ab4956b2', 'cf34a937-a145-57d4-b239-d440a392d6bd', 'd2795e79-3e1d-5eac-8036-df86270bf45b', 'fa4f26e0-a0a9-5808-8f34-15c701f41500', 'a9113e20-92e1-5853-be43-05f3d3dafb7c', '18b8e007-50c5-5d58-81f9-4f3402394a20', 'a96bf611-f654-52b3-9300-5fb8f7a39f0f', '79785477-08ed-52a4-bd79-71f8c148d008', '2596cc6d-19db-5ff1-8e92-db3a5833240a', '9cf7778f-b01b-5bdc-bef0-62b7c47c557a', 'e066066f-a3ff-56c0-b3d9-53178a09cac1', 'cf4b8941-19b8-5f5a-8744-e49f42371ee4', 'eeaef51a-cd44-5e1e-985e-bad681bd212a', 'e27efbd6-18b6-55f9-9b53-da3e8088c736', 'd8cc2394-d056-5efb-a660-8e13ecad4b11', '884aabba-8b62-5e0d-8a06-7427a65d344b', '37cc5dd6-ac55-54c6-8ba9-ceb07b564171', 'ec22fa7a-f6b7-5d68-a769-966cb0f27096', '25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '1d77cdcb-b981-5c56-90c7-53db93dd053e', 'd025a979-e1d9-5814-8038-48e0451e6845', '6a5e53e5-ef4d-52cc-8035-94ec83906808', 'c1a8cfa2-2022-5c1d-8e1b-98e9e477bd54', 'cd569ba9-7852-53ea-a643-a8229760f780', '870700f3-372b-5b3b-9f74-c8c07db892f9', '6159a7a3-07d3-5658-98c4-511805c4ca2a', '33b01a29-507d-5b18-9315-aa7442a90471', '9ca80923-6288-5abd-a381-a3175d743473', 'e594280e-e4e4-5beb-88ad-84222feac163', 'a7a4581f-2f30-5c9e-8e9f-45f1b6b052fd', 'e1ab3626-3c6e-5cab-9c7b-e4451e90a78b', '694cc2b1-c7ae-5c85-9cd1-c832c574aee1', 'df4078ed-0a20-5307-8498-6a0203da4c0f', 'a7756340-15e9-5632-921d-0df63e66f5dc', '6666b725-143a-56af-93f2-372e1b635dfc', 'e69941f5-f3cf-52fc-be10-94ed8b9f05f5', '52066bde-c6e6-59dd-9fbc-514d86e28a3c', '05b7c165-0a1a-5fc1-87ed-202e3e55ba0b', 'b061598f-62da-5559-9b04-c26be4043179', 'dbc33b52-a126-5484-9271-7c041dc61925', '131e85f0-5b08-5c74-9249-570eb5901c1d', 'ab0d3724-8570-51cc-8b67-bf5bae299e47', 'acc10df9-554c-5869-8629-6268341c725a', 'a30bc084-640c-5928-b605-d84a9a4d7064', 'bc5b0610-d8d7-5d3e-a8ab-5f15a0c9f26f', '9fc00f14-9e68-5839-9185-21b1abd56c31', '58267029-df3f-58e4-a4d4-eb74d2d67a29', '23779568-edc1-5307-94e5-b69f652affc0', '5c5453a3-5eb8-52e7-809a-731dfb646cbe', '0b99a30d-15a8-50f2-87ba-aaf445eb3fa7', '98888140-7ac3-5862-9453-9e6902914a61', 'c269d721-0e65-5201-bb7b-bd0f147a34cf', '4ab28f22-4552-538a-bc43-d0a7d6e8a0f5', 'bffa1b0d-d79d-5210-9493-d97a5381be28', '29132054-6a6d-5232-98cc-3f91b25a8da9', '16a5749f-979d-504f-a88f-967c66d3274f', 'c5c7325b-5383-5658-ad01-38ea3601bfcb', 'cd465b67-5104-5d08-a1f1-daf6a91c85e5', '369e935c-622e-5dd4-ba43-03959a342620', 'c2d595a6-2c9d-5593-af50-018a8b0702f8', '0c71f074-46cd-5318-b07c-8efda92d5834', 'f6c28145-c26e-58b9-950a-7396ec6af353', 'a082d56e-9f7f-5102-a71c-4913bbdf043a', '21459acf-e889-542e-9c30-c163c45843b9', 'b2d4f3f0-3827-5ac1-baf1-d4874e157d9c', '95ee42d5-2f94-59be-976d-c5f9177bbabd', 'b5b6d7ea-0944-58c0-8040-118c6cb4ea88', '087ff4b1-b128-5ffb-a02b-cfd4e1127a55', '23d4e692-77a9-545d-9682-89228e843461', '8c98bd99-0862-5847-99e6-b795dd8fffdd', '609a4163-ff01-5127-9f96-f151b48a99f0', '7b42f38d-e435-5e0c-a9f3-edb81b366007', 'f72c6e53-4f56-5323-bc25-b0d3638329e9', 'f1f29aca-4893-5035-9294-610bcd6fdd00', 'baa1f646-a43a-5264-bbe7-36c8b1954dc2', '2b5d4746-9eff-5624-a6eb-64cb4cd5cf14', 'c54976e5-3934-54ae-b4ff-91dfee09cad1', 'd3ce0c8a-8cda-56f2-861a-781e47c2ca64', 'e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd') AND lab_id IS NOT NULL;
+DELETE FROM lab_definitions WHERE module_id IN (SELECT id FROM course_modules WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('05adef53-8f5d-555c-bb28-6f17214ee1ff', 'b635773a-549c-5fc8-b1a5-221f5bd7aca4', '0b15162c-1958-56f8-8051-a65661dd5c59', 'bc6ef258-e809-50e6-a387-8cf12075ee68', '525591b7-9eb0-5755-8ded-956504d1b49b', '83fbe8e0-5258-5f35-bca4-d6d8d2c33bee', '51ee0df4-b14d-50a8-91e0-961f74186a76', '5ed85dfe-9e30-521a-a269-73192e4e9443', '4a54bcd5-766d-56b0-ad48-6d22850e922a', '741e484b-6bfc-5e5e-a41d-c1a53a5e7b1d', 'e42ba284-bff7-5a34-a6ba-5a658bfb68b6', '4badd923-0b09-571b-a0f2-d52c955eb4cc', '43558d8c-4723-5685-b97d-51a8dfe08a6d', '059571c8-8db6-5cda-8a26-e3510a7c1bc3', '6bc1a62b-fdab-52a8-90f7-5642ea45d19f', '2259453d-5eff-5094-b072-35a69dd8047f', '8e4271e0-6673-54e7-a1e7-21b90ed60f4c', '64391457-2d79-521a-9131-3aeac2624109', '49350c5a-647a-5195-a747-2d8a90116204', 'cf53dcbf-f92d-575d-bcbc-2395bc0b756b', '4bf22d3f-e6cf-5c78-9086-bcaadc1f9bb8', '5fee674b-6ba1-57ff-a02a-998d900855ff', 'c72a1efc-e65c-5b9b-a3a7-ec2bfb862ca9', '542a5eee-5066-58f0-b3bb-4fa4331c0034', '8f75854c-b162-563f-8c21-2b2ac13a5f88', 'ba16c421-b30b-50ae-926b-48c64402fd46', 'b5e158f8-4bcd-52a1-adbc-74817c247153', 'e3ae38cc-8a35-5814-ae00-0eebcaf106ff', '2684322f-7adf-53c7-ae93-43c7df6ce828', 'a111eb17-820a-5ea2-a322-3943bfbacddc', 'a1040ce2-65bd-50ee-83b0-fff619a21e6f', '93b4d0e2-9a8c-51ce-a628-54567103f1fc', '05dd7fa4-0008-5e04-8e14-91fc3dc56244', '2c49feae-ec5c-56e2-a8b9-433ed7089c3b', 'ab4e2103-c014-5e00-9336-d51c973e9409', 'f3934f80-c16e-5039-9ac7-3aa793c26324', 'fa732a8b-89ff-56bc-a3c3-c3cce3f7a317', '87676dd7-0d30-51f5-9b50-a444341e632f', '29066a39-d2dd-5f0c-bc83-71a3eb9466e1', '210e5e75-f519-5270-aa1a-a12855f8b089', 'd15371fb-0538-5524-b944-597caa3c34a0', 'c3375b41-34d9-5cd7-800f-3f6c48c893c8', '7552d969-2714-5eee-bf66-5cfac378d16c', '1527a7fc-b1bc-510d-b432-71d7d1c976f2', 'd8abdf4f-39a8-59aa-9c5f-5b25d6006161', '49c752b1-18bf-5083-afdf-5fbd4c85d6b0', 'ef068c05-7907-5b88-8beb-fc615d587bb4', '5e3c1251-1dea-5521-b012-b1ad13321e14', '27d70b83-447d-5317-9774-f0ddc61fab0b', 'bc97172a-01d1-54d3-af0e-f950c4ae5505', '33df883e-5fc6-5b8f-861a-fa1a8726ee94', 'c30d133e-ba62-5323-b6a7-f51aa4928368', 'c502517e-0243-55a9-b214-988950be85e8', '4a4b0287-9661-54cc-9b90-de52b98d298e', '6f8fe1e7-db67-5575-964e-46cb44ca8083', '911ecaf1-9b0c-55ce-b50c-bfb5616fee98', '5d8f50f9-2161-5b46-a699-75d661289f8e', 'a63ffa85-88c2-5873-bcdf-7460fb745e67', '5a017879-7597-54ad-b1bd-890e410471ef', '524a8afc-d51f-5eaf-8145-d130f1b1810d', '6904c7a4-3409-5381-a58b-c39ce4e8d6e7', 'b331064f-1c8e-5a11-ba9a-89fce92b98b5', 'c14c505c-9f0d-5aec-b50a-90464fb042f7', 'be0e89dd-3289-5cc3-a5d5-85b916e86159', 'cd0405c3-3499-58ae-a97f-69f7c8872ad9', 'b48ce18e-4113-5543-af12-94a2801ee0d8', '1ba15a8c-ea9b-5413-a7a9-295096d433f0', '847afced-b0da-5e1b-9243-94409315f84d', '09345fa3-c4a8-5ced-b260-b18e73e063c2', '501837ae-a27f-5860-a9fd-60100b7e6759', '03a57ca7-a277-582f-b949-1a89278ed025', '41a486cc-2a43-5742-9706-d8db5a8e78b3', '912207af-576b-52c9-b914-7ec49f1dc8d7', 'c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9', '7ec7483f-cdc5-5ab6-9b39-237e53b88017', '4fd70054-622b-54b4-b4b0-e1c3200d7a03', '89ec69c3-cabc-5396-9afb-6e03d43146d2', '45f48174-e5df-58af-987d-53a3af167b7b', '77df8da1-9843-5b96-965b-13bd5ba7f3da', 'dcaa4fa0-245b-53e7-a8b3-20113f09f3af', '8a40b8f6-f776-5aad-9a73-5bd377a5d7b3', 'd6f469c3-1935-5149-975f-2ba4704fdca9', '6e191304-ac88-517c-95ad-0a29cecd7213', '9f45b5b4-47e8-5baf-9afc-6a94dcf847bd', 'aad852eb-d4cd-5493-ab69-3168694c9ea4', 'af9a59c2-83b0-5db1-8165-e3d3be3270b8', 'fb416c2a-e67b-5dc5-9c18-bb601399fc18', '75b017cb-ebeb-5f83-a56f-ff124a3d5fe1', 'ef2b4cd7-2f58-591a-af5a-dbc88983c9ce', '8c29e62d-a285-5571-9c31-92e61a7c38a3', '14c83729-b33f-5563-9524-0ffd07d39c31', '57b699a4-98a9-5eb1-b5db-6cb2be4f8d4a', 'bd3b7394-eedb-5a70-8c9b-f8ffcacf8aa4', 'e1e6e26e-c7d9-546b-a435-75cf28b117e5', '7a76953d-b261-589d-a37a-0a678d7f736d', 'd612341d-a6e5-5ebf-a4ef-e5dfdd53ad63', '0c8e44c5-4857-52d7-8a0f-fd725c9d7273', 'faf6d4d2-f18e-5299-828d-67b645ba1ad0', '3768c480-bc5d-56fa-9f93-fc1cf6f1d602', '524c99a0-2cf5-5277-abb1-854c89741deb', '17782df8-448c-5899-86a4-44a66dcbb8d8', '48194256-e015-58c2-99d5-4c9e29b00f68', 'b9d97e9a-1d5d-5786-9d42-7b2bdc76a73b', '973900bd-3fdd-5294-abeb-a3022b7731e9', '8245aead-9260-5bea-912d-ecec42528ad6', '02767549-8edb-5d5a-8700-e38bee3e78d5', '966ba480-daf4-53fc-8ede-1f7c4dfd1c1e', 'fca8a6e8-c08b-5f69-9ba8-8a29b9d92bad', '842d2146-26d7-5236-b12b-8a73b4a6ae30', 'f11286ab-ec02-500a-b866-c875b2266505', '0e2ba706-7495-52ac-bea2-5a7bf874becf', '318cc662-6114-55ed-82da-41b3bc7774d2', 'd5f3eb6d-5211-5658-b958-f71a7babd3cc', '496f65ab-d1bb-5839-9c7a-a1dbeaacc6e4', '56c063b5-3e16-5ae3-905c-d174062ce840', 'fe790ece-f400-5480-b959-c7221499c148', '419cd26d-111d-5793-88c1-56490f3fe0d2', '309c13e0-a943-54e2-8e41-759c11fa3f49', '97fcb34b-5029-5d8c-8afc-784a139bbcb4', 'a6acff73-3854-5854-8ca8-19c874de0cdc', '8de74b04-ee39-57ef-a685-3ae1f115301e', '79e3cb88-1308-57c4-8154-85ee38c52691', '31e38dab-3183-5e45-a1ae-5a1bf8593d4a', 'cf13b8bc-cdd1-5666-be68-490264f81282', '819bddf1-7690-5590-a9fd-f90c2365840c', '916a2b6e-b67c-5177-b4c6-3d9143462045', '1cc3e76a-8b8c-535a-b95b-6797ff414e0a', 'f36f1f59-d782-554d-bc16-0c403560512b', 'e0956222-3618-5272-b225-344b7cea0d59', 'f449e3e9-cd9d-5f59-81c8-6211ab4956b2', 'cf34a937-a145-57d4-b239-d440a392d6bd', 'd2795e79-3e1d-5eac-8036-df86270bf45b', 'fa4f26e0-a0a9-5808-8f34-15c701f41500', 'a9113e20-92e1-5853-be43-05f3d3dafb7c', '18b8e007-50c5-5d58-81f9-4f3402394a20', 'a96bf611-f654-52b3-9300-5fb8f7a39f0f', '79785477-08ed-52a4-bd79-71f8c148d008', '2596cc6d-19db-5ff1-8e92-db3a5833240a', '9cf7778f-b01b-5bdc-bef0-62b7c47c557a', 'e066066f-a3ff-56c0-b3d9-53178a09cac1', 'cf4b8941-19b8-5f5a-8744-e49f42371ee4', 'eeaef51a-cd44-5e1e-985e-bad681bd212a', 'e27efbd6-18b6-55f9-9b53-da3e8088c736', 'd8cc2394-d056-5efb-a660-8e13ecad4b11', '884aabba-8b62-5e0d-8a06-7427a65d344b', '37cc5dd6-ac55-54c6-8ba9-ceb07b564171', 'ec22fa7a-f6b7-5d68-a769-966cb0f27096', '25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '1d77cdcb-b981-5c56-90c7-53db93dd053e', 'd025a979-e1d9-5814-8038-48e0451e6845', '6a5e53e5-ef4d-52cc-8035-94ec83906808', 'c1a8cfa2-2022-5c1d-8e1b-98e9e477bd54', 'cd569ba9-7852-53ea-a643-a8229760f780', '870700f3-372b-5b3b-9f74-c8c07db892f9', '6159a7a3-07d3-5658-98c4-511805c4ca2a', '33b01a29-507d-5b18-9315-aa7442a90471', '9ca80923-6288-5abd-a381-a3175d743473', 'e594280e-e4e4-5beb-88ad-84222feac163', 'a7a4581f-2f30-5c9e-8e9f-45f1b6b052fd', 'e1ab3626-3c6e-5cab-9c7b-e4451e90a78b', '694cc2b1-c7ae-5c85-9cd1-c832c574aee1', 'df4078ed-0a20-5307-8498-6a0203da4c0f', 'a7756340-15e9-5632-921d-0df63e66f5dc', '6666b725-143a-56af-93f2-372e1b635dfc', 'e69941f5-f3cf-52fc-be10-94ed8b9f05f5', '52066bde-c6e6-59dd-9fbc-514d86e28a3c', '05b7c165-0a1a-5fc1-87ed-202e3e55ba0b', 'b061598f-62da-5559-9b04-c26be4043179', 'dbc33b52-a126-5484-9271-7c041dc61925', '131e85f0-5b08-5c74-9249-570eb5901c1d', 'ab0d3724-8570-51cc-8b67-bf5bae299e47', 'acc10df9-554c-5869-8629-6268341c725a', 'a30bc084-640c-5928-b605-d84a9a4d7064', 'bc5b0610-d8d7-5d3e-a8ab-5f15a0c9f26f', '9fc00f14-9e68-5839-9185-21b1abd56c31', '58267029-df3f-58e4-a4d4-eb74d2d67a29', '23779568-edc1-5307-94e5-b69f652affc0', '5c5453a3-5eb8-52e7-809a-731dfb646cbe', '0b99a30d-15a8-50f2-87ba-aaf445eb3fa7', '98888140-7ac3-5862-9453-9e6902914a61', 'c269d721-0e65-5201-bb7b-bd0f147a34cf', '4ab28f22-4552-538a-bc43-d0a7d6e8a0f5', 'bffa1b0d-d79d-5210-9493-d97a5381be28', '29132054-6a6d-5232-98cc-3f91b25a8da9', '16a5749f-979d-504f-a88f-967c66d3274f', 'c5c7325b-5383-5658-ad01-38ea3601bfcb', 'cd465b67-5104-5d08-a1f1-daf6a91c85e5', '369e935c-622e-5dd4-ba43-03959a342620', 'c2d595a6-2c9d-5593-af50-018a8b0702f8', '0c71f074-46cd-5318-b07c-8efda92d5834', 'f6c28145-c26e-58b9-950a-7396ec6af353', 'a082d56e-9f7f-5102-a71c-4913bbdf043a', '21459acf-e889-542e-9c30-c163c45843b9', 'b2d4f3f0-3827-5ac1-baf1-d4874e157d9c', '95ee42d5-2f94-59be-976d-c5f9177bbabd', 'b5b6d7ea-0944-58c0-8040-118c6cb4ea88', '087ff4b1-b128-5ffb-a02b-cfd4e1127a55', '23d4e692-77a9-545d-9682-89228e843461', '8c98bd99-0862-5847-99e6-b795dd8fffdd', '609a4163-ff01-5127-9f96-f151b48a99f0', '7b42f38d-e435-5e0c-a9f3-edb81b366007', 'f72c6e53-4f56-5323-bc25-b0d3638329e9', 'f1f29aca-4893-5035-9294-610bcd6fdd00', 'baa1f646-a43a-5264-bbe7-36c8b1954dc2', '2b5d4746-9eff-5624-a6eb-64cb4cd5cf14', 'c54976e5-3934-54ae-b4ff-91dfee09cad1', 'd3ce0c8a-8cda-56f2-861a-781e47c2ca64', 'e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd')) AND NOT EXISTS (SELECT 1 FROM lab_sessions s WHERE s.lab_id = lab_definitions.id);
+DELETE FROM course_modules WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('05adef53-8f5d-555c-bb28-6f17214ee1ff', 'b635773a-549c-5fc8-b1a5-221f5bd7aca4', '0b15162c-1958-56f8-8051-a65661dd5c59', 'bc6ef258-e809-50e6-a387-8cf12075ee68', '525591b7-9eb0-5755-8ded-956504d1b49b', '83fbe8e0-5258-5f35-bca4-d6d8d2c33bee', '51ee0df4-b14d-50a8-91e0-961f74186a76', '5ed85dfe-9e30-521a-a269-73192e4e9443', '4a54bcd5-766d-56b0-ad48-6d22850e922a', '741e484b-6bfc-5e5e-a41d-c1a53a5e7b1d', 'e42ba284-bff7-5a34-a6ba-5a658bfb68b6', '4badd923-0b09-571b-a0f2-d52c955eb4cc', '43558d8c-4723-5685-b97d-51a8dfe08a6d', '059571c8-8db6-5cda-8a26-e3510a7c1bc3', '6bc1a62b-fdab-52a8-90f7-5642ea45d19f', '2259453d-5eff-5094-b072-35a69dd8047f', '8e4271e0-6673-54e7-a1e7-21b90ed60f4c', '64391457-2d79-521a-9131-3aeac2624109', '49350c5a-647a-5195-a747-2d8a90116204', 'cf53dcbf-f92d-575d-bcbc-2395bc0b756b', '4bf22d3f-e6cf-5c78-9086-bcaadc1f9bb8', '5fee674b-6ba1-57ff-a02a-998d900855ff', 'c72a1efc-e65c-5b9b-a3a7-ec2bfb862ca9', '542a5eee-5066-58f0-b3bb-4fa4331c0034', '8f75854c-b162-563f-8c21-2b2ac13a5f88', 'ba16c421-b30b-50ae-926b-48c64402fd46', 'b5e158f8-4bcd-52a1-adbc-74817c247153', 'e3ae38cc-8a35-5814-ae00-0eebcaf106ff', '2684322f-7adf-53c7-ae93-43c7df6ce828', 'a111eb17-820a-5ea2-a322-3943bfbacddc', 'a1040ce2-65bd-50ee-83b0-fff619a21e6f', '93b4d0e2-9a8c-51ce-a628-54567103f1fc', '05dd7fa4-0008-5e04-8e14-91fc3dc56244', '2c49feae-ec5c-56e2-a8b9-433ed7089c3b', 'ab4e2103-c014-5e00-9336-d51c973e9409', 'f3934f80-c16e-5039-9ac7-3aa793c26324', 'fa732a8b-89ff-56bc-a3c3-c3cce3f7a317', '87676dd7-0d30-51f5-9b50-a444341e632f', '29066a39-d2dd-5f0c-bc83-71a3eb9466e1', '210e5e75-f519-5270-aa1a-a12855f8b089', 'd15371fb-0538-5524-b944-597caa3c34a0', 'c3375b41-34d9-5cd7-800f-3f6c48c893c8', '7552d969-2714-5eee-bf66-5cfac378d16c', '1527a7fc-b1bc-510d-b432-71d7d1c976f2', 'd8abdf4f-39a8-59aa-9c5f-5b25d6006161', '49c752b1-18bf-5083-afdf-5fbd4c85d6b0', 'ef068c05-7907-5b88-8beb-fc615d587bb4', '5e3c1251-1dea-5521-b012-b1ad13321e14', '27d70b83-447d-5317-9774-f0ddc61fab0b', 'bc97172a-01d1-54d3-af0e-f950c4ae5505', '33df883e-5fc6-5b8f-861a-fa1a8726ee94', 'c30d133e-ba62-5323-b6a7-f51aa4928368', 'c502517e-0243-55a9-b214-988950be85e8', '4a4b0287-9661-54cc-9b90-de52b98d298e', '6f8fe1e7-db67-5575-964e-46cb44ca8083', '911ecaf1-9b0c-55ce-b50c-bfb5616fee98', '5d8f50f9-2161-5b46-a699-75d661289f8e', 'a63ffa85-88c2-5873-bcdf-7460fb745e67', '5a017879-7597-54ad-b1bd-890e410471ef', '524a8afc-d51f-5eaf-8145-d130f1b1810d', '6904c7a4-3409-5381-a58b-c39ce4e8d6e7', 'b331064f-1c8e-5a11-ba9a-89fce92b98b5', 'c14c505c-9f0d-5aec-b50a-90464fb042f7', 'be0e89dd-3289-5cc3-a5d5-85b916e86159', 'cd0405c3-3499-58ae-a97f-69f7c8872ad9', 'b48ce18e-4113-5543-af12-94a2801ee0d8', '1ba15a8c-ea9b-5413-a7a9-295096d433f0', '847afced-b0da-5e1b-9243-94409315f84d', '09345fa3-c4a8-5ced-b260-b18e73e063c2', '501837ae-a27f-5860-a9fd-60100b7e6759', '03a57ca7-a277-582f-b949-1a89278ed025', '41a486cc-2a43-5742-9706-d8db5a8e78b3', '912207af-576b-52c9-b914-7ec49f1dc8d7', 'c9a597bb-86d4-5f7d-8ddd-7ff08fd8e0f9', '7ec7483f-cdc5-5ab6-9b39-237e53b88017', '4fd70054-622b-54b4-b4b0-e1c3200d7a03', '89ec69c3-cabc-5396-9afb-6e03d43146d2', '45f48174-e5df-58af-987d-53a3af167b7b', '77df8da1-9843-5b96-965b-13bd5ba7f3da', 'dcaa4fa0-245b-53e7-a8b3-20113f09f3af', '8a40b8f6-f776-5aad-9a73-5bd377a5d7b3', 'd6f469c3-1935-5149-975f-2ba4704fdca9', '6e191304-ac88-517c-95ad-0a29cecd7213', '9f45b5b4-47e8-5baf-9afc-6a94dcf847bd', 'aad852eb-d4cd-5493-ab69-3168694c9ea4', 'af9a59c2-83b0-5db1-8165-e3d3be3270b8', 'fb416c2a-e67b-5dc5-9c18-bb601399fc18', '75b017cb-ebeb-5f83-a56f-ff124a3d5fe1', 'ef2b4cd7-2f58-591a-af5a-dbc88983c9ce', '8c29e62d-a285-5571-9c31-92e61a7c38a3', '14c83729-b33f-5563-9524-0ffd07d39c31', '57b699a4-98a9-5eb1-b5db-6cb2be4f8d4a', 'bd3b7394-eedb-5a70-8c9b-f8ffcacf8aa4', 'e1e6e26e-c7d9-546b-a435-75cf28b117e5', '7a76953d-b261-589d-a37a-0a678d7f736d', 'd612341d-a6e5-5ebf-a4ef-e5dfdd53ad63', '0c8e44c5-4857-52d7-8a0f-fd725c9d7273', 'faf6d4d2-f18e-5299-828d-67b645ba1ad0', '3768c480-bc5d-56fa-9f93-fc1cf6f1d602', '524c99a0-2cf5-5277-abb1-854c89741deb', '17782df8-448c-5899-86a4-44a66dcbb8d8', '48194256-e015-58c2-99d5-4c9e29b00f68', 'b9d97e9a-1d5d-5786-9d42-7b2bdc76a73b', '973900bd-3fdd-5294-abeb-a3022b7731e9', '8245aead-9260-5bea-912d-ecec42528ad6', '02767549-8edb-5d5a-8700-e38bee3e78d5', '966ba480-daf4-53fc-8ede-1f7c4dfd1c1e', 'fca8a6e8-c08b-5f69-9ba8-8a29b9d92bad', '842d2146-26d7-5236-b12b-8a73b4a6ae30', 'f11286ab-ec02-500a-b866-c875b2266505', '0e2ba706-7495-52ac-bea2-5a7bf874becf', '318cc662-6114-55ed-82da-41b3bc7774d2', 'd5f3eb6d-5211-5658-b958-f71a7babd3cc', '496f65ab-d1bb-5839-9c7a-a1dbeaacc6e4', '56c063b5-3e16-5ae3-905c-d174062ce840', 'fe790ece-f400-5480-b959-c7221499c148', '419cd26d-111d-5793-88c1-56490f3fe0d2', '309c13e0-a943-54e2-8e41-759c11fa3f49', '97fcb34b-5029-5d8c-8afc-784a139bbcb4', 'a6acff73-3854-5854-8ca8-19c874de0cdc', '8de74b04-ee39-57ef-a685-3ae1f115301e', '79e3cb88-1308-57c4-8154-85ee38c52691', '31e38dab-3183-5e45-a1ae-5a1bf8593d4a', 'cf13b8bc-cdd1-5666-be68-490264f81282', '819bddf1-7690-5590-a9fd-f90c2365840c', '916a2b6e-b67c-5177-b4c6-3d9143462045', '1cc3e76a-8b8c-535a-b95b-6797ff414e0a', 'f36f1f59-d782-554d-bc16-0c403560512b', 'e0956222-3618-5272-b225-344b7cea0d59', 'f449e3e9-cd9d-5f59-81c8-6211ab4956b2', 'cf34a937-a145-57d4-b239-d440a392d6bd', 'd2795e79-3e1d-5eac-8036-df86270bf45b', 'fa4f26e0-a0a9-5808-8f34-15c701f41500', 'a9113e20-92e1-5853-be43-05f3d3dafb7c', '18b8e007-50c5-5d58-81f9-4f3402394a20', 'a96bf611-f654-52b3-9300-5fb8f7a39f0f', '79785477-08ed-52a4-bd79-71f8c148d008', '2596cc6d-19db-5ff1-8e92-db3a5833240a', '9cf7778f-b01b-5bdc-bef0-62b7c47c557a', 'e066066f-a3ff-56c0-b3d9-53178a09cac1', 'cf4b8941-19b8-5f5a-8744-e49f42371ee4', 'eeaef51a-cd44-5e1e-985e-bad681bd212a', 'e27efbd6-18b6-55f9-9b53-da3e8088c736', 'd8cc2394-d056-5efb-a660-8e13ecad4b11', '884aabba-8b62-5e0d-8a06-7427a65d344b', '37cc5dd6-ac55-54c6-8ba9-ceb07b564171', 'ec22fa7a-f6b7-5d68-a769-966cb0f27096', '25363bd4-64d6-58f0-bef2-dc8f7bb38fd9', '1d77cdcb-b981-5c56-90c7-53db93dd053e', 'd025a979-e1d9-5814-8038-48e0451e6845', '6a5e53e5-ef4d-52cc-8035-94ec83906808', 'c1a8cfa2-2022-5c1d-8e1b-98e9e477bd54', 'cd569ba9-7852-53ea-a643-a8229760f780', '870700f3-372b-5b3b-9f74-c8c07db892f9', '6159a7a3-07d3-5658-98c4-511805c4ca2a', '33b01a29-507d-5b18-9315-aa7442a90471', '9ca80923-6288-5abd-a381-a3175d743473', 'e594280e-e4e4-5beb-88ad-84222feac163', 'a7a4581f-2f30-5c9e-8e9f-45f1b6b052fd', 'e1ab3626-3c6e-5cab-9c7b-e4451e90a78b', '694cc2b1-c7ae-5c85-9cd1-c832c574aee1', 'df4078ed-0a20-5307-8498-6a0203da4c0f', 'a7756340-15e9-5632-921d-0df63e66f5dc', '6666b725-143a-56af-93f2-372e1b635dfc', 'e69941f5-f3cf-52fc-be10-94ed8b9f05f5', '52066bde-c6e6-59dd-9fbc-514d86e28a3c', '05b7c165-0a1a-5fc1-87ed-202e3e55ba0b', 'b061598f-62da-5559-9b04-c26be4043179', 'dbc33b52-a126-5484-9271-7c041dc61925', '131e85f0-5b08-5c74-9249-570eb5901c1d', 'ab0d3724-8570-51cc-8b67-bf5bae299e47', 'acc10df9-554c-5869-8629-6268341c725a', 'a30bc084-640c-5928-b605-d84a9a4d7064', 'bc5b0610-d8d7-5d3e-a8ab-5f15a0c9f26f', '9fc00f14-9e68-5839-9185-21b1abd56c31', '58267029-df3f-58e4-a4d4-eb74d2d67a29', '23779568-edc1-5307-94e5-b69f652affc0', '5c5453a3-5eb8-52e7-809a-731dfb646cbe', '0b99a30d-15a8-50f2-87ba-aaf445eb3fa7', '98888140-7ac3-5862-9453-9e6902914a61', 'c269d721-0e65-5201-bb7b-bd0f147a34cf', '4ab28f22-4552-538a-bc43-d0a7d6e8a0f5', 'bffa1b0d-d79d-5210-9493-d97a5381be28', '29132054-6a6d-5232-98cc-3f91b25a8da9', '16a5749f-979d-504f-a88f-967c66d3274f', 'c5c7325b-5383-5658-ad01-38ea3601bfcb', 'cd465b67-5104-5d08-a1f1-daf6a91c85e5', '369e935c-622e-5dd4-ba43-03959a342620', 'c2d595a6-2c9d-5593-af50-018a8b0702f8', '0c71f074-46cd-5318-b07c-8efda92d5834', 'f6c28145-c26e-58b9-950a-7396ec6af353', 'a082d56e-9f7f-5102-a71c-4913bbdf043a', '21459acf-e889-542e-9c30-c163c45843b9', 'b2d4f3f0-3827-5ac1-baf1-d4874e157d9c', '95ee42d5-2f94-59be-976d-c5f9177bbabd', 'b5b6d7ea-0944-58c0-8040-118c6cb4ea88', '087ff4b1-b128-5ffb-a02b-cfd4e1127a55', '23d4e692-77a9-545d-9682-89228e843461', '8c98bd99-0862-5847-99e6-b795dd8fffdd', '609a4163-ff01-5127-9f96-f151b48a99f0', '7b42f38d-e435-5e0c-a9f3-edb81b366007', 'f72c6e53-4f56-5323-bc25-b0d3638329e9', 'f1f29aca-4893-5035-9294-610bcd6fdd00', 'baa1f646-a43a-5264-bbe7-36c8b1954dc2', '2b5d4746-9eff-5624-a6eb-64cb4cd5cf14', 'c54976e5-3934-54ae-b4ff-91dfee09cad1', 'd3ce0c8a-8cda-56f2-861a-781e47c2ca64', 'e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd');
 DELETE FROM course_sections WHERE course_id = '57f5e0f7-67b7-55ab-a3e7-469947105cd5' AND id NOT IN ('f06377b1-5ee5-55ac-96d2-f66cfc865f49', 'dbf6bdc0-1816-51f5-873f-a154ad52b4a6', '2af95c9b-d074-56c2-8f2a-3ea0be30cce6', '58424ed6-4690-5ef0-ab6a-65ab3cc84017', 'e38ee5e3-b1ae-5ba9-835b-f0cfa4c5a6f3', '41fd9669-c677-5ab2-a7b5-1e5e232d5c4d', '985f76e0-b9aa-549d-b5f2-b0927fd033a2', '664704ca-2f8a-5e06-a40e-1c562e5ae9ad', 'c191ae21-8256-5909-978a-09cafcfbeb15', '8d938103-920c-5179-bdac-4c8d5b336a8a', '4c9b56c8-8ba9-5027-9fcd-bdd70f08e573', 'cc17bfa6-7b4f-56ac-b858-8d08cbc0701d', 'd3f8c476-a30c-5ea7-b497-dc818ddabea5');
 
 COMMIT;
