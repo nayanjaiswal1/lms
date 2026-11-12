@@ -1895,7 +1895,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "update_problem_progress",
-		Description: "The ONE tool for a student's progress on an item of any subject (problem, lesson, reading, practice task) by topic_tag — shared across every path containing it. Send every change for every item in a single call (several problems: use the items array, one entry each), all saved atomically; every field except topic_tag is optional: status (todo, done, revisit — path_id is then required when \"done\"), notes_markdown (the note body as plain markdown, replaces the existing note; ask the student for a one-line recall first), revision_at (RFC3339 — sets the next revision date; with status \"done\" it replaces the computed first date), reviewed (true = the student just revised an already-done item: records a revision dated reviewed_at, default now and never in the future, and dates the next step per the path's schedule; needs path_id), starred (bookmark on/off). Typical finish of a problem: status \"done\" + path_id + notes_markdown in one call.",
+		Description: "The ONE tool for a student's progress on an item of any subject (problem, lesson, reading, practice task) by topic_tag — shared across every path containing it. Send every change for every item in a single call (several problems: use the items array, one entry each), all saved atomically; every field except topic_tag is optional: status (todo, done, revisit — path_id is then required when \"done\"), notes_markdown (the note body as plain markdown, replaces the existing note; ask the student for a one-line recall first. The note sits on the item card, which already shows the title, difficulty, category and link: never start with a title heading or repeat the problem name, difficulty, category or a Complexity line unless the student asks; write only their idea, gotchas, code and recall cue), revision_at (RFC3339 — sets the next revision date; with status \"done\" it replaces the computed first date), reviewed (true = the student just revised an already-done item: records a revision dated reviewed_at, default now and never in the future, and dates the next step per the path's schedule; needs path_id), starred (bookmark on/off). Typical finish of a problem: status \"done\" + path_id + notes_markdown in one call.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1904,7 +1904,7 @@ var tools = []mcpTool{
 				"topic_tag":      map[string]any{"type": "string"},
 				"status":         map[string]any{"type": "string", "description": "One of: todo, done, revisit."},
 				"path_id":        map[string]any{"type": "string", "description": "Required when status is \"done\" or reviewed is true."},
-				"notes_markdown": map[string]any{"type": "string", "description": "The note body as plain markdown; replaces the item's existing note."},
+				"notes_markdown": map[string]any{"type": "string", "description": "The note body as plain markdown; replaces the item's existing note. Leave out the problem name/title heading, difficulty, category and complexity: the card already shows them."},
 				"revision_at":    map[string]any{"type": "string", "description": "RFC3339 date for the next revision."},
 				"reviewed":       map[string]any{"type": "boolean", "description": "True to record a revision of an already-done item."},
 				"reviewed_at":    map[string]any{"type": "string", "description": "RFC3339 date of that revision; defaults to now."},
