@@ -1,6 +1,6 @@
 kind: app
 id: fa.orders
-version: 1.0.0
+version: 1.0.1
 stack: fastapi
 title: Orders service (FastAPI)
 summary: Catalog, orders, a customer wallet, payments through an external provider, feature flags, staff reports, search and webhooks on FastAPI + async SQLAlchemy 2 + Alembic + PostgreSQL.

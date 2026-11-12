@@ -1,6 +1,6 @@
 kind: app
 id: fs.shop
-version: 1.0.0
+version: 1.0.1
 stack: fullstack
 title: Shop (React storefront + FastAPI API)
 summary: A small storefront with its API in one workspace - sign-in with cookie sessions and CSRF tokens, a paged order history, catalog search, checkout and a versioned profile - a React 19 + Vite console in src/ and a FastAPI backend in backend/, tested with vitest and pytest.

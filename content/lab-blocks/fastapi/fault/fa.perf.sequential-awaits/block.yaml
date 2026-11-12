@@ -1,6 +1,6 @@
 kind: fault
 id: fa.perf.sequential-awaits
-version: 1.0.0
+version: 1.0.1
 stack: fastapi
 title: The storefront page takes twice as long as its slowest dependency
 summary: The storefront awaits two independent remote lookups one after another, so the page latency is the sum of both instead of the longer of the two.

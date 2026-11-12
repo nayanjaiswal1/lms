@@ -1,6 +1,6 @@
 kind: fault
 id: fa.perf.client-per-request
-version: 1.0.0
+version: 1.0.1
 stack: fastapi
 title: Every charge opens a brand-new connection to the payments provider
 summary: The payments client builds a fresh httpx client for each charge, so nothing is pooled or kept alive and every call pays for a new connection.

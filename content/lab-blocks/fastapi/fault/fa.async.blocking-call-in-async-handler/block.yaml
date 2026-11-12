@@ -1,6 +1,6 @@
 kind: fault
 id: fa.async.blocking-call-in-async-handler
-version: 1.0.0
+version: 1.0.1
 stack: fastapi
 title: The whole API stalls while customers use product search
 summary: Product search calls the legacy synonym service synchronously inside an async handler, so every search freezes the event loop and every other request waits behind it.
