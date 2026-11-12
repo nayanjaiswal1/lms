@@ -1,15 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function QuestionBankLoading() {
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-5 w-64" />
-        </div>
+      <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-64">
         <Skeleton className="h-10 w-36" />
-      </div>
+      </PageHeaderSkeleton>
       <div className="table-responsive mt-8 flex flex-col gap-3">
         {Array.from({ length: 8 }).map((_, i) => (
           <Skeleton className="h-12" key={i} />

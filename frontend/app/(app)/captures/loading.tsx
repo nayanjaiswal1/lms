@@ -1,14 +1,10 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CapturesLoading() {
   return (
     <main className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-5 w-96" />
-        </div>
-      </div>
+      <PageHeaderSkeleton titleWidth="w-40" descriptionWidth="w-96" />
 
       <Skeleton className="h-28 w-full rounded-lg" />
 

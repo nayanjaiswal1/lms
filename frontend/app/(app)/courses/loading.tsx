@@ -1,19 +1,21 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Mirrors My Courses: page header with actions, filter row, then the card grid.
 export default function CoursesLoading() {
   return (
     <main className="page-container">
-      <div className="mb-6 flex-between gap-4">
-        <Skeleton className="h-8 w-32" />
-        <Skeleton className="h-9 w-32" />
+      <PageHeaderSkeleton titleWidth="w-40" descriptionWidth="w-56">
+        <Skeleton className="h-9 w-48" />
+      </PageHeaderSkeleton>
+
+      <div className="mb-6 flex gap-3">
+        <Skeleton className="h-9 w-36" />
+        <Skeleton className="h-9 w-36" />
       </div>
 
-      <Skeleton className="mb-8 h-24 rounded-lg" />
-      <Skeleton className="mb-4 h-6 w-32" />
-      <Skeleton className="mb-6 h-24 rounded-lg" />
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 6 }).map((_, i) => (
+      <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 8 }).map((_, i) => (
           <Skeleton className="h-60 rounded-lg" key={i} />
         ))}
       </div>
