@@ -235,7 +235,9 @@ pipeline {
                       sh '''
                         export DOCKER_CONFIG="$(mktemp -d)"
                         trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+                        # GHCR only restores/backs up lab state: an expired token must degrade to local state, never fail the build
+                        echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin ||
+                          { echo "WARNING: ghcr.io login failed (rotate the ghcr-token credential); Lab artifacts uses local state only"; unset LAB_STATE_REGISTRY; }
                         bash scripts/ci-lab-artifacts.sh
                       '''
                     }
