@@ -293,6 +293,20 @@ Optional — leave `LLM_PROVIDER=disabled` to skip AI features entirely (course
 generation, revision plans, hints). Fatal at startup if
 `LLM_PROVIDER != disabled` and `LLM_API_KEY` is empty.
 
+### Embeddings (backend only)
+
+Optional, independent of `LLM_PROVIDER`. Used by the AI connector to detect content the student already
+has under different words (`docs/ai-connector.md`, "Duplicate detection"). Unset = trigram matching only.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EMBED_BASE_URL` | unset (disabled) | OpenAI-compatible base URL; the backend calls `POST {EMBED_BASE_URL}/embeddings` with a 3s timeout |
+| `EMBED_API_KEY` | unset | Secret. Sent as a Bearer token when set |
+| `EMBED_MODEL` | unset | Embedding model id. Fatal at startup if `EMBED_BASE_URL` is set without it. Changing it re-embeds lazily |
+| `EMBED_DIMS` | `0` | Requested vector size (`dimensions`); `0` keeps the model's own |
+| `EMBED_DUP_THRESHOLD` | `0.88` | Cosine at or above this is a duplicate (`add_path_items` refuses it). Uncalibrated default: tune per model |
+| `EMBED_RELATED_THRESHOLD` | `0.78` | Cosine at or above this is reported as related. Must be <= the duplicate threshold |
+
 ### Nightly AI Revision Digest cost caps (backend only)
 
 `LLM_COST_INPUT_PER_MTOK`/`LLM_COST_OUTPUT_PER_MTOK` default to Gemini 2.5

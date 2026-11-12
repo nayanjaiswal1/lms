@@ -7,10 +7,10 @@ func TestMistakeRequests(t *testing.T) {
 		"topic_tag": "climbing-stairs",
 		"mistakes": []any{
 			map[string]any{"category": "a", "sub_topic": "b", "original_text": "c", "corrected_text": "d"},
-			map[string]any{"category": "e", "sub_topic": "f", "original_text": "g", "corrected_text": "h"},
+			map[string]any{"category": "e", "sub_topic": "f", "original_text": "g", "corrected_text": "h", "topic_tag": "two-sum"},
 		},
 	})
-	if err != nil || len(batch) != 2 || *batch[1].TopicTag != "climbing-stairs" || batch[1].Category != "e" {
+	if err != nil || len(batch) != 2 || *batch[0].TopicTag != "climbing-stairs" || *batch[1].TopicTag != "two-sum" || batch[1].Category != "e" {
 		t.Fatalf("batch = %+v, err = %v", batch, err)
 	}
 

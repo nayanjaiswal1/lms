@@ -86,7 +86,7 @@ Platform (MindForge)
 | 18 | System Design Canvas | React Flow canvas, component palette, custom nodes, undo/redo, version history, PNG export, wiki embed |
 | 19 | Interview Board + Load Test | live coding + system design (Yjs WebSocket), question bank, scorecards; real HTTP load test runner (Go goroutines, p50/p95/p99) |
 | 20 | AI Personalized Roadmaps | User states a goal → AI generates a roadmap (phases → milestones → modules); GENERATED vs DEFINED mode; status tracking (active, completed, archived); progress on AI-generated paths; roadmap regeneration / refinement |
-| 21 | Semantic Search + RAG | pgvector embeddings on courses, wiki pages, modules; "find content by meaning" across all of MindForge; RAG context injection for AI tutor (Phase 10) and revision plan (Phase 10); embedding refresh on content update |
+| 21 | Semantic Search + RAG | (Partly shipped early: the AI connector's duplicate detection embeds path items, lessons and journal entries into `content_embeddings`, `real[]` without pgvector.) pgvector embeddings on courses, wiki pages, modules; "find content by meaning" across all of MindForge; RAG context injection for AI tutor (Phase 10) and revision plan (Phase 10); embedding refresh on content update |
 
 ---
 
