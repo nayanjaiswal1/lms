@@ -408,6 +408,18 @@ type Config struct {
 	LLMBaseURL  string
 	LLMTimeout  time.Duration
 
+	// Embeddings (semantic duplicate detection in the AI connector, mcpconnect/related.go): an
+	// OpenAI-compatible POST {EmbedBaseURL}/embeddings. Disabled unless EMBED_BASE_URL is set, which then
+	// requires EMBED_MODEL. EmbedDims 0 keeps the model's own vector size.
+	EmbedBaseURL string
+	EmbedAPIKey  string
+	EmbedModel   string
+	EmbedDims    int
+	// Cosine thresholds: at or above EmbedDupThreshold an existing item is a duplicate (add_path_items
+	// refuses it); at or above EmbedRelThreshold it is reported as related.
+	EmbedDupThreshold float64
+	EmbedRelThreshold float64
+
 	// Nightly AI revision digest (internal/digest) cost control. Per-token
 	// rates default to Gemini 2.5 Flash list pricing; at ~3k input + ~800
 	// output tokens/digest that's ~$0.003/digest, so the budget defaults
@@ -697,6 +709,23 @@ func Load() *Config {
 
 	if cfg.LLMProvider != "disabled" && cfg.LLMAPIKey == "" {
 		slog.Error("LLM_API_KEY is required when LLM_PROVIDER is not 'disabled'")
+		os.Exit(1)
+	}
+
+	cfg.EmbedBaseURL = os.Getenv("EMBED_BASE_URL")
+	cfg.EmbedAPIKey = os.Getenv("EMBED_API_KEY")
+	cfg.EmbedModel = os.Getenv("EMBED_MODEL")
+	cfg.EmbedDims = getEnvInt("EMBED_DIMS", 0)
+	// ponytail: 0.88 / 0.78 are uncalibrated starting points; tune per embedding model from real hits.
+	cfg.EmbedDupThreshold = getEnvFloat("EMBED_DUP_THRESHOLD", 0.88)
+	cfg.EmbedRelThreshold = getEnvFloat("EMBED_RELATED_THRESHOLD", 0.78)
+	if cfg.EmbedBaseURL != "" && cfg.EmbedModel == "" {
+		slog.Error("EMBED_MODEL is required when EMBED_BASE_URL is set")
+		os.Exit(1)
+	}
+	if cfg.EmbedDims < 0 || cfg.EmbedRelThreshold <= 0 || cfg.EmbedRelThreshold > cfg.EmbedDupThreshold || cfg.EmbedDupThreshold > 1 {
+		slog.Error("embedding config invalid: need EMBED_DIMS >= 0 and 0 < EMBED_RELATED_THRESHOLD <= EMBED_DUP_THRESHOLD <= 1",
+			"dims", cfg.EmbedDims, "related", cfg.EmbedRelThreshold, "dup", cfg.EmbedDupThreshold)
 		os.Exit(1)
 	}
 

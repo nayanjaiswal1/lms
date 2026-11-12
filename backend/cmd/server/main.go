@@ -120,6 +120,8 @@ func main() {
 		ai.NewProvider(cfg.LLMProvider, cfg.LLMAPIKey, cfg.LLMModel, cfg.LLMBaseURL),
 		ratelimit.New(rdb), cfg.LLMUserMaxPerHour, cfg.LLMUserMaxPerDay))
 	slog.Info("ai provider configured", "provider", cfg.LLMProvider, "available", aiProvider.Available())
+	embedder := ai.NewEmbedder(cfg.EmbedBaseURL, cfg.EmbedAPIKey, cfg.EmbedModel, cfg.EmbedDims)
+	slog.Info("embedder configured", "enabled", embedder != nil, "model", cfg.EmbedModel)
 
 	// ─── Lab Sandbox Runtime ───────────────────────────────────────────────────
 	// Built once and shared by the labs HTTP handler (api.NewRouter) and the
@@ -341,7 +343,7 @@ func main() {
 	go scheduler.Start(workerCtx)
 
 	// ─── Router ──────────────────────────────────────────────────────────────
-	router := api.NewRouter(cfg, pool, cache, rdb, storageClient, aiProvider, jobsRegistry, rewardsSvc, labsRuntime, privateStore)
+	router := api.NewRouter(cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

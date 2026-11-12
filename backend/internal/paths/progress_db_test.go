@@ -40,6 +40,36 @@ func TestPatchProgressAppliesAllFields(t *testing.T) {
 	}
 }
 
+// TestPatchProgressBatchIsAtomic: a bad entry (no-revision toggle on an untouched topic) rolls back
+// the entries before it.
+func TestPatchProgressBatchIsAtomic(t *testing.T) {
+	pool := testdb.New(t)
+	repo := NewRepo(pool)
+	ctx := context.Background()
+	var userID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('batch@`+testdomain.Domain+`', 'B') RETURNING id`).Scan(&userID); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	star, off := true, false
+	items, err := repo.PatchProgressBatch(ctx, userID, []TopicPatch{
+		{TopicTag: "a", Patch: ProgressPatch{Starred: &star}},
+		{TopicTag: "b", Patch: ProgressPatch{Starred: &star}},
+	})
+	if err != nil || len(items) != 2 || !items[0].IsStarred || !items[1].IsStarred {
+		t.Fatalf("batch = %+v, %v", items, err)
+	}
+	unstar := false
+	if _, err := repo.PatchProgressBatch(ctx, userID, []TopicPatch{
+		{TopicTag: "a", Patch: ProgressPatch{Starred: &unstar}},
+		{TopicTag: "never-touched", Patch: ProgressPatch{NoRevision: &off}},
+	}); err == nil {
+		t.Fatal("untouched topic must fail")
+	}
+	if got, err := repo.GetProgress(ctx, userID, "a"); err != nil || !got.IsStarred {
+		t.Fatalf("first entry not rolled back: %+v, %v", got, err)
+	}
+}
+
 // TestResetPathProgress: a reset wipes status, revisions and stars on the sheet's own problems, only drops this
 // sheet's confirmation of the ones shared with another sheet (which keeps them and its own confirmation), keeps
 // notes, and refuses a sheet the user does not track.
