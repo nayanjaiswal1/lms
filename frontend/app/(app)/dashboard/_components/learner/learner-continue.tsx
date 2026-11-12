@@ -34,16 +34,13 @@ function Row({ thumb, kind, title, titleHref, next, meta, pct, cta, ctaHref }: R
     <li className="flex items-center gap-4 p-4">
       {thumb}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-xs text-muted-foreground">{kind}</span>
-          <Link className="truncate font-medium text-foreground no-underline hover:underline" href={titleHref}>{title}</Link>
-        </p>
+        <Link className="truncate font-medium text-foreground no-underline hover:underline" href={titleHref}>{title}</Link>
         {next && <p className="truncate text-sm">{next}</p>}
         <div className="flex items-center gap-3">
           <span className="progress-track block h-1.5 max-w-48 flex-1">
             <span className="progress-fill block" style={{ "--progress": `${pct}%` } as CSSProperties} />
           </span>
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{meta}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{kind} · {meta}</span>
         </div>
       </div>
       <Link
@@ -115,7 +112,10 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
     <section aria-labelledby="learner-continue">
       <DashboardSectionHeader
         id="learner-continue"
-        link={{ href: rows.length > 0 ? ROUTES.PATHS : ROUTES.COURSES, label: rows.length > 0 ? "Paths & roadmaps" : "My courses" }}
+        link={[
+          { href: ROUTES.COURSES, label: "My courses" },
+          ...(rows.length > 0 ? [{ href: ROUTES.PATHS, label: "My paths" }] : []),
+        ]}
         title="Continue learning"
       />
       {isOverloaded(load) && load.items[0] && <FocusNote count={load.items.length} nearest={load.items[0]} />}
@@ -139,7 +139,7 @@ export async function LearnerContinue({ coursesOnly }: { coursesOnly: boolean })
             cta="Continue"
             ctaHref={r.continueHref}
             key={r.key}
-            kind={r.kind === "roadmap" ? "Roadmap" : "List"}
+            kind="Path"
             meta={r.meta}
             next={r.next && <>Next: <span className="font-medium">{r.next}</span></>}
             pct={r.pct}

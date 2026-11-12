@@ -1,7 +1,4 @@
-import Link from "next/link";
-import { Languages } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { LessonLanguageMenu } from "@/components/courses/lesson-language-menu";
 import type { ModuleTranslation } from "@/lib/server/courses";
 
 interface LessonLanguageSwitcherProps {
@@ -30,21 +27,9 @@ export function pickTranslation(translations: ModuleTranslation[], lang: string 
 // in the URL (?lang=), so it survives refresh and can be shared.
 export function LessonLanguageSwitcher({ basePath, translations, activeLocale }: LessonLanguageSwitcherProps) {
   if (translations.length === 0) return null;
-  const options = [{ locale: null, label: "Original" }, ...translations.map((t) => ({ locale: t.locale, label: languageName(t.locale) }))];
-  return (
-    <nav aria-label="Lesson language" className="mb-6 flex flex-wrap items-center gap-2">
-      <Languages aria-hidden className="h-4 w-4 text-muted-foreground" />
-      {options.map((o) => (
-        <Link
-          aria-current={o.locale === activeLocale ? "true" : undefined}
-          className={cn(buttonVariants({ variant: o.locale === activeLocale ? "default" : "outline", size: "sm" }))}
-          href={o.locale ? `${basePath}?lang=${encodeURIComponent(o.locale)}` : basePath}
-          key={o.locale ?? "original"}
-          scroll={false}
-        >
-          {o.label}
-        </Link>
-      ))}
-    </nav>
-  );
+  const options = [{ locale: null, label: "Original" }, ...translations.map((t) => ({ locale: t.locale, label: languageName(t.locale) }))].map((o) => ({
+    ...o,
+    href: o.locale ? `${basePath}?lang=${encodeURIComponent(o.locale)}` : basePath,
+  }));
+  return <LessonLanguageMenu activeLocale={activeLocale} options={options} />;
 }

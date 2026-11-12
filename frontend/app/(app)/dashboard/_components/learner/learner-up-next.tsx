@@ -17,8 +17,8 @@ const KIND: Record<NextStepKind, { label: string; icon: LucideIcon }> = {
   event: { label: "On your calendar", icon: CalendarClock },
   review: { label: "Review", icon: Brain },
   course: { label: "Course", icon: BookOpen },
-  roadmap: { label: "Roadmap", icon: MapIcon },
-  list: { label: "Practice list", icon: ListChecks },
+  roadmap: { label: "Path", icon: MapIcon },
+  list: { label: "Path", icon: ListChecks },
 };
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: "narrow", timeZone: "UTC" });

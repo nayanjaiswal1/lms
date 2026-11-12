@@ -23,7 +23,7 @@ function CommandInput({ className, ...props }: React.ComponentProps<typeof Comma
       <Search aria-hidden className="h-4 w-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input
         className={cn(
-          "flex h-11 w-full rounded-md bg-transparent py-2.5 text-sm outline-none",
+          "flex h-11 w-full rounded-md bg-transparent py-2.5 text-sm outline-none focus-visible:ring-0 focus-visible:ring-offset-0",
           "placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
