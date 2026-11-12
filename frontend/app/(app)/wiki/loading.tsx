@@ -1,15 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function WikiLoading() {
   return (
     <main className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-24" />
-          <Skeleton className="h-5 w-72" />
-        </div>
+      <PageHeaderSkeleton titleWidth="w-24" descriptionWidth="w-72">
         <Skeleton className="h-9 w-32" />
-      </div>
+      </PageHeaderSkeleton>
 
       <Skeleton className="mb-6 h-10 w-full max-w-md" />
 

@@ -464,6 +464,12 @@ html.dark[data-accent="amber"] {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 
+  /* Page matches while typing in the top-bar finder (lib/finder/page-highlight.ts). */
+  ::highlight(finder-match) {
+    background-color: hsl(var(--primary) / 0.28);
+    color: inherit;
+  }
+
   /* ── Selection ─────────────────────────────────────────────────── */
   ::selection {
     background-color: hsl(var(--primary) / 0.18);
@@ -497,7 +503,8 @@ html.dark[data-accent="amber"] {
   notion-table {
     --nt-line:    hsl(var(--border));
     --nt-box:     hsl(var(--muted-foreground));
-    --nt-hover:   hsl(var(--muted));
+    --nt-hover:   hsl(var(--muted) / 0.5);   /* pointer over a row: faint */
+    --nt-picked:  hsl(var(--primary) / 0.16); /* Ctrl/Shift-selected rows: stronger, ink tint */
     --nt-focus:   hsl(var(--primary));
     --nt-menu-bg: hsl(var(--popover));
     --nt-on:      hsl(var(--primary));

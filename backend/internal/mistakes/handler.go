@@ -24,7 +24,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.")
 
-// HandleList handles GET /api/mistakes?category=&context_tag=&from=&to=
+// HandleList handles GET /api/mistakes?category=&context_tag=&path_id=&topic_tag=&from=&to=
 // (from/to are RFC3339 timestamps).
 func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
@@ -38,6 +38,12 @@ func (h *Handler) HandleList(w http.ResponseWriter, r *http.Request) {
 	}
 	if v := q.Get("context_tag"); v != "" {
 		f.ContextTag = &v
+	}
+	if v := q.Get("path_id"); v != "" {
+		f.PathID = &v
+	}
+	if v := q.Get("topic_tag"); v != "" {
+		f.TopicTag = &v
 	}
 	if v := q.Get("from"); v != "" {
 		if t, err := time.Parse(time.RFC3339, v); err == nil {

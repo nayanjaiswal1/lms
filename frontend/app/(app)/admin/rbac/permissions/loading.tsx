@@ -1,15 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PermissionsLoading() {
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-5 w-96" />
-        </div>
+      <PageHeaderSkeleton titleWidth="w-56" descriptionWidth="w-96">
         <Skeleton className="h-6 w-28" />
-      </div>
+      </PageHeaderSkeleton>
 
       <div className="mt-8 space-y-8">
         {Array.from({ length: 3 }).map((_, section) => (

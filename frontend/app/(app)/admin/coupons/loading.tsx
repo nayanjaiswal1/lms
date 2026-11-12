@@ -1,15 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CouponsLoading() {
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-5 w-72" />
-        </div>
+      <PageHeaderSkeleton titleWidth="w-28" descriptionWidth="w-72">
         <Skeleton className="h-10 w-36" />
-      </div>
+      </PageHeaderSkeleton>
 
       <div className="mt-6 flex flex-col gap-3">
         {Array.from({ length: 6 }).map((_, i) => (

@@ -7,6 +7,7 @@ import { getPublicPathAnon } from "@/lib/server/paths-public";
 import { getPresenceStats } from "@/lib/server/presence";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import { getBuddyProgress, getDailyLog, getPathBuddies, getPathItems, getPathPreferences, getUserPaths, type PathPreferences } from "@/lib/server/paths";
+import { getPathMistakes } from "@/lib/server/mistakes";
 import { PathDetail } from "@/components/paths/path-detail";
 
 const NO_BUDDIES = { buddies: [], link: { enabled: false } };
@@ -55,7 +56,12 @@ async function MemberPathPage({ slug }: { slug: string }) {
     const stats = await getPresenceStats("path", slug);
     return <PathDetail access="viewer" dismissedNotices={saved.dismissed_notices} intervals={[]} items={items} origin={ORIGIN} path={path} saved={null} stats={stats} />;
   }
-  const [dailyLog, buddyData] = await Promise.all([getDailyLog(path.id).catch(() => ""), getPathBuddies(path.id).catch(() => NO_BUDDIES)]);
+  // the mistakes need practice access: without it the notes view just shows none
+  const [dailyLog, buddyData, mistakes] = await Promise.all([
+    getDailyLog(path.id).catch(() => ""),
+    getPathBuddies(path.id).catch(() => NO_BUDDIES),
+    getPathMistakes(path.id).catch(() => []),
+  ]);
   const { buddies, link } = buddyData;
   const buddyProgress = buddies.some((b) => b.status === "accepted") ? await getBuddyProgress(path.id).catch(() => []) : [];
   return (
@@ -65,6 +71,7 @@ async function MemberPathPage({ slug }: { slug: string }) {
       buddyLink={link}
       buddyProgress={buddyProgress}
       dailyLog={dailyLog}
+      mistakes={mistakes}
       dismissedNotices={saved.dismissed_notices}
       intervals={revision_intervals}
       items={items}
