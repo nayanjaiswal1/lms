@@ -366,7 +366,7 @@ func unconfirm(ctx context.Context, tx pgx.Tx, userID, pathID, topicTag string) 
 func (r *Repo) intervalsFor(ctx context.Context, userID string, p ProgressPatch) ([]int, error) {
 	solving := p.Status != nil && *p.Status == "done" && p.RevisionAt == nil
 	resuming := p.NoRevision != nil && !*p.NoRevision
-	if !solving && !resuming {
+	if !solving && !resuming && !p.Review {
 		return nil, nil
 	}
 	s, err := r.GetPathSettings(ctx, userID, p.PathID)
@@ -424,12 +424,6 @@ func (r *Repo) UpsertProgress(ctx context.Context, userID, topicTag, status, pat
 	return r.PatchProgress(ctx, userID, topicTag, ProgressPatch{Status: &status, PathID: pathID, RevisionAt: revisionAt})
 }
 
-// UpdateRevision directly reschedules the next revision of an already-"done"
-// or "revisit" item — the pick-a-date path. ErrNotFound for a "todo" item.
-func (r *Repo) UpdateRevision(ctx context.Context, userID, topicTag string, revisionAt time.Time) (PathItem, error) {
-	return r.PatchProgress(ctx, userID, topicTag, ProgressPatch{RevisionAt: &revisionAt})
-}
-
 // ProgressPatch is a partial update of the caller's progress on one topic.
 // RevisionAt with Status "done" overrides the computed first due date; without
 // a Status it reschedules an already-done/revisit item. PathID picks the
@@ -442,6 +436,9 @@ type ProgressPatch struct {
 	Notes      *json.RawMessage
 	Starred    *bool
 	NoRevision *bool // true = no revision needed; false resumes the schedule (needs PathID)
+	// Review records one dated revision (ReviewedAt nil = now); needs PathID.
+	Review     bool
+	ReviewedAt *time.Time
 }
 
 // PatchProgress applies every field of p to userID's progress on topicTag in
@@ -462,6 +459,9 @@ func (r *Repo) PatchProgress(ctx context.Context, userID, topicTag string, p Pro
 		err = applyStatus(ctx, tx, userID, topicTag, p.PathID, *p.Status, p.RevisionAt, intervals)
 	case p.RevisionAt != nil:
 		err = setRevisionAt(ctx, tx, userID, topicTag, *p.RevisionAt)
+	}
+	if err == nil && p.Review {
+		err = recordReviewTx(ctx, tx, userID, topicTag, intervals, p.ReviewedAt)
 	}
 	if err == nil && p.NoRevision != nil {
 		err = setNoRevision(ctx, tx, userID, topicTag, *p.NoRevision, intervals)

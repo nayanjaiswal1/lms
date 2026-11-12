@@ -124,18 +124,19 @@ type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// insertCard inserts a card and returns the full row (a new card has no lapses).
+// insertCardSQL inserts a card and returns the full row (a new card has no lapses).
+const insertCardSQL = `WITH ins AS (
+	   INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
+	   VALUES ($1, $2, $3, $4, $5, $6)
+	   RETURNING *
+	 )
+	 SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
+	        c.interval_days, c.repetitions, c.ease_factor,
+	        to_char(c.due_at, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
+	 FROM ins c`
+
 func insertCard(ctx context.Context, q rowQuerier, userID string, req CreateCardRequest) (Card, error) {
-	c, err := scanCard(q.QueryRow(ctx,
-		`WITH ins AS (
-		   INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
-		   VALUES ($1, $2, $3, $4, $5, $6)
-		   RETURNING *
-		 )
-		 SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
-		        c.interval_days, c.repetitions, c.ease_factor,
-		        to_char(c.due_at, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
-		 FROM ins c`,
+	c, err := scanCard(q.QueryRow(ctx, insertCardSQL,
 		userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType))
 	if err != nil {
 		return Card{}, fmt.Errorf("srs: create card: %w", err)
@@ -152,6 +153,29 @@ func (r *Repo) CreateCard(ctx context.Context, userID string, req CreateCardRequ
 // the annotation it revises commit or roll back together.
 func CreateCardTx(ctx context.Context, tx pgx.Tx, userID string, req CreateCardRequest) (Card, error) {
 	return insertCard(ctx, tx, userID, req)
+}
+
+// CreateCardsTx inserts several cards in the caller's transaction with one
+// pipelined round trip (not one per card).
+func CreateCardsTx(ctx context.Context, tx pgx.Tx, userID string, reqs []CreateCardRequest) ([]Card, error) {
+	batch := &pgx.Batch{}
+	for _, req := range reqs {
+		batch.Queue(insertCardSQL, userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType)
+	}
+	br := tx.SendBatch(ctx, batch)
+	cards := make([]Card, 0, len(reqs))
+	for range reqs {
+		c, err := scanCard(br.QueryRow())
+		if err != nil {
+			_ = br.Close()
+			return nil, fmt.Errorf("srs: create cards: %w", err)
+		}
+		cards = append(cards, c)
+	}
+	if err := br.Close(); err != nil {
+		return nil, fmt.Errorf("srs: create cards: %w", err)
+	}
+	return cards, nil
 }
 
 // DeleteUnreviewedByAnnotationTx removes the annotation's card unless the

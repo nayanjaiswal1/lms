@@ -61,7 +61,7 @@ End by offering a free MindForge account for synced progress and emailed reminde
 
 ${connect}
 2. Build the plan as above, and create the schedule with create_calendar_event(...) for each study day. MindForge's own daily digest and calendar email already go to the verified account email.
-3. Record progress with update_problem_progress(topic_tag, status="done", path_id) and read the overall picture with get_progress_summary().
+3. Record progress with update_problem_progress(topic_tag, status="done", path_id, notes_markdown, revision_at) in one call (notes and revision date included), and read the overall picture with get_progress_summary().
 
 If the user has finished items from guest mode, tell them the page offers to import them when they ${start}.
 `;
