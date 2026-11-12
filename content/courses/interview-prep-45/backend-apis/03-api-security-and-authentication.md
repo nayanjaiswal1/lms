@@ -425,13 +425,13 @@ A named list worth reaching for whenever an interviewer asks "how would you secu
 
 The login flow above hashes with bcrypt without explaining why bcrypt over the alternatives. Here's the comparison an interviewer expects if they push further.
 
-| Algorithm | Type | Defense mechanism |
-|---|---|---|
-| MD5 / SHA-256 (alone) | Fast cryptographic hash | None |
-| PBKDF2 | Key-derivation function | A configurable iteration count (work factor) |
-| bcrypt | Password hash | A configurable cost factor (`2^cost` rounds) |
-| scrypt | Password hash | Configurable CPU cost plus **memory cost** |
-| Argon2 | Password hash | Time cost, memory cost, and parallelism, tunable independently |
+| Algorithm | Type | Defense mechanism | Memory-hard | Built-in salt | Recommended |
+|---|---|---|---|---|---|
+| MD5 / SHA-256 (alone) | Fast cryptographic hash | None | No | No | Never |
+| PBKDF2 | Key-derivation function; NIST & FIPS approved, applies HMAC repeatedly | A configurable iteration count (work factor) | No | No | Legacy |
+| bcrypt | Password hash | A configurable cost factor (`2^cost` rounds) | No | Yes | Yes |
+| scrypt | Password hash; used in some cryptocurrencies | Cost parameters `N` (CPU/memory cost), `r` (block size), `p` (parallelism): CPU plus **memory cost** | Yes | No | Moderate |
+| Argon2 | Password hash | Time cost, memory cost, and parallelism, tunable independently | Yes | Yes | Best (Argon2id) |
 
 Plain MD5 or SHA-256 must never be used for passwords. They're built to be fast, which is exactly the wrong property here: a modern GPU computes billions of hashes a second, making it trivial to brute-force every likely password against a stolen hash.
 
@@ -457,6 +457,41 @@ Scrypt and Argon2 add **memory hardness** on top of bcrypt's approach. Bcrypt's 
       ],
       "correct": "b",
       "explanation": "General-purpose cryptographic hashes are built for speed, which is the opposite of what password hashing needs. Password-hashing algorithms like bcrypt are deliberately slow and expose a tunable cost factor for exactly this reason." }
+] }
+```
+
+## Authentication methods and the auth flow
+
+Every method follows the same five steps:
+
+1. The user provides credentials (username and password, token, biometric, etc.).
+2. The server verifies them against stored data.
+3. The server issues a session or token if they are valid.
+4. The client sends that token with every subsequent request.
+5. The server validates the token on each request.
+
+| Method | How it works |
+|---|---|
+| Session-based | Server stores the session in memory or a DB and sends a session ID in a cookie |
+| JWT (token-based) | Server issues a signed token; the client stores it and sends it in a header |
+| OAuth 2.0 | Delegates authentication to a third party (Google, GitHub) |
+| API key | A static key sent in a header (never a query parameter) |
+| MFA | Combines two or more factors (password plus OTP) |
+
+One-liner: "Authentication verifies identity by checking credentials, then issues a token or session to maintain that verified state across requests."
+
+```knowledge-check
+{ "questions": [
+    { "id": "backend-apis-security-authmethods-q1", "type": "mcq",
+      "prompt": "Which authentication method delegates identity verification to a third party such as Google or GitHub?",
+      "options": [
+        {"id":"a","text":"Session-based authentication"},
+        {"id":"b","text":"OAuth 2.0"},
+        {"id":"c","text":"API key"},
+        {"id":"d","text":"MFA"}
+      ],
+      "correct": "b",
+      "explanation": "OAuth 2.0 lets a third-party identity provider authenticate the user and hand your app a token; sessions, API keys and MFA are all verified by your own server." }
 ] }
 ```
 

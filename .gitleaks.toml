@@ -16,5 +16,6 @@ paths = [
 ]
 regexes = [
   '''id_key:\s*[\w./-]+''',
+  '''Sec-WebSocket-Key:\s*\S+''',  # public example handshake header in the WebSocket lessons
   '''student:lab-student-pw''',  # fixed password of the throwaway Gitea in the lab-ci image
 ]
