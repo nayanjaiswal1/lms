@@ -60,21 +60,21 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 
-	entries := make([]Entry, 0, len(reqs))
-	for _, req := range reqs {
-		entry, err := s.repo.CreateTx(ctx, tx, userID, req)
-		if err != nil {
-			return nil, fmt.Errorf("mistakes.LogMistakes: %w", err)
-		}
-		if _, err := srs.CreateCardTx(ctx, tx, userID, srs.CreateCardRequest{
-			AnnotationID: &entry.ID,
-			Front:        entry.OriginalText + " — what's the correction?",
-			Back:         entry.CorrectedText,
+	entries, err := s.repo.CreateManyTx(ctx, tx, userID, reqs)
+	if err != nil {
+		return nil, fmt.Errorf("mistakes.LogMistakes: %w", err)
+	}
+	cards := make([]srs.CreateCardRequest, len(entries))
+	for i := range entries {
+		cards[i] = srs.CreateCardRequest{
+			AnnotationID: &entries[i].ID,
+			Front:        entries[i].OriginalText + " — what's the correction?",
+			Back:         entries[i].CorrectedText,
 			SourceType:   "mistake",
-		}); err != nil {
-			return nil, fmt.Errorf("mistakes: create revision card: %w", err)
 		}
-		entries = append(entries, entry)
+	}
+	if _, err := srs.CreateCardsTx(ctx, tx, userID, cards); err != nil {
+		return nil, fmt.Errorf("mistakes: create revision cards: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("mistakes.LogMistakes: commit: %w", err)

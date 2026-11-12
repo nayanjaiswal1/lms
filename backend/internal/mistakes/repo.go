@@ -17,45 +17,56 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{pool: pool}
 }
 
-// CreateTx inserts a new mistake event into learning_annotations with
-// annotation_type='mistake' inside the caller's transaction.
-func (r *Repo) CreateTx(ctx context.Context, tx pgx.Tx, userID string, req LogRequest) (Entry, error) {
-	var e Entry
-	meta := map[string]interface{}{
-		"category":       req.Category,
-		"corrected_text": req.CorrectedText,
-	}
-	if req.PathID != nil {
-		meta["path_id"] = *req.PathID
-	}
-	if req.Subject != nil {
-		meta["subject"] = *req.Subject
-	}
-	if req.TopicTag != nil {
-		meta["topic_tag"] = *req.TopicTag
-	}
-	metaBytes, err := json.Marshal(meta)
-	if err != nil {
-		return Entry{}, fmt.Errorf("mistakes: marshal meta: %w", err)
-	}
+// createSQL inserts one mistake event into learning_annotations (annotation_type='mistake').
+const createSQL = `INSERT INTO learning_annotations (user_id, source_type, source_id, annotation_type, text, meta)
+	 VALUES ($1, 'module', $2, 'mistake', $3, $4::jsonb)
+	 RETURNING id, user_id, text, created_at`
 
-	err = tx.QueryRow(ctx,
-		`INSERT INTO learning_annotations (user_id, source_type, source_id, annotation_type, text, meta)
-		 VALUES ($1, 'module', $2, 'mistake', $3, $4::jsonb)
-		 RETURNING id, user_id, text, created_at`,
-		userID, req.SourceModuleID, req.OriginalText, metaBytes,
-	).Scan(&e.ID, &e.UserID, &e.OriginalText, &e.CreatedAt)
-	if err != nil {
-		return Entry{}, fmt.Errorf("mistakes: create: %w", err)
+// CreateManyTx inserts every mistake inside the caller's transaction with one
+// pipelined round trip, returning the entries in request order.
+func (r *Repo) CreateManyTx(ctx context.Context, tx pgx.Tx, userID string, reqs []LogRequest) ([]Entry, error) {
+	batch := &pgx.Batch{}
+	for _, req := range reqs {
+		meta := map[string]interface{}{
+			"category":       req.Category,
+			"corrected_text": req.CorrectedText,
+		}
+		if req.PathID != nil {
+			meta["path_id"] = *req.PathID
+		}
+		if req.Subject != nil {
+			meta["subject"] = *req.Subject
+		}
+		if req.TopicTag != nil {
+			meta["topic_tag"] = *req.TopicTag
+		}
+		metaBytes, err := json.Marshal(meta)
+		if err != nil {
+			return nil, fmt.Errorf("mistakes: marshal meta: %w", err)
+		}
+		batch.Queue(createSQL, userID, req.SourceModuleID, req.OriginalText, metaBytes)
 	}
-	e.Category = req.Category
-	e.CorrectedText = req.CorrectedText
-	e.SourceModuleID = req.SourceModuleID
-	e.PathID = req.PathID
-	e.Subject = req.Subject
-	e.TopicTag = req.TopicTag
-	e.Status = StatusNew
-	return e, nil
+	br := tx.SendBatch(ctx, batch)
+	entries := make([]Entry, 0, len(reqs))
+	for _, req := range reqs {
+		var e Entry
+		if err := br.QueryRow().Scan(&e.ID, &e.UserID, &e.OriginalText, &e.CreatedAt); err != nil {
+			_ = br.Close()
+			return nil, fmt.Errorf("mistakes: create: %w", err)
+		}
+		e.Category = req.Category
+		e.CorrectedText = req.CorrectedText
+		e.SourceModuleID = req.SourceModuleID
+		e.PathID = req.PathID
+		e.Subject = req.Subject
+		e.TopicTag = req.TopicTag
+		e.Status = StatusNew
+		entries = append(entries, e)
+	}
+	if err := br.Close(); err != nil {
+		return nil, fmt.Errorf("mistakes: create: %w", err)
+	}
+	return entries, nil
 }
 
 // MasteredIntervalDays is the SM-2 interval at which a mistake's revision card
