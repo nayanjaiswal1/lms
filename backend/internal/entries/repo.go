@@ -165,7 +165,8 @@ func (r *Repo) GetEntry(ctx context.Context, userID, id string) (Entry, error) {
 // ponytail: title-only trigram match, the same mechanism courses already
 // trusts for this; upgrade to pgvector/embedding similarity over content
 // only if trigram misses too many semantically-similar-but-differently-
-// worded entries in practice.
+// worded entries in practice. The AI connector already does that on top of this
+// query for its own writes (mcpconnect/related.go, content_embeddings).
 func (r *Repo) FindSimilarEntries(ctx context.Context, userID, title, excludeID string) ([]Entry, error) {
 	query := `SELECT ` + entryColumns + ` FROM entries
 		WHERE entry_type = 'journal' AND user_id = $1 AND similarity(title, $2) > $3`

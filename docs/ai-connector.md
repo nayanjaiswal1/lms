@@ -112,7 +112,7 @@ enforces; see "Permission gate" below):
 | `update_path` | `paths:manage` | `content.paths` | `paths.Repo.UpdatePath` — ownership checked via `IsOwner` first, same as the HTTP handler |
 | `delete_path` | `paths:manage` | `content.paths` | `paths.Repo.DeletePath` — cascades to the path's items and every subscriber's `user_paths` row |
 | `combine_paths` | `paths:manage` | `content.paths` | `paths.Repo.CombinePaths` — every source path id is access-checked first; the new path is a snapshot, not linked back to its sources |
-| `add_path_items` | `paths:manage` | `content.paths` | `paths.Repo.AddItems` |
+| `add_path_items` | `paths:manage` | `content.paths` | duplicate check (see "Duplicate detection"), then `paths.Repo.AddItems`; a duplicate fails the call and adds nothing unless `allow_duplicate=true` |
 | `update_path_items` | `paths:manage` | `content.paths` | `paths.Repo.UpdateItems` |
 | `delete_path_items` | `paths:manage` | `content.paths` | `paths.Repo.DeleteItems` |
 | `subscribe_to_path` | `paths:manage` | `content.paths` | `paths.Repo.Subscribe` |
@@ -122,7 +122,7 @@ enforces; see "Permission gate" below):
 | `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.PatchProgress` — the one progress tool: optional `status`, `notes_markdown`, `revision_at`, `reviewed`(+`reviewed_at`), `starred` in one transaction, keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
 | `list_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
 | `find_similar_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
-| `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
+| `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry; `related` lists look-alikes elsewhere, each with `match` (see "Duplicate detection") |
 | `log_study_day` | `journal:manage` | `content.entries` | `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
 | `update_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.UpdateEntry` |
 | `delete_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.DeleteEntry` |
@@ -274,10 +274,21 @@ reversible, since nothing ever needs to recover the raw token server-side.
 
 ---
 
+## Duplicate detection
+
+`add_path_items` and `create_journal_entry` compare what the AI is writing against the student's own path items, enrolled-course lessons and journal entries (`internal/mcpconnect/related.go`). Each source is read only when the connection holds its scope, and every query starts from the caller's own rows.
+
+- Always: pg_trgm title similarity (`> 0.3`), reported as `match: "related"`.
+- With `EMBED_BASE_URL` set: the title plus the first 500 characters of the body are embedded and compared by cosine in Go. A hit is `duplicate` at cosine >= `EMBED_DUP_THRESHOLD`, or at title similarity >= 0.6 with cosine >= `EMBED_RELATED_THRESHOLD`; it is `related` at cosine >= `EMBED_RELATED_THRESHOLD`.
+- `add_path_items` checks before writing: a `duplicate` fails the call and adds nothing unless `allow_duplicate=true`; `related` hits come back as warnings. `create_journal_entry` never blocks; its `related` hits carry `match`.
+- Vectors are cached in `content_embeddings` (`real[]`, no pgvector), keyed by source and model, and refreshed lazily when the content hash changes: up to 100 rows per call, over the caller's newest 2000 rows.
+- An embedder error or timeout falls back to the trigram result; it never fails the tool.
+
 ## Privacy, retention and token hygiene
 
 - Connecting and revoking a connection write `mcp_connected` / `mcp_revoked` to the `auth_events` trail.
 - The MCP action log (full tool arguments and before/after text) is purged after `RETENTION_MCP_ACTION_DAYS` (default 180); expired auth codes and access tokens are purged once past `expires_at`.
+- `content_embeddings` rows whose path item, lesson or journal entry is gone are deleted by the same `retention.purge` job. Titles and body snippets are sent to the configured embedding endpoint.
 - Refresh tokens rotate on every use; presenting a rotated-out token again means it leaked and revokes the connection (migration 058, `previous_refresh_token_hash`).
 - `/oauth/register` is rate-limited per IP (`OAUTH_REGISTER_RATE_LIMIT_*`, default 10/h); `/oauth/*` and `/mcp` share the public per-IP budget (`PUBLIC_RATE_LIMIT_*`).
 - Account erasure deletes the user's connections and action history. MCP connection rows are excluded from the data export because they hold token hashes.

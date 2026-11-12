@@ -67,6 +67,14 @@ func retentionSteps(cfg *config.Config) []retentionStep {
 			query: `DELETE FROM idempotency_keys WHERE created_at` + olderThan},
 		{name: "mcp_tokens", days: 1,
 			query: `DELETE FROM auth_tokens WHERE purpose IN ('mcp_auth_code', 'mcp_access_token') AND expires_at < now()`},
+		// content_embeddings has no foreign key (source_id points at one of three tables), so rows whose source
+		// is gone are swept here. ponytail: rows of a model no longer configured stay until their source is deleted;
+		// add a model filter if EMBED_MODEL ever changes often.
+		{name: "content_embeddings_orphans", days: 1,
+			query: `DELETE FROM content_embeddings ce WHERE NOT EXISTS (
+			          SELECT 1 FROM path_items WHERE ce.source_type = 'path_item' AND id = ce.source_id
+			          UNION ALL SELECT 1 FROM course_modules WHERE ce.source_type = 'course_module' AND id = ce.source_id AND deleted_at IS NULL
+			          UNION ALL SELECT 1 FROM entries WHERE ce.source_type = 'journal_entry' AND id = ce.source_id)`},
 	}
 	steps := all[:0]
 	for _, s := range all {

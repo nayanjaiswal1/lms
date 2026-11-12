@@ -1976,7 +1976,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "create_journal_entry",
-		Description: "Add a new entry to the student's personal learning journal — what they learned, under a free-typed category -> subcategory path (e.g. \"Backend\" / \"Redis\", \"DSA\" / \"Graphs\", \"English\" / \"Modal Verbs\"). entry_date defaults to today if omitted. The response includes similar_entries — any of the student's own past entries with a closely-matching title — mention it to the student rather than logging a silent duplicate.",
+		Description: "Add a new entry to the student's personal learning journal — what they learned, under a free-typed category -> subcategory path (e.g. \"Backend\" / \"Redis\", \"DSA\" / \"Graphs\", \"English\" / \"Modal Verbs\"). entry_date defaults to today if omitted. The response includes similar_entries — any of the student's own past entries with a closely-matching title — mention it to the student rather than logging a silent duplicate. It also lists related: look-alike items in the student's paths, enrolled-course lessons and (when semantic matching is on) journal, each with match \"related\" or \"duplicate\". Reference a related item instead of re-explaining it; on a duplicate journal entry, fold the new content into the existing one with update_journal_entry and delete_journal_entry the new one, and tell the student.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
@@ -2018,7 +2018,17 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			return entries.CreateEntryResponse{Entry: entry, SimilarEntries: similar}, nil
+			// similar_entries above already carries the journal's trigram look-alikes; only the embedder adds
+			// journal matches worth repeating in related (same meaning, different title).
+			skip := relatedJournalEntry
+			if rt.embedder != nil {
+				skip = ""
+			}
+			hits, err := relatedContent(ctx, rt, id, []string{entry.Title}, []string{entry.Content}, []string{entry.ID}, skip)
+			if err != nil {
+				return nil, err
+			}
+			return journalCreateResult{CreateEntryResponse: entries.CreateEntryResponse{Entry: entry, SimilarEntries: similar}, Related: hits[0]}, nil
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			return rt.journalRepo.DeleteEntry(ctx, id.UserID, entry.TargetID)
