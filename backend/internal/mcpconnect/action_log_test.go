@@ -43,15 +43,24 @@ func TestIsRevertible(t *testing.T) {
 // A caller-supplied event_id/module_id arg must not redirect the revert target
 // of a create tool; update tools still take the target from their args.
 func TestExtractTargetID_CreateToolsUseResultID(t *testing.T) {
+	const victimID = "11111111-1111-1111-1111-111111111111"
 	result := map[string]any{"id": "real-id"}
-	spoof := map[string]any{"event_id": "victim-id"}
+	spoof := map[string]any{"event_id": victimID}
 	if got := extractTargetID("create_path", spoof, result); got != "real-id" {
 		t.Fatalf("create_path target = %q, want real-id", got)
 	}
 	if got := extractTargetID("add_path_items", spoof, result); got != "real-id" {
 		t.Fatalf("add_path_items target = %q, want real-id", got)
 	}
-	if got := extractTargetID("update_calendar_event", spoof, result); got != "victim-id" {
-		t.Fatalf("update_calendar_event target = %q, want victim-id (args authoritative)", got)
+	if got := extractTargetID("update_calendar_event", spoof, result); got != victimID {
+		t.Fatalf("update_calendar_event target = %q, want victimID (args authoritative)", got)
+	}
+}
+
+// target_id is a uuid column: a topic_tag slug must not become the target, or
+// the whole audit-log insert fails.
+func TestExtractTargetID_SkipsNonUUIDArgs(t *testing.T) {
+	if got := extractTargetID("log_mistake", map[string]any{"topic_tag": "min-stack"}, map[string]any{}); got != "" {
+		t.Fatalf("target = %q, want empty", got)
 	}
 }

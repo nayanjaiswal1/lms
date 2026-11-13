@@ -30,6 +30,7 @@ func (r *Repo) CreateManyTx(ctx context.Context, tx pgx.Tx, userID string, reqs 
 		meta := map[string]interface{}{
 			"category":       req.Category,
 			"corrected_text": req.CorrectedText,
+			"sub_topic":      req.SubTopic,
 		}
 		if req.PathID != nil {
 			meta["path_id"] = *req.PathID
@@ -56,6 +57,7 @@ func (r *Repo) CreateManyTx(ctx context.Context, tx pgx.Tx, userID string, reqs 
 		}
 		e.Category = req.Category
 		e.CorrectedText = req.CorrectedText
+		e.SubTopic = req.SubTopic
 		e.SourceModuleID = req.SourceModuleID
 		e.PathID = req.PathID
 		e.Subject = req.Subject
@@ -78,8 +80,7 @@ const MasteredIntervalDays = 21
 // reached MasteredIntervalDays (resolved_at is that card's last review); the
 // first-ever occurrence of a category is "new"; the second is "recurring";
 // from the third occurrence on, "recurring" if the newest gap is <= the one
-// before it else "improving". Note: sub_topic is no longer tracked in the new
-// schema.
+// before it else "improving"..
 var statusDerivationCTE = fmt.Sprintf(`
 	WITH ordered AS (
 		SELECT la.*,
@@ -87,6 +88,7 @@ var statusDerivationCTE = fmt.Sprintf(`
 		       (la.meta->>'path_id')::text AS path_id,
 		       (la.meta->>'subject')::text AS subject,
 		       (la.meta->>'topic_tag')::text AS topic_tag,
+		       COALESCE(la.meta->>'sub_topic', '') AS sub_topic,
 		       ROW_NUMBER() OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS rn,
 		       LAG(la.created_at)    OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_created_at,
 		       LAG(la.created_at, 2) OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_prev_created_at,
@@ -96,7 +98,7 @@ var statusDerivationCTE = fmt.Sprintf(`
 		LEFT JOIN srs_items c ON c.annotation_id = la.id
 		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'
 	)
-	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at, path_id, subject, topic_tag,
+	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at, path_id, subject, topic_tag, sub_topic,
 	       CASE
 	         WHEN mastered THEN '`+StatusResolved+`'
 	         WHEN rn = 1 THEN '`+StatusNew+`'
@@ -161,7 +163,7 @@ func (r *Repo) List(ctx context.Context, userID string, f ListFilter) ([]Entry, 
 		var e Entry
 		var correctedText *string
 		if err := rows.Scan(&e.ID, &e.UserID, &e.Category, &e.OriginalText, &correctedText,
-			&e.SourceModuleID, &e.ResolvedAt, &e.CreatedAt, &e.PathID, &e.Subject, &e.TopicTag, &e.Status); err != nil {
+			&e.SourceModuleID, &e.ResolvedAt, &e.CreatedAt, &e.PathID, &e.Subject, &e.TopicTag, &e.SubTopic, &e.Status); err != nil {
 			return nil, fmt.Errorf("mistakes: scan entry: %w", err)
 		}
 		if correctedText != nil {
