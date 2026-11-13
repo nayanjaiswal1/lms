@@ -11,6 +11,8 @@ import "github.com/go-chi/chi/v5"
 func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/.well-known/oauth-authorization-server", rt.HandleAuthServerMetadata)
 	r.Get("/.well-known/oauth-protected-resource", rt.HandleProtectedResourceMetadata)
+	// RFC 9728 path-suffixed form: clients probe it first for the resource at /mcp.
+	r.Get("/.well-known/oauth-protected-resource/mcp", rt.HandleProtectedResourceMetadata)
 	r.Post("/oauth/register", rt.HandleRegister)
 	r.Get("/oauth/authorize", rt.HandleAuthorize)
 	r.Post("/oauth/token", rt.HandleToken)

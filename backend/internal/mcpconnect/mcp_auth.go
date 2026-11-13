@@ -26,6 +26,13 @@ func (id mcpIdentity) hasScope(scope string) bool {
 	return id.Scopes[scope]
 }
 
+// setChallenge sets the 401 WWW-Authenticate header with the RFC 9728 resource_metadata pointer, so a client whose
+// token was lost (e.g. across a deploy) can rediscover the authorization server and re-auth by itself.
+func (rt *Router) setChallenge(w http.ResponseWriter) {
+	w.Header().Set("WWW-Authenticate",
+		`Bearer realm="mindforge", resource_metadata="`+rt.cfg.MCPPublicURL+`/.well-known/oauth-protected-resource"`)
+}
+
 // requireMCPAuth validates the Authorization: Bearer <access_token> header
 // against mcp_access_tokens — this is deliberately separate from the
 // cookie-based apimiddleware.RequireAuth used everywhere else, since the
@@ -36,7 +43,7 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 		authHeader := r.Header.Get("Authorization")
 		token, ok := strings.CutPrefix(authHeader, "Bearer ")
 		if !ok || token == "" {
-			w.Header().Set("WWW-Authenticate", `Bearer realm="mindforge"`)
+			rt.setChallenge(w)
 			writeOAuthError(w, http.StatusUnauthorized, "invalid_token", "Missing or malformed bearer token.")
 			return
 		}
@@ -44,7 +51,7 @@ func (rt *Router) requireMCPAuth(next http.HandlerFunc) http.HandlerFunc {
 		conn, err := rt.repo.GetConnectionByAccessHash(r.Context(), auth.HashToken(token))
 		if err != nil {
 			if errors.Is(err, ErrInvalidGrant) {
-				w.Header().Set("WWW-Authenticate", `Bearer realm="mindforge"`)
+				rt.setChallenge(w)
 				writeOAuthError(w, http.StatusUnauthorized, "invalid_token", "Access token is invalid, expired, or revoked.")
 				return
 			}

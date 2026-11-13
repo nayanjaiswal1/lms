@@ -366,3 +366,9 @@ checkout → webhook → enrollment flow.
 - New env: `LABS_PIDS_LIMIT`, `LABS_NETWORK_PER_SESSION`, `LABS_NETWORK_INTERNAL`, `LABS_PROXY_CONTAINER`, `MAX_BODY_BYTES` (default 8 MiB cap on non-multipart bodies), `LABPROXY_ALLOWED_ORIGINS` (required by labproxy).
 - `POST /api/upload/course-asset` now returns `upload_url` plus `upload_fields` (S3 POST policy: pinned key, content type, 1..2 GiB); clients must POST multipart form with those fields then a `file` part last. No frontend code called it.
 
+
+## Logs survive deploys (Loki)
+
+`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `bash scripts/install-logging.sh` installs Loki + Alloy into namespace `logging` (config in `k8s/local-cluster-setup/logging/`) and adds a Loki datasource to the `kps` Grafana. Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
+
+postgres, redis and minio roll only on a Secret change (`mindforge.secretRollAnnotations`); the per-build ConfigMap checksum no longer restarts them.
