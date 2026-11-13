@@ -2,7 +2,7 @@
 
 import { useIsEntitled } from "@/lib/feature-context";
 import { FEATURES } from "@/lib/features";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { List, Map as MapIcon, NotebookText, ChartNoAxesColumn, PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus, Table2, X } from "lucide-react";
@@ -32,6 +32,7 @@ import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { GuestStore } from "@/lib/paths/guest-progress";
 import { isGenerated } from "@/lib/paths/generated";
 import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
+import { pathRowId, revealRow } from "@/lib/paths/row-id";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { parseSolvedRange, solvedInRange } from "@/lib/paths/solved-filter";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
@@ -175,6 +176,17 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   // the map and the notes-only view are flat: no categories to jump to
   const flat = shownView === "map" || shownView === "notes" || shownView === "insights";
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
+  // Opening the path (no #row link) scrolls to the first problem not yet done, in the order shown.
+  const firstOpen = useRef<string | null>(null);
+  const firstOpenId = (groupBy === "none" ? visible : groups.flatMap((g) => g.items)).find((i) => live.find((l) => l.id === i.id)?.status !== "done")?.id ?? null;
+  useEffect(() => {
+    firstOpen.current = firstOpenId;
+  });
+  useEffect(() => {
+    // ponytail: tracked only (a guest's ticks load after mount); one scan per open, find() per item is O(n²) at path sizes
+    if (!tracked || window.location.hash || !firstOpen.current) return;
+    revealRow(pathRowId(firstOpen.current));
+  }, [tracked]);
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
   // nuqs setters, not a Link: the date picker and status menu write through nuqs, which a plain navigation does not reset
