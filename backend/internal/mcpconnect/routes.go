@@ -1,6 +1,10 @@
 package mcpconnect
 
-import "github.com/go-chi/chi/v5"
+import (
+	"net/http"
+
+	"github.com/go-chi/chi/v5"
+)
 
 // RegisterPublicRoutes mounts every endpoint an external MCP client talks to
 // directly — discovery, registration, the authorization redirect entry
@@ -17,6 +21,12 @@ func (rt *Router) RegisterPublicRoutes(r chi.Router) {
 	r.Get("/oauth/authorize", rt.HandleAuthorize)
 	r.Post("/oauth/token", rt.HandleToken)
 	r.Post("/mcp", rt.requireMCPAuth(rt.HandleMCP))
+	// Streamable HTTP clients may open GET /mcp for a server-push stream, and unauthenticated probes use it to
+	// learn how to sign in: 401 + resource_metadata without a token, 405 (no stream offered) with one.
+	r.Get("/mcp", rt.requireMCPAuth(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Allow", http.MethodPost)
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}))
 }
 
 // RegisterRoutes mounts the endpoints our own frontend calls — the consent
