@@ -252,6 +252,10 @@ done
 ssh_target "KUBECONFIG=\$HOME/.kube/config kubectl rollout status statefulset/minio -n mindforge --timeout=180s" || warn "minio rollout did not complete in time"
 ssh_target "KUBECONFIG=\$HOME/.kube/config kubectl rollout status deployment/piston -n mindforge-labs --timeout=180s" || warn "piston rollout did not complete in time"
 
+info "Setting up monitoring (Prometheus/Grafana, Loki/Alloy)..."
+ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config bash scripts/setup-monitoring.sh" \
+  || warn "Monitoring setup failed — the app is deployed; re-run: ssh ${TARGET} 'cd ~/mindforge && bash scripts/setup-monitoring.sh'"
+
 echo ""
 echo -e "${GREEN}══════════════════════════════════════════════${NC}"
 echo -e "${GREEN}  MindForge deployed to ${TARGET}${NC}"
