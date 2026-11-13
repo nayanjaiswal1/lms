@@ -26,7 +26,7 @@ export function setLastOpened(pathId: string, itemId: string): void {
 }
 
 /** Forget the remembered item, but only if it is still `itemId` (something else may have been opened since). */
-export function clearLastOpened(pathId: string, itemId: string): void {
+function clearLastOpened(pathId: string, itemId: string): void {
   if (getLastOpened(pathId) !== itemId) return;
   try {
     sessionStorage.removeItem(key(pathId));
