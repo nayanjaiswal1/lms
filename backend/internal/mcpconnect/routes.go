@@ -28,7 +28,7 @@ func (rt *Router) RegisterRoutes(r chi.Router) {
 	r.Post("/oauth/authorize/deny", rt.HandleAuthorizeDeny)
 
 	r.Get("/api/mcp-connections", rt.ListMyConnections)
-	r.Delete("/api/mcp-connections/{connectionID}", rt.RevokeConnection)
+	r.Post("/api/mcp-connections/revoke", rt.RevokeConnections)
 
 	r.Get("/api/mcp-action-log", rt.ListMyActionLog)
 	r.Post("/api/mcp-action-log/{entryID}/revert", rt.RevertActionLogEntry)
