@@ -108,12 +108,12 @@ export function McpConnectionsManager({ connections }: McpConnectionsManagerProp
       ) : (
         <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <label className="flex items-center gap-2 text-muted-foreground">
-            <Checkbox
-              aria-label="Select all connections"
-              checked={allSelected}
-              onCheckedChange={(on) => setSelected(on === true ? new Set(connections.map((c) => c.id)) : new Set())}
-            />
+          <Checkbox
+            checked={allSelected}
+            id="mcp-select-all"
+            onCheckedChange={(on) => setSelected(on === true ? new Set(connections.map((c) => c.id)) : new Set())}
+          />
+          <label className="text-muted-foreground" htmlFor="mcp-select-all">
             Select all
           </label>
           {liveSelected.length > 0 && (
