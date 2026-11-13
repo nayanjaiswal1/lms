@@ -134,9 +134,15 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	}))
 
 	// ─── Health check ─────────────────────────────────────────────────────────
-	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+	healthHandler := func(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, "ok")
-	})
+	}
+	// Bare path for k8s probes (backend.yaml), which hit the pod directly, bypassing the gateway.
+	r.Get("/health", healthHandler)
+	// Same handler under /api so it's reachable from outside the cluster too: the gateway only
+	// forwards /api, /oauth, /.well-known and /mcp to the backend (httproute.yaml) — a bare /health
+	// request falls through to the frontend's catch-all "/" route and never reaches this handler.
+	r.Get("/api/health", healthHandler)
 	// Which build is live. Under /api because the gateway only forwards /api, /oauth, /.well-known and /mcp to the
 	// backend; public like /health and carries no secrets.
 	r.Get("/api/version", func(w http.ResponseWriter, r *http.Request) {
