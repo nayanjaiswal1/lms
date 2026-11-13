@@ -242,7 +242,7 @@ reversible, since nothing ever needs to recover the raw token server-side.
 | POST | `/mcp` | Bearer access token | JSON-RPC tool calls |
 | POST | `/mcp/public` | none (read-only, public roadmaps only, own rate limit) | `list_public_subjects`, `get_public_subject`, `get_public_stats`, `suggest_next`. See [public-path-presence-plan.md](public-path-presence-plan.md) |
 | GET | `/api/mcp-connections` | session | List my active connections |
-| DELETE | `/api/mcp-connections/{id}` | session + CSRF | Revoke a connection |
+| POST | `/api/mcp-connections/revoke` | session + CSRF | Revoke one or more of my connections (`{"ids": [...]}`, max 100) |
 | GET / PUT | `/api/modules/{moduleID}/notes(/me)` | session | Manual (non-AI) lesson-notes read/write, same overlay the `save_my_lesson_note` tool writes |
 
 ## Frontend

@@ -22,6 +22,12 @@ checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sh
 checksum/secret: {{ .Values.secret.checksum | quote }}
 {{- end -}}
 
+{{/* Stateful services read env only from the Secret, so only a secret change should restart them. Rolling on the
+config checksum (which embeds the build version/commit) restarted postgres, redis and minio on every deploy. */}}
+{{- define "mindforge.secretRollAnnotations" -}}
+checksum/secret: {{ .Values.secret.checksum | quote }}
+{{- end -}}
+
 {{- define "mindforge.previewDomain" -}}
 labs.{{ include "mindforge.domain" . }}
 {{- end -}}

@@ -26,7 +26,7 @@ spec:
   template:
     metadata:
       annotations:
-        {{- include "mindforge.rollAnnotations" $ | nindent 8 }}
+        {{- include "mindforge.secretRollAnnotations" $ | nindent 8 }}
       labels:
         app: postgres
     spec:
