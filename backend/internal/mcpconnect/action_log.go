@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
@@ -74,7 +75,8 @@ func extractTargetID(toolName string, args map[string]any, result any) string {
 		}
 	}
 	for _, key := range []string{"attempt_id", "module_id", "event_id", "topic_tag"} {
-		if v, ok := args[key].(string); ok && v != "" {
+		// target_id is a uuid column; topic_tag is a slug, so skip non-uuids.
+		if v, ok := args[key].(string); ok && uuid.Validate(v) == nil {
 			return v
 		}
 	}
