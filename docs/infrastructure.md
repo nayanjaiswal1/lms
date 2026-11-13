@@ -369,6 +369,6 @@ checkout → webhook → enrollment flow.
 
 ## Logs survive deploys (Loki)
 
-`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `bash scripts/install-logging.sh` installs Loki + Alloy into namespace `logging` (config in `k8s/local-cluster-setup/logging/`) and adds a Loki datasource to the `kps` Grafana. Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
+`kubectl logs` only reads the live pod, so a deploy used to erase the old pod's logs. `scripts/setup-monitoring.sh` runs on every deploy (Jenkins `Monitoring` stage, `deploy-remote-k3s.sh`; idempotent, failures never block a deploy). It installs kube-prometheus-stack only when absent, then Loki + Alloy into namespace `logging`, and registers Loki in Grafana (config in `k8s/local-cluster-setup/monitoring/`). Retention is 7 days on a 10Gi PVC. Query in Grafana > Explore, e.g. `{namespace="mindforge", app="backend"} |= "/mcp"`.
 
 postgres, redis and minio roll only on a Secret change (`mindforge.secretRollAnnotations`); the per-build ConfigMap checksum no longer restarts them.
