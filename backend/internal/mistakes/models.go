@@ -64,6 +64,7 @@ type Entry struct {
 	ContextTag     *string    `json:"context_tag,omitempty"`
 	SourceModuleID *string    `json:"source_module_id,omitempty"`
 	PathID         *string    `json:"path_id,omitempty"`
+	TopicTag       *string    `json:"topic_tag,omitempty"`
 	Subject        *string    `json:"subject,omitempty"`
 	ResolvedAt     *time.Time `json:"resolved_at,omitempty"`
 	CreatedAt      time.Time  `json:"created_at"`
@@ -81,6 +82,8 @@ type LogRequest struct {
 	// PathID and Subject optionally scope the mistake to one path / free-text subject.
 	PathID  *string `json:"path_id,omitempty"`
 	Subject *string `json:"subject,omitempty"`
+	// TopicTag links the mistake to a path item (problem/lesson) by its topic_tag.
+	TopicTag *string `json:"topic_tag,omitempty"`
 }
 
 // ListFilter narrows GET /api/mistakes / get_mistake_history.
@@ -88,6 +91,7 @@ type ListFilter struct {
 	Category   *string
 	ContextTag *string
 	PathID     *string
+	TopicTag   *string
 	Subject    *string
 	From       *time.Time
 	To         *time.Time

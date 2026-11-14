@@ -18,6 +18,7 @@ func TestSecureHeaders(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	assert.Equal(t, "nosniff", rec.Header().Get("X-Content-Type-Options"))
 	assert.Empty(t, rec.Header().Get("Strict-Transport-Security"))
+	assert.Equal(t, apiCSP, rec.Header().Get("Content-Security-Policy"))
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set("X-Forwarded-Proto", "https")

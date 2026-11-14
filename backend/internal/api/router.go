@@ -53,6 +53,7 @@ import (
 	"github.com/mindforge/backend/internal/onboarding"
 	"github.com/mindforge/backend/internal/opsalert"
 	"github.com/mindforge/backend/internal/orgs"
+	"github.com/mindforge/backend/internal/pagevisits"
 	"github.com/mindforge/backend/internal/paths"
 	"github.com/mindforge/backend/internal/payments"
 	"github.com/mindforge/backend/internal/platformstaff"
@@ -81,7 +82,7 @@ import (
 )
 
 // NewRouter builds and returns the chi Router with all middleware and routes wired.
-func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider ai.LLMProvider, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore) http.Handler {
+func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider ai.LLMProvider, embedder ai.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore) http.Handler {
 	r := chi.NewRouter()
 
 	// ─── Global middleware ────────────────────────────────────────────────────
@@ -243,6 +244,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	wikiRouter := wiki.New(pool, coursesRepo)
 	highlightsRouter := highlights.New(pool, aiProvider, jobsRegistry)
 	focusWallRouter := focuswall.New(pool)
+	pageVisitsRouter := pagevisits.New(pool)
 	habitRouter := habit.New(pool)
 	systemDesignRouter := systemdesign.New(pool, coursesRepo, aiProvider)
 	// mentoringRouter.Service backs both the mentor-manual-issue authorization
@@ -283,7 +285,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// systemDesignRouter.Service so its tools share the exact same
 	// enrollment/authorization rules and daily plan rate limit as the
 	// student-facing API.
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service())
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), embedder)
 
 	// Notifications — generic, dependency-free in-app notification domain
 	// (Batch 5). Built before gitlabRouter below so its *notifications.Service
@@ -543,7 +545,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// per-problem progress (todo/done/revisit).
 		pathsRouter.RegisterRoutes(r, authzHandler.Service())
 
-		// LeetCode sync — link a LeetCode account and mark its solved problems done on every sheet.
+		// LeetCode sync — link a LeetCode account and mark its solved problems as solved elsewhere on every sheet.
 		leetcode.New(pool, rdb).RegisterRoutes(r, authzHandler.Service())
 
 		// Entries — learning journal (titled, categorised) and the one-page-a-day
@@ -644,6 +646,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Focus Wall — personal sticky-note corkboard.
 		focusWallRouter.RegisterRoutes(r)
+
+		// Page visits — the top-bar finder's personal Recent / Most visited lists.
+		pageVisitsRouter.RegisterRoutes(r)
 
 		// Habit Tracker — personal daily/weekly/monthly habits and check-offs.
 		habitRouter.RegisterRoutes(r)
@@ -752,7 +757,7 @@ func corsMiddleware(cfg *config.Config) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
-			if origin == cfg.FrontendURL || slices.Contains(cfg.CORSExtraOrigins, origin) {
+			if origin != "" && (origin == cfg.FrontendURL || slices.Contains(cfg.CORSExtraOrigins, origin)) {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")

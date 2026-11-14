@@ -124,18 +124,19 @@ type rowQuerier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// insertCard inserts a card and returns the full row (a new card has no lapses).
+// insertCardSQL inserts a card and returns the full row (a new card has no lapses).
+const insertCardSQL = `WITH ins AS (
+	   INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
+	   VALUES ($1, $2, $3, $4, $5, $6)
+	   RETURNING *
+	 )
+	 SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
+	        c.interval_days, c.repetitions, c.ease_factor,
+	        to_char(c.due_at, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
+	 FROM ins c`
+
 func insertCard(ctx context.Context, q rowQuerier, userID string, req CreateCardRequest) (Card, error) {
-	c, err := scanCard(q.QueryRow(ctx,
-		`WITH ins AS (
-		   INSERT INTO srs_items (user_id, question_id, annotation_id, front, back, source_type)
-		   VALUES ($1, $2, $3, $4, $5, $6)
-		   RETURNING *
-		 )
-		 SELECT c.id, c.user_id, c.question_id, c.annotation_id, c.front, c.back, c.source_type,
-		        c.interval_days, c.repetitions, c.ease_factor,
-		        to_char(c.due_at, 'YYYY-MM-DD'), c.last_reviewed_at, c.created_at, 0
-		 FROM ins c`,
+	c, err := scanCard(q.QueryRow(ctx, insertCardSQL,
 		userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType))
 	if err != nil {
 		return Card{}, fmt.Errorf("srs: create card: %w", err)
@@ -152,6 +153,29 @@ func (r *Repo) CreateCard(ctx context.Context, userID string, req CreateCardRequ
 // the annotation it revises commit or roll back together.
 func CreateCardTx(ctx context.Context, tx pgx.Tx, userID string, req CreateCardRequest) (Card, error) {
 	return insertCard(ctx, tx, userID, req)
+}
+
+// CreateCardsTx inserts several cards in the caller's transaction with one
+// pipelined round trip (not one per card).
+func CreateCardsTx(ctx context.Context, tx pgx.Tx, userID string, reqs []CreateCardRequest) ([]Card, error) {
+	batch := &pgx.Batch{}
+	for _, req := range reqs {
+		batch.Queue(insertCardSQL, userID, req.QuestionID, req.AnnotationID, req.Front, req.Back, req.SourceType)
+	}
+	br := tx.SendBatch(ctx, batch)
+	cards := make([]Card, 0, len(reqs))
+	for range reqs {
+		c, err := scanCard(br.QueryRow())
+		if err != nil {
+			_ = br.Close()
+			return nil, fmt.Errorf("srs: create cards: %w", err)
+		}
+		cards = append(cards, c)
+	}
+	if err := br.Close(); err != nil {
+		return nil, fmt.Errorf("srs: create cards: %w", err)
+	}
+	return cards, nil
 }
 
 // DeleteUnreviewedByAnnotationTx removes the annotation's card unless the
@@ -173,8 +197,9 @@ func DeleteUnreviewedByAnnotationTx(ctx context.Context, tx pgx.Tx, annotationID
 // and logs the review to completions (backs the /api/activity timeline) in
 // the same statement — a separate INSERT after this UPDATE could commit the
 // scheduling change while losing the history row on failure. nextDue is a
-// YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3].
-func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue string, quality int) error {
+// YYYY-MM-DD string; quality is the raw SM-2 grade in [0, 3]; attempt
+// (already Normalized) is stored beside it.
+func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInterval, newReps int, newEF float64, nextDue string, quality int, attempt Attempt) error {
 	tag, err := r.pool.Exec(ctx,
 		`WITH upd AS (
 		   UPDATE srs_items
@@ -188,9 +213,10 @@ func (r *Repo) UpdateCardAfterReview(ctx context.Context, cardID string, newInte
 		 )
 		 INSERT INTO completions (user_id, subject_type, subject_id, occurred_on, metadata)
 		 SELECT user_id, 'srs_item', id::text, CURRENT_DATE,
-		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8)
+		        jsonb_build_object('quality', $6::int, 'interval_days', $2::int, 'ease_factor', $4::float8,
+		                   'mode', $7::text, 'answer', NULLIF($8::text, ''))
 		   FROM upd`,
-		cardID, newInterval, newReps, newEF, nextDue, quality)
+		cardID, newInterval, newReps, newEF, nextDue, quality, attempt.Mode, attempt.Answer)
 	if err != nil {
 		return fmt.Errorf("srs: update card after review: %w", err)
 	}

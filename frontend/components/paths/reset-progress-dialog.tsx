@@ -25,7 +25,7 @@ interface ResetProgressDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Warns what a sheet reset loses, downloads a backup of it, then wipes the whole sheet's progress in one request. */
+/** Warns what a sheet reset loses, downloads a backup of it, then clears this sheet's progress in one request. Other sheets keep theirs. */
 export function ResetProgressDialog({ pathId, slug, items, open, onOpenChange }: ResetProgressDialogProps) {
   const queue = useProgressQueue();
   const [pending, setPending] = useState(false);
@@ -44,7 +44,12 @@ export function ResetProgressDialog({ pathId, slug, items, open, onOpenChange }:
     }
     queue.forget();
     onOpenChange(false);
-    toast.success("Sheet reset. A backup was downloaded; use Import progress to restore it.");
+    const kept = result.data?.kept_shared ?? 0;
+    toast.success(
+      `Sheet reset. A backup was downloaded; use Import progress to restore it.${
+        kept > 0 ? ` ${kept} also on your other sheets stay solved there.` : ""
+      }`,
+    );
   }
 
   return (
@@ -53,8 +58,9 @@ export function ResetProgressDialog({ pathId, slug, items, open, onOpenChange }:
         <AlertDialogHeader>
           <AlertDialogTitle>Reset this sheet?</AlertDialogTitle>
           <AlertDialogDescription>
-            Every problem goes back to unsolved: status, revisions and stars are cleared, including on your other sheets
-            that share these problems. Your notes are kept. A backup file is downloaded first.
+            Every problem on this sheet goes back to unsolved. Problems that are also on your other sheets stay solved
+            there. Stars and revisions of problems only on this sheet are cleared. Your notes are kept. A backup file
+            is downloaded first.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

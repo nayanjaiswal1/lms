@@ -83,8 +83,8 @@ enforces; see "Permission gate" below):
 | `delete_calendar_event` | `calendar:manage` | any active member | `calendar.Service.DeleteEvent` |
 | `get_next_topic` | `courses:read` | any active member | `courses.Service.GetNextTopic` — continue the latest started, unfinished course, else an enrolled course not yet opened, else the best-ranked new course (interests, difficulty step, rating); optional `skip_course_ids` |
 | `get_learning_context` | `courses:read` | any active member | `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections, all in one call |
-| `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistake` (revert: `mistakes.Repo.Delete`) |
-| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag filter |
+| `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
+| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter |
 | `get_progress_summary` | `signals:write` | `practice.use` | `mistakes.Repo.Summary` — per-category counts and trend |
 | `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") merged with `paths.Repo.DueRevisions` (source="path_item"); optional `path_id` |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
@@ -112,21 +112,17 @@ enforces; see "Permission gate" below):
 | `update_path` | `paths:manage` | `content.paths` | `paths.Repo.UpdatePath` — ownership checked via `IsOwner` first, same as the HTTP handler |
 | `delete_path` | `paths:manage` | `content.paths` | `paths.Repo.DeletePath` — cascades to the path's items and every subscriber's `user_paths` row |
 | `combine_paths` | `paths:manage` | `content.paths` | `paths.Repo.CombinePaths` — every source path id is access-checked first; the new path is a snapshot, not linked back to its sources |
-| `add_path_items` | `paths:manage` | `content.paths` | `paths.Repo.AddItems` |
+| `add_path_items` | `paths:manage` | `content.paths` | duplicate check (see "Duplicate detection"), then `paths.Repo.AddItems`; a duplicate fails the call and adds nothing unless `allow_duplicate=true` |
 | `update_path_items` | `paths:manage` | `content.paths` | `paths.Repo.UpdateItems` |
 | `delete_path_items` | `paths:manage` | `content.paths` | `paths.Repo.DeleteItems` |
 | `subscribe_to_path` | `paths:manage` | `content.paths` | `paths.Repo.Subscribe` |
 | `unsubscribe_from_path` | `paths:manage` | `content.paths` | `paths.Repo.Unsubscribe` |
 | `get_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.GetPathSettings` — the connection's per-path revision schedule (`revision_intervals`) |
 | `update_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.UpsertPathSettings` |
-| `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.UpsertProgress` — keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
-| `mark_problem_reviewed` | `paths:manage` | `content.paths` | `paths.Repo.RecordReview` — records a dated revision (optional `reviewed_at`, never in the future) and dates the next step per the path's revision schedule; fails if the problem is unsolved or every step is done |
-| `update_problem_revision` | `paths:manage` | `content.paths` | `paths.Repo.UpdateRevision` — direct reschedule of the next revision date |
-| `update_problem_notes` | `paths:manage` | `content.paths` | `paths.Repo.UpsertNotes` — TipTap doc JSON, same shape as `lesson_notes`/`wiki_pages.content` |
-| `toggle_problem_starred` | `paths:manage` | `content.paths` | `paths.Repo.SetStarred` |
+| `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.PatchProgress` — the one progress tool: optional `status`, `notes_markdown`, `revision_at`, `reviewed`(+`reviewed_at`), `starred` in one transaction, keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
 | `list_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
 | `find_similar_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
-| `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry |
+| `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry; `related` lists look-alikes elsewhere, each with `match` (see "Duplicate detection") |
 | `log_study_day` | `journal:manage` | `content.entries` | `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
 | `update_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.UpdateEntry` |
 | `delete_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.DeleteEntry` |
@@ -206,7 +202,7 @@ Covers `internal/entries` end to end: list/create/update/delete entries in the c
 
 ### `habits:manage` — the habit tracker, one scope like `journal:manage`
 
-Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert` — same reasoning as `toggle_problem_starred`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
+Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
 
 ## Database Schema
 
@@ -246,7 +242,7 @@ reversible, since nothing ever needs to recover the raw token server-side.
 | POST | `/mcp` | Bearer access token | JSON-RPC tool calls |
 | POST | `/mcp/public` | none (read-only, public roadmaps only, own rate limit) | `list_public_subjects`, `get_public_subject`, `get_public_stats`, `suggest_next`. See [public-path-presence-plan.md](public-path-presence-plan.md) |
 | GET | `/api/mcp-connections` | session | List my active connections |
-| DELETE | `/api/mcp-connections/{id}` | session + CSRF | Revoke a connection |
+| POST | `/api/mcp-connections/revoke` | session + CSRF | Revoke one or more of my connections (`{"ids": [...]}`, max 100) |
 | GET / PUT | `/api/modules/{moduleID}/notes(/me)` | session | Manual (non-AI) lesson-notes read/write, same overlay the `save_my_lesson_note` tool writes |
 
 ## Frontend
@@ -278,10 +274,21 @@ reversible, since nothing ever needs to recover the raw token server-side.
 
 ---
 
+## Duplicate detection
+
+`add_path_items` and `create_journal_entry` compare what the AI is writing against the student's own path items, enrolled-course lessons and journal entries (`internal/mcpconnect/related.go`). Each source is read only when the connection holds its scope, and every query starts from the caller's own rows.
+
+- Always: pg_trgm title similarity (`> 0.3`), reported as `match: "related"`.
+- With `EMBED_BASE_URL` set: the title plus the first 500 characters of the body are embedded and compared by cosine in Go. A hit is `duplicate` at cosine >= `EMBED_DUP_THRESHOLD`, or at title similarity >= 0.6 with cosine >= `EMBED_RELATED_THRESHOLD`; it is `related` at cosine >= `EMBED_RELATED_THRESHOLD`.
+- `add_path_items` checks before writing: a `duplicate` fails the call and adds nothing unless `allow_duplicate=true`; `related` hits come back as warnings. `create_journal_entry` never blocks; its `related` hits carry `match`.
+- Vectors are cached in `content_embeddings` (`real[]`, no pgvector), keyed by source and model, and refreshed lazily when the content hash changes: up to 100 rows per call, over the caller's newest 2000 rows.
+- An embedder error or timeout falls back to the trigram result; it never fails the tool.
+
 ## Privacy, retention and token hygiene
 
 - Connecting and revoking a connection write `mcp_connected` / `mcp_revoked` to the `auth_events` trail.
 - The MCP action log (full tool arguments and before/after text) is purged after `RETENTION_MCP_ACTION_DAYS` (default 180); expired auth codes and access tokens are purged once past `expires_at`.
+- `content_embeddings` rows whose path item, lesson or journal entry is gone are deleted by the same `retention.purge` job. Titles and body snippets are sent to the configured embedding endpoint.
 - Refresh tokens rotate on every use; presenting a rotated-out token again means it leaked and revokes the connection (migration 058, `previous_refresh_token_hash`).
 - `/oauth/register` is rate-limited per IP (`OAUTH_REGISTER_RATE_LIMIT_*`, default 10/h); `/oauth/*` and `/mcp` share the public per-IP budget (`PUBLIC_RATE_LIMIT_*`).
 - Account erasure deletes the user's connections and action history. MCP connection rows are excluded from the data export because they hold token hashes.

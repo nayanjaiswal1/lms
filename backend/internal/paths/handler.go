@@ -59,6 +59,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotReady:           {Status: http.StatusConflict, Message: "This path isn't ready yet."},
 	ErrAlreadyGenerating:  {Status: http.StatusConflict, Message: "This path is already generating."},
 	ErrNotBehind:          {Status: http.StatusConflict, Message: "This path is on track, so there is nothing to re-plan."},
+	ErrNotPaused:          {Status: http.StatusConflict, Message: "This path isn't waiting on a day."},
 	ErrNotActive:          {Status: http.StatusConflict, Message: "Only active paths can be re-planned."},
 	ErrInvalidGoal:        {Status: http.StatusUnprocessableEntity, Fields: map[string]string{"goal_description": "goal_description is required."}},
 	jobs.ErrQuotaExceeded: {Status: http.StatusTooManyRequests, Message: "Too many background jobs are queued for your organization. Please try again shortly."},
@@ -153,7 +154,7 @@ func (h *Handler) GetPathItems(w http.ResponseWriter, r *http.Request) {
 		resp.RevisionIntervals = settings.RevisionIntervals
 	}
 	if userID != "" {
-		if resp.Path.StartedOn, err = h.repo.StartedOn(r.Context(), userID, path.ID); err != nil {
+		if err = h.repo.fillDay(r.Context(), &resp.Path, userID); err != nil {
 			writeDomainError(w, err)
 			return
 		}
@@ -508,6 +509,21 @@ func (h *Handler) SetStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, path)
+}
+
+// AdvancePath handles POST /api/paths/:id/advance — the caller leaves the day their path is paused on and gets
+// the refreshed plan; 409 when the path is not paused, 404 when they don't track it.
+func (h *Handler) AdvancePath(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	plan, err := h.repo.AdvancePath(r.Context(), claims.OrgID, claims.UserID, chi.URLParam(r, "id"))
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, plan)
 }
 
 // UpdateItem handles PATCH /api/paths/:id/items/:itemId.
@@ -957,19 +973,20 @@ func (h *Handler) serveBulk(w http.ResponseWriter, r *http.Request, pathID strin
 	httputil.WriteJSON(w, http.StatusOK, BulkProgressResponse{Items: items})
 }
 
-// ResetPathProgress handles POST /api/paths/:id/progress/reset — wipes the caller's progress on every problem of a
-// sheet they track (see Repo.ResetPathProgress).
+// ResetPathProgress handles POST /api/paths/:id/progress/reset — resets the caller's progress on this sheet: wipes the problems that
+// belong to this sheet and hides the shared ones on it only (see Repo.ResetPathProgress).
 func (h *Handler) ResetPathProgress(w http.ResponseWriter, r *http.Request) {
 	claims, ok := auth.RequireClaims(w, r)
 	if !ok {
 		return
 	}
 	pathID := chi.URLParam(r, "id")
-	if err := h.repo.ResetPathProgress(r.Context(), claims.UserID, pathID); err != nil {
+	kept, err := h.repo.ResetPathProgress(r.Context(), claims.UserID, pathID)
+	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	httputil.WriteJSON(w, http.StatusOK, ResetProgressResponse{KeptShared: kept})
 }
 
 // GetPathPreferences handles GET /api/paths/preferences — the caller's saved view and grouping (null = never chosen).

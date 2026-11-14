@@ -147,3 +147,43 @@ func TestConnectionLookupRequiresActiveUserAndMember(t *testing.T) {
 		})
 	}
 }
+
+// RevokeConnections is scoped to the owner: another user's id in the batch is skipped, not revoked.
+func TestRevokeConnectionsOwnerScoped(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	repo := NewRepo(pool)
+
+	var orgID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ('Rev Org', 'rev-org') RETURNING id`).Scan(&orgID); err != nil {
+		t.Fatalf("insert org: %v", err)
+	}
+	users := make([]string, 2)
+	for i := range users {
+		email := "rev" + string(rune('a'+i)) + "@" + testdomain.Domain
+		if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id`, email).Scan(&users[i]); err != nil {
+			t.Fatalf("insert user: %v", err)
+		}
+	}
+	conns := make([]string, 2)
+	for i, u := range users {
+		cid := "rev-client-" + string(rune('a'+i))
+		if _, err := repo.RegisterClient(ctx, cid, "Client", []string{"https://client." + testdomain.Domain + "/cb"}); err != nil {
+			t.Fatalf("RegisterClient: %v", err)
+		}
+		id, err := repo.UpsertConnection(ctx, orgID, u, cid, []string{"courses:read"}, "rev-hash-"+cid, time.Now().Add(time.Hour))
+		if err != nil {
+			t.Fatalf("UpsertConnection: %v", err)
+		}
+		conns[i] = id
+	}
+
+	n, err := repo.RevokeConnections(ctx, users[0], conns)
+	if err != nil || n != 1 {
+		t.Fatalf("RevokeConnections = %d, %v; want 1 (only own connection)", n, err)
+	}
+	var status string
+	if err := pool.QueryRow(ctx, `SELECT status FROM mcp_connections WHERE id = $1`, conns[1]).Scan(&status); err != nil || status != "active" {
+		t.Fatalf("foreign connection status = %q, %v; want active", status, err)
+	}
+}

@@ -25,23 +25,6 @@ export function overloadedDays(
     .map(([offset, minutes]) => ({ day: offset + 1, minutes }));
 }
 
-/**
- * Distinct days before `today` that still hold an open item, and the start date that would put the first
- * open day on today (null when nothing is behind).
- */
-export function missedDays(
-  items: Pick<PathItem, "day_offset" | "due_on" | "status">[],
-  today: Date,
-): { count: number; shiftTo: string | null } {
-  const todayIso = toIsoDate(today);
-  const behind = items.filter((i) => i.status !== "done" && i.due_on && i.due_on < todayIso && typeof i.day_offset === "number");
-  if (behind.length === 0) return { count: 0, shiftTo: null };
-  const firstOpen = Math.min(...behind.map((i) => i.day_offset as number));
-  const start = parseIsoDate(todayIso);
-  start.setDate(start.getDate() - firstOpen);
-  return { count: new Set(behind.map((i) => i.due_on)).size, shiftTo: toIsoDate(start) };
-}
-
 /** How many of the last `window` days (today included) had an item done. Never a resetting streak. */
 export function activeDays(items: Pick<PathItem, "solved_at">[], today: Date, window: number = LEARNING_LIMITS.activityWindowDays): number {
   const todayIso = toIsoDate(today);

@@ -2,7 +2,7 @@
 
 import { useIsEntitled } from "@/lib/feature-context";
 import { FEATURES } from "@/lib/features";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { List, Map as MapIcon, NotebookText, ChartNoAxesColumn, PanelLeftClose, PanelLeftOpen, PanelRightClose, Pencil, Plus, Table2, X } from "lucide-react";
@@ -32,9 +32,11 @@ import { Segmented, type SegmentedOption } from "@/components/shared/segmented";
 import { GuestStore } from "@/lib/paths/guest-progress";
 import { isGenerated } from "@/lib/paths/generated";
 import { DAY_GROUP, groupItems, groupOptions, hasDay, phaseGroups, type GroupBy } from "@/lib/paths/group-items";
+import { pathRowId, revealRow } from "@/lib/paths/row-id";
 import { pathPreferencesSaver } from "@/lib/paths/preferences-saver";
 import { parseSolvedRange, solvedInRange } from "@/lib/paths/solved-filter";
 import { buildRoadmapTree } from "@/lib/paths/roadmap-tree";
+import type { PathMistake } from "@/lib/server/mistakes";
 import type { LearningPath, PathItem, PathPreferences } from "@/lib/server/paths";
 
 const VIEW_OPTIONS = {
@@ -71,6 +73,8 @@ interface PathDetailBodyProps {
   buddy: ReactNode;
   /** Today's study log text. */
   dailyLog: string;
+  /** The mistakes logged on this path's problems. */
+  mistakes: PathMistake[];
 }
 
 /** Everything below a path's title, the same for every path, signed in or out. */
@@ -105,7 +109,7 @@ function ProgressScope({ tracked, items, slug, children }: { tracked: boolean; i
   );
 }
 
-function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog }: PathDetailBodyProps) {
+function Content({ path, items, tracked, isOwner, saved, medianProgress, header, menu, notice, buddy, dailyLog, mistakes }: PathDetailBodyProps) {
   const generated = isGenerated(path);
   const listOn = useIsEntitled(FEATURES.PATH_LIST_VIEW);
   const search = useSearchParams();
@@ -114,8 +118,8 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   // a path with planned days opens grouped by day unless the URL or the account says otherwise
   const planned = useMemo(() => items.some(hasDay), [items]);
   const [groupParam] = useQueryState("group", parseAsString.withDefault(saved?.group_by ?? (planned ? DAY_GROUP : "topic")));
-  const [status] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
-  const [solvedParam] = useQueryState("solved", parseAsString);
+  const [status, setStatus] = useQueryState("status", parseAsStringLiteral(STATUS_VALUES).withDefault("all"));
+  const [solvedParam, setSolved] = useQueryState("solved", parseAsString);
   const solved = useMemo(() => parseSolvedRange(solvedParam), [solvedParam]);
   const [edit] = useQueryState("edit");
   const [adding] = useQueryState("item");
@@ -172,8 +176,25 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
   // the map and the notes-only view are flat: no categories to jump to
   const flat = shownView === "map" || shownView === "notes" || shownView === "insights";
   const sideBox = panelOpen && !notesShown && !flat && groups.length > 0;
+  // Opening the path (no #row link) scrolls to the first problem not yet done, in the order shown.
+  const firstOpen = useRef<string | null>(null);
+  const firstOpenId = (groupBy === "none" ? visible : groups.flatMap((g) => g.items)).find((i) => live.find((l) => l.id === i.id)?.status !== "done")?.id ?? null;
+  useEffect(() => {
+    firstOpen.current = firstOpenId;
+  });
+  useEffect(() => {
+    // ponytail: tracked only (a guest's ticks load after mount); one scan per open, find() per item is O(n²) at path sizes
+    if (!tracked || window.location.hash || !firstOpen.current) return;
+    revealRow(pathRowId(firstOpen.current));
+  }, [tracked]);
   const phases = useMemo(() => buildRoadmapTree(visible, path.group_meta), [visible, path.group_meta]);
 
+  // nuqs setters, not a Link: the date picker and status menu write through nuqs, which a plain navigation does not reset
+  const clearFilter = (
+    <Button size="sm" variant="outline" onClick={() => { void setStatus(null, { history: "replace", scroll: false }); void setSolved(null, { history: "replace", scroll: false }); }}>
+      Clear filter
+    </Button>
+  );
   const controls = (
     <>
       <PathControls grouped={!flat} groupBy={groupBy} groupOptions={options} solved={solved} status={status} tracked={tracked} onGroupPick={pickGroup} />
@@ -188,16 +209,12 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
     ) : visible.length === 0 && items.length > 0 ? (
       <div className="flex flex-col items-center gap-3 py-6 text-center text-sm text-muted-foreground">
         <p>Nothing matches this filter.</p>
-        <Button asChild size="sm" variant="outline">
-          <Link href={href({ status: null, solved: null })} scroll={false}>
-            Clear filter
-          </Link>
-        </Button>
+        {clearFilter}
       </div>
     ) : shownView === "map" ? (
       <RoadmapGraph phases={phases} />
     ) : shownView === "notes" ? (
-      <PathNotesView items={visible} />
+      <PathNotesView clearFilter={status !== "all" || solved ? clearFilter : null} items={visible} mistakes={mistakes} />
     ) : shownView === "table" ? (
       <PathGridView filters={filters} groupBy={groupBy} groupMeta={path.group_meta} items={visible} />
     ) : tracked ? (
@@ -259,7 +276,7 @@ function Content({ path, items, tracked, isOwner, saved, medianProgress, header,
       {tracked && path.is_behind && path.status === "active" && <ReplanBanner path={path} />}
       {!tracked && <GuestNotices />}
       {tracked && planned && <StartDateControl key={path.id} pathId={path.id} startedOn={path.started_on ?? null} remindTime={path.remind_time ?? null} />}
-      {tracked && planned && <TodayStrip authoring={editing} initialLog={dailyLog} items={live} pathId={path.id} />}
+      {tracked && planned && <TodayStrip authoring={editing} currentDay={path.current_day ?? 1} initialLog={dailyLog} items={live} paused={Boolean(path.paused_since)} pathId={path.id} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap items-center gap-2">{shownView !== "insights" && controls}</div>

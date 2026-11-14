@@ -1,5 +1,5 @@
 // Package leetcode links a user's LeetCode account and imports the problems they solved there into
-// their path progress (paths.MarkSolved), so every sheet containing those problems shows them done.
+// their path progress (paths.MarkSolved), so every sheet containing those problems shows them as solved elsewhere until the user confirms them there.
 //
 // Two sources:
 //   - public GraphQL (username only): the 20 most recent accepted submissions, with dates. Used on

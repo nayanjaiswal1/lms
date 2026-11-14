@@ -1,6 +1,6 @@
 kind: app
 id: re.dashboard
-version: 1.0.0
+version: 1.0.1
 stack: react
 title: Ops Console (React dashboard)
 summary: A support team's internal console on React 19 and Vite - orders with an optimistic flag, customer search and editor, order notes, revenue reports and shared settings - tested with vitest in jsdom.

@@ -22,6 +22,7 @@ import { formatDuration } from "@/lib/paths/duration";
 import { isGenerated } from "@/lib/paths/generated";
 import ROUTES from "@/lib/routes";
 import type { BuddyLink, BuddyProgress, LearningPath, PathBuddy, PathItem, PathPreferences } from "@/lib/server/paths";
+import type { PathMistake } from "@/lib/server/mistakes";
 import type { PresenceStats } from "@/lib/server/presence";
 
 const PATH_NOTICE_KEY = "mf:path-notice-dismissed";
@@ -48,10 +49,12 @@ interface PathDetailProps {
   buddyProgress?: BuddyProgress[];
   /** Today's study log text for a tracked path. */
   dailyLog?: string;
+  /** The mistakes logged on this path's problems, shown under each question in the notes view. */
+  mistakes?: PathMistake[];
 }
 
 /** /paths/<slug> for everyone: lists and roadmaps, signed in or out, share this page. Only the progress source and the actions differ. */
-export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "" }: PathDetailProps) {
+export function PathDetail({ path, items, intervals, access, saved, stats, dismissedNotices, origin, buddies = [], buddyLink = { enabled: false }, buddyProgress = [], dailyLog = "", mistakes = [] }: PathDetailProps) {
   const tracked = access === "owner" || access === "subscriber";
   const owner = access === "owner";
   const generated = isGenerated(path);
@@ -165,6 +168,7 @@ export function PathDetail({ path, items, intervals, access, saved, stats, dismi
             intervals={intervals}
             isOwner={owner}
             items={items}
+            mistakes={mistakes}
             medianProgress={stats?.visible ? stats.median_progress : null}
             notice={notice}
             path={path}

@@ -1,3 +1,4 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PathDetailLoading() {
@@ -5,12 +6,7 @@ export default function PathDetailLoading() {
     <main className="page-container">
       <Skeleton className="mb-4 h-5 w-20" />
 
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-5 w-72" />
-        </div>
-      </div>
+      <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-72" />
 
       <div className="flex items-center justify-end gap-3 mb-3">
         <Skeleton className="h-8 w-40" />

@@ -9,6 +9,7 @@
 	reverse_proxy /oauth/* backend:8080
 	reverse_proxy /.well-known/* backend:8080
 	reverse_proxy /mcp backend:8080
+	reverse_proxy /mcp/public backend:8080
 
 	# Terminal WebSocket + live-preview relay (frontend connects to
 	# NEXT_PUBLIC_LAB_PROXY_URL=ws://localhost/lab-ws). labproxy only serves

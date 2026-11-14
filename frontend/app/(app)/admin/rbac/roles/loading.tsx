@@ -1,15 +1,12 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RolesLoading() {
   return (
     <div className="page-container">
-      <div className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-24" />
-          <Skeleton className="h-5 w-96" />
-        </div>
+      <PageHeaderSkeleton titleWidth="w-24" descriptionWidth="w-96">
         <Skeleton className="h-10 w-32" />
-      </div>
+      </PageHeaderSkeleton>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Skeleton className="h-9 w-40" />

@@ -191,26 +191,81 @@ func writeRPCError(w http.ResponseWriter, id json.RawMessage, code int, message 
 	writeSpecJSON(w, http.StatusOK, rpcResponse{JSONRPC: jsonRPCVersion, ID: id, Error: &rpcError{Code: code, Message: message}})
 }
 
-// advertisedSchema adds the optional confirm flag to a Destructive tool's
-// schema (copying it, since schemas are shared package state).
+// advertisedSchema returns the schema shown in tools/list: path_id may be
+// replaced by path_slug (see resolvePathSlugs), and a Destructive tool gets the
+// optional confirm flag. It copies, since schemas are shared package state.
 func advertisedSchema(t mcpTool) map[string]any {
+	out := withPathSlug(t.InputSchema)
 	if !t.Destructive {
-		return t.InputSchema
+		return out
 	}
-	out := make(map[string]any, len(t.InputSchema))
-	for k, v := range t.InputSchema {
-		out[k] = v
-	}
-	props := map[string]any{}
-	if existing, ok := t.InputSchema["properties"].(map[string]any); ok {
-		for k, v := range existing {
-			props[k] = v
-		}
+	props, ok := out["properties"].(map[string]any)
+	if !ok {
+		props = map[string]any{}
+		out["properties"] = props
 	}
 	props[confirmArg] = map[string]any{
 		"type":        "boolean",
 		"description": "Must be true. Set it only after the user has confirmed this deletion.",
 	}
-	out["properties"] = props
 	return out
+}
+
+// withPathSlug deep-copies an object schema, and wherever it declares path_id
+// adds a path_slug alternative and drops path_id from "required" (the server
+// accepts either, and resolves the slug before the tool runs).
+func withPathSlug(schema map[string]any) map[string]any {
+	out := make(map[string]any, len(schema)+1)
+	for k, v := range schema {
+		switch x := v.(type) {
+		case map[string]any:
+			out[k] = withPathSlug(x)
+		case []map[string]any:
+			cp := make([]map[string]any, len(x))
+			for i, e := range x {
+				cp[i] = withPathSlug(e)
+			}
+			out[k] = cp
+		default:
+			out[k] = v
+		}
+	}
+	if k, ok := out["properties"].(map[string]any); ok {
+		if _, has := k[argPathID]; has {
+			k[argPathSlug] = map[string]any{
+				"type":        "string",
+				"description": "Path slug (e.g. leetcode-150-roadmap); alternative to path_id.",
+			}
+			if req := withoutRequired(out["required"], argPathID); req != nil {
+				out["required"] = req
+			} else {
+				delete(out, "required")
+			}
+		}
+	}
+	return out
+}
+
+// withoutRequired drops name from a schema's "required" list, returning nil
+// (key omitted) when nothing remains.
+func withoutRequired(req any, name string) any {
+	var kept []string
+	switch r := req.(type) {
+	case []string:
+		for _, s := range r {
+			if s != name {
+				kept = append(kept, s)
+			}
+		}
+	case []any:
+		for _, s := range r {
+			if str, _ := s.(string); str != name {
+				kept = append(kept, str)
+			}
+		}
+	}
+	if len(kept) == 0 {
+		return nil
+	}
+	return kept
 }

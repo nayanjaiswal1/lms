@@ -1,14 +1,10 @@
+import { PageHeaderSkeleton } from "@/components/shared/page-header-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function BillingLoading() {
   return (
     <main className="page-container">
-      <header className="page-header">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-5 w-72" />
-        </div>
-      </header>
+      <PageHeaderSkeleton titleWidth="w-48" descriptionWidth="w-72" />
 
       <div className="grid-responsive">
         {Array.from({ length: 3 }).map((_, i) => (

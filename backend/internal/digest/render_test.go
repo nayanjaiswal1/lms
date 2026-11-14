@@ -73,7 +73,7 @@ func TestRenderRecap(t *testing.T) {
 					card("stale daily", "STALE-BACK-SECRET", srs.SourceAIDaily, today.AddDate(0, 0, -2)),
 					card("daily front", "DAILY-BACK-SECRET", srs.SourceAIDaily, today),
 				}
-				s.RecallCard = pickRecallCard(s.DueCards, LocalMidnight(now, loc))
+				s.RecallCard = pickRecallCard(s.DueCards, nil, LocalMidnight(now, loc))
 				return s
 			},
 			check: func(t *testing.T, _, body string, s Sources) {
@@ -97,11 +97,11 @@ func TestRenderRecap(t *testing.T) {
 					{Kind: activity.KindCardReviewed, Title: "c2", OccurredAt: today},
 					{Kind: activity.KindLabCompleted, Title: "Yesterday lab", OccurredAt: today.AddDate(0, 0, -1)},
 				}
-				s.Habits = []HabitDay{{Habit: habit.Habit{Cadence: habit.CadenceDaily}, DoneToday: true}}
+				s.Habits = []HabitDay{{Habit: habit.Habit{Name: "Read", Cadence: habit.CadenceDaily}, DoneToday: true}}
 				return s
 			},
 			check: func(t *testing.T, subject, body string, _ Sources) {
-				for _, want := range []string{"- Courses: 2 items", "- Paths: Two sum", "- Revision: 2 cards", "- Habits: 1 done"} {
+				for _, want := range []string{"- Courses: Intro, Go", "- Paths: Two sum", "- Revision: 2 cards", "- Habits: Read"} {
 					if !strings.Contains(body, want) {
 						t.Fatalf("missing %q in:\n%s", want, body)
 					}
@@ -175,5 +175,13 @@ func TestRenderRecap(t *testing.T) {
 			subject, body := Render(s, AISections{}, "")
 			tc.check(t, subject, body, s)
 		})
+	}
+}
+
+func TestPathDayLinesPaused(t *testing.T) {
+	d := PathDay{Plan: paths.DayPlan{Day: 3, Paused: true, Today: []paths.PlanItem{{Title: "two sum"}}}}
+	got := strings.Join(pathDayLines(d), "\n")
+	if !strings.Contains(got, "Paused on day 3, pick up where you left off") || strings.Contains(got, "planned items done") || strings.Contains(got, "Tomorrow:") {
+		t.Fatalf("paused block:\n%s", got)
 	}
 }

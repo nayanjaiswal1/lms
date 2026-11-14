@@ -174,13 +174,29 @@ func (r *Repo) GetPath(ctx context.Context, id, userID string) (Path, error) {
 	return s, nil
 }
 
+// Per-sheet confirmation: progress is shared by every sheet listing a problem (user_problem_progress, alias upp),
+// but a sheet counts it as done only once the user confirmed it there (path_item_acks, alias pia). Solved without
+// a confirmation is "solved elsewhere". Every query reading "done" for a sheet uses these three; they need the
+// aliases si (path_items) and upp.
+const (
+	// doneOnSheetSQL is true when the problem is done and confirmed on the sheet; never NULL.
+	doneOnSheetSQL = `(COALESCE(upp.status IN ('done', 'revisit'), false) AND pia.topic_tag IS NOT NULL)`
+	// solvedElsewhereSQL is true when the problem is done but not confirmed on the sheet; never NULL.
+	solvedElsewhereSQL = `(COALESCE(upp.status IN ('done', 'revisit'), false) AND pia.topic_tag IS NULL)`
+)
+
+// ackJoinSQL joins userArg's (a query placeholder such as "$1") confirmation of si's problem on its own sheet as pia.
+func ackJoinSQL(userArg string) string {
+	return `LEFT JOIN path_item_acks pia ON pia.path_id = si.path_id AND pia.topic_tag = si.topic_tag AND pia.user_id = ` + userArg
+}
+
 // fillProgress sets ItemCount and SolvedCount (userID's done items; "" = nobody's) and the roadmap pace.
 func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	err := r.pool.QueryRow(ctx,
-		`SELECT COUNT(si.id), COUNT(upp.topic_tag)
+		`SELECT COUNT(si.id), COUNT(*) FILTER (WHERE upp.status = 'done' AND `+doneOnSheetSQL+`)
 		   FROM path_items si
-		   LEFT JOIN user_problem_progress upp
-		     ON upp.topic_tag = si.topic_tag AND upp.user_id = $2 AND upp.status = 'done'
+		   LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
+		   `+ackJoinSQL("$2")+`
 		  WHERE si.path_id = $1`, s.ID, nullable(userID)).Scan(&s.ItemCount, &s.SolvedCount)
 	if err != nil {
 		return fmt.Errorf("paths: count progress: %w", err)
@@ -189,7 +205,7 @@ func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 		if s.RemindTime, err = r.RemindTime(ctx, userID, s.ID); err != nil {
 			return err
 		}
-		if s.StartedOn, err = r.StartedOn(ctx, userID, s.ID); err != nil {
+		if err = r.fillDay(ctx, s, userID); err != nil {
 			return err
 		}
 	}
@@ -197,25 +213,23 @@ func (r *Repo) fillProgress(ctx context.Context, s *Path, userID string) error {
 	return nil
 }
 
-// StartedOn returns userID's start date ("YYYY-MM-DD") for pathID, nil when unset or they don't track it.
-func (r *Repo) StartedOn(ctx context.Context, userID, pathID string) (*string, error) {
-	var d *string
-	err := r.pool.QueryRow(ctx, `SELECT started_on::text FROM user_paths WHERE user_id = $1 AND path_id = $2`, userID, pathID).Scan(&d)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("paths: get start date: %w", err)
-	}
-	return d, nil
-}
-
 // SetStartedOn changes userID's own start date for pathID; ErrNotFound when they don't track it. Only
 // their user_paths row changes, so other members' due dates are unaffected.
 func (r *Repo) SetStartedOn(ctx context.Context, userID, pathID, date string) error {
-	tag, err := r.pool.Exec(ctx, `UPDATE user_paths SET started_on = $3::date WHERE user_id = $1 AND path_id = $2`, userID, pathID, date)
+	now, err := userNow(ctx, r.pool, userID)
 	if err != nil {
-		return fmt.Errorf("paths: set start date: %w", err)
+		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("paths: set start date: begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := restartTx(ctx, tx, userID, pathID, now, date); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("paths: set start date: commit: %w", err)
 	}
 	return nil
 }
@@ -472,14 +486,18 @@ func (r *Repo) IsOwner(ctx context.Context, userID, pathID string) (bool, error)
 func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string) ([]PathItem, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT `+itemColumnsS+`,
-		        COALESCE(upp.status, 'todo'), upp.solved_at, `+srs.ProblemDueSQL+`,
-		        `+srs.ProblemReviewCountSQL+`, COALESCE(upp.notes, '{}'::jsonb),
-		        COALESCE(upp.is_starred, false), si.metadata, `+srs.ProblemReviewsSQL+`, COALESCE(upp.no_revision, false),
-		        (up.started_on + si.day_offset)::text
+		        CASE WHEN `+solvedElsewhereSQL+` THEN 'todo' ELSE COALESCE(upp.status, 'todo') END,
+		        CASE WHEN `+solvedElsewhereSQL+` THEN NULL ELSE upp.solved_at END,
+		        CASE WHEN `+solvedElsewhereSQL+` THEN NULL ELSE `+srs.ProblemDueSQL+` END,
+		        CASE WHEN `+solvedElsewhereSQL+` THEN 0 ELSE `+srs.ProblemReviewCountSQL+` END, COALESCE(upp.notes, '{}'::jsonb),
+		        COALESCE(upp.is_starred, false), si.metadata,
+		        CASE WHEN `+solvedElsewhereSQL+` THEN '{}' ELSE `+srs.ProblemReviewsSQL+` END,
+		        COALESCE(upp.no_revision, false) AND NOT `+solvedElsewhereSQL+`,
+		        `+solvedElsewhereSQL+`
 		 FROM path_items si
 		 LEFT JOIN user_problem_progress upp
 		   ON upp.topic_tag = si.topic_tag AND upp.user_id = $2
-		 LEFT JOIN user_paths up ON up.path_id = si.path_id AND up.user_id = $2
+		 `+ackJoinSQL("$2")+`
 		 WHERE si.path_id = $1
 		 ORDER BY si.order_index`, pathID, nullable(userID))
 	if err != nil {
@@ -492,7 +510,7 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 		var it PathItem
 		if err := rows.Scan(append(it.dest(),
 			&it.Status, &it.SolvedAt, &it.RevisionAt, &it.ReviewCount, &it.Notes, &it.IsStarred,
-			&it.Metadata, &it.Reviews, &it.NoRevision, &it.DueOn,
+			&it.Metadata, &it.Reviews, &it.NoRevision, &it.SolvedElsewhere,
 		)...); err != nil {
 			return nil, fmt.Errorf("paths: scan item: %w", err)
 		}
@@ -504,6 +522,25 @@ func (r *Repo) ListItemsWithProgress(ctx context.Context, pathID, userID string)
 	}
 	if err := r.resolveResources(ctx, out, pathID, userID); err != nil {
 		return nil, err
+	}
+	if userID == "" {
+		return out, nil
+	}
+	now, err := userNow(ctx, r.pool, userID)
+	if err != nil {
+		return nil, err
+	}
+	days, err := loadDays(ctx, r.pool, "", userID, []string{pathID}, now, false)
+	if err != nil {
+		return nil, err
+	}
+	if len(days) == 0 {
+		return out, nil
+	}
+	for i := range out {
+		if out[i].DayOffset != nil {
+			out[i].DueOn = days[0].State.dueOn(dateOf(now), *out[i].DayOffset)
+		}
 	}
 	return out, nil
 }
@@ -527,19 +564,21 @@ func (r *Repo) NextTasks(ctx context.Context, userID string, limit int) ([]PathI
 			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL
 			  JOIN path_items si ON si.path_id = us.path_id
 			  JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
+			  `+ackJoinSQL("us.user_id")+`
 			  JOIN srs_items d ON d.user_id = upp.user_id AND d.subject_type = 'problem' AND d.subject_id = upp.topic_tag
-			 WHERE us.user_id = $1 AND d.due_at::date <= CURRENT_DATE + 1
+			 WHERE us.user_id = $1 AND d.due_at::date <= CURRENT_DATE + 1 AND `+doneOnSheetSQL+`
 		),
 		next_todo AS (
 			SELECT DISTINCT ON (si.path_id)
 			       si.id, si.path_id, si.title, si.topic_tag, si.category, si.difficulty,
 			       si.external_url, si.order_index, si.created_at,
-			       upp.status, upp.solved_at, NULL::timestamptz AS revision_at, 0 AS review_count, upp.notes, upp.is_starred
+			       'todo'::text, NULL::timestamptz, NULL::timestamptz AS revision_at, 0 AS review_count, upp.notes, upp.is_starred
 			  FROM user_paths us
 			  JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL AND s.status = 'active'
 			  JOIN path_items si ON si.path_id = us.path_id
 			  LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
-			 WHERE us.user_id = $1 AND COALESCE(upp.status, 'todo') = 'todo'
+			  `+ackJoinSQL("us.user_id")+`
+			 WHERE us.user_id = $1 AND NOT `+doneOnSheetSQL+`
 			 ORDER BY si.path_id, si.order_index
 		)
 		SELECT id, path_id, title, topic_tag, category, difficulty, external_url, order_index, created_at,
@@ -1003,6 +1042,9 @@ func deleteItemTx(ctx context.Context, tx pgx.Tx, pathID, itemID string) (*strin
 		}
 		return nil, fmt.Errorf("paths: delete item: %w", err)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM path_item_acks WHERE path_id = $1 AND topic_tag = $2`, pathID, topicTag); err != nil {
+		return nil, fmt.Errorf("paths: delete item confirmations: %w", err)
+	}
 	// A generated item's topic_tag (rm:<id>) is unique to it, and so is an item authored here (tagged by its own id). Either way the
 	// progress (and revisions, by cascade) of every user goes with it. A list item with a shared catalog tag
 	// (combined or seeded) keeps its progress, which other lists still use.
@@ -1024,11 +1066,12 @@ func (r *Repo) ListUserPaths(ctx context.Context, userID string) ([]UserPathSumm
 		`SELECT `+pathColumnsS+`, us.role, us.started_on::text, to_char(us.remind_time, 'HH24:MI'),
 		        COUNT(si.id),
 		        COALESCE(array_agg(DISTINCT si.category) FILTER (WHERE si.category IS NOT NULL), '{}'),
-		        COUNT(si.id) FILTER (WHERE upp.status = 'done')
+		        COUNT(si.id) FILTER (WHERE upp.status = 'done' AND `+doneOnSheetSQL+`)
 		 FROM user_paths us
 		 JOIN paths s ON s.id = us.path_id AND s.deleted_at IS NULL
 		 LEFT JOIN path_items si ON si.path_id = s.id
 		 LEFT JOIN user_problem_progress upp ON upp.topic_tag = si.topic_tag AND upp.user_id = us.user_id
+		 `+ackJoinSQL("us.user_id")+`
 		 WHERE us.user_id = $1
 		 GROUP BY s.id, us.role, us.added_at, us.started_on, us.remind_time
 		 ORDER BY us.added_at`, userID)

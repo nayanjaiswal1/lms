@@ -9,7 +9,7 @@ const day = (n: number) => new Date(NOW.getTime() + n * 86_400_000).toISOString(
 function item(over: Partial<PathItem>): PathItem {
   return {
     id: "1", path_id: "s", title: "T", topic_tag: "t", category: "Arrays", difficulty: "easy", external_url: null, order_index: 1,
-    status: "todo", solved_at: null, revision_at: null, review_count: 0, reviews: [], notes: {}, is_starred: false, no_revision: false,
+    status: "todo", solved_at: null, revision_at: null, review_count: 0, reviews: [], notes: {}, is_starred: false, no_revision: false, solved_elsewhere: false,
     created_at: day(-30), ...over,
   };
 }

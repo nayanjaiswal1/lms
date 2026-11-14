@@ -40,6 +40,8 @@ if grep -qE "change_me|your_(google|smtp)" "$SECRETS"; then
 fi
 # Stateless random secrets nothing else has to match, so a fresh cluster can mint them itself.
 GENERATED_KEYS="PRESENCE_ID_SECRET DIGEST_UNSUBSCRIBE_SECRET"
+# Optional in the backend (config.go): empty is valid, so a missing key must not block the deploy.
+OPTIONAL_KEYS="EMBED_API_KEY"
 # Keys a secrets file does not carry yet (a new required secret, or one generated on the cluster)
 # keep the value already live in the cluster instead of blocking the deploy or being dropped.
 for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | tr -d = | sort -u) <(grep -oE '^[A-Z_][A-Z0-9_]*=' "$SECRETS" | tr -d = | sort -u)); do
@@ -48,6 +50,10 @@ for key in $(comm -23 <(grep -oE '^[A-Z_][A-Z0-9_]*=' k8s/secrets.env.example | 
     [[ -n "$(tail -c1 "$SECRETS")" ]] && echo >> "$SECRETS"
     echo "${key}=${live}" >> "$SECRETS"
     info "Kept ${key} from the live Secret (not in ${SECRETS})."
+  elif [[ " ${OPTIONAL_KEYS} " == *" ${key} "* ]]; then
+    [[ -n "$(tail -c1 "$SECRETS")" ]] && echo >> "$SECRETS"
+    echo "${key}=" >> "$SECRETS"
+    info "Defaulted optional ${key} to empty (not in ${SECRETS} or the live Secret)."
   elif [[ " ${GENERATED_KEYS} " == *" ${key} "* ]]; then
     [[ -n "$(tail -c1 "$SECRETS")" ]] && echo >> "$SECRETS"
     echo "${key}=$(openssl rand -hex 32)" >> "$SECRETS"

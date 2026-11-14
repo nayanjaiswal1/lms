@@ -69,6 +69,12 @@ spec:
         - name: backend
           port: 8080
 
+    - matches:
+        - path: { type: Exact, value: /mcp/public }
+      backendRefs:
+        - name: backend
+          port: 8080
+
     # labproxy only serves "/ws", "/health", "/preview/*" — strip the
     # "/lab-ws" prefix (frontend calls NEXT_PUBLIC_LAB_PROXY_URL=wss://<domain>/lab-ws)
     # the same way Caddyfile.dev's handle_path does.

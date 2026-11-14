@@ -369,21 +369,19 @@ func (r *Repo) ListMyConnections(ctx context.Context, userID string) ([]Connecti
 	return conns, rows.Err()
 }
 
-// RevokeConnection marks a connection revoked, scoped to the owning user so
-// one user can never revoke another's connection by guessing an id.
-func (r *Repo) RevokeConnection(ctx context.Context, userID, connectionID string) error {
+// RevokeConnections revokes the caller's active connections among ids in one statement (atomic), scoped to the
+// owning user so one user can never revoke another's by guessing ids. It returns how many were revoked; ids that
+// are unknown, foreign or already revoked are skipped.
+func (r *Repo) RevokeConnections(ctx context.Context, userID string, ids []string) (int64, error) {
 	tag, err := r.pool.Exec(ctx,
 		`UPDATE mcp_connections SET status = 'revoked', revoked_at = now()
-		 WHERE id = $1 AND user_id = $2 AND status = 'active'`,
-		connectionID, userID,
+		 WHERE id = ANY($1::uuid[]) AND user_id = $2 AND status = 'active'`,
+		ids, userID,
 	)
 	if err != nil {
-		return fmt.Errorf("mcpconnect: revoke connection: %w", err)
+		return 0, fmt.Errorf("mcpconnect: revoke connections: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return tag.RowsAffected(), nil
 }
 
 // ─── action log ─────────────────────────────────────────────────────────────

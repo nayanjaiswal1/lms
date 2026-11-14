@@ -183,19 +183,29 @@ func revertPathID(ctx context.Context, rt *Router, id mcpIdentity, entry ActionL
 	return pathID, nil
 }
 
+// allowDuplicateArg lets add_path_items write items that duplicate existing content.
+const allowDuplicateArg = "allow_duplicate"
+
 var addPathItemsTool = mcpTool{
 	Name: "add_path_items",
 	Description: fmt.Sprintf("Add one or more problems/topics to a path the student owns, in one call (1 to %d items; all are added or none). "+
 		"Items are appended after the existing ones in the order given, and the new ids are returned. Per item: title (required), category, difficulty, external_url, "+
 		"description, item_type, group_path (the phase/milestone it is grouped under, e.g. [\"Week 1\"]), and for a day-by-day plan day_offset (0-based), estimated_minutes and cue_text. "+
-		"Items without day_offset show under \"Unspecified\" (a warning says so). Items cannot be reordered afterwards.", paths.MaxBatchItems),
+		"Items without day_offset show under \"Unspecified\" (a warning says so). Items cannot be reordered afterwards. "+
+		"Before anything is written the titles are checked against the student's paths, enrolled-course lessons and journal: if an item duplicates existing content the call fails, "+
+		"names the existing item and adds nothing. Point the student to that item; retry with allow_duplicate=true only if they confirm they want a second copy. "+
+		"Looser look-alikes do not block: they come back as warnings to relay to the student (remove the new item with delete_path_items if it repeats existing content).", paths.MaxBatchItems),
 	Scope:      ScopePaths,
 	Permission: paths.PermUse,
-	InputSchema: batchSchema("items", map[string]any{
-		"type":       "object",
-		"properties": mergeFields(pathItemFields(), map[string]any{"skill": map[string]any{"type": "string", "description": "What the item practises, free text in any language, up to 60 characters."}}),
-		"required":   []string{"title"},
-	}),
+	InputSchema: func() map[string]any {
+		s := batchSchema("items", map[string]any{
+			"type":       "object",
+			"properties": mergeFields(pathItemFields(), map[string]any{"skill": map[string]any{"type": "string", "description": "What the item practises, free text in any language, up to 60 characters."}}),
+			"required":   []string{"title"},
+		})
+		mergeFields(s["properties"].(map[string]any), map[string]any{allowDuplicateArg: map[string]any{"type": "boolean", "description": "Add the items even when one duplicates existing content. Set it only after the student confirmed they want the copy."}})
+		return s
+	}(),
 	TargetType: "path_item",
 	Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 		pathID, err := argString(args, "path_id")
@@ -214,6 +224,23 @@ var addPathItemsTool = mcpTool{
 		if err := requirePathOwner(ctx, rt, id.UserID, pathID); err != nil {
 			return nil, err
 		}
+		// Checked before the insert, so a refused batch writes nothing.
+		titles, bodies := make([]string, len(reqs)), make([]string, len(reqs))
+		for i, req := range reqs {
+			titles[i] = req.Title
+			if req.Description != nil {
+				bodies[i] = *req.Description
+			}
+		}
+		hits, err := relatedContent(ctx, rt, id, titles, bodies, nil, "")
+		if err != nil {
+			return nil, err
+		}
+		if allow, _ := args[allowDuplicateArg].(bool); !allow {
+			if err := duplicateError("items", hits); err != nil {
+				return nil, err
+			}
+		}
 		added, err := rt.pathsRepo.AddItems(ctx, pathID, reqs)
 		if err != nil {
 			return nil, err
@@ -222,7 +249,7 @@ var addPathItemsTool = mcpTool{
 		if err != nil {
 			return nil, err
 		}
-		return pathItemsResult{Items: mcpPathItems(added), Warnings: undatedWarning(all, added)}, nil
+		return pathItemsResult{Items: mcpPathItems(added), Warnings: append(undatedWarning(all, added), relatedWarnings(titles, hits)...)}, nil
 	},
 	Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 		pathID, err := revertPathID(ctx, rt, id, entry)

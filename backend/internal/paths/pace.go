@@ -25,6 +25,8 @@ const (
 var (
 	ErrNotBehind = errors.New("paths: path not behind schedule")
 	ErrNotActive = errors.New("paths: path not active")
+	// ErrNotPaused: moving on needs a path that is waiting on a day.
+	ErrNotPaused = errors.New("paths: path is not paused")
 )
 
 // Pace is the deterministic schedule status of a roadmap (no AI involved).

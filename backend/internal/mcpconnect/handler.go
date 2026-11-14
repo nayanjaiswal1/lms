@@ -2,6 +2,7 @@ package mcpconnect
 
 import (
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/calendar"
 	"github.com/mindforge/backend/internal/config"
@@ -39,6 +40,8 @@ type Router struct {
 	habitSvc         *habit.Service
 	wikiSvc          *wiki.Service
 	perms            *authz.Service
+	// embedder is nil when embeddings are not configured; related.go then matches by trigram only.
+	embedder ai.Embedder
 }
 
 // New builds the mcpconnect Router with its full dependency graph.
@@ -52,7 +55,7 @@ type Router struct {
 // same choice cmd/server/main.go already makes for its own standalone
 // assessment.Handler and secrets vault instances. perms resolves the wiki
 // tools' Access from the caller's live permission set.
-func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, systemDesignSvc *systemdesign.Service, perms *authz.Service) *Router {
+func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, systemDesignSvc *systemdesign.Service, perms *authz.Service, embedder ai.Embedder) *Router {
 	return &Router{
 		cfg: cfg, pool: pool, repo: NewRepo(pool),
 		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc,
@@ -64,5 +67,6 @@ func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, cour
 		habitSvc:    habit.NewService(habit.NewRepo(pool)),
 		wikiSvc:     wiki.NewService(wiki.NewRepo(pool), coursesRepo),
 		perms:       perms,
+		embedder:    embedder,
 	}
 }

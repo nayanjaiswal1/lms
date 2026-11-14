@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
+import { useRevealRow } from "@/hooks/use-reveal-row";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useGroupExpandSignal } from "@/components/paths/group-expand-context";
 import { GroupCount } from "@/components/paths/group-count";
@@ -36,6 +37,8 @@ export function GroupAccordion({ groups, children, defaultOpen, countAtEnd = fal
     setHandledSignalId(signal.id);
     setOpenGroups(signal.type === "expand" ? allLabels : []);
   }
+
+  useRevealRow(groups, (label) => setOpenGroups((open) => (open.includes(label) ? open : [...open, label])));
 
   return (
     <Accordion className="flex flex-col gap-4" type="multiple" value={openGroups} onValueChange={setOpenGroups}>
