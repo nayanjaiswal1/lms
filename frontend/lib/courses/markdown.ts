@@ -299,7 +299,6 @@ function annotate(segments: Segment[]): ParsedModuleContent {
     if (segment.type !== "html") return segment;
 
     const html = sanitizeLessonHtml(segment.html)
-      .replace(/<a href="(https?:\/\/[^"]*)"/g, '<a href="$1" target="_blank" rel="noopener noreferrer"')
       .replace(/<h([23])>(.*?)<\/h\1>/g, (_match, level: string, inner: string) => {
       const text = inner.replace(/<[^>]+>/g, "");
       const base = slugify(text);
