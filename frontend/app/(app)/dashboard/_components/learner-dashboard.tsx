@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import ROUTES from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { DashboardHero } from "./dashboard-hero";
 import { LearnerContinue } from "./learner/learner-continue";
 import { LearnerReviews } from "./learner/learner-reviews";
@@ -37,8 +38,9 @@ export function LearnerDashboard({ firstName, userId, scope, scopeId, coursesOnl
           <LearnerUpNext coursesOnly={coursesOnly} />
         </Suspense>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
+        {/* Courses-only viewers have no aside, so the main column takes the full width. */}
+        <div className={cn("grid grid-cols-1 gap-8", !coursesOnly && "lg:grid-cols-3")}>
+          <div className={cn("flex min-w-0 flex-col gap-8", !coursesOnly && "lg:col-span-2")}>
             {!coursesOnly && (
               <section aria-labelledby="learner-upcoming">
                 <DashboardSectionHeader id="learner-upcoming" link={{ href: ROUTES.CALENDAR, label: "Calendar" }} title="Coming up" />
