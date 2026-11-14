@@ -16,14 +16,32 @@ const OPTIONS: sanitizeHtml.IOptions = {
     "sup", "sub", "del", "figure", "figcaption", "video", "iframe", "u", "s",
   ],
   allowedAttributes: {
-    a: ["href", "name", "title", "class", "target", "rel", "download"],
+    a: ["href", "title", "class", "target", "rel", "download"],
     img: ["src", "alt", "title", "width", "height", "loading"],
     video: ["src", "controls"],
     iframe: ["src", "title", "allow", "allowfullscreen"],
     th: ["align", "colspan", "rowspan"],
     td: ["align", "colspan", "rowspan"],
     code: ["class"],
-    "*": ["class", "id"],
+    // No id/name: author markup must not clobber page globals (window.<id>) or
+    // collide with the heading ids annotate() adds after sanitizing.
+    "*": ["class"],
+  },
+  // Only the classes the block templates and prose-content CSS use: an
+  // arbitrary utility class (fixed inset-0 …) could overlay the app with a fake login.
+  allowedClasses: {
+    "*": ["media-embed", "media-caption", "file-card", "callout", "callout-info", "callout-warning", "callout-tip", "callout-danger"],
+    code: ["language-*"],
+  },
+  // Every external link opens in a new tab and can never reach window.opener.
+  transformTags: {
+    a: (tagName, attribs) => {
+      if (/^https?:\/\//i.test(attribs.href ?? "") && attribs.download === undefined) {
+        return { tagName, attribs: { ...attribs, target: "_blank", rel: "noopener noreferrer" } };
+      }
+      const { target: _target, rel: _rel, ...rest } = attribs;
+      return { tagName, attribs: rest };
+    },
   },
   allowedSchemes: ["http", "https", "mailto"],
   allowedSchemesByTag: { img: ["http", "https"], video: ["http", "https"] },
