@@ -832,7 +832,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_learning_context",
-		Description: "Call this FIRST, before anything else, at the start of any conversation about the student's courses, practice, or progress, in any subject. Returns their enrolled courses with completion percentages, their most recent lesson reflections (what they recently understood or struggled with, across every course), and today_plan: for each learning path they follow, the current day's items, plus paused, paused_since and days_behind when the path is waiting on an unfinished day (nothing piles up and nothing resets), and items the student chose to move on from as carried-over. This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
+		Description: "Call this FIRST at the start of an open-ended conversation about the student's courses, practice, or progress, in any subject. Skip it when the request is a targeted write (save/update one problem, mistake or note): go straight to the write tools. Returns their enrolled courses with completion percentages, their most recent lesson reflections (what they recently understood or struggled with, across every course), and today_plan: for each learning path they follow, the current day's items, plus paused, paused_since and days_behind when the path is waiting on an unfinished day (nothing piles up and nothing resets), and items the student chose to move on from as carried-over. This exists so the student never has to re-explain their level, recent mistakes, or what they were last working on — check here before asking them to recap.",
 		Scope:       ScopeCoursesRead,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
@@ -1515,17 +1515,28 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "list_my_paths",
-		Description: "List every path the student owns or subscribes to — their tab bar — with item counts and how many they've solved in each. Call this before create_path/subscribe_to_path if unsure whether the student is already tracking a given path.",
+		Description: "List every path the student owns or subscribes to — their tab bar — as a slim row each (slug, name, category, role, item_count, solved_count, paused_since, days_behind); use get_path_preview for a path's description and the rest. Call this before create_path/subscribe_to_path if unsure whether the student is already tracking a given path.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.pathsRepo.ListUserPaths(ctx, id.UserID)
+			list, err := rt.pathsRepo.ListUserPaths(ctx, id.UserID)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]mcpPathSummary, len(list))
+			for i, p := range list {
+				out[i] = mcpPathSummary{
+					Slug: p.Slug, Name: p.Name, Category: p.Category, Role: p.Role,
+					ItemCount: p.ItemCount, SolvedCount: p.SolvedCount, PausedSince: p.PausedSince, DaysBehind: p.DaysBehind,
+				}
+			}
+			return out, nil
 		},
 	},
 	{
 		Name:        "get_path_preview",
-		Description: "Look up a path's metadata by slug (name, description, item count, whether the student already tracks it) — use this before subscribing, or to resolve a slug to a path_id for the other path tools.",
+		Description: "Look up a path's metadata by slug (name, description, item count, whether the student already tracks it) — use this before subscribing, or to read the path id. Other path tools accept the slug directly as path_slug.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
@@ -1543,13 +1554,16 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_path_items",
-		Description: "Read every item in a path the student has access to (system-seeded, owned, or subscribed), joined with their own solve status/revision schedule/star for each, plus has_notes (whether a note exists — the note text itself isn't included here since a path can run to hundreds of items; pass notes_markdown to update_problem_progress to write one, or read it in the app). Fails if the student hasn't subscribed to or forked a non-system path yet.",
+		Description: "Read every item in a path the student has access to (system-seeded, owned, or subscribed), joined with their own solve status/revision schedule/star for each, each row's ref is \"topic_tag|category|difficulty\" (the first segment is the topic_tag the write tools take), plus has_notes (whether a note exists — the note text itself isn't included here since a path can run to hundreds of items; pass notes_markdown to update_problem_progress to write one, or read it in the app). Fails if the student hasn't subscribed to or forked a non-system path yet. A path can be 100KB+: to find one item's topic_tag pass query (case-insensitive match on title or topic_tag) rather than reading them all; the response's path.id is the path_id update_problem_progress needs.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"slug": map[string]any{"type": "string"}},
-			"required":   []string{"slug"},
+			"type": "object",
+			"properties": map[string]any{
+				"slug":  map[string]any{"type": "string"},
+				"query": map[string]any{"type": "string", "description": "Only return items whose title or topic_tag contains this text, case-insensitive. path.item_count and solved_count still cover the whole path."},
+			},
+			"required": []string{"slug"},
 		},
 		TargetType: "path",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
@@ -1573,6 +1587,15 @@ var tools = []mcpTool{
 				if it.Status == "done" {
 					path.SolvedCount++
 				}
+			}
+			if q := strings.ToLower(optStringOr(args, "query", "")); q != "" {
+				matched := make([]paths.PathItem, 0, 4)
+				for _, it := range items {
+					if strings.Contains(strings.ToLower(it.Title), q) || strings.Contains(strings.ToLower(it.TopicTag), q) {
+						matched = append(matched, it)
+					}
+				}
+				items = matched
 			}
 			return map[string]any{"path": path, "items": mcpPathItems(items)}, nil
 		},
@@ -2805,25 +2828,75 @@ func resolveWikiAccess(ctx context.Context, rt *Router, id mcpIdentity) (wiki.Ac
 	return acc, nil
 }
 
-// mcpPathItem is paths.PathItem with the full Notes TipTap JSON blob
-// dropped in favor of a has_notes flag — over MCP, a path's item list can
-// run to hundreds of rows, and most carry no note at all; echoing every
-// row's opaque editor JSON (populated or not) the way GET
-// /api/paths/:slug/items does for the app's own UI would multiply token
-// cost for no benefit to an AI that can't act on raw TipTap JSON anyway.
-// Notes shadows the embedded field's promoted name so it's dropped from
-// JSON (json:"-") instead of appearing twice.
+// mcpPathItem is the slim item row MCP tools return: the web UI's paths.PathItem minus what an AI can't
+// use or already knows (path_id — the call named the path; created_at; external_url, order_index and the per-day metadata, which the AI never needs to act on a row; the per-review timestamp list —
+// review_count says how many; the opaque TipTap notes — has_notes says whether any exist), with false /
+// empty flags omitted. A path can run to hundreds of rows, so every dropped key is multiplied.
 type mcpPathItem struct {
-	paths.PathItem
-	Notes    json.RawMessage `json:"-"`
-	HasNotes bool            `json:"has_notes"`
+	ID               string     `json:"id"`
+	Title            string     `json:"title"`
+	Ref              string     `json:"ref"` // "topic_tag|category|difficulty", see itemRef
+	Status           string     `json:"status"`
+	SolvedAt         *time.Time `json:"solved_at,omitempty"`
+	RevisionAt       *time.Time `json:"revision_at,omitempty"`
+	ReviewCount      int        `json:"review_count,omitempty"`
+	HasNotes         bool       `json:"has_notes,omitempty"`
+	IsStarred        bool       `json:"is_starred,omitempty"`
+	NoRevision       bool       `json:"no_revision,omitempty"`
+	SolvedElsewhere  bool       `json:"solved_elsewhere,omitempty"`
+	GroupPath        []string   `json:"group_path,omitempty"`
+	Description      *string    `json:"description,omitempty"`
+	ItemType         *string    `json:"item_type,omitempty"`
+	ResourceType     *string    `json:"resource_type,omitempty"`
+	ResourceID       *string    `json:"resource_id,omitempty"`
+	ResourceTitle    *string    `json:"resource_title,omitempty"`
+	ResourceSlug     *string    `json:"resource_slug,omitempty"`
+	EstimatedMinutes *int       `json:"estimated_minutes,omitempty"`
+	DayOffset        *int       `json:"day_offset,omitempty"`
+	CueText          *string    `json:"cue_text,omitempty"`
+	DueOn            *string    `json:"due_on,omitempty"`
+}
+
+// mcpPathSummary is list_my_paths' row: just enough to pick a path and see its progress. The full Path
+// (description, group_meta, topics, schedule fields) is the web UI's shape and cost ~1KB per path.
+type mcpPathSummary struct {
+	Slug        string  `json:"slug"`
+	Name        string  `json:"name"`
+	Category    *string `json:"category,omitempty"`
+	Role        string  `json:"role"`
+	ItemCount   int     `json:"item_count"`
+	SolvedCount int     `json:"solved_count"`
+	PausedSince *string `json:"paused_since,omitempty"`
+	DaysBehind  int     `json:"days_behind,omitempty"`
+}
+
+// itemRef folds topic_tag, category and difficulty into one "tag|category|difficulty" string (empty
+// segments kept so positions stay fixed) — three JSON keys per row saved across hundreds of rows.
+func itemRef(it paths.PathItem) string {
+	parts := [3]string{it.TopicTag}
+	if it.Category != nil {
+		parts[1] = *it.Category
+	}
+	if it.Difficulty != nil {
+		parts[2] = *it.Difficulty
+	}
+	return strings.Join(parts[:], "|")
 }
 
 func mcpPathItems(items []paths.PathItem) []mcpPathItem {
 	out := make([]mcpPathItem, len(items))
 	for i, it := range items {
 		md, _ := wiki.TipTapToMarkdown(it.Notes)
-		out[i] = mcpPathItem{PathItem: it, HasNotes: strings.TrimSpace(md) != ""}
+		out[i] = mcpPathItem{
+			ID: it.ID, Title: it.Title, Ref: itemRef(it),
+			Status:   it.Status,
+			SolvedAt: it.SolvedAt, RevisionAt: it.RevisionAt, ReviewCount: it.ReviewCount,
+			HasNotes: strings.TrimSpace(md) != "", IsStarred: it.IsStarred, NoRevision: it.NoRevision,
+			SolvedElsewhere: it.SolvedElsewhere, GroupPath: it.GroupPath, Description: it.Description,
+			ItemType: it.ItemType, ResourceType: it.ResourceType, ResourceID: it.ResourceID,
+			ResourceTitle: it.ResourceTitle, ResourceSlug: it.ResourceSlug, EstimatedMinutes: it.EstimatedMinutes,
+			DayOffset: it.DayOffset, CueText: it.CueText, DueOn: it.DueOn,
+		}
 	}
 	return out
 }
@@ -2952,6 +3025,10 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 		return nil, errConfirmationRequired
 	}
 
+	if err := rt.resolvePathSlugs(ctx, args); err != nil {
+		return nil, err
+	}
+
 	var before any
 	if tool.BeforeState != nil {
 		var err error
@@ -2968,6 +3045,43 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 
 	rt.logAction(ctx, id, tool, args, before, result)
 	return json.Marshal(result)
+}
+
+const (
+	argPathID   = "path_id"
+	argPathSlug = "path_slug"
+)
+
+// resolvePathSlugs rewrites every path_slug in args (top level and inside
+// nested items/mistakes objects) into the path_id the tools consume, so clients
+// can name a path by its slug and skip a list_my_paths round trip. A slug only
+// maps to an id: each tool still runs its own access check on that id.
+func (rt *Router) resolvePathSlugs(ctx context.Context, v any) error {
+	switch x := v.(type) {
+	case map[string]any:
+		if slug, ok := x[argPathSlug].(string); ok && slug != "" {
+			if existing, _ := x[argPathID].(string); existing == "" {
+				p, err := rt.pathsRepo.GetPathBySlug(ctx, slug)
+				if err != nil {
+					return fmt.Errorf("mcpconnect.resolvePathSlugs: path %q: %w", slug, err)
+				}
+				x[argPathID] = p.ID
+			}
+			delete(x, argPathSlug)
+		}
+		for _, child := range x {
+			if err := rt.resolvePathSlugs(ctx, child); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for _, child := range x {
+			if err := rt.resolvePathSlugs(ctx, child); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // learningContext is get_learning_context's reply: the course context plus today's plan.
