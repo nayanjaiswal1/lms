@@ -2,7 +2,9 @@ interface JsonLdProps {
   data: Record<string, unknown>;
 }
 
-// Structured data for crawlers. "\\u003c" is escaped so a title like "</script>" cannot close the tag.
+// "<" becomes backslash + "u003c" (still valid JSON) so a title like "</script>" cannot close the tag.
+const LT_ESCAPE = `${String.fromCharCode(0x5c)}u003c`;
+
 export function JsonLd({ data }: JsonLdProps) {
-  return <script dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\u003c") }} type="application/ld+json" />;
+  return <script dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replaceAll("<", LT_ESCAPE) }} type="application/ld+json" />;
 }

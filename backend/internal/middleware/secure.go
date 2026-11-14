@@ -8,6 +8,11 @@ import (
 // hstsValue is two years with subdomains; sent only over HTTPS.
 const hstsValue = "max-age=63072000; includeSubDomains"
 
+// apiCSP denies everything: the API serves JSON, downloads and one static text
+// page, so a response that ever carries markup (error body, reflected value)
+// cannot load or run anything.
+const apiCSP = "default-src 'none'; frame-ancestors 'none'"
+
 // SecureHeaders sets X-Content-Type-Options: nosniff on every response and
 // Strict-Transport-Security when the request arrived over TLS (directly or via
 // a proxy reporting X-Forwarded-Proto: https) — audit M-18.
@@ -16,7 +21,7 @@ func SecureHeaders(next http.Handler) http.Handler {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
-		h.Set("Content-Security-Policy", "frame-ancestors 'none'")
+		h.Set("Content-Security-Policy", apiCSP)
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
