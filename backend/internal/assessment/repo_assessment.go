@@ -220,12 +220,12 @@ func (r *Repo) AddQuestion(ctx context.Context, orgID, assessmentID, questionID 
 			return ErrNotDraft
 		}
 
-		var contentVersionID string
+		var versionID string
 		var content []byte
 		if err := tx.QueryRow(ctx,
-			`SELECT cv.id, cv.content FROM content_versions cv
-			 WHERE cv.content_type = 'question' AND cv.content_id = $1 AND cv.version = $2`,
-			questionID, version).Scan(&contentVersionID, &content); err != nil {
+			`SELECT cv.id, cv.content FROM question_versions cv
+			 WHERE cv.question_id = $1 AND cv.version = $2`,
+			questionID, version).Scan(&versionID, &content); err != nil {
 			return fmt.Errorf("assessment: resolve question version: %w", err)
 		}
 
@@ -236,18 +236,18 @@ func (r *Repo) AddQuestion(ctx context.Context, orgID, assessmentID, questionID 
 
 		if err := tx.QueryRow(ctx,
 			`INSERT INTO assessment_questions
-			   (assessment_id, question_id, content_version_id, position, points)
+			   (assessment_id, question_id, version_id, position, points)
 			 VALUES ($1, $2, $3,
 			   COALESCE((SELECT max(position)+1 FROM assessment_questions WHERE assessment_id = $1), 0),
 			   $4)
 			 RETURNING id, position`,
-			assessmentID, questionID, contentVersionID, pts).Scan(&aq.ID, &aq.Position); err != nil {
+			assessmentID, questionID, versionID, pts).Scan(&aq.ID, &aq.Position); err != nil {
 			return fmt.Errorf("assessment: insert assessment question: %w", err)
 		}
 
 		aq.AssessmentID = assessmentID
 		aq.QuestionID = questionID
-		aq.VersionID = contentVersionID
+		aq.VersionID = versionID
 		aq.Points = pts
 		aq.Tags = tags
 		aq.Content = content
@@ -360,11 +360,11 @@ func (r *Repo) ListAssessmentQuestions(ctx context.Context, assessmentID string,
 
 	rows, err := r.pool.Query(ctx,
 		fmt.Sprintf(
-			`SELECT aq.id, aq.assessment_id, aq.question_id, aq.content_version_id, aq.position,
+			`SELECT aq.id, aq.assessment_id, aq.question_id, aq.version_id, aq.position,
 			        aq.points, q.type, q.title, q.difficulty, q.tags, cv.content
 			 FROM assessment_questions aq
 			 JOIN questions q ON q.id = aq.question_id
-			 JOIN content_versions cv ON cv.id = aq.content_version_id
+			 JOIN question_versions cv ON cv.id = aq.version_id
 			 WHERE %s
 			 ORDER BY aq.position`, where),
 		args...)
