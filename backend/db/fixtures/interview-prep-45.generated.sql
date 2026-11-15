@@ -2,7 +2,7 @@
 -- GENERATED FILE — DO NOT EDIT.
 -- Source: canonical markdown content (content/courses/**).
 -- Regenerate via: cd backend && go run ./cmd/coursegen generate
--- Generated at: 2026-11-15T16:41:22Z
+-- Generated at: 2026-11-15T16:51:22Z
 -- ══════════════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -57859,9 +57859,9 @@ INSERT INTO course_modules (id, course_id, section_id, title, type, position, es
 VALUES ('e7070ab5-622d-5e9d-8ad4-ff3fce9c5ecd', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', 'd3f8c476-a30c-5ea7-b497-dc818ddabea5', 'Practice Test: Behavioral and Interview Day', 'assessment', 14, 22, '0e944fc8-5314-56a8-aa9b-08437a4c0632')
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
--- Section: 100-Day Code Comeback
+-- Section: 45-Day Code Comeback
 INSERT INTO course_sections (id, course_id, title, position, group_title)
-VALUES ('0a102616-65e8-5f89-81ea-54ddc932500f', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '100-Day Code Comeback', 100, 'Personal practice')
+VALUES ('0a102616-65e8-5f89-81ea-54ddc932500f', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '45-Day Code Comeback', 100, 'Personal practice')
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;
 
 INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)
@@ -57897,7 +57897,7 @@ VALUES ('d372d017-7a0f-5cd1-9b94-398f8b7fe524', '33c64518-0ab2-5180-9966-cdd4b19
 ON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;
 
 INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)
-VALUES ('07d7abe6-95f3-55a3-adc7-ce28b753e1db', '00000000-0000-0000-0000-000000000001', 'Code Comeback — Python Core', 'interview-prep-45-code-comeback-python-core', 'Quiz covering 100-Day Code Comeback.', 'coding', 'published', 'module', '4a9f27c0-680a-530e-a155-5fc6968af735', 120, 70, 5, 10, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
+VALUES ('07d7abe6-95f3-55a3-adc7-ce28b753e1db', '00000000-0000-0000-0000-000000000001', 'Code Comeback — Python Core', 'interview-prep-45-code-comeback-python-core', 'Quiz covering 45-Day Code Comeback.', 'coding', 'published', 'module', '4a9f27c0-680a-530e-a155-5fc6968af735', 120, 70, 5, 10, true, true, true, true, '00000000-0000-0000-0000-000000000012', now())
 ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();
 
 DELETE FROM assessment_questions WHERE assessment_id = '07d7abe6-95f3-55a3-adc7-ce28b753e1db' AND question_id NOT IN ('ef797095-f353-5342-ada1-b9b0933be43e', 'b13ef790-0bfa-5fc7-bad9-e888bdf4efeb', '5d804a34-8531-572e-89e8-d1b7f890e248', '33c64518-0ab2-5180-9966-cdd4b19c74b5');
@@ -57915,7 +57915,7 @@ VALUES ('4a9f27c0-680a-530e-a155-5fc6968af735', '57f5e0f7-67b7-55ab-a3e7-4699471
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, assessment_id=EXCLUDED.assessment_id, updated_at=now();
 
 INSERT INTO course_modules (id, course_id, section_id, title, type, position, content_body, estimated_minutes, knowledge_check)
-VALUES ('3f7cd1b4-9a8f-5117-b154-b885c86ffd92', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '0a102616-65e8-5f89-81ea-54ddc932500f', '100-Day Code Comeback Roadmap', 'notes', 1, $md$# Your 100-Day Code Comeback
+VALUES ('3f7cd1b4-9a8f-5117-b154-b885c86ffd92', '57f5e0f7-67b7-55ab-a3e7-469947105cd5', '0a102616-65e8-5f89-81ea-54ddc932500f', '45-Day Code Comeback Roadmap', 'notes', 1, $md$# Your 45-Day Code Comeback
 
 This is your complete personal practice plan inside Mindforge. Use the **Code Comeback** assessments in this section to write and run code without starting a lab session. For practical browser, framework, and design exercises, complete the build in your local project and use the task and revision notes below as your definition of done.
 
@@ -58088,7 +58088,6 @@ This is your complete personal practice plan inside Mindforge. Use the **Code Co
 | 98 | Revision: Everything | Sort by Confidence; redo every topic rated ≤3. | Whole sheet |
 | 99 | Final full mock | Machine coding + LLD + SQL back to back, like a real loop | — |
 | 100 | Retrospective | Mark what's solid vs weak; plan your next 30 days | Fix mistakes from Day 99 mock |
-
 $md$, 20, $json$[]$json$::jsonb)
 ON CONFLICT (id) DO UPDATE SET section_id=EXCLUDED.section_id, title=EXCLUDED.title, type=EXCLUDED.type, content_body=EXCLUDED.content_body, position=EXCLUDED.position, estimated_minutes=EXCLUDED.estimated_minutes, knowledge_check=EXCLUDED.knowledge_check, updated_at=now();
 

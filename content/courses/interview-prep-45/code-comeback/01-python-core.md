@@ -3,7 +3,7 @@ kind: quiz
 id_key: interview-prep-45/code-comeback/python-core
 course: interview-prep-45
 section: code-comeback
-section_title: "100-Day Code Comeback"
+section_title: "45-Day Code Comeback"
 section_position: 100
 section_group: Personal practice
 title: "Code Comeback — Python Core"
