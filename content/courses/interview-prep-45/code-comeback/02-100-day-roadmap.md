@@ -3,17 +3,17 @@ kind: lesson
 id_key: interview-prep-45/code-comeback/roadmap
 course: interview-prep-45
 section: code-comeback
-section_title: "45-Day Code Comeback"
+section_title: "100-Day Code Comeback"
 section_position: 100
 section_group: Personal practice
-title: "45-Day Code Comeback Roadmap"
+title: "100-Day Code Comeback Roadmap"
 position: 1
 estimated_minutes: 20
 source:
-  - "45-Day Coding Comeback Plan (user supplied)"
+  - "100-Day Coding Comeback Plan (user supplied)"
 ---
 
-# Your 45-Day Code Comeback
+# Your 100-Day Code Comeback
 
 This is your complete personal practice plan inside Mindforge. Use the **Code Comeback** assessments in this section to write and run code without starting a lab session. For practical browser, framework, and design exercises, complete the build in your local project and use the task and revision notes below as your definition of done.
 

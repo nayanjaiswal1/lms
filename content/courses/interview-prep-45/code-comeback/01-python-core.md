@@ -3,7 +3,7 @@ kind: quiz
 id_key: interview-prep-45/code-comeback/python-core
 course: interview-prep-45
 section: code-comeback
-section_title: "45-Day Code Comeback"
+section_title: "100-Day Code Comeback"
 section_position: 100
 section_group: Personal practice
 title: "Code Comeback — Python Core"
@@ -19,7 +19,7 @@ questions:
     difficulty: beginner
     points: 2
     prompt: |-
-      **Day 1 — Word frequency.** Read one line from standard input and print a JSON object mapping each case-insensitive word to its count. A word consists only of letters and digits; ignore punctuation. Preserve the first-seen word order in the JSON output.
+      **Day 1 — Word frequency.** Read one line from standard input and print a JSON object mapping each case-insensitive word to its count. A word consists only of letters and digits; treat punctuation, including hyphens, as a separator. Preserve the first-seen word order in the JSON output.
     languages: [python]
     starter_code:
       python: |
@@ -90,11 +90,11 @@ questions:
         # Print the sorted employees as JSON.
     test_cases:
       - stdin: '{"employees":[["Ava","eng",100],["Ben","sales",110],["Cal","eng",130]]}'
-        expected: '[["Cal","eng",130],["Ava","eng",100],["Ben","sales",110]]'
+        expected: '[["Cal", "eng", 130], ["Ava", "eng", 100], ["Ben", "sales", 110]]'
         hidden: false
         weight: 1
       - stdin: '{"employees":[["A","a",1],["B","a",1]]}'
-        expected: '[["A","a",1],["B","a",1]]'
+        expected: '[["A", "a", 1], ["B", "a", 1]]'
         hidden: true
         weight: 1
     explanation: "`sorted` is stable, so sorting once with `(dept, -salary)` retains input order for exact ties."
