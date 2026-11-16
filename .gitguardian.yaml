@@ -3,3 +3,5 @@ secret:
   ignored_paths:
     - content/courses/100-days-of-devops/day-87-secrets/**   # planted fake leaks the student must find
     - backend/db/fixtures/100-days-of-devops.generated.sql   # generated from the lessons
+    - content/courses/interview-prep-45/code-comeback/08-django-drf.md   # fake JWTs signed with a dummy secret in the JWT-verify exercise
+    - backend/db/fixtures/interview-prep-45.generated.sql   # generated from the lessons
