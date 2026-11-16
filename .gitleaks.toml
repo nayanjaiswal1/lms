@@ -11,8 +11,10 @@ regexTarget = "match"
 paths = [
   '''content/courses/fast-kubernetes/config-secrets/.*''',  # dummy creds in k8s Secret lessons
   '''content/courses/100-days-of-devops/day-87-secrets/.*''',  # planted fake leaks the student must find with gitleaks
+  '''backend/db/fixtures/interview-prep-45\.generated\.sql''',  # generated from the exercise above
   '''backend/db/fixtures/100-days-of-devops\.generated\.sql''',  # generated from the lessons above
   '''backend/internal/secrets/secrets_test\.go''',  # hardcoded dummy keys for the rotation tests
+  '''content/courses/interview-prep-45/code-comeback/08-django-drf\.md''',  # fake JWTs signed with the dummy secret in the JWT-verify exercise
 ]
 regexes = [
   '''id_key:\s*[\w./-]+''',
