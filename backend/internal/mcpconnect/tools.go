@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -31,6 +32,7 @@ var (
 	errMissingScope      = errors.New("mcpconnect: connection is missing a required scope")
 	errMissingPermission = errors.New("mcpconnect: your role in this organization does not allow this tool")
 	errNotOrgMember      = errors.New("mcpconnect: not an active member of this org")
+	errFeatureDisabled   = errors.New("mcpconnect: this feature is turned off for your organization")
 	// errConfirmationRequired text is read by the model: it must say what to do next.
 	errConfirmationRequired = errors.New("mcpconnect: this tool permanently deletes data. Ask the user to confirm, then call it again with \"confirm\": true")
 )
@@ -155,7 +157,7 @@ func argStringSlice(args map[string]any, key string) []string {
 }
 
 // argInt32Slice reads args[key] as a []int32 — the weekdays counterpart to
-// argStringSlice (e.g. create_habit's weekdays, Sunday=0..Saturday=6).
+// argStringSlice (e.g. save_habit's weekdays, Sunday=0..Saturday=6).
 func argInt32Slice(args map[string]any, key string) []int32 {
 	raw, ok := args[key].([]any)
 	if !ok {
@@ -653,23 +655,34 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "create_calendar_event",
-		Description: "Create a new event on the student's calendar (e.g. a study reminder or deadline).",
+		Name:        "save_calendar_event",
+		Description: "Create or update an event on the student's calendar (e.g. a study reminder or deadline). Without event_id a new event is created; with event_id that existing event the student owns or can edit is updated (for a recurring event, the whole series; event_type is ignored on update).",
 		Scope:       ScopeCalendarManage,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
+				"event_id":   map[string]any{"type": "string", "description": "Omit to create; set to update that event."},
 				"title":      map[string]any{"type": "string"},
 				"starts_at":  map[string]any{"type": "string", "description": "RFC3339 timestamp"},
 				"ends_at":    map[string]any{"type": "string", "description": "Optional RFC3339 timestamp"},
 				"notes":      map[string]any{"type": "string"},
-				"event_type": map[string]any{"type": "string", "description": "One of: custom, task, deadline. Defaults to custom."},
+				"event_type": map[string]any{"type": "string", "description": "Create only. One of: custom, task, deadline. Defaults to custom."},
 				"priority":   map[string]any{"type": "string", "description": "Task priority, one of: low, medium, high, urgent. Only meaningful when event_type is task."},
 			},
 			"required": []string{"title", "starts_at"},
 		},
 		TargetType: "calendar_event",
+		// A create has no before-state (a revert deletes the new event); an update
+		// snapshots the current row (a revert restores it).
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			eventID := optString(args, "event_id")
+			if eventID == nil || *eventID == "" {
+				return nil, nil
+			}
+			current, _, _, err := rt.calendarSvc.GetEvent(ctx, id.OrgID, *eventID, id.UserID)
+			return current, err
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			title, err := argString(args, "title")
 			if err != nil {
@@ -682,6 +695,29 @@ var tools = []mcpTool{
 			endsAt, err := optTime(args, "ends_at")
 			if err != nil {
 				return nil, err
+			}
+			if eventID := optString(args, "event_id"); eventID != nil && *eventID != "" {
+				// UpdateEvent overwrites every column Repo.Update touches (including
+				// group_id/course_id/entity_type/entity_id/meeting_url/all_day), so
+				// the patch must start from the current row — the same merge the
+				// HTTP handler's eventRequest.applyTo does — rather than a bare
+				// struct literal, which would silently wipe fields this tool never
+				// meant to touch.
+				current, _, _, err := rt.calendarSvc.GetEvent(ctx, id.OrgID, *eventID, id.UserID)
+				if err != nil {
+					return nil, err
+				}
+				patch := current
+				patch.Title = title
+				patch.StartsAt = startsAt
+				patch.EndsAt = endsAt
+				if notes := optString(args, "notes"); notes != nil {
+					patch.Notes = notes
+				}
+				if priority := optString(args, "priority"); priority != nil {
+					patch.Priority = priority
+				}
+				return rt.calendarSvc.UpdateEvent(ctx, id.OrgID, *eventID, id.UserID, calendar.ScopeSeries, nil, patch)
 			}
 			eventType := calendar.EventTypeCustom
 			if v, ok := args["event_type"].(string); ok && v != "" {
@@ -699,75 +735,9 @@ var tools = []mcpTool{
 			}, nil)
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			return rt.calendarSvc.DeleteEvent(ctx, id.OrgID, entry.TargetID, id.UserID, calendar.ScopeSeries, nil)
-		},
-	},
-	{
-		Name:        "update_calendar_event",
-		Description: "Update an existing calendar event the student owns or can edit. For a recurring event this updates the whole series.",
-		Scope:       ScopeCalendarManage,
-		Permission:  permActiveMember,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"event_id":  map[string]any{"type": "string"},
-				"title":     map[string]any{"type": "string"},
-				"starts_at": map[string]any{"type": "string", "description": "RFC3339 timestamp"},
-				"ends_at":   map[string]any{"type": "string", "description": "Optional RFC3339 timestamp"},
-				"notes":     map[string]any{"type": "string"},
-				"priority":  map[string]any{"type": "string", "description": "Task priority, one of: low, medium, high, urgent. Only meaningful when event_type is task."},
-			},
-			"required": []string{"event_id", "title", "starts_at"},
-		},
-		TargetType: "calendar_event",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			eventID, err := argString(args, "event_id")
-			if err != nil {
-				return nil, err
+			if entry.BeforeState == nil {
+				return rt.calendarSvc.DeleteEvent(ctx, id.OrgID, entry.TargetID, id.UserID, calendar.ScopeSeries, nil)
 			}
-			current, _, _, err := rt.calendarSvc.GetEvent(ctx, id.OrgID, eventID, id.UserID)
-			return current, err
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			eventID, err := argString(args, "event_id")
-			if err != nil {
-				return nil, err
-			}
-			// UpdateEvent overwrites every column Repo.Update touches (including
-			// group_id/course_id/entity_type/entity_id/meeting_url/all_day), so
-			// the patch must start from the current row — the same merge the
-			// HTTP handler's eventRequest.applyTo does — rather than a bare
-			// struct literal, which would silently wipe fields this tool never
-			// meant to touch.
-			current, _, _, err := rt.calendarSvc.GetEvent(ctx, id.OrgID, eventID, id.UserID)
-			if err != nil {
-				return nil, err
-			}
-			title, err := argString(args, "title")
-			if err != nil {
-				return nil, err
-			}
-			startsAt, err := argTime(args, "starts_at")
-			if err != nil {
-				return nil, err
-			}
-			endsAt, err := optTime(args, "ends_at")
-			if err != nil {
-				return nil, err
-			}
-			patch := current
-			patch.Title = title
-			patch.StartsAt = startsAt
-			patch.EndsAt = endsAt
-			if notes := optString(args, "notes"); notes != nil {
-				patch.Notes = notes
-			}
-			if priority := optString(args, "priority"); priority != nil {
-				patch.Priority = priority
-			}
-			return rt.calendarSvc.UpdateEvent(ctx, id.OrgID, eventID, id.UserID, calendar.ScopeSeries, nil, patch)
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before calendar.Event
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
@@ -911,7 +881,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_mistake_history",
-		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category, context_tag, path_id, topic_tag (one problem/lesson) and/or subject — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days).",
+		Description: "List the student's past mistakes in chronological order (newest first), optionally filtered by category, context_tag, path_id, topic_tag (one problem/lesson) and/or subject — use this to see the pattern behind a mistake before re-explaining a rule. Each entry has a status (new, recurring, improving, resolved); resolved means the mistake's revision card is mastered (review interval >= 21 days). With summary=true it instead returns per-category mistake counts and trend (worsening/stable/improving) — call that to answer \"what am I actually struggling with\" or to pick a weak area to focus on; it honours the path_id and subject filters only.",
 		Scope:       ScopeSignals,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -922,9 +892,13 @@ var tools = []mcpTool{
 				"subject":     map[string]any{"type": "string", "description": "Optional — only mistakes logged under this subject."},
 				"context_tag": map[string]any{"type": "string", "description": "Optional — filter to one activity, e.g. journal-writing."},
 				"topic_tag":   map[string]any{"type": "string", "description": "Optional — only mistakes logged against this path item (problem/lesson)."},
+				"summary":     map[string]any{"type": "boolean", "description": "Return per-category counts and trend instead of the entries."},
 			},
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if summary, _ := args["summary"].(bool); summary {
+				return rt.mistakesRepo.Summary(ctx, id.UserID, mistakes.ListFilter{PathID: optString(args, "path_id"), Subject: optString(args, "subject")})
+			}
 			return rt.mistakesRepo.List(ctx, id.UserID, mistakes.ListFilter{
 				Category:   optString(args, "category"),
 				ContextTag: optString(args, "context_tag"),
@@ -932,22 +906,6 @@ var tools = []mcpTool{
 				TopicTag:   optString(args, "topic_tag"),
 				Subject:    optString(args, "subject"),
 			})
-		},
-	},
-	{
-		Name:        "get_progress_summary",
-		Description: "Get the student's mistake counts and trend (worsening/stable/improving) per category — call this to answer \"what am I actually struggling with\" or to pick which weak area to focus a session on. Optionally narrow to one learning path or subject.",
-		Scope:       ScopeSignals,
-		Permission:  practice.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"path_id": map[string]any{"type": "string", "description": "Optional — only this learning path."},
-				"subject": map[string]any{"type": "string", "description": "Optional — only this free-text subject."},
-			},
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			return rt.mistakesRepo.Summary(ctx, id.UserID, mistakes.ListFilter{PathID: optString(args, "path_id"), Subject: optString(args, "subject")})
 		},
 	},
 	{
@@ -1109,32 +1067,27 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "list_interview_prep_plans",
-		Description: "List the student's interview-prep plans — quick practice drills and job-targeted mock tests — newest first.",
-		Scope:       ScopeInterviewPrep,
-		Permission:  practice.PermUse,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.interviewPrepSvc.ListPlans(ctx, id.UserID)
-		},
-	},
-	{
 		Name:        "get_interview_prep_plan",
-		Description: "Get one interview-prep plan by id, including its rounds (conceptual/behavioral/coding) and their status/score — use this to check whether a round is ready to take or what's left before a report can be generated. This does NOT include the actual question text for a conceptual/behavioral round — call get_interview_prep_round with that round's practice_session_id for the questions themselves.",
+		Description: "Read the student's interview-prep plans (quick practice drills and job-targeted mock tests). Without plan_id it lists every plan, newest first. With plan_id it returns that plan including its rounds (conceptual/behavioral/coding) and their status/score, to check whether a round is ready to take; this does NOT include the question text for a conceptual/behavioral round, so call get_interview_prep_round with that round's practice_session_id for the questions. With plan_id and report=true it returns the aggregate readiness report of a job-targeted plan (readiness score, conceptual/coding scores, strong and weak skills, summary, next steps), only available once both rounds are completed; quick plans never generate one.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"plan_id": map[string]any{"type": "string"}},
-			"required":   []string{"plan_id"},
+			"type": "object",
+			"properties": map[string]any{
+				"plan_id": map[string]any{"type": "string", "description": "Optional; omit to list all plans."},
+				"report":  map[string]any{"type": "boolean", "description": "With plan_id: return the readiness report instead of the plan."},
+			},
 		},
 		TargetType: "interview_prep_plan",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			planID, err := argString(args, "plan_id")
-			if err != nil {
-				return nil, err
+			planID := optString(args, "plan_id")
+			if planID == nil {
+				return rt.interviewPrepSvc.ListPlans(ctx, id.UserID)
 			}
-			return rt.interviewPrepSvc.GetPlan(ctx, planID, id.UserID)
+			if report, _ := args["report"].(bool); report {
+				return rt.interviewPrepSvc.GetReport(ctx, *planID, id.UserID)
+			}
+			return rt.interviewPrepSvc.GetPlan(ctx, *planID, id.UserID)
 		},
 	},
 	{
@@ -1182,7 +1135,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_interview_prep_round",
-		Description: "Get the actual questions, any answers already given, and AI feedback for an interview-prep plan's conceptual or behavioral round (round_type is 'conceptual' or 'behavioral' on get_interview_prep_plan/list_interview_prep_plans — every plan has exactly one such round; a targeted technical plan also has a separate coding round, which uses submit_interview_prep_coding_item instead). Pass the round's practice_session_id, not the round_id or plan_id.",
+		Description: "Get the actual questions, any answers already given, and AI feedback for an interview-prep plan's conceptual or behavioral round (round_type is 'conceptual' or 'behavioral' on get_interview_prep_plan — every plan has exactly one such round; a targeted technical plan also has a separate coding round, which uses submit_interview_prep_coding_item instead). Pass the round's practice_session_id, not the round_id or plan_id.",
 		Scope:       ScopeInterviewPrep,
 		Permission:  practice.PermUse,
 		InputSchema: map[string]any{
@@ -1279,46 +1232,8 @@ var tools = []mcpTool{
 		// reverting on its own.
 	},
 	{
-		Name:        "get_interview_prep_report",
-		Description: "Get the aggregate readiness report for a job-targeted interview-prep plan — readiness score, conceptual/coding scores, strong and weak skills, a summary, and next steps. Only available once both rounds are completed; quick plans never generate a report.",
-		Scope:       ScopeInterviewPrep,
-		Permission:  practice.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"plan_id": map[string]any{"type": "string"}},
-			"required":   []string{"plan_id"},
-		},
-		TargetType: "interview_prep_plan",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			planID, err := argString(args, "plan_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.interviewPrepSvc.GetReport(ctx, planID, id.UserID)
-		},
-	},
-	{
-		Name:        "list_system_design_attempts",
-		Description: "List the student's whiteboard attempts at a system-design question (a course module of type system_design), newest first — use this to see whether they've already started before creating a new attempt.",
-		Scope:       ScopeSystemDesign,
-		Permission:  systemdesign.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"module_id": map[string]any{"type": "string"}},
-			"required":   []string{"module_id"},
-		},
-		TargetType: "course_module",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			moduleID, err := argString(args, "module_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.systemDesignSvc.ListAttempts(ctx, id.OrgID, id.UserID, moduleID)
-		},
-	},
-	{
 		Name:        "create_system_design_attempt",
-		Description: "Start a fresh, blank-canvas attempt at a system-design question. Earlier attempts (and their feedback) are kept, not overwritten — call list_system_design_attempts first if the student may already have one in progress.",
+		Description: "Start a fresh, blank-canvas attempt at a system-design question. Earlier attempts (and their feedback) are kept, not overwritten — call get_system_design_attempt without attempt_id first if the student may already have one in progress.",
 		Scope:       ScopeSystemDesign,
 		Permission:  systemdesign.PermUse,
 		InputSchema: map[string]any{
@@ -1340,16 +1255,16 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "get_system_design_attempt",
-		Description: "Read one system-design attempt — its current Excalidraw scene (elements/appState) and any AI feedback already generated for it.",
+		Description: "Read the student's whiteboard attempts at a system-design question (a course module of type system_design). Without attempt_id it lists the attempts, newest first; use that to see whether they've already started before creating a new one. With attempt_id it returns that attempt's current Excalidraw scene (elements/appState) and any AI feedback already generated for it.",
 		Scope:       ScopeSystemDesign,
 		Permission:  systemdesign.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
 				"module_id":  map[string]any{"type": "string"},
-				"attempt_id": map[string]any{"type": "string"},
+				"attempt_id": map[string]any{"type": "string", "description": "Optional; omit to list the attempts."},
 			},
-			"required": []string{"module_id", "attempt_id"},
+			"required": []string{"module_id"},
 		},
 		TargetType: "system_design_attempt",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
@@ -1357,11 +1272,11 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			attemptID, err := argString(args, "attempt_id")
-			if err != nil {
-				return nil, err
+			attemptID := optString(args, "attempt_id")
+			if attemptID == nil {
+				return rt.systemDesignSvc.ListAttempts(ctx, id.OrgID, id.UserID, moduleID)
 			}
-			return rt.systemDesignSvc.GetAttempt(ctx, id.OrgID, id.UserID, moduleID, attemptID)
+			return rt.systemDesignSvc.GetAttempt(ctx, id.OrgID, id.UserID, moduleID, *attemptID)
 		},
 	},
 	{
@@ -1504,22 +1419,17 @@ var tools = []mcpTool{
 	},
 
 	{
-		Name:        "list_public_paths",
-		Description: "List MindForge's system-seeded problem paths (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) — the starting catalog a student can subscribe to or fork.",
+		Name:        "list_paths",
+		Description: "List problem paths. By default every path the student owns or subscribes to (their tab bar) as a slim row each (slug, name, category, role, item_count, solved_count, paused_since, days_behind); use get_path_preview for a path's description and the rest. Call this before create_path/set_path_subscription if unsure whether the student is already tracking a given path. With public=true it instead lists MindForge's system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) a student can subscribe to or fork.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			return rt.pathsRepo.ListPublicPaths(ctx)
-		},
-	},
-	{
-		Name:        "list_my_paths",
-		Description: "List every path the student owns or subscribes to — their tab bar — as a slim row each (slug, name, category, role, item_count, solved_count, paused_since, days_behind); use get_path_preview for a path's description and the rest. Call this before create_path/subscribe_to_path if unsure whether the student is already tracking a given path.",
-		Scope:       ScopePaths,
-		Permission:  paths.PermUse,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
+		InputSchema: map[string]any{"type": "object", "properties": map[string]any{
+			"public": map[string]any{"type": "boolean", "description": "List the system-seeded public catalog instead of the student's own paths."},
+		}},
+		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if public, _ := args["public"].(bool); public {
+				return rt.pathsRepo.ListPublicPaths(ctx)
+			}
 			list, err := rt.pathsRepo.ListUserPaths(ctx, id.UserID)
 			if err != nil {
 				return nil, err
@@ -1782,19 +1692,21 @@ var tools = []mcpTool{
 	updatePathItemsTool,
 	deletePathItemsTool,
 	{
-		Name:        "subscribe_to_path",
-		Description: "Pin a path (typically a system path) as one the student tracks, adding it to their tab bar.",
+		Name:        "set_path_subscription",
+		Description: "Track or stop tracking a path. subscribed=true pins it (typically a system path) to the student's tab bar; subscribed=false removes it. Does not affect paths the student owns.",
 		Scope:       ScopePaths,
 		Permission:  paths.PermUse,
 		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
-			"required":   []string{"path_id"},
+			"type": "object",
+			"properties": map[string]any{
+				"path_id":    map[string]any{"type": "string"},
+				"subscribed": map[string]any{"type": "boolean", "description": "true to subscribe, false to unsubscribe."},
+			},
+			"required": []string{"path_id", "subscribed"},
 		},
 		TargetType: "path",
-		// Subscribe is idempotent, so BeforeState records whether the student
-		// already had the path; a revert only unsubscribes a subscription this
-		// call actually created.
+		// Both directions are idempotent, so BeforeState records whether the
+		// student already subscribed and a revert restores exactly that state.
 		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
 			pathID, err := argString(args, "path_id")
 			if err != nil {
@@ -1814,7 +1726,7 @@ var tools = []mcpTool{
 				return err
 			}
 			if before.Subscribed {
-				return nil
+				return rt.pathsRepo.Subscribe(ctx, id.UserID, entry.TargetID)
 			}
 			return rt.pathsRepo.Unsubscribe(ctx, id.UserID, entry.TargetID)
 		},
@@ -1823,32 +1735,19 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
-			if err := rt.pathsRepo.Subscribe(ctx, id.UserID, pathID); err != nil {
-				return nil, err
+			subscribed, ok := args["subscribed"].(bool)
+			if !ok {
+				return nil, fmt.Errorf("mcpconnect: subscribed must be a boolean")
 			}
-			return map[string]any{"subscribed": true, "id": pathID}, nil
-		},
-	},
-	{
-		Name:        "unsubscribe_from_path",
-		Description: "Stop tracking a path the student subscribes to. Does not affect paths the student owns.",
-		Scope:       ScopePaths,
-		Permission:  paths.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"path_id": map[string]any{"type": "string"}},
-			"required":   []string{"path_id"},
-		},
-		TargetType: "path",
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pathID, err := argString(args, "path_id")
+			if subscribed {
+				err = rt.pathsRepo.Subscribe(ctx, id.UserID, pathID)
+			} else {
+				err = rt.pathsRepo.Unsubscribe(ctx, id.UserID, pathID)
+			}
 			if err != nil {
 				return nil, err
 			}
-			if err := rt.pathsRepo.Unsubscribe(ctx, id.UserID, pathID); err != nil {
-				return nil, err
-			}
-			return map[string]any{"unsubscribed": true, "id": pathID}, nil
+			return map[string]any{"subscribed": subscribed, "id": pathID}, nil
 		},
 	},
 	{
@@ -1963,19 +1862,23 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "list_journal_entries",
-		Description: "List the student's personal learning journal entries, most recent day first, each with its full content. Optionally filter by category, subcategory, or a free-text search over title/content. Defaults to the 20 most recent entries — pass limit for more (up to 1000); don't raise it just to browse, since every entry's full text counts against context.",
+		Description: "List the student's personal learning journal entries, most recent day first, each with its full content. Optionally filter by category, subcategory, or a free-text search over title/content. Pass similar_title instead to check whether a closely-matching title is already logged (call it before save_journal_entry to avoid a near-duplicate); it returns only those matches and ignores the other filters. Defaults to the 20 most recent entries — pass limit for more (up to 1000); don't raise it just to browse, since every entry's full text counts against context.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"category":    map[string]any{"type": "string"},
-				"subcategory": map[string]any{"type": "string", "description": "Only meaningful alongside category."},
-				"search":      map[string]any{"type": "string"},
-				"limit":       map[string]any{"type": "integer", "description": "Max entries to return, newest first. Defaults to 20, capped at 1000."},
+				"category":      map[string]any{"type": "string"},
+				"subcategory":   map[string]any{"type": "string", "description": "Only meaningful alongside category."},
+				"search":        map[string]any{"type": "string"},
+				"similar_title": map[string]any{"type": "string", "description": "Return only entries whose title closely matches this."},
+				"limit":         map[string]any{"type": "integer", "description": "Max entries to return, newest first. Defaults to 20, capped at 1000."},
 			},
 		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if title := optStringOr(args, "similar_title", ""); title != "" {
+				return rt.journalRepo.FindSimilarEntries(ctx, id.UserID, title, "")
+			}
 			return rt.journalRepo.ListEntries(ctx, id.UserID, entries.ListEntriesFilter{
 				Category:    optStringOr(args, "category", ""),
 				Subcategory: optStringOr(args, "subcategory", ""),
@@ -1985,41 +1888,41 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "find_similar_journal_entries",
-		Description: "Check whether the student has already logged something with a closely-matching title in their learning journal — call this before create_journal_entry to avoid logging a near-duplicate under a slightly different title.",
-		Scope:       ScopeJournal,
-		Permission:  entries.PermUse,
-		InputSchema: map[string]any{
-			"type":       "object",
-			"properties": map[string]any{"title": map[string]any{"type": "string"}},
-			"required":   []string{"title"},
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			title, err := argString(args, "title")
-			if err != nil {
-				return nil, err
-			}
-			return rt.journalRepo.FindSimilarEntries(ctx, id.UserID, title, "")
-		},
-	},
-	{
-		Name:        "create_journal_entry",
-		Description: "Add a new entry to the student's personal learning journal — what they learned, under a free-typed category -> subcategory path (e.g. \"Backend\" / \"Redis\", \"DSA\" / \"Graphs\", \"English\" / \"Modal Verbs\"). entry_date defaults to today if omitted. The response includes similar_entries — any of the student's own past entries with a closely-matching title — mention it to the student rather than logging a silent duplicate. It also lists related: look-alike items in the student's paths, enrolled-course lessons and (when semantic matching is on) journal, each with match \"related\" or \"duplicate\". Reference a related item instead of re-explaining it; on a duplicate journal entry, fold the new content into the existing one with update_journal_entry and delete_journal_entry the new one, and tell the student.",
+		Name:        "save_journal_entry",
+		Description: "Add a new entry to the student's personal learning journal, or edit an existing one. Without entry_id a new entry is created — what they learned, under a free-typed category -> subcategory path (e.g. \"Backend\" / \"Redis\", \"DSA\" / \"Graphs\", \"English\" / \"Modal Verbs\"); category, subcategory, title and content are then required and entry_date defaults to today. The response includes similar_entries — any of the student's own past entries with a closely-matching title — mention it to the student rather than logging a silent duplicate. It also lists related: look-alike items in the student's paths, enrolled-course lessons and (when semantic matching is on) journal, each with match \"related\" or \"duplicate\". Reference a related item instead of re-explaining it; on a duplicate journal entry, fold the new content into the existing one by calling this tool with that entry_id and delete_journal_entry the new one, and tell the student. With entry_id an entry the student owns is edited and only the given fields change.",
 		Scope:       ScopeJournal,
 		Permission:  entries.PermUse,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"entry_date":  map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today."},
+				"entry_id":    map[string]any{"type": "string", "description": "Omit to create; set to edit that entry."},
+				"entry_date":  map[string]any{"type": "string", "description": "YYYY-MM-DD, defaults to today on create."},
 				"category":    map[string]any{"type": "string"},
 				"subcategory": map[string]any{"type": "string"},
 				"title":       map[string]any{"type": "string"},
 				"content":     map[string]any{"type": "string"},
 			},
-			"required": []string{"category", "subcategory", "title", "content"},
 		},
 		TargetType: "journal_entry",
+		// A create has no before-state (a revert deletes the new entry); an edit
+		// snapshots the current entry (a revert restores it).
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			entryID := optString(args, "entry_id")
+			if entryID == nil {
+				return nil, nil
+			}
+			return rt.journalRepo.GetEntry(ctx, id.UserID, *entryID)
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if entryID := optString(args, "entry_id"); entryID != nil {
+				return rt.journalRepo.UpdateEntry(ctx, id.UserID, *entryID, entries.UpdateEntryRequest{
+					EntryDate:   optString(args, "entry_date"),
+					Category:    optString(args, "category"),
+					Subcategory: optString(args, "subcategory"),
+					Title:       optString(args, "title"),
+					Content:     optString(args, "content"),
+				})
+			}
 			category, err := argString(args, "category")
 			if err != nil {
 				return nil, err
@@ -2059,48 +1962,9 @@ var tools = []mcpTool{
 			return journalCreateResult{CreateEntryResponse: entries.CreateEntryResponse{Entry: entry, SimilarEntries: similar}, Related: hits[0]}, nil
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			return rt.journalRepo.DeleteEntry(ctx, id.UserID, entry.TargetID)
-		},
-	},
-	{
-		Name:        "update_journal_entry",
-		Description: "Edit an existing journal entry the student owns. Only the given fields change.",
-		Scope:       ScopeJournal,
-		Permission:  entries.PermUse,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"entry_id":    map[string]any{"type": "string"},
-				"entry_date":  map[string]any{"type": "string", "description": "YYYY-MM-DD"},
-				"category":    map[string]any{"type": "string"},
-				"subcategory": map[string]any{"type": "string"},
-				"title":       map[string]any{"type": "string"},
-				"content":     map[string]any{"type": "string"},
-			},
-			"required": []string{"entry_id"},
-		},
-		TargetType: "journal_entry",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			entryID, err := argString(args, "entry_id")
-			if err != nil {
-				return nil, err
+			if entry.BeforeState == nil {
+				return rt.journalRepo.DeleteEntry(ctx, id.UserID, entry.TargetID)
 			}
-			return rt.journalRepo.GetEntry(ctx, id.UserID, entryID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			entryID, err := argString(args, "entry_id")
-			if err != nil {
-				return nil, err
-			}
-			return rt.journalRepo.UpdateEntry(ctx, id.UserID, entryID, entries.UpdateEntryRequest{
-				EntryDate:   optString(args, "entry_date"),
-				Category:    optString(args, "category"),
-				Subcategory: optString(args, "subcategory"),
-				Title:       optString(args, "title"),
-				Content:     optString(args, "content"),
-			})
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before entries.Entry
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
@@ -2171,26 +2035,51 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "create_habit",
-		Description: "Create a new habit for the student to track. cadence is one of: daily, weekly, monthly. For a weekly habit, either set target_count above 1 (\"any N times a week\") or weekdays (specific days, Sunday=0..Saturday=6) — not both.",
+		Name:        "save_habit",
+		Description: "Create a habit for the student to track, or change an existing one. Without habit_id a new habit is created: name and cadence (daily, weekly, monthly) are required; for a weekly habit, either set target_count above 1 (\"any N times a week\") or weekdays (specific days, Sunday=0..Saturday=6) — not both. With habit_id only color, icon and/or tags change (the only attributes changeable after creation) and only the given fields change.",
 		Scope:       ScopeHabits,
 		Permission:  permActiveMember,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"name":          map[string]any{"type": "string"},
-				"cadence":       map[string]any{"type": "string", "description": "One of: daily, weekly, monthly."},
-				"target_count":  map[string]any{"type": "integer", "description": "Weekly only. 1-7. Defaults to 1."},
-				"weekdays":      map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "Weekly only. Sunday=0..Saturday=6."},
-				"type":          map[string]any{"type": "string", "description": "One of: generic, gym, sleep, reading, custom. Defaults to generic."},
-				"custom_fields": map[string]any{"type": "array", "items": map[string]any{"type": "object"}, "description": "Required when type is custom: [{key, label, kind}], kind one of text/number/textarea."},
+				"habit_id":      map[string]any{"type": "string", "description": "Omit to create; set to change that habit's color, icon or tags."},
+				"name":          map[string]any{"type": "string", "description": "Create only."},
+				"cadence":       map[string]any{"type": "string", "description": "Create only. One of: daily, weekly, monthly."},
+				"target_count":  map[string]any{"type": "integer", "description": "Create only, weekly. 1-7. Defaults to 1."},
+				"weekdays":      map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "Create only, weekly. Sunday=0..Saturday=6."},
+				"type":          map[string]any{"type": "string", "description": "Create only. One of: generic, gym, sleep, reading, custom. Defaults to generic."},
+				"custom_fields": map[string]any{"type": "array", "items": map[string]any{"type": "object"}, "description": "Create only. Required when type is custom: [{key, label, kind}], kind one of text/number/textarea."},
+				"color":         map[string]any{"type": "string", "description": "Update only. One of: blue, orange, aqua, yellow, magenta, green, violet, red."},
 				"icon":          map[string]any{"type": "string"},
 				"tags":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
 			},
-			"required": []string{"name", "cadence"},
 		},
 		TargetType: "habit",
+		// A create has no before-state (a revert deletes the new habit); an update
+		// snapshots the current habit (a revert restores its color, icon and tags).
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			habitID := optString(args, "habit_id")
+			if habitID == nil {
+				return nil, nil
+			}
+			return rt.habitSvc.Get(ctx, id.UserID, *habitID)
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if habitID := optString(args, "habit_id"); habitID != nil {
+				req := habit.UpdateRequest{Icon: optString(args, "icon")}
+				if c := optString(args, "color"); c != nil {
+					color := habit.Color(*c)
+					req.Color = &color
+				}
+				if _, ok := args["tags"]; ok {
+					tags := argStringSlice(args, "tags")
+					req.Tags = &tags
+				}
+				if err := rt.habitSvc.Update(ctx, id.UserID, *habitID, req); err != nil {
+					return nil, err
+				}
+				return rt.habitSvc.Get(ctx, id.UserID, *habitID)
+			}
 			name, err := argString(args, "name")
 			if err != nil {
 				return nil, err
@@ -2225,52 +2114,9 @@ var tools = []mcpTool{
 			})
 		},
 		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
-			return rt.habitSvc.Delete(ctx, id.UserID, entry.TargetID)
-		},
-	},
-	{
-		Name:        "update_habit",
-		Description: "Change an existing habit's color, icon, and/or tags — the only attributes changeable after creation. Only the given fields change.",
-		Scope:       ScopeHabits,
-		Permission:  permActiveMember,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"habit_id": map[string]any{"type": "string"},
-				"color":    map[string]any{"type": "string", "description": "One of: blue, orange, aqua, yellow, magenta, green, violet, red."},
-				"icon":     map[string]any{"type": "string"},
-				"tags":     map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-			},
-			"required": []string{"habit_id"},
-		},
-		TargetType: "habit",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			habitID, err := argString(args, "habit_id")
-			if err != nil {
-				return nil, err
+			if entry.BeforeState == nil {
+				return rt.habitSvc.Delete(ctx, id.UserID, entry.TargetID)
 			}
-			return rt.habitSvc.Get(ctx, id.UserID, habitID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			habitID, err := argString(args, "habit_id")
-			if err != nil {
-				return nil, err
-			}
-			req := habit.UpdateRequest{Icon: optString(args, "icon")}
-			if c := optString(args, "color"); c != nil {
-				color := habit.Color(*c)
-				req.Color = &color
-			}
-			if _, ok := args["tags"]; ok {
-				tags := argStringSlice(args, "tags")
-				req.Tags = &tags
-			}
-			if err := rt.habitSvc.Update(ctx, id.UserID, habitID, req); err != nil {
-				return nil, err
-			}
-			return rt.habitSvc.Get(ctx, id.UserID, habitID)
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before habit.Habit
 			if err := decodeBeforeState(entry, &before); err != nil {
 				return err
@@ -2391,52 +2237,38 @@ var tools = []mcpTool{
 	},
 
 	{
-		Name:        "list_wiki_spaces",
-		Description: "List the org's wiki spaces (topic containers) visible to the connected user.",
-		Scope:       ScopeWikiRead,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{"type": "object", "properties": map[string]any{}},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, _ map[string]any) (any, error) {
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.ListSpaces(ctx, id.OrgID, id.UserID, acc)
-		},
-	},
-	{
 		Name:        "get_wiki_space",
-		Description: "Get a wiki space's metadata plus its full nested page tree (titles/slugs only, no content) by slug.",
+		Description: "Read the org's wiki spaces (topic containers) visible to the connected user. Without slug it lists them; with slug it returns that space's metadata plus its full nested page tree (titles/slugs only, no content).",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
 			"type":       "object",
-			"properties": map[string]any{"slug": map[string]any{"type": "string"}},
-			"required":   []string{"slug"},
+			"properties": map[string]any{"slug": map[string]any{"type": "string", "description": "Optional; omit to list all spaces."}},
 		},
 		TargetType: "wiki_space",
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			slug, err := argString(args, "slug")
-			if err != nil {
-				return nil, err
-			}
 			acc, err := resolveWikiAccess(ctx, rt, id)
 			if err != nil {
 				return nil, err
 			}
-			return rt.wikiSvc.GetSpace(ctx, id.OrgID, id.UserID, acc, slug)
+			slug := optString(args, "slug")
+			if slug == nil {
+				return rt.wikiSvc.ListSpaces(ctx, id.OrgID, id.UserID, acc)
+			}
+			return rt.wikiSvc.GetSpace(ctx, id.OrgID, id.UserID, acc, *slug)
 		},
 	},
 	{
 		Name:        "search_wiki",
-		Description: "Full-text search published wiki pages, optionally scoped to one space by slug.",
+		Description: "Full-text search published wiki pages, optionally scoped to one space by slug. With similar=true, query is instead a draft title and/or summary and the result is existing pages already covering that topic by text similarity: call it BEFORE save_wiki_page when starting a page from scratch, to avoid a duplicate (save_wiki_page already runs this check on their own result).",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"query": map[string]any{"type": "string"},
-				"space": map[string]any{"type": "string", "description": "Optional space slug to restrict the search to."},
+				"query":   map[string]any{"type": "string"},
+				"space":   map[string]any{"type": "string", "description": "Optional space slug to restrict the search to."},
+				"similar": map[string]any{"type": "boolean", "description": "Match by title/summary similarity instead of full text; space is ignored."},
 			},
 			"required": []string{"query"},
 		},
@@ -2449,36 +2281,15 @@ var tools = []mcpTool{
 			if err != nil {
 				return nil, err
 			}
+			if similar, _ := args["similar"].(bool); similar {
+				return rt.wikiSvc.FindSimilarByText(ctx, id.OrgID, id.UserID, acc, query)
+			}
 			return rt.wikiSvc.Search(ctx, id.OrgID, id.UserID, acc, query, optString(args, "space"))
 		},
 	},
 	{
-		Name:        "find_similar_wiki_pages",
-		Description: "Check whether existing wiki pages already cover a topic, by title/summary text similarity — call this BEFORE create_wiki_page when starting a new page from scratch, to avoid writing a duplicate of something that already exists. (create_wiki_page and update_wiki_page already run this check on their own result, so you don't need to call this again right after using them.)",
-		Scope:       ScopeWikiRead,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"text": map[string]any{"type": "string", "description": "The draft title and/or summary to check, e.g. \"Onboarding checklist for new backend engineers\"."},
-			},
-			"required": []string{"text"},
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			text, err := argString(args, "text")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.FindSimilarByText(ctx, id.OrgID, id.UserID, acc, text)
-		},
-	},
-	{
 		Name:        "get_wiki_page",
-		Description: "Read a wiki page as an OKF (Open Knowledge Format) markdown document — YAML frontmatter (title, status, and any provenance/trust fields the page carries) followed by the page body in markdown. To edit it, copy this output, change what's needed, and pass the whole document back to update_wiki_page.",
+		Description: "Read a wiki page as an OKF (Open Knowledge Format) markdown document — YAML frontmatter (title, status, and any provenance/trust fields the page carries) followed by the page body in markdown. To edit it, copy this output, change what's needed, and pass the whole document back to save_wiki_page with page_id.",
 		Scope:       ScopeWikiRead,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
@@ -2554,22 +2365,67 @@ var tools = []mcpTool{
 		},
 	},
 	{
-		Name:        "create_wiki_page",
-		Description: "Create a new wiki page from an OKF markdown document (frontmatter + body — see get_wiki_page's output for the shape). Requires manager permissions on the space (admin/instructor/mentor). The response includes possible_duplicates — other existing pages that look like they already cover this topic; check it before assuming this page is the only one on the subject.",
+		Name:        "save_wiki_page",
+		Description: "Create a wiki page, or replace an existing page's content, from an OKF markdown document (frontmatter + body — start from get_wiki_page's output, edit it, and pass the whole thing back). Without page_id a new page is created: space_id, title and markdown are required, parent_id optionally nests it. With page_id that page's content is replaced (markdown required). Requires manager permissions on the space (admin/instructor/mentor) and, for instructor/mentor updating, page ownership. The response includes possible_duplicates — other existing pages that look like they already cover this topic; check it before assuming this page is the only one on the subject.",
 		Scope:       ScopeWikiWrite,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"space_id":  map[string]any{"type": "string"},
-				"title":     map[string]any{"type": "string"},
-				"parent_id": map[string]any{"type": "string", "description": "Optional — nests the new page under an existing one."},
+				"page_id":   map[string]any{"type": "string", "description": "Omit to create a page; set to replace that page's content."},
+				"space_id":  map[string]any{"type": "string", "description": "Create only."},
+				"title":     map[string]any{"type": "string", "description": "Create only; on update the title comes from the markdown frontmatter."},
+				"parent_id": map[string]any{"type": "string", "description": "Create only. Optional — nests the new page under an existing one."},
 				"markdown":  map[string]any{"type": "string", "description": "A full OKF concept document: a YAML frontmatter block (--- ... ---) followed by the markdown body."},
 			},
-			"required": []string{"space_id", "title", "markdown"},
+			"required": []string{"markdown"},
 		},
 		TargetType: "wiki_page",
+		// A create has no before-state (a revert deletes the new page); an update
+		// snapshots the current page (a revert restores it).
+		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			pageID := optString(args, "page_id")
+			if pageID == nil {
+				return nil, nil
+			}
+			acc, err := resolveWikiAccess(ctx, rt, id)
+			if err != nil {
+				return nil, err
+			}
+			return rt.wikiSvc.GetPage(ctx, id.OrgID, id.UserID, acc, *pageID)
+		},
 		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
+			if optString(args, "page_id") != nil {
+				pageID, err := argString(args, "page_id")
+				if err != nil {
+					return nil, err
+				}
+				markdown, err := argString(args, "markdown")
+				if err != nil {
+					return nil, err
+				}
+				acc, err := resolveWikiAccess(ctx, rt, id)
+				if err != nil {
+					return nil, err
+				}
+				title, status, okfMeta, content, err := wiki.FromOKFMarkdown(markdown)
+				if err != nil {
+					return nil, fmt.Errorf("markdown must be a full OKF document (frontmatter + body), like get_wiki_page returns: %w", err)
+				}
+				stamped, err := wiki.StampGenerated(okfMeta, wiki.ActorMCP)
+				if err != nil {
+					return nil, err
+				}
+				req := wiki.UpdatePageRequest{Content: &content, Status: status, OKFMetadata: &stamped}
+				if title != "" {
+					req.Title = &title
+				}
+				saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, pageID, req)
+				if err != nil {
+					return nil, err
+				}
+				return withDuplicateCheck(ctx, rt, id.OrgID, id.UserID, acc, saved), nil
+			}
 			spaceID, err := argString(args, "space_id")
 			if err != nil {
 				return nil, err
@@ -2623,72 +2479,11 @@ var tools = []mcpTool{
 			if err != nil {
 				return err
 			}
-			return rt.wikiSvc.DeletePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID)
-		},
-	},
-	{
-		Name:        "update_wiki_page",
-		Description: "Replace a wiki page's content with a new OKF markdown document (frontmatter + body — start from get_wiki_page's output, edit it, and pass the whole thing back). Requires manager permissions and, for instructor/mentor, page ownership. The response includes possible_duplicates — other existing pages that look like they already cover this topic.",
-		Scope:       ScopeWikiWrite,
-		Permission:  wiki.PermAccess,
-		InputSchema: map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"page_id":  map[string]any{"type": "string"},
-				"markdown": map[string]any{"type": "string", "description": "A full OKF concept document: a YAML frontmatter block (--- ... ---) followed by the markdown body."},
-			},
-			"required": []string{"page_id", "markdown"},
-		},
-		TargetType: "wiki_page",
-		BeforeState: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID, err := argString(args, "page_id")
-			if err != nil {
-				return nil, err
+			if entry.BeforeState == nil {
+				return rt.wikiSvc.DeletePage(ctx, id.OrgID, id.UserID, acc, entry.TargetID)
 			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			return rt.wikiSvc.GetPage(ctx, id.OrgID, id.UserID, acc, pageID)
-		},
-		Call: func(ctx context.Context, rt *Router, id mcpIdentity, args map[string]any) (any, error) {
-			pageID, err := argString(args, "page_id")
-			if err != nil {
-				return nil, err
-			}
-			markdown, err := argString(args, "markdown")
-			if err != nil {
-				return nil, err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
-				return nil, err
-			}
-			title, status, okfMeta, content, err := wiki.FromOKFMarkdown(markdown)
-			if err != nil {
-				return nil, fmt.Errorf("markdown must be a full OKF document (frontmatter + body), like get_wiki_page returns: %w", err)
-			}
-			stamped, err := wiki.StampGenerated(okfMeta, wiki.ActorMCP)
-			if err != nil {
-				return nil, err
-			}
-			req := wiki.UpdatePageRequest{Content: &content, Status: status, OKFMetadata: &stamped}
-			if title != "" {
-				req.Title = &title
-			}
-			saved, err := rt.wikiSvc.UpdatePage(ctx, id.OrgID, id.UserID, acc, pageID, req)
-			if err != nil {
-				return nil, err
-			}
-			return withDuplicateCheck(ctx, rt, id.OrgID, id.UserID, acc, saved), nil
-		},
-		Revert: func(ctx context.Context, rt *Router, id mcpIdentity, entry ActionLogEntry) error {
 			var before wiki.PageDetail
 			if err := decodeBeforeState(entry, &before); err != nil {
-				return err
-			}
-			acc, err := resolveWikiAccess(ctx, rt, id)
-			if err != nil {
 				return err
 			}
 			content := before.Content
@@ -2701,7 +2496,7 @@ var tools = []mcpTool{
 	},
 	{
 		Name:        "move_wiki_page",
-		Description: "Reparent a wiki page — nest it under a new parent, move it back to the space root, or reorder it among its siblings. Use this to organize already-created pages into a folder-like hierarchy (create_wiki_page only accepts parent_id at creation time; this is how to fix it up afterward, e.g. grouping several flat top-level pages on the same topic under one of them).",
+		Description: "Reparent a wiki page — nest it under a new parent, move it back to the space root, or reorder it among its siblings. Use this to organize already-created pages into a folder-like hierarchy (save_wiki_page only accepts parent_id at creation time; this is how to fix it up afterward, e.g. grouping several flat top-level pages on the same topic under one of them).",
 		Scope:       ScopeWikiWrite,
 		Permission:  wiki.PermAccess,
 		InputSchema: map[string]any{
@@ -2762,14 +2557,14 @@ var tools = []mcpTool{
 	},
 }
 
-// wikiPageResult is the confirmation create_wiki_page/update_wiki_page
+// wikiPageResult is the confirmation save_wiki_page
 // return over MCP. It deliberately omits wiki.Page's Content field (the
 // full TipTap/ProseMirror JSON tree): the calling AI already has the
 // markdown it just wrote (or read via get_wiki_page), so echoing the
 // converted JSON back on every create/update only multiplies token cost —
 // for a large note it can dwarf the markdown that was actually sent.
 // "id" stays at the JSON top level — extractTargetID's fallback reads
-// result["id"] for create_wiki_page/update_wiki_page, since neither tool's
+// result["id"] for save_wiki_page, since neither tool's
 // args are among the special-cased id keys (action_log.go).
 type wikiPageResult struct {
 	ID                 string             `json:"id"`
@@ -2799,9 +2594,9 @@ func newWikiPageResult(p wiki.Page) wikiPageResult {
 }
 
 // withDuplicateCheck runs FindSimilarToPage against the just-saved page and
-// attaches the result, so create_wiki_page/update_wiki_page surface likely
+// attaches the result, so save_wiki_page surface likely
 // duplicates in the same round trip instead of requiring a follow-up call
-// to find_similar_wiki_pages. A lookup failure here is logged away, not
+// to search_wiki (similar=true). A lookup failure here is logged away, not
 // fatal — the save itself already succeeded.
 func withDuplicateCheck(ctx context.Context, rt *Router, orgID, userID string, acc wiki.Access, p wiki.Page) any {
 	result := newWikiPageResult(p)
@@ -2857,7 +2652,7 @@ type mcpPathItem struct {
 	DueOn            *string    `json:"due_on,omitempty"`
 }
 
-// mcpPathSummary is list_my_paths' row: just enough to pick a path and see its progress. The full Path
+// mcpPathSummary is list_paths' row: just enough to pick a path and see its progress. The full Path
 // (description, group_meta, topics, schedule fields) is the web UI's shape and cost ~1KB per path.
 type mcpPathSummary struct {
 	Slug        string  `json:"slug"`
@@ -2995,6 +2790,30 @@ func (rt *Router) toolPermitted(ctx context.Context, id mcpIdentity, codes map[s
 	return false, nil
 }
 
+// scopeFeature maps a scope to the feature flag that also gates its REST routes,
+// so a feature switched off for the caller's org or account disappears from MCP too.
+// Scopes absent here are not flag-gated.
+var scopeFeature = map[string]string{
+	ScopeSystemDesign: "system_design",
+	ScopeWikiRead:     "wiki",
+	ScopeWikiWrite:    "wiki",
+}
+
+// callerEntitlements returns the feature keys the caller is entitled to in the connection's org.
+func (rt *Router) callerEntitlements(ctx context.Context, id mcpIdentity) ([]string, error) {
+	cfg, err := rt.features.Resolve(ctx, id.UserID, id.OrgID)
+	if err != nil {
+		return nil, fmt.Errorf("mcpconnect.callerEntitlements: %w", err)
+	}
+	return cfg.Entitlements, nil
+}
+
+// toolFeatureOn reports whether t's feature flag (if any) is in the entitled set.
+func toolFeatureOn(entitled []string, t mcpTool) bool {
+	key, gated := scopeFeature[t.Scope]
+	return !gated || slices.Contains(entitled, key)
+}
+
 // callTool enforces the connection's granted scope and the caller's
 // permission code (toolPermitted) before invoking a tool —
 // the single choke point every /mcp tools/call request passes through. This
@@ -3019,6 +2838,13 @@ func (rt *Router) callTool(ctx context.Context, id mcpIdentity, name string, arg
 	}
 	if !ok {
 		return nil, errMissingPermission
+	}
+	entitled, err := rt.callerEntitlements(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if !toolFeatureOn(entitled, tool) {
+		return nil, errFeatureDisabled
 	}
 
 	if confirmed, _ := args[confirmArg].(bool); tool.Destructive && !confirmed {
@@ -3054,7 +2880,7 @@ const (
 
 // resolvePathSlugs rewrites every path_slug in args (top level and inside
 // nested items/mistakes objects) into the path_id the tools consume, so clients
-// can name a path by its slug and skip a list_my_paths round trip. A slug only
+// can name a path by its slug and skip a list_paths round trip. A slug only
 // maps to an id: each tool still runs its own access check on that id.
 func (rt *Router) resolvePathSlugs(ctx context.Context, v any) error {
 	switch x := v.(type) {

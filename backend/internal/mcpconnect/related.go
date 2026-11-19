@@ -304,7 +304,7 @@ func cosine(a, b []float32) float64 {
 	return dot / math.Sqrt(na*nb)
 }
 
-// journalCreateResult is create_journal_entry's reply: the entry, its journal look-alikes, and look-alikes elsewhere.
+// journalCreateResult is save_journal_entry's create reply: the entry, its journal look-alikes, and look-alikes elsewhere.
 type journalCreateResult struct {
 	entries.CreateEntryResponse
 	Related []relatedHit `json:"related"`

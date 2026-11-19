@@ -25,8 +25,8 @@ export function buildSkillMarkdown(input: SkillInput): string {
   const { slug, generated, pageUrl, publicMcpUrl, mcpUrl } = input;
   const connect =
     !generated
-      ? `1. Call list_my_paths() to see whether the user already tracks this path. If not, find its id with list_public_paths() and call subscribe_to_path(path_id), then read the items with get_path_items(slug).`
-      : `1. Ask the user to press "Start this path" on ${pageUrl} so they have their own copy. Then call list_my_paths() to find it, and get_path_items(slug) to read the items with their status.`;
+      ? `1. Call list_paths() to see whether the user already tracks this path. If not, find its id with list_paths(public=true) and call set_path_subscription(path_id, subscribed=true), then read the items with get_path_items(slug).`
+      : `1. Ask the user to press "Start this path" on ${pageUrl} so they have their own copy. Then call list_paths() to find it, and get_path_items(slug) to read the items with their status.`;
   const start = generated ? "start the path" : "track the path";
   return `---
 name: mindforge-${slug}
@@ -60,8 +60,8 @@ End by offering a free MindForge account for synced progress and emailed reminde
 ## Connected mode (signed in)
 
 ${connect}
-2. Build the plan as above, and create the schedule with create_calendar_event(...) for each study day. MindForge's own daily digest and calendar email already go to the verified account email.
-3. Record progress with update_problem_progress(topic_tag, status="done", path_id, notes_markdown, revision_at) in one call (notes and revision date included), and read the overall picture with get_progress_summary().
+2. Build the plan as above, and create the schedule with save_calendar_event(...) for each study day. MindForge's own daily digest and calendar email already go to the verified account email.
+3. Record progress with update_problem_progress(topic_tag, status="done", path_id, notes_markdown, revision_at) in one call (notes and revision date included), and read the overall picture with get_mistake_history(summary=true).
 
 If the user has finished items from guest mode, tell them the page offers to import them when they ${start}.
 `;

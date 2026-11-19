@@ -22,7 +22,7 @@ export const ORG_STEPS: readonly LoopStep[] = [
   { label: "Prove", description: "Proctored tests, graded on submit." },
 ];
 
-export type OrgSceneId = "roles" | "batches" | "assessments" | "mentors" | "wiki" | "public-tests";
+export type OrgSceneId = "roles" | "batches" | "assessments" | "mentors" | "public-tests";
 
 export const ORG_SCENES: readonly {
   id: OrgSceneId;
@@ -63,14 +63,6 @@ export const ORG_SCENES: readonly {
     headline: "Slots, bookings, credits.",
     body: "Mentors publish open slots. Students book one-to-one or whole-batch sessions. Turn on credits and a one-to-one booking costs one, returned if they cancel before your cutoff.",
     bullets: ["Mentors publish open slots", "One-to-one or whole-batch sessions", "Credit returned if cancelled before your cutoff"],
-  },
-  {
-    id: "wiki",
-    tone: "light",
-    eyebrow: "Shared wiki",
-    headline: "One wiki for everyone.",
-    body: "Spaces and nested pages with rich text, version history, comments and templates. Make a space for the whole organization or for one course.",
-    bullets: ["Spaces and nested pages with rich text", "Version history, comments and templates", "A space for the organization or one course"],
   },
   {
     id: "public-tests",
@@ -120,7 +112,7 @@ export const ORG_FAQS: FaqItem[] = [
   },
   {
     question: "What does the Starter plan include?",
-    answer: "Starter is free for up to 10 members. It has all four roles, the shared course library and wiki, and batch chat. The plan cards above show the rest.",
+    answer: "Starter is free for up to 10 members. It has all four roles, the shared course library, and batch chat. The plan cards above show the rest.",
   },
   {
     question: "Can we screen candidates without sign-ups?",

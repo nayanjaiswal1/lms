@@ -1,4 +1,4 @@
-import { FileText, Folder, Link2 } from "lucide-react";
+import { Link2 } from "lucide-react";
 
 import { Stagger, StaggerItem } from "@/components/landing/landing-motion";
 import { cn } from "@/lib/utils";
@@ -26,37 +26,6 @@ export function BatchChatMock() {
           </StaggerItem>
         ))}
       </Stagger>
-    </div>
-  );
-}
-
-const WIKI_TREE = [
-  { label: "Onboarding", folder: true },
-  { label: "Week 1 checklist", folder: false },
-  { label: "Review rubric", folder: false },
-  { label: "Handbook", folder: true },
-] as const;
-
-export function WikiMock() {
-  return (
-    <div aria-hidden className="mx-auto grid w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card text-left shadow-lg sm:grid-cols-[14rem_1fr]">
-      <ul className="flex flex-col gap-1 border-b border-border bg-muted p-4 sm:border-b-0 sm:border-r">
-        {WIKI_TREE.map(({ label, folder }) => {
-          const Icon = folder ? Folder : FileText;
-          return (
-            <li className={cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm", folder ? "font-medium" : "ml-4 text-muted-foreground")} key={label}>
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="p-5">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Acme Institute / Onboarding</p>
-        <p className="mt-3 text-lg font-semibold leading-tight">Week 1 checklist</p>
-        <p className="mt-3 text-sm text-muted-foreground">Set up your laptop, join your batch chat and read the review rubric before Monday.</p>
-        <p className="mt-6 text-xs text-muted-foreground">3 versions · 2 comments</p>
-      </div>
     </div>
   );
 }
