@@ -183,7 +183,6 @@ const ROUTES = {
   PLATFORM_USERS: "/platform/users",
   PLATFORM_CHANGE_REQUESTS: "/platform/change-requests",
   PLATFORM_CHANGE_REQUESTS_HISTORY: "/platform/change-requests/history",
-  PLATFORM_STAFF:          "/platform/staff",
   platformJob:             (id: string) => `/platform/jobs/${id}`,
   platformOrgQuotas:       (orgID: string) => `/platform/orgs/${orgID}/quotas`,
   platformOrgFeatures:     (orgID: string) => `/platform/features/${orgID}`,

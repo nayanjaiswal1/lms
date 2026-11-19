@@ -15,7 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { setPlatformStaffRoleAction } from "./actions";
+import { setPlatformStaffRoleAction } from "./staff-actions";
 
 interface DemoteStaffButtonProps {
   userId: string;
