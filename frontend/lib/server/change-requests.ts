@@ -24,5 +24,6 @@ export async function getAdminChangeRequests(status: "pending" | "all"): Promise
 }
 
 export async function getPlatformStaff(): Promise<PlatformStaffMember[]> {
-  return apiGet<PlatformStaffMember[]>("/api/admin/platform/staff");
+  const { items } = await apiGet<{ items: PlatformStaffMember[] }>("/api/admin/platform/staff");
+  return items;
 }

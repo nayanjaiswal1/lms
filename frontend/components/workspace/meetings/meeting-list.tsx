@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
 
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { ActionItemDialog } from "@/components/workspace/meetings/action-item-dialog";
 import { AttendanceDialog } from "@/components/workspace/meetings/attendance-dialog";
 import { useProjectRole } from "@/components/workspace/project-role-provider";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import { MEETING_KIND_LABEL } from "@/lib/workspace/meetings-constants";
 import type { Meeting, Member, Page } from "@/lib/workspace/types";
 import ROUTES from "@/lib/routes";
@@ -24,24 +24,10 @@ interface MeetingListProps {
 
 export function MeetingList({ workspaceId, initialPage, members, wikiSpaceSlug }: MeetingListProps) {
   const { atLeast } = useProjectRole();
-  const [meetings, setMeetings] = useState(initialPage.items);
-  const [nextCursor, setNextCursor] = useState(initialPage.next_cursor);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { items: meetings, hasMore, loading, fetchNext } = useInfinitePage(initialPage, apiFetchLoader((cursor) =>
+    `/workspaces/${workspaceId}/meetings?cursor=${encodeURIComponent(cursor)}&limit=20`));
   const [attendanceTarget, setAttendanceTarget] = useState<Meeting | null>(null);
   const [actionItemTarget, setActionItemTarget] = useState<Meeting | null>(null);
-
-  async function loadMore() {
-    if (!nextCursor) return;
-    setLoadingMore(true);
-    const page = await apiFetch<Page<Meeting>>(`/workspaces/${workspaceId}/meetings?cursor=${encodeURIComponent(nextCursor)}&limit=20`);
-    setLoadingMore(false);
-    if (!page) {
-      toast.error("Could not load more meetings.");
-      return;
-    }
-    setMeetings((prev) => [...prev, ...page.items]);
-    setNextCursor(page.next_cursor);
-  }
 
   if (meetings.length === 0) {
     return <div className="empty-state"><p className="text-sm text-muted-foreground">No meetings scheduled yet.</p></div>;
@@ -99,13 +85,7 @@ export function MeetingList({ workspaceId, initialPage, members, wikiSpaceSlug }
         </table>
       </ResponsiveTable>
 
-      {nextCursor && (
-        <div className="flex justify-center">
-          <Button disabled={loadingMore} variant="outline" onClick={loadMore}>
-            {loadingMore ? "Loading…" : "Load more"}
-          </Button>
-        </div>
-      )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
 
       {attendanceTarget && (
         <AttendanceDialog

@@ -2,9 +2,11 @@ import Link from "next/link";
 import { requirePlatformOwner } from "@/lib/server/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { fetchAdminJobs, fetchPlatformStats } from "@/lib/jobs/admin-server";
+import { fetchAdminJobs, fetchPlatformStats, fetchWorkerHealth } from "@/lib/jobs/admin-server";
+import { WorkersClient } from "@/app/platform/jobs/workers-client";
 import { OrgStatsTable } from "@/app/platform/jobs/org-stats-table";
 import { JobsTable } from "@/app/platform/jobs/jobs-table";
+import { JOBS_PAGE_SIZE, jobsToPage } from "@/lib/jobs/jobs-page";
 import ROUTES from "@/lib/routes";
 import { PageHeader } from "@/components/shared/page-header";
 
@@ -13,7 +15,6 @@ interface PageProps {
     org_id?: string;
     status?: string;
     handler?: string;
-    after?: string;
   }>;
 }
 
@@ -21,14 +22,14 @@ export default async function PlatformJobsPage({ searchParams }: PageProps) {
   await requirePlatformOwner();
   const params = await searchParams;
 
-  const [statsData, jobsData] = await Promise.all([
+  const [statsData, workerData, jobsData] = await Promise.all([
     fetchPlatformStats(),
+    fetchWorkerHealth(),
     fetchAdminJobs({
       org_id:  params.org_id,
       status:  params.status,
       handler: params.handler,
-      after:   params.after,
-      limit:   50,
+      limit:   JOBS_PAGE_SIZE,
     }),
   ]);
 
@@ -39,6 +40,10 @@ export default async function PlatformJobsPage({ searchParams }: PageProps) {
   return (
     <div className="page-container">
       <PageHeader title="Platform Jobs" description="Monitor and manage background jobs across all organisations." />
+
+      <section>
+        <WorkersClient initialData={workerData} />
+      </section>
 
       <section className="mt-8">
         <h2 className="section-title mb-4">Organisation Stats</h2>
@@ -60,12 +65,7 @@ export default async function PlatformJobsPage({ searchParams }: PageProps) {
             </Button>
           )}
         </div>
-        <JobsTable
-          canManage
-          currentParams={params}
-          jobs={jobsData.jobs}
-          nextCursor={jobsData.next_cursor}
-        />
+        <JobsTable canManage currentParams={params} page={jobsToPage(jobsData)} />
       </section>
     </div>
   );

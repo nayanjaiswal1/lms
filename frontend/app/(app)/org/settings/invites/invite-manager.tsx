@@ -6,10 +6,14 @@ import { toast } from "sonner";
 import { InviteSendForm } from "./invite-send-form";
 import { InviteTable } from "./invite-table";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage } from "@/lib/use-infinite-page";
 import {
   batchInviteAction,
   batchRevokeAction,
   batchResendAction,
+  loadMoreInvitesAction,
   revokeInviteAction,
 } from "./actions";
 
@@ -28,8 +32,7 @@ export interface Invite {
 
 interface InviteManagerProps {
   orgId: string;
-  initialInvites: Invite[];
-  initialNextCursor: string;
+  page: Page<Invite>;
   currentStatus: string;
 }
 
@@ -45,12 +48,13 @@ function plural(n: number, word: string): string {
 
 export function InviteManager({
   orgId,
-  initialInvites,
-  initialNextCursor: _initialNextCursor,
+  page,
   currentStatus,
 }: InviteManagerProps) {
   const router = useRouter();
-  const [invites, setInvites] = useState<Invite[]>(initialInvites);
+  const { items: invites, hasMore, loading, fetchNext, setItems: setInvites } = useInfinitePage(page, (cursor) =>
+    loadMoreInvitesAction(orgId, currentStatus, cursor),
+  );
   const [ui, setUi] = useState<RevokeUiState>({ selected: new Set(), confirmId: null, confirmBatch: false });
 
   async function handleBatchSend(emails: string[], role: string) {
@@ -70,12 +74,13 @@ export function InviteManager({
   }
 
   async function handleRevoke(inviteId: string) {
+    const before = invites;
     setInvites((prev) => prev.filter((i) => i.id !== inviteId));
     setUi((u) => ({ ...u, confirmId: null }));
     const res = await revokeInviteAction(orgId, inviteId);
     if (res.error) {
       toast.error(res.error);
-      setInvites(initialInvites);
+      setInvites(() => before);
       return;
     }
     toast.success("Invite revoked");
@@ -83,12 +88,13 @@ export function InviteManager({
 
   async function handleBatchRevoke() {
     const ids = Array.from(ui.selected);
+    const before = invites;
     setInvites((prev) => prev.filter((i) => !ids.includes(i.id)));
     setUi((u) => ({ ...u, selected: new Set(), confirmBatch: false }));
     const res = await batchRevokeAction(orgId, ids);
     if (res.error) {
       toast.error(res.error);
-      setInvites(initialInvites);
+      setInvites(() => before);
       return;
     }
     const count = res.data?.revoked ?? ids.length;
@@ -134,6 +140,7 @@ export function InviteManager({
         onRevoke={(inviteId) => setUi((u) => ({ ...u, confirmId: inviteId }))}
         onSelectionChange={(sel) => setUi((u) => ({ ...u, selected: sel }))}
       />
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
 
       <ConfirmDialog
         destructive

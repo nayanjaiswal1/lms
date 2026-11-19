@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Button } from "@/components/ui/button";
 import { AnswerForm } from "@/components/workspace/clarify/answer-form";
 import { QuestionComposer } from "@/components/workspace/clarify/question-composer";
 import { CommentsPanel } from "@/components/workspace/comments/comments-panel";
 import { apiFetch } from "@/lib/client/api";
+import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import type { WorkspaceComment } from "@/lib/workspace/phase3-server";
 import type { Page, RequirementQuestion } from "@/lib/workspace/types";
 
@@ -22,9 +23,10 @@ interface QuestionThreadProps {
  * (composed here rather than router.refresh()-ing the whole page) and so
  * "Already asked — view thread" can scroll straight to it. */
 export function QuestionThread({ workspaceId, initialPage }: QuestionThreadProps) {
-  const [questions, setQuestions] = useState(initialPage.items);
-  const [nextCursor, setNextCursor] = useState(initialPage.next_cursor);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const { items: questions, hasMore, loading, fetchNext, setItems: setQuestions } = useInfinitePage(
+    initialPage,
+    apiFetchLoader((cursor) => `/workspaces/${workspaceId}/questions?cursor=${encodeURIComponent(cursor)}&limit=20`),
+  );
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [openComments, setOpenComments] = useState<Record<string, Page<WorkspaceComment>>>({});
 
@@ -38,21 +40,6 @@ export function QuestionThread({ workspaceId, initialPage }: QuestionThreadProps
     upsert(question);
     setHighlightId(question.id);
     document.getElementById(`question-${question.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
-  async function loadMore() {
-    if (!nextCursor) return;
-    setLoadingMore(true);
-    const page = await apiFetch<Page<RequirementQuestion>>(
-      `/workspaces/${workspaceId}/questions?cursor=${encodeURIComponent(nextCursor)}&limit=20`,
-    );
-    setLoadingMore(false);
-    if (!page) {
-      toast.error("Could not load more questions.");
-      return;
-    }
-    setQuestions((prev) => [...prev, ...page.items]);
-    setNextCursor(page.next_cursor);
   }
 
   async function toggleComments(question: RequirementQuestion) {
@@ -116,11 +103,7 @@ export function QuestionThread({ workspaceId, initialPage }: QuestionThreadProps
         </div>
       )}
 
-      {nextCursor && (
-        <Button className="w-fit" disabled={loadingMore} variant="outline" onClick={() => void loadMore()}>
-          {loadingMore ? "Loading…" : "Load more"}
-        </Button>
-      )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </div>
   );
 }
