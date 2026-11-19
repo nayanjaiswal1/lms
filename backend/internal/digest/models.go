@@ -56,6 +56,7 @@ const (
 	AIStatusGenerated          = "generated"
 	AIStatusSkippedBudget      = "skipped_budget"
 	AIStatusSkippedUnavailable = "skipped_unavailable"
+	AIStatusSkippedNoConsent   = "skipped_no_consent"
 	AIStatusFailed             = "failed"
 )
 
