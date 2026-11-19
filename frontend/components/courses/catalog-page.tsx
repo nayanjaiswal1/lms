@@ -10,6 +10,7 @@ import {
 } from "@/components/bundles/bundle-grid";
 import {
   CourseFilters,
+  collectTags,
   filterAndSortCourses,
   hasActiveFilters,
   parseCourseFilters,
@@ -18,8 +19,10 @@ import {
 import {
   getCourses,
   getEnrollments,
+  type Course,
   type Enrollment,
 } from "@/lib/server/courses";
+import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import ROUTES from "@/lib/routes";
@@ -62,9 +65,24 @@ async function ContinueLearning({
   );
 }
 
+// Filter bar with the tag menu built from the catalog; renders without tags
+// until the catalog loads.
+async function CatalogFilters({
+  basePath,
+  filters,
+  catalog,
+}: {
+  basePath: string;
+  filters: CourseFilterState;
+  catalog: Promise<Course[]>;
+}) {
+  return <CourseFilters basePath={basePath} filters={filters} tags={collectTags(await catalog)} />;
+}
+
 interface CourseGridProps {
   basePath: string;
   filters: CourseFilterState;
+  catalog: Promise<Course[]>;
   enrollments: Promise<Enrollment[]>;
   canManage: boolean;
   canEdit: boolean;
@@ -74,15 +92,17 @@ interface CourseGridProps {
 async function CourseGrid({
   basePath,
   filters,
+  catalog,
   enrollments,
   canManage,
   canEdit,
   canViewAnalytics,
 }: CourseGridProps) {
-  const [courses, enrolled, ownCourses] = await Promise.all([
-    getCourses(),
+  const [courses, enrolled, ownCourses, currency] = await Promise.all([
+    catalog,
     enrollments,
     canManage ? getCourses("?role=instructor") : Promise.resolve([]),
+    getPaymentsCurrency(),
   ]);
 
   const enrolledMap = new Map(enrolled.map((e) => [e.course_id, e]));
@@ -97,6 +117,7 @@ async function CourseGrid({
     ],
     filters,
     new Set(enrolledMap.keys()),
+    currency,
   );
   const filtered = hasActiveFilters(filters);
 
@@ -191,6 +212,7 @@ export async function CatalogPage({
     PERMISSIONS.COURSES.VIEW_ANALYTICS,
   );
   const enrollments = getEnrollments();
+  const catalog = getCourses();
   const gridKey = JSON.stringify(filters);
 
   return (
@@ -225,10 +247,13 @@ export async function CatalogPage({
         <BundleGrid canManage={canManage} />
       </Suspense>
       {discovery && <h2 className="section-title mb-4">All courses</h2>}
-      <CourseFilters basePath={basePath} filters={filters} />
+      <Suspense fallback={<CourseFilters basePath={basePath} filters={filters} />}>
+        <CatalogFilters basePath={basePath} catalog={catalog} filters={filters} />
+      </Suspense>
       <Suspense fallback={<CourseGridSkeleton />} key={gridKey}>
         <CourseGrid
           basePath={basePath}
+          catalog={catalog}
           canEdit={canEdit}
           canManage={canManage}
           canViewAnalytics={canViewAnalytics}
