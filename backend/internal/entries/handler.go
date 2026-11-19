@@ -48,6 +48,7 @@ var ErrAIUnavailable = errors.New("entries: AI provider not available")
 
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:                  {Status: http.StatusNotFound, Message: "Not found."},
+	ErrDuplicate:                 {Status: http.StatusConflict, Message: "Another entry on this day already has the same text."},
 	ErrAIUnavailable:             {Status: http.StatusServiceUnavailable, Message: "AI provider is not configured."},
 	privacy.ErrAIConsentRequired: {Status: http.StatusForbidden, Message: "Turn on AI processing under Settings > Privacy to use this feature."},
 }

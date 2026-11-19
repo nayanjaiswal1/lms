@@ -10,6 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/db"
 )
 
 type Repo struct {
@@ -24,6 +26,9 @@ func NewRepo(pool *pgxpool.Pool) *Repo {
 // ErrNotFound is returned when an entry does not exist, or belongs to a
 // different user than the one asking.
 var ErrNotFound = errors.New("entries: not found")
+
+// ErrDuplicate means an edit would make the entry identical (same day, category, title and text) to another one.
+var ErrDuplicate = errors.New("entries: duplicate entry")
 
 // journalMatchThreshold — the minimum pg_trgm similarity score trusted
 // before surfacing two entry titles as "about the same thing," mirroring
@@ -218,17 +223,31 @@ func createEntry(ctx context.Context, db dbtx, userID string, req CreateEntryReq
 		`INSERT INTO entries (user_id, entry_type, entry_date, category, subcategory, title, content, path_id)
 		 SELECT $1, 'journal', COALESCE($2::date, CURRENT_DATE), $3, $4, $5, $6, $7::uuid
 		  WHERE $7::uuid IS NULL OR EXISTS (SELECT 1 FROM user_paths WHERE user_id = $1 AND path_id = $7::uuid)
+		 ON CONFLICT DO NOTHING
 		 RETURNING `+entryColumns,
 		userID, req.EntryDate, req.Category, req.Subcategory, req.Title, req.Content, req.PathID,
 	)
 	e, err := scanEntry(row)
+	if err == nil {
+		return e, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return Entry{}, fmt.Errorf("entries: create entry: %w", err)
+	}
+	// No row: either the path is not the caller's (ErrNotFound) or the unique
+	// index swallowed a repeat (return the entry already stored).
+	existing, err := scanEntry(db.QueryRow(ctx,
+		`SELECT `+entryColumns+` FROM entries
+		  WHERE entry_type = 'journal' AND user_id = $1 AND entry_date = COALESCE($2::date, CURRENT_DATE)
+		    AND category = $3 AND body_fp = content_fingerprint($4 || E'\n' || $5)`,
+		userID, req.EntryDate, req.Category, req.Title, req.Content))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Entry{}, ErrNotFound
 		}
-		return Entry{}, fmt.Errorf("entries: create entry: %w", err)
+		return Entry{}, fmt.Errorf("entries: find existing entry: %w", err)
 	}
-	return e, nil
+	return existing, nil
 }
 
 // FindPathDayEntry returns the caller's study-log entry for a path on a date (the newest if several), or
@@ -287,6 +306,9 @@ func (r *Repo) UpdateEntry(ctx context.Context, userID, id string, req UpdateEnt
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return Entry{}, ErrNotFound
+		}
+		if db.IsUniqueViolation(err) {
+			return Entry{}, ErrDuplicate
 		}
 		return Entry{}, fmt.Errorf("entries: update entry: %w", err)
 	}
