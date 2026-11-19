@@ -181,7 +181,7 @@ func (r *Repo) ListCaptures(ctx context.Context, userID string, filter ListFilte
 // RowsAffected == 0 that another worker already picked it up.
 func (r *Repo) MarkProcessing(ctx context.Context, id string) (bool, error) {
 	tag, err := r.pool.Exec(ctx,
-		`UPDATE captures SET status = $2 WHERE id = $1 AND status IN ($3, $4)`,
+		`UPDATE captures SET status = $2, claimed_at = now() WHERE id = $1 AND status IN ($3, $4)`,
 		id, StatusProcessing, StatusPending, StatusFailed,
 	)
 	if err != nil {

@@ -106,6 +106,12 @@ func (h *AnalyticsHandler) runCleanup(ctx context.Context) error {
 			query: `DELETE FROM refresh_tokens WHERE expires_at < NOW()`,
 		},
 		{
+			table: "captures (stale processing)",
+			query: `UPDATE captures SET status = failed, processed_at = NOW(),
+				error_message = Processing was interrupted. You can retry from the inbox.
+				WHERE status = processing AND COALESCE(claimed_at, created_at) < NOW() - INTERVAL 15 minutes`,
+		},
+		{
 			table: "device_accounts",
 			query: `DELETE FROM device_accounts d WHERE NOT EXISTS (
 				SELECT 1 FROM refresh_tokens t

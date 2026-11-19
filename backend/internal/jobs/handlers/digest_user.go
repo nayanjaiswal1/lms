@@ -143,7 +143,7 @@ func (h *DigestUserHandler) generateNarrative(ctx context.Context, userID string
 		if !errors.Is(err, privacy.ErrAIConsentRequired) {
 			return digest.AISections{}, "", "", 0, 0, 0, fmt.Errorf("consent check: %w", err)
 		}
-		return digest.AISections{}, digest.AIStatusSkippedUnavailable, "", 0, 0, 0, nil
+		return digest.AISections{}, digest.AIStatusSkippedNoConsent, "", 0, 0, 0, nil
 	}
 
 	userSpend, err := h.digest.MonthlyCostUSD(ctx, &userID)
