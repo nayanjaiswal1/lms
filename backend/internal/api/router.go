@@ -75,6 +75,7 @@ import (
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
 	"github.com/mindforge/backend/internal/useroverview"
+	"github.com/mindforge/backend/internal/weeklyrecap"
 	"github.com/mindforge/backend/internal/whatsnew"
 	"github.com/mindforge/backend/internal/wiki"
 	"github.com/mindforge/backend/internal/workspace"
@@ -255,6 +256,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	tasksRouter := tasks.New(pool)
 	projectRouter := project.New(pool)
 	activityRouter := activity.New(pool)
+	weeklyRecapRouter := weeklyrecap.New(pool)
 	learnHubHandler := learnhub.New(pool)
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	featuresRouter := features.New(pool, entitlementsRouter.Service, rdb)
@@ -581,6 +583,9 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// lab completions, SM-2 card reviews) for the dashboard widget and
 		// the /activity page.
 		activityRouter.RegisterRoutes(r)
+
+		// Weekly recap - the full week behind the Sunday email (content.srs).
+		weeklyRecapRouter.RegisterRoutes(r, authzHandler.Service())
 
 		// Learn hub — one cheap count per hub card (enrollments, roadmap
 		// progress, prep plans, pending assessments, saved highlights, due

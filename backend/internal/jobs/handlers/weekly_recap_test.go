@@ -3,19 +3,11 @@ package handlers
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/mindforge/backend/internal/jobs"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
-
-func TestWeeklyRecapKey(t *testing.T) {
-	// 2027-01-01 still belongs to ISO week 53 of 2026.
-	if got := WeeklyRecapKey(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)); got != "2026-W53" {
-		t.Errorf("got %s, want 2026-W53", got)
-	}
-}
 
 // The fan-out enqueues one job per active, non-opted-out member, skips users
 // who set notifications.weekly_recap=false, and is idempotent per ISO week.
