@@ -93,7 +93,7 @@ jobs:
       - run: bun run type-check
       - run: bun run lint
       - name: knip
-        run: bun x knip --no-config-hints
+        run: bun x knip@6.44.1 --no-config-hints
       - run: bun audit --audit-level=critical
 
   # Deploy path: chart renders for every environment, scripts parse and point at real files, no kustomize.
