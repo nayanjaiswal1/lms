@@ -231,7 +231,7 @@ func (r *Repo) GetCountForBadgeCheck(ctx context.Context, userID, event string) 
 	case "problem_solved":
 		q = `SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done'`
 	case "certificate_earned":
-		q = `SELECT COUNT(*) FROM certificates WHERE user_id = $1`
+		q = `SELECT COUNT(*) FROM certificates WHERE user_id = $1 AND revoked_at IS NULL`
 	case "course_completed":
 		q = `SELECT COALESCE(MAX(courses_completed), 0) FROM user_stats WHERE user_id = $1`
 	case "streak_milestone":
