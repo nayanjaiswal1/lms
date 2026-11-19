@@ -29,6 +29,7 @@ import {
   Binary,
   BarChart3,
   RefreshCw,
+  Target,
   Library,
   Presentation,
   CreditCard,
@@ -208,6 +209,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.REVIEW,
     icon:               RefreshCw,
     requiredPermission: PERMISSIONS.CONTENT.SRS,
+  },
+  learning: {
+    label:              "My learning",
+    description:         "Weak spots from your mistakes",
+    href:               ROUTES.LEARNING,
+    icon:               Target,
+    requiredPermission: [...ACCESS.PRACTICE],
   },
   algo_visualizer: {
     label:              "Algorithm Visualizer",
@@ -473,6 +481,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
     label: "Library",
     items: [
       ALL_NAV_ITEMS.review,
+      ALL_NAV_ITEMS.learning,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.diary,
