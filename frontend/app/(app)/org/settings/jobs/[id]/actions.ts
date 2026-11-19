@@ -1,7 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cancelJob, retryJob, pauseJob } from "@/lib/jobs/server";
+import { cancelJob, retryJob, pauseJob, orgJobsPath, type JobsFilter } from "@/lib/jobs/server";
+import { apiActionJobsPage, JOBS_PAGE_SIZE } from "@/lib/jobs/jobs-page";
+import type { Job } from "@/lib/jobs/types";
+import type { Page } from "@/lib/pagination";
+import type { ActionResult } from "@/lib/server/api";
+
+export async function loadMoreOrgJobsAction(
+  orgID: string,
+  filter: Pick<JobsFilter, "status" | "handler">,
+  cursor: string,
+): Promise<ActionResult<Page<Job>>> {
+  return apiActionJobsPage(orgJobsPath(orgID, { ...filter, after: cursor, limit: JOBS_PAGE_SIZE }));
+}
 
 export async function cancelJobAction(
   orgID: string,

@@ -35,6 +35,14 @@ export function WorkersClient({ initialData }: Props) {
 
   return (
     <div>
+      <div className="mb-1 flex flex-wrap items-center gap-3">
+        <h2 className="section-title">Worker Health</h2>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span aria-hidden className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-success" />
+          {data.workers.length} worker{data.workers.length !== 1 ? "s" : ""} active
+        </span>
+      </div>
+      <p className="mb-4 text-sm text-muted-foreground">Live view of all job worker instances. Updates every 15 seconds.</p>
       {/* table-responsive belongs on the table alone (border/rounded box +
           horizontal scroll) — it was wrapping the summary line below too,
           so that text sat flush inside the table's own border with no
@@ -100,18 +108,6 @@ export function WorkersClient({ initialData }: Props) {
         </table>
       </ResponsiveTable>
 
-      {/* "Auto-refreshes every 15 seconds" was already said in the page
-          subtitle above (page.tsx) — repeating it here just for a static
-          fact read as noise. This line now only carries the one thing that
-          actually changes: the live count, with a dot to say so. Sits
-          outside the table's border box, not inside it. */}
-      {/* pl-4 lines it up with the table's own left inset (Instance ID's
-          pl-4) instead of sitting flush against the page edge, unaligned
-          with everything above it. */}
-      <p className="mt-4 flex items-center gap-1.5 pl-4 text-xs text-muted-foreground">
-        <span aria-hidden className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-success" />
-        {data.workers.length} worker{data.workers.length !== 1 ? "s" : ""} active
-      </p>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import { apiAction } from "@/lib/server/api";
 import type { ActionResult } from "@/lib/server/api";
+import type { Page } from "@/lib/pagination";
+import type { Invite } from "./invite-manager";
 
 interface BatchCreateResult {
   queued: number;
@@ -40,4 +42,15 @@ export async function revokeInviteAction(
   inviteId: string,
 ): Promise<ActionResult> {
   return apiAction("DELETE", `/api/orgs/${orgId}/invites/${inviteId}`);
+}
+
+export async function loadMoreInvitesAction(
+  orgId: string,
+  status: string,
+  cursor: string,
+): Promise<ActionResult<Page<Invite>>> {
+  const qs = new URLSearchParams({ status, limit: "50", cursor });
+  const res = await apiAction<{ invites?: Invite[]; next_cursor?: string }>("GET", `/api/orgs/${orgId}/invites?${qs}`);
+  if (!res.ok || !res.data) return { ok: false, error: res.error ?? "Couldn't load more." };
+  return { ok: true, data: { items: res.data.invites ?? [], next_cursor: res.data.next_cursor || undefined } };
 }

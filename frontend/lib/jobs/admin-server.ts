@@ -3,7 +3,7 @@ import "server-only";
 import { apiGet, apiAction } from "@/lib/server/api";
 import type { Job, JobRun, OrgJobStats, WorkerInfo } from "@/lib/jobs/types";
 
-interface AdminJobsFilter {
+export interface AdminJobsFilter {
   org_id?: string;
   status?: string;
   handler?: string;
@@ -40,9 +40,7 @@ interface PauseOrgResult {
   cancelled: number;
 }
 
-export async function fetchAdminJobs(
-  filter: AdminJobsFilter,
-): Promise<AdminJobListPage> {
+export function adminJobsPath(filter: AdminJobsFilter): string {
   const params = new URLSearchParams();
   if (filter.org_id) params.set("org_id", filter.org_id);
   if (filter.status) params.set("status", filter.status);
@@ -50,7 +48,13 @@ export async function fetchAdminJobs(
   if (filter.after) params.set("after", filter.after);
   if (filter.limit !== undefined) params.set("limit", String(filter.limit));
   const qs = params.toString();
-  return apiGet<AdminJobListPage>(`/api/admin/jobs${qs ? `?${qs}` : ""}`);
+  return `/api/admin/jobs${qs ? `?${qs}` : ""}`;
+}
+
+export async function fetchAdminJobs(
+  filter: AdminJobsFilter,
+): Promise<AdminJobListPage> {
+  return apiGet<AdminJobListPage>(adminJobsPath(filter));
 }
 
 export async function fetchAdminJobDetail(jobID: string): Promise<AdminJobDetail> {

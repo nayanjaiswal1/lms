@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import { ITEM_PRIORITY_VARIANT, ITEM_STATUS_LABEL, ITEM_STATUS_VARIANT, ITEM_TYPE_LABEL } from "@/lib/workspace/items-constants";
 import type { Page, WorkItem } from "@/lib/workspace/types";
 import ROUTES from "@/lib/routes";
@@ -20,25 +18,12 @@ interface ItemListProps {
 
 export function ItemList({ workspaceId, initialPage }: ItemListProps) {
   const searchParams = useSearchParams();
-  const [items, setItems] = useState(initialPage.items);
-  const [nextCursor, setNextCursor] = useState(initialPage.next_cursor);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  async function loadMore() {
-    if (!nextCursor) return;
-    setLoadingMore(true);
+  const { items, hasMore, loading, fetchNext } = useInfinitePage(initialPage, apiFetchLoader((cursor) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("cursor", nextCursor);
+    params.set("cursor", cursor);
     params.set("limit", "30");
-    const page = await apiFetch<Page<WorkItem>>(`/workspaces/${workspaceId}/items?${params.toString()}`);
-    setLoadingMore(false);
-    if (!page) {
-      toast.error("Could not load more items.");
-      return;
-    }
-    setItems((prev) => [...prev, ...page.items]);
-    setNextCursor(page.next_cursor);
-  }
+    return `/workspaces/${workspaceId}/items?${params.toString()}`;
+  }));
 
   if (items.length === 0) {
     return <div className="empty-state"><p className="text-sm text-muted-foreground">No items match these filters.</p></div>;
@@ -82,13 +67,7 @@ export function ItemList({ workspaceId, initialPage }: ItemListProps) {
         </table>
       </ResponsiveTable>
 
-      {nextCursor && (
-        <div className="flex justify-center">
-          <Button disabled={loadingMore} variant="outline" onClick={loadMore}>
-            {loadingMore ? "Loading…" : "Load more"}
-          </Button>
-        </div>
-      )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </div>
   );
 }
