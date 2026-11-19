@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { toast } from "sonner";
-
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/client/api";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import type { ItemEvent, Page } from "@/lib/workspace/types";
 
 interface EventsTimelineProps {
@@ -31,23 +28,8 @@ function describe(e: ItemEvent): string {
 }
 
 export function EventsTimeline({ workspaceId, itemId, initialPage }: EventsTimelineProps) {
-  const [items, setItems] = useState(initialPage.items);
-  const [nextCursor, setNextCursor] = useState(initialPage.next_cursor);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  async function loadMore() {
-    if (!nextCursor) return;
-    setLoadingMore(true);
-    const params = new URLSearchParams({ cursor: nextCursor, limit: "20" });
-    const page = await apiFetch<Page<ItemEvent>>(`/workspaces/${workspaceId}/items/${itemId}/events?${params.toString()}`);
-    setLoadingMore(false);
-    if (!page) {
-      toast.error("Could not load more activity.");
-      return;
-    }
-    setItems((prev) => [...prev, ...page.items]);
-    setNextCursor(page.next_cursor);
-  }
+  const { items, hasMore, loading, fetchNext } = useInfinitePage(initialPage, apiFetchLoader((cursor) =>
+    `/workspaces/${workspaceId}/items/${itemId}/events?${new URLSearchParams({ cursor, limit: "20" }).toString()}`));
 
   if (items.length === 0) return <p className="text-sm text-muted-foreground">No activity yet.</p>;
 
@@ -66,13 +48,7 @@ export function EventsTimeline({ workspaceId, itemId, initialPage }: EventsTimel
           </li>
         ))}
       </ul>
-      {nextCursor && (
-        <div className="flex justify-center">
-          <Button disabled={loadingMore} size="sm" variant="outline" onClick={loadMore}>
-            {loadingMore ? "Loading…" : "Load more"}
-          </Button>
-        </div>
-      )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </div>
   );
 }

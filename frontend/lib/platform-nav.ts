@@ -1,4 +1,4 @@
-import { Briefcase, FlaskConical, GitPullRequest, ShieldCheck, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, FlaskConical, GitPullRequest, Sparkles, Tag, ToggleLeft, UserPlus, Users, type LucideIcon } from "lucide-react";
 import ROUTES from "@/lib/routes";
 import { isPlatformOwner } from "@/lib/platform";
 
@@ -41,7 +41,6 @@ const PLATFORM_NAV_GROUPS: PlatformNavGroup[] = [
       { label: "What's new",    href: ROUTES.PLATFORM_WHATS_NEW,    icon: Sparkles },
       { label: "Access requests", href: ROUTES.PLATFORM_ACCESS_REQUESTS, icon: UserPlus },
       { label: "Users",         href: ROUTES.PLATFORM_USERS,        icon: Users },
-      { label: "Staff",         href: ROUTES.PLATFORM_STAFF,        icon: ShieldCheck, ownerOnly: true },
     ],
   },
 ];

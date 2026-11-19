@@ -6,12 +6,13 @@ import { Copy } from "lucide-react";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 
 import { Badge } from "@/components/ui/badge";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { AcceptInterestDialog } from "@/components/workspace/accept-interest-dialog";
 import { rejectInterestAction } from "@/lib/workspace/actions";
-import { apiFetch } from "@/lib/client/api";
+import { apiFetchLoader, useInfinitePage } from "@/lib/use-infinite-page";
 import { INTEREST_STATUS_LABEL, INTEREST_STATUS_VARIANT } from "@/lib/workspace/roles";
 import type { Interest, InterestStatus, Page } from "@/lib/workspace/types";
 
@@ -21,29 +22,16 @@ const STATUS_VALUES = ["new", "accepted", "rejected", "invite_expired", "joined"
 // (frontend/CLAUDE.md "Component Constraints") — this owns the paginated
 // item list, the component below owns only the two dialog/pending states.
 function useInterestFeed(workspaceId: string, status: InterestStatus, initialPage: Page<Interest>) {
-  const [items, setItems] = React.useState(initialPage.items);
-  const [nextCursor, setNextCursor] = React.useState(initialPage.next_cursor);
-  const [loadingMore, setLoadingMore] = React.useState(false);
-
-  async function loadMore() {
-    if (!nextCursor) return;
-    setLoadingMore(true);
-    const params = new URLSearchParams({ status, cursor: nextCursor, limit: "20" });
-    const page = await apiFetch<Page<Interest>>(`/workspaces/${workspaceId}/interests?${params.toString()}`);
-    setLoadingMore(false);
-    if (!page) {
-      toast.error("Could not load more interests.");
-      return;
-    }
-    setItems((prev) => [...prev, ...page.items]);
-    setNextCursor(page.next_cursor);
-  }
+  const feed = useInfinitePage(initialPage, apiFetchLoader((cursor) => {
+    const params = new URLSearchParams({ status, cursor, limit: "20" });
+    return `/workspaces/${workspaceId}/interests?${params.toString()}`;
+  }));
 
   function removeItem(id: string) {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+    feed.setItems((prev) => prev.filter((i) => i.id !== id));
   }
 
-  return { items, nextCursor, loadingMore, loadMore, removeItem };
+  return { ...feed, removeItem };
 }
 
 interface InterestReviewListProps {
@@ -58,7 +46,7 @@ interface InterestReviewListProps {
 
 export function InterestReviewList({ workspaceId, status, initialPage, seatsUsed, teamSizeMax, joinUrl }: InterestReviewListProps) {
   const [, setStatus] = useQueryState("status", parseAsStringEnum<InterestStatus>([...STATUS_VALUES]).withDefault("new"));
-  const { items, nextCursor, loadingMore, loadMore, removeItem } = useInterestFeed(workspaceId, status, initialPage);
+  const { items, hasMore, loading, fetchNext, removeItem } = useInterestFeed(workspaceId, status, initialPage);
   const [pendingId, setPendingId] = React.useState<string | null>(null);
   const [rejectTarget, setRejectTarget] = React.useState<Interest | null>(null);
 
@@ -165,13 +153,7 @@ export function InterestReviewList({ workspaceId, status, initialPage, seatsUsed
           </ul>
         )}
 
-        {nextCursor && (
-          <div className="mt-4 flex justify-center">
-            <Button disabled={loadingMore} variant="outline" onClick={loadMore}>
-              {loadingMore ? "Loading…" : "Load more"}
-            </Button>
-          </div>
-        )}
+        <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
       </div>
 
       <ConfirmDialog

@@ -171,7 +171,6 @@ const ROUTES = {
 
   // Platform Admin (super_admin console — cross-tenant)
   PLATFORM_JOBS:           "/platform/jobs",
-  PLATFORM_JOBS_WORKERS:   "/platform/jobs/workers",
   PLATFORM_HIGHLIGHTS:            "/platform/highlights",
   PLATFORM_HIGHLIGHTS_BY_SOURCE:  "/platform/highlights/by-source",
   PLATFORM_HIGHLIGHTS_BY_MODEL:   "/platform/highlights/by-model",
@@ -183,7 +182,6 @@ const ROUTES = {
   PLATFORM_USERS: "/platform/users",
   PLATFORM_CHANGE_REQUESTS: "/platform/change-requests",
   PLATFORM_CHANGE_REQUESTS_HISTORY: "/platform/change-requests/history",
-  PLATFORM_STAFF:          "/platform/staff",
   platformJob:             (id: string) => `/platform/jobs/${id}`,
   platformOrgQuotas:       (orgID: string) => `/platform/orgs/${orgID}/quotas`,
   platformOrgFeatures:     (orgID: string) => `/platform/features/${orgID}`,

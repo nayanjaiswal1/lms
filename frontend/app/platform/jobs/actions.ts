@@ -1,8 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { forceRetryJob, pauseAllOrgJobs, cancelAdminJob } from "@/lib/jobs/admin-server";
+import { adminJobsPath, forceRetryJob, pauseAllOrgJobs, cancelAdminJob, type AdminJobsFilter } from "@/lib/jobs/admin-server";
+import { apiActionJobsPage, JOBS_PAGE_SIZE } from "@/lib/jobs/jobs-page";
+import type { Job } from "@/lib/jobs/types";
+import type { Page } from "@/lib/pagination";
 import ROUTES from "@/lib/routes";
+import type { ActionResult } from "@/lib/server/api";
+
+export async function loadMoreAdminJobsAction(
+  filter: Pick<AdminJobsFilter, "org_id" | "status" | "handler">,
+  cursor: string,
+): Promise<ActionResult<Page<Job>>> {
+  return apiActionJobsPage(adminJobsPath({ ...filter, after: cursor, limit: JOBS_PAGE_SIZE }));
+}
 
 export async function forceRetryJobAction(jobID: string): Promise<void> {
   await forceRetryJob(jobID);

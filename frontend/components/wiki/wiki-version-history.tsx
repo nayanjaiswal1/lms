@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { History, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { apiFetch } from "@/lib/client/api";
@@ -76,11 +77,11 @@ export function WikiVersionHistory({ pageId, canRestore }: WikiVersionHistoryPro
               )}
             </div>
           ))}
-          {history?.next_cursor && (
-            <Button size="sm" variant="outline" onClick={() => void loadVersions(history.next_cursor)}>
-              Load older
-            </Button>
-          )}
+          <InfiniteSentinel
+            hasMore={Boolean(history?.next_cursor)}
+            loading={false}
+            onVisible={() => history?.next_cursor && void loadVersions(history.next_cursor)}
+          />
         </div>
       </SheetContent>
     </Sheet>

@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormInputField } from "@/components/ui/form-input-field";
-import { lookupStaffCandidateAction, setPlatformStaffRoleAction, type StaffCandidate } from "./actions";
+import { lookupStaffCandidateAction, setPlatformStaffRoleAction, type StaffCandidate } from "./staff-actions";
 
 const addStaffSchema = z.object({ email: z.string().trim().email("Enter the person's email address.") });
 type AddStaffInput = z.infer<typeof addStaffSchema>;
