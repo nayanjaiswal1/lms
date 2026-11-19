@@ -1125,6 +1125,27 @@ html.dark[data-accent="amber"] {
   animation: buddy-blink 4s ease-in-out infinite;
 }
 
+/* Brand loader: hidden for the first 300 ms (fast loads never flash it), then fades in; the mark pulses and a shimmer sweeps under it. */
+@keyframes brand-loader-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes brand-loader-pulse {
+  0%, 100% { transform: scale(1);    opacity: 1; }
+  50%      { transform: scale(0.92); opacity: 0.7; }
+}
+@keyframes brand-loader-sweep {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(250%); }
+}
+.brand-loader { animation: brand-loader-in 200ms ease-out 300ms backwards; }
+.brand-loader-mark { animation: brand-loader-pulse 1.4s ease-in-out infinite; }
+.brand-loader-shimmer {
+  position: relative; overflow: hidden; width: 4rem; height: 0.25rem;
+  border-radius: 9999px; background: hsl(var(--muted));
+}
+.brand-loader-shimmer::after {
+  content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit;
+  background: hsl(var(--brand)); animation: brand-loader-sweep 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:not([data-motion="full"]) *,
   html:not([data-motion="full"]) *::before,

@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
+
+import { BrandLoader } from "@/components/shared/brand-loader";
 import { Button } from "@/components/ui/button";
 import { purchaseStatusAction } from "@/lib/mentoring/actions";
 import ROUTES from "@/lib/routes";
@@ -106,7 +108,7 @@ export function CheckoutStatusPoller({ courseId, courseSlug, courseTitle }: Prop
   if (status === "pending_timeout") {
     return (
       <div className="card-base flex flex-col items-center gap-4 p-8 text-center">
-        <Loader2 aria-hidden className="h-12 w-12 animate-spin text-muted-foreground" />
+        <BrandLoader size="md" className="py-0" />
         <div>
           <h1 className="page-title">Still confirming…</h1>
           <p className="mt-1 text-muted-foreground">
@@ -122,7 +124,7 @@ export function CheckoutStatusPoller({ courseId, courseSlug, courseTitle }: Prop
 
   return (
     <div className="card-base flex flex-col items-center gap-4 p-8 text-center">
-      <Loader2 aria-hidden className="h-12 w-12 animate-spin text-muted-foreground" />
+      <BrandLoader size="md" className="py-0" />
       <div>
         <h1 className="page-title">Confirming your payment…</h1>
         <p className="mt-1 text-muted-foreground">This usually takes just a few seconds.</p>
