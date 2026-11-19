@@ -1690,6 +1690,18 @@ INSERT INTO user_roles (user_id, role_id, org_id)
 VALUES ('00000000-0000-0000-0000-000000000034', '11111111-1111-1111-1111-000000000005', '00000000-0000-0000-0000-000000000001')
 ON CONFLICT DO NOTHING;
 
+-- The @sadhaklab.in role accounts: without a user_roles row a user has zero
+-- permissions and the dashboard renders empty.
+INSERT INTO user_roles (user_id, role_id, org_id)
+SELECT u.id, r.id, '00000000-0000-0000-0000-000000000001'
+FROM (VALUES ('admin@sadhaklab.in', 'tenant_admin'),
+             ('orgadmin@sadhaklab.in', 'tenant_admin'),
+             ('instructor@sadhaklab.in', 'instructor'),
+             ('mentor@sadhaklab.in', 'mentor')) AS g(email, role_name)
+JOIN users u ON u.email = g.email
+JOIN roles r ON r.name = g.role_name AND r.is_system
+ON CONFLICT DO NOTHING;
+
 
 -- ╔══════════════════════════════════════════════════════════════════════╗
 -- ║ merged from fixtures/gitlab_integration_seed.sql
