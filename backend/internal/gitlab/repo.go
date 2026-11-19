@@ -35,6 +35,11 @@ var (
 	// this same assignment (project_team_members_assignment_user_key), the
 	// composite-FK-backed "one team per student per assignment" rule.
 	ErrAlreadyOnTeam = errors.New("gitlab: this student is already on a team for this assignment")
+	// ErrLateNotAllowed — the checkpoint's due_at has passed and its
+	// allow_late policy is false, so the late submission is rejected.
+	ErrLateNotAllowed = errors.New("gitlab: late submissions are not allowed for this checkpoint")
+	// ErrScoreOutOfRange — a grade outside 0..MaxCheckpointScore.
+	ErrScoreOutOfRange = errors.New("gitlab: score out of range")
 	// ErrInvalidWebhookToken — the inbound webhook's X-Gitlab-Token did not
 	// constant-time-match the installation's decrypted webhook secret.
 	ErrInvalidWebhookToken = errors.New("gitlab: invalid webhook token")

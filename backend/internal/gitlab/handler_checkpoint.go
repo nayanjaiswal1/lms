@@ -22,7 +22,15 @@ type createCheckpointRequest struct {
 	// Kind defaults to CheckpointKindMilestone (matches migration 022's own
 	// column default) when omitted or empty.
 	Kind string `json:"kind"`
+	// AllowLate defaults to true and LatePenaltyPercent to 0 (no policy) when
+	// omitted; an explicit 0 stays 0.
+	AllowLate          *bool `json:"allow_late"`
+	LatePenaltyPercent *int  `json:"late_penalty_percent"`
 }
+
+const latePenaltyMsg = "Late penalty must be between 0 and 100."
+
+func validLatePenalty(p int) bool { return p >= 0 && p <= 100 }
 
 // CreateCheckpoint handles POST /api/group-projects/{projectID}/checkpoints.
 func (h *Handler) CreateCheckpoint(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +48,18 @@ func (h *Handler) CreateCheckpoint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.LatePenaltyPercent != nil && !validLatePenalty(*req.LatePenaltyPercent) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"late_penalty_percent": latePenaltyMsg})
+		return
+	}
+	allowLate := true
+	if req.AllowLate != nil {
+		allowLate = *req.AllowLate
+	}
+	latePenalty := 0
+	if req.LatePenaltyPercent != nil {
+		latePenalty = *req.LatePenaltyPercent
+	}
 	weight := 100
 	if req.Weight != nil {
 		weight = *req.Weight
@@ -64,6 +84,7 @@ func (h *Handler) CreateCheckpoint(w http.ResponseWriter, r *http.Request) {
 	cp, err := h.service.CreateCheckpoint(r.Context(), claims.OrgID, assignmentID, ProjectCheckpoint{
 		Title: req.Title, Description: req.Description, Position: req.Position,
 		DueAt: req.DueAt, Weight: weight, RequiresMR: requiresMR, RequiresCIPass: requiresCIPass, Kind: kind,
+		AllowLate: allowLate, LatePenaltyPercent: latePenalty,
 	})
 	if err != nil {
 		writeDomainError(w, err)
@@ -98,6 +119,10 @@ func (h *Handler) UpdateCheckpoint(w http.ResponseWriter, r *http.Request) {
 	}
 	if patch.Kind != nil && !ValidCheckpointKinds[*patch.Kind] {
 		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"kind": "Not a recognized checkpoint kind."})
+		return
+	}
+	if patch.LatePenaltyPercent != nil && !validLatePenalty(*patch.LatePenaltyPercent) {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"late_penalty_percent": latePenaltyMsg})
 		return
 	}
 	cp, err := h.service.UpdateCheckpoint(r.Context(), claims.OrgID, chi.URLParam(r, "checkpointID"), patch)
@@ -143,10 +168,6 @@ func (h *Handler) GradeSubmission(w http.ResponseWriter, r *http.Request) {
 	}
 	var patch GradePatch
 	if !httputil.DecodeJSON(w, r, &patch) {
-		return
-	}
-	if patch.Score < 0 || patch.Score > 100 {
-		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"score": "score must be between 0 and 100."})
 		return
 	}
 	updated, err := h.service.GradeSubmission(r.Context(), claims.OrgID, chi.URLParam(r, "teamID"), chi.URLParam(r, "checkpointID"), claims.UserID, patch)

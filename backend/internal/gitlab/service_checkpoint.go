@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/mindforge/backend/internal/notifications"
@@ -129,6 +130,9 @@ func (s *Service) ListSubmissions(ctx context.Context, orgID, checkpointID strin
 // notification per grade change, not just per checkpoint — is a real design
 // question this batch doesn't need to answer yet).
 func (s *Service) GradeSubmission(ctx context.Context, orgID, teamID, checkpointID string, gradedBy string, patch GradePatch) (*ProjectTeamCheckpoint, error) {
+	if patch.Score < 0 || patch.Score > MaxCheckpointScore {
+		return nil, fmt.Errorf("gitlab.GradeSubmission: %w", ErrScoreOutOfRange)
+	}
 	if _, err := s.repo.GetTeam(ctx, orgID, teamID); err != nil {
 		return nil, fmt.Errorf("gitlab.GradeSubmission: %w", err)
 	}
@@ -236,6 +240,12 @@ func (s *Service) TryMergeCheckpoint(ctx context.Context, orgID, teamID, checkpo
 	}
 	if ptc.MRIID == nil {
 		return nil, fmt.Errorf("gitlab: try merge checkpoint: %w: no merge request submitted for this checkpoint yet", ErrConflict)
+	}
+	// Merging is the submission gate: past due_at (or flagged late by the
+	// commit-snapshot job) it is refused when the checkpoint disallows late work.
+	late := ptc.IsLate || (cp.DueAt != nil && time.Now().After(*cp.DueAt))
+	if late && !cp.AllowLate {
+		return nil, fmt.Errorf("gitlab: try merge checkpoint: %w", ErrLateNotAllowed)
 	}
 	if ptc.ApprovalsCount < assignment.RequiredApprovals {
 		return nil, fmt.Errorf("gitlab: try merge checkpoint: %w: %d of %d required approvals",

@@ -686,31 +686,35 @@ var ValidCheckpointKinds = map[string]bool{
 // not here — migration 023 gives project_checkpoints no such column of its
 // own (confirmed directly against the migration rather than assumed).
 type ProjectCheckpoint struct {
-	ID                string     `json:"id"`
-	OrgID             string     `json:"org_id"`
-	AssignmentID      string     `json:"assignment_id"`
-	Title             string     `json:"title"`
-	Description       *string    `json:"description,omitempty"`
-	Position          int        `json:"position"`
-	DueAt             *time.Time `json:"due_at,omitempty"`
-	Weight            int        `json:"weight"`
-	RequiresMR        bool       `json:"requires_mr"`
-	RequiresCIPass    bool       `json:"requires_ci_pass"`
-	Kind              string     `json:"kind"`
-	GitlabMilestoneID *int64     `json:"gitlab_milestone_id,omitempty"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
+	ID                 string     `json:"id"`
+	OrgID              string     `json:"org_id"`
+	AssignmentID       string     `json:"assignment_id"`
+	Title              string     `json:"title"`
+	Description        *string    `json:"description,omitempty"`
+	Position           int        `json:"position"`
+	DueAt              *time.Time `json:"due_at,omitempty"`
+	Weight             int        `json:"weight"`
+	RequiresMR         bool       `json:"requires_mr"`
+	RequiresCIPass     bool       `json:"requires_ci_pass"`
+	Kind               string     `json:"kind"`
+	AllowLate          bool       `json:"allow_late"`
+	LatePenaltyPercent int        `json:"late_penalty_percent"`
+	GitlabMilestoneID  *int64     `json:"gitlab_milestone_id,omitempty"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
 }
 
 // CheckpointPatch is PATCH .../checkpoints/{checkpointID}'s editable field set.
 type CheckpointPatch struct {
-	Title          *string    `json:"title"`
-	Description    *string    `json:"description"`
-	DueAt          *time.Time `json:"due_at"`
-	Weight         *int       `json:"weight"`
-	RequiresMR     *bool      `json:"requires_mr"`
-	RequiresCIPass *bool      `json:"requires_ci_pass"`
-	Kind           *string    `json:"kind"`
+	Title              *string    `json:"title"`
+	Description        *string    `json:"description"`
+	DueAt              *time.Time `json:"due_at"`
+	Weight             *int       `json:"weight"`
+	RequiresMR         *bool      `json:"requires_mr"`
+	RequiresCIPass     *bool      `json:"requires_ci_pass"`
+	Kind               *string    `json:"kind"`
+	AllowLate          *bool      `json:"allow_late"`
+	LatePenaltyPercent *int       `json:"late_penalty_percent"`
 }
 
 // ─── Batch 7: SDLC workflow — design proposals/voting, task board ─────────
@@ -777,29 +781,34 @@ type AssignmentOwnershipView struct {
 // checkpoint — MR-as-submission, CI result, approval count, lateness, and
 // grade all live on this one row (migration 023's own consolidation).
 type ProjectTeamCheckpoint struct {
-	ID              string     `json:"id"`
-	OrgID           string     `json:"org_id"`
-	TeamID          string     `json:"team_id"`
-	CheckpointID    string     `json:"checkpoint_id"`
-	MRIID           *int64     `json:"mr_iid,omitempty"`
-	MRID            *int64     `json:"mr_id,omitempty"`
-	MRWebURL        *string    `json:"mr_web_url,omitempty"`
-	MRState         *string    `json:"mr_state,omitempty"`
-	ApprovalsCount  int        `json:"approvals_count"`
-	CIStatus        string     `json:"ci_status"`
-	CIPipelineID    *int64     `json:"ci_pipeline_id,omitempty"`
-	SnapshotSHA     *string    `json:"snapshot_sha,omitempty"`
-	SnapshotAt      *time.Time `json:"snapshot_at,omitempty"`
-	IsLate          bool       `json:"is_late"`
-	LateCommitCount int        `json:"late_commit_count"`
-	Score           *float64   `json:"score,omitempty"`
-	Feedback        *string    `json:"feedback,omitempty"`
-	GradedBy        *string    `json:"graded_by,omitempty"`
-	GradedAt        *time.Time `json:"graded_at,omitempty"`
-	Status          string     `json:"status"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	ID                        string     `json:"id"`
+	OrgID                     string     `json:"org_id"`
+	TeamID                    string     `json:"team_id"`
+	CheckpointID              string     `json:"checkpoint_id"`
+	MRIID                     *int64     `json:"mr_iid,omitempty"`
+	MRID                      *int64     `json:"mr_id,omitempty"`
+	MRWebURL                  *string    `json:"mr_web_url,omitempty"`
+	MRState                   *string    `json:"mr_state,omitempty"`
+	ApprovalsCount            int        `json:"approvals_count"`
+	CIStatus                  string     `json:"ci_status"`
+	CIPipelineID              *int64     `json:"ci_pipeline_id,omitempty"`
+	SnapshotSHA               *string    `json:"snapshot_sha,omitempty"`
+	SnapshotAt                *time.Time `json:"snapshot_at,omitempty"`
+	IsLate                    bool       `json:"is_late"`
+	LateCommitCount           int        `json:"late_commit_count"`
+	Score                     *float64   `json:"score,omitempty"`
+	RawScore                  *float64   `json:"raw_score,omitempty"`
+	LatePenaltyAppliedPercent int        `json:"late_penalty_applied_percent"`
+	Feedback                  *string    `json:"feedback,omitempty"`
+	GradedBy                  *string    `json:"graded_by,omitempty"`
+	GradedAt                  *time.Time `json:"graded_at,omitempty"`
+	Status                    string     `json:"status"`
+	CreatedAt                 time.Time  `json:"created_at"`
+	UpdatedAt                 time.Time  `json:"updated_at"`
 }
+
+// MaxCheckpointScore is the maximum raw score a checkpoint can be graded at.
+const MaxCheckpointScore = 100
 
 // GradePatch is PATCH .../submissions/{teamID}/grade's request body.
 type GradePatch struct {

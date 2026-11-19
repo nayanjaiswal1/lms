@@ -219,6 +219,8 @@ export interface ProjectCheckpoint {
   weight: number;
   requires_mr: boolean;
   requires_ci_pass: boolean;
+  allow_late: boolean;
+  late_penalty_percent: number;
   kind: CheckpointKind;
   gitlab_milestone_id: number | null;
   created_at: string;
@@ -244,6 +246,8 @@ export interface ProjectTeamCheckpoint {
   is_late: boolean;
   late_commit_count: number;
   score: number | null;
+  raw_score: number | null;
+  late_penalty_applied_percent: number;
   feedback: string | null;
   graded_by: string | null;
   graded_at: string | null;
