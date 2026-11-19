@@ -1,0 +1,41 @@
+import { PLATFORM_ROLE_LABEL } from "@/lib/platform";
+import { getPlatformStaff } from "@/lib/server/change-requests";
+import { AddStaffForm } from "./add-staff-form";
+import { DemoteStaffButton } from "./demote-staff-button";
+
+interface StaffSectionProps {
+  ownerId: string;
+}
+
+/** Owner-only: who has platform access, plus appoint/remove controls. */
+export async function StaffSection({ ownerId }: StaffSectionProps) {
+  const staff = await getPlatformStaff();
+
+  return (
+    <section className="mt-10">
+      <h2 className="section-title">Platform staff</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Staff can review change requests, access requests, pricing and features. Only the Platform owner manages this list.
+      </p>
+      <div className="mt-4">
+        <AddStaffForm />
+      </div>
+      <ul className="stack-sm mt-4">
+        {staff.map((member) => (
+          <li className="card-base flex items-center justify-between gap-3 p-4" key={member.id}>
+            <div className="min-w-0">
+              <p className="truncate font-medium text-foreground">{member.name}</p>
+              <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="text-sm text-muted-foreground">{PLATFORM_ROLE_LABEL[member.platform_role]}</span>
+              {member.platform_role === "platform_admin" && member.id !== ownerId && (
+                <DemoteStaffButton name={member.name} userId={member.id} />
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

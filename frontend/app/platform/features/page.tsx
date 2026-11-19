@@ -1,41 +1,24 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { apiGet } from "@/lib/server/api";
-import ROUTES from "@/lib/routes";
+import { OrgFeatureTable } from "@/app/platform/features/org-feature-table";
+import type { Page } from "@/lib/pagination";
 import type { AdminOrgSummary } from "@/lib/orgs/types";
-import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { PageHeader } from "@/components/shared/page-header";
 
 export const metadata: Metadata = {
   title: "Features — Platform Console",
 };
 
-function statusVariant(status: string): "default" | "secondary" | "destructive" | "outline" {
-  switch (status) {
-    case "active": return "default";
-    case "suspended": return "destructive";
-    default: return "outline";
-  }
-}
-
 export default async function PlatformFeaturesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; cursor?: string }>;
+  searchParams: Promise<{ search?: string }>;
 }) {
-  const { search, cursor } = await searchParams;
-  const params = new URLSearchParams();
-  if (search?.trim()) params.set("search", search.trim());
-  if (cursor) params.set("cursor", cursor);
-  const qs = params.size ? `?${params}` : "";
-  const { items: orgs, next_cursor: nextCursor } = await apiGet<{
-    items: AdminOrgSummary[];
-    next_cursor?: string;
-  }>(`/api/admin/orgs${qs}`);
-
-  const nextParams = new URLSearchParams(params);
-  if (nextCursor) nextParams.set("cursor", nextCursor);
+  const { search } = await searchParams;
+  const searchTerm = search?.trim() ?? "";
+  const qs = searchTerm ? `?${new URLSearchParams({ search: searchTerm })}` : "";
+  const page = await apiGet<Page<AdminOrgSummary>>(`/api/admin/orgs${qs}`);
+  const orgs = page.items;
 
   return (
     <div className="page-container">
@@ -47,37 +30,7 @@ export default async function PlatformFeaturesPage({
             <p className="text-muted-foreground">No organisations found.</p>
           </div>
         ) : (
-          <ResponsiveTable>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="whitespace-nowrap border-b border-border text-left text-muted-foreground">
-                  <th className="pb-2 pr-6 font-medium">Organisation</th>
-                  <th className="pb-2 pr-4 font-medium">Slug</th>
-                  <th className="pb-2 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orgs.map((org) => (
-                  <tr className="border-b border-border last:border-0 hover:bg-muted/50 whitespace-nowrap" key={org.id}>
-                    <td className="py-3 pr-6">
-                      <Link className="font-medium hover:underline" href={ROUTES.platformOrgFeatures(org.id)}>
-                        {org.name}
-                      </Link>
-                    </td>
-                    <td className="py-3 pr-4 font-mono text-xs text-muted-foreground">{org.slug}</td>
-                    <td className="py-3">
-                      <Badge variant={statusVariant(org.status)}>{org.status}</Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ResponsiveTable>
-        )}
-        {nextCursor && (
-          <Link className="mt-4 inline-block text-sm font-medium hover:underline" href={`?${nextParams}`}>
-            Next page
-          </Link>
+          <OrgFeatureTable page={page} search={searchTerm} />
         )}
       </section>
     </div>

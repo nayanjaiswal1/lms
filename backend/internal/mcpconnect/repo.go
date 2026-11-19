@@ -470,7 +470,7 @@ func (r *Repo) ListActionLog(ctx context.Context, userID string, cursorCreatedAt
 		rows, err = r.pool.Query(ctx,
 			`SELECT `+actionLogColumns+`
 			 FROM audit_logs
-			 WHERE source = 'mcp' AND actor_user_id = $1 AND (created_at, id) < ($2, $3::uuid)
+			 WHERE source = 'mcp' AND actor_user_id = $1 AND (created_at, id) < ($2, $3::bigint)
 			 ORDER BY created_at DESC, id DESC
 			 LIMIT $4`,
 			userID, cursorCreatedAt, cursorID, limit)

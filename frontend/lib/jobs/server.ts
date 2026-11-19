@@ -3,7 +3,7 @@ import "server-only";
 import { apiGet, apiAction } from "@/lib/server/api";
 import type { Job, JobRun, OrgJobStats } from "@/lib/jobs/types";
 
-interface JobsFilter {
+export interface JobsFilter {
   status?: string;
   handler?: string;
   after?: string;
@@ -20,17 +20,21 @@ interface JobDetail {
   runs: JobRun[];
 }
 
-export async function fetchOrgJobs(
-  orgID: string,
-  filter: JobsFilter,
-): Promise<JobListPage> {
+export function orgJobsPath(orgID: string, filter: JobsFilter): string {
   const params = new URLSearchParams();
   if (filter.status) params.set("status", filter.status);
   if (filter.handler) params.set("handler", filter.handler);
   if (filter.after) params.set("after", filter.after);
   if (filter.limit !== undefined) params.set("limit", String(filter.limit));
   const qs = params.toString();
-  return apiGet<JobListPage>(`/api/orgs/${orgID}/jobs${qs ? `?${qs}` : ""}`);
+  return `/api/orgs/${orgID}/jobs${qs ? `?${qs}` : ""}`;
+}
+
+export async function fetchOrgJobs(
+  orgID: string,
+  filter: JobsFilter,
+): Promise<JobListPage> {
+  return apiGet<JobListPage>(orgJobsPath(orgID, filter));
 }
 
 export async function fetchJob(

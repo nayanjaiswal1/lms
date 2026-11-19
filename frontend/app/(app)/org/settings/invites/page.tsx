@@ -40,7 +40,7 @@ interface InvitePage {
   total: number;
 }
 
-interface SearchParams { status?: string; cursor?: string }
+interface SearchParams { status?: string }
 interface Props { searchParams: Promise<SearchParams> }
 
 export default async function OrgInvitesPage({ searchParams }: Props) {
@@ -77,8 +77,7 @@ export default async function OrgInvitesPage({ searchParams }: Props) {
 
       <InviteManager
         currentStatus={status}
-        initialInvites={invitePage.invites}
-        initialNextCursor={invitePage.next_cursor}
+        page={{ items: invitePage.invites ?? [], next_cursor: invitePage.next_cursor || undefined }}
         orgId={activeOrg.id}
       />
     </main>

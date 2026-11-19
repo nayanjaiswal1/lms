@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,7 +7,11 @@ import { cn } from "@/lib/utils";
 import {
   forceRetryJobAction,
   cancelJobAction,
+  loadMoreAdminJobsAction,
 } from "@/app/platform/jobs/actions";
+import { InfiniteSentinel } from "@/components/shared/infinite-sentinel";
+import type { Page } from "@/lib/pagination";
+import { useInfinitePage } from "@/lib/use-infinite-page";
 import ROUTES from "@/lib/routes";
 import type { Job, JobStatus } from "@/lib/jobs/types";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
@@ -48,13 +54,11 @@ interface FilterParams {
   org_id?: string;
   status?: string;
   handler?: string;
-  after?: string;
 }
 
 interface Props {
-  jobs: Job[];
+  page: Page<Job>;
   canManage: boolean;
-  nextCursor: string;
   currentParams: FilterParams;
 }
 
@@ -91,12 +95,10 @@ function StatusFilterPills({ current, orgId, handler }: {
   );
 }
 
-export function JobsTable({ jobs, canManage, nextCursor, currentParams }: Props) {
-  const nextParams = new URLSearchParams();
-  if (currentParams.org_id) nextParams.set("org_id", currentParams.org_id);
-  if (currentParams.status) nextParams.set("status", currentParams.status);
-  if (currentParams.handler) nextParams.set("handler", currentParams.handler);
-  if (nextCursor) nextParams.set("after", nextCursor);
+export function JobsTable({ page, canManage, currentParams }: Props) {
+  const { items: jobs, hasMore, loading, fetchNext } = useInfinitePage(page, (cursor) =>
+    loadMoreAdminJobsAction(currentParams, cursor),
+  );
 
   return (
     <>
@@ -191,15 +193,7 @@ export function JobsTable({ jobs, canManage, nextCursor, currentParams }: Props)
         </ResponsiveTable>
       )}
 
-      {nextCursor && (
-        <div className="mt-4 flex justify-center">
-          <Button asChild variant="outline">
-            <Link href={`${ROUTES.PLATFORM_JOBS}?${nextParams.toString()}`}>
-              Load more
-            </Link>
-          </Button>
-        </div>
-      )}
+      <InfiniteSentinel hasMore={hasMore} loading={loading} onVisible={fetchNext} />
     </>
   );
 }
