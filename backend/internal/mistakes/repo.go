@@ -89,16 +89,16 @@ var statusDerivationCTE = fmt.Sprintf(`
 		       (la.meta->>'subject')::text AS subject,
 		       (la.meta->>'topic_tag')::text AS topic_tag,
 		       COALESCE(la.meta->>'sub_topic', '') AS sub_topic,
-		       ROW_NUMBER() OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS rn,
-		       LAG(la.created_at)    OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_created_at,
-		       LAG(la.created_at, 2) OVER (PARTITION BY (la.meta->>'category') ORDER BY la.created_at) AS prev_prev_created_at,
+		       ROW_NUMBER() OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS rn,
+		       LAG(la.created_at)    OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS prev_created_at,
+		       LAG(la.created_at, 2) OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS prev_prev_created_at,
 		       (c.interval_days >= %[1]d) AS mastered,
 		       CASE WHEN c.interval_days >= %[1]d THEN c.last_reviewed_at END AS mastered_at
 		FROM learning_annotations la
 		LEFT JOIN srs_items c ON c.annotation_id = la.id
 		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'
 	)
-	SELECT id, user_id, category, text, (meta->>'corrected_text')::text, source_id, mastered_at, created_at, path_id, subject, topic_tag, sub_topic,
+	SELECT id, user_id, category, text, (meta->>'corrected_text')::text AS corrected_text, source_id, mastered_at, created_at, path_id, subject, topic_tag, sub_topic,
 	       CASE
 	         WHEN mastered THEN '`+StatusResolved+`'
 	         WHEN rn = 1 THEN '`+StatusNew+`'
@@ -107,6 +107,12 @@ var statusDerivationCTE = fmt.Sprintf(`
 	         ELSE '`+StatusImproving+`'
 	       END AS status
 	FROM ordered`, MasteredIntervalDays)
+
+// categoryKeySQL is the SQL for a category's identity: "Off-by-one", "off by one"
+// and "OFF_BY_ONE" are one weak spot. col is a text expression.
+func categoryKeySQL(col string) string {
+	return "COALESCE(NULLIF(regexp_replace(lower(" + col + "), '[^[:alnum:]]+', '', 'g'), ''), lower(" + col + "))"
+}
 
 // List returns the user's mistake timeline, newest first, optionally
 // filtered by category/date range.
