@@ -367,6 +367,7 @@ revert both URLs to `localhost` when done.
 | `LABPROXY_ALLOWED_ORIGINS` | – (required) | Origins allowed to open lab terminals |
 | `LABS_PIDS_LIMIT`, `LABS_NETWORK_PER_SESSION`, `LABS_NETWORK_INTERNAL`, `LABS_PROXY_CONTAINER` | see docs/labs.md | Lab isolation |
 | `OPS_QUEUE_STALE_MINUTES` | `15` | ops.health alerts when a queued job has waited longer than this |
+| `OPS_BACKUP_STALE_HOURS` | `0` (off; `.env.prod.example` sets `26`) | ops.health alerts when no successful backup is recorded within this many hours, or the latest restore drill failed (docs/backup-dr.md) |
 | `OPS_EMAIL_DEAD_RATE_PERCENT` | `50` | ops.health alerts when this % of email.send jobs finished dead in the last 15 min |
 | `OPS_EMAIL_DEAD_MIN_SAMPLE` | `5` | Minimum finished email.send jobs in that window before the rate is evaluated |
 | `RETENTION_*_DAYS` | see `.env.example` | Retention windows (0 disables); includes `RETENTION_MCP_CONNECTION_DAYS` (default 90, revoked/expired MCP connections) |

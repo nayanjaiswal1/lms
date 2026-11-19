@@ -444,6 +444,7 @@ type Config struct {
 	OrphanThreshold         time.Duration
 	// Ops health checks (jobs/handlers/ops_health.go).
 	OpsQueueStaleMinutes    int
+	OpsBackupStaleHours     int // 0 disables the stale-backup alert
 	OpsEmailDeadRatePercent int
 	OpsEmailDeadMinSample   int
 
@@ -745,6 +746,7 @@ func Load() *Config {
 	cfg.OrphanReaperInterval = parseDuration("ORPHAN_REAPER_INTERVAL", "30s")
 	cfg.OrphanThreshold = parseDuration("ORPHAN_THRESHOLD", "60s")
 	cfg.OpsQueueStaleMinutes = getEnvInt("OPS_QUEUE_STALE_MINUTES", 15)
+	cfg.OpsBackupStaleHours = getEnvInt("OPS_BACKUP_STALE_HOURS", 0)
 	cfg.OpsEmailDeadRatePercent = getEnvInt("OPS_EMAIL_DEAD_RATE_PERCENT", 50)
 	cfg.OpsEmailDeadMinSample = getEnvInt("OPS_EMAIL_DEAD_MIN_SAMPLE", 5)
 	cfg.SchedulerLeaderTTL = parseDuration("SCHEDULER_LEADER_TTL", "30s")

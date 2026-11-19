@@ -64,6 +64,15 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
 		return
 	}
+	if len(os.Args) > 1 {
+		if handled, err := runErasureCmd(ctx, os.Args[1], pool, cfg); handled {
+			if err != nil {
+				fatal("erasure command failed", err)
+			}
+			return
+		}
+	}
+	metrics.RegisterBackupAge(pool)
 
 	if cfg.ShouldSeedDev() {
 		if err := db.SeedDev(ctx, pool); err != nil {

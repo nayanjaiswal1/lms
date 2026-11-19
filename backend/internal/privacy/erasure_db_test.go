@@ -93,3 +93,41 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		t.Errorf("capture blob not deleted: %v", store.deleted)
 	}
 }
+
+// A restore resurrects accounts erased after the snapshot; ReErase must erase them
+// again, skip accounts already erased or absent from the restored DB, and
+// ErasedUserIDs must list them for the next restore.
+func TestReErase_ReplaysErasureAfterRestore(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	repo := NewRepo(pool, &fakeStore{})
+
+	seed := func(email string) string {
+		var id string
+		if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'Restore Test') RETURNING id`, email+"@"+testdomain.Domain).Scan(&id); err != nil {
+			t.Fatalf("seed user: %v", err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO entries (user_id, entry_type, content) VALUES ($1, 'diary', 'private')`, id); err != nil {
+			t.Fatalf("seed entry: %v", err)
+		}
+		return id
+	}
+	alreadyErased, resurrected := seed("already-erased"), seed("resurrected")
+	if err := repo.AnonymizeAndDeletePII(ctx, alreadyErased); err != nil {
+		t.Fatalf("erase: %v", err)
+	}
+
+	const absent = "00000000-0000-0000-0000-000000000001"
+	n, err := repo.ReErase(ctx, []string{alreadyErased, absent, resurrected})
+	if err != nil || n != 1 {
+		t.Fatalf("ReErase = %d, %v; want 1, nil", n, err)
+	}
+	var entries int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM entries WHERE user_id = $1`, resurrected).Scan(&entries); err != nil || entries != 0 {
+		t.Fatalf("resurrected diary survived: %d, %v", entries, err)
+	}
+	ids, err := repo.ErasedUserIDs(ctx)
+	if err != nil || len(ids) != 2 {
+		t.Fatalf("ErasedUserIDs = %v, %v; want both accounts", ids, err)
+	}
+}
