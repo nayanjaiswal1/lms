@@ -86,11 +86,24 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 
+	// The unique index (idx_learning_annotations_highlight_unique) makes the same
+	// passage in the same source one highlight; a repeat returns the existing row.
 	err = tx.QueryRow(ctx,
-		`INSERT INTO learning_annotations
-		   (user_id, source_type, source_id, annotation_type, text, meta, saved_for_revision)
-		 VALUES ($1, $2, $3, 'highlight', $4, $5::jsonb, $6)
-		 RETURNING id, user_id, source_type, source_id, text, saved_for_revision, meta, created_at, updated_at`,
+		`WITH ins AS (
+		   INSERT INTO learning_annotations
+		     (user_id, source_type, source_id, annotation_type, text, meta, saved_for_revision)
+		   VALUES ($1, $2, $3, 'highlight', $4, $5::jsonb, $6)
+		   ON CONFLICT DO NOTHING
+		   RETURNING id, user_id, source_type, source_id, text, saved_for_revision, meta, created_at, updated_at
+		 )
+		 SELECT * FROM ins
+		 UNION ALL
+		 SELECT id, user_id, source_type, source_id, text, saved_for_revision, meta, created_at, updated_at
+		   FROM learning_annotations
+		  WHERE annotation_type = 'highlight' AND user_id = $1 AND source_type = $2
+		    AND source_id IS NOT DISTINCT FROM $3::uuid AND text_fp = content_fingerprint($4)
+		    AND NOT EXISTS (SELECT 1 FROM ins)
+		 LIMIT 1`,
 		userID, req.SourceType, req.SourceID, req.SelectedText, metaBytes, req.SaveForRevision,
 	).Scan(
 		&h.ID, &h.UserID, &h.SourceType, &h.SourceID, &h.SelectedText, &h.SavedForRevision, &metaRaw, &h.CreatedAt, &h.UpdatedAt,
@@ -99,6 +112,12 @@ func (r *Repo) Create(ctx context.Context, userID, textHash string, req CreateRe
 		return Highlight{}, fmt.Errorf("highlights: create: %w", err)
 	}
 	if req.SaveForRevision {
+		if !h.SavedForRevision {
+			if _, err := tx.Exec(ctx, `UPDATE learning_annotations SET saved_for_revision = true, updated_at = now() WHERE id = $1`, h.ID); err != nil {
+				return Highlight{}, fmt.Errorf("highlights: create: save for revision: %w", err)
+			}
+			h.SavedForRevision = true
+		}
 		if _, err := ensureCardTx(ctx, tx, userID, h.ID, h.SelectedText); err != nil {
 			return Highlight{}, err
 		}
