@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/nayanjaiswal1/lms/compare/v0.3.0...v0.4.0) (2026-11-19)
+
+
+### Features
+
+* **frontend:** infinite scroll for cursor lists ([#392](https://github.com/nayanjaiswal1/lms/issues/392)) ([bcfdfe0](https://github.com/nayanjaiswal1/lms/commit/bcfdfe0e7e987885fd6fbf24cc80c75d3450aa70))
+
+
+### Bug Fixes
+
+* **assessment:** read question content from question_versions ([#388](https://github.com/nayanjaiswal1/lms/issues/388)) ([eefc204](https://github.com/nayanjaiswal1/lms/commit/eefc204fd411ee3eaf86f820ab8145f3da822645))
+* **mcpconnect:** cast activity log cursor id to bigint ([#393](https://github.com/nayanjaiswal1/lms/issues/393)) ([2471ecc](https://github.com/nayanjaiswal1/lms/commit/2471ecc0b2262a063c7d8455945abc6cda50c512))
+
 ## [0.3.0](https://github.com/nayanjaiswal1/lms/compare/v0.2.0...v0.3.0) (2026-11-14)
 
 
