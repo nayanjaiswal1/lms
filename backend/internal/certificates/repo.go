@@ -13,6 +13,7 @@ import (
 var (
 	ErrNotFound         = errors.New("certificates: not found")
 	ErrAlreadyCertified = errors.New("certificates: certificate already issued for this course")
+	ErrAlreadyRevoked   = errors.New("certificates: certificate already revoked")
 )
 
 type Repo struct {
@@ -229,7 +230,7 @@ func (r *Repo) ListMyCertificates(ctx context.Context, userID string) ([]Certifi
 		 FROM certificates cert
 		 JOIN courses c ON c.id = cert.course_id
 		 JOIN users u ON u.id = cert.user_id
-		 WHERE cert.user_id = $1
+		 WHERE cert.user_id = $1 AND cert.revoked_at IS NULL
 		 ORDER BY cert.issued_at DESC`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("certificates: list my certificates: %w", err)
@@ -253,13 +254,13 @@ func (r *Repo) GetByUUID(ctx context.Context, certUUID string) (CertificateView,
 	var v CertificateView
 	err := r.pool.QueryRow(ctx,
 		`SELECT cert.id, cert.user_id, cert.course_id, cert.assessment_attempt_id, cert.issued_at, cert.cert_uuid,
-		        cert.issue_type, cert.issued_by, c.title, u.name
+		        cert.issue_type, cert.issued_by, c.title, u.name, cert.revoked_at
 		 FROM certificates cert
 		 JOIN courses c ON c.id = cert.course_id
 		 JOIN users u ON u.id = cert.user_id
 		 WHERE cert.cert_uuid = $1`, certUUID,
 	).Scan(&v.ID, &v.UserID, &v.CourseID, &v.AssessmentAttemptID, &v.IssuedAt, &v.CertUUID,
-		&v.IssueType, &v.IssuedBy, &v.CourseTitle, &v.LearnerName)
+		&v.IssueType, &v.IssuedBy, &v.CourseTitle, &v.LearnerName, &v.RevokedAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return CertificateView{}, ErrNotFound
@@ -267,6 +268,38 @@ func (r *Repo) GetByUUID(ctx context.Context, certUUID string) (CertificateView,
 		return CertificateView{}, fmt.Errorf("certificates: get by uuid: %w", err)
 	}
 	return v, nil
+}
+
+// Revoke marks a course certificate in orgID revoked. ErrNotFound when it does
+// not exist in that org, ErrAlreadyRevoked when already revoked; the update is
+// conditional so concurrent revokes cannot overwrite the first reason.
+func (r *Repo) Revoke(ctx context.Context, orgID, certID, revokedBy, reason string) error {
+	tag, err := r.pool.Exec(ctx,
+		`UPDATE certificates cert SET revoked_at = now(), revoked_by = $3, revoked_reason = $4
+		 FROM courses c
+		 WHERE cert.id = $2 AND c.id = cert.course_id AND c.org_id = $1 AND cert.revoked_at IS NULL`,
+		orgID, certID, revokedBy, reason)
+	if err != nil {
+		return fmt.Errorf("certificates: revoke: %w", err)
+	}
+	if tag.RowsAffected() == 1 {
+		return nil
+	}
+	var revoked bool
+	err = r.pool.QueryRow(ctx,
+		`SELECT cert.revoked_at IS NOT NULL FROM certificates cert
+		 JOIN courses c ON c.id = cert.course_id
+		 WHERE cert.id = $2 AND c.org_id = $1`, orgID, certID).Scan(&revoked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("certificates: revoke lookup: %w", err)
+	}
+	if revoked {
+		return ErrAlreadyRevoked
+	}
+	return ErrNotFound
 }
 
 // ─── Certificate threshold (stored in courses.certificate_threshold_percent) ─────

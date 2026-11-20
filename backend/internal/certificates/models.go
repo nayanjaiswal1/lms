@@ -88,16 +88,32 @@ type CertificateView struct {
 	Certificate
 	CourseTitle string `json:"course_title"`
 	LearnerName string `json:"learner_name"`
+	// RevokedAt is set when the certificate was revoked; the reason stays
+	// internal. Not serialised on the learner/admin views.
+	RevokedAt *time.Time `json:"-"`
 }
+
+// Public verification statuses.
+const (
+	StatusValid   = "valid"
+	StatusRevoked = "revoked"
+)
 
 // PublicCertificate is the minimal no-auth verification payload: no internal
 // user, course or attempt IDs.
 type PublicCertificate struct {
-	CertUUID    string    `json:"cert_uuid"`
-	CourseTitle string    `json:"course_title"`
-	LearnerName string    `json:"learner_name"`
-	IssuedAt    time.Time `json:"issued_at"`
-	IssueType   string    `json:"issue_type"`
+	CertUUID    string     `json:"cert_uuid"`
+	CourseTitle string     `json:"course_title"`
+	LearnerName string     `json:"learner_name"`
+	IssuedAt    time.Time  `json:"issued_at"`
+	IssueType   string     `json:"issue_type"`
+	Status      string     `json:"status"` // StatusValid | StatusRevoked
+	RevokedAt   *time.Time `json:"revoked_at,omitempty"`
+}
+
+// RevokeCertificateRequest is the body of POST /api/certificates/{id}/revoke.
+type RevokeCertificateRequest struct {
+	Reason string `json:"reason"`
 }
 
 // ─── Request / Response ───────────────────────────────────────────────────────
