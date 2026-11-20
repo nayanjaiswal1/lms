@@ -1197,3 +1197,8 @@ export const BUDDY_COPY = {
   failed: "Couldn't update your study buddy.",
   tokenInvalid: "That invite link is no longer valid.",
 } as const;
+
+/** Brand loader copy. The 300 ms show-delay lives in globals.css (.brand-loader). */
+export const BRAND_LOADER_COPY = {
+  srLabel: "Loading",
+} as const;
