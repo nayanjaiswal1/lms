@@ -13,6 +13,10 @@
 # schema migrations missing from the restored dump (scripts/db-migrate.sh)
 # so the schema matches the currently deployed backend code.
 #
+# After the stack is back up, accounts erased since the backup are erased again
+# (server reerase). Optional ERASURE_LEDGER=<file of user ids> adds ids kept
+# off-host. Runbooks: docs/backup-dr.md.
+#
 # On failure, posts to BACKUP_ALERT_WEBHOOK (if set in .env.prod) — see
 # scripts/lib-alert.sh.
 # ══════════════════════════════════════════════════════════════════════════════
@@ -42,13 +46,15 @@ set +a
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib-alert.sh"
 trap 'alert_on_failure "restore-prod.sh"' ERR
+PG_CONTAINER="mindforge_postgres_prod"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib-backup.sh"
 
 TARGET="${1:-}"
 ASSUME_YES=0
 [[ "${2:-}" == "--yes" || "${1:-}" == "--yes" ]] && ASSUME_YES=1
 [[ -n "$TARGET" ]] || error "Usage: $0 <timestamp|latest> [--yes]"
 
-PG_CONTAINER="mindforge_postgres_prod"
 MINIO_VOLUME="mindforge_minio_prod"
 CADDY_DATA_VOLUME="mindforge_caddy_data"
 CADDY_CONFIG_VOLUME="mindforge_caddy_config"
@@ -94,7 +100,7 @@ PLAIN="$(mktemp -d)"
 trap 'rm -rf "$PLAIN"' EXIT
 for name in "${CHAIN[@]}"; do
   mkdir -p "${PLAIN}/${name}"
-  for f in postgres.dump minio.tar.gz caddy.tar.gz; do
+  for f in postgres.dump minio.tar.gz caddy.tar.gz erased_ids; do
     src="${BACKUP_ROOT}/${name}/${f}"
     if [[ -f "${src}.age" ]]; then
       [[ -n "${BACKUP_AGE_IDENTITY:-}" ]] || error "Backup is encrypted: set BACKUP_AGE_IDENTITY to the age private key file."
@@ -104,6 +110,19 @@ for name in "${CHAIN[@]}"; do
     fi
   done
 done
+
+# ─── 1c. Collect erasure ledgers (users erased after the backup must stay erased) ─
+# Sources: accounts erased in the live DB right now (if the backend is still up),
+# the backup's own ledger, and an optional ERASURE_LEDGER file (ids, one per line)
+# kept off-host for the region-loss case. Replayed after the stack is back up.
+LEDGER="${PLAIN}/erasure_ledger"
+{
+  live_erased_ids 2>/dev/null || warn "Backend unreachable: live erasures not captured (see docs/backup-dr.md)."
+  [[ -f "${PLAIN}/${TARGET_DIR_NAME}/erased_ids" ]] && cat "${PLAIN}/${TARGET_DIR_NAME}/erased_ids"
+  [[ -n "${ERASURE_LEDGER:-}" ]] && cat "$ERASURE_LEDGER"
+  true
+} | grep . | sort -u > "$LEDGER" || true
+info "Erasure ledger: $(wc -l < "$LEDGER") account(s) to re-purge after restore."
 
 # ─── 2. Stop everything that reads/writes the data being restored ────────────
 info "Stopping backend, frontend, labproxy, caddy..."
@@ -166,5 +185,11 @@ until [[ "$(docker inspect -f '{{.State.Health.Status}}' mindforge_backend_prod 
   sleep 2
 done
 echo ""
+
+# ─── 7. Replay erasures ────────────────────────────────────────────────────────
+if [[ -s "$LEDGER" ]]; then
+  info "Re-purging accounts erased after the backup..."
+  docker exec -i "$BACKEND_CONTAINER" /app/server reerase < "$LEDGER"
+fi
 
 success "Restore complete from ${TARGET_DIR_NAME}."

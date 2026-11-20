@@ -21,7 +21,10 @@
 # on disk. The encrypted backup is also copied off-host when BACKUP_OFFSITE_DEST
 # (an rsync target) is set.
 #
-# Restore with scripts/restore-prod.sh.
+# Also writes an age-encrypted erased-account ledger (erased_ids.age) and records
+# the run in the backup_runs table (metric + stale-backup alert). Restore with
+# scripts/restore-prod.sh; verify restorability with scripts/restore-drill.sh.
+# Full strategy, RPO/RTO and runbooks: docs/backup-dr.md.
 #
 # On failure, posts to BACKUP_ALERT_WEBHOOK (if set in .env.prod) — see
 # scripts/lib-alert.sh. Unset means failures just exit non-zero, as before.
@@ -52,11 +55,13 @@ set +a
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib-alert.sh"
 trap 'alert_on_failure "backup-prod.sh"' ERR
+PG_CONTAINER="mindforge_postgres_prod"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib-backup.sh"
 
 [[ -n "${BACKUP_AGE_RECIPIENT:-}" ]] || error "BACKUP_AGE_RECIPIENT (age public key) is not set in .env.prod; refusing to write unencrypted backups."
 command -v age >/dev/null || error "age is not installed (https://github.com/FiloSottile/age)."
 
-PG_CONTAINER="mindforge_postgres_prod"
 MINIO_VOLUME="mindforge_minio_prod"
 CADDY_DATA_VOLUME="mindforge_caddy_data"
 CADDY_CONFIG_VOLUME="mindforge_caddy_config"
@@ -97,6 +102,15 @@ if [[ "$MODE" == "full" ]]; then
   date +%s > "$LAST_FULL_MARKER"
 fi
 
+# ─── 1b. Erasure ledger ────────────────────────────────────────────────────────
+# Taken BEFORE the dump so every id here is already erased inside it. A later
+# restore replays the union of ledgers to re-purge users erased after a backup.
+info "Recording erased-account ledger..."
+ERASED_IDS="${DEST}/erased_ids"
+live_ids="$(live_erased_ids)" || { warn "Backend unreachable; ledger falls back to the previous one."; live_ids=""; }
+{ echo "$live_ids"; cat "${STATE_DIR}/erased_ids" 2>/dev/null || true; } | grep . | sort -u > "$ERASED_IDS" || true
+cp -f "$ERASED_IDS" "${STATE_DIR}/erased_ids"
+
 # ─── 2. Postgres dump ──────────────────────────────────────────────────────────
 info "Dumping Postgres ($POSTGRES_DB)..."
 docker exec "$PG_CONTAINER" pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "${DEST}/postgres.dump"
@@ -127,7 +141,7 @@ success "Caddy archive: $(du -h "${DEST}/caddy.tar.gz" | cut -f1)"
 
 # ─── 4b. Encrypt (plaintext is removed) and optionally copy off-host ──────────
 info "Encrypting backup artifacts..."
-for f in postgres.dump minio.tar.gz caddy.tar.gz; do
+for f in postgres.dump minio.tar.gz caddy.tar.gz erased_ids; do
   age -r "$BACKUP_AGE_RECIPIENT" -o "${DEST}/${f}.age" "${DEST}/${f}"
   rm -f "${DEST}/${f}"
 done
@@ -161,5 +175,6 @@ if [[ -n "$LATEST_FULL" ]]; then
   done
 fi
 
+record_run backup ok "${TIMESTAMP}_${MODE}"
 success "Backup complete: ${DEST}"
 echo "  Restore with: bash scripts/restore-prod.sh ${TIMESTAMP}"

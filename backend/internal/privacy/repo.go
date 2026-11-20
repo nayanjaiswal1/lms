@@ -6,6 +6,7 @@ package privacy
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -274,6 +275,48 @@ func (r *Repo) AnonymizeAndDeletePII(ctx context.Context, userID string) error {
 		return fmt.Errorf("privacy: anonymize: commit: %w", err)
 	}
 	return nil
+}
+
+// ErasedUserIDs lists every account erased through AnonymizeAndDeletePII. The
+// backup scripts keep this list outside the database so a restore can replay
+// erasures that happened after the restored snapshot (docs/backup-dr.md).
+func (r *Repo) ErasedUserIDs(ctx context.Context) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `SELECT id::text FROM users WHERE status_reason = $1 ORDER BY id`, deletionReason)
+	if err != nil {
+		return nil, fmt.Errorf("privacy: list erased users: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("privacy: list erased users: %w", err)
+	}
+	return ids, nil
+}
+
+// ReErase erases each of userIDs that exists in this database and is not
+// already erased; ids absent from the database (created after the restored
+// snapshot) are skipped. Every id is attempted; the first failure is returned.
+// It returns how many accounts were erased.
+func (r *Repo) ReErase(ctx context.Context, userIDs []string) (int, error) {
+	erased := 0
+	var firstErr error
+	for _, id := range userIDs {
+		var reason *string
+		err := r.pool.QueryRow(ctx, `SELECT status_reason FROM users WHERE id = $1`, id).Scan(&reason)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && reason != nil && *reason == deletionReason) {
+			continue
+		}
+		if err == nil {
+			err = r.AnonymizeAndDeletePII(ctx, id)
+		}
+		if err != nil {
+			if firstErr == nil {
+				firstErr = fmt.Errorf("privacy: re-erase %s: %w", id, err)
+			}
+			continue
+		}
+		erased++
+	}
+	return erased, firstErr
 }
 
 // captureBlobKeys returns the object-storage keys of userID's uploaded
