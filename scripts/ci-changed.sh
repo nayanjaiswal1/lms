@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/ci-changed.sh — Jenkins 'Prepare': what changed since the last green build (the sha in
 # $JENKINS_HOME/mindforge-last-green-sha, written by the pipeline's post-success step). Prints KEY=true|false lines:
-#   backend    backend/ or content/ changed (coursegen tests read content/), so 'Backend / Test' must run
+#   backend    backend/ or content/ changed (tests read content/bundles), so 'Backend / Test' must run
 #   frontend   frontend/ changed, so 'Frontend / Check' must run
 #   docs_only  every changed file is docs/CI config with no runtime effect, so the whole build can be skipped
 # No recorded green sha, an unknown sha (force-push) or an empty diff (manual rebuild) means everything runs.

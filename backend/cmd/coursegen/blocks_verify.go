@@ -15,6 +15,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/labauthor"
@@ -27,9 +28,9 @@ import (
 // debugLabImage is the local debug-lab image (built by scripts/push-lab-images.sh).
 const debugLabImage = "mindforge/lab-debug:1"
 
-// defaultCoursesDir is the canonical course tree whose lab documents name the
-// platform recipes (and so their deterministic recipe ids).
-const defaultCoursesDir = "../content/courses"
+// defaultBundlesDir holds the course bundles whose recipe labs (labs/<key>/recipe.yaml)
+// are the platform recipes, and name their deterministic recipe ids.
+const defaultBundlesDir = "../content/bundles"
 
 // cacheRecipeFile is a verify-cache entry's recipe (a LabsetRecipe without id).
 const cacheRecipeFile = "recipe.json"
@@ -61,7 +62,7 @@ func runBlocksVerify(args []string) error {
 	cachedOnly := fs.Bool("cached-only", false, "with --artifact: assemble from --cache only (no Docker); fail if a recipe is not cached")
 	prune := fs.Bool("prune", false, "with --artifact and --cache and no recipe arguments: after success, delete cache entries not used by the current recipes and runtime")
 	runtimeID := fs.String("runtime-id", "", "lab runtime stamp the labset is for (default: read from the local lab image)")
-	coursesDir := fs.String("courses", defaultCoursesDir, "canonical course tree mapping recipe files to platform recipe ids")
+	bundlesDir := fs.String("bundles", defaultBundlesDir, "course bundles mapping recipe files to platform recipe ids")
 	gitSHA := fs.String("git-sha", os.Getenv("GIT_COMMIT"), "source commit recorded in the labset")
 	ciBuild := fs.String("ci-build", os.Getenv("BUILD_NUMBER"), "CI build number recorded in the labset")
 	if err := fs.Parse(args); err != nil {
@@ -97,7 +98,7 @@ func runBlocksVerify(args []string) error {
 	paths := fs.Args()
 	var ids map[string][]string
 	if labset {
-		if ids, err = platformRecipeIDs(*coursesDir); err != nil {
+		if ids, err = platformRecipeIDs(*bundlesDir); err != nil {
 			return fmt.Errorf("blocks verify: %w", err)
 		}
 		if len(paths) == 0 {
@@ -122,7 +123,7 @@ func runBlocksVerify(args []string) error {
 				return fmt.Errorf("blocks verify: %w", err)
 			}
 			if ri.ids = ids[abs]; len(ri.ids) == 0 {
-				return fmt.Errorf("blocks verify: %s is not the recipe of any lab document under %s", path, *coursesDir)
+				return fmt.Errorf("blocks verify: %s is not the recipe of any lab in the bundles under %s", path, *bundlesDir)
 			}
 		}
 		inputs = append(inputs, ri)
@@ -398,42 +399,31 @@ func blockVersionIDs(r *labblock.Recipe) []string {
 	return out
 }
 
-// platformRecipeIDs maps each recipe file (absolute path) to the lab_recipes
-// ids of the lab documents under dir that use it (canonical.LabRecipeID).
+// platformRecipeIDs maps each recipe file (absolute path) under the course
+// bundles in dir to the lab_recipes id of the recipe lab next to it
+// (canonical.LabRecipeID of the lab's stable_key).
 func platformRecipeIDs(dir string) (map[string][]string, error) {
-	out := map[string][]string{}
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, werr error) error {
-		if werr != nil {
-			return werr
-		}
-		if d.IsDir() || !strings.HasSuffix(p, ".md") {
-			return nil
-		}
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		fm, _, err := canonical.SplitFrontmatter(raw)
-		if err != nil {
-			return nil // not a canonical document
-		}
-		var doc struct {
-			Kind   string `yaml:"kind"`
-			IDKey  string `yaml:"id_key"`
-			Recipe string `yaml:"recipe"`
-		}
-		if err := yaml.Unmarshal(fm, &doc); err != nil || doc.Kind != string(canonical.KindLab) || doc.Recipe == "" {
-			return nil
-		}
-		abs, err := filepath.Abs(filepath.Join(filepath.Dir(p), doc.Recipe))
-		if err != nil {
-			return err
-		}
-		out[abs] = append(out[abs], canonical.LabRecipeID(doc.IDKey))
-		return nil
-	})
+	recipes, err := filepath.Glob(filepath.Join(dir, "*", "labs", "*", bundle.RecipeMarker))
 	if err != nil {
 		return nil, fmt.Errorf("platformRecipeIDs: %w", err)
+	}
+	out := map[string][]string{}
+	for _, p := range recipes {
+		raw, err := os.ReadFile(filepath.Join(filepath.Dir(p), "lab.yaml"))
+		if err != nil {
+			return nil, fmt.Errorf("platformRecipeIDs: %w", err)
+		}
+		var lab struct {
+			StableKey string `yaml:"stable_key"`
+		}
+		if err := yaml.Unmarshal(raw, &lab); err != nil || lab.StableKey == "" {
+			return nil, fmt.Errorf("platformRecipeIDs: %s: lab.yaml has no stable_key (%v)", p, err)
+		}
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return nil, fmt.Errorf("platformRecipeIDs: %w", err)
+		}
+		out[abs] = append(out[abs], canonical.LabRecipeID(lab.StableKey))
 	}
 	return out, nil
 }

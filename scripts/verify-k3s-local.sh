@@ -116,8 +116,8 @@ EOF
     kubectl delete pod sysbox-e2e-test -n mindforge-labs --ignore-not-found --now &>/dev/null
     error "Nested-docker test Pod never reached Running — see events above (common cause: no node labeled mindforge.io/sysbox=true)."
   fi
-  # Same readiness check the actual course content uses (see
-  # backend/db/fixtures/docker.generated.sql) — `docker info` succeeding
+  # Same readiness check the actual course content uses (the docker course
+  # bundle, content/bundles/docker) — `docker info` succeeding
   # means the nested dockerd genuinely came up under sysbox, not just that
   # the outer Pod scheduled.
   docker_ready=false

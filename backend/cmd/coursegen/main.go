@@ -1,8 +1,6 @@
-// Command coursegen is the content-pipeline CLI: it imports the vendored
-// Fast-Kubernetes snapshot into scaffolded Canonical Markdown, generates
-// idempotent SQL fixtures from Canonical Markdown, and audits that every
-// vendored upstream file is cited by at least one canonical document's
-// source: list.
+// Command coursegen is the platform lab-recipe CLI: it syncs the lab-block
+// library and builds, verifies and imports platform recipes (`coursegen blocks`).
+// Course content itself ships as bundles (cmd/mf).
 package main
 
 import (
@@ -19,12 +17,6 @@ func main() {
 
 	var err error
 	switch os.Args[1] {
-	case "generate":
-		err = runGenerate(os.Args[2:])
-	case "audit":
-		err = runAudit(os.Args[2:])
-	case "import":
-		err = runImport(os.Args[2:])
 	case "blocks":
 		err = runBlocks(os.Args[2:])
 	case "-h", "--help", "help":
@@ -43,23 +35,9 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprint(os.Stderr, `coursegen — MindForge content pipeline CLI
+	fmt.Fprint(os.Stderr, `coursegen — MindForge platform lab-recipe CLI
 
 Usage:
-  coursegen generate [--in DIR] [--out FILE]
-      Render Canonical Markdown under --in into an idempotent SQL fixture at --out.
-      Defaults: --in ../content/courses/fast-kubernetes --out db/fixtures/k8s_fastkube.generated.sql
-
-  coursegen audit [--vendor DIR] [--canonical DIR]
-      Cross-check every canonical document's source: list against the vendored
-      upstream tree. Exits non-zero and lists any vendored file with zero
-      canonical coverage.
-      Defaults: --vendor ../content/fast-kubernetes --canonical ../content/courses/fast-kubernetes
-
-  coursegen import [--vendor DIR] [--out DIR]
-      Scaffold Canonical Markdown from the vendored Fast-Kubernetes snapshot.
-      Defaults: --vendor ../content/fast-kubernetes --out ../content/courses/fast-kubernetes
-
   coursegen blocks sync [--in DIR] [--out FILE] [--dry-run] [--no-upload]
       Validate every lab-authoring block (block.yaml) under --in, upload block
       payloads to the private bundle store (MINIO_* env), and write an
@@ -75,15 +53,15 @@ Usage:
       if any recipe fails. --report writes the JSON reports.
 
   coursegen blocks verify --artifact DIR [--cache DIR] [--cached-only] [--runtime-id ID]
-                          [--courses DIR] [--git-sha SHA] [--ci-build N] [RECIPE.yaml...]
+                          [--bundles DIR] [--git-sha SHA] [--ci-build N] [RECIPE.yaml...]
       Same verification, then write a labset to DIR (manifest.json + bundles/):
       the platform-lab release artifact. With no RECIPE args, every recipe a lab
-      document under --courses uses. --cache reuses entries
+      of a course bundle under --bundles uses. --cache reuses entries
       <recipe_hash>-<runtime_id> instead of verifying again; --cached-only
       assembles from the cache without Docker. The runtime id defaults to the
       stamp in the local lab image. The labset holds graders, fixes and cheat
       overlays: treat it as a secret.
-      Defaults: --courses ../content/courses
+      Defaults: --bundles ../content/bundles
 
   coursegen blocks import --expect-runtime-id ID [--partial] DIR|-
       Import a labset ("-" = a tar on stdin) into DATABASE_URL and the private

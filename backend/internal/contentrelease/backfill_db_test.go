@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/generator"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -23,12 +23,10 @@ import (
 )
 
 const (
-	legacyCourses      = "../../../content/courses"
-	legacyTranslations = "../../../content/translations"
-	bundlesDir         = "../../../content/bundles"
-	fixturesDir        = "../../db/fixtures"
-	seededOrg          = "00000000-0000-0000-0000-000000000001"
-	seededStudent      = "00000000-0000-0000-0000-000000000014"
+	bundlesDir    = "../../../content/bundles"
+	fixturesDir   = "../../db/fixtures"
+	seededOrg     = "00000000-0000-0000-0000-000000000001"
+	seededStudent = "00000000-0000-0000-0000-000000000014"
 )
 
 type legacyEnv struct {
@@ -43,11 +41,37 @@ type legacyEnv struct {
 	cert     string
 }
 
-func gitCourse(t *testing.T) bundle.Course {
+func courseOf(t *testing.T, slug string) bundle.Course {
 	t.Helper()
-	c, err := bundle.LoadLegacy(legacyCourses, legacyTranslations, "git")
-	require.NoError(t, err)
+	tree, err := bundle.ReadDir(filepath.Join(bundlesDir, slug))
+	require.NoError(t, err, slug)
+	c, err := bundle.ToCanonical(tree)
+	require.NoError(t, err, slug)
 	return c
+}
+
+func gitCourse(t *testing.T) bundle.Course { return courseOf(t, "git") }
+
+// seedLegacy puts a disposable database into the state of a database seeded
+// before bundles existed: dev_seed.sql, then each course rendered the way the
+// retired *.generated.sql fixtures were (zero Options: seeded org and author,
+// dev-student enrollment, pruning, in-place lab version 1, no id namespace,
+// not additive). Bundles reproduce the old fixtures' ids and row hashes
+// (drift.TestBundlesMatchBaseline), so this is the legacy state.
+func seedLegacy(t *testing.T, pool *pgxpool.Pool, slugs ...string) {
+	t.Helper()
+	ctx := context.Background()
+	seed, err := os.ReadFile(filepath.Join(fixturesDir, "dev_seed.sql"))
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, string(seed))
+	require.NoError(t, err, "dev_seed.sql")
+	for _, slug := range slugs {
+		c := courseOf(t, slug)
+		sql, err := generator.Render(c.Docs, c.Meta, generator.Options{})
+		require.NoError(t, err, slug)
+		_, err = pool.Exec(ctx, sql)
+		require.NoError(t, err, slug)
+	}
 }
 
 func treeOf(t *testing.T, c bundle.Course) bundle.Tree {
@@ -57,20 +81,13 @@ func treeOf(t *testing.T, c bundle.Course) bundle.Tree {
 	return tr
 }
 
-// legacyGit loads the legacy state of the git course exactly as `coursegen`
-// seeds it (dev_seed.sql then git.generated.sql) into a disposable database and
-// adds learner rows: progress, an extra enrollment, a running lab session and a
+// legacyGit loads the legacy state of the git course (seedLegacy) into a
+// disposable database and adds learner rows: progress, an extra enrollment, a running lab session and a
 // certificate.
 func legacyGit(t *testing.T) legacyEnv {
 	t.Helper()
-	ctx := context.Background()
 	pool := testdb.New(t)
-	for _, f := range []string{"dev_seed.sql", "git.generated.sql"} {
-		sql, err := os.ReadFile(filepath.Join(fixturesDir, f))
-		require.NoError(t, err)
-		_, err = pool.Exec(ctx, string(sql))
-		require.NoError(t, err, f)
-	}
+	seedLegacy(t, pool, "git")
 	return seedLearners(t, pool, contentrelease.New(pool, &memStore{objs: map[string][]byte{}}), "git")
 }
 
@@ -351,22 +368,13 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	require.EqualValues(t, 2, again.Enrolled)
 }
 
-// M7 for all 11 courses, loaded the way scripts/db-seed-courses.sh does (dev
-// seed, then every *.generated.sql in glob order): the backfill of each course in
+// M7 for all 11 courses, seeded in the legacy state (seedLegacy): the backfill of each course in
 // plan order changes no content or learner row, every course ends on a bundle,
 // a second pass reports Already everywhere and Unbackfill restores legacy.
 func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	files, err := filepath.Glob(filepath.Join(fixturesDir, "*.generated.sql"))
-	require.NoError(t, err)
-	sort.Strings(files)
-	for _, f := range append([]string{filepath.Join(fixturesDir, "dev_seed.sql")}, files...) {
-		sql, err := os.ReadFile(f)
-		require.NoError(t, err)
-		_, err = pool.Exec(ctx, string(sql))
-		require.NoError(t, err, f)
-	}
+	seedLegacy(t, pool, contentrelease.BackfillOrder...)
 	svc := contentrelease.New(pool, &memStore{objs: map[string][]byte{}})
 	envs := map[string]legacyEnv{}
 	before := map[string]map[string]string{}
@@ -374,8 +382,9 @@ func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 	for _, slug := range contentrelease.BackfillOrder {
 		envs[slug] = seedLearners(t, pool, svc, slug)
 		before[slug] = envs[slug].state(t)
-		trees[slug], err = bundle.ReadDir(filepath.Join(bundlesDir, slug))
+		tree, err := bundle.ReadDir(filepath.Join(bundlesDir, slug))
 		require.NoError(t, err, slug)
+		trees[slug] = tree
 	}
 
 	for _, slug := range contentrelease.BackfillOrder {
@@ -589,15 +598,7 @@ func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
 func TestPublishBootstrapEmptyDatabaseEqualsLegacyBaseline(t *testing.T) {
 	ctx := context.Background()
 	legacy := testdb.New(t)
-	files, err := filepath.Glob(filepath.Join(fixturesDir, "*.generated.sql"))
-	require.NoError(t, err)
-	sort.Strings(files)
-	for _, f := range append([]string{filepath.Join(fixturesDir, "dev_seed.sql")}, files...) {
-		sql, err := os.ReadFile(f)
-		require.NoError(t, err)
-		_, err = legacy.Exec(ctx, string(sql))
-		require.NoError(t, err, f)
-	}
+	seedLegacy(t, legacy, contentrelease.BackfillOrder...)
 
 	pool := testdb.New(t)
 	sql, err := os.ReadFile(filepath.Join(fixturesDir, "platform-author.sql"))

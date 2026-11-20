@@ -1,23 +1,18 @@
-// Package generator renders Canonical Markdown documents (backend/internal/contentpipeline/canonical)
-// into idempotent SQL fixtures matching MindForge's courses/labs/assessment schema exactly —
-// the fixture-generator stage of the content pipeline: canonical markdown -> generated SQL -> DB.
+// Package generator renders canonical course documents (backend/internal/contentpipeline/canonical,
+// decoded from a content bundle) into idempotent SQL matching MindForge's courses/labs/assessment
+// schema exactly — the render stage of the content pipeline: bundle -> canonical -> SQL -> DB.
 package generator
 
 import (
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
-	"path/filepath"
-	"sort"
-	"strings"
 
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
 // PlatformOrgID is the first-party org that owns every platform course; the
-// seeded MindForge dev IDs below are the defaults for Options (coursegen output is
-// loaded into the dev database seeded by backend/db/fixtures/dev_seed.sql).
+// seeded MindForge dev IDs below are the defaults for Options (first-party output is
+// loaded into a database seeded by backend/db/fixtures/dev_seed.sql or platform-author.sql).
 // Tenant ingest always passes its own org/creator and never reaches these.
 const (
 	PlatformOrgID      = "00000000-0000-0000-0000-000000000001"
@@ -88,89 +83,6 @@ func namespaceDocs(docs []*canonical.Document, ns string) []*canonical.Document 
 // Version identifies the SQL rendering. Bump it whenever Render's output for
 // the same canonical input changes; it is recorded in release manifests.
 const Version = "1"
-
-// Generate loads every canonical markdown file under canonicalDir, validates
-// all of them, and writes the rendered idempotent SQL fixture to
-// outputSQLPath. It writes nothing if any document fails to parse or
-// validate — partial/broken SQL is never an acceptable output.
-func Generate(canonicalDir, outputSQLPath string) error {
-	docs, err := Load(canonicalDir)
-	if err != nil {
-		return fmt.Errorf("generator.Generate: %w", err)
-	}
-
-	meta, err := canonical.LoadCourseMeta(canonicalDir)
-	if err != nil {
-		return fmt.Errorf("generator.Generate: %w", err)
-	}
-
-	sql, err := Render(docs, meta, Options{})
-	if err != nil {
-		return fmt.Errorf("generator.Generate: %w", err)
-	}
-
-	if err := os.MkdirAll(filepath.Dir(outputSQLPath), 0o755); err != nil {
-		return fmt.Errorf("generator.Generate: creating output directory: %w", err)
-	}
-	if err := os.WriteFile(outputSQLPath, []byte(sql), 0o644); err != nil {
-		return fmt.Errorf("generator.Generate: writing %q: %w", outputSQLPath, err)
-	}
-	return nil
-}
-
-// Load walks canonicalDir for every *.md file, parses it as Canonical
-// Markdown, and validates it. All parse/validate errors across all files are
-// collected and returned together (via errors.Join) so an author sees every
-// problem in one pass instead of fixing files one at a time. Returned
-// documents are sorted by (Course, SectionPosition, Position) for
-// deterministic, diffable output.
-func Load(canonicalDir string) ([]*canonical.Document, error) {
-	var docs []*canonical.Document
-	var errs []error
-
-	walkErr := filepath.WalkDir(canonicalDir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return fmt.Errorf("generator.Load: %w", err)
-		}
-		if d.IsDir() || !strings.HasSuffix(path, ".md") {
-			return nil
-		}
-
-		doc, parseErr := canonical.ParseFile(path)
-		if parseErr != nil {
-			errs = append(errs, parseErr)
-			return nil
-		}
-		if validateErr := doc.Validate(); validateErr != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", path, validateErr))
-			return nil
-		}
-		docs = append(docs, doc)
-		return nil
-	})
-	if walkErr != nil {
-		return nil, fmt.Errorf("generator.Load: walking %q: %w", canonicalDir, walkErr)
-	}
-	if len(errs) > 0 {
-		return nil, fmt.Errorf("generator.Load: %d document(s) failed validation:\n%w", len(errs), errors.Join(errs...))
-	}
-	if err := ValidateSectionGroups(docs); err != nil {
-		return nil, fmt.Errorf("generator.Load: %w", err)
-	}
-
-	sort.Slice(docs, func(i, j int) bool {
-		ci, cj := docs[i].Common(), docs[j].Common()
-		if ci.Course != cj.Course {
-			return ci.Course < cj.Course
-		}
-		if ci.SectionPosition != cj.SectionPosition {
-			return ci.SectionPosition < cj.SectionPosition
-		}
-		return ci.Position < cj.Position
-	})
-
-	return docs, nil
-}
 
 // ValidateSectionGroups checks that every document sharing a (course, section)
 // pair — the same grouping Render uses to build one course_sections row per

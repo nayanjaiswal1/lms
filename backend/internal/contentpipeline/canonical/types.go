@@ -147,7 +147,7 @@ type LabSpec struct {
 	// must be omitted. The generator emits the lab unpublished plus a platform
 	// recipe row; CI verifies it and `coursegen blocks import` publishes it.
 	Recipe     string      `yaml:"recipe"`
-	RecipeSpec *RecipeSpec `yaml:"-"` // loaded by ParseFile
+	RecipeSpec *RecipeSpec `yaml:"-"` // decoded from the bundle lab's recipe.yaml
 }
 
 // Lab maps to lab_definitions + lab_tasks + lab_task_versions + publish +

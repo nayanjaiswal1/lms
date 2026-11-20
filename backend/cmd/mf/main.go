@@ -15,10 +15,6 @@ func main() {
 	}
 	var err error
 	switch os.Args[1] {
-	case "import-legacy":
-		err = runImportLegacy(os.Args[2:])
-	case "baseline":
-		err = runBaseline(os.Args[2:])
 	case "build":
 		err = runBuild(os.Args[2:])
 	case "backfill":
@@ -54,8 +50,6 @@ Usage:
       Run every container lab of a bundle in network-less sandboxes over three
       seeds: the solution must pass, the untouched starter and an empty sandbox
       must fail. Needs the lab images locally. Recipe and code labs are skipped.
-  mf baseline --in SQL_DIR --out FILE
-      Extract per-row ids and hashes from generated SQL (parity oracle).
   mf backfill --bundles DIR (--course SLUG | --all) [--dry-run]
   mf backfill --unbackfill SLUG
       Move legacy first-party courses onto release #1 of their bundle (plan
@@ -78,12 +72,6 @@ Usage:
   mf drift --db
       Read-only: compare the live rows of every source='bundle' course with its
       active release (DATABASE_URL, MINIO_*); non-zero exit on any difference.
-  mf import-legacy [--in DIR] [--translations DIR] --out DIR [--course SLUG]
-      Convert legacy canonical courses (and loose translations
-      <course>/<path>.<lang>.md -> i18n/<lang>/<path>.md) into bundle folders
-      at --out/<course>/, replacing each atomically. Every folder is re-read and
-      deep-compared with its source; exits non-zero on any difference.
-      Defaults: --in ../content/courses --translations ../content/translations
 `)
 }
 

@@ -34,9 +34,9 @@ func seedRank(name string) int {
 	case name == "dev_seed.sql":
 		return 0
 	case strings.HasSuffix(name, ".generated.sql"):
-		// Pipeline-generated course content (backend/cmd/coursegen) — each file
-		// is self-contained and idempotent, order among them doesn't matter, but
-		// all must load after dev_seed.sql since they reference its seeded org/users.
+		// The generated lab-block library (`coursegen blocks sync`) is
+		// self-contained and idempotent but loads after dev_seed.sql, which seeds
+		// the org/users it references.
 		return 1
 	default:
 		// Anything else may reference IDs from the generated files above, so

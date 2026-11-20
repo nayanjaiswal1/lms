@@ -2,8 +2,6 @@ package generator
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -220,15 +218,6 @@ func TestRender_HybridLessonWithAttachedLab(t *testing.T) {
 	require.Contains(t, out, fmt.Sprintf("UPDATE lab_definitions\nSET is_published = true, published_version_id = %s", sqlString(canonical.ID(lesson.IDKey, "version"))))
 }
 
-func TestLoad_InvalidDocumentAggregatesErrors(t *testing.T) {
-	dir := t.TempDir()
-	// missing course/section/title, empty body
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "bad.md"), []byte("---\nkind: lesson\nid_key: x\n---\n"), 0o644))
-	_, err := Load(dir)
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "course is required")
-}
-
 // Tasks/questions removed from a document must be pruned on reseed, and
 // surviving tasks parked off their positions before the upsert, or a new task
 // landing on an old task's position violates UNIQUE(lab_id, position).
@@ -307,16 +296,15 @@ func TestRender_PrunesRemovedSectionsAndModules(t *testing.T) {
 // section_group must agree across every document in the same (course,
 // section) — Render (like it already does for section_title) only takes the
 // first value it sees and silently ignores the rest, so a mismatch has to be
-// caught at Load time or an author's typo would silently detach a section
+// caught before rendering or an author's typo would silently detach a section
 // from its intended group.
-func TestLoad_SectionGroupMismatchErrors(t *testing.T) {
-	dir := t.TempDir()
-	docA := "---\nkind: lesson\nid_key: a\ncourse: c\nsection: s\nsection_title: S\nsection_position: 0\nsection_group: Backend\ntitle: A\nposition: 0\nestimated_minutes: 10\nsource: [x.md]\n---\nbody\n"
-	docB := "---\nkind: lesson\nid_key: b\ncourse: c\nsection: s\nsection_title: S\nsection_position: 0\nsection_group: Frontend\ntitle: B\nposition: 1\nestimated_minutes: 10\nsource: [x.md]\n---\nbody\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.md"), []byte(docA), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "b.md"), []byte(docB), 0o644))
-
-	_, err := Load(dir)
+func TestValidateSectionGroups_MismatchErrors(t *testing.T) {
+	doc := func(key, group string) *canonical.Document {
+		return &canonical.Document{Kind: canonical.KindLesson, Lesson: &canonical.Lesson{
+			Common: canonical.Common{IDKey: key, Course: "c", Section: "s", SectionGroup: group},
+		}}
+	}
+	err := ValidateSectionGroups([]*canonical.Document{doc("a", "Backend"), doc("b", "Frontend")})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "section_group")
 	require.Contains(t, err.Error(), `"Frontend"`)

@@ -36,12 +36,6 @@ func TestCheckTreeRejects(t *testing.T) {
 	if err := bundle.CheckTree(bundle.Tree{"labs/k/files/.lab/start.sh": []byte("x")}); err != nil {
 		t.Errorf("starter dotfile rejected: %v", err)
 	}
-
-	for _, name := range []string{"traversal", "dot segment"} {
-		if err := bundle.WriteDir(filepath.Join(t.TempDir(), "out"), cases[name]); err == nil {
-			t.Errorf("WriteDir accepted %s", name)
-		}
-	}
 }
 
 func TestReadDirRejectsSymlinks(t *testing.T) {
@@ -69,13 +63,7 @@ func TestReadDirRejectsSymlinks(t *testing.T) {
 }
 
 func TestToCanonicalRejectsUnknownAndInvalid(t *testing.T) {
-	good := func() bundle.Tree {
-		tr, err := bundle.FromCanonical(loadCourse(t, filepath.Join(coursesDir, "git")))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return tr
-	}
+	good := func() bundle.Tree { return readTree(t, "git") }
 	if _, err := bundle.ToCanonical(good()); err != nil {
 		t.Fatalf("baseline tree rejected: %v", err)
 	}
