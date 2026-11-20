@@ -14,7 +14,9 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-s -w" -o /bin/server ./cmd/server \
     && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -ldflags="-s -w" -o /bin/coursegen ./cmd/coursegen
+    go build -trimpath -ldflags="-s -w" -o /bin/coursegen ./cmd/coursegen \
+    && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -trimpath -ldflags="-s -w" -o /bin/mf ./cmd/mf
 
 # ─── Stage 2: Minimal runtime ────────────────────────────────────────────────
 FROM alpine:3.24
@@ -34,6 +36,9 @@ COPY --from=builder /bin/server /app/server
 # `kubectl exec -i deploy/backend -- /app/coursegen blocks import ... -`
 # (scripts/import-lab-artifacts.sh).
 COPY --from=builder /bin/coursegen /app/coursegen
+# Post-deploy content drift check with the pod's DB/MinIO credentials:
+# `kubectl exec deploy/backend -- /app/mf drift --db` (read-only; Jenkinsfile).
+COPY --from=builder /bin/mf /app/mf
 
 # Run unprivileged (audit H-10). The docker CLI reaches the daemon over TCP
 # via DOCKER_HOST (socket proxy), so no docker group membership is needed.

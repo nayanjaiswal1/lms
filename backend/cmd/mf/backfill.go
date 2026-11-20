@@ -1,22 +1,14 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"net/url"
-	"os"
 	"path/filepath"
 	"slices"
 	"sort"
 
-	"github.com/joho/godotenv"
-
-	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentrelease"
-	idb "github.com/mindforge/backend/internal/db"
-	"github.com/mindforge/backend/internal/storage"
 )
 
 func runBackfill(args []string) error {
@@ -63,33 +55,12 @@ func runBackfill(args []string) error {
 		}
 	}
 
-	_ = godotenv.Load()
-	cfg := config.LoadMinioOnly()
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		return errors.New("DATABASE_URL is not set")
-	}
-	ctx := context.Background()
-	pool, err := idb.Connect(ctx, dbURL)
+	t, err := openTarget(!*dry && *unbackfill == "", *dry || *yes)
 	if err != nil {
 		return err
 	}
-	defer pool.Close()
-	// Name the target before any write so a wrong DATABASE_URL is caught here.
-	fmt.Printf("target database: %s\ntarget storage:  %s bucket %s\n", describeDB(dbURL), cfg.MinioEndpoint, cfg.MinioPrivateBucket)
-	if !*dry && !*yes {
-		return errors.New("refusing to write without --yes (use --dry-run to rehearse)")
-	}
-	store, err := storage.NewPrivateMinioClient(cfg)
-	if err != nil {
-		return fmt.Errorf("blob storage: %w", err)
-	}
-	if !*dry && *unbackfill == "" {
-		if err := store.EnsureBucket(ctx); err != nil {
-			return fmt.Errorf("blob storage: %w", err)
-		}
-	}
-	svc := contentrelease.New(pool, store)
+	defer t.close()
+	ctx, svc := t.ctx, t.svc
 
 	if *unbackfill != "" {
 		enr, sess, err := svc.Unbackfill(ctx, *unbackfill, *dry)
@@ -137,13 +108,4 @@ func printBackfill(slug string, res contentrelease.BackfillResult, dry bool) {
 	for _, k := range names {
 		fmt.Printf("  %-22s pre=%d post=%d\n", k, res.Counts[k], res.After[k]) // Backfill aborts if post < pre
 	}
-}
-
-// describeDB names a Postgres URL's host and database, never its credentials.
-func describeDB(dbURL string) string {
-	u, err := url.Parse(dbURL)
-	if err != nil || u.Host == "" {
-		return "(unparseable DATABASE_URL)"
-	}
-	return fmt.Sprintf("host %s db %s", u.Host, u.Path[min(1, len(u.Path)):])
 }

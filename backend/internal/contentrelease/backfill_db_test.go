@@ -15,6 +15,8 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/release"
+	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/testdb"
@@ -134,6 +136,21 @@ func (e legacyEnv) pinned(t *testing.T) (enrollments, sessions int) {
 	return
 }
 
+// publish releases tree as the course's next release with a passing attestation for its digest.
+func (e legacyEnv) publish(t *testing.T, tree bundle.Tree) contentrelease.PublishResult {
+	t.Helper()
+	res, err := e.svc.PublishFirstParty(context.Background(), e.slug, tree, attestFor(t, tree), false)
+	require.NoError(t, err)
+	return res
+}
+
+func attestFor(t *testing.T, tree bundle.Tree) contentrelease.Attestation {
+	t.Helper()
+	b, err := release.Build(tree)
+	require.NoError(t, err)
+	return contentrelease.Attestation{Result: &verify.Result{Digest: b.Digest}, BlocksVerified: true}
+}
+
 func (e legacyEnv) backfill(t *testing.T) contentrelease.BackfillResult {
 	t.Helper()
 	res, err := e.svc.Backfill(context.Background(), e.slug, treeOf(t, gitCourse(t)))
@@ -214,10 +231,8 @@ func TestBackfilledCourseRemovedModuleKeepsProgress(t *testing.T) {
 		}
 	}
 	require.NotEmpty(t, dropped)
-	r2, err := e.svc.AddFirstPartyRelease(ctx, treeOf(t, c))
-	require.NoError(t, err)
+	r2 := e.publish(t, treeOf(t, c)).Release
 	require.Equal(t, 2, r2.Seq)
-	require.NoError(t, e.svc.Activate(ctx, seededOrg, r2.ID))
 
 	var deleted bool
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT deleted_at IS NOT NULL FROM course_modules WHERE id = $1`, dropped).Scan(&deleted))
@@ -231,17 +246,23 @@ func TestBackfilledCourseRemovedModuleKeepsProgress(t *testing.T) {
 	require.Equal(t, 100.0, cp.Pct, "pinned to release #1, whose module set still has it")
 }
 
-// Top-10 #6: a module added by a later release leaves the certificate alone and
-// a learner pinned to release #1 complete.
-func TestBackfilledCourseAddedModuleKeepsCertificate(t *testing.T) {
+// PublishFirstParty: editing a lesson and adding a module of a backfilled course
+// makes release #2 active with the new content, while the certificate, progress,
+// a learner pinned to release #1 (still 100%) and a running lab session's task
+// version are untouched. Republishing the same bundle is a no-op; a missing or
+// wrong attestation releases nothing.
+func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	e := legacyGit(t)
 	ctx := context.Background()
 	e.backfill(t)
 	before := e.state(t)
 
 	c := gitCourse(t)
+	var edited string
 	for _, d := range c.Docs {
 		if d.Kind == canonical.KindLesson && d.Lesson.Lab == nil {
+			edited = canonical.ID(d.Lesson.IDKey, "module")
+			d.Lesson.Body += "\n\nPublished edit marker.\n"
 			add := *d.Lesson
 			add.IDKey += "-added"
 			add.Title += " added"
@@ -250,15 +271,58 @@ func TestBackfilledCourseAddedModuleKeepsCertificate(t *testing.T) {
 			break
 		}
 	}
-	r2, err := e.svc.AddFirstPartyRelease(ctx, treeOf(t, c))
+	tree := treeOf(t, c)
+	var modulesBefore int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL`, e.courseID).Scan(&modulesBefore))
+
+	_, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, false)
+	require.ErrorIs(t, err, contentrelease.ErrNotVerified)
+	wrong := attestFor(t, treeOf(t, gitCourse(t)))
+	_, err = e.svc.PublishFirstParty(ctx, e.slug, tree, wrong, false)
+	require.ErrorIs(t, err, contentrelease.ErrNotVerified)
+	_, active := e.courseRow(t)
+	var seq int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT seq FROM content_releases WHERE id = $1`, *active).Scan(&seq))
+	require.Equal(t, 1, seq, "a refused publish releases nothing")
+
+	dry, err := e.svc.PublishFirstParty(ctx, e.slug, tree, attestFor(t, tree), true)
 	require.NoError(t, err)
-	require.NoError(t, e.svc.Activate(ctx, seededOrg, r2.ID))
+	require.True(t, dry.Changed)
+	_, stillActive := e.courseRow(t)
+	require.Equal(t, *active, *stillActive, "dry-run persists nothing")
+
+	res := e.publish(t, tree)
+	require.True(t, res.Changed)
+	require.True(t, res.Created)
+	require.Equal(t, 2, res.Release.Seq)
+	_, active = e.courseRow(t)
+	require.Equal(t, res.Release.ID, *active)
+
+	var body string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT content_body FROM course_modules WHERE id = $1`, edited).Scan(&body))
+	require.Contains(t, body, "Published edit marker.")
+	var modules int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL`, e.courseID).Scan(&modules))
+	require.Equal(t, modulesBefore+1, modules)
 
 	require.Equal(t, before["certs"], e.state(t)["certs"])
 	require.Equal(t, before["progress"], e.state(t)["progress"])
 	cp, err := courses.NewRepo(e.pool).GetCourseProgress(ctx, e.student, e.courseID)
 	require.NoError(t, err)
-	require.Equal(t, 100.0, cp.Pct)
+	require.Equal(t, 100.0, cp.Pct, "pinned to release #1")
+	var tv string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT task_version_id::text FROM lab_sessions WHERE id = $1`, e.session).Scan(&tv))
+	require.Equal(t, e.taskVer, tv)
+	pe, _ := e.pinned(t)
+	require.Equal(t, 2, pe)
+	var pinnedTo int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM enrollments e JOIN content_releases r ON r.id = e.release_id WHERE e.course_id = $1 AND r.seq = 1`, e.courseID).Scan(&pinnedTo))
+	require.Equal(t, 2, pinnedTo)
+
+	again, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, false)
+	require.NoError(t, err)
+	require.False(t, again.Changed, "the active digest needs no attestation and changes nothing")
+	require.Equal(t, 2, again.Release.Seq)
 }
 
 // Rollback: Unbackfill serves the legacy tables again, keeps the releases, and
@@ -474,10 +538,46 @@ func TestUnbackfillRefusesAfterLaterReleaseAndDryRun(t *testing.T) {
 
 	c := gitCourse(t)
 	c.Docs = c.Docs[:len(c.Docs)-1]
-	_, err = e.svc.AddFirstPartyRelease(ctx, treeOf(t, c))
-	require.NoError(t, err)
+	e.publish(t, treeOf(t, c))
 	_, _, err = e.svc.Unbackfill(ctx, e.slug, false)
 	require.ErrorIs(t, err, contentrelease.ErrInvalid)
 	source, _ = e.courseRow(t)
 	require.Equal(t, "bundle", source)
+}
+
+// CheckDrift reads only bundle courses: a legacy course is not checked, a
+// backfilled or published one is clean, and a hand edit of a live row (or a
+// legacy re-seed overwriting it) is reported.
+func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
+	e := legacyGit(t)
+	ctx := context.Background()
+	rep, err := e.svc.CheckDrift(ctx)
+	require.NoError(t, err)
+	require.Zero(t, rep.Checked)
+
+	e.backfill(t)
+	rep, err = e.svc.CheckDrift(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, rep.Checked)
+	require.Empty(t, rep.Mismatch)
+
+	c := gitCourse(t)
+	for _, d := range c.Docs {
+		if d.Kind == canonical.KindLesson && d.Lesson.Lab == nil {
+			d.Lesson.Body += "\n\nnext release\n"
+			break
+		}
+	}
+	e.publish(t, treeOf(t, c))
+	rep, err = e.svc.CheckDrift(ctx)
+	require.NoError(t, err)
+	require.Empty(t, rep.Mismatch, "a published release matches its own rows")
+
+	_, err = e.pool.Exec(ctx, `UPDATE course_modules SET content_body = content_body || ' hand edit' WHERE id = (SELECT id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL ORDER BY id LIMIT 1)`, e.courseID)
+	require.NoError(t, err)
+	rep, err = e.svc.CheckDrift(ctx)
+	require.NoError(t, err)
+	require.Len(t, rep.Mismatch, 1)
+	require.Contains(t, rep.Mismatch[0], "git (release #2)")
+	require.Contains(t, rep.Mismatch[0], "content_body")
 }
