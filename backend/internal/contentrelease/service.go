@@ -164,13 +164,19 @@ func checkTenantBundle(c bundle.Course, m release.Manifest) error {
 		return strings.HasPrefix(parent, prefix)
 	}
 	var errs []error
+	// ":" joins a key to its row-kind suffix in canonical.ID, so a key holding
+	// one could derive another row's id inside the org.
+	badKey := func(key string) bool { return strings.Contains(key, ":") }
 	for _, e := range m.Entities {
+		if badKey(e.StableKey) {
+			errs = append(errs, fmt.Errorf("%s %q must not contain %q", e.Kind, e.StableKey, ":"))
+		}
 		if e.Kind != "course" && !inCourse(e.StableKey) {
 			errs = append(errs, fmt.Errorf("%s %q must start with %q", e.Kind, e.StableKey, prefix))
 		}
 	}
 	for _, a := range m.Aliases {
-		if !inCourse(a.FromKey) || !inCourse(a.ToKey) {
+		if badKey(a.FromKey) || badKey(a.ToKey) || !inCourse(a.FromKey) || !inCourse(a.ToKey) {
 			errs = append(errs, fmt.Errorf("alias %q -> %q must stay under %q", a.FromKey, a.ToKey, prefix))
 		}
 	}
