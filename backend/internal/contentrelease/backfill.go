@@ -36,6 +36,8 @@ type BackfillResult struct {
 	After    map[string]int64 // after (never smaller than Counts)
 	Enrolled int64            // enrollments pinned to the release
 	Sessions int64            // lab sessions pinned to the release
+	Adopted  []string         // module_translations rows replaced by the bundle text (AdoptBundle only), as locale/moduleID
+	Rewrote  string           // AdoptBundle only: the rows whose columns differed and were rewritten from the bundle
 }
 
 // countQueries are the learner- and content-owned tables Backfill must leave
@@ -98,7 +100,7 @@ func checkNoShrink(before, after map[string]int64) error {
 //     verify`; the schema has no verified-by column, so status 'verified' is
 //     the record);
 //  3. inserts bundle translations that are absent (existing ones must already
-//     equal the bundle, else abort) and sets courses.source='bundle' and
+//     equal the bundle, else abort, unless AdoptBundle says the bundle wins) and sets courses.source='bundle' and
 //     active_release_id;
 //  4. re-counts every owned table (none may shrink; the pre-existing
 //     module_progress ids must all remain) and, last, pins enrollments and lab
@@ -216,9 +218,20 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 		return res, fmt.Errorf("contentrelease.Backfill: render: %w", err)
 	}
 	if err := proveEquals(ctx, tx, courseID, slug, script); err != nil {
-		return res, err
+		if !s.adoptBundle || !errors.Is(err, errColumnsDiffer) {
+			return res, err
+		}
+		// The bundle wins over a stale legacy seed: rewrite the differing rows with the additive
+		// render (an upsert Activate also uses), then prove again so extra or deleted rows still abort.
+		res.Rewrote = err.Error()
+		if _, err := tx.Exec(ctx, script); err != nil {
+			return res, fmt.Errorf("contentrelease.Backfill: adopt bundle rows: %w", err)
+		}
+		if err := proveEquals(ctx, tx, courseID, slug, script); err != nil {
+			return res, err
+		}
 	}
-	missingTr, err := proveTranslations(ctx, tx, translationsOf(c.I18n, ""))
+	missingTr, differTr, err := proveTranslations(ctx, tx, translationsOf(c.I18n, ""), s.adoptBundle)
 	if err != nil {
 		return res, err
 	}
@@ -229,6 +242,13 @@ func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, d
 			return res, err
 		}
 		res.Created = true
+	}
+	for _, t := range differTr {
+		if _, err := tx.Exec(ctx, `UPDATE module_translations SET content_body = $3, updated_at = now() WHERE module_id = $1 AND locale = $2`,
+			t.moduleID, t.locale, t.body); err != nil {
+			return res, fmt.Errorf("contentrelease.Backfill: adopt translation %s/%s: %w", t.locale, t.moduleID, err)
+		}
+		res.Adopted = append(res.Adopted, t.locale+"/"+t.moduleID)
 	}
 	for _, t := range missingTr {
 		if _, err := tx.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1,$2,$3) ON CONFLICT (module_id, locale) DO NOTHING`,
@@ -304,22 +324,50 @@ func (s *Service) verifyBlobs(ctx context.Context, blobs []blob) error {
 	return nil
 }
 
+// errColumnsDiffer marks proveEquals failures that are only differing column values (fixable by AdoptBundle).
+var errColumnsDiffer = errors.New("column values differ")
+
 // liveSets scope the rows the course owns right now, per table the bundle
 // renders; $1 is the course id. Soft-deleted rows are not live.
 var liveSets = []struct{ table, sql string }{
 	{"course_sections", `SELECT id::text FROM course_sections t WHERE course_id = $1 AND to_jsonb(t)->>'deleted_at' IS NULL`},
 	{"course_modules", `SELECT id::text FROM course_modules t WHERE course_id = $1 AND to_jsonb(t)->>'deleted_at' IS NULL`},
 	{"lab_definitions", `SELECT id::text FROM lab_definitions t WHERE course_id = $1 AND to_jsonb(t)->>'deleted_at' IS NULL`},
-	{"lab_tasks", `SELECT id::text FROM lab_tasks WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1)`},
+	// A debug (recipe) lab's tasks are published by the platform lab import (`coursegen blocks import`), not by the
+	// bundle, so a live course legitimately holds tasks the bundle does not render for them.
+	{"lab_tasks", `SELECT id::text FROM lab_tasks WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = $1 AND lab_type <> 'debug')`},
 	{"assessment_questions", `SELECT id::text FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL)`},
 	{"questions", `SELECT id::text FROM questions WHERE id IN (SELECT question_id FROM assessment_questions WHERE assessment_id IN (SELECT assessment_id FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL))`},
 }
 
 // lifecycleColumns are rendered as initial values only and then owned by the
 // platform (publishing a lab sets them), so a live course legitimately differs.
+// recipeLabColumns are the lab_definitions columns the platform lab import
+// (labbuild publish) writes for a debug (recipe) lab, so they are not compared
+// for one: the bundle never owns them.
+var recipeLabColumns = map[string]bool{
+	"lab_definitions.environment":  true,
+	"lab_definitions.setup_script": true,
+	"lab_definitions.preview_port": true,
+	"lab_definitions.build_id":     true,
+}
+
 var lifecycleColumns = map[string]bool{
 	"lab_definitions.is_published":         true,
 	"lab_definitions.published_version_id": true,
+}
+
+// isRecipeLab reports whether a rendered row is a debug (recipe) lab_definitions row.
+func isRecipeLab(t baseline.Tuple) bool {
+	if t.Table != "lab_definitions" {
+		return false
+	}
+	for i, c := range t.Columns {
+		if c == "lab_type" {
+			return strings.Trim(t.Values[i], "'") == "debug"
+		}
+	}
+	return false
 }
 
 // tupleGroup is the rendered rows of one table that share one column list.
@@ -351,8 +399,9 @@ func proveEquals(ctx context.Context, tx pgx.Tx, courseID, slug, script string) 
 	for _, t := range tuples {
 		ids[t.Table] = append(ids[t.Table], t.ID)
 		var cols, vals []string
+		recipe := isRecipeLab(t)
 		for i, c := range t.Columns {
-			if strings.EqualFold(t.Values[i], "now()") || lifecycleColumns[t.Table+"."+c] {
+			if strings.EqualFold(t.Values[i], "now()") || lifecycleColumns[t.Table+"."+c] || (recipe && recipeLabColumns[t.Table+"."+c]) {
 				continue
 			}
 			cols, vals = append(cols, c), append(vals, t.Values[i])
@@ -463,7 +512,7 @@ func proveEquals(ctx context.Context, tx pgx.Tx, courseID, slug, script string) 
 			return fmt.Errorf("contentrelease.Backfill: compare %s: %w", g.table, err)
 		}
 		if len(bad) > 0 {
-			return fmt.Errorf("contentrelease.Backfill: %s rows differ from the bundle (run the legacy seed first): %s: %w", g.table, sample(bad), ErrInvalid)
+			return fmt.Errorf("contentrelease.Backfill: %s rows differ from the bundle (run the legacy seed first): %s: %w: %w", g.table, sample(bad), ErrInvalid, errColumnsDiffer)
 		}
 	}
 	return nil
@@ -504,46 +553,62 @@ func sample(items []string) string {
 }
 
 // proveTranslations checks the course's module_translations against the bundle
-// and returns the ones to insert. A row already present must equal the bundle;
-// a different one is a hand edit Backfill must never overwrite, so it aborts.
-func proveTranslations(ctx context.Context, tx pgx.Tx, want []translation) ([]translation, error) {
+// and returns the ones to insert and, when adopt is set, the differing ones to
+// replace. A row already present must equal the bundle; without adopt a
+// different one is a hand edit Backfill must never overwrite, so it aborts.
+func proveTranslations(ctx context.Context, tx pgx.Tx, want []translation, adopt bool) (missing, differing []translation, err error) {
 	mods := make([]string, 0, len(want))
 	for _, t := range want {
 		mods = append(mods, t.moduleID)
 	}
 	rows, err := tx.Query(ctx, `SELECT module_id::text, locale, content_body FROM module_translations WHERE module_id = ANY($1::uuid[])`, mods)
 	if err != nil {
-		return nil, fmt.Errorf("contentrelease.Backfill: translations: %w", err)
+		return nil, nil, fmt.Errorf("contentrelease.Backfill: translations: %w", err)
 	}
 	have := map[[2]string]string{}
 	for rows.Next() {
 		var m, l, body string
 		if err := rows.Scan(&m, &l, &body); err != nil {
 			rows.Close()
-			return nil, fmt.Errorf("contentrelease.Backfill: translations: %w", err)
+			return nil, nil, fmt.Errorf("contentrelease.Backfill: translations: %w", err)
 		}
 		have[[2]string{m, l}] = body
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("contentrelease.Backfill: translations: %w", err)
+		return nil, nil, fmt.Errorf("contentrelease.Backfill: translations: %w", err)
 	}
-	var missing []translation
 	var differ []string
 	for _, t := range want {
 		body, ok := have[[2]string{t.moduleID, t.locale}]
 		switch {
 		case !ok:
 			missing = append(missing, t)
+		case body != t.body && adopt:
+			differing = append(differing, t)
 		case body != t.body:
 			differ = append(differ, t.locale+"/"+t.moduleID)
 		}
 	}
 	if len(differ) > 0 {
 		sort.Strings(differ)
-		return nil, fmt.Errorf("contentrelease.Backfill: %d module_translations differ from the bundle (not overwritten): %s: %w", len(differ), sample(differ), ErrInvalid)
+		return nil, nil, fmt.Errorf("contentrelease.Backfill: %d module_translations differ from the bundle (not overwritten): %s: %w", len(differ), sample(differ), ErrInvalid)
 	}
-	return missing, nil
+	return missing, differing, nil
+}
+
+// IsLegacy reports whether the first-party course still serves from the legacy
+// tables (it exists and has no bundle release yet), i.e. Backfill has work to do.
+func (s *Service) IsLegacy(ctx context.Context, slug string) (bool, error) {
+	var source string
+	err := s.pool.QueryRow(ctx, `SELECT source FROM courses WHERE id = $1 AND slug = $2`, canonical.ID(slug, "course"), slug).Scan(&source)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("contentrelease.IsLegacy: %w", err)
+	}
+	return source == "legacy", nil
 }
 
 // Unbackfill reverses Backfill for a first-party course: it serves the legacy

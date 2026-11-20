@@ -83,7 +83,7 @@ func (s *Service) checkCourseDrift(ctx context.Context, orgID, courseID, slug st
 	}
 	// Activation is additive, so translations beyond the bundle's are allowed;
 	// a missing or different one is drift.
-	missing, err := proveTranslations(ctx, tx, a.i18n)
+	missing, _, err := proveTranslations(ctx, tx, a.i18n, false)
 	if err != nil {
 		return err
 	}

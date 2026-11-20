@@ -341,7 +341,7 @@ pipeline {
           when { expression { isLocal() } }
           steps {
             unstashIfPresent('bundle-verify')
-            sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify MF_BLOCKS_VERIFIED=1 bash scripts/db-seed-courses.sh'
+            sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
             sh 'rm -rf bundle-verify'
           }
         }
