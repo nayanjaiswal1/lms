@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
+	"github.com/mindforge/backend/internal/contentpipeline/lint"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 )
 
@@ -22,6 +23,9 @@ func runBuild(args []string) error {
 	}
 	tree, err := bundle.ReadDir(*in)
 	if err != nil {
+		return err
+	}
+	if err := lintTree(tree, lint.Profile{}); err != nil {
 		return err
 	}
 	b, err := release.Build(tree)

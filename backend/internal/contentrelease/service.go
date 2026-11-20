@@ -25,6 +25,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/lint"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/storage"
@@ -208,6 +209,9 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	tree, err := release.ReadArchive(archive)
 	if err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
+	}
+	if fnd := lint.Check(tree, lint.Profile{Tenant: true}); len(fnd) > 0 {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: bundle failed security lint:\n%s", ErrInvalid, lint.Summary(fnd, 5))
 	}
 	b, err := release.Build(tree) // validation + canonical-form check; the digest is recomputed, never trusted
 	if err != nil {

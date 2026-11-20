@@ -25,6 +25,8 @@ func main() {
 		err = runDrift(os.Args[2:])
 	case "verify":
 		err = runVerify(os.Args[2:])
+	case "lint":
+		err = runLint(os.Args[2:])
 	case "-h", "--help", "help":
 		usage()
 		return
@@ -50,6 +52,9 @@ Usage:
       Run every container lab of a bundle in network-less sandboxes over three
       seeds: the solution must pass, the untouched starter and an empty sandbox
       must fail. Needs the lab images locally. Recipe and code labs are skipped.
+  mf lint --in COURSE_DIR|BUNDLE.tgz [--tenant]
+      Static security checks (markup, secrets, lab sandbox shape); prints
+      path: rule: message per finding and exits non-zero on any. mf build runs it too.
   mf backfill --bundles DIR (--course SLUG | --all) [--dry-run]
   mf backfill --unbackfill SLUG
       Move legacy first-party courses onto release #1 of their bundle (plan

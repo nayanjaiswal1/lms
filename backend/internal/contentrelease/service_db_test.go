@@ -509,3 +509,13 @@ func (fakeIsolatedRuntime) StartIsolatedValidation(context.Context, string, stri
 	return "", "", errors.New("not used")
 }
 func (fakeIsolatedRuntime) StorageQuotaEnforced() bool { return true }
+
+func TestIngestRejectsBundleFailingSecurityLint(t *testing.T) {
+	e := setup(t)
+	_, err := e.svc.Ingest(context.Background(), e.orgA, e.user, archive(t, map[string]string{"a": "hi <script>alert(1)</script>"}).Archive)
+	require.ErrorIs(t, err, contentrelease.ErrInvalid)
+	require.ErrorContains(t, err, "html-tag")
+
+	// The same course without the script, and with it only inside a code fence, ingests.
+	e.ingest(t, e.orgA, archive(t, map[string]string{"a": "hi\n```html\n<script>alert(1)</script>\n```"}))
+}
