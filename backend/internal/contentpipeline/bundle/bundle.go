@@ -274,7 +274,7 @@ func ToCanonical(t Tree) (Course, error) {
 	}
 
 	sort.Slice(c.Docs, func(i, j int) bool {
-		a, b := docCommon(c.Docs[i]), docCommon(c.Docs[j])
+		a, b := DocCommon(c.Docs[i]), DocCommon(c.Docs[j])
 		if a.SectionPosition != b.SectionPosition {
 			return a.SectionPosition < b.SectionPosition
 		}
@@ -286,7 +286,8 @@ func ToCanonical(t Tree) (Course, error) {
 	return c, nil
 }
 
-func docCommon(d *canonical.Document) canonical.Common {
+// DocCommon returns the shared metadata of whichever document kind d holds.
+func DocCommon(d *canonical.Document) canonical.Common {
 	switch d.Kind {
 	case canonical.KindLesson:
 		return d.Lesson.Common
