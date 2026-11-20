@@ -21,10 +21,14 @@ const (
 // Absent keys decode to zero values, so omission is lossless except for
 // pointers and free-form maps, which callers keep by choosing narrow opts.
 type opts struct {
-	zero bool             // also drop zero scalars (0, false, "")
-	deep bool             // prune nested mappings, not just the top-level one
-	raw  bool             // free-form document: do not rename id_key
-	keep string           // key whose empty values are never pruned (explicit [] differs from absent)
+	zero bool // also drop zero scalars (0, false, "")
+	deep bool // prune nested mappings, not just the top-level one
+	raw  bool // free-form document: do not rename id_key
+	// keep names a key whose empty values are never pruned, so an explicit
+	// `key: []` survives. Caveat: nil and empty both encode as `[]` here, so
+	// callers that must tell absent from empty (see encodeQuiz, encodeRecipe)
+	// drop the key themselves in pre when the Go value is nil.
+	keep string
 	pre  func(*yaml.Node) // runs on the encoded node before pruning
 }
 

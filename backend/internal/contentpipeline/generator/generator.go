@@ -27,6 +27,10 @@ const (
 	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@sadhaklab.in, auto-enrolled
 )
 
+// Version identifies the SQL rendering. Bump it whenever Render's output for
+// the same canonical input changes; it is recorded in release manifests.
+const Version = "1"
+
 // Generate loads every canonical markdown file under canonicalDir, validates
 // all of them, and writes the rendered idempotent SQL fixture to
 // outputSQLPath. It writes nothing if any document fails to parse or

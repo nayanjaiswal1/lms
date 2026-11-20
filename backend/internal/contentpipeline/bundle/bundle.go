@@ -15,7 +15,7 @@
 //	labs/<key>/grader/<task>.sh          verification_script
 //	labs/<key>/solution/<task>.sh        solution_script (never shipped)
 //	labs/<key>/recipe.yaml               recipe spec of a recipe lab
-//	i18n/<lang>/<path>.md                translated lesson body, opaque markdown
+//	i18n/<lang>/<lesson stable_key>.md   translated lesson body, opaque markdown
 //
 // Every entity keeps its original id_key as stable_key, so ids are never
 // regenerated. A lab attached to a lesson lives in labs/<lesson key>/ and
@@ -23,7 +23,9 @@
 // with characters outside [A-Za-z0-9._-] replaced by '-'; Output is
 // deterministic (field order, sorted map keys, fixed indent).
 //
-// Translations are carried verbatim (Course.I18n, keyed "<lang>/<path>.md").
+// Translations are carried verbatim (Course.I18n, keyed
+// "<lang>/<lesson stable_key>.md"; release.Build requires the key to name an
+// existing lesson).
 // Not represented: Document.Path (a source-file detail, empty after
 // ToCanonical).
 package bundle
@@ -51,7 +53,7 @@ type Tree map[string][]byte
 type Course struct {
 	Meta canonical.CourseMeta
 	Docs []*canonical.Document
-	// I18n holds translation files as "<lang>/<path>.md" -> bytes; nil when none.
+	// I18n holds translation files as "<lang>/<lesson stable_key>.md" -> bytes; nil when none.
 	I18n Tree
 }
 

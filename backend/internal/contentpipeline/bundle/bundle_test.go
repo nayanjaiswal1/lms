@@ -1,6 +1,7 @@
 package bundle_test
 
 import (
+	"github.com/mindforge/backend/internal/contentpipeline/baseline"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -32,8 +33,12 @@ func courseDirs(t *testing.T) []string {
 			dirs = append(dirs, e.Name())
 		}
 	}
-	if len(dirs) != 11 {
-		t.Fatalf("expected 11 courses, found %d", len(dirs))
+	want, err := baseline.CourseCount("../../../../content/baseline-ids.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dirs) != want {
+		t.Fatalf("expected %d courses (baseline-ids.json), found %d", want, len(dirs))
 	}
 	return dirs
 }
@@ -79,7 +84,7 @@ func TestI18nRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const key = "hi-Latn/api-auth/jwt-lesson.md"
+	const key = "hi-Latn/engineering-playbook/api-auth/jwt-lesson.md"
 	if len(c.I18n[key]) == 0 {
 		t.Fatalf("legacy translation not mapped to %s: %v", key, c.I18n)
 	}

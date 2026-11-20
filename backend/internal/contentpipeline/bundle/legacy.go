@@ -16,7 +16,8 @@ import (
 
 // LoadLegacy loads one course from the legacy layout: canonical markdown in
 // coursesDir/<name> and, when translationsDir is set, loose translations
-// translationsDir/<name>/<path>.<lang>.md, which become I18n["<lang>/<path>.md"].
+// translationsDir/<name>/<path>.<lang>.md. Each translates the lesson whose
+// id_key is "<name>/<path>" and becomes I18n["<lang>/<lesson stable_key>.md"].
 func LoadLegacy(coursesDir, translationsDir, name string) (Course, error) {
 	dir := filepath.Join(coursesDir, name)
 	docs, err := generator.Load(dir)
@@ -62,9 +63,24 @@ func LoadLegacy(coursesDir, translationsDir, name string) (Course, error) {
 		if c.I18n == nil {
 			c.I18n = Tree{}
 		}
-		c.I18n[base[i+1:]+"/"+base[:i]+".md"] = b
+		// Legacy files are named by the lesson's path under the course; the
+		// bundle keys them by the lesson's stable_key (id_key = <course>/<path>).
+		stable := name + "/" + base[:i]
+		if !hasLesson(docs, stable) {
+			return Course{}, fmt.Errorf("bundle.LoadLegacy: %s: translation %q matches no lesson %q", name, p, stable)
+		}
+		c.I18n[base[i+1:]+"/"+stable+".md"] = b
 	}
 	return c, nil
+}
+
+func hasLesson(docs []*canonical.Document, key string) bool {
+	for _, d := range docs {
+		if d.Kind == canonical.KindLesson && d.Lesson.IDKey == key {
+			return true
+		}
+	}
+	return false
 }
 
 // ReadDir reads every regular file under root into a Tree. Symlinks and other
