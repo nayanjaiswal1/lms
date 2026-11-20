@@ -45,9 +45,8 @@ func runBlocks(args []string) error {
 
 // runBlocksSync validates every content/lab-blocks/**/block.yaml, uploads the
 // block payloads to the private bundle store, and writes the idempotent SQL
-// fixture (apply it with scripts/db-seed-courses.sh, which runs every
-// db/fixtures/*.generated.sql). Same model as `generate`: SQL out, no direct
-// DB writes.
+// fixture (apply it with scripts/db-seed-courses.sh, which loads
+// db/fixtures/lab-blocks.generated.sql). SQL out, no direct DB writes.
 func runBlocksSync(args []string) error {
 	fs := newFlagSet("blocks sync")
 	in := fs.String("in", defaultBlocksDir, "block tree to sync")

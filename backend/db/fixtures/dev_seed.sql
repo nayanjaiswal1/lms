@@ -1,6 +1,6 @@
 -- Consolidated dev fixtures: non-course seed data in one idempotent file.
 -- Order: base org/users, role grants, role test accounts, GitLab teams,
--- habits, system path. Course content lives in *.generated.sql.
+-- habits, system path. Course content ships as bundles (`mf publish`).
 
 -- ╔══════════════════════════════════════════════════════════════════════╗
 -- ║ merged from fixtures/dev_seed.sql

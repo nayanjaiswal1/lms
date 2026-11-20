@@ -18,7 +18,7 @@ import (
 
 const (
 	testBlocksDir  = "../../../content/lab-blocks"
-	testRecipeFile = "../../../content/courses/production-debugging/recipes/dj-money-rounding.yaml"
+	testRecipeFile = "../../../content/bundles/production-debugging/labs/production-debugging-lab-dj-money-rounding/recipe.yaml"
 	runtimeA       = "runtime-aaaaaaaaaaaa"
 	runtimeB       = "runtime-bbbbbbbbbbbb"
 )
@@ -71,7 +71,7 @@ func newImportFixture(t *testing.T) *importFixture {
 }
 
 // addPlatformRecipe inserts an unpublished lab and its platform recipe (the
-// shape `coursegen generate` emits) and returns (recipe id, lab id).
+// shape the bundle publish generator emits) and returns (recipe id, lab id).
 func (f *importFixture) addPlatformRecipe(t *testing.T, idKey string) (string, string) {
 	t.Helper()
 	ctx := context.Background()

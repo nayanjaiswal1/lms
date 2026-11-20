@@ -45,8 +45,7 @@ func Render(docs []*canonical.Document, meta canonical.CourseMeta, opts Options)
 	var out strings.Builder
 	out.WriteString("-- ══════════════════════════════════════════════════════════════════════════\n")
 	out.WriteString("-- GENERATED FILE — DO NOT EDIT.\n")
-	out.WriteString("-- Source: canonical markdown content (content/courses/**).\n")
-	out.WriteString("-- Regenerate via: cd backend && go run ./cmd/coursegen generate\n")
+	out.WriteString("-- Source: a course bundle (content/bundles/<course>/), rendered by `mf build` / `mf publish`.\n")
 	out.WriteString(fmt.Sprintf("-- Generated at: %s\n", time.Now().UTC().Format(time.RFC3339)))
 	out.WriteString("-- ══════════════════════════════════════════════════════════════════════════\n\n")
 	// One transaction per file: course_modules.lab_id is DEFERRABLE INITIALLY

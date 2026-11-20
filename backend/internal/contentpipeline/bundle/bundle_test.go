@@ -1,105 +1,98 @@
 package bundle_test
 
 import (
-	"github.com/mindforge/backend/internal/contentpipeline/baseline"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 
+	"github.com/mindforge/backend/internal/contentpipeline/baseline"
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 )
 
-const coursesDir = "../../../../content/courses"
+const (
+	bundlesDir   = "../../../../content/bundles"
+	baselineJSON = "../../../../content/baseline-ids.json"
+)
 
-func loadCourse(t *testing.T, dir string) bundle.Course {
+func courseNames(t *testing.T) []string {
 	t.Helper()
-	c, err := bundle.LoadLegacy(filepath.Dir(dir), "", filepath.Base(dir))
+	entries, err := os.ReadDir(bundlesDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c
-}
-
-func courseDirs(t *testing.T) []string {
-	t.Helper()
-	entries, err := os.ReadDir(coursesDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var dirs []string
+	var names []string
 	for _, e := range entries {
 		if e.IsDir() {
-			dirs = append(dirs, e.Name())
+			names = append(names, e.Name())
 		}
 	}
-	want, err := baseline.CourseCount("../../../../content/baseline-ids.json")
+	want, err := baseline.CourseCount(baselineJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(dirs) != want {
-		t.Fatalf("expected %d courses (baseline-ids.json), found %d", want, len(dirs))
+	if len(names) != want {
+		t.Fatalf("expected %d bundles (baseline-ids.json), found %d", want, len(names))
 	}
-	return dirs
+	return names
 }
 
-func TestRoundTripIsLossless(t *testing.T) {
-	for _, name := range courseDirs(t) {
+func readTree(t *testing.T, name string) bundle.Tree {
+	t.Helper()
+	tree, err := bundle.ReadDir(filepath.Join(bundlesDir, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tree
+}
+
+// Every committed bundle must be in canonical form: reading it into the
+// canonical model and writing it back reproduces the same files, so a
+// hand-edited bundle that the tooling would rewrite differently is caught.
+func TestBundlesAreCanonicalAndLossless(t *testing.T) {
+	for _, name := range courseNames(t) {
 		t.Run(name, func(t *testing.T) {
-			want := loadCourse(t, filepath.Join(coursesDir, name))
-			tree, err := bundle.FromCanonical(want)
+			tree := readTree(t, name)
+			c, err := bundle.ToCanonical(tree)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := bundle.ToCanonical(tree)
+			again, err := bundle.FromCanonical(c)
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, d := range bundle.Diff(want, got) {
+			if !reflect.DeepEqual(tree, again) {
+				t.Fatal("bundle differs from its canonical rewrite")
+			}
+			got, err := bundle.ToCanonical(again)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, d := range bundle.Diff(c, got) {
 				t.Error(d)
 			}
 		})
 	}
 }
 
-func TestOutputIsDeterministic(t *testing.T) {
-	for _, name := range courseDirs(t) {
-		a, err := bundle.FromCanonical(loadCourse(t, filepath.Join(coursesDir, name)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		b, err := bundle.FromCanonical(loadCourse(t, filepath.Join(coursesDir, name)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !reflect.DeepEqual(a, b) {
-			t.Fatalf("%s: folder output differs between runs", name)
-		}
-	}
-}
-
 func TestI18nRoundTrip(t *testing.T) {
-	tr := filepath.Join("..", "..", "..", "..", "content", "translations")
-	c, err := bundle.LoadLegacy(coursesDir, tr, "engineering-playbook")
-	if err != nil {
-		t.Fatal(err)
-	}
 	const key = "hi-Latn/engineering-playbook/api-auth/jwt-lesson.md"
+	tree := readTree(t, "engineering-playbook")
+	if len(tree["i18n/"+key]) == 0 {
+		t.Fatalf("translation %s missing from the bundle", key)
+	}
+	c, err := bundle.ToCanonical(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(c.I18n[key]) == 0 {
-		t.Fatalf("legacy translation not mapped to %s: %v", key, c.I18n)
+		t.Fatalf("translation not read as %s: %v", key, c.I18n)
 	}
-	tree, err := bundle.FromCanonical(c)
+	again, err := bundle.FromCanonical(c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok := tree["i18n/"+key]; !ok {
-		t.Fatal("i18n file missing from tree")
-	}
-	got, err := bundle.ToCanonical(tree)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d := bundle.Diff(c, got); len(d) != 0 {
-		t.Fatal(d)
+	if !reflect.DeepEqual(tree["i18n/"+key], again["i18n/"+key]) {
+		t.Fatal("translation bytes changed on rewrite")
 	}
 }

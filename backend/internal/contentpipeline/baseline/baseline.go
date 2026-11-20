@@ -1,6 +1,6 @@
 // Package baseline extracts every row that the generator seeds (id + content
 // hash of its VALUES tuple) from rendered SQL. It is the single implementation
-// behind content/baseline-ids.json (`mf baseline`) and the M3 parity gate.
+// behind the frozen content/baseline-ids.json oracle read by `mf drift` and the parity tests.
 package baseline
 
 import (
@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -310,38 +309,6 @@ func Sort(rows []Row) {
 		}
 		return a.SHA256 < b.SHA256
 	})
-}
-
-// Collect extracts and sorts the rows of every <course>.sql under dir.
-func Collect(dir string) ([]Row, int, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.sql"))
-	if err != nil {
-		return nil, 0, fmt.Errorf("baseline.Collect: %w", err)
-	}
-	sort.Strings(files)
-	rows := []Row{}
-	for _, f := range files {
-		src, err := os.ReadFile(f)
-		if err != nil {
-			return nil, 0, fmt.Errorf("baseline.Collect: reading %s: %w", f, err)
-		}
-		got, err := ExtractRows(strings.TrimSuffix(filepath.Base(f), ".sql"), string(src))
-		if err != nil {
-			return nil, 0, fmt.Errorf("baseline.Collect: %w", err)
-		}
-		rows = append(rows, got...)
-	}
-	Sort(rows)
-	return rows, len(files), nil
-}
-
-// Marshal renders rows exactly as stored in content/baseline-ids.json.
-func Marshal(rows []Row) ([]byte, error) {
-	buf, err := json.MarshalIndent(rows, "", "  ")
-	if err != nil {
-		return nil, fmt.Errorf("baseline.Marshal: %w", err)
-	}
-	return append(buf, '\n'), nil
 }
 
 // CourseCount returns how many distinct courses a baseline-ids.json covers.

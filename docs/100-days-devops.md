@@ -2,7 +2,7 @@
 
 A hands-on course of 100 daily lab challenges covering DevOps end to end: Linux, Git, Docker, Kubernetes, CI/CD, IaC, observability, cloud, security, reliability, and a capstone. Format inspired by KodeKloud's "100 Days of DevOps". All tasks are original; no third-party task text is copied.
 
-**Status (2026-10-23): all 100 days and 20 revision tests are authored** (`content/courses/100-days-of-devops`, 120 sections), each day passes `scripts/test-k8s-labs.py` with cheat probes and a per-verifier time under the 10 s runtime limit, and the fixture is seeded. Images: `lab-linux`, `lab-docker-static` (daemonless Docker block; ceiling: real `docker run` needs the nested-docker host fix), `lab-k8s` (kwok), `lab-ci`, `lab-iac`, `lab-obs`, `lab-cloud`, `lab-sec`, `lab-sre`. Still open: a human browser run-through of each block, the schedule gate (WP3), the pilot cohort, multi-host (WP9) and the launch checklist. "Review corrections" below overrides the text after it where they conflict; cut items are marked CUT in place.
+**Status (2026-10-23): all 100 days and 20 revision tests are authored** (`content/bundles/100-days-of-devops`, 120 sections), each day passes `scripts/test-k8s-labs.py` with cheat probes and a per-verifier time under the 10 s runtime limit, and the fixture is seeded. Images: `lab-linux`, `lab-docker-static` (daemonless Docker block; ceiling: real `docker run` needs the nested-docker host fix), `lab-k8s` (kwok), `lab-ci`, `lab-iac`, `lab-obs`, `lab-cloud`, `lab-sec`, `lab-sre`. Still open: a human browser run-through of each block, the schedule gate (WP3), the pilot cohort, multi-host (WP9) and the launch checklist. "Review corrections" below overrides the text after it where they conflict; cut items are marked CUT in place.
 
 Reading order: Locked decisions → Work packages (in order) → Gates → Curriculum → Day authoring spec → Appendices (verification results, environment-reuse design and risk handling).
 
@@ -74,7 +74,7 @@ Sizes: S = under a day, M = 2–4 days, L = about a week. Model tier per `CLAUDE
 #### WP3: Schedule gate for cohort drip — DEFERRED until a cohort is booked (S, `sonnet`)
 - Migration (additive): `ALTER TABLE courses ADD COLUMN enforce_schedule BOOLEAN NOT NULL DEFAULT false`.
 - Extend the WP2 helper: when `enforce_schedule` is true and the module's `starts_at` is in the future, return `ErrModuleNotOpen` with `opens_at`; same three callers; 403 `code: "module_not_open"`. `ends_at` never blocks (D10).
-- `coursegen schedule --course 100-days-of-devops --start YYYY-MM-DD` sets module `starts_at` = start + (day − 1) days for each day's modules, and `--clear` removes them. Lives in `backend/cmd/coursegen/`, SQL-generating like the other subcommands.
+- Schedule gate (planned, not implemented; there is no `coursegen schedule` today): module `starts_at` = start + (day − 1) days for each day's modules.
 - Frontend: countdown ("Opens in 3h") on locked module.
 - Tests: future start blocked, past start open, flag off ignores dates, ends_at does not block.
 - Done when: setting the schedule on a test course opens exactly one new day per calendar day and the calendar sync still shows the same dates.
@@ -82,8 +82,8 @@ Sizes: S = under a day, M = 2–4 days, L = about a week. Model tier per `CLAUDE
 #### WP4: Lab test harness (M, `sonnet`) — NEXT. Scope trimmed: no `--chain`, no `DAY_START_EPOCH`, no `continues` lint (WP6 cut). Keep `--image`, idempotency, cheat probes, script-leak grep, CI job
 - Generalise `scripts/test-k8s-labs.py` into `scripts/test-labs.py`: `--image` (any lab image), `--chain` (run an ordered list of lab files in one container), keeps the existing fail-before / pass-after / always-true-check detection.
 - Add checks: (a) idempotent re-run of `setup_script` and the solution; (b) cheat probes: `touch`/`echo` shortcuts must not pass (each verification lists the paths it reads; a generic probe creates the obvious files and expects failure); (c) after every day, grep the container for any `verification_script`/`solution_script` text and fail if found; (d) in `--chain` mode, every later day's verification must still fail before its own solution with all earlier solutions applied.
-- Verification gets `DAY_START_EPOCH` in its environment (the harness sets it; the real value is injected by the backend, see WP6). Lint in `backend/internal/contentpipeline/canonical/validate.go`: a lab marked `continues` whose verification references none of its day directory, its namespace, or `DAY_START_EPOCH` fails validation (so `coursegen generate` refuses it).
-- Add the harness to CI as a required job on content changes (`content/courses/100-days-of-devops/**`, `lab-images/**`).
+- Verification gets `DAY_START_EPOCH` in its environment (the harness sets it; the real value is injected by the backend, see WP6). Lint in `backend/internal/contentpipeline/canonical/validate.go`: a lab marked `continues` whose verification references none of its day directory, its namespace, or `DAY_START_EPOCH` fails validation (so `mf build` refuses it).
+- Add the harness to CI as a required job on content changes (`content/bundles/100-days-of-devops/**`, `lab-images/**`).
 - Done when: the harness runs the existing `fast-kubernetes` labs unchanged (regression) and the new `lab-linux` smoke lab; a deliberately always-true check and a deliberately cheatable check both fail it.
 
 #### Spikes (S, `sonnet`, one day each, run in parallel with WP1–WP4). Write findings to `docs/100-days-devops-spikes.md`.
@@ -95,10 +95,10 @@ Sizes: S = under a day, M = 2–4 days, L = about a week. Model tier per `CLAUDE
 ### Phase B: pilot content (days 1–20) and gate G1
 
 #### WP5: Day authoring pipeline and first 20 days (L, `sonnet`)
-- Read `.claude/skills/create-course/SKILL.md` and copy the file shape of an existing lab and lesson (for example `content/courses/git/01-first-commits/01-lesson.md` and a lab file next to it). Do not invent frontmatter fields; follow `docs/content-pipeline.md` and `backend/internal/contentpipeline/canonical/types.go`.
-- Create `content/courses/100-days-of-devops/` with `course.yaml` (`enforce_sequential: true`) and `day-01/` … `day-20/`, each following the "Day authoring spec" below.
+- Read `.claude/skills/create-course/SKILL.md` and copy the file shape of an existing lab and lesson (for example a lesson under `content/bundles/git/modules/` and its lab folder under `content/bundles/git/labs/`). Do not invent fields; follow `docs/content-pipeline.md` and `backend/internal/contentpipeline/canonical/types.go`.
+- Create `content/bundles/100-days-of-devops/` with `course.yaml` (`enforce_sequential: true`) and one `modules/NN-day-NN-<topic>/` section per day (labs under `labs/`), each following the "Day authoring spec" below.
 - Days 1–20 are original, using the existing `linux` and `git` courses only as a topic map. Where an existing lab already fits, copy its task into the new day, change `environment` to `mindforge/lab-linux:24.04`, and require it to pass WP4 on the new image.
-- Run for each batch of 10: `go run ./cmd/coursegen generate` → `go run ./cmd/coursegen audit` (exit 0) → `python scripts/test-labs.py --image mindforge/lab-linux:24.04 <files>` → `bash scripts/db-seed-courses.sh` → start the lab in the real app and complete it.
+- Run for each batch of 10: `go run ./cmd/mf build --in ../content/bundles/100-days-of-devops --out /tmp/mf-out` → `go run ./cmd/mf verify --in ../content/bundles/100-days-of-devops` → `make seed-courses` → start the lab in the real app and complete it.
 - Done when: days 1–20 pass the harness (including `--chain`), seed cleanly, and a tester finishes each day in the browser within ±50% of `estimated_minutes`.
 
 #### Gate G1: pilot launch (days 1–20)
@@ -159,7 +159,7 @@ Entry: G1 passed and WP6 steps 1–7 complete on a staging environment. Exit: da
 ## Launch checklist
 
 - All 100 days pass `test-labs.py`.
-- `coursegen generate` and `coursegen audit` exit 0; seed runs clean on a fresh database.
+- `mf build` and `mf verify` exit 0; `make seed-courses` runs clean on a fresh database.
 - Sequential unlock and schedule gate tests green; existing courses unchanged.
 - Each new image: builds, registered in all three scripts, warm pool works, idle RAM within budget, egress rules (`scripts/labhost-egress.sh`) applied.
 - Success metrics met in pilot (see above).
@@ -202,13 +202,13 @@ Each day: concept primer, one lab of 3–5 chained tasks. Quiz only in Revision 
 **Block 10: Reliability and capstone (93–100)**
 93 Incident triage · 94 Chaos: killing workloads · 95 Backup and restore (Postgres) · 96 Rollback and DR runbooks · 97 Capacity and load testing · 98 Capstone: build the pipeline · 99 Capstone: deploy and observe · 100 Capstone: incident and postmortem
 
-Existing-content mapping (topic map only, per D11): days 1–10 ← `content/courses/linux`, 11–20 ← `content/courses/git`, 21–30 ← `content/courses/docker`, 31–45 ← `content/courses/fast-kubernetes`, 93–97 ← `content/courses/production-debugging`.
+Existing-content mapping (topic map only, per D11): days 1–10 ← `content/bundles/linux`, 11–20 ← `content/bundles/git`, 21–30 ← `content/bundles/docker`, 31–45 ← `content/bundles/fast-kubernetes`, 93–97 ← `content/bundles/production-debugging`.
 
 ---
 
 ## Day authoring spec
 
-Every day directory contains: one lesson (`notes`) with its nested lab and inline knowledge-check (no per-day quiz), in Canonical Markdown per `docs/content-pipeline.md`.
+Every day directory contains: one lesson (`notes`) with its nested lab and inline knowledge-check (no per-day quiz), as a bundle folder per `docs/content-pipeline.md`.
 
 **Knowledge-check limit:** one `knowledge-check` block per day, at most 3 questions.
 
@@ -224,7 +224,7 @@ Every day directory contains: one lesson (`notes`) with its nested lab and inlin
 
 **Quiz rules (Revision & Test sections only, never per day):** 5–8 MCQ with one-sentence explanations, plus one scenario question graded by the existing assessment AI path (call once, cache; project AI rule). No question repeats a lab task.
 
-**Definition of done for one day:** files parse (`coursegen generate`), audit exits 0, harness passes (fail-before, pass-after, idempotent, cheat probes, no script leak, chain), seeded, completed once by a human in the browser, and `estimated_minutes` set.
+**Definition of done for one day:** files parse (`mf build`), `mf verify` passes, harness passes (fail-before, pass-after, idempotent, cheat probes, no script leak, chain), seeded, completed once by a human in the browser, and `estimated_minutes` set.
 
 ---
 
@@ -247,7 +247,7 @@ Every day directory contains: one lesson (`notes`) with its nested lab and inlin
 
 ## Appendix A: Verification results (2026-10-17)
 
-Checked against the code on branch `ui-redesign-topbar`. Searches were `grep` over `backend/internal`, `frontend/app`, `frontend/lib`, `lab-images/` and `content/courses/`; absence results mean "not found by those searches", not a proof.
+Checked against the code on branch `ui-redesign-topbar`. Searches were `grep` over `backend/internal`, `frontend/app`, `frontend/lib`, `lab-images/` and `content/bundles/`; absence results mean "not found by those searches", not a proof.
 
 | Question | Result | Evidence |
 |---|---|---|
@@ -255,7 +255,7 @@ Checked against the code on branch `ui-redesign-topbar`. Searches were `grep` ov
 | Is there a server-side "next section unlocks after the required lab" gate? | **Not found.** The doc describes it, but a lab completion only credits the module (`labs/service.go` `finalizeTaskPass`, "progress and unlocks"). The course page only locks by enrollment/free-preview (`courses/[slug]/page.tsx:235`). | No `prerequisite`/`sequential`/`previous section` logic in `courses/` or the frontend. |
 | Do labs support more than one container per session? | **No.** `buildRunArgs` runs one `docker run` for one image; Kubernetes creates one Pod. There is a per-session network (`networkFor`) that a multi-container design can build on. | `labs/container.go:108-184`, `labs/runtime_kubernetes.go`; no compose/sidecar code. |
 | Does `lab-linux` / `lab-terraform` exist? | **No.** Not in `lab-images/` (only `lab-debug`, `lab-docker`, `lab-k8s`, `lab-node-web`, `lab-python-web`, `shared`) and not referenced by any Dockerfile or script. `docs/labs.md` lists them as planned. | `ls lab-images`; `grep lab-linux`. |
-| What image do the existing Linux/Git labs use? | `mindforge/lab-debug:1`, the heaviest image (openvscode, Postgres, Redis, Node, Python). | `environment:` in `content/courses/linux/*` and `content/courses/git/*` lab files. Whether it runs under the 2 CPU / 2 GB `debug-ide` profile depends on the deployment's `LABS_IMAGE_PROFILES`, which I did not check. |
+| What image do the existing Linux/Git labs use? | `mindforge/lab-debug:1`, the heaviest image (openvscode, Postgres, Redis, Node, Python). | `environment:` in `content/bundles/linux/labs/*` and `content/bundles/git/labs/*` `lab.yaml` files. Whether it runs under the 2 CPU / 2 GB `debug-ide` profile depends on the deployment's `LABS_IMAGE_PROFILES`, which I did not check. |
 
 
 ## Appendix B: Environment reuse design (WITHDRAWN with WP6, reference only)
@@ -321,7 +321,7 @@ Each risk has a mechanism, not a note. Anything that cannot be enforced in code 
 - The backend records `started_at` for the day's session and injects it into the verify run as `DAY_START_EPOCH`. The value never lives in the container, so the student cannot edit it (setup runs as `labuser`, so any in-container marker is writable).
 - Verification scripts must prove the work happened after the day started: files newer than `DAY_START_EPOCH` (`find -newermt @$DAY_START_EPOCH`), git commits after it, Kubernetes objects with `creationTimestamp` after it, containers with `.Created` after it.
 - Day-scoped paths (`/home/labuser/day-NN/`) and `namespace day-NN` stay as the first line of defence.
-- `coursegen audit` gets a lint: a `continues` lab whose verification references neither its day directory, its namespace, nor `DAY_START_EPOCH` fails the audit.
+- The canonical validator (`canonical/validate.go`, run by `mf build`) lints that a `continues` lab's verification references its day directory, its namespace or `DAY_START_EPOCH`.
 - The chain test in this phase is a hard CI gate for every `continues` lab.
 - Graded days (capstone, any assessed lab) are `fresh`: new environment, no reuse.
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/generator"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 )
@@ -41,6 +42,17 @@ func (a Attestation) check(digest string) error {
 	return nil
 }
 
+// PublishOptions tunes PublishFirstParty.
+type PublishOptions struct {
+	// DryRun runs everything but rolls back and uploads no blob.
+	DryRun bool
+	// Bootstrap lets a course that does not exist at all (an empty database)
+	// start on release #1 through the normal activation, owned by the platform
+	// org and authored by the platform author. A course that exists but is not
+	// on a bundle is still refused: Backfill adopts it.
+	Bootstrap bool
+}
+
 // PublishResult reports what PublishFirstParty did.
 type PublishResult struct {
 	Release Release
@@ -55,10 +67,13 @@ type PublishResult struct {
 // under the course lock: additive upsert, per-release lab versions, removed
 // modules soft-deleted, aliases followed. Enrollments and lab sessions keep
 // their pinned release. A course not yet on a bundle (Backfill first) or not
-// owned by the platform org is refused. dry runs everything, uploads no blob
-// and rolls back.
-func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundle.Tree, att Attestation, dry bool) (PublishResult, error) {
+// owned by the platform org is refused, unless opts.Bootstrap and the course
+// does not exist at all: it is then created by the activation itself (release
+// #1, in-place lab versions like a backfilled course) and needs the platform
+// org and platform author rows (backend/db/fixtures/platform-author.sql).
+func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundle.Tree, att Attestation, opts PublishOptions) (PublishResult, error) {
 	var res PublishResult
+	dry := opts.DryRun
 	b, err := release.Build(tree)
 	if err != nil {
 		return res, fmt.Errorf("contentrelease.PublishFirstParty: %w: %w", ErrInvalid, err)
@@ -70,23 +85,27 @@ func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundl
 	blobs := planBlobs(tree)
 
 	// Cheap pre-checks so a foreign, unbackfilled or unattested bundle uploads nothing.
-	var orgID, source string
+	orgID, source := generator.PlatformOrgID, "bundle"
+	bootstrap := false
 	var active, activeDigest *string
 	var activeSeq *int
 	if err := s.pool.QueryRow(ctx, `SELECT c.org_id::text, c.source, c.active_release_id::text, r.digest, r.seq
 		FROM courses c LEFT JOIN content_releases r ON r.id = c.active_release_id WHERE c.id = $1 AND c.slug = $2`, courseID, slug).Scan(&orgID, &source, &active, &activeDigest, &activeSeq); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return res, fmt.Errorf("contentrelease.PublishFirstParty: course: %w", err)
+		}
+		if !opts.Bootstrap {
 			return res, ErrNotFound
 		}
-		return res, fmt.Errorf("contentrelease.PublishFirstParty: course: %w", err)
+		bootstrap = true
 	}
 	if err := checkPlatformOrg(slug, orgID); err != nil {
 		return res, err
 	}
-	if source != "bundle" || active == nil {
+	if !bootstrap && (source != "bundle" || active == nil) {
 		return res, fmt.Errorf("contentrelease.PublishFirstParty: course %s is not served from a bundle yet (mf backfill first): %w", slug, ErrInvalid)
 	}
-	if activeDigest != nil && *activeDigest == b.Digest {
+	if !bootstrap && activeDigest != nil && *activeDigest == b.Digest {
 		res.Release = Release{ID: *active, CourseID: courseID, Seq: *activeSeq, Digest: b.Digest, Status: "verified"}
 		return res, nil // already served: nothing to attest or change
 	}
@@ -116,12 +135,36 @@ func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundl
 	if err := lockCourse(ctx, tx, courseID); err != nil {
 		return res, err
 	}
-	var creator string
-	if err := tx.QueryRow(ctx, `SELECT creator_id::text, active_release_id::text FROM courses WHERE id = $1 AND org_id = $2 FOR NO KEY UPDATE`, courseID, orgID).Scan(&creator, &active); err != nil {
-		return res, fmt.Errorf("contentrelease.PublishFirstParty: course: %w", err)
-	}
-	if active == nil {
-		return res, fmt.Errorf("contentrelease.PublishFirstParty: course %s lost its active release: %w", slug, ErrInvalid)
+	creator := generator.PlatformAuthorID
+	var act activation
+	if bootstrap {
+		// Re-checked under the lock: another publisher may have created it meanwhile.
+		var exists bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM courses WHERE id = $1)`, courseID).Scan(&exists); err != nil {
+			return res, fmt.Errorf("contentrelease.PublishFirstParty: course: %w", err)
+		}
+		if exists {
+			return res, fmt.Errorf("contentrelease.PublishFirstParty: course %s appeared during bootstrap; run again: %w", slug, ErrInvalid)
+		}
+		if err := checkPlatformPrerequisites(ctx, tx); err != nil {
+			return res, err
+		}
+		// The course row must exist before its release (foreign key), and its real
+		// columns come from the bundle: run the additive upsert once to create the
+		// course; apply below repeats the same idempotent upsert.
+		if act, err = s.render(orgID, creator, Release{CourseID: courseID, Seq: 1}, tree, b.Manifest); err != nil {
+			return res, err
+		}
+		if _, err := tx.Exec(ctx, act.script); err != nil {
+			return res, fmt.Errorf("contentrelease.PublishFirstParty: create course %s: %w", slug, err)
+		}
+	} else {
+		if err := tx.QueryRow(ctx, `SELECT creator_id::text, active_release_id::text FROM courses WHERE id = $1 AND org_id = $2 FOR NO KEY UPDATE`, courseID, orgID).Scan(&creator, &active); err != nil {
+			return res, fmt.Errorf("contentrelease.PublishFirstParty: course: %w", err)
+		}
+		if active == nil {
+			return res, fmt.Errorf("contentrelease.PublishFirstParty: course %s lost its active release: %w", slug, ErrInvalid)
+		}
 	}
 
 	rel, err := scanRelease(tx.QueryRow(ctx, `SELECT id, course_id, seq, digest, status, created_at FROM content_releases WHERE course_id = $1 AND digest = $2`, courseID, b.Digest))
@@ -134,7 +177,7 @@ func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundl
 		res.Created = true
 	case err != nil:
 		return res, fmt.Errorf("contentrelease.PublishFirstParty: release: %w", err)
-	case rel.ID == *active:
+	case active != nil && rel.ID == *active:
 		res.Release = rel
 		return res, nil
 	case rel.Status == "yanked":
@@ -145,8 +188,7 @@ func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundl
 		}
 	}
 
-	act, err := s.render(ctx, orgID, rel, tree, b.Manifest, rel.Seq)
-	if err != nil {
+	if act, err = s.render(orgID, creator, rel, tree, b.Manifest); err != nil {
 		return res, err
 	}
 	if err := act.apply(ctx, tx, orgID, nil, false); err != nil {
@@ -160,4 +202,18 @@ func (s *Service) PublishFirstParty(ctx context.Context, slug string, tree bundl
 		return res, fmt.Errorf("contentrelease.PublishFirstParty: commit: %w", err)
 	}
 	return res, nil
+}
+
+// checkPlatformPrerequisites refuses a bootstrap on a database that lacks the
+// platform org or the platform author every first-party course references.
+func checkPlatformPrerequisites(ctx context.Context, q querier) error {
+	var ok bool
+	if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM organizations WHERE id = $1) AND EXISTS (SELECT 1 FROM users WHERE id = $2)`,
+		generator.PlatformOrgID, generator.PlatformAuthorID).Scan(&ok); err != nil {
+		return fmt.Errorf("contentrelease.PublishFirstParty: platform prerequisites: %w", err)
+	}
+	if !ok {
+		return fmt.Errorf("contentrelease.PublishFirstParty: platform org or platform author is missing (load backend/db/fixtures/platform-author.sql first): %w", ErrInvalid)
+	}
+	return nil
 }

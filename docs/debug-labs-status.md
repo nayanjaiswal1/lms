@@ -32,8 +32,8 @@ Design: [debug-labs.md](debug-labs.md)
 "FastAPI" section group in the `production-debugging` course (6 lessons, 10 labs). Checked without Docker: manifests and recipes validate
 (`coursegen blocks sync --dry-run`), `mf-build` renders all 10 recipes, rendered code lints, and the regression, hidden and fix tests
 and the two migration probes were run against a real PostgreSQL for the broken, fixed and cheat states. Not yet run: the Q, L, C and P
-probes against the live app, and `coursegen blocks verify` (needs Docker). Regenerate `lab-blocks.generated.sql` and
-`production-debugging.generated.sql` when shipping.
+probes against the live app, and `coursegen blocks verify` (needs Docker). Regenerate `lab-blocks.generated.sql` (`coursegen blocks sync`) and publish
+the `production-debugging` bundle (`mf publish`) when shipping.
 
 ## Phase 4 — React (committed, Docker verification pending)
 

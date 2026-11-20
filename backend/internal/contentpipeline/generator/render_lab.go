@@ -228,7 +228,7 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 	//    derivations of idKey), and the guard also means a real instructor
 	//    publish that later points published_version_id at a genuinely newer
 	//    version is never clobbered back to v1 by a subsequent
-	//    `coursegen generate` run.
+	//    release render.
 	guard := " AND published_version_id IS NULL"
 	if versioned {
 		guard = "" // activating a release points new sessions at its version

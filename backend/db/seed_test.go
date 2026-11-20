@@ -5,22 +5,20 @@ import (
 )
 
 // TestSeedRankOrdering locks in the load order SeedDev depends on: base seed
-// first, then generated course content, then anything else (which may
+// first, then the generated lab-block library, then anything else (which may
 // reference IDs the generated files created).
 func TestSeedRankOrdering(t *testing.T) {
 	names := []string{
-		"other.sql",
-		"java_mastery.generated.sql",
+		"path_icons.sql",
+		"lab-blocks.generated.sql",
 		"dev_seed.sql",
-		"interview-prep-45.generated.sql",
 	}
 	sortSeedFiles(names)
 
 	want := []string{
 		"dev_seed.sql",
-		"interview-prep-45.generated.sql",
-		"java_mastery.generated.sql",
-		"other.sql",
+		"lab-blocks.generated.sql",
+		"path_icons.sql",
 	}
 	for i, name := range want {
 		if names[i] != name {

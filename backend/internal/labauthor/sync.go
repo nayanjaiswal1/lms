@@ -23,8 +23,7 @@ import (
 // content/lab-blocks/**/block.yaml. LoadBlockTree parses + validates them,
 // PackDir builds a deterministic content hash and tar.gz payload, and
 // RenderSyncSQL emits the idempotent SQL fixture `coursegen blocks sync`
-// writes (matching coursegen generate: it emits SQL, the seed script applies
-// it). Payloads are uploaded to the private store before the SQL is applied.
+// writes (it emits SQL, the seed script applies it). Payloads are uploaded to the private store before the SQL is applied.
 
 // ManifestFileName is the file that marks a directory as a block.
 const ManifestFileName = "block.yaml"

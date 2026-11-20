@@ -1,10 +1,10 @@
--- Course post-seed: hand-written translations applied AFTER the generated
--- course SQL. Idempotent. Not auto-loaded by SeedDev; run manually.
+-- Course post-seed: hand-written translations applied AFTER the courses are
+-- published (`mf publish`). Idempotent. Not auto-loaded by SeedDev; run manually.
 
 -- ══ merged from engineering-playbook.post-seed.sql ══
 
--- Post-seed for The Engineering Playbook course (content/courses/engineering-playbook). Run AFTER the generated
--- course SQL and after migration 049 (module_translations). Idempotent.
+-- Post-seed for The Engineering Playbook course (content/bundles/engineering-playbook). Run AFTER the course is
+-- published (`mf publish`) and after migration 049 (module_translations). Idempotent.
 -- Hinglish (Hindi in Latin script) version of the main lesson, shown via the
 -- lesson language switcher; BCP-47 tag hi-Latn.
 INSERT INTO module_translations (module_id, locale, content_body)

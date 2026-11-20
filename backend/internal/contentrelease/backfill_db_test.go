@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -15,6 +14,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/generator"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -23,12 +23,10 @@ import (
 )
 
 const (
-	legacyCourses      = "../../../content/courses"
-	legacyTranslations = "../../../content/translations"
-	bundlesDir         = "../../../content/bundles"
-	fixturesDir        = "../../db/fixtures"
-	seededOrg          = "00000000-0000-0000-0000-000000000001"
-	seededStudent      = "00000000-0000-0000-0000-000000000014"
+	bundlesDir    = "../../../content/bundles"
+	fixturesDir   = "../../db/fixtures"
+	seededOrg     = "00000000-0000-0000-0000-000000000001"
+	seededStudent = "00000000-0000-0000-0000-000000000014"
 )
 
 type legacyEnv struct {
@@ -43,11 +41,37 @@ type legacyEnv struct {
 	cert     string
 }
 
-func gitCourse(t *testing.T) bundle.Course {
+func courseOf(t *testing.T, slug string) bundle.Course {
 	t.Helper()
-	c, err := bundle.LoadLegacy(legacyCourses, legacyTranslations, "git")
-	require.NoError(t, err)
+	tree, err := bundle.ReadDir(filepath.Join(bundlesDir, slug))
+	require.NoError(t, err, slug)
+	c, err := bundle.ToCanonical(tree)
+	require.NoError(t, err, slug)
 	return c
+}
+
+func gitCourse(t *testing.T) bundle.Course { return courseOf(t, "git") }
+
+// seedLegacy puts a disposable database into the state of a database seeded
+// before bundles existed: dev_seed.sql, then each course rendered the way the
+// retired *.generated.sql fixtures were (zero Options: seeded org and author,
+// dev-student enrollment, pruning, in-place lab version 1, no id namespace,
+// not additive). Bundles reproduce the old fixtures' ids and row hashes
+// (drift.TestBundlesMatchBaseline), so this is the legacy state.
+func seedLegacy(t *testing.T, pool *pgxpool.Pool, slugs ...string) {
+	t.Helper()
+	ctx := context.Background()
+	seed, err := os.ReadFile(filepath.Join(fixturesDir, "dev_seed.sql"))
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, string(seed))
+	require.NoError(t, err, "dev_seed.sql")
+	for _, slug := range slugs {
+		c := courseOf(t, slug)
+		sql, err := generator.Render(c.Docs, c.Meta, generator.Options{})
+		require.NoError(t, err, slug)
+		_, err = pool.Exec(ctx, sql)
+		require.NoError(t, err, slug)
+	}
 }
 
 func treeOf(t *testing.T, c bundle.Course) bundle.Tree {
@@ -57,20 +81,13 @@ func treeOf(t *testing.T, c bundle.Course) bundle.Tree {
 	return tr
 }
 
-// legacyGit loads the legacy state of the git course exactly as `coursegen`
-// seeds it (dev_seed.sql then git.generated.sql) into a disposable database and
-// adds learner rows: progress, an extra enrollment, a running lab session and a
+// legacyGit loads the legacy state of the git course (seedLegacy) into a
+// disposable database and adds learner rows: progress, an extra enrollment, a running lab session and a
 // certificate.
 func legacyGit(t *testing.T) legacyEnv {
 	t.Helper()
-	ctx := context.Background()
 	pool := testdb.New(t)
-	for _, f := range []string{"dev_seed.sql", "git.generated.sql"} {
-		sql, err := os.ReadFile(filepath.Join(fixturesDir, f))
-		require.NoError(t, err)
-		_, err = pool.Exec(ctx, string(sql))
-		require.NoError(t, err, f)
-	}
+	seedLegacy(t, pool, "git")
 	return seedLearners(t, pool, contentrelease.New(pool, &memStore{objs: map[string][]byte{}}), "git")
 }
 
@@ -139,7 +156,7 @@ func (e legacyEnv) pinned(t *testing.T) (enrollments, sessions int) {
 // publish releases tree as the course's next release with a passing attestation for its digest.
 func (e legacyEnv) publish(t *testing.T, tree bundle.Tree) contentrelease.PublishResult {
 	t.Helper()
-	res, err := e.svc.PublishFirstParty(context.Background(), e.slug, tree, attestFor(t, tree), false)
+	res, err := e.svc.PublishFirstParty(context.Background(), e.slug, tree, attestFor(t, tree), contentrelease.PublishOptions{})
 	require.NoError(t, err)
 	return res
 }
@@ -275,17 +292,17 @@ func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	var modulesBefore int
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL`, e.courseID).Scan(&modulesBefore))
 
-	_, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, false)
+	_, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, contentrelease.PublishOptions{})
 	require.ErrorIs(t, err, contentrelease.ErrNotVerified)
 	wrong := attestFor(t, treeOf(t, gitCourse(t)))
-	_, err = e.svc.PublishFirstParty(ctx, e.slug, tree, wrong, false)
+	_, err = e.svc.PublishFirstParty(ctx, e.slug, tree, wrong, contentrelease.PublishOptions{})
 	require.ErrorIs(t, err, contentrelease.ErrNotVerified)
 	_, active := e.courseRow(t)
 	var seq int
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT seq FROM content_releases WHERE id = $1`, *active).Scan(&seq))
 	require.Equal(t, 1, seq, "a refused publish releases nothing")
 
-	dry, err := e.svc.PublishFirstParty(ctx, e.slug, tree, attestFor(t, tree), true)
+	dry, err := e.svc.PublishFirstParty(ctx, e.slug, tree, attestFor(t, tree), contentrelease.PublishOptions{DryRun: true})
 	require.NoError(t, err)
 	require.True(t, dry.Changed)
 	_, stillActive := e.courseRow(t)
@@ -319,7 +336,7 @@ func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM enrollments e JOIN content_releases r ON r.id = e.release_id WHERE e.course_id = $1 AND r.seq = 1`, e.courseID).Scan(&pinnedTo))
 	require.Equal(t, 2, pinnedTo)
 
-	again, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, false)
+	again, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, contentrelease.PublishOptions{})
 	require.NoError(t, err)
 	require.False(t, again.Changed, "the active digest needs no attestation and changes nothing")
 	require.Equal(t, 2, again.Release.Seq)
@@ -351,22 +368,13 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	require.EqualValues(t, 2, again.Enrolled)
 }
 
-// M7 for all 11 courses, loaded the way scripts/db-seed-courses.sh does (dev
-// seed, then every *.generated.sql in glob order): the backfill of each course in
+// M7 for all 11 courses, seeded in the legacy state (seedLegacy): the backfill of each course in
 // plan order changes no content or learner row, every course ends on a bundle,
 // a second pass reports Already everywhere and Unbackfill restores legacy.
 func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.New(t)
-	files, err := filepath.Glob(filepath.Join(fixturesDir, "*.generated.sql"))
-	require.NoError(t, err)
-	sort.Strings(files)
-	for _, f := range append([]string{filepath.Join(fixturesDir, "dev_seed.sql")}, files...) {
-		sql, err := os.ReadFile(f)
-		require.NoError(t, err)
-		_, err = pool.Exec(ctx, string(sql))
-		require.NoError(t, err, f)
-	}
+	seedLegacy(t, pool, contentrelease.BackfillOrder...)
 	svc := contentrelease.New(pool, &memStore{objs: map[string][]byte{}})
 	envs := map[string]legacyEnv{}
 	before := map[string]map[string]string{}
@@ -374,8 +382,9 @@ func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 	for _, slug := range contentrelease.BackfillOrder {
 		envs[slug] = seedLearners(t, pool, svc, slug)
 		before[slug] = envs[slug].state(t)
-		trees[slug], err = bundle.ReadDir(filepath.Join(bundlesDir, slug))
+		tree, err := bundle.ReadDir(filepath.Join(bundlesDir, slug))
 		require.NoError(t, err, slug)
+		trees[slug] = tree
 	}
 
 	for _, slug := range contentrelease.BackfillOrder {
@@ -580,4 +589,61 @@ func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
 	require.Len(t, rep.Mismatch, 1)
 	require.Contains(t, rep.Mismatch[0], "git (release #2)")
 	require.Contains(t, rep.Mismatch[0], "content_body")
+}
+
+// Replaces the old blank-database fixture test. A fresh database has no legacy seed: bootstrap creates every first-party
+// course as release #1 through the normal activation. The result must equal what
+// the legacy fixtures plus Backfill produce (same content and version rows, drift
+// check clean), carry the platform lab recipes, and a second run is a no-op.
+func TestPublishBootstrapEmptyDatabaseEqualsLegacyBaseline(t *testing.T) {
+	ctx := context.Background()
+	legacy := testdb.New(t)
+	seedLegacy(t, legacy, contentrelease.BackfillOrder...)
+
+	pool := testdb.New(t)
+	sql, err := os.ReadFile(filepath.Join(fixturesDir, "platform-author.sql"))
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, string(sql))
+	require.NoError(t, err)
+	svc := contentrelease.New(pool, &memStore{objs: map[string][]byte{}})
+
+	trees := map[string]bundle.Tree{}
+	for _, slug := range contentrelease.BackfillOrder {
+		trees[slug], err = bundle.ReadDir(filepath.Join(bundlesDir, slug))
+		require.NoError(t, err, slug)
+	}
+	_, err = svc.PublishFirstParty(ctx, "git", trees["git"], attestFor(t, trees["git"]), contentrelease.PublishOptions{})
+	require.ErrorIs(t, err, contentrelease.ErrNotFound, "without --bootstrap a missing course is refused")
+	_, err = svc.PublishFirstParty(ctx, "git", trees["git"], contentrelease.Attestation{}, contentrelease.PublishOptions{Bootstrap: true})
+	require.ErrorIs(t, err, contentrelease.ErrNotVerified, "bootstrap needs the same attestation")
+
+	for _, slug := range contentrelease.BackfillOrder {
+		res, err := svc.PublishFirstParty(ctx, slug, trees[slug], attestFor(t, trees[slug]), contentrelease.PublishOptions{Bootstrap: true})
+		require.NoError(t, err, slug)
+		require.True(t, res.Changed && res.Created, slug)
+		require.Equal(t, 1, res.Release.Seq, slug)
+		got := legacyEnv{pool: pool, courseID: canonical.ID(slug, "course")}.state(t)
+		want := legacyEnv{pool: legacy, courseID: canonical.ID(slug, "course")}.state(t)
+		for _, k := range []string{"modules", "versions"} {
+			require.Equal(t, want[k], got[k], "%s: %s equals the legacy baseline", slug, k)
+		}
+		var source string
+		var active *string
+		require.NoError(t, pool.QueryRow(ctx, `SELECT source, active_release_id::text FROM courses WHERE id = $1`, canonical.ID(slug, "course")).Scan(&source, &active))
+		require.Equal(t, "bundle", source, slug)
+		require.Equal(t, res.Release.ID, *active, slug)
+	}
+	rep, err := svc.CheckDrift(ctx)
+	require.NoError(t, err)
+	require.Equal(t, len(contentrelease.BackfillOrder), rep.Checked)
+	require.Empty(t, rep.Mismatch)
+	var recipes int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM lab_recipes WHERE is_platform`).Scan(&recipes))
+	require.Positive(t, recipes)
+
+	for _, slug := range contentrelease.BackfillOrder {
+		res, err := svc.PublishFirstParty(ctx, slug, trees[slug], contentrelease.Attestation{}, contentrelease.PublishOptions{Bootstrap: true})
+		require.NoError(t, err, slug)
+		require.False(t, res.Changed, slug)
+	}
 }

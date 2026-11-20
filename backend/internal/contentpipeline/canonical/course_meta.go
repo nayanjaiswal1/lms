@@ -5,13 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 )
-
-const courseMetaFilename = "course.yaml"
 
 var validDifficulties = map[string]bool{
 	"beginner": true, "intermediate": true, "advanced": true, "expert": true,
@@ -43,27 +39,6 @@ type CourseMeta struct {
 type Alias struct {
 	FromKey string `yaml:"from_key" json:"from_key"`
 	ToKey   string `yaml:"to_key" json:"to_key"`
-}
-
-// LoadCourseMeta reads <canonicalDir>/course.yaml. A missing file is not an
-// error — it returns a zero-value CourseMeta so courses authored before
-// course.yaml existed keep rendering with the generator's historical
-// defaults (title-cased slug, "intermediate", etc.) unchanged.
-func LoadCourseMeta(canonicalDir string) (CourseMeta, error) {
-	path := filepath.Join(canonicalDir, courseMetaFilename)
-	raw, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		return CourseMeta{}, nil
-	}
-	if err != nil {
-		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: %w", path, err)
-	}
-
-	meta, err := ParseCourseMeta(raw)
-	if err != nil {
-		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: %w", path, err)
-	}
-	return meta, nil
 }
 
 // ParseCourseMeta strictly parses course.yaml bytes (unknown keys and invalid

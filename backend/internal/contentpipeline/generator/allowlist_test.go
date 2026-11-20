@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,10 +17,10 @@ func TestCourseLabImagesAreInDevAllowlist(t *testing.T) {
 	require.NoError(t, err)
 
 	env := regexp.MustCompile(`(?m)^\s*environment:\s*["']?(mindforge/[^\s"']+)`)
-	root := "../../../../content/courses"
+	root := "../../../../content/bundles"
 	seen := map[string]string{}
 	require.NoError(t, filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".md") {
+		if err != nil || d.IsDir() || filepath.Base(path) != "lab.yaml" {
 			return err
 		}
 		raw, err := os.ReadFile(path)
