@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,11 +25,12 @@ func runBackfill(args []string) error {
 	course := fs.String("course", "", "backfill only this course slug")
 	all := fs.Bool("all", false, "backfill every course in plan order, stopping at the first failure")
 	dry := fs.Bool("dry-run", false, "run everything but roll back; upload no blob")
-	unbackfill := fs.String("unbackfill", "", "move this course back to the legacy tables instead")
+	unbackfill := fs.String("unbackfill", "", "move this course back to the legacy tables instead (--dry-run supported)")
+	yes := fs.Bool("yes", false, "confirm the target printed above; required for any write")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *unbackfill != "" && (*course != "" || *all || *dry) {
+	if *unbackfill != "" && (*course != "" || *all) {
 		return errors.New("--unbackfill takes no other selection flag")
 	}
 	if *unbackfill == "" {
@@ -73,6 +75,11 @@ func runBackfill(args []string) error {
 		return err
 	}
 	defer pool.Close()
+	// Name the target before any write so a wrong DATABASE_URL is caught here.
+	fmt.Printf("target database: %s\ntarget storage:  %s bucket %s\n", describeDB(dbURL), cfg.MinioEndpoint, cfg.MinioPrivateBucket)
+	if !*dry && !*yes {
+		return errors.New("refusing to write without --yes (use --dry-run to rehearse)")
+	}
 	store, err := storage.NewPrivateMinioClient(cfg)
 	if err != nil {
 		return fmt.Errorf("blob storage: %w", err)
@@ -85,11 +92,15 @@ func runBackfill(args []string) error {
 	svc := contentrelease.New(pool, store)
 
 	if *unbackfill != "" {
-		enr, sess, err := svc.Unbackfill(ctx, *unbackfill)
+		enr, sess, err := svc.Unbackfill(ctx, *unbackfill, *dry)
 		if err != nil {
 			return err
 		}
-		fmt.Printf("%s: back to legacy (unpinned %d enrollments, %d lab sessions)\n", *unbackfill, enr, sess)
+		verb := "back to legacy"
+		if *dry {
+			verb = "dry-run ok (rolled back): would go back to legacy"
+		}
+		fmt.Printf("%s: %s (unpinned %d enrollments, %d lab sessions)\n", *unbackfill, verb, enr, sess)
 		return nil
 	}
 	for _, slug := range slugs {
@@ -124,6 +135,15 @@ func printBackfill(slug string, res contentrelease.BackfillResult, dry bool) {
 	}
 	sort.Strings(names)
 	for _, k := range names {
-		fmt.Printf("  %-22s pre=%d post=%d\n", k, res.Counts[k], res.Counts[k]) // Backfill aborts unless post == pre
+		fmt.Printf("  %-22s pre=%d post=%d\n", k, res.Counts[k], res.After[k]) // Backfill aborts if post < pre
 	}
+}
+
+// describeDB names a Postgres URL's host and database, never its credentials.
+func describeDB(dbURL string) string {
+	u, err := url.Parse(dbURL)
+	if err != nil || u.Host == "" {
+		return "(unparseable DATABASE_URL)"
+	}
+	return fmt.Sprintf("host %s db %s", u.Host, u.Path[min(1, len(u.Path)):])
 }

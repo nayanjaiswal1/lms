@@ -15,11 +15,12 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// Seeded MindForge dev IDs: the defaults for Options (coursegen output is
+// PlatformOrgID is the first-party org that owns every platform course; the
+// seeded MindForge dev IDs below are the defaults for Options (coursegen output is
 // loaded into the dev database seeded by backend/db/fixtures/dev_seed.sql).
 // Tenant ingest always passes its own org/creator and never reaches these.
 const (
-	seededOrgID        = "00000000-0000-0000-0000-000000000001"
+	PlatformOrgID      = "00000000-0000-0000-0000-000000000001"
 	seededInstructorID = "00000000-0000-0000-0000-000000000012" // course creator_id / created_by
 	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@sadhaklab.in, auto-enrolled
 )
@@ -47,7 +48,7 @@ type Options struct {
 
 func (o Options) withDefaults() Options {
 	if o.OrgID == "" {
-		o.OrgID = seededOrgID
+		o.OrgID = PlatformOrgID
 	}
 	if o.CreatorID == "" {
 		o.CreatorID = seededInstructorID

@@ -381,7 +381,7 @@ func TestRender_TenantNamespaceAdditive(t *testing.T) {
 	require.Contains(t, out, canonical.ID(ns+"test/section/lesson", "module"))
 	require.Contains(t, out, canonical.ID(ns+"test-course", "course"))
 	require.NotContains(t, out, canonical.ID("test/section/lesson", "module"))
-	require.NotContains(t, out, seededOrgID)
+	require.NotContains(t, out, PlatformOrgID)
 	for _, banned := range []string{"BEGIN;", "COMMIT;", "INSERT INTO enrollments"} {
 		require.NotContains(t, out, banned)
 	}
