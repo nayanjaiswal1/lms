@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,20 +12,17 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labblock"
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/labs"
 )
-
-// verifyTimeout bounds one recipe's whole render + matrix.
-const verifyTimeout = 60 * time.Minute
 
 // debugLabImage is the local debug-lab image (built by scripts/push-lab-images.sh).
 const debugLabImage = "mindforge/lab-debug:1"
@@ -494,11 +490,6 @@ func resolveRecipeFile(path string, versions map[string]*labblock.ResolvedBlock)
 }
 
 func verifyRecipe(rt labs.ContainerRuntime, ri recipeInput, payloads map[string][]byte, parallel int, outDir string) (*labbuild.Report, []labbuild.VariantArtifact, error) {
-	if ri.analysis == nil {
-		return &labbuild.Report{Error: "the recipe does not resolve against the block tree", Issues: ri.issues}, nil, nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), verifyTimeout)
-	defer cancel()
 	opts := labbuild.LocalOptions{
 		Parallel: parallel,
 		OnRun: func(variant string, rr labbuild.RunReport) {
@@ -520,7 +511,7 @@ func verifyRecipe(rt labs.ContainerRuntime, ri recipeInput, payloads map[string]
 			return nil
 		}
 	}
-	return labbuild.VerifyLocal(ctx, rt, ri.recipe, ri.analysis, payloads, opts)
+	return verify.Recipe(rt, ri.recipe, ri.analysis, ri.issues, payloads, opts)
 }
 
 func writeReports(path string, reports map[string]*labbuild.Report) error {

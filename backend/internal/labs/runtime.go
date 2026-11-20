@@ -133,6 +133,15 @@ type ContainerRuntime interface {
 	Classify(image string) ImageProfile
 }
 
+// IsolatedStarter is implemented by runtimes that can start a validation
+// sandbox with no network at all. Offline content verification requires it and
+// refuses to run on a runtime without it (fail closed, never "network on").
+type IsolatedStarter interface {
+	StartIsolatedValidation(ctx context.Context, id string, image string) (containerID, containerHost string, err error)
+}
+
+var _ IsolatedStarter = (*DockerContainerService)(nil)
+
 // ─── Image readiness contract ────────────────────────────────────────────────
 //
 // A sandbox is "ready" when the background services its image starts (lab-k8s:

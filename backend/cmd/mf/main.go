@@ -21,6 +21,8 @@ func main() {
 		err = runBaseline(os.Args[2:])
 	case "build":
 		err = runBuild(os.Args[2:])
+	case "verify":
+		err = runVerify(os.Args[2:])
 	case "-h", "--help", "help":
 		usage()
 		return
@@ -42,6 +44,10 @@ Usage:
   mf build --in COURSE_DIR --out DIR
       Validate a bundle folder (renders SQL through the generator), then write
       DIR/<course>.bundle.tgz and DIR/<course>.manifest.json; prints the digest.
+  mf verify --in BUNDLE.tgz|COURSE_DIR [--runtime docker]
+      Run every container lab of a bundle in network-less sandboxes over three
+      seeds: the solution must pass, the untouched starter and an empty sandbox
+      must fail. Needs the lab images locally. Recipe and code labs are skipped.
   mf baseline --in SQL_DIR --out FILE
       Extract per-row ids and hashes from generated SQL (parity oracle).
   mf import-legacy [--in DIR] [--translations DIR] --out DIR [--course SLUG]

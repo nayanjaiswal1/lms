@@ -164,6 +164,24 @@ func sessionBuildID(ctx context.Context, repo *Repo, lab *LabDefinition, session
 // extractBundleScript untars stdin into the workspace as labuser.
 const extractBundleScript = `mkdir -p ` + labWorkdir + ` && tar -xzf - -C ` + labWorkdir
 
+// WorkDir is the directory every container lab's files and scripts live in.
+const WorkDir = labWorkdir
+
+// ExtractWorkspace unpacks a tar.gz into WorkDir through stdin (never argv).
+func ExtractWorkspace(ctx context.Context, rt ContainerRuntime, containerID string, tarGz []byte) error {
+	_, stderr, exitCode, err := rt.ExecStdin(ctx, containerID, extractBundleScript, tarGz, SetupScriptTimeoutSeconds)
+	if err != nil {
+		return fmt.Errorf("labs.ExtractWorkspace: %w", err)
+	}
+	if exitCode != 0 {
+		return fmt.Errorf("labs.ExtractWorkspace: exited %d: %s", exitCode, strings.TrimSpace(stderr))
+	}
+	return nil
+}
+
+// ShellQuote wraps s as one single-quoted shell argument.
+func ShellQuote(s string) string { return shellQuote(s) }
+
 // seedKindWorkspace streams the pinned variant's pristine workspace bundle
 // into /home/labuser/work via ExecStdin (never argv — docs/debug-labs.md).
 func (s *Service) seedKindWorkspace(ctx context.Context, containerID string, lab *LabDefinition, session *LabSession) error {
