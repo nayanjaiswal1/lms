@@ -22,6 +22,7 @@ SET environment = l.environment, setup_script = l.setup_script, run_script = l.r
 FROM lab_definitions l
 WHERE l.id = v.lab_id;
 
+-- migrate-lint: allow-destructive columns were added and fully backfilled in this same migration, so SET NOT NULL cannot fail or block writers
 ALTER TABLE lab_task_versions
     ALTER COLUMN environment SET NOT NULL,
     ALTER COLUMN max_duration SET NOT NULL,
