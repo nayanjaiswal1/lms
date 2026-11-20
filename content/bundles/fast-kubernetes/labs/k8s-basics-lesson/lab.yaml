@@ -1,0 +1,29 @@
+lesson: k8s/basics/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 45
+max_resets: 3
+hint_penalty_pct: 10
+tasks:
+  - stable_key: generate-yaml
+    title: Generate YAML instead of typing it
+    points: 10
+    hint_context: Add `--dry-run=client -o yaml` to a `kubectl run` command and redirect the output with `>`.
+    explanation_context: '`--dry-run=client` builds the object locally without sending it to the cluster, and `-o yaml` prints it. This is the fastest way to start a new manifest.'
+  - stable_key: create-namespace
+    title: Create a namespace
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl create namespace <name>` creates a namespace.'
+    explanation_context: A namespace is a named folder inside the cluster. Objects in `dev` do not clash with objects of the same name in `default`.
+  - stable_key: run-pod-in-namespace
+    title: Run a pod in that namespace
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl run` takes `--image`, `--labels` and `-n <namespace>`.'
+    explanation_context: '`kubectl run hello --image=nginx --labels=app=hello -n dev` asks the API server to store a Pod object. The scheduler then picks a node for it and the node starts it.'
+  - stable_key: label-node
+    title: Label a node
+    points: 10
+    hint_context: '`kubectl label <kind> <name> key=value` adds a label to any object.'
+    explanation_context: Labels work the same on every kind of object. Later lessons use node labels to control where pods run.

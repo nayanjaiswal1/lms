@@ -11,7 +11,7 @@ rm -rf "$out"; mkdir -p "$out"
 recipes=()
 for r in "$@"; do recipes+=("$(realpath "$r")"); done # the run below cd's into backend/, so paths must not be cwd-relative
 if [ ${#recipes[@]} -eq 0 ]; then
-  mapfile -t recipes < <(ls "$root"/content/courses/*/recipes/*.yaml)
+  mapfile -t recipes < <(ls "$root"/content/bundles/*/labs/*/recipe.yaml)
 fi
 
 (cd "$root/backend" && go run ./cmd/coursegen blocks verify --parallel "${LAB_VERIFY_PARALLEL:-2}" \

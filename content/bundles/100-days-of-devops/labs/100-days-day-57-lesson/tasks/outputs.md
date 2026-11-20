@@ -1,0 +1,1 @@
+Add a `random_password` resource named `admin` (length 16, no special characters) and an `outputs.tf` with three outputs: `app_url` = `http://localhost:` plus the port, `config_file` = the path of the config file resource, and `admin_password` = the generated password marked `sensitive = true`. Run `terraform init` (new provider) and apply, then try `terraform output`.

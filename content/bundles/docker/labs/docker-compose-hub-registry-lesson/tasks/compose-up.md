@@ -1,0 +1,1 @@
+Write the compose.yaml shown above into ~/work-compose/compose.yaml and bring it up with "docker compose up -d".

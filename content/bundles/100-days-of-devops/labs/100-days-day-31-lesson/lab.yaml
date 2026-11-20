@@ -1,0 +1,38 @@
+lesson: 100-days/day-31/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: pod-spec
+    title: Write a pod with labels, a port and an environment variable
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kubectl run web --image=nginx:1.27 --dry-run=client -o yaml` prints a manifest you can edit.
+      Hint 2: Labels go under `metadata.labels`; ports and env go under the container: `ports: [{containerPort: 80}]` and `env: [{name: APP_ENV, value: dev}]`.
+      Hint 3: `kubectl run web --image=nginx:1.27 --labels=app=web,tier=frontend --port=80 --env=APP_ENV=dev`.
+    explanation_context: |
+      A pod is the smallest thing Kubernetes schedules: one or more containers that share a network namespace and volumes. The manifest has four top-level fields (`apiVersion`, `kind`, `metadata`, `spec`). Labels are free-form key/value pairs on the metadata that selectors use later (services, deployments); `containerPort` is documentation for humans and tools, it does not open or close anything. The check reads the pod from the API server, so it passes only when the object really exists with those values.
+  - stable_key: qos
+    title: Create a Guaranteed and a Burstable pod
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Resources are set per container under `resources.requests` and `resources.limits`.
+      Hint 2: A pod is Guaranteed only when every container has requests equal to limits for both cpu and memory.
+      Hint 3: Write a manifest with `resources: {requests: {cpu: 250m, memory: 128Mi}, limits: {cpu: 250m, memory: 128Mi}}` for `guard`, and `{requests: {cpu: 100m}, limits: {cpu: 500m}}` for `burst`, then `kubectl apply -f`.
+    explanation_context: |
+      Requests are what the scheduler reserves on a node; limits are the ceiling the kernel enforces (cpu is throttled, memory over the limit gets the container killed). The QoS class is derived, not set: Guaranteed (requests equal limits everywhere), Burstable (some request or limit), BestEffort (none). Under node pressure the kubelet evicts BestEffort first, then Burstable pods that exceed their requests, and Guaranteed pods last. A pod without any resources is easy to schedule and first to die.
+  - stable_key: multi-container
+    title: Build a pod with an init container and a shared volume
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Init containers live under `spec.initContainers`, with the same fields as `containers`. They run one after another, to completion, before the main containers start.
+      Hint 2: Declare the volume once under `spec.volumes` (`- name: workdir` / `emptyDir: {}`) and add `volumeMounts` to every container that needs it.
+      Hint 3: The init command is `command: ["sh", "-c", "echo ready > /work/ready"]`.
+    explanation_context: |
+      Containers in one pod share the network (they reach each other on `localhost`) and any volumes you mount. Init containers run first, in order, and must succeed for the pod to start: a good place to wait for a dependency or prepare files. A sidecar such as a log shipper shares the main container's volume. An `emptyDir` lives as long as the pod and is deleted with it, so it is scratch space, not storage. The check reads the stored spec, since this lab's nodes do not run real container processes.

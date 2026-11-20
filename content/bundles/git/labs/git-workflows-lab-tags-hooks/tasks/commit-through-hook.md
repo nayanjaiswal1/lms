@@ -1,0 +1,1 @@
+Commit .githooks/commit-msg with the message "SHOP-7: Add commit-msg hook" (try a bad message first and watch it fail). The file must be committed as executable.

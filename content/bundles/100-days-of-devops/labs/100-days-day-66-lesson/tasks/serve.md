@@ -1,0 +1,1 @@
+A metrics endpoint is just an HTTP path. Serve the `www` directory with Python's built-in web server in the background on port `8066`, bound to `127.0.0.1`, so that `http://127.0.0.1:8066/metrics` returns your page. The server must keep running after the check.

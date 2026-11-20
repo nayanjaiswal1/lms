@@ -1,0 +1,11 @@
+# This Service "doesn't work". Find out why and fix it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: backnd
+  ports:
+  - port: 80
+    targetPort: 5000

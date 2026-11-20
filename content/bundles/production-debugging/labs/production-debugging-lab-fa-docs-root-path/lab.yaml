@@ -1,0 +1,14 @@
+kind: lab
+stable_key: production-debugging/lab-fa-docs-root-path
+course: production-debugging
+section: fastapi-config-security
+section_title: Configuration and security
+section_position: 12
+section_group: FastAPI
+title: 'Lab: The API docs are blank behind the gateway'
+position: 2
+estimated_minutes: 35
+source:
+  - docs/debug-labs.md
+max_duration: 90
+hint_penalty_pct: 10

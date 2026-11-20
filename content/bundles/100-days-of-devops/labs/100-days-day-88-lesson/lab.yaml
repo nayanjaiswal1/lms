@@ -1,0 +1,38 @@
+lesson: 100-days/day-88/lesson
+lab_type: terminal
+environment: mindforge/lab-sec:1
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: sast-rules
+    title: Write three semgrep rules
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: A rule is a YAML map under `rules:`. The simplest pattern is code with `...` for "anything": `subprocess.$F(..., shell=True, ...)`. `$F` is a metavariable that matches any name.
+      Hint 2: To match several shapes use `pattern-either:` with a list of `- pattern:` items. Test a rule with `semgrep --config rules/mine.yml --metrics=off --disable-version-check svc`.
+      Hint 3: `yaml.load($X)` matches a call with exactly one argument; `yaml.load($X, Loader=yaml.Loader)` matches the two-argument form. Write a small file with good and bad examples yourself and check that only the bad lines are reported.
+    explanation_context: |
+      SAST tools parse source into a syntax tree and match patterns against it, which is more robust than grep: they understand that `shell = True` as a plain assignment is harmless while `subprocess.run(x, shell=True)` is not. A rule that is too narrow misses real bugs, one that is too broad drowns developers in false positives and gets switched off, so rules are tested against both good and bad examples, as the check does. Teams usually start from a maintained rule pack and add their own rules for local patterns.
+  - stable_key: sast-fix
+    title: Fix the findings without breaking the tests
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: Run your rules on `svc` to see the lines. Then run the tests before and after your change.
+      Hint 2: A command run without a shell takes a list of arguments: `subprocess.check_output(["wc", "-c", name])`. Or avoid a subprocess: Python can read a file size by itself.
+      Hint 3: `os.path.getsize(name)` for the size, `yaml.safe_load` for the config, `hashlib.sha256` for both hashes.
+    explanation_context: |
+      `shell=True` hands a string to `/bin/sh`, so any part an attacker controls can add commands (`x; rm -rf ...`); a list of arguments never goes through a shell. `yaml.load` without a safe loader can construct arbitrary Python objects, which means code execution from a data file. MD5 and SHA-1 are broken for security uses. Fixing the cause also fixed a plain bug: the old code failed on file names with spaces. A `nosemgrep` comment silences a rule for a line; it is for a reviewed false positive, not a way to pass the gate.
+  - stable_key: deps-triage
+    title: Upgrade the fixable packages and record the one without a fix
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: Scan once and read the `Fixed Version` column. The finding with an empty one cannot be fixed by upgrading.
+      Hint 2: The ignore file looks like `vulnerabilities:` then a list of `- id: CVE-...` items, each with `statement:` and `expired_at: 2026-12-31`. `date -d '+60 days' +%F` prints a date 60 days ahead.
+      Hint 3: Pin `Flask==3.0.3` and `Werkzeug==3.0.6`, leave `ecdsa==0.19.0`, then ignore the remaining `CVE-2024-23342` with a statement and an expiry.
+    explanation_context: |
+      Triage separates what you can fix from what you must decide. Upgrade where a fix exists. Where none exists, the options are to replace the package, mitigate in code or accept the risk, and an accepted risk is written down with a reason and an expiry so it comes back for review instead of being forgotten. Blanket ignore files defeat the scanner. An expiry date turns "ignore forever" into "decide again by this date", and a reviewer can see in the diff exactly which risks the team carries.

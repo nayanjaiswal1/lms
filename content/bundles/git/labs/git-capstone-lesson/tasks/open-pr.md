@@ -1,0 +1,1 @@
+Publish feature/discount-banner to origin and set its upstream - on a real server this is what lets you open a pull request.

@@ -1,0 +1,37 @@
+lesson: linux/engine-room/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+tasks:
+  - stable_key: pid-one
+    title: Who is process number one?
+    points: 15
+    is_stateful: true
+    hint_context: Every process has a directory /proc/PID. The file comm inside it holds the process name. ps -p 1 -o comm= works too.
+    explanation_context: PID 1 is the first process the kernel starts. On a full server it is systemd; inside a container it is whatever the image's entrypoint is.
+  - stable_key: survive-logout
+    title: A worker that survives logout
+    points: 20
+    is_stateful: true
+    hint_context: An ampersand at the end runs a command in the background. Prefix it with nohup so it ignores the hangup signal sent when the terminal closes.
+    explanation_context: When a terminal closes, its processes receive SIGHUP and usually die. nohup makes the process ignore SIGHUP and sends its output to nohup.out.
+  - stable_key: low-priority
+    title: Run a low-priority job
+    points: 20
+    is_stateful: true
+    hint_context: nice -n 15 COMMAND starts a command with niceness 15. Add an ampersand to background it.
+    explanation_context: Niceness runs from -20 (greedy) to 19 (polite). Higher niceness means lower priority. Normal users can only make processes nicer, never greedier.
+  - stable_key: renice-it
+    title: Change priority on the fly
+    points: 20
+    is_stateful: true
+    hint_context: Find the PID with pgrep -f 'sleep 3001' or ps aux | grep sleep, then renice -n 5 -p PID.
+    explanation_context: renice changes the priority of a process that is already running - handy when a backup job starts slowing down the web server.
+  - stable_key: polite-kill
+    title: Stop a process politely
+    points: 25
+    is_stateful: true
+    hint_context: kill PID sends SIGTERM by default. kill -l lists every signal with its number.
+    explanation_context: SIGTERM (15) asks a process to clean up and exit. SIGKILL (9) cannot be caught - the kernel removes the process immediately, with no chance to save data. Always try 15 first.

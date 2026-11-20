@@ -1,0 +1,44 @@
+lesson: 100-days/day-16/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: annotated-tag
+    title: Tag the first release
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git log --oneline` shows the hash of the commit you want. A tag can be created at any commit, not only at HEAD.
+      Hint 2: `git tag -a NAME -m MESSAGE COMMIT` creates an annotated tag.
+      Hint 3: `git tag -a v1.0.0 -m "First stable release" <hash of Add greet command>`.
+    explanation_context: A lightweight tag is just a name for a commit. An annotated tag is its own object with a tagger, date and message, so `git show v1.0.0` tells you who released it and why, and `git describe` and release tooling use annotated tags by default. The check requires the tag object type to be `tag`, which a lightweight tag (type `commit`) can never satisfy.
+  - stable_key: upgrade-lightweight
+    title: Upgrade a lightweight tag
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git tag` refuses to overwrite an existing name unless you tell it to.
+      Hint 2: `git tag -f -a NAME -m MESSAGE COMMIT` moves or replaces a tag. `git rev-parse v1.0.1` gives the commit it points at now.
+      Hint 3: `git tag -f -a v1.0.1 -m "Fix greeting typo" v1.0.1^{commit}`.
+    explanation_context: Tags are meant to be permanent, so git will not silently re-point one; `-f` is the explicit override. Re-pointing a tag that others already fetched is dangerous because their copies are not updated, which is why here we keep the same commit and only change the tag type. `v1.0.1^{commit}` means "the commit this tag ultimately points to", which works for both tag types.
+  - stable_key: fix-minor
+    title: Fix a wrong version number
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git tag -l` lists tags. A tag is deleted with its own flag.
+      Hint 2: `git tag -d v1.2.0` deletes locally. Then create the new annotated tag on the commit the old one pointed to.
+      Hint 3: `git tag -d v1.2.0; git tag -a v1.1.0 -m "Add farewell" <hash of Add farewell command>`.
+    explanation_context: 'Semantic versioning is MAJOR.MINOR.PATCH: breaking change bumps MAJOR, backward-compatible feature bumps MINOR, bug fix bumps PATCH. A new feature after 1.0.1 is 1.1.0, so 1.2.0 skips a number and misleads anyone reading the history. Deleting and recreating is safe here because the tag was never published; once pushed, prefer a new version over rewriting a tag.'
+  - stable_key: release-major
+    title: Cut a breaking release
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: the tag has to contain the version bump, so make the commit first and tag afterwards.
+      Hint 2: `echo 2.0.0 > VERSION; git commit -am "..."` then `git tag -a`.
+      Hint 3: `echo 2.0.0 > VERSION; git commit -am "Release 2.0.0"; git tag -a v2.0.0 -m "Release 2.0.0"`.
+    explanation_context: 'A release tag should point at a commit whose own files already say that version; otherwise a build from the tag reports the wrong number. The usual order is: bump the version file, commit, tag that commit. The check compares the file content at the tagged commit, so tagging first and bumping later fails.'

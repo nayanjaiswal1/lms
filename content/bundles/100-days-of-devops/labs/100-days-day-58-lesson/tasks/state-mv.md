@@ -1,0 +1,1 @@
+Rename `local_file.cfg` to `local_file.settings` in the configuration and move it in the state, so that Terraform does not destroy and recreate `server.cfg`. Afterwards `terraform plan` reports no changes and the same file (same inode) is still there.

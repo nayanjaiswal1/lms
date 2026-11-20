@@ -1,0 +1,1 @@
+Maintenance is done. Make `node2` schedulable again. (Existing pods do not move back on their own; new pods can use it again.)

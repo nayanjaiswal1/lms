@@ -1,0 +1,1 @@
+The annotated tag v1 marks an older release. Write the full blob hash of config.txt as it was at v1, alone on one line, into ~/work/blob.txt.

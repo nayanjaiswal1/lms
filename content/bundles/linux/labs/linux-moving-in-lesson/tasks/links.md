@@ -1,0 +1,1 @@
+Create a symbolic link shop/current-menu pointing to /home/labuser/work/shop/menu.txt, and a hard link shop/backups/menu.hard to the same menu.txt.

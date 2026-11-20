@@ -1,0 +1,1 @@
+Add the label `tier=web` to `firstpod`. Then list only pods with that label using a selector.

@@ -1,0 +1,1 @@
+Save the number of CPUs available to your shell into answers/cpus.txt.

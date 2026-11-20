@@ -1,0 +1,1 @@
+Create /home/labuser/work/audit/sshd_config.d/10-hardening.conf that disables password authentication, forbids root login and allows at most 3 authentication attempts per connection.

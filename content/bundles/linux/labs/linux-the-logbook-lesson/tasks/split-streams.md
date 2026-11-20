@@ -1,0 +1,1 @@
+Run ls /home/labuser/work/logbook /no/such/dir as one command so that the normal output goes to answers/out.txt and the error message goes to answers/err.txt.

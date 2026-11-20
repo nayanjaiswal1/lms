@@ -1,10 +1,10 @@
--- Course post-seed: hand-written translations applied AFTER the generated
--- course SQL. Idempotent. Not auto-loaded by SeedDev; run manually.
+-- Course post-seed: hand-written translations applied AFTER the courses are
+-- published (`mf publish`). Idempotent. Not auto-loaded by SeedDev; run manually.
 
 -- ══ merged from engineering-playbook.post-seed.sql ══
 
--- Post-seed for The Engineering Playbook course (content/courses/engineering-playbook). Run AFTER the generated
--- course SQL and after migration 049 (module_translations). Idempotent.
+-- Post-seed for The Engineering Playbook course (content/bundles/engineering-playbook). Run AFTER the course is
+-- published (`mf publish`) and after migration 049 (module_translations). Idempotent.
 -- Hinglish (Hindi in Latin script) version of the main lesson, shown via the
 -- lesson language switcher; BCP-47 tag hi-Latn.
 INSERT INTO module_translations (module_id, locale, content_body)
@@ -776,8 +776,11 @@ Minimum set jo security logic tootne pe fail ho:
 $jwt_hi_body$
 FROM course_modules cm JOIN courses c ON c.id = cm.course_id
 WHERE c.slug = 'engineering-playbook' AND cm.title = 'JWT, the full story'
+  -- A course served from a content bundle owns its translations (its i18n/ folder); never overwrite them here.
+  AND c.source <> 'bundle'
 ON CONFLICT (module_id, locale) DO UPDATE SET content_body = EXCLUDED.content_body, updated_at = now();
 
 -- The code samples import FastAPI/PyJWT, which the in-lesson runner can't run.
+-- Deliberately not gated on source: the flag is course configuration the bundle does not render or compare.
 UPDATE courses SET disable_code_run = true WHERE slug = 'engineering-playbook';
 

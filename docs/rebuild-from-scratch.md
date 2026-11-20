@@ -32,7 +32,7 @@ Test, build and push images with the domain baked in, `helm upgrade --install` (
 | Scripts pointing at deleted files (`k8s/base/...`) | same check: every repo path a script or the Jenkinsfile names must exist |
 | Secrets committed | gitleaks CI job; `k8s/overlays/` and `k8s/secrets.*.env` git-ignored |
 | New required secret blocks or breaks a deploy | `deploy-k8s.sh` reuses live values, generates `PRESENCE_ID_SECRET`, fails before helm if a key is missing everywhere |
-| Fresh database has no content (courses, labs, author) | `Seed content` stage; Go test `TestBlankDatabaseTakesPlatformContent` runs migrations + the production seed on a blank database in CI |
+| Fresh database has no content (courses, labs, author) | `Publish content` stage (`mf publish --all --bootstrap`); Go test `TestPublishBootstrapEmptyDatabaseEqualsLegacyBaseline` bootstraps all 11 bundles on a blank database in CI |
 | Database built from another migration chain | the backend refuses to start with a message naming the diverging migrations |
 | Redirect built from `req.url` (`0.0.0.0:3000`) | `check-deploy-config.sh` greps for it |
 | Site "up" but unusable (no content, labs 404, wrong Google redirect) | Jenkins `Public smoke` stage (`scripts/verify-public.sh`) fails the build |

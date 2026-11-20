@@ -1,0 +1,38 @@
+lesson: 100-days/day-44/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: dev-overlay
+    title: Build the dev overlay
+    points: 34
+    is_stateful: true
+    hint_context: |
+      Hint 1: An overlay is a directory with its own `kustomization.yaml` whose `resources:` points at the base directory (`../../base`). `kubectl kustomize overlays/dev` prints what it builds.
+      Hint 2: Transformers are top-level keys: `namespace`, `namePrefix`, `replicas` (a list of `{name, count}`) and `labels` (a list of `pairs`).
+      Hint 3: `labels: [{pairs: {env: dev}}]` adds labels to the objects only. The older `commonLabels` also rewrites selectors, which you do not want here. Apply with `kubectl apply -k overlays/dev`.
+    explanation_context: |
+      Kustomize builds manifests from a base plus overlays, with no templating language: the base is valid YAML on its own, and each overlay says what is different in one environment. Transformers rewrite fields everywhere they apply (namespace, name prefix, labels, replicas, images) and also keep references consistent, for example a Service still points at the renamed Deployment's pods. `kubectl` carries the engine, so `kubectl apply -k` needs nothing extra installed. The check reads the overlay file (it must build on the base) and the live objects.
+  - stable_key: prod-overlay
+    title: Build the prod overlay with an image and a patch
+    points: 33
+    is_stateful: true
+    hint_context: |
+      Hint 1: Start like the dev overlay (`resources`, `namespace`, `namePrefix`, `replicas`), then add `images:` and `patches:`.
+      Hint 2: `images: [{name: nginx, newTag: "1.27"}]` matches the image by its name. A patch file is a partial manifest with the same kind and name as the target (`web`, the name in the base) and only the fields to change.
+      Hint 3: limits.yaml: `apiVersion: apps/v1`, `kind: Deployment`, `metadata: {name: web}`, `spec: {template: {spec: {containers: [{name: web, resources: {limits: {cpu: 500m, memory: 256Mi}}}]}}}`. In the kustomization: `patches: [{path: limits.yaml}]`.
+    explanation_context: |
+      Two ways to change something: transformers for the common cases (the tag is the typical one, so CI can run `kustomize edit set image` and nothing else), and patches for everything else. A strategic merge patch is matched to its target by kind and name and merged field by field; lists such as `containers` merge by `name`, which is why the patch names the container. Patches are applied to the base names, before the prefix is added. Keeping environment differences in small overlay files means a review of a production change is a review of a few lines.
+  - stable_key: config-generator
+    title: Generate a ConfigMap whose change rolls the pods
+    points: 33
+    is_stateful: true
+    hint_context: |
+      Hint 1: In `overlays/prod/kustomization.yaml` add `configMapGenerator: [{name: app-config, files: [app.properties]}]`. The generated name is `prod-app-config-<hash>`.
+      Hint 2: Kustomize rewrites the reference in the Deployment (`configMap.name: app-config`) to the generated name automatically, so you do not touch the base.
+      Hint 3: Write the file, `kubectl apply -k overlays/prod`, change MAX_CONN to 80, apply again, then `kubectl get cm -n d44-prod` shows two versions and the Deployment points at the newer one.
+    explanation_context: |
+      A generated ConfigMap gets a suffix computed from its content. Change the file and the name changes, so the Deployment's pod template changes too, and the normal rolling update replaces the pods: configuration changes roll out the same way and can be rolled back the same way as code. With a fixed ConfigMap name, pods keep running with the old values until someone restarts them. Old versions stay in the cluster until pruned (`kubectl apply -k --prune` with a label, or a clean-up job). The same generator exists for Secrets.

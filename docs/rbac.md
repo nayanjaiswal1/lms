@@ -231,6 +231,8 @@ The count below drifts every time a permission is added — treat it as a snapsh
 | projects | `projects.manage` | Manage Projects |
 | support | `support.manage` | Manage Support Tickets |
 | moderation | `content.moderate` | Moderate Content Reports (also: delete any wiki space/page/comment/template — tenant_admin only) |
+| content | `content.import` | Import Content Bundles — upload, verify, pin and yank course releases (`/api/orgs/{id}/content/...`; tenant_admin; migration 039) |
+| content | `content.read` | View Content Releases — list an org's releases (tenant_admin; migration 039) |
 | messaging | `messaging.moderate` | Moderate Messaging — resolve/pin/promote/delete any group message, reorder FAQs, read every group conversation (instructor, mentor, tenant_admin; migration 009) |
 | content | `wiki.manage_spaces` | Manage Wiki Content — read every course space, see drafts, create pages and templates, edit own pages (instructor, mentor, tenant_admin; migration 009) |
 | content | `wiki.create_spaces` | Create Wiki Spaces (instructor, tenant_admin; migration 009) |

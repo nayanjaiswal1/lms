@@ -1,0 +1,1 @@
+The claim `orders-data` stays Pending. The cluster has no StorageClass, and the admins pre-created a matching disk `orders-pv`. Make the claim bind to it. (Tip: many PVC fields cannot be changed after creation.)

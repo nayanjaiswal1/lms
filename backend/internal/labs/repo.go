@@ -129,6 +129,36 @@ func (r *Repo) GetLabByModuleID(ctx context.Context, moduleID, orgID string) (*L
 	return &l, nil
 }
 
+// WithVersionConfig returns a copy of lab whose runtime config (image, scripts,
+// limits, layout) is the one frozen on task version versionID. lab_definitions
+// holds only the current copy, which a later release overwrites in place, so
+// every path acting for a session must read its config through here.
+func (r *Repo) WithVersionConfig(ctx context.Context, q rowQuerier, lab *LabDefinition, versionID string) (*LabDefinition, error) {
+	out := *lab
+	err := q.QueryRow(ctx, `
+		SELECT environment, setup_script, run_script, max_duration, max_resets, preview_port, hint_penalty_pct, workspace_layout
+		FROM lab_task_versions WHERE id=$1 AND lab_id=$2`, versionID, lab.ID,
+	).Scan(&out.Environment, &out.SetupScript, &out.RunScript, &out.MaxDuration, &out.MaxResets,
+		&out.PreviewPort, &out.HintPenaltyPct, &out.WorkspaceLayout)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("labs.Repo.WithVersionConfig: %w", err)
+	}
+	return &out, nil
+}
+
+// GetLabForSession loads the session's lab with the runtime config of the task
+// version the session pinned at start, never the lab's current copy.
+func (r *Repo) GetLabForSession(ctx context.Context, session *LabSession) (*LabDefinition, error) {
+	lab, err := r.GetLab(ctx, session.LabID, session.OrgID)
+	if err != nil {
+		return nil, err
+	}
+	return r.WithVersionConfig(ctx, r.pool, lab, session.TaskVersionID)
+}
+
 // TaskVersionBelongsToLab reports whether versionID is one of labID's task versions.
 func (r *Repo) TaskVersionBelongsToLab(ctx context.Context, versionID, labID string) (bool, error) {
 	var ok bool
@@ -244,6 +274,8 @@ func (r *Repo) GetOrgConfig(ctx context.Context, orgID string) (LabOrgConfig, er
 
 // CreateSessionParams carries the inputs for a new lab session row.
 type CreateSessionParams struct {
+	// ReleaseID pins the session to the bundle release active at start; nil for legacy courses.
+	ReleaseID     *string
 	LabID         string
 	TaskVersionID string
 	UserID        string
@@ -288,11 +320,11 @@ func scanSession(row pgx.Row) (*LabSession, error) {
 // Returns ErrSessionActive when the per-user-per-lab unique index fires.
 func (r *Repo) CreateSession(ctx context.Context, tx pgx.Tx, params CreateSessionParams) (*LabSession, error) {
 	s, err := scanSession(tx.QueryRow(ctx, `
-		INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at, is_test, module_id, variant_key, mission_started_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at, is_test, module_id, variant_key, mission_started_at, release_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 		RETURNING `+sessionColumns,
 		params.LabID, params.TaskVersionID, params.UserID, params.OrgID,
-		params.ExpiresAt, params.IsTest, params.ModuleID, params.VariantKey, params.MissionStartedAt,
+		params.ExpiresAt, params.IsTest, params.ModuleID, params.VariantKey, params.MissionStartedAt, params.ReleaseID,
 	))
 	if err != nil {
 		var pgErr *pgconn.PgError

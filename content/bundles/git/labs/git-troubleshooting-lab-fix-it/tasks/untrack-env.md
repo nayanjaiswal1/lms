@@ -1,0 +1,1 @@
+.env with an API key was committed and pushed in "Add settings" (the key has already been rotated). Stop tracking .env while keeping the file on disk, ignore it, and commit both changes on main with the message "Stop tracking .env".

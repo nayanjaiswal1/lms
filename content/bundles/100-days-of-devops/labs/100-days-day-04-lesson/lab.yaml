@@ -1,0 +1,58 @@
+lesson: 100-days/day-04/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-04/deploy.sh
+  - path: day-04/secrets.env
+  - path: day-04/public.html
+  - path: day-04/report.txt
+tasks:
+  - stable_key: set-modes
+    title: Give each file the right mode
+    points: 10
+    is_stateful: true
+    hint_context: |
+      Hint 1: `chmod` takes either letters (`u+x`, `go-w`) or a three-digit number.
+      Hint 2: read is 4, write is 2, execute is 1; add them up for each of owner, group, others.
+      Hint 3: `chmod 750 deploy.sh; chmod 600 secrets.env; chmod 644 public.html`
+    explanation_context: Each digit is the sum of read (4), write (2) and execute (1) for owner, group and others in that order, so 750 is rwxr-x---. Private files like secrets get 600 so other users on the machine cannot even read them.
+  - stable_key: umask-script
+    title: Make new files private with umask
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: umask is a mask of permission bits to remove from new files, so you want it to remove everything for group and others.
+      Hint 2: new files start from 666 and directories from 777; subtract the mask.
+      Hint 3: `umask 077`, then `touch vault.txt` and `mkdir vault.d`.
+    explanation_context: The umask clears bits from the default modes (666 for files, 777 for directories), so umask 077 turns them into 600 and 700. Setting it in the script, instead of fixing files afterwards, means there is never a moment when the secret file is readable by others.
+  - stable_key: setgid-sticky-dir
+    title: Build a shared drop-box directory
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: the two special bits sit in a leading fourth digit: setuid is 4, setgid is 2, sticky is 1.
+      Hint 2: setgid plus sticky is 3, followed by the normal three digits.
+      Hint 3: `chmod 3770 team-drop` or `chmod u=rwx,g=rwx,o=,g+s,+t team-drop`
+    explanation_context: Setgid on a directory makes new files take the directory group, so everyone on the team ends up with the same group ownership. The sticky bit stops one member from deleting or renaming another member`s files, which is how /tmp works.
+  - stable_key: suid-audit
+    title: Audit a folder for setuid files
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: in `ls -l`, setuid shows as an `s` in the owner execute position; setgid shows in the group position.
+      Hint 2: `find` can test for a permission bit with `-perm`.
+      Hint 3: `find bin-audit -type f -perm -4000 -printf '%f\n' > suid.txt`
+    explanation_context: A setuid program runs with its owner`s rights instead of the caller`s, which is how `passwd` can edit the shadow file. That makes each setuid binary an attack surface, so security audits start by listing them with `find / -perm -4000`.
+  - stable_key: acl-entries
+    title: Grant access to one extra user with ACLs
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: the commands are `setfacl` to change and `getfacl` to read; `-m` modifies an entry.
+      Hint 2: an entry looks like `u:USER:perms`; put `d:` in front to make it a default entry on a directory.
+      Hint 3: `setfacl -m u:www-data:r report.txt` and `setfacl -m d:u:www-data:rw inbox`
+    explanation_context: An ACL adds entries for specific users or groups on top of owner/group/others. A default ACL on a directory is copied to every new file inside it, so the extra access does not have to be reapplied. A `+` at the end of the mode in `ls -l` shows that a file has an ACL.

@@ -1,0 +1,1 @@
+kubectl create job hello --image=busybox:1.36 -- echo hello

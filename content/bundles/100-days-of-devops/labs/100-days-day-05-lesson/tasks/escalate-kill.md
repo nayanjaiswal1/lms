@@ -1,0 +1,1 @@
+`stubborn.sh` is a program that logs SIGTERM instead of obeying it. Start it in the background, first try the polite way (the default `kill`) and confirm it is still alive, then use the signal that cannot be caught to remove it. At the end it must be gone, and `stubborn.log` must show that it received and ignored the polite request.

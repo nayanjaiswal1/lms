@@ -1,0 +1,1 @@
+Start Prometheus in the background from `/home/labuser/work/day-67` with your `prometheus.yml`, its data in the directory `data`, listening on `127.0.0.1:9090`. Within a few seconds the `app` target must be healthy. Confirm it yourself through the HTTP API (`/api/v1/targets` and the query `up`). Leave it running.

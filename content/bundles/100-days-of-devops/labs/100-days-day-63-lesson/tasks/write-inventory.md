@@ -1,0 +1,2 @@
+In `/home/labuser/work/day-63/` create `inventory.ini` describing a small fleet. Every host runs on this machine, so each one needs `ansible_connection=local`.
+Group `web` has hosts `web1` and `web2`; group `db` has host `db1`; a parent group `app` contains the groups `web` and `db`. Host `web2` has the variable `http_port=8081`. Every host gets `env=lab`, set once for all hosts. `ansible -i inventory.ini all -m ping` must succeed for all three hosts.

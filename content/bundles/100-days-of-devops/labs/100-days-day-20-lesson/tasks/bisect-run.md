@@ -1,0 +1,1 @@
+In `/home/labuser/work/day-20/calc`, `./test.sh` passes on the first commit but fails on `main`. Let git find the **first bad commit** by itself with `git bisect` and the test script. Save the output of `git bisect log` in `/home/labuser/work/day-20/bisect.log`, then end the bisect (`git bisect reset`) so the repository is back on `main`.

@@ -1,0 +1,25 @@
+lab_kind: debug
+app_range: ^1
+seed: 5108
+difficulty_override: ""
+blocks:
+  - block: fs.shop@1.0.1
+    role: ""
+    pool: ""
+    chain: null
+  - block: fs.data.naive-placed-at@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.pytest-node@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.vitest-node@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: ticket.shop-bug-report@1.0.0
+    role: ""
+    pool: ""
+    chain: null

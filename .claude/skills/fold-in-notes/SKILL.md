@@ -5,100 +5,88 @@ description: "Fold pasted interview-prep / study notes (from another chat, Notio
 
 # Folding pasted notes into an existing course
 
-A pasted technical Q&A/notes dump is the trigger by itself. Fold it into an **existing** course under
-`content/courses/<slug>/` as new lesson content: not a new course, not a standalone file. To create a
+A pasted technical Q&A/notes dump is the trigger by itself. Fold it into an **existing** course bundle
+under `content/bundles/<slug>/` as new lesson files: not a new course, not a standalone file. To create a
 course from scratch, use `create-course`.
 
 **Don't ask first.** Run steps 1-6 straight away. Pause only when:
 - the content matches no existing course's stack and has no obvious home (see "Routing"), or
-- it's unclear whether the paste is technical (this skill) or personal (the `notes` skill). Classify by
-  content, not phrasing.
+- it's unclear whether the paste is technical (this skill) or personal (the `notes` skill). Classify by content.
 
-**Always ask before** applying the regenerated fixture to a database (`psql ... -f ...`); that mutates shared state.
+**Always ask before** publishing to a database (`make seed-courses`, `mf publish`); that mutates shared state.
 
 ## Steps
 
 ### 1. Pick the course and section
 
-Read `content/courses/<slug>/course.yaml` and confirm the stack fits (`interview-prep-45` is
-Python/Django/FastAPI/React, so Java-only content like POJO doesn't belong). Pick the section
-(`backend`/`frontend`/`system-design`/`dsa`/...) matching the topic.
+Read `content/bundles/<slug>/course.yaml` and confirm the stack fits (`interview-prep-45` is
+Python/Django/FastAPI/React, so Java-only content doesn't belong). Pick the section folder
+(`modules/NN-<section>/`) matching the topic.
 
 ### 2. Check existing coverage (the point of this skill)
 
-Dumps here are typically 70-90% already covered. Writing blind produces bloat and contradictory
-explanations. Grep the **whole course**, not just the target section; related material hides
-elsewhere (GROUP BY appears in `system-design` and `dsa`, not just `backend`):
+Dumps are typically 70-90% already covered. Grep the **whole bundle**, not just the target section:
 
 ```bash
-grep -rliE "term-one|term-two|term-three" content/courses/<slug>/
+grep -rliE "term-one|term-two|term-three" content/bundles/<slug>/modules content/bundles/<slug>/labs
 ```
 
 Open each hit and judge depth. A passing mention is not coverage; a dedicated explanation with a code
-example is. Sort terms into covered in depth (skip), covered shallow (supplement), not covered (add).
-Only genuine gaps get new files.
+example is. Sort terms into covered in depth (skip), shallow (supplement), not covered (add).
 
 ### 3. Find a free position
 
-`course_modules` has `UNIQUE (section_id, position)`. List positions in the section:
+A section has `UNIQUE (section, position)`. Positions live in the lesson frontmatter (the `PP-` file
+prefix is only derived from it):
 
 ```bash
-for f in content/courses/<slug>/<section>/*.md; do
-  grep -m1 "^position:" "$f" | sed "s|^|$(basename "$f"): |"
-done | sort -t: -k2 -n
+grep -m1 -H "^position:" content/bundles/<slug>/modules/<NN-section>/*.md | sort -t: -k3 -n
 ```
 
-Day-numbered sections usually run 1..28, then a 90s block of supplementary notes/labs/drills, with a
-free gap between (e.g. 29-89). Never renumber existing lessons. Take the next free number in the gap
-or after the highest. Quizzes live in that block too (week drills at 91-94), so check `kind:` on files
-near your pick.
+Never renumber existing lessons or change a `stable_key`. Take the next free number after the highest (or
+in an existing gap), checking `.quiz.yaml` files too.
 
 ### 4. Write one file per topic cluster
 
-Copy the pattern of a `9X-notes-*.md` in the target section:
+Create `content/bundles/<slug>/modules/<NN-section>/<PP>-<key>.md`, copying frontmatter from a sibling in the
+same section (`section`, `section_title`, `section_position` must match it):
 
 ```yaml
 ---
 kind: lesson
-id_key: <course-slug>/note-<short-topic-slug>
+stable_key: <course-slug>/note-<short-topic-slug>
 course: <course-slug>
 section: <section>
-section_title: "<Exact Section Title>"   # copy from a sibling file
-section_position: <N>                     # copy from a sibling file
+section_title: "<Exact Section Title>"
+section_position: <N>
 title: "Notes: <Human Title>"
 position: <free number from step 3>
-estimated_minutes: 15-20
+estimated_minutes: 15
 source:
-    - <name of the pasted notes file, e.g. interview-prep-notes.md>
+  - <name of the pasted notes>
 ---
 ```
 
-Body: short intro (why it matters / what it builds on), one `##` per sub-topic with code where the
-source had it, then `## Key takeaways` bullets. Each `##` concept also needs a `knowledge-check` block,
-and code fences follow the Run-tag rules; both are in
-`.claude/skills/create-course/references/lessons.md`. Don't restate what step 2 found; link the relationship
-("builds on the prototype-chain lesson (Day 0); this adds ...").
+Body: short intro, one `##` per sub-topic with code where the source had it, then `## Key takeaways`.
+Each `##` concept also needs a `knowledge-check` block and code fences follow the Run-tag rules in
+`.claude/skills/create-course/references/lessons.md`. Group by cluster, not per Q&A line; a dozen loose
+questions usually collapse to 2-4 files. Link relationships instead of restating what step 2 found.
 
-Group by cluster, not per Q&A line. A dozen loose questions usually collapse to 2-4 files (CSS layout,
-JS internals, React, backend). Fewer dense files beat many thin ones.
-
-### 5. Regenerate the fixture
+### 5. Build
 
 ```bash
-cd backend && go run ./cmd/coursegen generate --in ../content/courses/<slug> --out db/fixtures/<slug>.generated.sql
+cd backend && go run ./cmd/mf build --in ../content/bundles/<slug> --out /tmp/mf-out
 ```
 
-Expect `coursegen generate: wrote db/fixtures/<slug>.generated.sql` and no errors. It's idempotent and
-does not touch the database.
+Must succeed (strict validation). It does not touch a database. Publishing is `create-course` workflow
+step 4-5 and needs the user's go-ahead.
 
 ### 6. Report
 
-End with what was added and what was skipped as already covered (and where it lives). The skipped
-list is the evidence that step 2 happened.
+End with what was added and what was skipped as already covered (and where it lives).
 
 ## Routing
 
-Content unrelated to every course (medical, life stuff) is not course material: use the `notes` skill
-or a plain markdown file outside `content/courses/`, and say so. Technical content with no matching
-course (Perforce, a niche library) also doesn't get forced in: write it to
+Content unrelated to every course (medical, life stuff) is not course material: use the `notes` skill.
+Technical content with no matching course (Perforce, a niche library) isn't forced in: write it to
 `~/Notes/technical/<topic-slug>.md` via the `notes` skill, automatically, without asking.

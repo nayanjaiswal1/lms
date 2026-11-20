@@ -1,0 +1,1 @@
+Attach a bucket policy to `mf-assets` that denies every S3 action on the bucket and its objects when the request does not use TLS. That is one `Deny` statement for all principals, with the condition `Bool` `aws:SecureTransport` equal to `"false"`. Both the bucket ARN and the objects ARN (`/*`) must be covered.

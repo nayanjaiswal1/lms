@@ -1,0 +1,41 @@
+lesson: 100-days/day-29/lesson
+lab_type: terminal
+environment: mindforge/lab-docker-sysbox:27
+max_duration: 65
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: audit
+    title: Audit an image for a root user and leaked secrets
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `docker image inspect app:1.0 | jq '.[0].Config | {User, Env}'` shows the user (empty means root) and the environment. Look for names such as TOKEN, SECRET, PASSWORD or KEY.
+      Hint 2: Files live in the layers: `docker save app:1.0 -o app.tar`, then `tar -tf app.tar` and `tar -xOf app.tar manifest.json` list the layer archives; list each one with `tar -tf` after extracting it. `docker history` shows which step added or removed what.
+      Hint 3: There are exactly three findings: the user, one secret variable and one secret file. The file path has no leading slash, and the file was deleted by a later step but is still inside an earlier layer.
+    explanation_context: |
+      Secrets leak into images in three places: environment variables set with `ENV` (visible in the config and history), files copied by `COPY . .` (a `.env` stays in its layer even if a later layer deletes it) and build arguments. A scanner automates this, but the data is all in the image config and the layers, as you just saw. Running as root is the third classic finding: a bug in the app is then a root process. The secret names are different in every lab, so the answer comes from the image on this machine, not from memory.
+    verify_timeout_seconds: 30
+  - stable_key: dockerfile
+    title: Write a hardened Dockerfile
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `FROM name@sha256:...` pins the exact base image. Copy the two words of `base-images.lock`, joined with `@`.
+      Hint 2: busybox `adduser -D -u 10001 app`, then `USER 10001`: Kubernetes' `runAsNonRoot` can only verify a numeric user. A healthcheck such as `wget -qO- http://127.0.0.1:8080/ || exit 1` asks the app itself.
+      Hint 3: `.dockerignore` with `.env`; secrets reach the app at run time (day 28), never the build. Debug with `docker build -t hardened .`, `docker run -d --name h -p 8080:8080 hardened`, `docker inspect h | jq '.[0].State.Health'`.
+    explanation_context: |
+      Hardening an image is a short list: pin the base by digest so it cannot change under you, run as an unprivileged user, keep secrets out of every layer, include a healthcheck, and ship only what the program needs. Digest pins come from a trusted list (an internal registry or `base-images.lock`), not from whatever the tag points at today. The checker builds your Dockerfile with the real daemon and inspects the result: the user, the health state, the layers and the process that answers on the port.
+    verify_timeout_seconds: 60
+  - stable_key: runtime
+    title: Lock down the container at run time
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `privileged: true` gives the container nearly all host capabilities; the Docker socket is root on the host.
+      Hint 2: Compose options: `cap_drop`, `read_only`, `tmpfs`, `security_opt`, `user`, `pids_limit`, `mem_limit`.
+      Hint 3: Keep the `./server.py:/srv/server.py:ro` mount. After `docker compose up -d`, `curl localhost:8080` shows what the process sees and `docker inspect` the settings; the checker names each missing control.
+    explanation_context: |
+      Defence in depth for a running container: no extra capabilities, a read-only root filesystem so an attacker cannot drop tools, `no-new-privileges` so setuid binaries do not escalate, resource limits so one container cannot starve the host, and above all no Docker socket or privileged mode, either of which hands over the whole machine. The checker starts your file and compares the daemon's record (`docker inspect`) with what the process reports about itself (capability set, uid, writable paths). Kubernetes has the same controls in a pod's `securityContext` (day 90).
+    verify_timeout_seconds: 60

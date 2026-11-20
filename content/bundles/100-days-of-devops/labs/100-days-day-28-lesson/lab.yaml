@@ -1,0 +1,41 @@
+lesson: 100-days/day-28/lesson
+lab_type: terminal
+environment: mindforge/lab-docker-sysbox:27
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: env-file
+    title: Parameterise a compose file with .env and required variables
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Compose substitutes `${VAR}` from the shell environment first and then from a `.env` file next to the compose file.
+      Hint 2: `${VAR:-default}` supplies a default when the variable is unset or empty; `${VAR:?message}` makes it an error with your message.
+      Hint 3: image: nginx:${NGINX_TAG:?set NGINX_TAG in .env} and DB_HOST: ${DB_HOST:-db}; test without the .env by running `docker compose config` in an empty copy of the folder.
+    explanation_context: |
+      Compose files are templates. Required variables turn a silent misconfiguration (`nginx:` with an empty tag, or a default `latest`) into an immediate error that tells you what to set. Defaults keep optional settings out of every environment. Precedence is: shell environment, then `.env`, then the default in the file. The checker proves it on a real container: it starts a copy of your project with a DB_HOST you never saw and reads the variable from inside the container.
+    verify_timeout_seconds: 60
+  - stable_key: secrets
+    title: Move a password out of the environment into a secret file
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A file secret is mounted read-only at `/run/secrets/<name>` inside the container.
+      Hint 2: Official images such as postgres accept `*_FILE` variables that point at a secret file.
+      Hint 3: secrets: db_password: file: ./db_password.txt at the top; `secrets: [db_password]` in the service; `POSTGRES_PASSWORD_FILE: /run/secrets/db_password`.
+    explanation_context: |
+      Environment variables leak: they appear in `docker inspect`, in `config` output, in crash dumps and are inherited by child processes. A file secret is only mounted where it is granted, with file permissions, and the compose file only holds its path. Never commit the secret file itself; keep it out of the repository with `.gitignore` and `.dockerignore` (day 24). The checker starts your file with a different password and reads it back from inside the container.
+    verify_timeout_seconds: 60
+  - stable_key: healthcheck
+    title: Make the app wait until the database is healthy
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `depends_on` as a list only waits for the container to start; the long form can wait for `service_healthy`.
+      Hint 2: The probe must ask the service itself: `test -f /shared/ready` exits 0 only when the database says it is ready.
+      Hint 3: healthcheck: test, interval, timeout, retries, start_period; depends_on: db: condition: service_healthy
+    explanation_context: |
+      A running process is not a ready service. A healthcheck lets the engine ask the service itself, and `service_healthy` turns that into start ordering. `start_period` gives slow initialisation a grace window in which failures do not count; `retries` avoids flapping on a single slow answer. The same probe later feeds restart decisions and load balancers. A probe that always succeeds (`true`) is worse than none: it reports healthy while the service is still starting, and the checker catches it because app starts too early.
+    verify_timeout_seconds: 90

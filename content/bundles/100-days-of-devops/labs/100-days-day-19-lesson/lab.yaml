@@ -1,0 +1,44 @@
+lesson: 100-days/day-19/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: format-patch
+    title: Turn your branch into a patch series
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: this is the same flow as `git commit`, but the output is e-mail style files. The command to export commits has `format` in its name.
+      Hint 2: `git format-patch origin/main -o ../outgoing` writes one numbered file for every commit that `origin/main` does not have.
+      Hint 3: `git switch -c topic/greeting-fix origin/main; sed -i 's/^Helo/Hello/' greeting.txt; git commit -am "Fix greeting typo"; echo x > CHANGELOG.md; git add CHANGELOG.md; git commit -m "Add changelog"; git format-patch origin/main -o ../outgoing`.
+    explanation_context: 'A patch is a commit rendered as a mail: author, date, message and diff in one file, numbered `[PATCH 1/2]`, `[PATCH 2/2]` so the order is clear. Projects such as the Linux kernel still review this way, and hosted pull requests are the same idea with a web page. The check proves the series is real by applying it with `git am` to a fresh clone of the remote and comparing the resulting tree with your branch, so a hand-edited or partial series fails.'
+  - stable_key: request-pull
+    title: Ask a maintainer to pull
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: a pull request names a place the maintainer can fetch from, so the branch must exist there first.
+      Hint 2: `git remote add fork PATH; git push fork topic/greeting-fix`, then `git request-pull START URL BRANCH`.
+      Hint 3: `git remote add fork /home/labuser/work/day-19/fork.git; git push fork topic/greeting-fix; git request-pull origin/main /home/labuser/work/day-19/fork.git topic/greeting-fix > ../outgoing/pull-request.txt`.
+    explanation_context: '`git request-pull` prints the summary a maintainer needs: the base commit you built on, the repository URL, the branch, the commit list and a diffstat. It checks that the URL really has your commit, which is why you push first. That is exactly what a web "pull request" automates: a branch on a public copy plus a message asking for it to be merged. The check compares the file with your real branch tip and the real bare fork.'
+  - stable_key: apply-contribution
+    title: Apply a contributor's patch
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git apply` only changes files. The mail-aware counterpart creates the commit for you.
+      Hint 2: `git am` reads a patch file; one flag adds a `Signed-off-by` trailer for you.
+      Hint 3: `git switch main; git am --signoff ../incoming/*.patch`.
+    explanation_context: '`git am` creates a commit from a patch file, keeping the original author, date and message, while the committer becomes you. `--signoff` appends your `Signed-off-by` trailer, the convention for saying you handled the patch. If a patch does not apply, `git am` stops; fix it and `git am --continue`, or `git am --abort`. The check reads author and committer separately, so a hand-made commit with the same text fails.'
+  - stable_key: merge-pull
+    title: Merge a contributor's branch from their repository
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git pull` accepts a repository path and a branch name instead of a configured remote.
+      Hint 2: `git pull --no-ff PATH BRANCH` fetches and merges in one step, always creating a merge commit.
+      Hint 3: `git switch main; git pull --no-rebase --no-ff /home/labuser/work/day-19/bob.git retry-logic`.
+    explanation_context: 'This is the original pull-request workflow: the maintainer pulls straight from the contributor''s repository. `git pull URL BRANCH` is `fetch` plus `merge`; because the contributor''s commits are preserved, the history shows who wrote what, and the merge commit records that the maintainer accepted them. Cherry-picking Bob''s commits would copy the changes but not link his branch, which the check detects by looking at the merge commit''s second parent.'

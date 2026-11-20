@@ -1,0 +1,42 @@
+lesson: 100-days/day-98/lesson
+lab_type: terminal
+environment: mindforge/lab-sre:1
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-98/app/main.py
+  - path: day-98/app/test_app.py
+  - path: day-98/app/VERSION
+tasks:
+  - stable_key: checks
+    title: Automated checks as make targets
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A Makefile recipe line must start with a **tab**, not spaces. Declare `.PHONY: lint test build ci` so make never mistakes a target for a file.
+      Hint 2: `grep -P '\t' *.py` succeeds when a tab is found, so the lint check is its negation: `@! grep -nP '\t' *.py`.
+      Hint 3: `lint:` then `python3 -m py_compile main.py test_app.py` and the grep line; `test:` then `python3 -m unittest -q`. Each command that fails makes the target fail.
+    explanation_context: |
+      The first stage of a pipeline is fast, deterministic checks that catch the obvious. Expressing them as make targets gives one command that works the same on a laptop and on a CI server, so "it passed locally" means something. The check proves the targets really can fail: a pipeline whose lint step always succeeds is worse than none because it gives false confidence.
+  - stable_key: artifact
+    title: A reproducible, checksummed artifact
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `tar` stores modification times, owners and file order, and `gzip` stores a timestamp in its header. All four make two builds differ.
+      Hint 2: `tar --sort=name --mtime='2020-01-01 00:00:00' --owner=0 --group=0 --numeric-owner -cf - main.py VERSION | gzip -n > dist/app-$(VERSION).tar.gz`, with `VERSION := $(shell cat VERSION)` at the top of the Makefile.
+      Hint 3: Write the checksum from inside `dist/` so the file holds a bare file name: `cd dist && sha256sum app-$(VERSION).tar.gz > app-$(VERSION).sha256`.
+    explanation_context: |
+      An artifact is the one thing that moves through the pipeline: you build it once and deploy that exact file everywhere. A checksum lets every later stage prove it is the same file, and reproducibility lets anyone rebuild from a commit and get the same bytes, which is the basis of supply chain trust (day 91). Timestamps, user ids and directory order are the usual sources of non-determinism. Keep the archive minimal: tests and build files do not belong in a release.
+  - stable_key: ci
+    title: One command that runs the whole pipeline
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Run each stage with `$(MAKE) -s lint` inside an `if ...; then ...; else ...; exit 1; fi`, so you can write the report line and stop at the first failure.
+      Hint 2: Start the recipe with `rm -rf dist ci-report.txt`. On failure write the remaining stages as `skipped` before you exit.
+      Hint 3: Use `echo "lint ok" >> ci-report.txt` after each success, and `printf 'lint FAILED\ntest skipped\nbuild skipped\n' >> ci-report.txt` when the first stage fails. A recipe line starting with `-` ignores errors, which is exactly what you must not do here.
+    explanation_context: |
+      A pipeline is a sequence of gates. Fail-fast saves time and, more importantly, guarantees that nothing downstream runs on something that failed upstream: no artifact is built from code whose tests fail. Cleaning first means a stale artifact from an earlier run can never be mistaken for the output of this one. The report makes the result readable by people and by the next tool; CI servers such as GitHub Actions or GitLab CI run exactly this kind of command, so the logic lives in the repository (day 98's "pipeline as code") and not in a web form.

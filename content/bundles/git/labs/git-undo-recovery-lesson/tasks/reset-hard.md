@@ -1,0 +1,1 @@
+Discard the last two commits AND their changes: reset --hard so main is back at "Add February entries" with no March line and no april.txt.

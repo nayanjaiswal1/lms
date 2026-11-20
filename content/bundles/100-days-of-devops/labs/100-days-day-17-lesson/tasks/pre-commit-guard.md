@@ -1,0 +1,1 @@
+In `/home/labuser/work/day-17/svc` install a `pre-commit` hook in the repository's own hooks directory that **rejects a commit when any line being added contains `DEBUG_TRACE`**. Only newly added lines count: `legacy.sh` already contains the word in old history, and an unrelated edit to that file must still be committable. The hook must be executable.

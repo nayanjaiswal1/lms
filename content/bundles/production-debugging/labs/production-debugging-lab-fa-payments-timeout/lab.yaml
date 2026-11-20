@@ -1,0 +1,14 @@
+kind: lab
+stable_key: production-debugging/lab-fa-payments-timeout
+course: production-debugging
+section: fastapi-service-calls
+section_title: Service calls and errors
+section_position: 10
+section_group: FastAPI
+title: 'Lab: Paying hangs when the payments provider is slow'
+position: 2
+estimated_minutes: 40
+source:
+  - docs/debug-labs.md
+max_duration: 90
+hint_penalty_pct: 10

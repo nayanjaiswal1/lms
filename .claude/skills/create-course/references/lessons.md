@@ -1,6 +1,6 @@
 # Authoring `kind: lesson`
 
-Body markdown becomes `course_modules.content_body` verbatim (`type='notes'`).
+A lesson file is `modules/NN-<section>/PP-<key>.md`: yaml frontmatter (fields in SKILL.md) + markdown body. The body becomes `course_modules.content_body` verbatim (`type='notes'`).
 
 ## Every `## concept` needs a knowledge check (not optional)
 
@@ -16,7 +16,7 @@ one small check per concept, never one batch at the end. Read a concept, prove i
 ```
 ~~~
 
-Parsers: `generator/render_lesson.go` `parseKnowledgeCheck`, `frontend/lib/courses/markdown.ts` `parseKnowledgeCheck`.
+Parsers: `contentpipeline/generator/render_lesson.go` `parseKnowledgeCheck`, `frontend/lib/courses/markdown.ts` `parseKnowledgeCheck`.
 
 - 1-2 questions per concept, 4 options, `correct` names the right option id. Exception: `type: "sql"`
   is client-graded and has no `correct` key.
@@ -42,12 +42,12 @@ Each fence becomes a segment (`markdownToSegments`) rendered by `LessonCodeBlock
   tagged runnable just because the syntax is Python/JS/Go/Java. Ask "can a reader paste this alone
   and run it?".
 - To lock Run on a whole course (e.g. exploit snippets), use `courses.disable_code_run` in the course
-  Settings tab. `course.yaml` doesn't expose it, so toggle it once in the UI after generation.
+  Settings tab. `course.yaml` doesn't expose it; toggle it in the UI.
 
 ## Same snippet in several languages: the `+` marker
 
 Tag extra fences `<language> +` and place them immediately after the first, with nothing between
-(not even a blank paragraph). Example in practice: `content/courses/interview-prep-45/dsa/*.md`
+(not even a blank paragraph). Example in practice: lessons under `content/bundles/interview-prep-45/modules/02-dsa/`
 (Python + JavaScript + Java).
 
 ~~~

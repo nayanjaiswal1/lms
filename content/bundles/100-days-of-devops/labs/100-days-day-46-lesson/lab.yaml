@@ -1,0 +1,38 @@
+lesson: 100-days/day-46/lesson
+lab_type: terminal
+environment: mindforge/lab-ci:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: first-pipeline
+    title: Add a pipeline that runs the tests on every push
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: workflow files live in `.gitea/workflows/` and end in `.yml`. The minimum is `name`, `on: [push]` and one job with `runs-on: ubuntu-latest`.
+      Hint 2: the first step is `uses: actions/checkout@v4`, otherwise the job's directory is empty and `make` finds no Makefile. The next step runs `make test`.
+      Hint 3: after `git push origin main` watch the result with `ci-status shop-api` (or `ci-logs shop-api`). Wait until the run is `completed`; it shows `failure`, which is correct for now.
+    explanation_context: |
+      A CI pipeline is a script that a server runs on a clean checkout for every change. The value is not the green tick but the fact that the build and the tests run the same way for everybody, on every push, not only when someone remembers. The check proves the failure came from the repository's own test suite: it looks for the `make test` step and for the real `FAIL with_tax` line and the make error in the job log, so a pipeline that merely prints text cannot fake it. A red first run is normal: the pipeline did its job by catching the bug.
+  - stable_key: stages
+    title: Split the pipeline into lint, test and build stages
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: every job is a key under `jobs:`. The names matter here: `lint`, `test`, `build`.
+      Hint 2: `needs: lint` on the `test` job (and `needs: test` on `build`) makes jobs wait for each other and skip when a dependency failed.
+      Hint 3: jobs run in separate clean workspaces, so every job starts with its own `uses: actions/checkout@v4`. Check the outcome with `ci-status shop-api`.
+    explanation_context: |
+      Stages order the work from cheap to expensive: lint takes seconds, tests minutes, a build or deploy may be costly. With `needs`, a later job runs only when everything it depends on succeeded, so a failing test saves the build time and, more importantly, never produces an artifact from untested code. Jobs are isolated: separate workspaces, so anything a later job needs must be checked out again or passed explicitly (artifacts, day 49). The check reads the workflow structure and the real run: build must be skipped exactly when test failed, and test must start after lint finished.
+  - stable_key: red-to-green
+    title: Fix the bug the pipeline found
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: read the failing test output with `ci-logs shop-api test`; it prints the expected and the got values.
+      Hint 2: 8 percent tax on cents is `amount * 108 / 100`. Look at the divisor in `src/price.sh`.
+      Hint 3: `git add -A && git commit -m "fix: ..." && git push origin main`, then `ci-status shop-api` until the run is completed and every job says success.
+    explanation_context: |
+      This is the loop CI exists for: change, push, get an objective answer in a minute. The tests are the specification, so the fix goes into the code; editing a failing test to match the bug would turn the pipeline green and the product wrong. The check compares `tests/` with the pristine copy and requires that the latest commit on `main` is exactly the one that was built and found green.

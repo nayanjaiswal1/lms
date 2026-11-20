@@ -16,6 +16,8 @@ import (
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/contentpipeline/verify"
+	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/courses"
 	idb "github.com/mindforge/backend/internal/db"
 	"github.com/mindforge/backend/internal/gitlab"
@@ -351,8 +353,17 @@ func main() {
 	go workerPool.Start(workerCtx)
 	go scheduler.Start(workerCtx)
 
+	// Tenant bundle verification: a DB-backed queue, so the worker loop runs in
+	// every replica and stops with the other workers on shutdown.
+	contentVerifier := contentrelease.NewVerifier(contentrelease.New(pool, privateStore), labsRuntime, verify.QueueOptions{})
+	verifierDone := make(chan struct{})
+	go func() {
+		defer close(verifierDone)
+		contentVerifier.Run(workerCtx)
+	}()
+
 	// ─── Router ──────────────────────────────────────────────────────────────
-	router := api.NewRouter(cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore)
+	router := api.NewRouter(cfg, pool, cache, rdb, storageClient, aiProvider, embedder, jobsRegistry, rewardsSvc, labsRuntime, privateStore, contentVerifier)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,
@@ -390,6 +401,13 @@ func main() {
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		fatal("graceful shutdown failed", err)
+	}
+	// Stop claiming verification jobs; running ones are failed and can be re-queued.
+	workerCancel()
+	select {
+	case <-verifierDone:
+	case <-time.After(10 * time.Second):
+		slog.Warn("content verifier did not stop in time; stale jobs will be reclaimed")
 	}
 
 	slog.Info("server stopped cleanly")

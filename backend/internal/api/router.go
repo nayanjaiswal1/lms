@@ -19,6 +19,7 @@ import (
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/digest"
@@ -83,7 +84,7 @@ import (
 )
 
 // NewRouter builds and returns the chi Router with all middleware and routes wired.
-func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider ai.LLMProvider, embedder ai.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore) http.Handler {
+func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb *redis.Client, store storage.StorageClient, aiProvider ai.LLMProvider, embedder ai.Embedder, jobsRegistry *jobs.Registry, rewardsSvc *rewards.Service, labsRuntime labs.ContainerRuntime, labsPrivateStore storage.PrivateStore, contentVerifier *contentrelease.Verifier) http.Handler {
 	r := chi.NewRouter()
 
 	// ─── Global middleware ────────────────────────────────────────────────────
@@ -709,6 +710,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			labAuthorHandler.Service(), jobsRegistry,
 			labbuild.NewConfig(cfg))
 		labbuild.NewHandler(labBuildSvc).RegisterRoutes(r, authzHandler.Service())
+
+		// Tenant content bundles — import, verify, pin, yank releases. The verifier
+		// (built and run by cmd/server) uses the sandbox runtime of the labs; without
+		// an isolated, disk-capped one verification 503s.
+		contentrelease.NewHandler(contentVerifier.Service(), contentVerifier, rdb).
+			RegisterRoutes(r, authzHandler.Service(), pool)
 
 		// Calendar — events, RSVPs, recurring series, external invites, personal ICS feed.
 		calendarRouter.RegisterRoutes(r)

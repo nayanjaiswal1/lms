@@ -1,0 +1,26 @@
+lesson: docker/image-commands/lesson
+lab_type: terminal
+environment: mindforge/lab-docker:27
+max_duration: 45
+max_resets: 3
+tasks:
+  - stable_key: build-image
+    title: Build an image from a Dockerfile
+    points: 10
+    hint_context: docker build --network=host -t myimage:latest . builds using the Dockerfile in the current directory (--network=host is this sandbox's requirement for any build step that starts a container internally — see the note below the examples).
+    explanation_context: docker build reads a Dockerfile and produces a new image, layer by layer. -t names (tags) the resulting image so you can reference it later.
+  - stable_key: tag-image
+    title: Tag an image with a second reference
+    points: 10
+    hint_context: docker tag doesn't copy anything — it just adds another name pointing at the same image content.
+    explanation_context: An image can have any number of tags pointing at the same underlying layers. docker tag myimage:latest myimage:v1 makes "v1" a second name for the exact same image.
+  - stable_key: save-and-load
+    title: Export an image to a tarball and reload it
+    points: 10
+    hint_context: docker save -o myimage.tar myimage:latest writes the tarball; docker load -i myimage.tar reads it back in.
+    explanation_context: docker save/load round-trips an image through a plain .tar file — no registry needed. This is how you'd move an image to a machine with no network access at all.
+  - stable_key: remove-tag
+    title: Remove one tag without deleting the image
+    points: 10
+    hint_context: docker rmi myimage:v1 removes only that tag — the underlying image stays as long as another tag (myimage:latest) still references it.
+    explanation_context: docker rmi removes a tag reference, not necessarily the image data. The image's layers are only actually deleted once its last tag is removed (or you use docker image prune for dangling/untagged ones).

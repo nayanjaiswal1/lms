@@ -1,0 +1,1 @@
+In `/home/labuser/work/day-56/site`, create `main.tf` with one resource: a `local_file` named `motd` whose `filename` is `${path.module}/motd.txt` and whose `content` is `Hello from Terraform` followed by a newline. Then run `terraform init` in that directory. Do not apply yet.

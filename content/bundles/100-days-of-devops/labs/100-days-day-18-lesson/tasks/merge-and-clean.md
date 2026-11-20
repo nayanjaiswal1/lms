@@ -1,0 +1,1 @@
+The cart is reviewed. Merge `feature/cart` into `develop` with a real **merge commit** (two parents, first parent the previous `develop` tip) and push `develop`. Then delete the feature branch both on `origin` and locally, so neither `feature/cart` nor `origin/feature/cart` is left.

@@ -1,0 +1,1 @@
+After all, the team decides that five workers is right. Make the code the source of truth: change `main.tf` so the content is `mode=prod` and `workers=5`, apply, and end with `live/app.conf` containing `workers=5` and a plan with no changes. Editing only the file by hand does not count.

@@ -48,6 +48,7 @@ $RECYCLE.BIN/
 
 # ─── Logs ─────────────────────────────────────────────────────────────────────
 *.log
+!content/bundles/**/*.log
 *.err
 npm-debug.log*
 pnpm-debug.log*

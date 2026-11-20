@@ -1,0 +1,38 @@
+lesson: 100-days/day-92/lesson
+lab_type: terminal
+environment: mindforge/lab-sec:1
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: audit-perms
+    title: Write a permissions audit script
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: `find` can test permissions: `-perm -0002` means "the other-write bit is set", `-perm -4000` the setuid bit, `-perm -1000` the sticky bit. `-type f` skips directories and symlinks.
+      Hint 2: `-printf '%P\n'` prints the path relative to the starting directory. Start `find` inside the directory (`cd "$1"`) so paths are relative; use `! -perm -1000` for "no sticky bit".
+      Hint 3: Run three `find` commands in a group and pipe the output through `LC_ALL=C sort`. Quote `"$1"` so a path with spaces works.
+    explanation_context: |
+      Permissions are the first line of defence on a host. A world-writable file can be changed by any local user (or any compromised process), a setuid program runs with its owner's rights (usually root), so a flaw in it becomes privilege escalation, and a world-writable directory without the sticky bit lets users delete each other's files (`/tmp` has the sticky bit for exactly this reason). Auditing for these is cheap and repeatable, which is why compliance tools do it first. Symbolic links always show mode 777 and are skipped: what matters is the permission of what they point at.
+  - stable_key: sshd
+    title: Harden the SSH daemon configuration
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: `sshd -T -f sshd_config` prints the settings sshd would really use, after parsing the file. Add `-C user=deploy,host=h,addr=203.0.113.9` to evaluate `Match` blocks for a connection.
+      Hint 2: In `sshd_config` the first value found for a keyword wins, so fix the existing lines instead of adding a second one later. Remove or correct the `Match User deploy` lines that re-enable passwords and root login.
+      Hint 3: `Ciphers aes256-ctr,chacha20-poly1305@openssh.com`, `MACs hmac-sha2-256,hmac-sha2-512`, `AllowGroups ssh-users`, `MaxAuthTries 3`, `LoginGraceTime 30`, `ClientAliveInterval 300`, `ClientAliveCountMax 2`.
+    explanation_context: |
+      SSH is usually the only door into a server, so its configuration is the most attacked setting on the host. Keys instead of passwords remove guessing attacks, no root login forces an audit trail per person and a second step to become root, and a short grace time with few attempts shrinks the window for brute force. `AllowGroups` is an allow-list: a new account does not get shell access by accident. Reading the effective configuration with `sshd -T` instead of trusting the file avoids surprises such as a `Match` block silently undoing a global setting, or duplicated keywords where the first one wins.
+  - stable_key: bench-check
+    title: Write a benchmark checker
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: Parse each file once into a map of the last value per key (awk arrays work well), then compare the map to the rules. Remember to strip comments and whitespace before splitting on `=` or on blanks.
+      Hint 2: Compare numbers as numbers (`PASS_MAX_DAYS` of `99999` fails, `60` passes). For `UMASK`, read it as octal; bit logic tells you whether it includes `027`.
+      Hint 3: Print failures with `LC_ALL=C sort`, and set the exit code from whether anything was printed. Run your script on `host/web01` and compare with what you expect by hand.
+    explanation_context: |
+      This is what hardening benchmarks (CIS, STIG) and scanners such as OpenSCAP or Lynis are underneath: a list of settings, the expected values and a parser that is careful about the file format. Writing the checker yourself shows where it goes wrong in practice: comments, duplicate keys where the last one wins, a missing key that silently falls back to an insecure default, numbers compared as text. Run a check like this in CI against the config you generate (Ansible, golden images), not only against running hosts, so drift is caught before deployment.

@@ -1,0 +1,1 @@
+In `/home/labuser/work/day-58/infra` a project is already applied. Save the list of resources Terraform tracks into `resources.txt` (one address per line), and write the random server name that Terraform generated, nothing else, into `pet-name.txt`. Get both from Terraform's state commands.

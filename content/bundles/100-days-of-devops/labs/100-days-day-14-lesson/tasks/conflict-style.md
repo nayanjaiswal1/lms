@@ -1,0 +1,1 @@
+In the repository `/home/labuser/work/day-14/config`, set the **repository-local** config option that makes conflict markers include the common ancestor's version (the `diff3` or `zdiff3` style). Do not change it globally.

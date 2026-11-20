@@ -83,7 +83,15 @@ func (c Common) validate(kind string) []error {
 	if c.Position < 0 {
 		errs = append(errs, fmt.Errorf("%s: position must be >= 0, got %d", ctx, c.Position))
 	}
-	return errs
+	tc := textCheck{ctx: ctx}
+	tc.line("id_key", c.IDKey)
+	tc.line("course", c.Course)
+	tc.line("section", c.Section)
+	tc.line("section_title", c.SectionTitle)
+	tc.line("section_group", c.SectionGroup)
+	tc.line("title", c.Title)
+	tc.lines("source", c.Source)
+	return append(errs, tc.errs...)
 }
 
 // Validate checks Lesson against the canonical schema rules. It returns a
@@ -95,6 +103,9 @@ func (l *Lesson) Validate() error {
 	if strings.TrimSpace(l.Body) == "" {
 		errs = append(errs, fmt.Errorf("%s: body is empty", ctx))
 	}
+	tb := textCheck{ctx: ctx}
+	tb.body("body", l.Body)
+	errs = append(errs, tb.errs...)
 	if l.ModuleType != "" && !validLessonModuleTypeOverrides[l.ModuleType] {
 		errs = append(errs, fmt.Errorf("%s: invalid type override %q", ctx, l.ModuleType))
 	}
@@ -140,6 +151,25 @@ func (q *Quiz) Validate() error {
 
 	for i, question := range q.Questions {
 		qctx := fmt.Sprintf("%s: question[%d] (id_key=%q)", ctx, i, question.IDKey)
+		qt := textCheck{ctx: qctx}
+		qt.line("id_key", question.IDKey)
+		qt.line("type", question.Type)
+		qt.line("difficulty", question.Difficulty)
+		qt.body("prompt", question.Prompt)
+		qt.body("explanation", question.Explanation)
+		qt.lines("languages", question.Languages)
+		for _, o := range question.Options {
+			qt.body("option text", o.Text)
+		}
+		for lang, code := range question.StarterCode {
+			qt.line("starter_code language", lang)
+			qt.body("starter_code", code)
+		}
+		for _, tcase := range question.TestCases {
+			qt.body("test case stdin", tcase.Stdin)
+			qt.body("test case expected", tcase.Expected)
+		}
+		errs = append(errs, qt.errs...)
 
 		if !validQuestionTypes[question.Type] {
 			errs = append(errs, fmt.Errorf("%s: invalid type %q", qctx, question.Type))
@@ -181,6 +211,7 @@ func (q *Quiz) Validate() error {
 // Returns the individual errors found — callers join them.
 func (s *LabSpec) validate(ctx string) []error {
 	var errs []error
+	errs = append(errs, s.checkText(ctx)...)
 
 	if s.Recipe != "" {
 		if s.RecipeSpec == nil {
@@ -240,6 +271,60 @@ func (s *LabSpec) validate(ctx string) []error {
 	}
 
 	return errs
+}
+
+// labFilePathRE keeps a starter-file path inert in the unquoted shell lines
+// buildSetupScript writes: plain segments only, no spaces or metacharacters.
+var labFilePathRE = regexp.MustCompile(`^[A-Za-z0-9._@+-]+(/[A-Za-z0-9._@+-]+)*$`)
+
+// checkText applies the control-character rules to every free-text field of
+// the lab and the shell-safety rule to starter-file paths.
+func (s *LabSpec) checkText(ctx string) []error {
+	tc := textCheck{ctx: ctx}
+	tc.line("lab_type", s.LabType)
+	tc.line("environment", s.Environment)
+	tc.line("workspace_layout", s.WorkspaceLayout)
+	tc.line("recipe", s.Recipe)
+	tc.body("run_script", s.RunScript)
+	tc.body("setup_script", s.SetupScript)
+	for i, f := range s.Files {
+		fctx := fmt.Sprintf("file[%d]", i)
+		tc.line(fctx+" path", f.Path)
+		tc.body(fctx+" content", f.Content)
+		if !labFilePathRE.MatchString(f.Path) || slicesContains(strings.Split(f.Path, "/"), "..") {
+			tc.errs = append(tc.errs, fmt.Errorf("%s: %s: path %q must be a plain relative path of [A-Za-z0-9._@+-] segments without ..", ctx, fctx, f.Path))
+		}
+	}
+	for i, t := range s.Tasks {
+		tctx := fmt.Sprintf("task[%d]", i)
+		tc.line(tctx+" id_key", t.IDKey)
+		tc.line(tctx+" title", t.Title)
+		tc.body(tctx+" description", t.Description)
+		tc.body(tctx+" verification_script", t.VerificationScript)
+		tc.body(tctx+" hint_context", t.HintContext)
+		tc.body(tctx+" explanation_context", t.ExplanationContext)
+		tc.body(tctx+" solution_script", t.SolutionScript)
+	}
+	if r := s.RecipeSpec; r != nil {
+		tc.line("recipe lab_kind", r.LabKind)
+		tc.line("recipe app_range", r.AppRange)
+		tc.line("recipe difficulty_override", r.DifficultyOverride)
+		for i, b := range r.Blocks {
+			tc.line(fmt.Sprintf("recipe block[%d]", i), b.Block)
+			tc.line(fmt.Sprintf("recipe block[%d] role", i), b.Role)
+			tc.line(fmt.Sprintf("recipe block[%d] pool", i), b.Pool)
+		}
+	}
+	return tc.errs
+}
+
+func slicesContains(items []string, want string) bool {
+	for _, it := range items {
+		if it == want {
+			return true
+		}
+	}
+	return false
 }
 
 // Validate checks Lab against the canonical schema rules. Returns a joined

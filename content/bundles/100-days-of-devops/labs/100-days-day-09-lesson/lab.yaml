@@ -1,0 +1,55 @@
+lesson: 100-days/day-09/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-09/sshd_config
+tasks:
+  - stable_key: make-keypair
+    title: Generate an SSH key pair
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ssh-keygen` makes keys; `-t` chooses the type, `-f` the file, `-N` the passphrase.
+      Hint 2: an empty passphrase is `-N ''`. The private key is written with mode 600 automatically.
+      Hint 3: `ssh-keygen -t ed25519 -N '' -f /home/labuser/work/day-09/id_lab`
+    explanation_context: 'A key pair is a private key you never share and a public key you can hand to anyone. ed25519 is the modern default: short, fast and strong. ssh refuses a private key that others can read, hence mode 600. The check re-derives the public half from your private key, so a file of random text cannot pass. In real life protect keys with a passphrase and an agent.'
+  - stable_key: prepare-server
+    title: Create a host key and authorize your key
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: the server needs its own identity (a host key) that is different from your login key.
+      Hint 2: `authorized_keys` is simply a list of allowed public keys, one per line.
+      Hint 3: `ssh-keygen -t ed25519 -N '' -f hostkey`, then `cp id_lab.pub authorized_keys && chmod 600 authorized_keys`
+    explanation_context: The server proves who it is with its host key; you prove who you are with a key listed in authorized_keys. Mixing them up is a common mistake. On a real server the file is ~/.ssh/authorized_keys with ~/.ssh at mode 700. `sshd -t` is a config test that parses the file and loads the keys without starting anything, so run it before restarting a production sshd.
+  - stable_key: login
+    title: Start the server and log in
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: sshd must be started by its absolute path, and `-f` selects the config file.
+      Hint 2: the client needs `-i` for the key and `-p` for the port, e.g. `ssh -i KEY -p 2222 127.0.0.1`.
+      Hint 3: `/usr/sbin/sshd -f /home/labuser/work/day-09/sshd_config`, then `ssh -i id_lab -p 2222 127.0.0.1 hostname`. Answer yes to the host key prompt.
+    explanation_context: 'The first connection shows the server`s host-key fingerprint and asks you to trust it; the answer is recorded in known_hosts and any later change triggers a loud warning, which protects you from impersonation. With PasswordAuthentication off, a key is the only way in. A successful login proves the whole chain: keys, permissions and config.'
+  - stable_key: ssh-config
+    title: Give the server a short name in an ssh config
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: each block starts with `Host NAME` followed by indented `Key value` lines.
+      Hint 2: the keys are HostName, Port, User, IdentityFile, IdentitiesOnly, UserKnownHostsFile, StrictHostKeyChecking.
+      Hint 3: HostName 127.0.0.1, Port 2222, User labuser, IdentityFile /home/labuser/work/day-09/id_lab, UserKnownHostsFile /home/labuser/work/day-09/known_hosts
+    explanation_context: An ssh config turns a long command into `ssh lab`, and the same file feeds scp, rsync and git. accept-new records a host you have never seen but refuses a host whose key changed; `no` disables that protection completely. Keep the real config in ~/.ssh/config, which is what ssh reads by default.
+  - stable_key: agent-key
+    title: Load your key into an ssh-agent
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ssh-agent -a SOCKET` starts an agent on a chosen socket and prints shell commands that set its environment variables.
+      Hint 2: other tools find the agent through the `SSH_AUTH_SOCK` variable.
+      Hint 3: `eval "$(ssh-agent -a /home/labuser/work/day-09/agent.sock)"` then `ssh-add /home/labuser/work/day-09/id_lab`
+    explanation_context: An agent holds decrypted keys in memory so you type a passphrase once. Clients talk to it through the SSH_AUTH_SOCK socket, and `ssh -A` can forward it to a jump host (only do that to hosts you trust, since root there can use your agent). `ssh-add -l` lists loaded key fingerprints and `ssh-add -D` clears them.

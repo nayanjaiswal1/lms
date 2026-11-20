@@ -1,0 +1,1 @@
+In ~/work/ledger someone left a junk line (GARBAGE) in ledger.txt. Throw that uncommitted edit away so ledger.txt matches the last commit again.

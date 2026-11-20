@@ -1,0 +1,33 @@
+lab_kind: debug
+app_range: ^1
+seed: 2004
+difficulty_override: ""
+blocks:
+  - block: dj.shop@1.0.1
+    role: ""
+    pool: ""
+    chain: null
+  - block: dj.conc.signup-race@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: seed.small@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: stub.payments@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.concurrent-invariant@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.pytest-node@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: ticket.incident-trace@1.0.0
+    role: ""
+    pool: ""
+    chain: null

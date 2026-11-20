@@ -1,0 +1,38 @@
+lesson: 100-days/day-33/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: clusterip
+    title: Expose the backend with a ClusterIP service
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kubectl expose deployment backend --help` shows how to create a service for a Deployment.
+      Hint 2: `--port` is the service port, `--target-port` the container port; the name is set with `--name`.
+      Hint 3: `kubectl expose deployment backend --name=backend-svc --port=80 --target-port=8080`.
+    explanation_context: |
+      A pod's IP changes every time it is replaced, so clients never use it directly. A service gives a set of pods one stable virtual IP (and a DNS name, `backend-svc.default.svc.cluster.local` in a real cluster). `port` is what clients connect to, `targetPort` is where the container listens, and the `selector` decides which pods are behind it. The endpoints object lists the ready pod addresses that currently match: two pods behind the selector means two endpoints, which is the quickest way to see that a service works.
+  - stable_key: selector-bug
+    title: Find out why broken-svc has no endpoints and fix it
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Compare `kubectl get service broken-svc -o wide` (the SELECTOR column) with the labels from `kubectl get pods --show-labels`.
+      Hint 2: A selector that matches no pod gives an empty endpoints list and no error at all.
+      Hint 3: `kubectl set selector service broken-svc app=backend`, or `kubectl edit service broken-svc`.
+    explanation_context: |
+      The most common reason a service does nothing is a selector that matches no pods: a typo (`backnd`), a label that was renamed, or a pod that is not ready (only ready pods are endpoints). Kubernetes does not complain because an empty selector result is valid. The debugging order never changes: does the service exist, what is its selector, which pods carry those labels (`-l`), are they ready, are the endpoints filled, and is `targetPort` the port the container really listens on.
+  - stable_key: nodeport
+    title: Publish the frontend on a fixed node port
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kubectl expose` accepts `--type=NodePort`, but cannot choose the node port; a manifest or `kubectl create service nodeport` can.
+      Hint 2: `kubectl create service nodeport frontend-np --tcp=80:80 --node-port=30080` creates the service, but its selector is `app=frontend-np`.
+      Hint 3: Fix the selector afterwards with `kubectl set selector service frontend-np app=frontend`, or write the manifest yourself with `selector: {app: frontend}`.
+    explanation_context: |
+      Service types build on each other. ClusterIP is reachable only inside the cluster. NodePort additionally opens the same port (30000 to 32767) on every node and forwards it to the service. LoadBalancer adds a cloud load balancer in front of the node ports. Letting Kubernetes pick the node port avoids clashes, and choosing one yourself is only worth it when something outside (a firewall rule, a load balancer target) must know it. `kubectl create service` names its selector after the service, which is a classic trap: always check the endpoints.
