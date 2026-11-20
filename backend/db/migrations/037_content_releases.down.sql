@@ -1,0 +1,11 @@
+DROP INDEX IF EXISTS idx_lab_sessions_release;
+ALTER TABLE lab_sessions DROP CONSTRAINT IF EXISTS lab_sessions_release_id_fkey;
+ALTER TABLE lab_sessions DROP COLUMN IF EXISTS release_id;
+DROP INDEX IF EXISTS idx_enrollments_release;
+ALTER TABLE enrollments DROP CONSTRAINT IF EXISTS enrollments_release_fkey;
+ALTER TABLE enrollments DROP COLUMN IF EXISTS release_id;
+ALTER TABLE courses DROP CONSTRAINT IF EXISTS courses_source_check;
+ALTER TABLE courses DROP COLUMN IF EXISTS source;
+DROP TABLE IF EXISTS org_course_pins;
+DROP TABLE IF EXISTS content_blobs;
+DROP TABLE IF EXISTS content_releases;
