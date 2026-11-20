@@ -32,6 +32,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -39,6 +40,9 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"gopkg.in/yaml.v3"
 )
+
+// SchemaVersion is the course.yaml layout version this package reads and writes.
+const SchemaVersion = 1
 
 // Tree is a folder as path -> file bytes, slash-separated, relative to the course folder.
 type Tree map[string][]byte
@@ -57,6 +61,10 @@ var (
 	frontmatterOpts = opts{zero: true}
 	labOpts         = opts{zero: true, deep: true}
 )
+
+// RecipeMarker is the canonical LabSpec.Recipe value of a bundle lab: the
+// recipe file is always the sibling recipe.yaml.
+const RecipeMarker = "recipe.yaml"
 
 func stem(key string) string { return unsafeChars.ReplaceAllString(key, "-") }
 
@@ -77,7 +85,11 @@ func (t Tree) putIf(p, content string) error {
 
 // FromCanonical writes the course as a folder tree.
 func FromCanonical(c Course) (Tree, error) {
+	if !ValidSlug(c.Meta.Slug) {
+		return nil, fmt.Errorf("bundle.FromCanonical: invalid course slug %q", c.Meta.Slug)
+	}
 	t := Tree{}
+	c.Meta.SchemaVersion = SchemaVersion
 	meta, err := encode(c.Meta, opts{})
 	if err != nil {
 		return nil, fmt.Errorf("bundle.FromCanonical: course.yaml: %w", err)
@@ -213,6 +225,12 @@ func (t Tree) putLab(dir, lesson string, lab canonical.Lab) error {
 	}
 	lab.Tasks = tasks
 
+	// The recipe lives in recipe.yaml; its presence replaces lab.yaml's
+	// `recipe:` path (a source-file detail), which readLab rederives.
+	if (lab.Recipe != "") != (lab.RecipeSpec != nil) {
+		return fmt.Errorf("lab %s: recipe path and loaded recipe disagree", dir)
+	}
+	lab.Recipe = ""
 	if lab.RecipeSpec != nil {
 		b, err := encodeRecipe(lab.RecipeSpec)
 		if err != nil {
@@ -231,14 +249,29 @@ func (t Tree) putLab(dir, lesson string, lab canonical.Lab) error {
 }
 
 // ToCanonical parses a folder tree back into the canonical model. Documents
-// are ordered by (section position, position, id_key).
+// are ordered by (section position, position, id_key). The tree is checked
+// with CheckTree first and every file must be consumed: an unrecognized file
+// is an error, never silently ignored.
 func ToCanonical(t Tree) (Course, error) {
-	var c Course
-	if raw, ok := t["course.yaml"]; ok {
-		if err := decode(raw, &c.Meta, opts{}); err != nil {
-			return Course{}, fmt.Errorf("bundle.ToCanonical: course.yaml: %w", err)
-		}
+	if err := CheckTree(t); err != nil {
+		return Course{}, fmt.Errorf("bundle.ToCanonical: %w", err)
 	}
+	raw, ok := t["course.yaml"]
+	if !ok {
+		return Course{}, fmt.Errorf("bundle.ToCanonical: course.yaml is required")
+	}
+	meta, err := canonical.ParseCourseMeta(raw)
+	if err != nil {
+		return Course{}, fmt.Errorf("bundle.ToCanonical: course.yaml: %w", err)
+	}
+	if meta.SchemaVersion != SchemaVersion {
+		return Course{}, fmt.Errorf("bundle.ToCanonical: course.yaml: schema_version %d unsupported, want %d", meta.SchemaVersion, SchemaVersion)
+	}
+	if !ValidSlug(meta.Slug) {
+		return Course{}, fmt.Errorf("bundle.ToCanonical: course.yaml: invalid slug %q", meta.Slug)
+	}
+	c := Course{Meta: meta}
+	consumed := map[string]bool{"course.yaml": true}
 
 	paths := make([]string, 0, len(t))
 	for p := range t {
@@ -256,11 +289,15 @@ func ToCanonical(t Tree) (Course, error) {
 				c.I18n = Tree{}
 			}
 			c.I18n[strings.TrimPrefix(p, "i18n/")] = t[p]
+			consumed[p] = true
 		case strings.HasPrefix(p, "modules/") && strings.HasSuffix(p, ".md"):
+			consumed[p] = true
 			err = c.readLesson(t, p, lessons)
 		case strings.HasPrefix(p, "modules/") && strings.HasSuffix(p, ".quiz.yaml"):
+			consumed[p] = true
 			err = c.readQuiz(t, p)
-		case strings.HasPrefix(p, "labs/") && path.Base(p) == "lab.yaml":
+		case strings.HasPrefix(p, "labs/") && strings.Count(p, "/") == 2 && path.Base(p) == "lab.yaml":
+			consumed[p] = true
 			labPaths = append(labPaths, p)
 		}
 		if err != nil {
@@ -268,13 +305,34 @@ func ToCanonical(t Tree) (Course, error) {
 		}
 	}
 	for _, p := range labPaths {
-		if err := c.readLab(t, p, lessons); err != nil {
+		if err := c.readLab(t, p, lessons, consumed); err != nil {
 			return Course{}, fmt.Errorf("bundle.ToCanonical: %s: %w", p, err)
 		}
 	}
 
+	var unknown []string
+	for _, p := range paths {
+		if !consumed[p] {
+			unknown = append(unknown, p)
+		}
+	}
+	if len(unknown) > 0 {
+		if len(unknown) > maxReported {
+			unknown = append(unknown[:maxReported], "...")
+		}
+		return Course{}, fmt.Errorf("bundle.ToCanonical: unrecognized files: %s", strings.Join(unknown, ", "))
+	}
+
+	seen := map[string]bool{}
+	for _, d := range c.Docs {
+		k := d.Common().IDKey
+		if seen[k] {
+			return Course{}, fmt.Errorf("bundle.ToCanonical: duplicate id_key %q", k)
+		}
+		seen[k] = true
+	}
 	sort.Slice(c.Docs, func(i, j int) bool {
-		a, b := DocCommon(c.Docs[i]), DocCommon(c.Docs[j])
+		a, b := c.Docs[i].Common(), c.Docs[j].Common()
 		if a.SectionPosition != b.SectionPosition {
 			return a.SectionPosition < b.SectionPosition
 		}
@@ -286,17 +344,6 @@ func ToCanonical(t Tree) (Course, error) {
 	return c, nil
 }
 
-// DocCommon returns the shared metadata of whichever document kind d holds.
-func DocCommon(d *canonical.Document) canonical.Common {
-	switch d.Kind {
-	case canonical.KindLesson:
-		return d.Lesson.Common
-	case canonical.KindQuiz:
-		return d.Quiz.Common
-	}
-	return d.Lab.Common
-}
-
 func (c *Course) readLesson(t Tree, p string, lessons map[string]*canonical.Lesson) error {
 	fm, body, err := canonical.SplitFrontmatter(t[p])
 	if err != nil {
@@ -305,6 +352,9 @@ func (c *Course) readLesson(t Tree, p string, lessons map[string]*canonical.Less
 	var l canonical.Lesson
 	if err := decode(fm, &l, frontmatterOpts); err != nil {
 		return err
+	}
+	if _, dup := lessons[l.IDKey]; dup {
+		return fmt.Errorf("duplicate lesson id_key %q", l.IDKey)
 	}
 	l.Body = body
 	lessons[l.IDKey] = &l
@@ -321,39 +371,56 @@ func (c *Course) readQuiz(t Tree, p string) error {
 	return nil
 }
 
-func (c *Course) readLab(t Tree, p string, lessons map[string]*canonical.Lesson) error {
+func (c *Course) readLab(t Tree, p string, lessons map[string]*canonical.Lesson, consumed map[string]bool) error {
 	dir := path.Dir(p)
 	var ly labYAML
 	if err := decode(t[p], &ly, labOpts); err != nil {
 		return err
 	}
 	lab := ly.Lab
-	lab.SetupScript = string(t[dir+"/setup.sh"])
+	if lab.Recipe != "" {
+		return fmt.Errorf("lab.yaml must not set recipe: it is derived from recipe.yaml")
+	}
+	read := func(rel string) string {
+		consumed[dir+"/"+rel] = true
+		return string(t[dir+"/"+rel])
+	}
+	lab.SetupScript = read("setup.sh")
 	for i, f := range lab.Files {
-		content, ok := t[dir+"/files/"+f.Path]
-		if !ok {
+		if !fs.ValidPath(f.Path) {
+			return fmt.Errorf("invalid starter file path %q", f.Path)
+		}
+		if _, ok := t[dir+"/files/"+f.Path]; !ok {
 			return fmt.Errorf("missing starter file %q", f.Path)
 		}
-		lab.Files[i].Content = string(content)
+		lab.Files[i].Content = read("files/" + f.Path)
 	}
 	for i, task := range lab.Tasks {
 		s := stem(task.IDKey)
-		lab.Tasks[i].VerificationScript = string(t[dir+"/grader/"+s+".sh"])
-		lab.Tasks[i].SolutionScript = string(t[dir+"/solution/"+s+".sh"])
-		lab.Tasks[i].Description = string(t[dir+"/tasks/"+s+".md"])
+		lab.Tasks[i].VerificationScript = read("grader/" + s + ".sh")
+		lab.Tasks[i].SolutionScript = read("solution/" + s + ".sh")
+		lab.Tasks[i].Description = read("tasks/" + s + ".md")
 	}
 	if raw, ok := t[dir+"/recipe.yaml"]; ok {
 		var r canonical.RecipeSpec
 		if err := decode(raw, &r, opts{raw: true}); err != nil {
 			return fmt.Errorf("recipe.yaml: %w", err)
 		}
+		consumed[dir+"/recipe.yaml"] = true
 		lab.RecipeSpec = &r
+		lab.Recipe = RecipeMarker
 	}
 
 	if ly.Lesson != "" {
+		if !reflect.DeepEqual(ly.Common, canonical.Common{}) {
+			return fmt.Errorf("a lesson's lab.yaml must not set document fields (kind, id_key, course, ...)")
+		}
 		l, ok := lessons[ly.Lesson]
 		if !ok {
 			return fmt.Errorf("lab names unknown lesson %q", ly.Lesson)
+		}
+		if l.Lab != nil {
+			return fmt.Errorf("lesson %q already has a lab", ly.Lesson)
 		}
 		spec := lab.LabSpec
 		l.Lab = &spec

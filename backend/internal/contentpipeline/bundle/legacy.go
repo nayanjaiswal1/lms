@@ -27,8 +27,16 @@ func LoadLegacy(coursesDir, translationsDir, name string) (Course, error) {
 	if err != nil {
 		return Course{}, fmt.Errorf("bundle.LoadLegacy: %s: %w", name, err)
 	}
+	meta.Slug, meta.SchemaVersion = name, SchemaVersion
 	for _, d := range docs {
 		d.Path = "" // source path is not part of the bundle
+		// The recipe file path is a source detail; bundles always use recipe.yaml.
+		if d.Kind == canonical.KindLesson && d.Lesson.Lab != nil && d.Lesson.Lab.RecipeSpec != nil {
+			d.Lesson.Lab.Recipe = RecipeMarker
+		}
+		if d.Kind == canonical.KindLab && d.Lab.RecipeSpec != nil {
+			d.Lab.Recipe = RecipeMarker
+		}
 	}
 	c := Course{Meta: meta, Docs: docs}
 	if translationsDir == "" {
@@ -59,12 +67,34 @@ func LoadLegacy(coursesDir, translationsDir, name string) (Course, error) {
 	return c, nil
 }
 
-// ReadDir reads every regular file under root into a Tree.
+// ReadDir reads every regular file under root into a Tree. Symlinks and other
+// special files are rejected (lstat semantics, never followed), and the size
+// caps are enforced before a file is read.
 func ReadDir(root string) (Tree, error) {
 	t := Tree{}
+	var total int64
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil {
 			return err
+		}
+		if d.IsDir() {
+			return nil
+		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("%s: not a regular file (symlinks and special files are not allowed)", p)
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		total += info.Size()
+		switch {
+		case info.Size() > MaxFileBytes:
+			return fmt.Errorf("%s: %d bytes exceeds the per-file limit of %d", p, info.Size(), MaxFileBytes)
+		case total > MaxTreeBytes:
+			return fmt.Errorf("tree exceeds the limit of %d bytes", MaxTreeBytes)
+		case len(t) >= MaxTreeFiles:
+			return fmt.Errorf("tree exceeds the limit of %d files", MaxTreeFiles)
 		}
 		rel, err := filepath.Rel(root, p)
 		if err != nil {
@@ -83,14 +113,20 @@ func ReadDir(root string) (Tree, error) {
 	return t, nil
 }
 
-// WriteDir atomically replaces dst with the tree: it is written to a sibling
-// temp directory first, then renamed into place, so dst is never partial.
+// WriteDir replaces dst with the tree. The tree is checked with CheckTree,
+// written to a sibling temp directory, then swapped in with two renames (dst
+// aside, temp into place). That is not a single atomic step: a crash between
+// the renames leaves dst missing and the previous tree in a ".<name>.tmp-*.old"
+// sibling. Callers run CleanStale before a batch to remove such leftovers.
 func WriteDir(dst string, t Tree) error {
+	if err := CheckTree(t); err != nil {
+		return fmt.Errorf("bundle.WriteDir: %w", err)
+	}
 	parent := filepath.Dir(dst)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return fmt.Errorf("bundle.WriteDir: %w", err)
 	}
-	tmp, err := os.MkdirTemp(parent, "."+filepath.Base(dst)+".tmp-")
+	tmp, err := os.MkdirTemp(parent, staleName(filepath.Base(dst)))
 	if err != nil {
 		return fmt.Errorf("bundle.WriteDir: %w", err)
 	}
@@ -104,9 +140,6 @@ func WriteDir(dst string, t Tree) error {
 			return fmt.Errorf("bundle.WriteDir: %w", err)
 		}
 	}
-	if err := os.MkdirAll(tmp, 0o755); err != nil {
-		return fmt.Errorf("bundle.WriteDir: %w", err)
-	}
 	old := tmp + ".old"
 	if err := os.Rename(dst, old); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("bundle.WriteDir: %w", err)
@@ -119,14 +152,20 @@ func WriteDir(dst string, t Tree) error {
 	return nil
 }
 
-func keyOf(d *canonical.Document) string {
-	switch d.Kind {
-	case canonical.KindLesson:
-		return d.Lesson.IDKey
-	case canonical.KindQuiz:
-		return d.Quiz.IDKey
+func staleName(base string) string { return "." + base + ".tmp-" }
+
+// CleanStale removes the ".*.tmp-*" siblings an interrupted WriteDir left in dir.
+func CleanStale(dir string) error {
+	matches, err := filepath.Glob(filepath.Join(dir, ".*.tmp-*"))
+	if err != nil {
+		return fmt.Errorf("bundle.CleanStale: %w", err)
 	}
-	return d.Lab.IDKey
+	for _, m := range matches {
+		if err := os.RemoveAll(m); err != nil {
+			return fmt.Errorf("bundle.CleanStale: %w", err)
+		}
+	}
+	return nil
 }
 
 // Diff lists every difference between two courses (nil when deep-equal).
@@ -139,7 +178,7 @@ func Diff(want, got Course) []string {
 	index := func(c Course) map[string]*canonical.Document {
 		m := map[string]*canonical.Document{}
 		for _, d := range c.Docs {
-			m[keyOf(d)] = d
+			m[d.Common().IDKey] = d
 		}
 		return m
 	}

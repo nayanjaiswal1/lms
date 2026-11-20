@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -22,8 +23,12 @@ func runImportLegacy(args []string) error {
 	if *out == "" {
 		return errors.New("--out is required")
 	}
-	if strings.ContainsAny(*only, `/\`) || *only == ".." {
+	if *only != "" && !bundle.ValidSlug(*only) {
 		return fmt.Errorf("invalid --course %q", *only)
+	}
+
+	if err := bundle.CleanStale(*out); err != nil {
+		return err
 	}
 
 	names := []string{*only}
@@ -65,7 +70,7 @@ func convert(in, tr, out, name string) error {
 	if err != nil {
 		return err
 	}
-	dst := out + "/" + name
+	dst := filepath.Join(out, name)
 	if err := bundle.WriteDir(dst, tree); err != nil {
 		return err
 	}
