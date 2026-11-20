@@ -1,0 +1,1 @@
+`server.sh` is a tiny web responder that listens on `127.0.0.1` on the port in the file `port`. Start it **in the background** and write its PID (the shell's `$!`) into `/home/labuser/work/day-08/server.pid`. Then use `ss` to see the listening socket and write the **name of the listening process** that `ss` reports into `/home/labuser/work/day-08/listener.txt`.

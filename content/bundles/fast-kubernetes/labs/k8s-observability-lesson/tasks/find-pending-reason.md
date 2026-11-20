@@ -1,0 +1,1 @@
+Apply `app.yaml`. One pod never starts. Use `kubectl get pods`, `kubectl describe pod` and `kubectl get events --sort-by=.lastTimestamp` to find which pod it is and why. Save the **name of the node label** it is waiting for (just the key) to `~/work/answer.txt`.

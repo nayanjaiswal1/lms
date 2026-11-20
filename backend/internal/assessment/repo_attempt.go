@@ -308,7 +308,7 @@ func (r *Repo) ListAnswersForGrading(ctx context.Context, attemptID string) ([]A
 		 FROM attempt_answers ans
 		 JOIN assessment_questions aq ON aq.id = ans.assessment_question_id
 		 JOIN questions q ON q.id = ans.question_id
-		 JOIN question_versions cv ON cv.id = aq.version_id
+		 JOIN question_versions cv ON cv.id = ans.version_id
 		 WHERE ans.attempt_id = $1
 		 ORDER BY aq.position`, attemptID)
 	if err != nil {
@@ -350,7 +350,7 @@ func (r *Repo) GetAttemptQuestionContent(ctx context.Context, attemptID, assessm
 		 FROM attempt_answers ans
 		 JOIN assessment_questions aq ON aq.id = ans.assessment_question_id
 		 JOIN questions q ON q.id = ans.question_id
-		 JOIN question_versions cv ON cv.id = aq.version_id
+		 JOIN question_versions cv ON cv.id = ans.version_id
 		 WHERE ans.attempt_id = $1 AND ans.assessment_question_id = $2`,
 		attemptID, assessmentQuestionID).Scan(&out.Type, &content)
 	if err != nil {
@@ -512,7 +512,7 @@ func (r *Repo) AttemptReview(ctx context.Context, attemptID string) ([]ReviewIte
 		 FROM attempt_answers ans
 		 JOIN assessment_questions aq ON aq.id = ans.assessment_question_id
 		 JOIN questions q ON q.id = ans.question_id
-		 JOIN question_versions cv ON cv.id = aq.version_id
+		 JOIN question_versions cv ON cv.id = ans.version_id
 		 WHERE ans.attempt_id = $1
 		 ORDER BY aq.position`, attemptID)
 	if err != nil {

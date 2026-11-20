@@ -1,0 +1,1 @@
+A new `checkout` release went out a few minutes ago and never finished. Old pods still serve traffic, but new pods are Pending. Look at `kubectl rollout status`, `kubectl rollout history` and the new pods' events, then get checkout back to the last working version.

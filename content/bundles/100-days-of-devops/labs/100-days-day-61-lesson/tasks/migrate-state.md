@@ -1,0 +1,1 @@
+The team wants the state under an archive folder. Create `archive.backend.hcl` in `app/` with `path = "states/archive/app.tfstate"` and re-run `terraform init` with that file so that Terraform copies the existing state there (no prompt, no new empty state). Afterwards `terraform plan` must report no changes, which proves the resource came along.

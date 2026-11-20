@@ -1,0 +1,1 @@
+Create `/home/labuser/work/day-06/hello.service` for the program `/home/labuser/work/day-06/hello.sh`. It needs a `Description`, an `ExecStart` that uses the **absolute path** of the script, a restart policy that restarts it only when it fails, and an `[Install]` section that starts it in the normal multi-user boot target. It must pass `systemd-analyze verify` with no warnings.

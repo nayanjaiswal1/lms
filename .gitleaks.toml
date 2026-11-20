@@ -3,21 +3,20 @@ title = "MindForge gitleaks config"
 [extend]
 useDefault = true
 
-# Course source frontmatter carries `id_key: <course>/<section>/<slug>`, a stable
+# Course source frontmatter carries `stable_key: <course>/<section>/<slug>`, a stable
 # content identifier that the generic-api-key rule reads as a secret.
 [allowlist]
-description = "course frontmatter id_key identifiers"
+description = "course frontmatter stable_key identifiers"
 regexTarget = "match"
 paths = [
-  '''content/courses/fast-kubernetes/config-secrets/.*''',  # dummy creds in k8s Secret lessons
-  '''content/courses/100-days-of-devops/day-87-secrets/.*''',  # planted fake leaks the student must find with gitleaks
-  '''backend/db/fixtures/interview-prep-45\.generated\.sql''',  # generated from the exercise above
-  '''backend/db/fixtures/100-days-of-devops\.generated\.sql''',  # generated from the lessons above
+  '''content/bundles/fast-kubernetes/(modules/06-config-secrets|labs/k8s-config-secrets-lesson)/.*''',  # dummy creds in k8s Secret lessons
+  '''content/bundles/100-days-of-devops/(modules/104-day-87-secrets|labs/100-days-day-87-lesson)/.*''',  # planted fake leaks the student must find with gitleaks
   '''backend/internal/secrets/secrets_test\.go''',  # hardcoded dummy keys for the rotation tests
-  '''content/courses/interview-prep-45/code-comeback/08-django-drf\.md''',  # fake JWTs signed with the dummy secret in the JWT-verify exercise
+  '''content/bundles/interview-prep-45/modules/100-code-comeback/08-interview-prep-45-code-comeback-django-drf\.quiz\.yaml''',  # fake JWTs signed with the dummy secret in the JWT-verify exercise
 ]
 regexes = [
-  '''id_key:\s*[\w./-]+''',
+  '''stable_key:\s*[\w./-]+''',
+  '''Idempotency-Key:\s*\S+''',  # example request header in the API-design lesson
   '''Sec-WebSocket-Key:\s*\S+''',  # public example handshake header in the WebSocket lessons
   '''student:lab-student-pw''',  # fixed password of the throwaway Gitea in the lab-ci image
 ]

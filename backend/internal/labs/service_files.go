@@ -301,7 +301,7 @@ func (s *Service) ValidateFile(ctx context.Context, sessionID, userID, relPath s
 	if err != nil {
 		return nil, fmt.Errorf("labs.ValidateFile: %w", err)
 	}
-	lab, err := s.repo.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := s.repo.GetLabForSession(ctx, session)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Service.ValidateFile: get lab: %w", err)
 	}
@@ -332,7 +332,7 @@ func (s *Service) GetResources(ctx context.Context, sessionID, userID string) (j
 	if err != nil {
 		return nil, fmt.Errorf("labs.GetResources: %w", err)
 	}
-	lab, err := s.repo.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := s.repo.GetLabForSession(ctx, session)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Service.GetResources: get lab: %w", err)
 	}

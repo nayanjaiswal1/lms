@@ -1,0 +1,45 @@
+lesson: linux/hardening/lab-audit
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+files:
+  - path: audit/auth.log
+tasks:
+  - stable_key: find-suid
+    title: Find the SUID files
+    points: 20
+    is_stateful: true
+    hint_context: find /home/labuser/work/audit -type f -perm -4000 lists them. Hidden files count too - find shows them, ls does not.
+    explanation_context: SUID makes a program run as its owner. A SUID file that execs bash -p is a classic backdoor - whoever runs it keeps the owner's privileges. Audit these regularly.
+  - stable_key: remove-suid
+    title: Defuse the backdoor
+    points: 15
+    is_stateful: true
+    hint_context: chmod u-s removes only the SUID bit.
+    explanation_context: chmod u-s clears SUID and leaves rwx untouched. On a real server you would first copy the file and record stat output as evidence, then investigate how it got there.
+  - stable_key: fix-world-writable
+    title: Close the world-writable files and directories
+    points: 25
+    is_stateful: true
+    hint_context: find /home/labuser/work/audit -perm -o+w lists them; add -exec chmod o-w {} + to fix all at once.
+    explanation_context: chmod o-w removes only the others-write bit, so owners and groups keep their access. A chmod -R 755 would also have changed files that were fine.
+  - stable_key: protect-secret
+    title: Lock the secret
+    points: 15
+    is_stateful: true
+    hint_context: chmod 600 /home/labuser/work/audit/app/.env
+    explanation_context: Secrets files must be 600 (or 640 with a service group). Anyone who can read .env can log into the database.
+  - stable_key: sshd-dropin
+    title: Write the SSH hardening drop-in
+    points: 15
+    is_stateful: true
+    hint_context: One setting per line - PasswordAuthentication no, PermitRootLogin no, MaxAuthTries 3.
+    explanation_context: On a real server this file goes in /etc/ssh/sshd_config.d/, followed by sshd -t, sshd -T to confirm, a reload, and a test login from a second terminal.
+  - stable_key: top-attacker
+    title: Who is attacking?
+    points: 10
+    is_stateful: true
+    hint_context: grep 'Failed password' auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn | head -1
+    explanation_context: The IP is the fourth field from the end of each OpenSSH failure line. The top-N pipeline from chapter 3 turns a log into a ranking in one line; fail2ban automates the same idea.

@@ -1,0 +1,1 @@
+Run the helper command ~/bin/teammate-push (it simulates a colleague pushing to origin/main). Then try git push - it will be rejected. Run git fetch (not pull) so origin/main updates while your own main stays untouched.

@@ -1,0 +1,1 @@
+Delete the three merged feature branches (feature/greeting, feature/cart, feature/footer) so only main remains. The commits stay in history.

@@ -1,0 +1,1 @@
+Count how many lines in logbook/app.log contain the word ERROR and save just the number into answers/errors.txt.

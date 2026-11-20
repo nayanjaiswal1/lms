@@ -1,0 +1,50 @@
+lesson: 100-days/day-11/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-11/starter/README.md
+  - path: day-11/starter/hello.sh
+  - path: day-11/starter/deploy.sh
+  - path: day-11/starter/debug.log
+  - path: day-11/starter/secrets.env
+tasks:
+  - stable_key: init-commit
+    title: Create a repository with a first commit
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: a repository is created with one command run inside (or pointed at) the directory; then files must be staged before they can be committed.
+      Hint 2: `git init -b main`, copy the two files in, `git add`, `git commit -m`.
+      Hint 3: `mkdir shop && cd shop && git init -b main && cp ../starter/README.md ../starter/hello.sh . && git add README.md hello.sh && git commit -m "Initial commit"`.
+    explanation_context: '`git init` creates the hidden `.git` directory that holds the whole history; the folder around it is just the working tree. A commit is a snapshot of whatever is in the index (the staging area), not of the working tree, so `git add` must come first. The check reads the real commit graph: the root commit, its message and the files in its tree.'
+  - stable_key: stage-ignore
+    title: Commit only what belongs in history
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git status` shows what is untracked; a `.gitignore` file lists patterns git should stop reporting. The ignore file itself is normally committed.
+      Hint 2: write the patterns one per line, then `git add` the two files by name (not `git add -A` or `.`) before committing.
+      Hint 3: `printf '*.log\nsecrets.env\n' > .gitignore; git add .gitignore deploy.sh; git commit -m "Add deploy script"`.
+    explanation_context: 'The index is a draft of the next commit. Adding files by name (or `git add -p` for parts of files) keeps noise and secrets out; `git add .` stages everything that is not ignored. A `.gitignore` only affects untracked files: once a file is committed, ignoring it later does not remove it from history, which is why secrets must be kept out before the first commit.'
+  - stable_key: read-history
+    title: Answer questions from the log
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git log` can filter by author, by file path and by the kind of change a commit made to a path.
+      Hint 2: `--diff-filter=A` keeps commits that Added a path; `--author=NAME`, `--format=%H` / `%s` choose the output; `-1` limits to one commit; `--` separates paths.
+      Hint 3: `git log --diff-filter=A --format=%H -- retry.conf`, `git rev-list --count --author=Bob HEAD`, `git log -1 --format=%s -- app.sh`, each run with `-C legacy` or inside it.
+    explanation_context: 'History is data you can query: `git log` filters by author, date, message (`--grep`), path and change type, and `--format` lets you extract exactly the field you need. Knowing who added a file or last changed a line is the first step of every "when did this break" investigation. The check re-computes the answers from the repository itself, and verifies you did not rewrite it.'
+  - stable_key: log-alias
+    title: A graph view as a git alias
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: aliases live in the `[alias]` section of your git config; `git config` can write them.
+      Hint 2: the value is the git command without the word `git`.
+      Hint 3: `git config --global alias.lg "log --oneline --graph --decorate --all"`.
+    explanation_context: Aliases are stored in `~/.gitconfig` (global) or `.git/config` (one repo). The alias expands to a git subcommand with options, so `git lg` becomes `git log --oneline --graph --decorate --all`. The check runs your alias against the legacy repository and counts its six commits.

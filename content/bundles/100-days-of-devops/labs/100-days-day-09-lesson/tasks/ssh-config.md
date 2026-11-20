@@ -1,0 +1,1 @@
+Write `/home/labuser/work/day-09/ssh_config` with a `Host lab` entry so that `ssh -F /home/labuser/work/day-09/ssh_config lab` logs in with no other options. Set HostName, Port, User and IdentityFile, `IdentitiesOnly yes`, a `UserKnownHostsFile` inside the day folder, and keep host-key checking on: use `StrictHostKeyChecking accept-new`, never `no`.

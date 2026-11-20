@@ -349,6 +349,12 @@ pipeline {
           when { expression { isLocal() } }
           steps { sh 'bash scripts/verify-k3s-local.sh' }
         }
+        // Read-only: every bundle course's live rows must equal its active release (a re-seed or hand edit shows here).
+        // The offline bundle-vs-baseline drift check runs inside `go test ./...` (internal/contentpipeline/drift).
+        stage('Content drift') {
+          when { expression { isLocal() } }
+          steps { sh 'kubectl -n mindforge exec deploy/backend -- /app/mf drift --db' }
+        }
       }
     }
   }

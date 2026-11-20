@@ -1,0 +1,1 @@
+In ~/work/config-app, merge branch feature/timeout into main. Both branches changed the timeout line, so Git must stop with a conflict in app.conf. Leave the merge unfinished.

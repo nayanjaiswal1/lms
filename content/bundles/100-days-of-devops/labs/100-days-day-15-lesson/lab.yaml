@@ -1,0 +1,44 @@
+lesson: 100-days/day-15/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: stash-wip
+    title: Shelve unfinished work
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git stash` saves changes and restores a clean tree, but by default it ignores untracked files and uses an automatic message.
+      Hint 2: `git stash push` accepts `-m` for the message and `-u` to include untracked files.
+      Hint 3: `cd vault; git stash push -u -m "wip: experiment"`.
+    explanation_context: A stash is a pair of hidden commits holding your index and working-tree changes; the third parent holds untracked files, which is why `-u` matters. It lets you switch tasks without a half-done commit. `git stash list` shows them, and a descriptive message keeps a list of several stashes readable. The check inspects the stash commits themselves.
+  - stable_key: reset-soft
+    title: Squash two commits with reset --soft
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git reset` moves the branch label. One mode leaves all changes staged so you can commit them again.
+      Hint 2: `git reset --soft HEAD~2` then `git commit -m ...`.
+      Hint 3: `git reset --soft HEAD~2; git commit -m "Add retry logic"`.
+    explanation_context: 'Reset has three modes: `--soft` moves the branch only (changes stay staged), `--mixed` (default) also resets the index (changes stay in files), `--hard` resets the working tree too and discards changes. Soft reset plus commit is the quick way to squash recent local commits. It rewrites history, so do it only before pushing. The check requires the new commit''s tree to equal the old tip''s tree byte for byte.'
+  - stable_key: hotfix-pop
+    title: Hotfix, then restore your stash
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: a stash is applied with one command that keeps it and one that drops it after applying.
+      Hint 2: commit only one path with `git commit -m MSG VERSION`, then `git stash pop`.
+      Hint 3: `echo 1.0.1 > VERSION; git commit -m "Hotfix: bump version" VERSION; git stash pop`.
+    explanation_context: '`git stash pop` applies the newest stash and drops it; `apply` keeps it. If the stash conflicts with new commits, git leaves it in the list so nothing is lost. Committing with an explicit path commits only that file even when other files are modified, a safe way to ship a hotfix without sweeping WIP into it.'
+  - stable_key: reflog-rescue
+    title: Recover a commit nobody points to
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: git keeps a log of every position `HEAD` held, even for commits no branch reaches. It expires after weeks, not minutes.
+      Hint 2: `git reflog` lists them; once you have the hash, a branch can be created at it.
+      Hint 3: `git reflog | grep audit`, then `git branch rescued <hash>`.
+    explanation_context: The reflog is a local journal of where HEAD and each branch pointed, so commits dropped by `reset --hard`, a bad rebase or a deleted branch stay reachable for about 90 days until garbage collection. Reflogs are never pushed; they exist only in this clone. To keep a rescued commit, give it a branch or tag straight away. `git fsck --lost-found` finds unreachable commits even without a reflog entry.

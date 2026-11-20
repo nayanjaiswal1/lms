@@ -1,0 +1,38 @@
+lesson: 100-days/day-47/lesson
+lab_type: terminal
+environment: mindforge/lab-ci:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: triggers
+    title: Run a workflow only when the documentation changes
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: a filter is written under the event: `on:` then `push:` then `branches: [main]` and `paths: ['docs/**']`.
+      Hint 2: give the job the id `check-docs` (the key under `jobs:`). Commit the workflow first, then change `docs/guide.md`, commit and `git push origin main`; then change `src/app.sh`, commit and push again.
+      Hint 3: a push that touches several files runs the workflow if any file matches the filter. Check with `ci-status site-docs`: only the docs commit should show a run.
+    explanation_context: |
+      Triggers decide when work happens, and a well-chosen trigger saves minutes and money: a typo fix in the docs does not need the full build. `paths` (and `paths-ignore`) compare the changed files of the push with glob patterns, `branches` and `tags` filter by ref. Each push is evaluated on its own head commit, which is why the two changes must be separate pushes. The check walks the commits you made after the starting point and compares them with the runs the server recorded, so it tests the filter's behaviour instead of just reading the YAML.
+  - stable_key: contexts
+    title: Use contexts, env and conditions
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: contexts are read with `${{ ... }}`: `${{ github.ref }}`, `${{ github.actor }}` and `${{ env.DEPLOY_ENV }}`.
+      Hint 2: `if:` takes an expression without the braces: `if: github.ref == 'refs/heads/main'`. Steps whose condition is false are skipped, not failed.
+      Hint 3: step names are set with `name:`; the check reads them from the run, so write them exactly: `context`, `main-only`, `pr-only`. The `env:` block sits at the top level of the file, next to `on:` and `jobs:`.
+    explanation_context: |
+      Expressions `${{ }}` are evaluated by the server before a step runs, against contexts: `github` (event, ref, actor, sha), `env`, `vars`, `secrets`, `matrix`, `steps`, `needs`. `if:` is the gate for a step or job; a false condition produces a **skipped** step, which is not a failure. Because the check wants the real values in the log, a hard-coded echo does not pass: it reads your YAML for the expressions, and it reads the run for the result. The `pull_request` step is skipped on a push, which is exactly how one workflow can serve several events.
+  - stable_key: dispatch
+    title: Add a manual trigger with inputs
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `on:` then `workflow_dispatch:` then `inputs:` with one key per input; each has `description`, `type`, `default` and, for a choice, `options`.
+      Hint 2: read an input with `${{ inputs.target }}` and `${{ inputs.dry_run }}`.
+      Hint 3: start the run with `ci-curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:3300/api/v1/repos/student/site-docs/actions/workflows/deploy.yml/dispatches -d '{"ref":"main","inputs":{"target":"prod","dry_run":"true"}}'` (HTTP 204 means accepted). The web page of a real forge has a Run workflow button that sends the same request.
+    explanation_context: |
+      `workflow_dispatch` lets a human (or another system) start a workflow on demand and pass typed inputs; it is how deployments, rollbacks and maintenance jobs are usually exposed. The inputs are validated against the declared type and options. The check requires a run whose **event** is `workflow_dispatch` for the current commit and a log with your inputs, so pushing a commit that merely echoes the text does not count: that run's event is `push`.

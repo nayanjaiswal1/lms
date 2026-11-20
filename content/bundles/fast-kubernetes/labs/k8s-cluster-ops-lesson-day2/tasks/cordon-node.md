@@ -1,0 +1,1 @@
+Mark `node2` as unschedulable so no new pods go there. Look at `kubectl get nodes`.

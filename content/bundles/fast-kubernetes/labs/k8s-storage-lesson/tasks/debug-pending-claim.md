@@ -1,0 +1,1 @@
+Apply `bigclaim.yaml`. It stays `Pending`. Run `kubectl describe pvc bigclaim` to see why. Then create a PV named `bigpv` that it **can** bind to (use `hostPath: {path: /data/big}` as the storage backend) and check that the claim becomes `Bound`.

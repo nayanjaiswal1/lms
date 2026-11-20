@@ -1,0 +1,38 @@
+lesson: 100-days/day-86/lesson
+lab_type: terminal
+environment: mindforge/lab-sec:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: scan-report
+    title: Scan the project and save a JSON report
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The scanner is `trivy fs DIRECTORY`. Look at `trivy fs --help` for the flags that filter severity, hide unfixed issues and select the output format.
+      Hint 2: `--severity HIGH,CRITICAL`, `--ignore-unfixed`, `--skip-db-update`, `--format json` and `-o FILE`.
+      Hint 3: `trivy fs --severity HIGH,CRITICAL --ignore-unfixed --skip-db-update --format json -o scan.json app`. Run it before you change anything in `app/`.
+    explanation_context: |
+      A software composition scanner reads the dependency manifests of a project (here `requirements.txt`), looks every package and version up in a vulnerability database and prints the matches with a severity and the version that fixes each one. The database is a snapshot: a clean scan today says nothing about next month, so scanners run in CI on every build and on a schedule. Filtering to fixable HIGH and CRITICAL findings keeps the list actionable. The JSON report is what a pipeline would archive or feed to a dashboard.
+  - stable_key: upgrade
+    title: Upgrade the vulnerable packages
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The `FixedVersion` column lists the releases that contain the fix. A higher version of the same package is the fix.
+      Hint 2: You may jump further than the first fixed version; newer releases of these packages exist. Pin an exact version for each of the three packages.
+      Hint 3: Edit the three lines to something like `requests==2.32.3`, `PyYAML==6.0.1`, `Jinja2==3.1.4`, then rerun the scan from the first task on `app` to confirm it is clean.
+    explanation_context: |
+      The durable fix for a vulnerable dependency is upgrading it. Pinning exact versions keeps builds reproducible and makes a scan meaningful, because the scanner reports on exactly what will be installed. Ignoring a finding is a decision with an owner and an expiry date (day 88), not a way to get a green build. After an upgrade you rerun the tests, since major versions can change behaviour, then rescan to prove the finding is gone.
+  - stable_key: dockerfile
+    title: Fix the Dockerfile misconfigurations
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Run `trivy config --severity LOW,MEDIUM,HIGH,CRITICAL app` to see the four problems with their IDs. `trivy config` loads many rules, so it takes a few seconds.
+      Hint 2: A user is created with `RUN useradd ...` and used with `USER name`. `HEALTHCHECK CMD command` takes any command that exits 0 when the app is fine.
+      Hint 3: Use `FROM python:3.12-slim`, `RUN useradd --uid 10001 --create-home app`, `COPY --chown=app:app . /app`, `USER app` and a `HEALTHCHECK CMD python -c "import sys; sys.exit(0)"`, keeping `WORKDIR`, `RUN pip install -r requirements.txt`, `EXPOSE` and `CMD`.
+    explanation_context: |
+      A container that runs as root turns any application flaw into root inside the container, and with a weak runtime into more. A moving `latest` tag makes builds unrepeatable and silently changes what you scan. `ADD` can fetch URLs and unpack archives, so `COPY` is the safe default. A health check lets the platform restart a broken container. Configuration scanners such as `trivy config` apply hundreds of rules like these to Dockerfiles, Kubernetes manifests and Terraform; the same idea written as your own policy is day 89.

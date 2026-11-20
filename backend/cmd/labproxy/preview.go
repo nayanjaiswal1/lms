@@ -70,10 +70,11 @@ func (h *ProxyHandler) previewTarget(r *http.Request, tokenStr string, reqPort i
 	var previewPort, idePort int
 	// idePort is the pinned variant's IDE port (lab kinds only; 0 otherwise).
 	err = h.pool.QueryRow(r.Context(),
-		`SELECT s.id, s.user_id, s.status, s.container_host, l.preview_port,
+		`SELECT s.id, s.user_id, s.status, s.container_host, tv.preview_port,
 		        COALESCE(v.ide_port, 0)
 		 FROM lab_sessions s
 		 JOIN lab_definitions l ON l.id = s.lab_id
+		 JOIN lab_task_versions tv ON tv.id = s.task_version_id
 		 LEFT JOIN lab_build_variants v ON v.build_id = l.build_id AND v.variant_key = s.variant_key
 		 WHERE s.id=$1`,
 		claims.SessionID,

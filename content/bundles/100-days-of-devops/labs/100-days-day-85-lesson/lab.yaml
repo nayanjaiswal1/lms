@@ -1,0 +1,38 @@
+lesson: 100-days/day-85/lesson
+lab_type: terminal
+environment: mindforge/lab-cloud:1
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: build
+    title: Describe the mock cloud in Terraform and apply it
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Put the provider in `providers.tf` (any file name works, Terraform reads every `.tf` file in the directory). The endpoints go in a nested block: `endpoints { s3 = "http://127.0.0.1:5566"  sqs = "http://127.0.0.1:5566" }`.
+      Hint 2: `resource "aws_s3_bucket" "data" { bucket = "mf-${var.env}-data" }`, then `aws_s3_bucket_versioning` with `bucket = aws_s3_bucket.data.id` and `versioning_configuration { status = "Enabled" }`. The queue is `aws_sqs_queue` with `visibility_timeout_seconds = 60` and `tags = { Env = var.env }`.
+      Hint 3: `output "bucket" { value = aws_s3_bucket.data.bucket }` and `output "queue_url" { value = aws_sqs_queue.jobs.url }`. Then `cd /home/labuser/work/day-85/stack && terraform init && terraform apply`.
+    explanation_context: |
+      Terraform talks to whatever the provider is told to talk to. The `endpoints` block, dummy keys and `skip_` flags redirect the real AWS provider to the mock and stop it from validating credentials or looking up an account id that does not exist; the same configuration pointed at a real account only differs in that block. The variable keeps one configuration usable for several environments, and referencing `aws_s3_bucket.data.id` from the versioning resource is what orders the two: Terraform builds a dependency graph from references. The check reads the state file, because the state is Terraform's record of what it manages, and compares it with the mock; a bucket created with the CLI is not in the state, so it fails.
+  - stable_key: drift
+    title: Find and fix drift after a manual change
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `terraform plan` first refreshes the state from the mock, then compares with your files. Read what it says: it lists the attributes it will set back.
+      Hint 2: `terraform apply` shows the same plan and then makes the change; confirm with `yes`, or pass `-auto-approve`.
+      Hint 3: `terraform apply -refresh-only` would instead accept the manual values into the state, which is the opposite of what is wanted here. Plain `terraform apply` is the fix. Afterwards `terraform plan` must report no changes.
+    explanation_context: |
+      Drift is the gap between the declared configuration and the real infrastructure. Every plan starts with a refresh, which asks the provider for the current attributes, so a hand edit shows up as an in-place update that reverts it. You then choose a direction: apply to restore the configuration, or update the configuration (and apply) to adopt the change. `-refresh-only` records reality in the state without touching infrastructure, useful for reviewing drift but not for fixing it. Fixing drift with the CLI instead would leave the state unchanged and teach the team nothing about why the console edit was possible; the check therefore requires the state to have been written after the manual change. The uploaded `keep.txt` is not drift: Terraform does not manage objects, so it is left alone.
+  - stable_key: module
+    title: Move the bucket into a module without recreating it
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A module is a directory of `.tf` files. Resources you move keep their local names (`data`); only their address changes to `module.storage.aws_s3_bucket.data`.
+      Hint 2: `moved { from = aws_s3_bucket.data  to = module.storage.aws_s3_bucket.data }`, and the same for `aws_s3_bucket_versioning.data`. The module reads its name from `var.bucket_name`.
+      Hint 3: A new `module` block needs `terraform init`. Then `terraform plan` should say "0 to add, 0 to change, 0 to destroy" apart from the moves; apply that.
+    explanation_context: |
+      A resource's identity in the state is its address. Moving it into a module changes the address, so without more information Terraform plans to destroy the old one and create a new one, which for a bucket with data would fail or lose data. A `moved` block tells Terraform that the object at the old address is the one at the new address, so the next apply only rewrites the state. `terraform state mv` does the same by hand, but a `moved` block is reviewed in the pull request and works for everyone who applies later. The module takes the name as an input so the same code serves other environments, and `module.storage.bucket` is how the root reads the output. A new `module` block must be installed with `terraform init` before the first plan.

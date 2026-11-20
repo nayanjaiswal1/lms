@@ -1,0 +1,1 @@
+docker tag myimage:latest myimage:v1

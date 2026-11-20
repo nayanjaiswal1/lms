@@ -59,6 +59,9 @@ func (c *DockerContainerService) SetHardening(l RuntimeLimits, n NetworkPolicy) 
 	c.limits, c.network = l, n
 }
 
+// StorageQuotaEnforced reports whether containers get a disk quota (see RuntimeLimits.StorageQuota).
+func (c *DockerContainerService) StorageQuotaEnforced() bool { return c.limits.StorageQuota }
+
 // NewDockerContainerService returns a DockerContainerService backed by the
 // local Docker daemon. profiles maps an environment image to the
 // ImageProfile deciding its container config — see profile.go and
@@ -96,6 +99,13 @@ func (c *DockerContainerService) StartValidation(ctx context.Context, id string,
 	return c.startNamed(ctx, ValidationContainerNamePrefix+id, image)
 }
 
+// StartIsolatedValidation is StartValidation on Docker's "none" network: no
+// egress and no peers. Offline content verification runs here so a lab cannot
+// pass because the internet happened to be reachable. See IsolatedStarter.
+func (c *DockerContainerService) StartIsolatedValidation(ctx context.Context, id string, image string) (containerID, containerHost string, err error) {
+	return c.start(ctx, ValidationContainerNamePrefix+id, image, true)
+}
+
 // buildRunArgs is the pure "what flags does this container get" decision,
 // pulled out of startNamed so the profile-driven branch is unit-testable
 // without shelling out to a real Docker daemon — this is the single place
@@ -106,6 +116,11 @@ func (c *DockerContainerService) StartValidation(ctx context.Context, id string,
 // capability set cannot satisfy fails closed instead of being retried with
 // every capability.
 func (c *DockerContainerService) buildRunArgs(name, image string) []string {
+	return c.buildRunArgsNet(name, image, false)
+}
+
+// buildRunArgsNet is buildRunArgs with an optional "none" network override.
+func (c *DockerContainerService) buildRunArgsNet(name, image string, isolated bool) []string {
 	profile := c.Classify(image)
 
 	cpu := profile.CPU
@@ -117,6 +132,9 @@ func (c *DockerContainerService) buildRunArgs(name, image string) []string {
 		memMB = ContainerMemoryMB
 	}
 	network := c.networkFor(name, profile)
+	if isolated {
+		network = "none"
+	}
 	pids := profile.PidsLimit
 	if pids == 0 {
 		pids = c.limits.PidsLimit
@@ -248,8 +266,12 @@ func (c *DockerContainerService) sessionNetworkConnectArgs(name string) []string
 // drops the nested-docker device/capability combination, so nested labs are
 // unsupported there — run them on a real Docker Engine host (or sysbox).
 func (c *DockerContainerService) startNamed(ctx context.Context, name, image string) (containerID, containerHost string, err error) {
+	return c.start(ctx, name, image, false)
+}
+
+func (c *DockerContainerService) start(ctx context.Context, name, image string, isolated bool) (containerID, containerHost string, err error) {
 	profile := c.Classify(image)
-	perSession := c.usesSessionNetwork(name, profile)
+	perSession := !isolated && c.usesSessionNetwork(name, profile)
 	if perSession {
 		if c.network.ProxyContainer == "" {
 			return "", "", errors.New("labs.DockerContainerService.Start: per-session networks need LABS_PROXY_CONTAINER")
@@ -263,7 +285,7 @@ func (c *DockerContainerService) startNamed(ctx context.Context, name, image str
 		}
 	}
 
-	out, err := runCmd(ctx, "docker", c.buildRunArgs(name, image)...)
+	out, err := runCmd(ctx, "docker", c.buildRunArgsNet(name, image, isolated)...)
 	if err != nil {
 		if perSession {
 			c.removeNetwork(name)

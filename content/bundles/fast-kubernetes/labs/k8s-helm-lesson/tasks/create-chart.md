@@ -1,0 +1,1 @@
+In your work folder, create a new chart called `webapp` with `helm create`. Look around with `ls -R webapp` and open `webapp/values.yaml` and `webapp/templates/deployment.yaml`.

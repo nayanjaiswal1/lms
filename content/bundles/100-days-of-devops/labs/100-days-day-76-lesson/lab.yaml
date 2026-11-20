@@ -1,0 +1,38 @@
+lesson: 100-days/day-76/lesson
+lab_type: terminal
+environment: mindforge/lab-cloud:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: identity
+    title: Create a user, a group and an access key
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: IAM objects are created with `aws iam create-group --group-name ...`, `create-user --user-name ...` and `add-user-to-group --group-name ... --user-name ...`.
+      Hint 2: `aws iam create-access-key --user-name ci-bot` prints a JSON document; the id is at `.AccessKey.AccessKeyId`.
+      Hint 3: `aws iam create-access-key --user-name ci-bot --query AccessKey.AccessKeyId --output text > /home/labuser/work/day-76/ci-bot.keyid`. A user can have at most two keys, so create only one.
+    explanation_context: |
+      IAM identities are users (long-lived people or bots), groups (a set of users that share permissions) and roles (assumed temporarily). Granting permissions to groups rather than to individual users keeps access reviewable. An access key is a credential pair; the secret is shown exactly once, which is why the id is extracted with `--query` at creation time. The check asks the API for the group membership and the key list, then compares the file to the real key id, so a made-up id fails.
+  - stable_key: least-privilege
+    title: Write a least-privilege policy for the CI group
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A policy is `{"Version": "2012-10-17", "Statement": [ ... ]}`. Each statement has `Effect`, `Action`, `Resource`.
+      Hint 2: Object actions (`GetObject`, `PutObject`) apply to object ARNs `arn:aws:s3:::build-artifacts/*`; `ListBucket` applies to the bucket ARN `arn:aws:s3:::build-artifacts` (no `/*`). Use two statements.
+      Hint 3: `aws iam create-policy --policy-name ci-artifacts --policy-document file://ci-policy.json` prints the policy ARN; then `aws iam attach-group-policy --group-name ci-runners --policy-arn <arn>`. Avoid `s3:*` and `Resource: *`.
+    explanation_context: |
+      Least privilege means granting the specific actions on the specific resources a job needs. In S3 the resource type matters: `ListBucket` is a bucket-level action, object actions need the `/*` ARN, and a wildcard like `build-artifacts*` would also match the unrelated bucket `build-artifacts-evil`. Effective permissions are the union of what every attached policy allows, minus anything explicitly denied; everything not allowed is implicitly denied. The check applies exactly that rule to the policy stored in the API, so it fails a broad `s3:*` policy even though the happy path still works.
+  - stable_key: role-trust
+    title: Build a role with a trust policy and an explicit deny
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The trust policy is the role's `AssumeRolePolicyDocument`: `Principal` is `{"Service": "ec2.amazonaws.com"}` and `Action` is `sts:AssumeRole`. `aws iam create-role --role-name app-role --assume-role-policy-document file://trust.json`.
+      Hint 2: Attach permissions with `aws iam put-role-policy --role-name app-role --policy-name read-lake --policy-document file://perm.json`.
+      Hint 3: Two statements: Allow `s3:GetObject` on `arn:aws:s3:::data-lake/*`, and Deny `s3:GetObject` on `arn:aws:s3:::data-lake/private/*`. An explicit Deny always beats an Allow.
+    explanation_context: |
+      A role has two policies with different jobs: the trust policy says who may assume it, the permissions policy says what the assumed role can do. Trusting `Principal: *` would let anyone assume the role, which is why the check requires exactly the EC2 service. For permissions, evaluation order is: an explicit Deny wins, otherwise an Allow permits, otherwise the request is implicitly denied. That is why the broad allow plus a narrow deny works, and why `privateer.txt` (which merely starts with the same letters) is still readable.

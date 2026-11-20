@@ -1,0 +1,1 @@
+Write the example Dockerfile above to ~/work/Dockerfile — FROM nginx:1.27-alpine, a RUN that writes a custom index.html, and EXPOSE 80.

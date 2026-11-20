@@ -1,0 +1,1 @@
+Run mysite:latest detached with --network host, then confirm it's serving your custom page using a second --network host container.

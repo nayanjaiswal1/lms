@@ -1,0 +1,38 @@
+lesson: 100-days/day-50/lesson
+lab_type: terminal
+environment: mindforge/lab-ci:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: secret
+    title: Store a secret and use it in a workflow
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ci-curl -H 'Content-Type: application/json' -X PUT http://127.0.0.1:3300/api/v1/repos/student/secrets-lab/actions/secrets/API_TOKEN -d "{\"data\":\"$(cat /home/labuser/work/day-50/token.txt)\"}"` (204 or 201 means stored). The secret value can never be read back, only replaced.
+      Hint 2: in the workflow, `env:` of the step: `API_TOKEN: ${{ secrets.API_TOKEN }}`; the step's `run:` is `./call-api.sh`.
+      Hint 3: do not commit `token.txt` or paste the value into the YAML; the check searches the files and the whole history for it.
+    explanation_context: |
+      Secrets are values the server keeps encrypted and hands to a job only when a workflow asks for them with `${{ secrets.NAME }}`. They are write-only: nobody, including you, can read one back through the interface. The runner masks the exact value in logs (it prints `***`). Passing a secret through the `env:` of the one step that needs it keeps its reach small; a secret in a file, a commit or a workflow is public the moment the repository is, and git history keeps it even after the file is deleted. The check searches the files and the whole history for the value and requires the real call to have succeeded.
+  - stable_key: variable
+    title: Use a variable for non-secret configuration
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ci-curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:3300/api/v1/repos/student/secrets-lab/actions/variables/REGION -d '{"value":"eu-west-1"}'`.
+      Hint 2: in the workflow `run: echo "region=${{ vars.REGION }}"`.
+      Hint 3: if the variable already exists, use `-X PUT` to update it instead of `POST`.
+    explanation_context: |
+      Variables hold plain configuration (a region, a feature flag, a registry name) that should be changeable without editing code and is not sensitive. Unlike secrets they are readable in the settings and printed unmasked in logs. Choosing correctly matters: putting configuration in secrets makes logs unreadable (`***` everywhere), putting a credential in a variable publishes it. The check reads the variable through the API and demands that the workflow reads it from the `vars` context instead of repeating the value.
+  - stable_key: masking
+    title: Stop a derived secret from leaking into the log
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: start it with `ci-curl -H 'Content-Type: application/json' -X POST http://127.0.0.1:3300/api/v1/repos/student/secrets-lab/actions/workflows/leaky.yml/dispatches -d '{"ref":"main"}'`, then read it with `ci-logs secrets-lab leak`.
+      Hint 2: a workflow command registers extra values to hide: `echo "::add-mask::$ENC"`, printed before the value is shown anywhere. The simplest fix is not to print the value at all.
+      Hint 3: keep `echo "encoded length ${#ENC}"` in the step; after your fix commit and push, then dispatch `leaky.yml` again so there is a manual run on the new commit.
+    explanation_context: |
+      Masking works by comparing log output with the registered secret values, so a base64, URL-encoded, reversed or sliced version of a secret is just text to the runner and appears in clear. The defence is to not print derived values, and when you must handle them, to register them with `::add-mask::` before first use. Better still, avoid creating derived copies at all. Logs are read by many people and kept for a long time; a leaked credential has to be treated as compromised and rotated, deleting the log does not help. The check searches the whole log for both the token and its base64 form.

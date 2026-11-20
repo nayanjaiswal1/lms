@@ -1,0 +1,15 @@
+cat > /home/labuser/work/day-75/slo-rules.yml <<'YAML'
+groups:
+  - name: slo-burn
+    rules:
+      - alert: ErrorBudgetBurn
+        expr: |
+          (sum(rate(http_requests_total{code=~"5.."}[1h])) / sum(rate(http_requests_total[1h])) > 14.4 * 0.001)
+          and
+          (sum(rate(http_requests_total{code=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 14.4 * 0.001)
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "Burning the 30 day error budget 14.4x too fast"
+YAML

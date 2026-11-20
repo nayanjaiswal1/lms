@@ -1,0 +1,1 @@
+Delete the MySQL pod. When the Deployment creates a new one, check that it mounts the same claim and that the PVC is still Bound to the same PV.

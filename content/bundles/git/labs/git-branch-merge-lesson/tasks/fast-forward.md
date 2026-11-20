@@ -1,0 +1,1 @@
+Switch back to main and merge feature/greeting. Because main has not moved, Git should fast-forward without creating a merge commit.

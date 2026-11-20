@@ -1,0 +1,1 @@
+feature/cart was started before the greeting commit, so history has diverged. Merge it into main with the merge-commit message "Merge feature/cart".

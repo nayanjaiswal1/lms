@@ -15,17 +15,79 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// Seeded MindForge dev IDs this generator's output is attributed to. These are
-// not content-pipeline-generic; the generator already targets MindForge's
-// specific schema and fixture-loading convention (docker cp + psql -f into
-// the dev database seeded by backend/db/fixtures/dev_seed.sql), so reusing
-// the real seeded org/instructor/student rows here is consistent with that
-// scope, not a layering violation.
+// PlatformOrgID is the first-party org that owns every platform course; the
+// seeded MindForge dev IDs below are the defaults for Options (coursegen output is
+// loaded into the dev database seeded by backend/db/fixtures/dev_seed.sql).
+// Tenant ingest always passes its own org/creator and never reaches these.
 const (
-	seededOrgID        = "00000000-0000-0000-0000-000000000001"
+	PlatformOrgID      = "00000000-0000-0000-0000-000000000001"
 	seededInstructorID = "00000000-0000-0000-0000-000000000012" // course creator_id / created_by
 	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@sadhaklab.in, auto-enrolled
 )
+
+// Options parameterises Render. The zero value is the first-party fixture
+// output (seeded org/instructor, auto-enrolled dev student, pruning of
+// removed rows) and must stay byte-identical to the baseline.
+type Options struct {
+	OrgID     string // owning org; empty = seeded dev org
+	CreatorID string // creator_id / created_by; empty = seeded instructor
+	// IDNamespace is prepended to every stable key before canonical.ID, so a
+	// tenant import derives ids from (org, key) and can never collide with, or
+	// overwrite, first-party rows. Empty for first-party content.
+	IDNamespace string
+	// Additive output only upserts: no dev-student enrollment and no pruning
+	// DELETEs (the ingest service soft-deletes removed rows itself).
+	Additive bool
+	// LabVersion > 0 emits lab_task_versions with that version number as
+	// insert-only rows (ids derived from it), so a release never rewrites a
+	// version running sessions pin; quiz output likewise cuts question versions
+	// numbered by it (attempts pin theirs). 0 keeps the first-party in-place
+	// version 1.
+	LabVersion int
+}
+
+func (o Options) withDefaults() Options {
+	if o.OrgID == "" {
+		o.OrgID = PlatformOrgID
+	}
+	if o.CreatorID == "" {
+		o.CreatorID = seededInstructorID
+	}
+	return o
+}
+
+// namespaceDocs returns copies of docs whose id_keys carry ns. Task and
+// question keys are only ever used as suffixes of their parent's key, so
+// prefixing the parent is enough.
+func namespaceDocs(docs []*canonical.Document, ns string) []*canonical.Document {
+	if ns == "" {
+		return docs
+	}
+	out := make([]*canonical.Document, len(docs))
+	for i, d := range docs {
+		c := *d
+		switch d.Kind {
+		case canonical.KindLesson:
+			l := *d.Lesson
+			l.IDKey = ns + l.IDKey
+			c.Lesson = &l
+		case canonical.KindQuiz:
+			q := *d.Quiz
+			q.IDKey = ns + q.IDKey
+			c.Quiz = &q
+		case canonical.KindLab:
+			l := *d.Lab
+			l.IDKey = ns + l.IDKey
+			c.Lab = &l
+		}
+		out[i] = &c
+	}
+	return out
+}
+
+// Version identifies the SQL rendering. Bump it whenever Render's output for
+// the same canonical input changes; it is recorded in release manifests.
+const Version = "1"
 
 // Generate loads every canonical markdown file under canonicalDir, validates
 // all of them, and writes the rendered idempotent SQL fixture to
@@ -42,7 +104,7 @@ func Generate(canonicalDir, outputSQLPath string) error {
 		return fmt.Errorf("generator.Generate: %w", err)
 	}
 
-	sql, err := Render(docs, meta)
+	sql, err := Render(docs, meta, Options{})
 	if err != nil {
 		return fmt.Errorf("generator.Generate: %w", err)
 	}
@@ -92,12 +154,12 @@ func Load(canonicalDir string) ([]*canonical.Document, error) {
 	if len(errs) > 0 {
 		return nil, fmt.Errorf("generator.Load: %d document(s) failed validation:\n%w", len(errs), errors.Join(errs...))
 	}
-	if err := validateSectionGroups(docs); err != nil {
+	if err := ValidateSectionGroups(docs); err != nil {
 		return nil, fmt.Errorf("generator.Load: %w", err)
 	}
 
 	sort.Slice(docs, func(i, j int) bool {
-		ci, cj := commonOf(docs[i]), commonOf(docs[j])
+		ci, cj := docs[i].Common(), docs[j].Common()
 		if ci.Course != cj.Course {
 			return ci.Course < cj.Course
 		}
@@ -110,7 +172,7 @@ func Load(canonicalDir string) ([]*canonical.Document, error) {
 	return docs, nil
 }
 
-// validateSectionGroups checks that every document sharing a (course, section)
+// ValidateSectionGroups checks that every document sharing a (course, section)
 // pair — the same grouping Render uses to build one course_sections row per
 // section (see sectionsBySlug in render.go) — declares the same
 // section_group. Render itself just takes the first value it sees per
@@ -118,7 +180,7 @@ func Load(canonicalDir string) ([]*canonical.Document, error) {
 // so a typo'd or half-updated section_group on one document would silently
 // detach it from its siblings' group heading instead of erroring — this
 // catches that at Load time instead.
-func validateSectionGroups(docs []*canonical.Document) error {
+func ValidateSectionGroups(docs []*canonical.Document) error {
 	type key struct{ course, section string }
 	seen := map[key]struct {
 		group string
@@ -126,34 +188,23 @@ func validateSectionGroups(docs []*canonical.Document) error {
 	}{}
 	var errs []error
 	for _, doc := range docs {
-		c := commonOf(doc)
+		c := doc.Common()
+		label := doc.Path
+		if label == "" { // bundle documents have no source file
+			label = c.IDKey
+		}
 		k := key{c.Course, c.Section}
 		if first, ok := seen[k]; !ok {
 			seen[k] = struct {
 				group string
 				path  string
-			}{c.SectionGroup, doc.Path}
+			}{c.SectionGroup, label}
 		} else if first.group != c.SectionGroup {
 			errs = append(errs, fmt.Errorf(
 				"%s: section_group %q disagrees with %q already set for section %q of course %q by %s",
-				doc.Path, c.SectionGroup, first.group, c.Section, c.Course, first.path,
+				label, c.SectionGroup, first.group, c.Section, c.Course, first.path,
 			))
 		}
 	}
 	return errors.Join(errs...)
-}
-
-// commonOf extracts the shared Common frontmatter fields regardless of the
-// document's concrete kind.
-func commonOf(doc *canonical.Document) canonical.Common {
-	switch doc.Kind {
-	case canonical.KindLesson:
-		return doc.Lesson.Common
-	case canonical.KindQuiz:
-		return doc.Quiz.Common
-	case canonical.KindLab:
-		return doc.Lab.Common
-	default:
-		return canonical.Common{}
-	}
 }

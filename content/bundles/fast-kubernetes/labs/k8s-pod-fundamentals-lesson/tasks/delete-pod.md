@@ -1,0 +1,1 @@
+Delete `mypod`. Notice that nothing recreates it, because no controller owns a bare pod.

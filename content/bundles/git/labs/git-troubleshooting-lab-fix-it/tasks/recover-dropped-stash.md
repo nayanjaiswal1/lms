@@ -1,0 +1,1 @@
+A stash named "idea" (an extra line "half-finished idea" in notes.txt) was dropped by mistake. Find the dangling stash commit and apply it so notes.txt contains that line again.

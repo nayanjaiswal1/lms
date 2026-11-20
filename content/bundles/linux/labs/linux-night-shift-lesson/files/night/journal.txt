@@ -1,0 +1,20 @@
+Oct 14 02:00:01 atlas systemd[1]: Started cron.service - Regular background program processing daemon.
+Oct 14 02:00:02 atlas systemd[1]: Started nginx.service - A high performance web server.
+Oct 14 02:00:03 atlas systemd[1]: Starting brewbot.service - Orbit Coffee order bot...
+Oct 14 02:00:03 atlas brewbot[1040]: FATAL cannot open /etc/brewbot/brewbot.conf: Permission denied
+Oct 14 02:00:03 atlas systemd[1]: brewbot.service: Main process exited, code=exited, status=1/FAILURE
+Oct 14 02:00:03 atlas systemd[1]: brewbot.service: Failed with result 'exit-code'.
+Oct 14 02:00:08 atlas systemd[1]: brewbot.service: Scheduled restart job, restart counter is at 1.
+Oct 14 02:00:08 atlas brewbot[1051]: FATAL cannot open /etc/brewbot/brewbot.conf: Permission denied
+Oct 14 02:00:08 atlas systemd[1]: brewbot.service: Failed with result 'exit-code'.
+Oct 14 02:00:13 atlas systemd[1]: brewbot.service: Scheduled restart job, restart counter is at 2.
+Oct 14 02:00:13 atlas brewbot[1060]: FATAL cannot open /etc/brewbot/brewbot.conf: Permission denied
+Oct 14 02:00:13 atlas systemd[1]: brewbot.service: Failed with result 'exit-code'.
+Oct 14 02:00:18 atlas systemd[1]: brewbot.service: Scheduled restart job, restart counter is at 3.
+Oct 14 02:00:18 atlas brewbot[1071]: FATAL cannot open /etc/brewbot/brewbot.conf: Permission denied
+Oct 14 02:00:18 atlas systemd[1]: brewbot.service: Failed with result 'exit-code'.
+Oct 14 02:00:19 atlas systemd[1]: brewbot.service: Start request repeated too quickly.
+Oct 14 02:00:19 atlas systemd[1]: brewbot.service: Failed with result 'exit-code'.
+Oct 14 02:00:19 atlas systemd[1]: Failed to start brewbot.service - Orbit Coffee order bot.
+Oct 14 02:05:00 atlas CRON[1102]: (root) CMD (/usr/local/bin/sync-prices.sh)
+Oct 14 02:30:00 atlas sshd[1120]: Accepted publickey for rhea from 10.0.0.7 port 51522 ssh2

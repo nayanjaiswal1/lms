@@ -1,0 +1,1 @@
+Stop the sleep 3002 process with the polite termination signal (not the forceful one), then save the number of the signal you sent into answers/signal.txt.

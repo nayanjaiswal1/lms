@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"github.com/google/uuid"
+	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/redis/go-redis/v9"
 	"io"
 	"net/http"
@@ -163,6 +164,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:  {Status: http.StatusNotFound, Message: "Not found."},
 	ErrForbidden: {Status: http.StatusForbidden, Message: "Access denied."},
 	ErrConflict:  {Status: http.StatusConflict, Message: "Conflict."},
+	servable.ErrNotServable: {Status: http.StatusConflict, Code: "course_not_servable", Message: "This course is temporarily unavailable."},
 }
 
 var writeDomainError = httputil.DomainErrorWriter(domainErrors, "Something went wrong.", func(w http.ResponseWriter, err error) bool {

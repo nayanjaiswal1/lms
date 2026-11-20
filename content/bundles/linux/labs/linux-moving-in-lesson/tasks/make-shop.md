@@ -1,0 +1,1 @@
+Create /home/labuser/work/shop with three subdirectories inside it - config, logs and backups - using a single mkdir command.

@@ -1,0 +1,2 @@
+kubectl label namespace d45-secure pod-security.kubernetes.io/enforce=restricted --overwrite
+kubectl patch deploy secure -n d45-secure -p '{"spec":{"template":{"spec":{"securityContext":{"runAsNonRoot":true,"runAsUser":101,"seccompProfile":{"type":"RuntimeDefault"}},"containers":[{"name":"secure","securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}}}]}}}}'

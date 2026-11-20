@@ -1,0 +1,1 @@
+Write an executable `/home/labuser/work/day-10/greet.sh` that prints `Hello, NAME!` where NAME is its first argument, or `world` when no argument is given. If it is given more than one argument it must print a usage message to **stderr** and exit with status 2.

@@ -1,0 +1,1 @@
+Copy the whole moving/box/recipes directory (with its contents) to shop/config/recipes, and move moving/box/menu.txt to shop/menu.txt so it no longer exists in the box.

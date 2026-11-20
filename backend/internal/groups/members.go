@@ -6,6 +6,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/mindforge/backend/internal/contentrelease/servable"
 )
 
 // Execer is satisfied by *pgxpool.Pool and pgx.Tx so enrollment can run
@@ -159,11 +161,13 @@ func EnrollInGroupCourses(ctx context.Context, ex Execer, groupID string, userID
 	}
 	if _, err := ex.Exec(ctx,
 		`WITH RECURSIVE `+AncestorsCTE("up", "$1")+`
-		 INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
-		 SELECT u.user_id, ca.content_id, ca.assignee_id, ca.assigned_by
+		 INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by, release_id)
+		 SELECT u.user_id, ca.content_id, ca.assignee_id, ca.assigned_by, `+servable.ReleaseIDSQL+`
 		 FROM unnest($2::uuid[]) AS u(user_id)
 		 JOIN content_assignments ca ON ca.assignee_type = 'group' AND ca.content_type = 'course'
 		                            AND ca.assignee_id IN (SELECT id FROM up)
+		 `+servable.JoinSQL("ca.content_id")+`
+		 WHERE `+servable.WhereSQL+`
 		 ON CONFLICT (user_id, course_id) DO NOTHING`,
 		groupID, userIDs); err != nil {
 		return fmt.Errorf("groups: enroll in group courses: %w", err)
@@ -176,10 +180,11 @@ func EnrollInGroupCourses(ctx context.Context, ex Execer, groupID string, userID
 func EnrollSubtreeInCourse(ctx context.Context, ex Execer, groupID, courseID, assignedBy string) error {
 	if _, err := ex.Exec(ctx,
 		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`
-		 INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
-		 SELECT DISTINCT gm.user_id, $2::uuid, $1::uuid, $3::uuid
+		 INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by, release_id)
+		 SELECT DISTINCT gm.user_id, $2::uuid, $1::uuid, $3::uuid, `+servable.ReleaseIDSQL+`
 		 FROM group_members gm JOIN sub ON gm.group_id = sub.id
-		 WHERE gm.role = 'student'
+		 `+servable.JoinSQL("$2::uuid")+`
+		 WHERE gm.role = 'student' AND `+servable.WhereSQL+`
 		 ON CONFLICT (user_id, course_id) DO NOTHING`,
 		groupID, courseID, assignedBy); err != nil {
 		return fmt.Errorf("groups: enroll subtree in course: %w", err)
@@ -192,12 +197,14 @@ func EnrollSubtreeInCourse(ctx context.Context, ex Execer, groupID, courseID, as
 func enrollSubtreeInAncestorCourses(ctx context.Context, ex Execer, movedID, newParentID string) error {
 	if _, err := ex.Exec(ctx,
 		`WITH RECURSIVE `+SubtreeCTE("sub", "$1")+`, `+AncestorsCTE("up", "$2")+`
-		 INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
-		 SELECT DISTINCT ON (gm.user_id, ca.content_id) gm.user_id, ca.content_id, ca.assignee_id, ca.assigned_by
+		 INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by, release_id)
+		 SELECT DISTINCT ON (gm.user_id, ca.content_id) gm.user_id, ca.content_id, ca.assignee_id, ca.assigned_by, `+servable.ReleaseIDSQL+`
 		 FROM group_members gm
 		 JOIN sub ON gm.group_id = sub.id AND gm.role = 'student'
 		 JOIN content_assignments ca ON ca.assignee_type = 'group' AND ca.content_type = 'course'
 		                            AND ca.assignee_id IN (SELECT id FROM up)
+		 `+servable.JoinSQL("ca.content_id")+`
+		 WHERE `+servable.WhereSQL+`
 		 ON CONFLICT (user_id, course_id) DO NOTHING`,
 		movedID, newParentID); err != nil {
 		return fmt.Errorf("groups: enroll moved subtree: %w", err)

@@ -1,0 +1,1 @@
+kubectl patch pdb web-pdb -n d42 --type merge -p '{"spec":{"minAvailable":2}}'

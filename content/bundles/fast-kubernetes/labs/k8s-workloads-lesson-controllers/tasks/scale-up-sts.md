@@ -1,0 +1,1 @@
+Scale the StatefulSet `web` to 4 replicas. What is the new pod called?

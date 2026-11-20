@@ -1,0 +1,1 @@
+Using both copies in `etc-copy/`, list **every user who belongs to the group `deploy`**, whether the group is their primary group (GID in `passwd`) or they are listed as a member in `group`. Write the names, one per line, sorted, with no duplicates, into `/home/labuser/work/day-03/deploy-members.txt`.

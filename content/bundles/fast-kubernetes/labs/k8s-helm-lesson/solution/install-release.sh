@@ -1,0 +1,1 @@
+cd /home/labuser/work && helm install web ./webapp --set replicaCount=2

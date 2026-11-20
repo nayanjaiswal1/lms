@@ -1,0 +1,1 @@
+Create keys/secrets.env containing the line DB_PASSWORD=espresso and make it readable and writable by its owner only.

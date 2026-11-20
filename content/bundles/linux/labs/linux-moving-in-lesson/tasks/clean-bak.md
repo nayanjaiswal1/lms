@@ -1,0 +1,1 @@
+Delete every file ending in .bak anywhere under moving/ (there are several, in different folders) with one find command. Every other file must survive.

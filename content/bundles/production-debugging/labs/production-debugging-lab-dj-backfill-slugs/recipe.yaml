@@ -1,0 +1,29 @@
+lab_kind: debug
+app_range: ^1
+seed: 2007
+difficulty_override: ""
+blocks:
+  - block: dj.shop@1.0.1
+    role: ""
+    pool: ""
+    chain: null
+  - block: dj.mig.backfill-duplicate-slugs@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: seed.small@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: stub.payments@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.migrate-from-snapshot@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: ticket.deploy-failure@1.0.0
+    role: ""
+    pool: ""
+    chain: null

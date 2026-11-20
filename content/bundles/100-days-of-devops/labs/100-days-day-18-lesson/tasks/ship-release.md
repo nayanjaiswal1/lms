@@ -1,0 +1,1 @@
+Release day. On `origin`, `main` must get a **merge commit** (first parent: the old `main`, second parent: the tip of `release/1.2`) and carry an **annotated tag** `v1.2.0` on that merge commit. Then merge the release branch back into `develop` so no release change is lost. Push `main`, the tag and `develop`. Keep `release/1.2` as it is.

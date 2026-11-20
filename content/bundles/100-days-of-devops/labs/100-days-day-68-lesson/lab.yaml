@@ -1,0 +1,48 @@
+lesson: 100-days/day-68/lesson
+lab_type: terminal
+environment: mindforge/lab-obs:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: rate
+    title: Total request rate
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The counter is `http_requests_total`. A counter is only useful through `rate(counter[window])`, which gives the per-second increase over a range window.
+      Hint 2: `rate()` keeps every label, so you get one series per instance and code. An aggregation such as `sum(...)` merges them into one value.
+      Hint 3: `sum(rate(http_requests_total[5m]))`. Try it first: `./start-prom.sh > prom.log 2>&1 &` then `curl -s localhost:9090/api/v1/query --data-urlencode 'query=...' --data-urlencode time=1748780400 | jq`.
+    explanation_context: |
+      `rate(x[5m])` takes the first and last samples in the window, corrects for counter resets and divides by the time between them. It must wrap the counter, then you aggregate: `sum(rate(x[5m]))`, never `rate(sum(x)[5m])`. The traffic drops at minute 30, so a constant or a rate over the wrong window gives wrong answers at one of the two checked times.
+  - stable_key: sum-by
+    title: Errors per instance
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Select the error series with a label matcher inside the selector: `http_requests_total{code="500"}`. Then take its `rate`.
+      Hint 2: `sum by (instance) (...)` keeps only the `instance` label; `sum without (code)` would keep `job` as well.
+      Hint 3: `sum by (instance) (rate(http_requests_total{code="500"}[5m]))`.
+    explanation_context: |
+      Aggregation operators (`sum`, `avg`, `max`, `count`) take `by (labels)` to keep those labels and drop the rest, or `without (labels)` to drop those and keep the rest. Picking `by` makes the output labels explicit and stable. The check compares the label sets too, so `without (code)` fails because `job` is still there.
+  - stable_key: ratio
+    title: Instances above a 1% error ratio
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Divide the error rate by the total rate. Both sides need the same labels, so aggregate both with `sum by (instance)`.
+      Hint 2: A comparison operator between a vector and a number filters: `expr > 0.01` keeps only the elements for which it is true and returns their value.
+      Hint 3: `sum by (instance) (rate(http_requests_total{code="500"}[5m])) / sum by (instance) (rate(http_requests_total[5m])) > 0.01`.
+    explanation_context: |
+      Binary operators match series with identical label sets, so aggregating both sides to the same labels makes the division line up. Comparing against a constant is the form every alert rule uses: the series that remain are the ones that are 'firing'. At minute 20 only instance a is above 1%, at minute 50 both are, so neither a fixed list nor a single threshold copy works.
+  - stable_key: quantile
+    title: 95th percentile latency
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Quantiles come from the `_bucket` series with `histogram_quantile(0.95, <buckets>)`. The buckets must be rates, not raw counters.
+      Hint 2: The aggregation must keep the `le` label, otherwise the buckets cannot be reassembled: `sum by (le) (rate(..._bucket[5m]))`.
+      Hint 3: `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))`.
+    explanation_context: |
+      `histogram_quantile` interpolates linearly inside the bucket where the quantile falls, so its precision is set by your bucket boundaries; an estimate can be off by up to a bucket width. Percentiles cannot be averaged across instances, but bucket counters can be summed first, which is why you aggregate `by (le)` and take the quantile last. Latency doubled on one instance at minute 30, so the p95 differs between the two checked times.

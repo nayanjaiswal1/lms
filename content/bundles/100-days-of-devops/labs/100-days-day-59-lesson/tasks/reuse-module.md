@@ -1,0 +1,1 @@
+Call the same module a second time as `module "goodbye"` (name `goodbye`, title `Goodbye`, body `See you soon`). In a root `outputs.tf` add an output `note_paths`: a map with keys `welcome` and `goodbye` whose values are each module's `path` output. Run `terraform init` and apply.

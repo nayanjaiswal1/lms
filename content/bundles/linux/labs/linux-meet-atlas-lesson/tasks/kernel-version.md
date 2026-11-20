@@ -1,0 +1,1 @@
+Create the directory /home/labuser/work/answers, then save the running kernel release (the output of uname -r) into answers/kernel.txt.

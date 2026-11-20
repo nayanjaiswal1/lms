@@ -1,0 +1,38 @@
+lesson: 100-days/day-79/lesson
+lab_type: terminal
+environment: mindforge/lab-cloud:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: launch
+    title: Launch an instance with the newest Ubuntu image and user data
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Find the image: `aws ec2 describe-images --filters 'Name=name,Values=ubuntu/images/*' --query 'sort_by(Images,&Name)[-1].ImageId' --output text`. `sort_by` plus `[-1]` picks the newest name.
+      Hint 2: The network: `aws ec2 describe-subnets --filters Name=tag:Name,Values=platform-subnet --query 'Subnets[0].SubnetId' --output text` and the same for `describe-security-groups --filters Name=group-name,Values=platform-sg`.
+      Hint 3: `aws ec2 run-instances --image-id $AMI --instance-type t3.micro --subnet-id $S --security-group-ids $SG --user-data file://user-data.sh --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=web-1},{Key=Env,Value=dev}]'`.
+    explanation_context: |
+      `run-instances` is where the pieces of the last days come together: an image (what to boot), a type (how big), a subnet and security groups (where and who can reach it), tags (who owns it) and user data (a script the instance runs once at first boot, how cloud-init configures a server without logging in). Looking the image up by name instead of pasting an id is what keeps automation working when images are rebuilt. The check reads the instance back through the API, including the stored user data, which must equal your file byte for byte.
+  - stable_key: stop-by-tag
+    title: Stop every dev instance and nothing else
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `aws ec2 describe-instances --filters Name=tag:Env,Values=dev Name=instance-state-name,Values=running --query 'Reservations[].Instances[].InstanceId' --output text` lists the ids.
+      Hint 2: Feed the list to `aws ec2 stop-instances --instance-ids $IDS`. Check what you got before running the stop.
+      Hint 3: `IDS=$(aws ec2 describe-instances --filters Name=tag:Env,Values=dev Name=instance-state-name,Values=running --query 'Reservations[].Instances[].InstanceId' --output text); aws ec2 stop-instances --instance-ids $IDS`.
+    explanation_context: |
+      Tags are the only scalable way to address cloud resources: a filter such as `tag:Env=dev` selects a fleet without anybody remembering ids, and the same convention drives cost reports and automation (day 84). The safe routine is select, read, act: print what the filter matches before you apply a destructive verb to it. A stopped instance stops costing for compute, but its disks and addresses are still billed; `terminate` is the irreversible one.
+  - stable_key: golden-ami
+    title: Create a golden image from the stopped instance
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `aws ec2 create-image --instance-id ID --name web-1-golden` prints the new image id.
+      Hint 2: Get the instance id with `aws ec2 describe-instances --filters Name=tag:Name,Values=web-1 Name=instance-state-name,Values=stopped --query 'Reservations[0].Instances[0].InstanceId' --output text`.
+      Hint 3: Tag the image: `aws ec2 create-tags --resources ami-... --tags Key=SourceInstance,Value=i-...`. Check with `aws ec2 describe-images --owners self`.
+    explanation_context: |
+      An AMI is a snapshot of a boot disk plus launch metadata. Baking a configured instance into an image ("golden image") makes fleets start fast and identical, at the price of images that go stale and must be rebuilt for each security patch. Imaging a stopped instance guarantees the filesystem is consistent; on a running one the service may take the snapshot in the middle of a write. Tags on images (source instance, build id, date) are what lets you find and expire them later.

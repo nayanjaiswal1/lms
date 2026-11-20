@@ -1,0 +1,37 @@
+lesson: linux/the-logbook/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+tasks:
+  - stable_key: count-errors
+    title: How bad is it?
+    points: 15
+    is_stateful: true
+    hint_context: grep -c PATTERN FILE prints the number of matching lines instead of the lines themselves.
+    explanation_context: grep -c counts matching lines. grep PATTERN FILE | wc -l gives the same answer by counting the printed lines.
+  - stable_key: top-ip
+    title: Who is hammering the shop?
+    points: 25
+    is_stateful: true
+    hint_context: Pipe it - awk '{print $1}' extracts the IP, sort groups equal lines, uniq -c counts each group, sort -rn puts the biggest count first, head -1 keeps the winner.
+    explanation_context: sort | uniq -c | sort -rn | head is the classic "top N" pipeline. uniq only merges adjacent duplicates, which is why sort must come first.
+  - stable_key: failing-paths
+    title: Which pages are crashing?
+    points: 20
+    is_stateful: true
+    hint_context: awk '$9 == 500 {print $7}' filters on one field and prints another. sort -u sorts and removes duplicates.
+    explanation_context: awk splits each line on whitespace into $1, $2 ... so it can filter on one column and print another in one step. sort -u is sort plus uniq.
+  - stable_key: mask-passwords
+    title: Hide the leaked passwords
+    points: 20
+    is_stateful: true
+    hint_context: sed 's/password=[^ ]*/password=***/' FILE > NEWFILE - [^ ]* means "everything up to the next space". Without -i sed prints the result and leaves the original alone.
+    explanation_context: sed s/old/new/ edits a stream line by line. Writing to a new file keeps the evidence intact; sed -i edits in place, which is risky on the only copy of a log.
+  - stable_key: split-streams
+    title: Separate the good from the bad
+    points: 20
+    is_stateful: true
+    hint_context: The > operator redirects stdout (stream 1) and 2> redirects stderr (stream 2). Both can be used on the same command.
+    explanation_context: Every program has three streams - stdin (0), stdout (1), stderr (2). Splitting them lets scripts keep errors in a log while passing clean data down a pipe.

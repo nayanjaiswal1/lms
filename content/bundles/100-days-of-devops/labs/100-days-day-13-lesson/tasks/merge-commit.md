@@ -1,0 +1,1 @@
+`feature/a` branched from an older `main`, so `main` has moved on and a fast-forward is impossible. Merge `feature/a` into `main` creating a **merge commit** that has `feature/a` as its second parent.
