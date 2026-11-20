@@ -14,6 +14,8 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/authz"
+	"github.com/mindforge/backend/internal/entitlements"
+	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/testdb"
 	"github.com/mindforge/backend/internal/testdomain"
 )
@@ -52,8 +54,9 @@ func newPermFixture(t *testing.T) permFixture {
 	// Unreachable Redis: the permission cache misses and falls through to the DB.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	f := permFixture{
-		pool:  pool,
-		rt:    &Router{pool: pool, repo: NewRepo(pool), perms: authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb))},
+		pool: pool,
+		rt: &Router{pool: pool, repo: NewRepo(pool), perms: authz.NewService(authz.NewRepo(pool), authz.NewCache(rdb)),
+			features: features.NewService(features.NewRepo(pool), entitlements.NewService(entitlements.NewRepo(pool), ""), rdb)},
 		users: map[string]string{},
 	}
 	if err := pool.QueryRow(context.Background(),
@@ -62,6 +65,10 @@ func newPermFixture(t *testing.T) permFixture {
 	}
 	for _, role := range systemRoles {
 		f.users[role] = seedPermUser(t, pool, f.orgID, role, "active", role)
+	}
+	// wiki is off by default per org; the permission tests exercise the tools, so switch it on.
+	if err := f.rt.features.SetOrgFeatureFlag(context.Background(), f.orgID, "wiki", true, f.users["tenant_admin"]); err != nil {
+		t.Fatalf("enable wiki: %v", err)
 	}
 	return f
 }
@@ -110,21 +117,21 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		tool    string
 		allowed []string
 	}{
-		{"list_my_courses", all},                // /api/enrollments/me: any member
-		{"save_my_lesson_note", all},            // PUT /api/modules/{id}/notes: any member
-		{"log_understanding", all},              // POST /api/modules/{id}/reflection: any member
-		{"list_calendar_events", all},           // /api/calendar/events: any member
-		{"list_habits", all},                    // /api/habits: any member
-		{"log_mistake", learners},               // /api/mistakes: practice.use
-		{"list_interview_prep_plans", learners}, // /api/interview-prep: practice.use
-		{"get_due_revisions", learners},         // /api/srs/due: content.srs
-		{"list_my_paths", learners},             // /api/user/paths: content.paths
-		{"update_problem_progress", learners},   // /api/progress/{tag}: content.paths
-		{"list_journal_entries", learners},      // /api/entries: content.entries (tenant_admin lost it in 010)
-		{"create_journal_entry", learners},
-		{"list_system_design_attempts", learnersAndAdmin}, // content.system_design
-		{"list_wiki_spaces", wikiRoles},                   // content.wiki
-		{"create_wiki_page", wikiRoles},
+		{"list_my_courses", all},              // /api/enrollments/me: any member
+		{"save_my_lesson_note", all},          // PUT /api/modules/{id}/notes: any member
+		{"log_understanding", all},            // POST /api/modules/{id}/reflection: any member
+		{"list_calendar_events", all},         // /api/calendar/events: any member
+		{"list_habits", all},                  // /api/habits: any member
+		{"log_mistake", learners},             // /api/mistakes: practice.use
+		{"get_interview_prep_plan", learners}, // /api/interview-prep: practice.use
+		{"get_due_revisions", learners},       // /api/srs/due: content.srs
+		{"list_paths", learners},              // /api/user/paths: content.paths
+		{"update_problem_progress", learners}, // /api/progress/{tag}: content.paths
+		{"list_journal_entries", learners},    // /api/entries: content.entries (tenant_admin lost it in 010)
+		{"save_journal_entry", learners},
+		{"get_system_design_attempt", learnersAndAdmin}, // content.system_design
+		{"get_wiki_space", wikiRoles},                   // content.wiki
+		{"save_wiki_page", wikiRoles},
 	}
 	for _, c := range cases {
 		tool, ok := findTool(c.tool)
@@ -160,7 +167,7 @@ func TestToolGate_WikiProjectMember(t *testing.T) {
 	ctx := context.Background()
 	uid := f.users["support_agent"]
 	id := allScopesIdentity(f.orgID, uid)
-	tool, _ := findTool("list_wiki_spaces")
+	tool, _ := findTool("get_wiki_space")
 
 	codes, err := f.rt.callerPermissions(ctx, id)
 	if err != nil {
@@ -180,6 +187,27 @@ func TestToolGate_WikiProjectMember(t *testing.T) {
 	}
 	if ok, err := f.rt.toolPermitted(ctx, id, codes, tool); err != nil || !ok {
 		t.Fatalf("project member: ok=%v err=%v, want allowed", ok, err)
+	}
+}
+
+// A tool whose feature flag is off for the org is neither listed nor callable.
+func TestToolGate_FeatureFlagOffHidesTool(t *testing.T) {
+	f := newPermFixture(t)
+	ctx := context.Background()
+	admin := f.users["tenant_admin"]
+	id := allScopesIdentity(f.orgID, admin)
+	if err := f.rt.features.SetOrgFeatureFlag(ctx, f.orgID, "wiki", false, admin); err != nil {
+		t.Fatalf("disable wiki: %v", err)
+	}
+	if _, err := f.rt.callTool(ctx, id, "get_wiki_space", map[string]any{}); !errors.Is(err, errFeatureDisabled) {
+		t.Fatalf("err = %v, want errFeatureDisabled", err)
+	}
+	entitled, err := f.rt.callerEntitlements(ctx, id)
+	if err != nil {
+		t.Fatalf("callerEntitlements: %v", err)
+	}
+	if tool, _ := findTool("get_wiki_space"); toolFeatureOn(entitled, tool) {
+		t.Error("get_wiki_space still enabled with wiki flag off")
 	}
 }
 
@@ -224,7 +252,7 @@ func TestToolsList_FiltersByPermissionAndScope(t *testing.T) {
 	if slices.Contains(admin, "list_journal_entries") || slices.Contains(admin, "log_mistake") {
 		t.Errorf("tenant_admin sees journal/practice tools: %v", admin)
 	}
-	if !slices.Contains(admin, "list_wiki_spaces") || !slices.Contains(admin, "list_habits") {
+	if !slices.Contains(admin, "get_wiki_space") || !slices.Contains(admin, "list_habits") {
 		t.Errorf("tenant_admin missing wiki/habit tools: %v", admin)
 	}
 	member := list(allScopesIdentity(f.orgID, f.users["member"]))

@@ -129,12 +129,12 @@ func TestResolve_OrgAdminCanDisableFeatureOrgWide(t *testing.T) {
 	orgID := createTestOrg(t, pool, fmt.Sprintf("features-test-%d", time.Now().UnixNano()))
 
 	service := newTestService(pool)
-	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "wiki", false, userID))
+	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "flashcards", false, userID))
 
 	cfg, err := service.Resolve(ctx, userID, orgID)
 	require.NoError(t, err)
-	require.NotContains(t, cfg.OrgFeatures, "wiki")
-	require.NotContains(t, cfg.Entitlements, "wiki")
+	require.NotContains(t, cfg.OrgFeatures, "flashcards")
+	require.NotContains(t, cfg.Entitlements, "flashcards")
 }
 
 func TestResolve_DefaultOffFeatureNeedsAnExplicitOn(t *testing.T) {
@@ -149,6 +149,7 @@ func TestResolve_DefaultOffFeatureNeedsAnExplicitOn(t *testing.T) {
 	cfg, err := service.Resolve(ctx, userID, orgID)
 	require.NoError(t, err)
 	require.NotContains(t, cfg.OrgFeatures, "path_list_view")
+	require.NotContains(t, cfg.OrgFeatures, "wiki")
 	require.NotContains(t, cfg.Entitlements, "path_list_view")
 
 	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "path_list_view", true, userID))
@@ -172,12 +173,12 @@ func TestResolve_OrgAdminCanRevokeFeaturePerUser(t *testing.T) {
 	require.NoError(t, err)
 
 	service := newTestService(pool)
-	require.NoError(t, service.SetUserFeatureFlag(ctx, orgID, userID, "wiki", false, userID))
+	require.NoError(t, service.SetUserFeatureFlag(ctx, orgID, userID, "flashcards", false, userID))
 
 	cfg, err := service.Resolve(ctx, userID, orgID)
 	require.NoError(t, err)
-	require.Contains(t, cfg.OrgFeatures, "wiki")
-	require.NotContains(t, cfg.Entitlements, "wiki")
+	require.Contains(t, cfg.OrgFeatures, "flashcards")
+	require.NotContains(t, cfg.Entitlements, "flashcards")
 }
 
 func TestSetUserFeatureFlag_RejectsFeatureOrgHasNotEnabled(t *testing.T) {
@@ -194,8 +195,8 @@ func TestSetUserFeatureFlag_RejectsFeatureOrgHasNotEnabled(t *testing.T) {
 	require.NoError(t, err)
 
 	service := newTestService(pool)
-	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "wiki", false, userID))
+	require.NoError(t, service.SetOrgFeatureFlag(ctx, orgID, "flashcards", false, userID))
 
-	err = service.SetUserFeatureFlag(ctx, orgID, userID, "wiki", true, userID)
+	err = service.SetUserFeatureFlag(ctx, orgID, userID, "flashcards", true, userID)
 	require.ErrorIs(t, err, features.ErrFeatureNotOrgEnabled)
 }

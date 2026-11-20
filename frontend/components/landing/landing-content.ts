@@ -1,7 +1,6 @@
 import {
   Award,
   Binary,
-  BookOpen,
   BookText,
   ClipboardCheck,
   Gauge,
@@ -134,7 +133,6 @@ export const NOTEBOOK_TILES: FeatureShowcaseItem[] = [
   { icon: BookText, label: "Diary", description: "Write about your day. It spots habits you did and tasks you finished, and you confirm before anything is ticked.", href: ROUTES.DIARY },
   { icon: Highlighter, label: "Highlights", description: "Select text in a lesson and get a plain explanation, saved for later.", href: ROUTES.HIGHLIGHTS },
   { icon: TriangleAlert, label: "Mistake log", description: "Write down what you got wrong. It comes back on a schedule until you get it right." },
-  { icon: BookOpen, label: "Wiki", description: "Shared pages for your batch or organization, linked to each other.", href: ROUTES.WIKI },
 ];
 
 export const FAQS: FaqItem[] = [

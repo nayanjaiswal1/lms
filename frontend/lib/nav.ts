@@ -256,7 +256,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                FileText,
     feature:             FEATURES.WIKI,
     requiredPermission:  PERMISSIONS.CONTENT.WIKI,
-    mode:                "badge",
+    mode:                "hide",
   },
   interview_exp: {
     label:               "Interview Experiences",

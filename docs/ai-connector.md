@@ -78,32 +78,26 @@ enforces; see "Permission gate" below):
 | `save_my_lesson_note` | `notes:write` | any active member | `courses.Service.SaveLessonNote` (source="ai") |
 | `log_understanding` | `signals:write` | any active member | `courses.Service.LogUnderstanding` → `lesson_reflections` (source="ai") |
 | `list_calendar_events` | `calendar:manage` | any active member | `calendar.Service.ListRange` |
-| `create_calendar_event` | `calendar:manage` | any active member | `calendar.Service.CreateEvent` |
-| `update_calendar_event` | `calendar:manage` | any active member | `calendar.Service.GetEvent` + `UpdateEvent` (merges patch onto the current row — a bare partial struct would silently wipe `batch_id`/`course_id`/`entity_type` etc., since `Repo.Update` overwrites every column it touches) |
+| `save_calendar_event` | `calendar:manage` | any active member | `calendar.Service.CreateEvent` (no `event_id`) or `GetEvent` + `UpdateEvent` (with `event_id`; merges patch onto the current row — a bare partial struct would silently wipe `batch_id`/`course_id`/`entity_type` etc., since `Repo.Update` overwrites every column it touches) |
 | `delete_calendar_event` | `calendar:manage` | any active member | `calendar.Service.DeleteEvent` |
 | `get_next_topic` | `courses:read` | any active member | `courses.Service.GetNextTopic` — continue the latest started, unfinished course, else an enrolled course not yet opened, else the best-ranked new course (interests, difficulty step, rating); optional `skip_course_ids` |
 | `get_learning_context` | `courses:read` | any active member | `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections, all in one call |
 | `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
-| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter |
-| `get_progress_summary` | `signals:write` | `practice.use` | `mistakes.Repo.Summary` — per-category counts and trend |
+| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter; `summary=true` returns `mistakes.Repo.Summary` (per-category counts and trend) instead |
 | `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") merged with `paths.Repo.DueRevisions` (source="path_item"); optional `path_id` |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
-| `list_interview_prep_plans` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.ListPlans` |
-| `get_interview_prep_plan` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.GetPlan` — plan + rounds, but not a conceptual/behavioral round's question text (see `get_interview_prep_round`) |
+| `get_interview_prep_plan` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.ListPlans` (no `plan_id`), `GetPlan` (plan + rounds, but not a conceptual/behavioral round's question text, see `get_interview_prep_round`) or `GetReport` (`report=true`, readiness report) |
 | `create_interview_prep_plan` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.CreatePlan` — quick or targeted, same validation and 5/day rate limit (`interviewprep.MaxPlansPerDay`) as the in-app form, since both go through the same `Service.CreatePlan` |
 | `get_interview_prep_round` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.GetRoundSession` → `practice.Service.GetSession` — every plan's round 1 (conceptual or behavioral) is a practice session; this is the only way to read its actual question text/answers/AI feedback, since `get_interview_prep_plan` only returns the opaque `practice_session_id` |
 | `submit_interview_prep_round_answer` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.SubmitRoundAnswer` → `practice.Service.SubmitAnswer` |
 | `submit_interview_prep_coding_item` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.SubmitCodingItem` — round 2 (technical targeted plans only) |
-| `get_interview_prep_report` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.GetReport` |
-| `list_system_design_attempts` | `system_design:manage` | `content.system_design` | `systemdesign.Service.ListAttempts` |
 | `create_system_design_attempt` | `system_design:manage` | `content.system_design` | `systemdesign.Service.CreateAttempt` — blank-canvas attempt; earlier attempts are kept, not overwritten |
-| `get_system_design_attempt` | `system_design:manage` | `content.system_design` | `systemdesign.Service.GetAttempt` — scene (Excalidraw elements/appState) plus any saved feedback |
+| `get_system_design_attempt` | `system_design:manage` | `content.system_design` | `systemdesign.Service.ListAttempts` (no `attempt_id`) or `GetAttempt` — scene (Excalidraw elements/appState) plus any saved feedback |
 | `save_system_design_scene` | `system_design:manage` | `content.system_design` | `systemdesign.Service.SaveScene` — replaces the whole scene; the connected AI can draw/edit the whiteboard directly |
 | `generate_system_design_feedback` | `system_design:manage` | `content.system_design` | `systemdesign.Service.GenerateFeedback` |
 | `list_system_design_chat` | `system_design:manage` | `content.system_design` | `systemdesign.Service.ListChat` |
 | `send_system_design_chat_message` | `system_design:manage` | `content.system_design` | `systemdesign.Service.SendChatMessage` |
-| `list_public_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListPublicPaths` — the system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) |
-| `list_my_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListUserPaths` — the connection's tab bar (owned + subscribed), with per-path solved counts |
+| `list_paths` | `paths:manage` | `content.paths` | `paths.Repo.ListUserPaths` — the connection's tab bar (owned + subscribed), with per-path solved counts; `public=true` returns `paths.Repo.ListPublicPaths`, the system-seeded catalog (Striver's A2Z, NeetCode 150, Blind 75, Grind 169) |
 | `get_today_plan` | `paths:manage` | `content.paths` | `paths.TodayPlan` — today's items and carried-over items per tracked day-by-day path, in the user's timezone |
 | `get_buddy_progress` | `paths:manage` | `content.paths` | `paths.Buddies.Progress` — accepted study buddies' progress on one path; notes only if that buddy opted in |
 | `get_path_preview` | `paths:manage` | `content.paths` | `paths.Repo.GetPathPreview` — metadata by slug, plus whether the connection already tracks it |
@@ -115,31 +109,24 @@ enforces; see "Permission gate" below):
 | `add_path_items` | `paths:manage` | `content.paths` | duplicate check (see "Duplicate detection"), then `paths.Repo.AddItems`; a duplicate fails the call and adds nothing unless `allow_duplicate=true` |
 | `update_path_items` | `paths:manage` | `content.paths` | `paths.Repo.UpdateItems` |
 | `delete_path_items` | `paths:manage` | `content.paths` | `paths.Repo.DeleteItems` |
-| `subscribe_to_path` | `paths:manage` | `content.paths` | `paths.Repo.Subscribe` |
-| `unsubscribe_from_path` | `paths:manage` | `content.paths` | `paths.Repo.Unsubscribe` |
+| `set_path_subscription` | `paths:manage` | `content.paths` | `paths.Repo.Subscribe` / `Unsubscribe` per the `subscribed` flag; revert restores the prior state |
 | `get_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.GetPathSettings` — the connection's per-path revision schedule (`revision_intervals`) |
 | `update_path_settings` | `paths:manage` | `content.paths` | `paths.Repo.UpsertPathSettings` |
 | `update_problem_progress` | `paths:manage` | `content.paths` | `paths.Repo.PatchProgress` — the one progress tool: optional `status`, `notes_markdown`, `revision_at`, `reviewed`(+`reviewed_at`), `starred` in one transaction, keyed by `topic_tag`, shared across every path containing it; `path_id` resolves the revision schedule when marking `done` |
-| `list_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter |
-| `find_similar_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.FindSimilarEntries` — pg_trgm title match against the connection's own entries, same `> 0.3` threshold `internal/roadmap/matcher.go` uses |
-| `create_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry`, then `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry; `related` lists look-alikes elsewhere, each with `match` (see "Duplicate detection") |
+| `list_journal_entries` | `journal:manage` | `content.entries` | `journal.Repo.ListEntries` — the connection's own learning journal, newest day first, optional category/search filter; `similar_title` instead runs `FindSimilarEntries` to check for a near-duplicate before logging |
+| `save_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.CreateEntry` (no `entry_id`; revert deletes it) or `UpdateEntry` (with `entry_id`; revert restores the before-state), then, on create, `FindSimilarEntries` — the response's `similar_entries` surfaces a likely-duplicate topic without blocking or merging the new entry; `related` lists look-alikes elsewhere, each with `match` (see "Duplicate detection") |
 | `log_study_day` | `journal:manage` | `content.entries` | `journal.Repo.FindPathDayEntry` + create/append — one study-log entry per path day, linked by `path_id` |
-| `update_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.UpdateEntry` |
 | `delete_journal_entry` | `journal:manage` | `content.entries` | `journal.Repo.DeleteEntry` |
 | `list_habits` | `habits:manage` | any active member | `habit.Service.MonthView` — the connection's own habits plus every completion for one month, `month` defaults to the current one |
-| `create_habit` | `habits:manage` | any active member | `habit.Service.Create` |
-| `update_habit` | `habits:manage` | any active member | `habit.Service.Get` + `Update` — color/icon/tags only, the only attributes changeable after creation |
+| `save_habit` | `habits:manage` | any active member | `habit.Service.Create` (no `habit_id`; revert deletes it) or `Get` + `Update` (with `habit_id`; color/icon/tags only, the only attributes changeable after creation; revert restores them) |
 | `delete_habit` | `habits:manage` | any active member | `habit.Service.Delete` |
 | `set_habit_completion` | `habits:manage` | any active member | `habit.Service.SetCompletion` — checks off one period, capped at `target_count` for an "any N times a week" habit |
 | `clear_habit_completion` | `habits:manage` | any active member | `habit.Service.ClearCompletion` |
-| `list_wiki_spaces` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.ListSpaces` — spaces the caller can see under the per-space ACL |
-| `get_wiki_space` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.GetSpace` — metadata plus the nested page tree (titles/slugs only) |
-| `search_wiki` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.Search` — full-text over published pages, optional space filter |
-| `find_similar_wiki_pages` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.FindSimilarByText` — duplicate check before `create_wiki_page` |
+| `get_wiki_space` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.ListSpaces` (no `slug`) or `GetSpace` (with `slug` — metadata plus the nested page tree, titles/slugs only) |
+| `search_wiki` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.Search` — full-text over published pages, optional space filter; `similar=true` runs `FindSimilarByText` (near-duplicate check before creating a page) |
 | `get_wiki_page` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.GetPageOKF` — the page as an OKF markdown document |
 | `get_wiki_knowledge_graph` | `wiki:read` | `content.wiki` or project-workspace member | `wiki.Service.GetSpace` + `GetPageOKF` per page — nodes are pages, edges are in-space markdown links |
-| `create_wiki_page` | `wiki:write` | `content.wiki` or project-workspace member | `wiki.Service.CreatePage` from an OKF document (revert: `DeletePage`) |
-| `update_wiki_page` | `wiki:write` | `content.wiki` or project-workspace member | `wiki.Service.UpdatePage` — replaces content from an OKF document (revert restores the before-state) |
+| `save_wiki_page` | `wiki:write` | `content.wiki` or project-workspace member | `wiki.Service.CreatePage` from an OKF document (no `page_id`; revert: `DeletePage`) or `UpdatePage` (with `page_id`; replaces content from an OKF document, revert restores the before-state) |
 | `move_wiki_page` | `wiki:write` | `content.wiki` or project-workspace member | `wiki.Service.UpdatePage` — parent/position only (revert restores the before-state) |
 
 ### Permission gate (RBAC)
@@ -167,7 +154,7 @@ for both `tools/call` and `tools/list`:
 | `courses:read`, `notes:write`, `log_understanding` | any active member | learner course routes (`/api/enrollments/me`, `/api/modules/{id}`, notes, reflection) have no code |
 | `calendar:manage` | any active member | `/api/calendar/events` has no code |
 | `habits:manage` | any active member | `/api/habits` has no code |
-| `log_mistake`, `get_mistake_history`, `get_progress_summary` | `practice.use` | `/api/mistakes*` |
+| `log_mistake`, `get_mistake_history` | `practice.use` | `/api/mistakes*` |
 | `get_due_revisions`, `mark_revision_result` | `content.srs` | `/api/srs/*` |
 | `interview_prep:manage` | `practice.use` | `/api/interview-prep*` |
 | `system_design:manage` | `content.system_design` | `/api/modules/{id}/design/*` |
@@ -198,11 +185,11 @@ Covers `internal/paths` end to end: browsing/creating/combining paths, adding/ed
 
 ### `journal:manage` — the personal learning journal, one scope like `paths:manage`
 
-Covers `internal/entries` end to end: list/create/update/delete entries in the connection's own day-by-day learning log, plus `find_similar_journal_entries` for checking before logging a near-duplicate — see `docs/learning-journal.md`. One combined scope, same reasoning as `paths:manage`: every tool is already scoped to the connection's own `user_id` (ownership is baked into `journal.Repo`'s `WHERE id = $1 AND user_id = $2`, not a separate check). Unlike paths, every mutation gets a full `Revert` — `journal.Repo.GetEntry` exists from day one (a single-column ownership check needs no join-table lookup the way paths' does), and a reverted `delete_journal_entry` is safe to recreate since nothing else in the schema references a journal entry by id. v1 has no bespoke AI endpoint of its own — no auto-structuring, gap-detection, or "needs review" nudges — a connected client's own reasoning over `list_journal_entries`/`find_similar_journal_entries` is the only "AI" in this feature.
+Covers `internal/entries` end to end: list/create/update/delete entries in the connection's own day-by-day learning log, plus `list_journal_entries(similar_title=…)` for checking before logging a near-duplicate — see `docs/learning-journal.md`. One combined scope, same reasoning as `paths:manage`: every tool is already scoped to the connection's own `user_id` (ownership is baked into `journal.Repo`'s `WHERE id = $1 AND user_id = $2`, not a separate check). Unlike paths, every mutation gets a full `Revert` — `journal.Repo.GetEntry` exists from day one (a single-column ownership check needs no join-table lookup the way paths' does), and a reverted `delete_journal_entry` is safe to recreate since nothing else in the schema references a journal entry by id. v1 has no bespoke AI endpoint of its own — no auto-structuring, gap-detection, or "needs review" nudges — a connected client's own reasoning over `list_journal_entries`/`find_similar_journal_entries` is the only "AI" in this feature.
 
 ### `habits:manage` — the habit tracker, one scope like `journal:manage`
 
-Covers `internal/habit` end to end: list/create/update/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `update_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
+Covers `internal/habit` end to end: list/save/delete habits and check/clear their period completions — see `docs/overview.md`'s feature list; there's no standalone habits doc. One combined scope, same reasoning as `journal:manage`/`paths:manage`: every tool is already scoped to the connection's own `user_id`. `save_habit`/`delete_habit` get a full `Revert` via `habit.Service.Get`. `set_habit_completion`/`clear_habit_completion` have no `Revert`: no by-period read exists to snapshot the prior completion count, and `SetCompletion` on an already-checked "any N times a week" habit increments rather than replaces, so a bare `ClearCompletion` undo could silently drop real progress instead of restoring it.
 
 ## Database Schema
 
@@ -276,11 +263,11 @@ reversible, since nothing ever needs to recover the raw token server-side.
 
 ## Duplicate detection
 
-`add_path_items` and `create_journal_entry` compare what the AI is writing against the student's own path items, enrolled-course lessons and journal entries (`internal/mcpconnect/related.go`). Each source is read only when the connection holds its scope, and every query starts from the caller's own rows.
+`add_path_items` and `save_journal_entry` (on create) compare what the AI is writing against the student's own path items, enrolled-course lessons and journal entries (`internal/mcpconnect/related.go`). Each source is read only when the connection holds its scope, and every query starts from the caller's own rows.
 
 - Always: pg_trgm title similarity (`> 0.3`), reported as `match: "related"`.
 - With `EMBED_BASE_URL` set: the title plus the first 500 characters of the body are embedded and compared by cosine in Go. A hit is `duplicate` at cosine >= `EMBED_DUP_THRESHOLD`, or at title similarity >= 0.6 with cosine >= `EMBED_RELATED_THRESHOLD`; it is `related` at cosine >= `EMBED_RELATED_THRESHOLD`.
-- `add_path_items` checks before writing: a `duplicate` fails the call and adds nothing unless `allow_duplicate=true`; `related` hits come back as warnings. `create_journal_entry` never blocks; its `related` hits carry `match`.
+- `add_path_items` checks before writing: a `duplicate` fails the call and adds nothing unless `allow_duplicate=true`; `related` hits come back as warnings. `save_journal_entry` never blocks; its `related` hits carry `match`.
 - Vectors are cached in `content_embeddings` (`real[]`, no pgvector), keyed by source and model, and refreshed lazily when the content hash changes: up to 100 rows per call, over the caller's newest 2000 rows.
 - An embedder error or timeout falls back to the trigram result; it never fails the tool.
 

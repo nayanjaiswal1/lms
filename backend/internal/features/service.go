@@ -57,7 +57,7 @@ var alwaysOrgEnabled = []string{
 
 // defaultOffKeys are the alwaysOrgEnabled keys that start disabled: an org has them only after a platform admin
 // turns them on (an org_feature_flags row with enabled = true).
-var defaultOffKeys = []string{"path_list_view"}
+var defaultOffKeys = []string{"path_list_view", "wiki"}
 
 // defaultEnabled is a key's state for an org with no override row.
 func defaultEnabled(key string) bool { return !slices.Contains(defaultOffKeys, key) }

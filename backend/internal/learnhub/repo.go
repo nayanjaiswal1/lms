@@ -96,8 +96,6 @@ SELECT
 	COALESCE((SELECT SUM(item_count) FROM path_counts), 0),
 	COALESCE((SELECT SUM(solved_count) FROM path_counts), 0),
 
-	(SELECT COUNT(*) FROM wiki_spaces WHERE org_id = $2),
-
 	(SELECT COUNT(*) FROM interview_exp_posts WHERE deleted_at IS NULL)
 `
 
@@ -114,7 +112,6 @@ func (r *Repo) GetStats(ctx context.Context, userID, orgID string) (Stats, error
 		&s.SavedHighlightCount,
 		&s.DueCardCount,
 		&s.PathTotalCount, &s.PathSolvedCount,
-		&s.WikiSpaceCount,
 		&s.InterviewExpPostCount,
 	)
 	if err != nil {
