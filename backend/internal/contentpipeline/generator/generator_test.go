@@ -89,22 +89,22 @@ func sampleDocs() []*canonical.Document {
 
 func TestRender_Idempotent(t *testing.T) {
 	docs := sampleDocs()
-	out1, err := Render(docs, canonical.CourseMeta{})
+	out1, err := Render(docs, canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
-	out2, err := Render(sampleDocs(), canonical.CourseMeta{}) // fresh structs, same content
+	out2, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{}) // fresh structs, same content
 	require.NoError(t, err)
 	require.Equal(t, out1, out2, "Render must be byte-identical across runs on identical input")
 	require.Contains(t, out1, canonical.ID("test/section/lab", "lab"), "lab ID must come from canonical.ID")
 }
 
 func TestRender_NeverLeaksSolutionScript(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.NotContains(t, out, "kubectl create namespace demo", "solution_script content must never appear in generated SQL")
 }
 
 func TestRender_MutableTablesUseOnConflict(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	// Each INSERT statement (text up to the next INSERT INTO) must carry its own ON CONFLICT.
 	stmts := map[string]string{}
@@ -122,7 +122,7 @@ func TestRender_MutableTablesUseOnConflict(t *testing.T) {
 }
 
 func TestRender_EmptyInputErrors(t *testing.T) {
-	_, err := Render(nil, canonical.CourseMeta{})
+	_, err := Render(nil, canonical.CourseMeta{}, Options{})
 	require.Error(t, err)
 }
 
@@ -135,7 +135,7 @@ func TestRender_CourseMetaOverridesDefaults(t *testing.T) {
 		Tags:        []string{"go", "backend"},
 		IsFree:      &notFree,
 	}
-	out, err := Render(sampleDocs(), meta)
+	out, err := Render(sampleDocs(), meta, Options{})
 	require.NoError(t, err)
 	require.Contains(t, out, "Test Course Title")
 	require.Contains(t, out, "A custom description.")
@@ -145,7 +145,7 @@ func TestRender_CourseMetaOverridesDefaults(t *testing.T) {
 }
 
 func TestRender_CourseMetaDefaultsWhenEmpty(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Contains(t, out, "'intermediate'")
 	require.Contains(t, out, "true") // is_free defaults true
@@ -204,7 +204,7 @@ func TestRender_HybridLessonWithAttachedLab(t *testing.T) {
 	}
 	docs := []*canonical.Document{{Path: "hybrid.md", Kind: canonical.KindLesson, Lesson: lesson}}
 
-	out, err := Render(docs, canonical.CourseMeta{})
+	out, err := Render(docs, canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 
 	require.Equal(t, 1, strings.Count(out, "INSERT INTO course_modules"), "hybrid lesson must emit exactly one course_modules row")
@@ -232,7 +232,7 @@ func TestLoad_InvalidDocumentAggregatesErrors(t *testing.T) {
 // surviving tasks parked off their positions before the upsert, or a new task
 // landing on an old task's position violates UNIQUE(lab_id, position).
 func TestRender_PrunesRemovedTasksAndQuestions(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 
 	labID := canonical.ID("test/section/lab", "lab")
@@ -255,7 +255,7 @@ func TestRender_SectionGroupTitle(t *testing.T) {
 	docs := sampleDocs()
 	docs[0].Lesson.SectionGroup = "Backend"
 
-	out, err := Render(docs, canonical.CourseMeta{})
+	out, err := Render(docs, canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Contains(t, out, "INSERT INTO course_sections (id, course_id, title, position, group_title)")
 	require.Contains(t, out, "ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;")
@@ -263,7 +263,7 @@ func TestRender_SectionGroupTitle(t *testing.T) {
 }
 
 func TestRender_SectionGroupTitleNullWhenUnset(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	sectionID := canonical.ID("test-course/section", "section")
 	require.Contains(t, out, fmt.Sprintf("VALUES (%s, %s, 'Section', 1, NULL)", sqlString(sectionID), sqlString(canonical.ID("test-course", "course"))))
@@ -276,7 +276,7 @@ func TestRender_SectionGroupTitleNullWhenUnset(t *testing.T) {
 // new row landing on a stale row's position doesn't violate
 // UNIQUE(course_id/section_id, position).
 func TestRender_PrunesRemovedSectionsAndModules(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 
 	courseID := canonical.ID("test-course", "course")
@@ -326,7 +326,7 @@ func TestLoad_SectionGroupMismatchErrors(t *testing.T) {
 // lab_module_has_lab CHECK ((type='lab') = (lab_id IS NOT NULL)) is not
 // deferrable, so a lab row without lab_id aborts the whole fixture.
 func TestRender_LabModuleSatisfiesLabModuleHasLab(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	labID := canonical.ID("test/section/lab", "lab")
 	require.Contains(t, out, "INSERT INTO course_modules (id, course_id, section_id, title, type, position, estimated_minutes, lab_id, lab_is_required)")
@@ -338,21 +338,51 @@ func TestRender_LabModuleSatisfiesLabModuleHasLab(t *testing.T) {
 // INITIALLY DEFERRED and its module row precedes the lab_definitions row, so
 // autocommit runners (plain `psql < file`) would fail the FK at the first module.
 func TestRender_WrappedInSingleTransaction(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Equal(t, 1, strings.Count(out, "\nBEGIN;\n"))
 	require.True(t, strings.HasSuffix(out, "COMMIT;\n"))
 }
 
 func TestRender_VerifyTimeoutSeconds(t *testing.T) {
-	out, err := Render(sampleDocs(), canonical.CourseMeta{})
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Contains(t, out, "verify_timeout_seconds", "column must be written")
 	require.NotContains(t, out, `"verify_timeout_seconds"`, "unset timeout is omitted from the snapshot JSON")
 
 	docs := sampleDocs()
 	docs[1].Lab.Tasks[0].VerifyTimeoutSeconds = 90
-	out, err = Render(docs, canonical.CourseMeta{})
+	out, err = Render(docs, canonical.CourseMeta{}, Options{})
 	require.NoError(t, err)
 	require.Contains(t, out, `"verify_timeout_seconds":90`)
+}
+
+// Bundle content is untrusted: a body holding the closing delimiter must stay
+// inside its literal instead of ending it and running the rest as SQL.
+func TestDollarQuote_ContentCannotCloseLiteral(t *testing.T) {
+	for _, c := range []string{"plain", "a $md$ b; DROP TABLE users; --", "ends with $md", "$md$"} {
+		q := dollarQuote("md", c)
+		tag := q[:strings.Index(q[1:], "$")+2]
+		require.True(t, strings.HasPrefix(q, tag+c+tag[:0]) && strings.HasSuffix(q, c+tag), q)
+		require.Equal(t, 2, strings.Count(q, tag), "tag %s must occur only as open+close in %q", tag, q)
+	}
+	require.Equal(t, "$md$plain$md$", dollarQuote("md", "plain"))
+}
+
+// A tenant import must derive every id from (namespace, key), attribute rows
+// to the tenant, and emit neither the dev-student enrollment nor pruning.
+func TestRender_TenantNamespaceAdditive(t *testing.T) {
+	base, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{})
+	require.NoError(t, err)
+	ns := "org-a/"
+	out, err := Render(sampleDocs(), canonical.CourseMeta{}, Options{OrgID: "11111111-1111-1111-1111-111111111111", CreatorID: "22222222-2222-2222-2222-222222222222", IDNamespace: ns, Additive: true})
+	require.NoError(t, err)
+	require.Contains(t, out, canonical.ID(ns+"test/section/lesson", "module"))
+	require.Contains(t, out, canonical.ID(ns+"test-course", "course"))
+	require.NotContains(t, out, canonical.ID("test/section/lesson", "module"))
+	require.NotContains(t, out, seededOrgID)
+	for _, banned := range []string{"BEGIN;", "COMMIT;", "DELETE FROM", "INSERT INTO enrollments"} {
+		require.NotContains(t, out, banned)
+	}
+	require.Contains(t, base, canonical.ID("test/section/lesson", "module"), "empty namespace keeps first-party ids")
 }

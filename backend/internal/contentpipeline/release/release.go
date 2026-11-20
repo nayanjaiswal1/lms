@@ -65,14 +65,17 @@ type Lab struct {
 
 // Manifest describes a bundle. Its canonical JSON bytes define the digest.
 type Manifest struct {
-	SchemaVersion    int               `json:"schema_version"`
-	GeneratorVersion string            `json:"generator_version"`
-	Course           string            `json:"course"`
-	Files            []File            `json:"files"`
-	Entities         []Entity          `json:"entities"`
-	Aliases          []canonical.Alias `json:"aliases"`
-	LabBlocks        []LabBlock        `json:"lab_blocks"`
-	Labs             []Lab             `json:"labs"`
+	SchemaVersion    int    `json:"schema_version"`
+	GeneratorVersion string `json:"generator_version"`
+	// IDNamespace is empty in a built bundle (first-party ids). The ingest
+	// service records the tenant namespace it rendered with in the stored copy.
+	IDNamespace string            `json:"id_namespace,omitempty"`
+	Course      string            `json:"course"`
+	Files       []File            `json:"files"`
+	Entities    []Entity          `json:"entities"`
+	Aliases     []canonical.Alias `json:"aliases"`
+	LabBlocks   []LabBlock        `json:"lab_blocks"`
+	Labs        []Lab             `json:"labs"`
 	// UnpinnedImages lists lab images referenced by tag only: the model holds
 	// no digest, so none is invented.
 	UnpinnedImages []string `json:"unpinned_images"`
@@ -112,7 +115,7 @@ func Build(t bundle.Tree) (Bundle, error) {
 	if len(errs) > 0 {
 		return Bundle{}, fmt.Errorf("release.Build: invalid bundle:\n%w", errors.Join(errs...))
 	}
-	if _, err := generator.Render(c.Docs, c.Meta); err != nil {
+	if _, err := generator.Render(c.Docs, c.Meta, generator.Options{}); err != nil {
 		return Bundle{}, fmt.Errorf("release.Build: render: %w", err)
 	}
 
@@ -326,4 +329,22 @@ func archive(t bundle.Tree, paths []string, manifest []byte) ([]byte, error) {
 		return nil, fmt.Errorf("release.Build: gzip: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// WithNamespace returns a copy of m recording ns, with every entity id
+// re-derived under it (same derivation as manifestFor and the generator).
+func (m Manifest) WithNamespace(ns string) Manifest {
+	out := m
+	out.IDNamespace = ns
+	out.Entities = make([]Entity, len(m.Entities))
+	for i, e := range m.Entities {
+		key, suffix := ns+e.StableKey, e.Kind
+		if e.Kind == "task" || e.Kind == "question" {
+			parent, child, _ := strings.Cut(e.StableKey, "#")
+			key, suffix = ns+parent, e.Kind+":"+child
+		}
+		e.ID = canonical.ID(key, suffix)
+		out.Entities[i] = e
+	}
+	return out
 }

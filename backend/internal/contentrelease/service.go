@@ -1,0 +1,305 @@
+// Package contentrelease is the tenant-facing service over content_releases:
+// it ingests a bundle archive into a draft release (blobs + additive course
+// rows), moves releases through verified/yanked, and resolves which release a
+// tenant is served. Migration 037 owns the immutability and transition rules;
+// this package never works around them.
+package contentrelease
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mindforge/backend/internal/contentpipeline/bundle"
+	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/generator"
+	"github.com/mindforge/backend/internal/contentpipeline/release"
+	"github.com/mindforge/backend/internal/storage"
+)
+
+// MaxArchiveBytes caps a submitted archive (compressed) before it is parsed.
+const MaxArchiveBytes = bundle.MaxTreeBytes
+
+var (
+	ErrTooLarge          = errors.New("contentrelease: archive exceeds the size limit")
+	ErrNotFound          = errors.New("contentrelease: not found")
+	ErrInvalidTransition = errors.New("contentrelease: invalid status transition")
+	ErrNotVerified       = errors.New("contentrelease: verification did not pass")
+	ErrNoRelease         = errors.New("contentrelease: no servable release")
+)
+
+// Release is one content_releases row without its manifest.
+type Release struct {
+	ID       string
+	CourseID string
+	Seq      int
+	Digest   string
+	Status   string
+}
+
+// IngestResult reports the release and whether this call created it.
+type IngestResult struct {
+	Release Release
+	Created bool
+}
+
+type Service struct {
+	pool  *pgxpool.Pool
+	store storage.PrivateStore
+}
+
+func New(pool *pgxpool.Pool, store storage.PrivateStore) *Service {
+	return &Service{pool: pool, store: store}
+}
+
+// ReadCapped reads r fully, failing with ErrTooLarge past MaxArchiveBytes.
+func ReadCapped(r io.Reader) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, MaxArchiveBytes+1))
+	if err != nil {
+		return nil, fmt.Errorf("contentrelease.ReadCapped: %w", err)
+	}
+	if len(b) > MaxArchiveBytes {
+		return nil, ErrTooLarge
+	}
+	return b, nil
+}
+
+// Namespace is the id namespace of a tenant's imports: ids derive from
+// (org, key), so they can never equal a first-party id or another tenant's.
+func Namespace(orgID string) string { return orgID + "/" }
+
+func blobDigest(sha string) string { return "sha256:" + sha }
+
+func blobKey(sha string) string { return "content-blobs/" + sha }
+
+const selectRelease = `SELECT r.id, r.course_id, r.seq, r.digest, r.status
+	FROM content_releases r JOIN courses c ON c.id = r.course_id`
+
+func scanRelease(row pgx.Row) (Release, error) {
+	var r Release
+	if err := row.Scan(&r.ID, &r.CourseID, &r.Seq, &r.Digest, &r.Status); err != nil {
+		return Release{}, err
+	}
+	return r, nil
+}
+
+// FindByDigest returns the org's own release with this digest. It joins
+// through courses.org_id so one org can never learn another org's digests.
+func (s *Service) FindByDigest(ctx context.Context, orgID, digest string) (Release, error) {
+	return findByDigest(ctx, s.pool, orgID, digest)
+}
+
+type querier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func findByDigest(ctx context.Context, q querier, orgID, digest string) (Release, error) {
+	r, err := scanRelease(q.QueryRow(ctx, selectRelease+` WHERE c.org_id = $1 AND r.digest = $2 ORDER BY r.created_at LIMIT 1`, orgID, digest))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Release{}, ErrNotFound
+	}
+	if err != nil {
+		return Release{}, fmt.Errorf("contentrelease.FindByDigest: %w", err)
+	}
+	return r, nil
+}
+
+// Ingest validates archive, stores its blobs and, in one transaction, records
+// a draft release and additively upserts the course rows under the org's id
+// namespace. Re-ingesting a digest the org already holds changes nothing and
+// returns the existing release. Nothing is ever deleted: modules the bundle no
+// longer lists are soft-deleted and their labs unpublished.
+func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []byte) (IngestResult, error) {
+	if _, err := uuid.Parse(orgID); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: invalid org id: %w", err)
+	}
+	if _, err := uuid.Parse(actorID); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: invalid actor id: %w", err)
+	}
+	if len(archive) > MaxArchiveBytes {
+		return IngestResult{}, ErrTooLarge
+	}
+	tree, err := release.ReadArchive(archive)
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+	}
+	b, err := release.Build(tree) // validation + canonical-form check; the digest is recomputed, never trusted
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+	}
+	c, err := bundle.ToCanonical(tree)
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+	}
+	ns := Namespace(orgID)
+	meta := c.Meta
+	meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
+	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: actorID, IDNamespace: ns, Additive: true})
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+	}
+	m := b.Manifest.WithNamespace(ns)
+	manifestJSON, err := json.Marshal(m)
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: manifest: %w", err)
+	}
+	courseID := canonical.ID(ns+m.Course, "course")
+
+	// Cheap pre-check so a repeat never re-uploads; the in-tx check is authoritative.
+	if r, err := s.FindByDigest(ctx, orgID, b.Digest); err == nil {
+		return IngestResult{Release: r}, nil
+	} else if !errors.Is(err, ErrNotFound) {
+		return IngestResult{}, err
+	}
+
+	blobs, err := s.putBlobs(ctx, tree)
+	if err != nil {
+		return IngestResult{}, err
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// Serialise ingests of one course: the loser of a race finds the winner's release.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, courseID); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: lock: %w", err)
+	}
+	if r, err := findByDigest(ctx, tx, orgID, b.Digest); err == nil {
+		return IngestResult{Release: r}, nil
+	} else if !errors.Is(err, ErrNotFound) {
+		return IngestResult{}, err
+	}
+
+	if _, err := tx.Exec(ctx, script); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: upsert course rows: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE courses SET source = 'bundle' WHERE id = $1 AND org_id = $2 AND source <> 'bundle'`, courseID, orgID); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: mark course: %w", err)
+	}
+
+	rel, err := scanRelease(tx.QueryRow(ctx, `INSERT INTO content_releases (course_id, digest, manifest, created_by)
+		VALUES ($1, $2, $3, $4) ON CONFLICT (course_id, digest) DO NOTHING
+		RETURNING id, course_id, seq, digest, status`, courseID, b.Digest, manifestJSON, actorID))
+	if errors.Is(err, pgx.ErrNoRows) { // lost a race the advisory lock should have prevented; still correct
+		r, ferr := findByDigest(ctx, tx, orgID, b.Digest)
+		return IngestResult{Release: r}, ferr
+	}
+	if err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: insert release: %w", err)
+	}
+
+	if err := insertBlobs(ctx, tx, rel.ID, blobs); err != nil {
+		return IngestResult{}, err
+	}
+	if err := followAliases(ctx, tx, courseID, m); err != nil {
+		return IngestResult{}, err
+	}
+	if err := softDeleteRemoved(ctx, tx, courseID, m); err != nil {
+		return IngestResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: commit: %w", err)
+	}
+	return IngestResult{Release: rel, Created: true}, nil
+}
+
+type blob struct {
+	digest string
+	size   int64
+	key    string
+}
+
+// putBlobs uploads each distinct file under its content-addressed key. Upload
+// is idempotent, so re-sending a known blob is harmless; rows are written in
+// the release transaction, after the bytes are safely stored.
+func (s *Service) putBlobs(ctx context.Context, t bundle.Tree) ([]blob, error) {
+	seen := map[string]bool{}
+	var out []blob
+	for _, content := range t {
+		sum := sha256.Sum256(content)
+		sha := hex.EncodeToString(sum[:])
+		if seen[sha] {
+			continue
+		}
+		seen[sha] = true
+		if err := s.store.Upload(ctx, blobKey(sha), "application/octet-stream", bytes.NewReader(content), int64(len(content))); err != nil {
+			return nil, fmt.Errorf("contentrelease.Ingest: store blob: %w", err)
+		}
+		out = append(out, blob{digest: blobDigest(sha), size: int64(len(content)), key: blobKey(sha)})
+	}
+	return out, nil
+}
+
+func insertBlobs(ctx context.Context, tx pgx.Tx, releaseID string, blobs []blob) error {
+	digests, sizes, keys := make([]string, len(blobs)), make([]int64, len(blobs)), make([]string, len(blobs))
+	for i, b := range blobs {
+		digests[i], sizes[i], keys[i] = b.digest, b.size, b.key
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO content_blobs (digest, size, storage_key, last_pinned_at)
+		SELECT d, s, k, now() FROM unnest($1::text[], $2::bigint[], $3::text[]) AS x(d, s, k)
+		ON CONFLICT (digest) DO UPDATE SET last_pinned_at = now(), gc_marked_at = NULL`, digests, sizes, keys); err != nil {
+		return fmt.Errorf("contentrelease.Ingest: blobs: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO content_blob_refs (release_id, digest) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, releaseID, digests); err != nil {
+		return fmt.Errorf("contentrelease.Ingest: blob refs: %w", err)
+	}
+	return nil
+}
+
+func moduleIDs(m release.Manifest) map[string]string {
+	ids := map[string]string{} // stable key -> namespaced module id
+	for _, e := range m.Entities {
+		if e.Kind == "module" {
+			ids[e.StableKey] = e.ID
+		}
+	}
+	return ids
+}
+
+// followAliases moves learner-owned rows from a renamed module's old id to the
+// new one. Only module aliases are followed (a from_key's kind is unknown once
+// it is gone, so the to_key's kind decides). A row is skipped when the learner
+// already has one on the new module, so no unique constraint can fail.
+func followAliases(ctx context.Context, tx pgx.Tx, courseID string, m release.Manifest) error {
+	mods := moduleIDs(m)
+	for _, a := range m.Aliases {
+		to, ok := mods[a.ToKey]
+		if !ok {
+			continue
+		}
+		from := canonical.ID(m.IDNamespace+a.FromKey, "module")
+		if from == to {
+			continue
+		}
+		stmts := []string{
+			`UPDATE module_progress t SET module_id = $2, updated_at = now() WHERE t.module_id = $1 AND t.course_id = $3
+				AND NOT EXISTS (SELECT 1 FROM module_progress x WHERE x.user_id = t.user_id AND x.module_id = $2)`,
+			`UPDATE system_design_attempts t SET module_id = $2 WHERE t.module_id = $1
+				AND NOT EXISTS (SELECT 1 FROM system_design_attempts x WHERE x.user_id = t.user_id AND x.module_id = $2)`,
+			`UPDATE system_design_chat_messages t SET module_id = $2 WHERE t.module_id = $1
+				AND NOT EXISTS (SELECT 1 FROM system_design_chat_messages x WHERE x.user_id = t.user_id AND x.module_id = $2)`,
+			`UPDATE revision_plan_topics SET module_id = $2 WHERE module_id = $1`,
+			`UPDATE lab_sessions SET module_id = $2 WHERE module_id = $1`,
+		}
+		for _, q := range stmts {
+			// every statement is bounded to a from-module that belongs to this course
+			guarded := q + ` AND EXISTS (SELECT 1 FROM course_modules cm WHERE cm.id = $1 AND cm.course_id = $3)`
+			if _, err := tx.Exec(ctx, guarded, from, to, courseID); err != nil {
+				return fmt.Errorf("contentrelease.Ingest: follow alias %s -> %s: %w", a.FromKey, a.ToKey, err)
+			}
+		}
+	}
+	return nil
+}

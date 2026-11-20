@@ -19,7 +19,7 @@ const (
 // to renderLabRows for the rest. Mirrors the 4-step shape of
 // backend/db/fixtures/k8s_08_lab1.sql exactly, with canonical.ID-derived
 // UUIDs in place of the old ad-hoc hex ones.
-func renderLab(out *strings.Builder, courseID, sectionID string, lab *canonical.Lab) error {
+func renderLab(out *strings.Builder, o Options, courseID, sectionID string, lab *canonical.Lab) error {
 	moduleID := canonical.ID(lab.IDKey, "module")
 	labID := canonical.ID(lab.IDKey, "lab") // must match renderLabRows' own derivation below
 	estMinutes := lab.EstimatedMinutes
@@ -39,7 +39,7 @@ func renderLab(out *strings.Builder, courseID, sectionID string, lab *canonical.
 		sqlString(labID), sqlBool(lab.IsRequired),
 	)
 
-	return renderLabRows(out, courseID, moduleID, lab.IDKey, lab.Title, &lab.LabSpec)
+	return renderLabRows(out, o, courseID, moduleID, lab.IDKey, lab.Title, &lab.LabSpec)
 }
 
 // renderLabRows emits, in FK-safe order, everything a lab needs once its
@@ -51,9 +51,9 @@ func renderLab(out *strings.Builder, courseID, sectionID string, lab *canonical.
 // has no type constraint on module_id — which is what lets a `kind: lesson`
 // doc attach a lab directly to its own notes module (see renderLesson) rather
 // than requiring a separate `kind: lab` module in the section.
-func renderLabRows(out *strings.Builder, courseID, moduleID, idKey, title string, spec *canonical.LabSpec) error {
+func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, title string, spec *canonical.LabSpec) error {
 	if spec.Recipe != "" {
-		return renderRecipeLabRows(out, courseID, moduleID, idKey, title, spec)
+		return renderRecipeLabRows(out, o, courseID, moduleID, idKey, title, spec)
 	}
 	labID := canonical.ID(idKey, "lab")
 	versionID := canonical.ID(idKey, "version")
@@ -80,11 +80,11 @@ func renderLabRows(out *strings.Builder, courseID, moduleID, idKey, title string
 	}
 	fmt.Fprintf(out,
 		"INSERT INTO lab_definitions (id, org_id, course_id, module_id, scope, title, description, lab_type, environment, preview_port, setup_script, run_script, max_duration, max_resets, hint_penalty_pct, is_required, is_published, published_version_id, workspace_layout, created_by)\nVALUES (%s, %s, %s, %s, 'module', %s, NULL, %s, %s, %s, %s, %s, %s, %s, %s, %s, false, NULL, %s, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_type=EXCLUDED.lab_type, environment=EXCLUDED.environment, preview_port=EXCLUDED.preview_port, setup_script=EXCLUDED.setup_script, run_script=EXCLUDED.run_script, max_duration=EXCLUDED.max_duration, max_resets=EXCLUDED.max_resets, hint_penalty_pct=EXCLUDED.hint_penalty_pct, is_required=EXCLUDED.is_required, workspace_layout=EXCLUDED.workspace_layout, updated_at=now();\n\n",
-		sqlString(labID), sqlString(seededOrgID), sqlString(courseID), sqlString(moduleID),
+		sqlString(labID), sqlString(o.OrgID), sqlString(courseID), sqlString(moduleID),
 		sqlString(title),
 		sqlString(spec.LabType), sqlString(spec.Environment), sqlInt(spec.PreviewPort), dollarQuote("script", setupScript), runScript,
 		sqlInt(maxDuration), sqlInt(maxResets), sqlInt(spec.HintPenaltyPct), sqlBool(spec.IsRequired),
-		sqlString(workspaceLayout), sqlString(seededInstructorID),
+		sqlString(workspaceLayout), sqlString(o.CreatorID),
 	)
 
 	// 1b. Prune and park existing task rows before the upserts below. A task
@@ -99,11 +99,16 @@ func renderLabRows(out *strings.Builder, courseID, moduleID, idKey, title string
 		taskIDs = append(taskIDs, sqlString(canonical.ID(idKey, "task:"+task.IDKey)))
 		itemIDs = append(itemIDs, sqlString(canonical.ID(idKey, "version-item:"+task.IDKey)))
 	}
-	fmt.Fprintf(out,
-		"DELETE FROM lab_task_version_items WHERE task_version_id = %s%s;\nUPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = %s;\nDELETE FROM lab_tasks WHERE lab_id = %s%s;\nUPDATE lab_tasks SET position = position + 100000 WHERE lab_id = %s;\n\n",
-		sqlString(versionID), notInClause("id", itemIDs), sqlString(versionID),
-		sqlString(labID), notInClause("id", taskIDs), sqlString(labID),
-	)
+	// Park live positions; prune stale rows only in first-party output
+	// (lab_task_completions cascade from the items, so additive never deletes).
+	if !o.Additive {
+		fmt.Fprintf(out, "DELETE FROM lab_task_version_items WHERE task_version_id = %s%s;\n", sqlString(versionID), notInClause("id", itemIDs))
+	}
+	fmt.Fprintf(out, "UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = %s;\n", sqlString(versionID))
+	if !o.Additive {
+		fmt.Fprintf(out, "DELETE FROM lab_tasks WHERE lab_id = %s%s;\n", sqlString(labID), notInClause("id", taskIDs))
+	}
+	fmt.Fprintf(out, "UPDATE lab_tasks SET position = position + 100000 WHERE lab_id = %s;\n\n", sqlString(labID))
 
 	// 2. lab_tasks (live editable copy).
 	snapshots := make([]taskSnapshotJSON, 0, len(spec.Tasks))
@@ -152,7 +157,7 @@ func renderLabRows(out *strings.Builder, courseID, moduleID, idKey, title string
 	}
 	fmt.Fprintf(out,
 		"INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)\nVALUES (%s, %s, 1, %s::jsonb, %s)\nON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;\n\n",
-		sqlString(versionID), sqlString(labID), dollarQuote("json", string(tasksJSON)), sqlString(seededInstructorID),
+		sqlString(versionID), sqlString(labID), dollarQuote("json", string(tasksJSON)), sqlString(o.CreatorID),
 	)
 
 	// 3b. lab_task_version_items — the rows sessions actually read.
