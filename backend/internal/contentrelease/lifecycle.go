@@ -49,7 +49,9 @@ func softDeleteRemoved(ctx context.Context, tx pgx.Tx, courseID string, m releas
 // result for exactly this release digest. It is idempotent for a release that
 // is already verified.
 func (s *Service) MarkVerified(ctx context.Context, orgID, releaseID string, res *verify.Result) error {
-	if res == nil || !res.Passed() {
+	// A tenant release is only released by a result produced under the tenant
+	// rules (no skipped non-exempt lab, no recipe lab, every lab gradable).
+	if res == nil || !res.Tenant || !res.Passed() {
 		return ErrNotVerified
 	}
 	cur, err := s.get(ctx, orgID, releaseID)

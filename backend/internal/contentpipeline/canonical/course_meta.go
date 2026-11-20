@@ -78,5 +78,24 @@ func ParseCourseMeta(raw []byte) (CourseMeta, error) {
 	if meta.Difficulty != "" && !validDifficulties[meta.Difficulty] {
 		return CourseMeta{}, fmt.Errorf("invalid difficulty %q", meta.Difficulty)
 	}
+	if err := meta.checkText(); err != nil {
+		return CourseMeta{}, err
+	}
 	return meta, nil
+}
+
+// checkText rejects control characters in every course-level field.
+func (m CourseMeta) checkText() error {
+	tc := textCheck{ctx: "course.yaml"}
+	tc.line("slug", m.Slug)
+	tc.line("title", m.Title)
+	tc.body("description", m.Description)
+	tc.line("difficulty", m.Difficulty)
+	tc.lines("tags", m.Tags)
+	tc.line("cover_url", m.CoverURL)
+	for i, a := range m.Aliases {
+		tc.line(fmt.Sprintf("aliases[%d] from_key", i), a.FromKey)
+		tc.line(fmt.Sprintf("aliases[%d] to_key", i), a.ToKey)
+	}
+	return errors.Join(tc.errs...)
 }

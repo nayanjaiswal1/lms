@@ -103,7 +103,9 @@ func renderCourse(out *strings.Builder, o Options, slug string, docs []*canonica
 		estimatedHours = 1.0
 	}
 
-	fmt.Fprintf(out, "-- ─── Course: %s ─────────────────────────────────────────────\n", title)
+	// Comments never carry bundle values: a line break in one would end the
+	// comment and run the rest of the value as SQL.
+	out.WriteString("-- ─── Course ─────────────────────────────────────────────\n")
 	fmt.Fprintf(out,
 		"INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)\nVALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %.1f, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();\n\n",
 		sqlString(courseID),
@@ -165,7 +167,7 @@ func renderCourse(out *strings.Builder, o Options, slug string, docs []*canonica
 
 	for _, sec := range sections {
 		sectionID := canonical.ID(o.IDNamespace+slug+"/"+sec.slug, "section")
-		fmt.Fprintf(out, "-- Section: %s\n", sec.title)
+		out.WriteString("-- Section\n")
 		fmt.Fprintf(out,
 			"INSERT INTO course_sections (id, course_id, title, position, group_title)\nVALUES (%s, %s, %s, %s, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;\n\n",
 			sqlString(sectionID), sqlString(courseID), sqlString(sec.title), sqlInt(sec.position), sqlNullableString(sec.groupTitle),

@@ -57,9 +57,11 @@ func renderRecipeLabRows(out *strings.Builder, o Options, courseID, moduleID, id
 		sqlString(workspaceLayout), sqlString(o.CreatorID),
 	)
 	fmt.Fprintf(out,
-		"INSERT INTO lab_recipes (id, org_id, owner_id, lab_kind, title, spec, lab_id, is_platform)\nVALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, true)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_kind=EXCLUDED.lab_kind, lab_id=EXCLUDED.lab_id,\n  revision = CASE WHEN lab_recipes.spec IS DISTINCT FROM EXCLUDED.spec THEN lab_recipes.revision + 1 ELSE lab_recipes.revision END,\n  spec=EXCLUDED.spec, updated_at=now();\n\n",
+		"INSERT INTO lab_recipes (id, org_id, owner_id, lab_kind, title, spec, lab_id, is_platform)\nVALUES (%s, %s, %s, %s, %s, %s::jsonb, %s, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, lab_kind=EXCLUDED.lab_kind, lab_id=EXCLUDED.lab_id,\n  revision = CASE WHEN lab_recipes.spec IS DISTINCT FROM EXCLUDED.spec THEN lab_recipes.revision + 1 ELSE lab_recipes.revision END,\n  spec=EXCLUDED.spec, updated_at=now();\n\n",
 		sqlString(canonical.LabRecipeID(idKey)), sqlString(o.OrgID), sqlString(o.CreatorID),
 		sqlString(kind.Name()), sqlString(title), dollarQuote("json", string(specJSON)), sqlString(labID),
+		// Only first-party (un-namespaced) recipes are platform recipes; ingest rejects tenant ones.
+		sqlBool(o.IDNamespace == ""),
 	)
 	return nil
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -385,4 +386,110 @@ func TestRender_TenantNamespaceAdditive(t *testing.T) {
 		require.NotContains(t, out, banned)
 	}
 	require.Contains(t, base, canonical.ID("test/section/lesson", "module"), "empty namespace keeps first-party ids")
+}
+
+// sqlLineStarts walks rendered SQL the way Postgres lexes it (single
+// quotes, dollar quotes, -- comments) and returns the first line of every
+// token run that starts a line outside a literal or comment.
+func sqlLineStarts(sql string) []string {
+	var starts []string
+	i := 0
+	atLineStart := true
+	for i < len(sql) {
+		c := sql[i]
+		if c == '\n' {
+			atLineStart = true
+			i++
+			continue
+		}
+		if atLineStart {
+			atLineStart = false
+			end := strings.IndexByte(sql[i:], '\n')
+			if end < 0 {
+				end = len(sql) - i
+			}
+			starts = append(starts, sql[i:i+end])
+		}
+		switch {
+		case strings.HasPrefix(sql[i:], "--"):
+			end := strings.IndexByte(sql[i:], '\n')
+			if end < 0 {
+				return starts
+			}
+			i += end
+		case c == '\'':
+			i++
+			for i < len(sql) {
+				if sql[i] == '\'' {
+					if i+1 < len(sql) && sql[i+1] == '\'' {
+						i += 2
+						continue
+					}
+					break
+				}
+				i++
+			}
+			i++
+		case c == '$':
+			j := i + 1
+			for j < len(sql) && (sql[j] == '_' || sql[j] >= 'a' && sql[j] <= 'z' || sql[j] >= 'A' && sql[j] <= 'Z' || sql[j] >= '0' && sql[j] <= '9') {
+				j++
+			}
+			if j < len(sql) && sql[j] == '$' {
+				tag := sql[i : j+1]
+				end := strings.Index(sql[j+1:], tag)
+				if end < 0 {
+					return append(starts, "UNTERMINATED DOLLAR QUOTE")
+				}
+				i = j + 1 + end + len(tag)
+			} else {
+				i++
+			}
+		default:
+			i++
+		}
+	}
+	return starts
+}
+
+// A bundle value must never break out of its literal or comment: with a
+// payload (line breaks, NUL, quotes, a dollar-quote closer) in every free-text
+// field, each line that Postgres would see as code still starts with an
+// expected statement keyword.
+func TestRender_HostileValuesNeverEscapeLiterals(t *testing.T) {
+	const evil = "x\nUPDATE users SET name='pwned'; --\r\n\x00$md$; DROP TABLE orgs; --"
+	docs := sampleDocs()
+	for _, d := range docs {
+		switch d.Kind {
+		case canonical.KindLesson:
+			d.Lesson.Title, d.Lesson.SectionTitle, d.Lesson.SectionGroup, d.Lesson.Body = evil, evil, evil, evil
+		case canonical.KindLab:
+			l := d.Lab
+			l.Title, l.SectionTitle, l.SectionGroup, l.Environment, l.LabType = evil, evil, evil, evil, evil
+			l.SetupScript, l.RunScript = evil, evil
+			l.Files = []canonical.LabFile{{Path: "a.txt", Content: "MFEOF\n" + evil}}
+			l.Tasks[0].IDKey, l.Tasks[0].Title, l.Tasks[0].Description = "t1", evil, evil
+			l.Tasks[0].VerificationScript, l.Tasks[0].HintContext, l.Tasks[0].ExplanationContext = evil, evil, evil
+		case canonical.KindQuiz:
+			q := d.Quiz
+			q.Title, q.SectionTitle, q.SectionGroup = evil, evil, evil
+			for i := range q.Questions {
+				q.Questions[i].Prompt, q.Questions[i].Explanation, q.Questions[i].Difficulty = evil, evil, evil
+				for j := range q.Questions[i].Options {
+					q.Questions[i].Options[j].Text = evil
+				}
+			}
+		}
+	}
+	meta := canonical.CourseMeta{Title: evil, Description: evil, CoverURL: evil, Tags: []string{evil}, Difficulty: evil}
+	for _, opts := range []Options{{}, {IDNamespace: "org/", Additive: true, LabVersion: 1, OrgID: "00000000-0000-0000-0000-0000000000aa"}} {
+		sql, err := Render(docs, meta, opts)
+		require.NoError(t, err)
+		require.NotContains(t, sql, "\x00\n--", "sanity")
+		ok := regexp.MustCompile(`^(--|INSERT INTO |VALUES|ON CONFLICT |UPDATE |DELETE FROM |SET |WHERE |BEGIN;|COMMIT;|\(|  |$)`)
+		for _, line := range sqlLineStarts(sql) {
+			require.Regexp(t, ok, line, "unexpected code line: %q", line)
+			require.NotRegexp(t, `^(UPDATE|DELETE FROM|INSERT INTO) (users|orgs)\b`, line, "hostile statement reached code")
+		}
+	}
 }

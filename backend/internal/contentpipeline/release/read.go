@@ -52,6 +52,9 @@ func ReadArchive(raw []byte) (bundle.Tree, error) {
 			return nil, fmt.Errorf("release.ReadArchive: %s: exceeds the size limits", h.Name)
 		}
 		if h.Name == "manifest.json" {
+			if manifest != nil {
+				return nil, errors.New("release.ReadArchive: duplicate entry manifest.json")
+			}
 			manifest = b
 			continue
 		}

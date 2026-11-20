@@ -156,3 +156,74 @@ func TestVerifyBundleRequiresIsolation(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func specBundle(t *testing.T, spec canonical.LabSpec) (release.Bundle, bundle.Tree) {
+	t.Helper()
+	meta := canonical.CourseMeta{Slug: "c", Title: "C", Description: "d", Difficulty: "beginner"}
+	lab := &canonical.Lab{
+		Common:  canonical.Common{Kind: canonical.KindLab, IDKey: "l", Course: "c", Section: "s", SectionTitle: "S", Title: "L"},
+		LabSpec: spec,
+	}
+	tr, err := bundle.FromCanonical(bundle.Course{Meta: meta, Docs: []*canonical.Document{{Kind: canonical.KindLab, Lab: lab}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := release.Build(tr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b, tr
+}
+
+// Invariant 5: a tenant lab with nothing to grade fails; first-party skips it.
+func TestVerifyBundleTenantUngradableLabFails(t *testing.T) {
+	b, tr := specBundle(t, canonical.LabSpec{LabType: "playground", Environment: "img:1"})
+	for _, tenant := range []bool{false, true} {
+		res, err := VerifyBundle(context.Background(), &fakeRT{}, b, tr, Options{Tenant: tenant})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tenant && (res.Passed() || len(res.Labs[0].Failures) == 0 || res.Labs[0].Skipped != "") {
+			t.Errorf("tenant: ungradable lab must fail, got %+v", res.Labs[0])
+		}
+		if !tenant && (!res.Passed() || len(res.Skipped()) != 1) {
+			t.Errorf("first-party: ungradable lab stays a skip, got %+v", res.Labs[0])
+		}
+	}
+}
+
+// A code lab is the only permitted tenant skip, and it is exempt.
+func TestVerifyBundleTenantCodeLabSkipIsExempt(t *testing.T) {
+	b, tr := specBundle(t, canonical.LabSpec{LabType: "code", Environment: "img:1",
+		Tasks: []canonical.Task{{IDKey: "t1", Title: "T", Description: "d", Points: 1, VerificationScript: "x"}}})
+	res, err := VerifyBundle(context.Background(), &fakeRT{}, b, tr, Options{Tenant: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.Passed() || !res.Labs[0].Exempt || res.Labs[0].Skipped == "" {
+		t.Errorf("code lab should be an exempt skip, got %+v", res.Labs[0])
+	}
+}
+
+func TestResultPassedTenantRejectsNonExemptSkip(t *testing.T) {
+	skipped := LabResult{Key: "l", Skipped: "why"}
+	if (&Result{Tenant: true, Labs: []LabResult{skipped}}).Passed() {
+		t.Error("tenant result with a non-exempt skip must not pass")
+	}
+	if !(&Result{Labs: []LabResult{skipped}}).Passed() {
+		t.Error("first-party skip must not fail the result")
+	}
+}
+
+func TestVerifyBundleTenantCacheKeyedSeparately(t *testing.T) {
+	b, tr := labBundle(t)
+	rt := &fakeRT{}
+	cache := &MemCache{}
+	if _, err := VerifyBundle(context.Background(), rt, b, tr, Options{Cache: cache, RuntimeID: "r"}); err != nil {
+		t.Fatal(err)
+	}
+	res, err := VerifyBundle(context.Background(), rt, b, tr, Options{Cache: cache, RuntimeID: "r", Tenant: true})
+	if err != nil || !res.Tenant {
+		t.Errorf("tenant run must not reuse a first-party cached result: %+v %v", res, err)
+	}
+}

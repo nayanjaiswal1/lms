@@ -57,7 +57,7 @@ func archive(t *testing.T, lessons map[string]string, aliases ...canonical.Alias
 			continue
 		}
 		c.Docs = append(c.Docs, &canonical.Document{Kind: canonical.KindLesson, Lesson: &canonical.Lesson{
-			Common: canonical.Common{Kind: canonical.KindLesson, IDKey: k, Course: "demo", Section: "s", SectionTitle: "S",
+			Common: canonical.Common{Kind: canonical.KindLesson, IDKey: "demo/" + k, Course: "demo", Section: "s", SectionTitle: "S",
 				SectionPosition: 1, Title: "T " + k, Position: pos, EstimatedMinutes: 5, Source: []string{"x"}},
 			Body: body,
 		}})
@@ -100,7 +100,7 @@ func (e env) ingest(t *testing.T, org string, b release.Bundle) contentrelease.I
 
 func (e env) verifyRel(t *testing.T, org string, r contentrelease.Release) {
 	t.Helper()
-	require.NoError(t, e.svc.MarkVerified(context.Background(), org, r.ID, &verify.Result{Digest: r.Digest}))
+	require.NoError(t, e.svc.MarkVerified(context.Background(), org, r.ID, &verify.Result{Digest: r.Digest, Tenant: true}))
 }
 
 // ingestLive ingests, verifies (track-latest activates) and returns the release.
@@ -215,13 +215,13 @@ func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 	ctx := context.Background()
 	v1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha", "b": "beta"}))
 	course := v1.CourseID
-	modID := func(key string) string { return canonical.ID(contentrelease.Namespace(e.orgA)+key, "module") }
+	modID := func(key string) string { return canonical.ID(contentrelease.Namespace(e.orgA)+"demo/"+key, "module") }
 	for _, k := range []string{"a", "b"} {
 		_, err := e.pool.Exec(ctx, `INSERT INTO module_progress (user_id, module_id, course_id, status) VALUES ($1,$2,$3,'completed')`, e.user, modID(k), course)
 		require.NoError(t, err)
 	}
 	// a -> a2 (alias), b removed.
-	v2 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a2": "alpha"}, canonical.Alias{FromKey: "a", ToKey: "a2"}))
+	v2 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a2": "alpha"}, canonical.Alias{FromKey: "demo/a", ToKey: "demo/a2"}))
 	require.Equal(t, 2, v2.Seq)
 
 	var onNew, onOldA, onB int
@@ -258,8 +258,8 @@ func TestResolveReleasePinnedLatestNeverYanked(t *testing.T) {
 	_, err := e.svc.ResolveRelease(ctx, e.orgA, course)
 	require.ErrorIs(t, err, contentrelease.ErrNoRelease, "drafts are never served")
 
-	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r2.Digest}), contentrelease.ErrNotVerified)
-	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgB, r1.ID, &verify.Result{Digest: r1.Digest}), contentrelease.ErrNotFound)
+	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r2.Digest, Tenant: true}), contentrelease.ErrNotVerified)
+	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgB, r1.ID, &verify.Result{Digest: r1.Digest, Tenant: true}), contentrelease.ErrNotFound)
 	e.verifyRel(t, e.orgA, r1)
 	e.verifyRel(t, e.orgA, r2)
 	resolve := func() string {
@@ -277,7 +277,7 @@ func TestResolveReleasePinnedLatestNeverYanked(t *testing.T) {
 
 	require.NoError(t, e.svc.Yank(ctx, e.orgA, r1.ID, "bad lab"))
 	require.Equal(t, r2.ID, resolve(), "yanked pin falls back to latest verified")
-	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r1.Digest}), contentrelease.ErrInvalidTransition)
+	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r1.Digest, Tenant: true}), contentrelease.ErrInvalidTransition)
 	require.ErrorIs(t, e.svc.Activate(ctx, e.orgA, r1.ID), contentrelease.ErrNotVerified, "yanked cannot be activated")
 
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, course, nil))
@@ -321,7 +321,7 @@ func labArchive(t *testing.T, desc string) release.Bundle {
 	t.Helper()
 	c := bundle.Course{Meta: canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}}
 	c.Docs = append(c.Docs, &canonical.Document{Kind: canonical.KindLab, Lab: &canonical.Lab{
-		Common: canonical.Common{Kind: canonical.KindLab, IDKey: "l1", Course: "demo", Section: "s", SectionTitle: "S",
+		Common: canonical.Common{Kind: canonical.KindLab, IDKey: "demo/l1", Course: "demo", Section: "s", SectionTitle: "S",
 			SectionPosition: 1, Title: "Lab", Position: 0, EstimatedMinutes: 10, Source: []string{"x"}},
 		LabSpec: canonical.LabSpec{LabType: "terminal", Environment: "mindforge/lab-k8s:1.31", MaxDuration: 60, MaxResets: 3,
 			SetupScript: "echo hi", Tasks: []canonical.Task{{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}}},
@@ -337,7 +337,7 @@ func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingestLive(t, e.orgA, labArchive(t, "first"))
-	labID := canonical.ID(contentrelease.Namespace(e.orgA)+"l1", "lab")
+	labID := canonical.ID(contentrelease.Namespace(e.orgA)+"demo/l1", "lab")
 
 	var v1ID string
 	var v1Ver int

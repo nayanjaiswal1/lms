@@ -38,30 +38,42 @@ type Options struct {
 	// runtime (lab images) it ran on.
 	Cache     Cache
 	RuntimeID string
+	// Tenant verifies an untrusted tenant bundle under invariant 5: every lab
+	// must have a gradable task and be proven by a container run. Recipe labs
+	// are failures and the only permitted skip is a code lab (graded by the
+	// code executor, no container), which is recorded as Exempt. First-party
+	// bundles (Tenant false) keep recipe labs verified by coursegen blocks verify.
+	Tenant bool
 	// OnLab, when set, receives each lab's result as it finishes.
 	OnLab func(LabResult)
 }
 
 // LabResult is one lab's outcome.
 type LabResult struct {
-	Key      string   `json:"key"`
-	Type     string   `json:"type"`
-	Skipped  string   `json:"skipped,omitempty"` // why the lab was not verified
+	Key     string `json:"key"`
+	Type    string `json:"type"`
+	Skipped string `json:"skipped,omitempty"` // why the lab was not verified
+	// Exempt marks a skip that a tenant release may carry (code labs only).
+	Exempt   bool     `json:"exempt,omitempty"`
 	Failures []string `json:"failures,omitempty"`
 }
 
 // Result is a bundle's verification outcome.
 type Result struct {
-	Digest    string      `json:"digest"`
-	RuntimeID string      `json:"runtime_id,omitempty"`
-	Labs      []LabResult `json:"labs"`
+	Digest    string `json:"digest"`
+	RuntimeID string `json:"runtime_id,omitempty"`
+	// Tenant records that the result was produced under the tenant rules
+	// (Options.Tenant); only such a result may release tenant content.
+	Tenant bool        `json:"tenant,omitempty"`
+	Labs   []LabResult `json:"labs"`
 }
 
-// Passed reports whether no lab failed. Skipped labs are not failures but are
-// not verified either; see Skipped.
+// Passed reports whether no lab failed. First-party skips are not failures but
+// are not verified either (see Skipped); in a tenant result any skip that is
+// not Exempt fails the result.
 func (r *Result) Passed() bool {
 	for _, l := range r.Labs {
-		if len(l.Failures) > 0 {
+		if len(l.Failures) > 0 || (r.Tenant && l.Skipped != "" && !l.Exempt) {
 			return false
 		}
 	}
@@ -122,6 +134,9 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 		opts.Seeds = DefaultSeeds
 	}
 	key := Key(b.Digest, opts.RuntimeID)
+	if opts.Tenant {
+		key += "-tenant" // the same bundle verifies differently under the tenant rules
+	}
 	if opts.Cache != nil {
 		if r, hit, err := opts.Cache.Get(ctx, key); err != nil {
 			return nil, fmt.Errorf("verify.VerifyBundle: cache get: %w", err)
@@ -135,7 +150,7 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 	}
 	specs := labSpecs(course)
 
-	res := &Result{Digest: b.Digest, RuntimeID: opts.RuntimeID, Labs: []LabResult{}}
+	res := &Result{Digest: b.Digest, RuntimeID: opts.RuntimeID, Tenant: opts.Tenant, Labs: []LabResult{}}
 	for _, ml := range b.Manifest.Labs {
 		spec := specs[ml.StableKey]
 		if spec == nil {
@@ -143,10 +158,15 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 		}
 		lr := LabResult{Key: ml.StableKey, Type: spec.LabType}
 		switch {
+		case spec.RecipeSpec != nil && opts.Tenant:
+			lr.Failures = []string{"recipe labs are platform content and cannot be released by a tenant"}
 		case spec.RecipeSpec != nil:
 			lr.Skipped = "recipe lab: verified against the block tree by coursegen blocks verify"
 		case spec.LabType == "code":
 			lr.Skipped = "code lab: graded by the code executor, not a container"
+			lr.Exempt = opts.Tenant
+		case !hasGradableTask(spec) && opts.Tenant:
+			lr.Failures = []string{"no task has a verification_script, so nothing can be graded"}
 		case !hasGradableTask(spec):
 			lr.Skipped = "no task has a verification_script"
 		default:

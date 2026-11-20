@@ -134,7 +134,7 @@ func (v *Verifier) run(ctx context.Context, j verify.Job) error {
 	if err != nil {
 		return fmt.Errorf("contentrelease.Verify: %w", err)
 	}
-	res, err := verify.VerifyBundle(ctx, v.rt, b, tree, verify.Options{})
+	res, err := verify.VerifyBundle(ctx, v.rt, b, tree, verify.Options{Tenant: true})
 	if err != nil {
 		return err
 	}

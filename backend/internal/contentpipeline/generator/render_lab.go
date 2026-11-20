@@ -3,6 +3,7 @@ package generator
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
@@ -236,6 +237,7 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 func buildSetupScript(spec *canonical.LabSpec) string {
 	var b strings.Builder
 	if len(spec.Files) > 0 {
+		tag := heredocTag(spec.Files)
 		fmt.Fprintf(&b, "mkdir -p %s\n", labFileWorkdir)
 		seenDirs := map[string]bool{}
 		for _, f := range spec.Files {
@@ -246,12 +248,34 @@ func buildSetupScript(spec *canonical.LabSpec) string {
 				seenDirs[dir] = true
 				fmt.Fprintf(&b, "mkdir -p %s/%s && chmod 777 %s/%s\n", labFileWorkdir, dir, labFileWorkdir, dir)
 			}
-			fmt.Fprintf(&b, "cat > %s/%s <<'%s'\n%s\n%s\n", labFileWorkdir, f.Path, labFileHeredocTag, f.Content, labFileHeredocTag)
+			fmt.Fprintf(&b, "cat > %s/%s <<'%s'\n%s\n%s\n", labFileWorkdir, f.Path, tag, f.Content, tag)
 			fmt.Fprintf(&b, "chmod 666 %s/%s\n", labFileWorkdir, f.Path)
 		}
 	}
 	b.WriteString(spec.SetupScript)
 	return b.String()
+}
+
+// heredocTag returns labFileHeredocTag, extended with digits until no file
+// content has a line equal to it: a content line equal to the tag would end the
+// heredoc early and run the rest of the content as shell. Content that never
+// collides keeps the plain tag, so first-party output is unchanged.
+func heredocTag(files []canonical.LabFile) string {
+	tag := labFileHeredocTag
+	for n := 1; ; n++ {
+		clash := false
+		for _, f := range files {
+			for _, line := range strings.Split(f.Content, "\n") {
+				if strings.TrimSuffix(line, "\r") == tag || line == tag {
+					clash = true
+				}
+			}
+		}
+		if !clash {
+			return tag
+		}
+		tag = labFileHeredocTag + strconv.Itoa(n)
+	}
 }
 
 // parentDirs returns every directory prefix of a workdir-relative file path,
