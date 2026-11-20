@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getAllStudentProgress, getAttachableLabOptions, getCourseTree, getInstructorCourseBySlug, type StudentProgressRow } from "@/lib/server/courses";
 import { getWikiSpaces } from "@/lib/server/wiki";
+import { getFeatureConfig } from "@/lib/server/features";
+import { FEATURES } from "@/lib/features";
 import { ModuleEditor } from "@/components/courses/module-editor";
 import { ModuleLabAttach } from "@/components/courses/module-lab-attach";
 import { ModuleLabRequiredToggle } from "@/components/courses/module-lab-required-toggle";
@@ -37,11 +39,12 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
   }
   const id = course.id;
 
-  const [tree, wikiSpaces, progress, labOptions] = await Promise.all([
+  const [tree, wikiSpaces, progress, labOptions, { entitlements }] = await Promise.all([
     getCourseTree(id).catch(() => null),
     getWikiSpaces().catch(() => []),
     getAllStudentProgress(id).catch(() => [] as StudentProgressRow[]),
     getAttachableLabOptions(),
+    getFeatureConfig(),
   ]);
   if (!tree) notFound();
   const docsSpace = wikiSpaces.find((s) => s.course_id === id) ?? null;
@@ -83,7 +86,9 @@ export default async function InstructorCourseDetailPage({ params }: Props) {
               Preview as student
             </Link>
           )}
-          <CourseDocsToggle courseId={id} courseTitle={tree.title} existingSpaceSlug={docsSpace?.slug ?? null} />
+          {entitlements.includes(FEATURES.WIKI) && (
+            <CourseDocsToggle courseId={id} courseTitle={tree.title} existingSpaceSlug={docsSpace?.slug ?? null} />
+          )}
         </nav>
       </PageHeader>
 

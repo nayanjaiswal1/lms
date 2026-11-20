@@ -8,6 +8,7 @@ import (
 	"github.com/mindforge/backend/internal/config"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/entries"
+	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/mistakes"
@@ -40,6 +41,7 @@ type Router struct {
 	habitSvc         *habit.Service
 	wikiSvc          *wiki.Service
 	perms            *authz.Service
+	features         *features.Service
 	// embedder is nil when embeddings are not configured; related.go then matches by trigram only.
 	embedder ai.Embedder
 }
@@ -55,7 +57,7 @@ type Router struct {
 // same choice cmd/server/main.go already makes for its own standalone
 // assessment.Handler and secrets vault instances. perms resolves the wiki
 // tools' Access from the caller's live permission set.
-func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, systemDesignSvc *systemdesign.Service, perms *authz.Service, embedder ai.Embedder) *Router {
+func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, systemDesignSvc *systemdesign.Service, perms *authz.Service, featureSvc *features.Service, embedder ai.Embedder) *Router {
 	return &Router{
 		cfg: cfg, pool: pool, repo: NewRepo(pool),
 		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc,
@@ -67,6 +69,7 @@ func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, cour
 		habitSvc:    habit.NewService(habit.NewRepo(pool)),
 		wikiSvc:     wiki.NewService(wiki.NewRepo(pool), coursesRepo),
 		perms:       perms,
+		features:    featureSvc,
 		embedder:    embedder,
 	}
 }

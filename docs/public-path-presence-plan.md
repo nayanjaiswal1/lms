@@ -155,9 +155,9 @@ The skill works in two modes, because a guest has no account to email or write t
 | | Guest mode (no sign-in) | Connected mode (OAuth to `/mcp`) |
 |---|---|---|
 | Read the path and stats | `/mcp/public` | `/mcp` |
-| Create a plan | Agent builds it from the public items and the user's deadline, with no questions beyond date and daily time | User presses "Start this roadmap" (roadmaps cannot be subscribed to over MCP, there is no fork tool); agent finds the copy with `list_my_paths` and sets the schedule with `create_calendar_event` |
+| Create a plan | Agent builds it from the public items and the user's deadline, with no questions beyond date and daily time | User presses "Start this roadmap" (roadmaps cannot be subscribed to over MCP, there is no fork tool); agent finds the copy with `list_paths` and sets the schedule with `save_calendar_event` |
 | Daily reminder | Agent sets up email or calendar reminders with its own tools (see below). MindForge sends nothing | Existing MindForge digest and calendar email to the verified account email |
-| Update progress | Agent gives the user a progress link that updates the browser only (see below) | Agent calls `update_problem_progress` (and `get_progress_summary`) |
+| Update progress | Agent gives the user a progress link that updates the browser only (see below) | Agent calls `update_problem_progress` (and `get_mistake_history` with `summary`) |
 
 ### One skill, two modes
 

@@ -293,7 +293,7 @@ func tiptapToMarkdown(content json.RawMessage, resolveLink func(string) string) 
 // in this shape, e.g. path problem notes) produces. Exported so callers
 // can accept plain markdown over a token-metered channel like MCP instead
 // of hand-authoring TipTap JSON node-by-node — the same reason
-// create_wiki_page/update_wiki_page take OKF markdown, not raw content.
+// save_wiki_page takes OKF markdown, not raw content.
 func MarkdownToTipTap(body string) (json.RawMessage, error) {
 	return markdownToTiptap(body)
 }

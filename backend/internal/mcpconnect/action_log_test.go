@@ -52,8 +52,8 @@ func TestExtractTargetID_CreateToolsUseResultID(t *testing.T) {
 	if got := extractTargetID("add_path_items", spoof, result); got != "real-id" {
 		t.Fatalf("add_path_items target = %q, want real-id", got)
 	}
-	if got := extractTargetID("update_calendar_event", spoof, result); got != victimID {
-		t.Fatalf("update_calendar_event target = %q, want victimID (args authoritative)", got)
+	if got := extractTargetID("save_calendar_event", spoof, result); got != victimID {
+		t.Fatalf("save_calendar_event target = %q, want victimID (args authoritative)", got)
 	}
 }
 

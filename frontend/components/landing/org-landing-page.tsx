@@ -13,7 +13,7 @@ import { SessionMock } from "@/components/landing/landing-mockups";
 import { OrgAssessmentMock } from "@/components/landing/org-assessment-mock";
 import { OrgMembersMock } from "@/components/landing/org-members-mock";
 import { OrgRolesMock } from "@/components/landing/org-roles-mock";
-import { BatchChatMock, PublicTestMock, WikiMock } from "@/components/landing/org-product-mocks";
+import { BatchChatMock, PublicTestMock } from "@/components/landing/org-product-mocks";
 import {
   ORG_FAQS,
   ORG_SCENES,
@@ -30,7 +30,6 @@ const SCENE_VISUALS: Record<OrgSceneId, ReactNode> = {
   batches: <BatchChatMock />,
   assessments: <OrgAssessmentMock />,
   mentors: <SessionMock />,
-  wiki: <WikiMock />,
   "public-tests": <PublicTestMock />,
 };
 

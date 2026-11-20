@@ -27,6 +27,9 @@ func New(pool *pgxpool.Pool, entitlementsSvc *ent.Service, rdb *redis.Client) *R
 	return &Router{handler: newHandler(service), pool: pool, service: service}
 }
 
+// Service exposes the resolver so non-HTTP surfaces (the MCP server) honour the same flags.
+func (rt *Router) Service() *Service { return rt.service }
+
 // RequireFeature returns middleware that 403s callers not entitled to key.
 func (rt *Router) RequireFeature(key string) func(http.Handler) http.Handler {
 	return rt.service.RequireFeature(key)

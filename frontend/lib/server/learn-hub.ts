@@ -14,7 +14,6 @@ export interface HubStats {
   due_card_count: number;
   path_total_count: number;
   path_solved_count: number;
-  wiki_space_count: number;
   interview_exp_post_count: number;
 }
 

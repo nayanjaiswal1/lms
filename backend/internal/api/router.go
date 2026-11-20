@@ -285,7 +285,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// systemDesignRouter.Service so its tools share the exact same
 	// enrollment/authorization rules and daily plan rate limit as the
 	// student-facing API.
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), embedder)
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder)
 
 	// Notifications — generic, dependency-free in-app notification domain
 	// (Batch 5). Built before gitlabRouter below so its *notifications.Service
@@ -564,8 +564,11 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Wiki — spaces, pages, TipTap-editor content, versioning, comments,
 		// templates, search. Gated on content.wiki; space delete additionally
-		// requires the org admin role.
-		wikiRouter.RegisterRoutes(r, authzHandler.Service())
+		// requires the org admin role. Off by default per org (the "wiki" feature flag).
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature("wiki"))
+			wikiRouter.RegisterRoutes(r, authzHandler.Service())
+		})
 
 		// What Now? — deterministic task-triage: capture, pick-now scoring,
 		// plan-today, breakdown, stuck resolution, weekly recap. Also backs

@@ -126,9 +126,15 @@ func (rt *Router) rpcToolsList(w http.ResponseWriter, r *http.Request, req rpcRe
 		writeRPCError(w, req.ID, rpcInternalError, internalErrorText)
 		return
 	}
+	entitled, err := rt.callerEntitlements(r.Context(), id)
+	if err != nil {
+		slog.Warn("mcpconnect: tools/list feature lookup failed", "user_id", id.UserID, "error", err)
+		writeRPCError(w, req.ID, rpcInternalError, internalErrorText)
+		return
+	}
 	defs := make([]map[string]any, 0, len(tools))
 	for _, t := range tools {
-		if !id.hasScope(t.Scope) {
+		if !id.hasScope(t.Scope) || !toolFeatureOn(entitled, t) {
 			continue
 		}
 		ok, err := rt.toolPermitted(r.Context(), id, codes, t)
