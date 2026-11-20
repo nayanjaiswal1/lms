@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 	"time"
 
@@ -343,6 +344,8 @@ func planBlobs(t bundle.Tree) []blob {
 		seen[sha] = true
 		out = append(out, blob{digest: blobDigest(sha), size: int64(len(content)), key: blobKey(sha), content: content})
 	}
+	// Sorted so concurrent ingests lock shared blob rows in one global order.
+	sort.Slice(out, func(i, j int) bool { return out[i].digest < out[j].digest })
 	return out
 }
 
@@ -370,6 +373,7 @@ func (s *Service) putBlobs(ctx context.Context, blobs []blob) error {
 
 const upsertBlobsSQL = `INSERT INTO content_blobs (digest, size, storage_key, last_pinned_at)
 	SELECT d, s, k, now() FROM unnest($1::text[], $2::bigint[], $3::text[]) AS x(d, s, k)
+	ORDER BY d
 	ON CONFLICT (digest) DO UPDATE SET last_pinned_at = now(), gc_marked_at = NULL`
 
 func blobColumns(blobs []blob) (digests []string, sizes []int64, keys []string) {
@@ -385,7 +389,7 @@ func insertBlobs(ctx context.Context, tx pgx.Tx, releaseID string, blobs []blob)
 	if _, err := tx.Exec(ctx, upsertBlobsSQL, digests, sizes, keys); err != nil {
 		return fmt.Errorf("contentrelease.Ingest: blobs: %w", err)
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO content_blob_refs (release_id, digest) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, releaseID, digests); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO content_blob_refs (release_id, digest) SELECT $1, d FROM unnest($2::text[]) AS x(d) ORDER BY d ON CONFLICT DO NOTHING`, releaseID, digests); err != nil {
 		return fmt.Errorf("contentrelease.Ingest: blob refs: %w", err)
 	}
 	return nil
