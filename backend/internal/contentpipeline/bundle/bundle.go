@@ -15,6 +15,7 @@
 //	labs/<key>/grader/<task>.sh          verification_script
 //	labs/<key>/solution/<task>.sh        solution_script (never shipped)
 //	labs/<key>/recipe.yaml               recipe spec of a recipe lab
+//	i18n/<lang>/<path>.md                translated lesson body, opaque markdown
 //
 // Every entity keeps its original id_key as stable_key, so ids are never
 // regenerated. A lab attached to a lesson lives in labs/<lesson key>/ and
@@ -22,9 +23,9 @@
 // with characters outside [A-Za-z0-9._-] replaced by '-'; Output is
 // deterministic (field order, sorted map keys, fixed indent).
 //
-// Not represented: translations (content/translations are loose markdown
-// files outside the canonical model) and Document.Path (a source-file
-// detail, empty after ToCanonical).
+// Translations are carried verbatim (Course.I18n, keyed "<lang>/<path>.md").
+// Not represented: Document.Path (a source-file detail, empty after
+// ToCanonical).
 package bundle
 
 import (
@@ -46,6 +47,8 @@ type Tree map[string][]byte
 type Course struct {
 	Meta canonical.CourseMeta
 	Docs []*canonical.Document
+	// I18n holds translation files as "<lang>/<path>.md" -> bytes; nil when none.
+	I18n Tree
 }
 
 var (
@@ -80,6 +83,11 @@ func FromCanonical(c Course) (Tree, error) {
 		return nil, fmt.Errorf("bundle.FromCanonical: course.yaml: %w", err)
 	}
 	t["course.yaml"] = meta
+	for p, b := range c.I18n {
+		if err := t.put("i18n/"+p, b); err != nil {
+			return nil, fmt.Errorf("bundle.FromCanonical: %w", err)
+		}
+	}
 
 	for _, doc := range c.Docs {
 		if err := t.putDoc(doc); err != nil {
@@ -243,6 +251,11 @@ func ToCanonical(t Tree) (Course, error) {
 	for _, p := range paths {
 		var err error
 		switch {
+		case strings.HasPrefix(p, "i18n/"):
+			if c.I18n == nil {
+				c.I18n = Tree{}
+			}
+			c.I18n[strings.TrimPrefix(p, "i18n/")] = t[p]
 		case strings.HasPrefix(p, "modules/") && strings.HasSuffix(p, ".md"):
 			err = c.readLesson(t, p, lessons)
 		case strings.HasPrefix(p, "modules/") && strings.HasSuffix(p, ".quiz.yaml"):

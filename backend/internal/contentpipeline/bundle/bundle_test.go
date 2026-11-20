@@ -7,41 +7,17 @@ import (
 	"testing"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
-	"github.com/mindforge/backend/internal/contentpipeline/canonical"
-	"github.com/mindforge/backend/internal/contentpipeline/generator"
 )
 
 const coursesDir = "../../../../content/courses"
 
 func loadCourse(t *testing.T, dir string) bundle.Course {
 	t.Helper()
-	docs, err := generator.Load(dir)
+	c, err := bundle.LoadLegacy(filepath.Dir(dir), "", filepath.Base(dir))
 	if err != nil {
 		t.Fatal(err)
 	}
-	meta, err := canonical.LoadCourseMeta(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, d := range docs {
-		d.Path = "" // source path is not part of the bundle
-	}
-	return bundle.Course{Meta: meta, Docs: docs}
-}
-
-func byKey(c bundle.Course) map[string]*canonical.Document {
-	m := map[string]*canonical.Document{}
-	for _, d := range c.Docs {
-		switch d.Kind {
-		case canonical.KindLesson:
-			m[d.Lesson.IDKey] = d
-		case canonical.KindQuiz:
-			m[d.Quiz.IDKey] = d
-		default:
-			m[d.Lab.IDKey] = d
-		}
-	}
-	return m
+	return c
 }
 
 func courseDirs(t *testing.T) []string {
@@ -74,17 +50,8 @@ func TestRoundTripIsLossless(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !reflect.DeepEqual(want.Meta, got.Meta) {
-				t.Fatalf("meta differs:\nwant %+v\ngot  %+v", want.Meta, got.Meta)
-			}
-			w, g := byKey(want), byKey(got)
-			if len(w) != len(want.Docs) || len(g) != len(w) {
-				t.Fatalf("doc count: want %d got %d", len(w), len(g))
-			}
-			for k, wd := range w {
-				if !reflect.DeepEqual(wd, g[k]) {
-					t.Errorf("%s differs after round trip", k)
-				}
+			for _, d := range bundle.Diff(want, got) {
+				t.Error(d)
 			}
 		})
 	}
@@ -103,5 +70,31 @@ func TestOutputIsDeterministic(t *testing.T) {
 		if !reflect.DeepEqual(a, b) {
 			t.Fatalf("%s: folder output differs between runs", name)
 		}
+	}
+}
+
+func TestI18nRoundTrip(t *testing.T) {
+	tr := filepath.Join("..", "..", "..", "..", "content", "translations")
+	c, err := bundle.LoadLegacy(coursesDir, tr, "engineering-playbook")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const key = "hi-Latn/api-auth/jwt-lesson.md"
+	if len(c.I18n[key]) == 0 {
+		t.Fatalf("legacy translation not mapped to %s: %v", key, c.I18n)
+	}
+	tree, err := bundle.FromCanonical(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := tree["i18n/"+key]; !ok {
+		t.Fatal("i18n file missing from tree")
+	}
+	got, err := bundle.ToCanonical(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := bundle.Diff(c, got); len(d) != 0 {
+		t.Fatal(d)
 	}
 }

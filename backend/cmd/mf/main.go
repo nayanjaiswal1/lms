@@ -1,0 +1,49 @@
+// Command mf is the content-bundle CLI (folder format of
+// internal/contentpipeline/bundle).
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
+	var err error
+	switch os.Args[1] {
+	case "import-legacy":
+		err = runImportLegacy(os.Args[2:])
+	case "-h", "--help", "help":
+		usage()
+		return
+	default:
+		fmt.Fprintf(os.Stderr, "mf: unknown subcommand %q\n\n", os.Args[1])
+		usage()
+		os.Exit(2)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "mf %s: %v\n", os.Args[1], err)
+		os.Exit(1)
+	}
+}
+
+func usage() {
+	fmt.Fprint(os.Stderr, `mf — MindForge content bundle CLI
+
+Usage:
+  mf import-legacy [--in DIR] [--translations DIR] --out DIR [--course SLUG]
+      Convert legacy canonical courses (and loose translations
+      <course>/<path>.<lang>.md -> i18n/<lang>/<path>.md) into bundle folders
+      at --out/<course>/, replacing each atomically. Every folder is re-read and
+      deep-compared with its source; exits non-zero on any difference.
+      Defaults: --in ../content/courses --translations ../content/translations
+`)
+}
+
+func newFlagSet(name string) *flag.FlagSet {
+	return flag.NewFlagSet(name, flag.ContinueOnError)
+}
