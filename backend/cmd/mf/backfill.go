@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentrelease"
@@ -18,6 +19,8 @@ func runBackfill(args []string) error {
 	all := fs.Bool("all", false, "backfill every course in plan order, stopping at the first failure")
 	dry := fs.Bool("dry-run", false, "run everything but roll back; upload no blob")
 	unbackfill := fs.String("unbackfill", "", "move this course back to the legacy tables instead (--dry-run supported)")
+	adopt := fs.Bool("adopt-bundle", false, "the bundle wins over a stale legacy seed: rewrite rows and translations whose values differ (default: abort); extra or deleted rows still abort")
+	pending := fs.Bool("pending", false, "with --all: skip a course that is absent or already on a bundle (rollout step of every deploy; a no-op once migrated)")
 	yes := fs.Bool("yes", false, "confirm the target printed above; required for any write")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -61,6 +64,9 @@ func runBackfill(args []string) error {
 	}
 	defer t.close()
 	ctx, svc := t.ctx, t.svc
+	if *adopt {
+		svc.AdoptBundle()
+	}
 
 	if *unbackfill != "" {
 		enr, sess, err := svc.Unbackfill(ctx, *unbackfill, *dry)
@@ -75,6 +81,16 @@ func runBackfill(args []string) error {
 		return nil
 	}
 	for _, slug := range slugs {
+		if *pending {
+			legacy, err := svc.IsLegacy(ctx, slug)
+			if err != nil {
+				return fmt.Errorf("%s: %w", slug, err)
+			}
+			if !legacy {
+				fmt.Printf("%s: not on the legacy tables, skipped\n", slug)
+				continue
+			}
+		}
 		var res contentrelease.BackfillResult
 		if *dry {
 			res, err = svc.BackfillDryRun(ctx, slug, trees[slug])
@@ -100,6 +116,12 @@ func printBackfill(slug string, res contentrelease.BackfillResult, dry bool) {
 	}
 	fmt.Printf("%s: %s release #%d created=%t pinned %d enrollments, %d lab sessions\n",
 		slug, verb, res.Release.Seq, res.Created, res.Enrolled, res.Sessions)
+	if res.Rewrote != "" {
+		fmt.Printf("  adopted bundle values: %s\n", res.Rewrote)
+	}
+	if len(res.Adopted) > 0 {
+		fmt.Printf("  adopted bundle text for %d translation(s): %s\n", len(res.Adopted), strings.Join(res.Adopted, ", "))
+	}
 	names := make([]string, 0, len(res.Counts))
 	for k := range res.Counts {
 		names = append(names, k)

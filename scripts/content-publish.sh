@@ -10,6 +10,8 @@
 #   VERIFY_DIR        dir of <slug>.json from scripts/ci-bundle-verify.sh; unset = run that script now
 #   BLOCKS_VERIFIED   1 = attest that `coursegen blocks verify` passed for the recipe/code labs the verifier skips
 #                     (Jenkins sets it after 'Check labs'; the dev Makefile targets set it for a CI-verified checkout)
+#   BACKFILL_LEGACY   1 = first move courses still on the legacy tables onto release #1 (`mf backfill --all --pending --adopt-bundle`: the bundle wins
+#                     over a stale legacy seed; a course already on a bundle or absent is skipped). Jenkins sets it for the one-time cutover rollout.
 #   DRY_RUN           1 = rehearse: everything runs, nothing persists
 # ══════════════════════════════════════════════════════════════════════════════
 set -euo pipefail
@@ -75,6 +77,11 @@ trap cleanup EXIT
 
 put content/bundles "$STAGE/bundles"
 put "$verify_dir" "$STAGE/results"
+if [[ "${BACKFILL_LEGACY:-}" == 1 ]]; then
+  bf=(backfill --bundles "$STAGE/bundles" --all --pending --adopt-bundle)
+  if [[ "${DRY_RUN:-}" == 1 ]]; then bf+=(--dry-run); else bf+=(--yes); fi
+  mf "${bf[@]}"
+fi
 args=(publish --bundles "$STAGE/bundles" --all --bootstrap --verify-result "$STAGE/results")
 [[ "${BLOCKS_VERIFIED:-}" == 1 ]] && args+=(--blocks-verified)
 if [[ "${DRY_RUN:-}" == 1 ]]; then args+=(--dry-run); else args+=(--yes); fi

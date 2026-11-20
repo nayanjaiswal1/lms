@@ -65,10 +65,22 @@ type IngestResult struct {
 type Service struct {
 	pool  *pgxpool.Pool
 	store storage.PrivateStore
+
+	adoptBundle bool // Backfill rewrites differing rows and translations from the bundle instead of aborting
 }
 
 func New(pool *pgxpool.Pool, store storage.PrivateStore) *Service {
 	return &Service{pool: pool, store: store}
+}
+
+// AdoptBundle makes Backfill treat the bundle as authoritative over a stale
+// legacy seed: a row whose column values differ, or a differing
+// module_translations row, is rewritten from the bundle (reported in
+// BackfillResult.Rewrote / Adopted) instead of aborting. Extra or deleted rows
+// still abort.
+func (s *Service) AdoptBundle() *Service {
+	s.adoptBundle = true
+	return s
 }
 
 // ReadCapped reads r fully, failing with ErrTooLarge past MaxArchiveBytes.

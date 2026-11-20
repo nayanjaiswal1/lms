@@ -455,6 +455,7 @@ func TestBackfillProofRequiresDBEqualsBundle(t *testing.T) {
 		name, sql, want string
 	}{
 		{"extra module", `INSERT INTO course_modules (course_id, section_id, title, type, position) VALUES ($1, (SELECT id FROM course_sections WHERE course_id = $1 LIMIT 1), 'admin added', 'notes', 999)`, "course_modules has 1 rows the bundle does not"},
+		{"extra task on a regular lab", `INSERT INTO lab_tasks (lab_id, position, title, description, verification_script) SELECT id, 99, 't', 'd', 'true' FROM lab_definitions WHERE course_id = $1 AND lab_type <> 'debug' LIMIT 1`, "lab_tasks has 1 rows the bundle does not"},
 		{"soft-deleted module", `UPDATE course_modules SET deleted_at = now() WHERE id = (SELECT id FROM course_modules WHERE course_id = $1 ORDER BY position LIMIT 1)`, "soft-deleted"},
 		{"column outside the upsert", `UPDATE courses SET is_free = NOT is_free WHERE id = $1`, "courses rows differ from the bundle"},
 	}
@@ -514,6 +515,50 @@ func TestBackfillTranslations(t *testing.T) {
 		require.Equal(t, "hand edited", body)
 		e.requireNotBackfilled(t)
 	})
+	t.Run("different is replaced when the bundle is authoritative", func(t *testing.T) {
+		e := legacyGit(t)
+		tree, module := withI18n(t)
+		_, err := e.pool.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1, 'hi', 'stale')`, module)
+		require.NoError(t, err)
+		res, err := e.svc.AdoptBundle().Backfill(ctx, e.slug, tree)
+		require.NoError(t, err)
+		require.Equal(t, []string{"hi/" + module}, res.Adopted)
+		var body string
+		require.NoError(t, e.pool.QueryRow(ctx, `SELECT content_body FROM module_translations WHERE module_id = $1 AND locale = 'hi'`, module).Scan(&body))
+		require.Equal(t, "namaste", body)
+	})
+}
+
+// A stale legacy title is rewritten from the bundle only when the bundle is
+// authoritative; otherwise the backfill aborts.
+func TestBackfillAdoptBundleRewritesDifferingColumns(t *testing.T) {
+	e := legacyGit(t)
+	ctx := context.Background()
+	_, err := e.pool.Exec(ctx, `UPDATE courses SET title = 'stale title' WHERE id = $1`, e.courseID)
+	require.NoError(t, err)
+	require.ErrorContains(t, e.backfillErr(t), "courses rows differ from the bundle")
+	e.requireNotBackfilled(t)
+
+	res, err := e.svc.AdoptBundle().Backfill(ctx, e.slug, treeOf(t, gitCourse(t)))
+	require.NoError(t, err)
+	require.Contains(t, res.Rewrote, "differs in title")
+	var title string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT title FROM courses WHERE id = $1`, e.courseID).Scan(&title))
+	require.NotEqual(t, "stale title", title)
+}
+
+// A debug lab's tasks come from the platform lab import, so tasks the bundle
+// does not render for them do not block Backfill.
+func TestBackfillIgnoresPlatformImportedDebugLabTasks(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.New(t)
+	seedLegacy(t, pool, "production-debugging")
+	svc := contentrelease.New(pool, &memStore{objs: map[string][]byte{}})
+	_, err := pool.Exec(ctx, `INSERT INTO lab_tasks (lab_id, position, title, description, verification_script)
+		SELECT id, 99, 't', 'd', 'true' FROM lab_definitions WHERE course_id = $1 AND lab_type = 'debug' LIMIT 1`, canonical.ID("production-debugging", "course"))
+	require.NoError(t, err)
+	_, err = svc.Backfill(ctx, "production-debugging", treeOf(t, courseOf(t, "production-debugging")))
+	require.NoError(t, err)
 }
 
 // A course not owned by the platform org is never backfilled.
