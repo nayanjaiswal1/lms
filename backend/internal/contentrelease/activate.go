@@ -123,17 +123,6 @@ func translationsOf(i18n bundle.Tree, ns string) []translation {
 	return tr
 }
 
-func upsertTranslations(ctx context.Context, tx pgx.Tx, tr []translation) error {
-	for _, t := range tr {
-		if _, err := tx.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1,$2,$3)
-			ON CONFLICT (module_id, locale) DO UPDATE SET content_body = EXCLUDED.content_body, updated_at = now()`,
-			t.moduleID, t.locale, t.body); err != nil {
-			return fmt.Errorf("contentrelease: translation %s/%s: %w", t.locale, t.moduleID, err)
-		}
-	}
-	return nil
-}
-
 // apply materialises the release inside tx (and records pin when non-nil).
 func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pinWrite, track bool) error {
 	rel := a.rel

@@ -319,18 +319,6 @@ type blob struct {
 	content []byte
 }
 
-// BlobGCGrace is how old an unreferenced content_blobs row must be before a
-// GC may delete it: long enough that an ingest which reserved the row and is
-// still uploading or committing is never collected under it.
-const BlobGCGrace = 24 * time.Hour
-
-// BlobGCEligible reports whether an unreferenced blob row created at createdAt
-// (the later of created_at and last_pinned_at) may be deleted at now. The
-// future blob GC must also check that no content_blob_refs row points at it.
-// Ingest reserves blob rows before uploading (see reserveBlobs), so a failed
-// ingest leaves an orphan row and object that this makes collectable.
-func BlobGCEligible(createdAt, now time.Time) bool { return now.Sub(createdAt) > BlobGCGrace }
-
 // planBlobs lists each distinct file once under its content-addressed key.
 func planBlobs(t bundle.Tree) []blob {
 	seen := map[string]bool{}
