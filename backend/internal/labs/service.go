@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/labheartbeat"
+	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/httputil"
@@ -155,6 +156,14 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	// 2. Require a published version before allowing session starts.
 	if !lab.IsPublished || lab.PublishedVersionID == nil {
 		return nil, ErrLabNotPublished
+	}
+
+	// 2b. A bundle course whose active release was yanked (or never verified)
+	// takes no new sessions; sessions already running are untouched.
+	if lab.CourseID != nil {
+		if err := servable.Check(ctx, s.pool, *lab.CourseID); err != nil {
+			return nil, fmt.Errorf("labs.StartSession: %w", err)
+		}
 	}
 
 	// 3. Check idempotency key — return the existing session if present AND

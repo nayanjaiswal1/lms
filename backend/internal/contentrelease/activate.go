@@ -36,30 +36,58 @@ func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *
 	if rel.Status != "verified" {
 		return fmt.Errorf("contentrelease.Activate: release is %s: %w", rel.Status, ErrNotVerified)
 	}
-	tree, m, err := s.loadBundle(ctx, orgID, rel)
+	a, err := s.prepare(ctx, orgID, rel)
 	if err != nil {
 		return err
 	}
-	c, err := bundle.ToCanonical(tree)
-	if err != nil {
-		return fmt.Errorf("contentrelease.Activate: %w", err)
-	}
-	meta := c.Meta
-	meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
-	var creator string
-	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID).Scan(&creator); err != nil {
-		return fmt.Errorf("contentrelease.Activate: course: %w", err)
-	}
-	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: Namespace(orgID), Additive: true, LabVersion: rel.Seq})
-	if err != nil {
-		return fmt.Errorf("contentrelease.Activate: %w", err)
-	}
-
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("contentrelease.Activate: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := a.apply(ctx, tx, orgID, pin); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("contentrelease.Activate: commit: %w", err)
+	}
+	return nil
+}
+
+// activation is a release loaded, re-verified and rendered, ready to apply.
+type activation struct {
+	rel    Release
+	m      release.Manifest
+	script string
+}
+
+// prepare loads the release's blobs and renders its upsert script. It does no
+// writes, so callers run it before opening a transaction when they can.
+func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activation, error) {
+	tree, m, err := s.loadBundle(ctx, orgID, rel)
+	if err != nil {
+		return activation{}, err
+	}
+	c, err := bundle.ToCanonical(tree)
+	if err != nil {
+		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
+	}
+	meta := c.Meta
+	meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
+	var creator string
+	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID).Scan(&creator); err != nil {
+		return activation{}, fmt.Errorf("contentrelease.Activate: course: %w", err)
+	}
+	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: Namespace(orgID), Additive: true, LabVersion: rel.Seq})
+	if err != nil {
+		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
+	}
+	return activation{rel: rel, m: m, script: script}, nil
+}
+
+// apply materialises the release inside tx (and records pin when non-nil).
+func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pinWrite) error {
+	rel := a.rel
 	if err := lockCourse(ctx, tx, rel.CourseID); err != nil {
 		return err
 	}
@@ -74,13 +102,13 @@ func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *
 		return fmt.Errorf("contentrelease.Activate: release is %s: %w", status, ErrNotVerified)
 	}
 	if active == nil || *active != rel.ID {
-		if _, err := tx.Exec(ctx, script); err != nil {
+		if _, err := tx.Exec(ctx, a.script); err != nil {
 			return fmt.Errorf("contentrelease.Activate: upsert course rows: %w", err)
 		}
-		if err := followAliases(ctx, tx, rel.CourseID, m); err != nil {
+		if err := followAliases(ctx, tx, rel.CourseID, a.m); err != nil {
 			return err
 		}
-		if err := softDeleteRemoved(ctx, tx, rel.CourseID, m); err != nil {
+		if err := softDeleteRemoved(ctx, tx, rel.CourseID, a.m); err != nil {
 			return err
 		}
 		// A hidden stub becomes visible on its first activation only.
@@ -95,9 +123,6 @@ func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *
 			ON CONFLICT (org_id, course_id) DO UPDATE SET release_id = EXCLUDED.release_id`, orgID, rel.CourseID, pin.release); err != nil {
 			return fmt.Errorf("contentrelease.Activate: pin: %w", err)
 		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("contentrelease.Activate: commit: %w", err)
 	}
 	return nil
 }
@@ -152,7 +177,7 @@ func (s *Service) trackLatest(ctx context.Context, orgID, courseID string) error
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("contentrelease.trackLatest: %w", err)
 	}
-	latest, err := s.latestVerified(ctx, orgID, courseID)
+	latest, err := latestVerified(ctx, s.pool, orgID, courseID)
 	if err != nil {
 		return err
 	}

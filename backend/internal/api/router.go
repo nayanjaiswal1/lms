@@ -19,6 +19,8 @@ import (
 	"github.com/mindforge/backend/internal/captures"
 	"github.com/mindforge/backend/internal/certificates"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/contentpipeline/verify"
+	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/coupons"
 	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/digest"
@@ -701,6 +703,12 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			labAuthorHandler.Service(), jobsRegistry,
 			labbuild.NewConfig(cfg))
 		labbuild.NewHandler(labBuildSvc).RegisterRoutes(r, authzHandler.Service())
+
+		// Tenant content bundles — import, verify, pin, yank releases. Verification
+		// runs in the same sandbox runtime as labs; without an isolated one it 503s.
+		contentSvc := contentrelease.New(pool, labsPrivateStore)
+		contentrelease.NewHandler(contentSvc, contentrelease.NewVerifier(contentSvc, labsRuntime, verify.QueueOptions{})).
+			RegisterRoutes(r, authzHandler.Service(), pool)
 
 		// Calendar — events, RSVPs, recurring series, external invites, personal ICS feed.
 		calendarRouter.RegisterRoutes(r)
