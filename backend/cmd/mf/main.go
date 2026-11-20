@@ -21,6 +21,10 @@ func main() {
 		err = runBaseline(os.Args[2:])
 	case "build":
 		err = runBuild(os.Args[2:])
+	case "backfill":
+		err = runBackfill(os.Args[2:])
+	case "drift":
+		err = runDrift(os.Args[2:])
 	case "verify":
 		err = runVerify(os.Args[2:])
 	case "-h", "--help", "help":
@@ -50,6 +54,14 @@ Usage:
       must fail. Needs the lab images locally. Recipe and code labs are skipped.
   mf baseline --in SQL_DIR --out FILE
       Extract per-row ids and hashes from generated SQL (parity oracle).
+  mf backfill --bundles DIR (--course SLUG | --all) [--dry-run]
+  mf backfill --unbackfill SLUG
+      Move legacy first-party courses onto release #1 of their bundle (plan
+      order for --all; stops at the first failure). Uses DATABASE_URL and the
+      MINIO_* blob storage env. --dry-run rolls back and uploads nothing.
+  mf drift --bundles DIR --baseline FILE
+      Offline: build every bundle and compare row ids and hashes with the
+      baseline; non-zero exit on any difference.
   mf import-legacy [--in DIR] [--translations DIR] --out DIR [--course SLUG]
       Convert legacy canonical courses (and loose translations
       <course>/<path>.<lang>.md -> i18n/<lang>/<path>.md) into bundle folders

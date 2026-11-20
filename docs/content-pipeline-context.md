@@ -76,8 +76,8 @@ User (Nayan) finds the current course/lab authoring + CI flow too complicated. W
 - [x] M4 verify service
 - [x] M5 ingest endpoint + dual read path + allowlist serializer
 - [x] M6 pilot `git` course
-- [ ] M7 backfill all 11 courses (order in plan)
-- [ ] M8 parallel run + drift check
+- [x] M7 backfill all 11 courses (order in plan)
+- [x] M8 parallel run + drift check
 - [ ] M9 cutover + cleanup (needs tag `pre-content-cutover`, ask user before this step)
 - [ ] M10 image consolidation
 

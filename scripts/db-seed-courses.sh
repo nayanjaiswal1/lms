@@ -33,6 +33,10 @@ POSTGRES_DB="${POSTGRES_DB:-$(env_get POSTGRES_DB)}"; POSTGRES_DB="${POSTGRES_DB
 # pod when SEED_TARGET=k8s (current kubectl context). The pod path copies the file in
 # first: piping it over `kubectl exec -i` hangs instead of failing when psql exits early.
 if [[ "${SEED_TARGET:-docker}" == "k8s" ]]; then
+  psql_query() {
+    # shellcheck disable=SC2016 # $POSTGRES_* and $1 expand in the pod's shell, not here
+    kubectl -n mindforge exec postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -qtA -c "$1"' _ "$1"
+  }
   psql_load() {
     kubectl -n mindforge cp "$1" postgres-0:/tmp/seed.sql >/dev/null
     kubectl -n mindforge exec postgres-0 -- sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -q -f /tmp/seed.sql; rc=$?; rm -f /tmp/seed.sql; exit $rc' >/dev/null
@@ -41,6 +45,9 @@ else
   if ! docker inspect "$CONTAINER" &>/dev/null; then
     error "Container '$CONTAINER' is not running. Start it with: make dev-up"
   fi
+  psql_query() {
+    docker exec -i "$CONTAINER" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -qtA -c "$1"
+  }
   psql_load() {
     docker exec -i "$CONTAINER" psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 < "$1" > /dev/null
   }
@@ -65,6 +72,17 @@ if [[ "${SEED_TARGET:-docker}" == "k8s" ]]; then
   psql_load "${FIXTURES_DIR}/platform-author.sql"
 fi
 
+# M8: a course served from a content bundle (courses.source='bundle') is owned by
+# the content pipeline; re-seeding its legacy fixture would overwrite it.
+# Prints the row when the fixture's course is a bundle course, nothing otherwise
+# (also nothing before the course exists, i.e. on a fresh database).
+is_bundle_course() {
+  local course_id
+  course_id="$(grep -m1 -A1 '^INSERT INTO courses ' "$1" | grep -o -m1 "VALUES ('[0-9a-f-]*'" | grep -o "[0-9a-f]\{8\}-[0-9a-f-]*" || true)"
+  [[ -n "$course_id" ]] || return 1
+  [[ -n "$(psql_query "SELECT 1 FROM courses WHERE id = '${course_id}' AND source = 'bundle'")" ]]
+}
+
 FAILED=()
 for seed_file in "${FIXTURE_FILES[@]}"; do
   fixture_name="$(basename "$seed_file")"
@@ -74,6 +92,10 @@ for seed_file in "${FIXTURE_FILES[@]}"; do
   # change fails mid-load, so refuse it up front with the fix.
   if [[ "$fixture_name" != "lab-blocks.generated.sql" ]] && ! grep -qx 'BEGIN;' "$seed_file"; then
     error "${fixture_name} is stale (no BEGIN;/COMMIT; wrapper). Regenerate: cd backend && go run ./cmd/coursegen generate --in ../content/courses/<course> --out db/fixtures/${fixture_name}"
+  fi
+  if [[ "$fixture_name" != "lab-blocks.generated.sql" ]] && is_bundle_course "$seed_file"; then
+    info "Skipping ${fixture_name}: its course is served from a content bundle (source='bundle')"
+    continue
   fi
   # Pipe over stdin instead of `docker cp` + `-f <in-container path>` — the
   # latter needs an in-container /tmp/... path as a CLI arg, which Git Bash

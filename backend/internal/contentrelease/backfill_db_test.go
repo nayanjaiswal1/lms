@@ -2,11 +2,14 @@ package contentrelease_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
@@ -20,6 +23,7 @@ import (
 const (
 	legacyCourses      = "../../../content/courses"
 	legacyTranslations = "../../../content/translations"
+	bundlesDir         = "../../../content/bundles"
 	fixturesDir        = "../../db/fixtures"
 	seededOrg          = "00000000-0000-0000-0000-000000000001"
 	seededStudent      = "00000000-0000-0000-0000-000000000014"
@@ -65,9 +69,17 @@ func legacyGit(t *testing.T) legacyEnv {
 		_, err = pool.Exec(ctx, string(sql))
 		require.NoError(t, err, f)
 	}
-	e := legacyEnv{pool: pool, svc: contentrelease.New(pool, &memStore{objs: map[string][]byte{}}), slug: "git", student: seededStudent}
-	e.courseID = canonical.ID("git", "course")
-	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('other@mindforge.test', 'o') RETURNING id`).Scan(&e.other))
+	return seedLearners(t, pool, contentrelease.New(pool, &memStore{objs: map[string][]byte{}}), "git")
+}
+
+// seedLearners adds learner rows to an already seeded course: progress for two
+// users, enrollments, a certificate and (when the course has labs) a running
+// lab session.
+func seedLearners(t *testing.T, pool *pgxpool.Pool, svc *contentrelease.Service, slug string) legacyEnv {
+	t.Helper()
+	ctx := context.Background()
+	e := legacyEnv{pool: pool, svc: svc, slug: slug, student: seededStudent, courseID: canonical.ID(slug, "course")}
+	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'o') ON CONFLICT (email) DO UPDATE SET name = 'o' RETURNING id`, "other-"+slug+"@mindforge.test").Scan(&e.other))
 	for _, u := range []string{e.student, e.other} {
 		_, err := pool.Exec(ctx, `INSERT INTO enrollments (user_id, course_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, u, e.courseID)
 		require.NoError(t, err)
@@ -79,10 +91,13 @@ func legacyGit(t *testing.T) legacyEnv {
 		SELECT $1, id, course_id, 'in_progress' FROM course_modules WHERE course_id = $2 AND deleted_at IS NULL ORDER BY position LIMIT 2`, e.other, e.courseID)
 	require.NoError(t, err)
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO certificates (user_id, course_id) VALUES ($1, $2) RETURNING id`, e.student, e.courseID).Scan(&e.cert))
-	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, status, expires_at)
+	err = pool.QueryRow(ctx, `INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, status, expires_at)
 		SELECT d.id, v.id, $2, $3, 'running', now() + interval '1 hour' FROM lab_definitions d
 		JOIN lab_task_versions v ON v.lab_id = d.id WHERE d.course_id = $1 ORDER BY d.id LIMIT 1
-		RETURNING id, task_version_id`, e.courseID, e.other, seededOrg).Scan(&e.session, &e.taskVer))
+		RETURNING id, task_version_id`, e.courseID, e.other, seededOrg).Scan(&e.session, &e.taskVer)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		require.NoError(t, err)
+	}
 	return e
 }
 
@@ -90,11 +105,11 @@ func legacyGit(t *testing.T) legacyEnv {
 func (e legacyEnv) state(t *testing.T) map[string]string {
 	t.Helper()
 	q := map[string]string{
-		"modules":  `SELECT count(*)::text || md5(string_agg(x::text, '|' ORDER BY id)) FROM (SELECT id, title, content_body, position, deleted_at FROM course_modules WHERE course_id = '%s') x`,
+		"modules":  `SELECT count(*)::text || coalesce(md5(string_agg(x::text, '|' ORDER BY id)), '') FROM (SELECT id, title, content_body, position, deleted_at FROM course_modules WHERE course_id = '%s') x`,
 		"progress": `SELECT count(*)::text || coalesce(md5(string_agg(id::text, ',' ORDER BY id)), '') FROM module_progress WHERE course_id = '%s'`,
 		"certs":    `SELECT count(*)::text || coalesce(md5(string_agg(id::text, ',' ORDER BY id)), '') FROM certificates WHERE course_id = '%s'`,
-		"labs":     `SELECT count(*)::text || md5(string_agg(x::text, '|' ORDER BY id)) FROM (SELECT id, setup_script, run_script, published_version_id, is_published FROM lab_definitions WHERE course_id = '%s') x`,
-		"versions": `SELECT count(*)::text || md5(string_agg(x::text, '|' ORDER BY id)) FROM (SELECT id, version, tasks FROM lab_task_versions WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = '%s')) x`,
+		"labs":     `SELECT count(*)::text || coalesce(md5(string_agg(x::text, '|' ORDER BY id)), '') FROM (SELECT id, setup_script, run_script, published_version_id, is_published FROM lab_definitions WHERE course_id = '%s') x`,
+		"versions": `SELECT count(*)::text || coalesce(md5(string_agg(x::text, '|' ORDER BY id)), '') FROM (SELECT id, version, tasks FROM lab_task_versions WHERE lab_id IN (SELECT id FROM lab_definitions WHERE course_id = '%s')) x`,
 	}
 	out := map[string]string{}
 	for k, sql := range q {
@@ -270,4 +285,75 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	require.False(t, again.Created)
 	require.Equal(t, first.Release.ID, again.Release.ID)
 	require.EqualValues(t, 2, again.Enrolled)
+}
+
+// M7 for all 11 courses, loaded the way scripts/db-seed-courses.sh does (dev
+// seed, then every *.generated.sql in glob order): the backfill of each course in
+// plan order changes no content or learner row, every course ends on a bundle,
+// a second pass reports Already everywhere and Unbackfill restores legacy.
+func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.New(t)
+	files, err := filepath.Glob(filepath.Join(fixturesDir, "*.generated.sql"))
+	require.NoError(t, err)
+	sort.Strings(files)
+	for _, f := range append([]string{filepath.Join(fixturesDir, "dev_seed.sql")}, files...) {
+		sql, err := os.ReadFile(f)
+		require.NoError(t, err)
+		_, err = pool.Exec(ctx, string(sql))
+		require.NoError(t, err, f)
+	}
+	svc := contentrelease.New(pool, &memStore{objs: map[string][]byte{}})
+	envs := map[string]legacyEnv{}
+	before := map[string]map[string]string{}
+	trees := map[string]bundle.Tree{}
+	for _, slug := range contentrelease.BackfillOrder {
+		envs[slug] = seedLearners(t, pool, svc, slug)
+		before[slug] = envs[slug].state(t)
+		trees[slug], err = bundle.ReadDir(filepath.Join(bundlesDir, slug))
+		require.NoError(t, err, slug)
+	}
+
+	for _, slug := range contentrelease.BackfillOrder {
+		res, err := svc.Backfill(ctx, slug, trees[slug])
+		require.NoError(t, err, slug)
+		require.True(t, res.Created, slug)
+		require.Equal(t, before[slug], envs[slug].state(t), "%s: rows identical, same progress ids", slug)
+		source, active := envs[slug].courseRow(t)
+		require.Equal(t, "bundle", source, slug)
+		require.Equal(t, res.Release.ID, *active, slug)
+	}
+	for _, slug := range contentrelease.BackfillOrder {
+		res, err := svc.Backfill(ctx, slug, trees[slug])
+		require.NoError(t, err, slug)
+		require.True(t, res.Already, slug)
+		require.Equal(t, before[slug], envs[slug].state(t), slug)
+	}
+	for _, slug := range contentrelease.BackfillOrder {
+		_, _, err := svc.Unbackfill(ctx, slug)
+		require.NoError(t, err, slug)
+		source, active := envs[slug].courseRow(t)
+		require.Equal(t, "legacy", source, slug)
+		require.Nil(t, active, slug)
+		require.Equal(t, before[slug], envs[slug].state(t), slug)
+	}
+}
+
+// --dry-run proves the whole backfill and persists nothing.
+func TestBackfillDryRunPersistsNothing(t *testing.T) {
+	e := legacyGit(t)
+	ctx := context.Background()
+	tree, err := bundle.ReadDir(filepath.Join(bundlesDir, "git"))
+	require.NoError(t, err)
+	res, err := e.svc.BackfillDryRun(ctx, "git", tree)
+	require.NoError(t, err)
+	require.True(t, res.Created)
+	source, active := e.courseRow(t)
+	require.Equal(t, "legacy", source)
+	require.Nil(t, active)
+	var releases, blobs int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM content_releases), (SELECT count(*) FROM content_blobs)`).Scan(&releases, &blobs))
+	require.Zero(t, releases+blobs)
+	enr, sess := e.pinned(t)
+	require.Zero(t, enr+sess)
 }

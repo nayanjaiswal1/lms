@@ -91,6 +91,17 @@ func diffCounts(before, after map[string]int64) error {
 // Any mismatch rolls everything back. A course already served from this
 // release is a no-op. Unbackfill reverses it (releases are kept).
 func (s *Service) Backfill(ctx context.Context, slug string, tree bundle.Tree) (BackfillResult, error) {
+	return s.backfill(ctx, slug, tree, false)
+}
+
+// BackfillDryRun runs every check and write of Backfill but rolls the
+// transaction back and uploads no blob: nothing persists. The result describes
+// what a real run would do.
+func (s *Service) BackfillDryRun(ctx context.Context, slug string, tree bundle.Tree) (BackfillResult, error) {
+	return s.backfill(ctx, slug, tree, true)
+}
+
+func (s *Service) backfill(ctx context.Context, slug string, tree bundle.Tree, dry bool) (BackfillResult, error) {
 	b, err := release.Build(tree)
 	if err != nil {
 		return BackfillResult{}, fmt.Errorf("contentrelease.Backfill: %w: %w", ErrInvalid, err)
@@ -114,11 +125,13 @@ func (s *Service) Backfill(ctx context.Context, slug string, tree bundle.Tree) (
 	if !exists {
 		return res, ErrNotFound
 	}
-	if err := s.reserveBlobs(ctx, blobs); err != nil {
-		return res, err
-	}
-	if err := s.putBlobs(ctx, blobs); err != nil {
-		return res, err
+	if !dry {
+		if err := s.reserveBlobs(ctx, blobs); err != nil {
+			return res, err
+		}
+		if err := s.putBlobs(ctx, blobs); err != nil {
+			return res, err
+		}
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -200,6 +213,10 @@ func (s *Service) Backfill(ctx context.Context, slug string, tree bundle.Tree) (
 	}
 	if err := diffCounts(res.Counts, after); err != nil {
 		return res, fmt.Errorf("contentrelease.Backfill: %s: %w", slug, err)
+	}
+	if dry {
+		res.Release = rel
+		return res, nil // deferred Rollback discards everything
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return res, fmt.Errorf("contentrelease.Backfill: commit: %w", err)
@@ -333,4 +350,13 @@ func insertVerifiedRelease(ctx context.Context, tx pgx.Tx, courseID, creator str
 		return Release{}, fmt.Errorf("contentrelease: verify release: %w", err)
 	}
 	return rel, nil
+}
+
+// BackfillOrder is the M7 order in which first-party courses move onto
+// bundles: smallest first, largest and labs-heaviest last. Defined once for the
+// `mf backfill` CLI and its test.
+var BackfillOrder = []string{
+	"git", "docker", "linux", "sql-mastery", "advanced-python-interview",
+	"java-mastery", "engineering-playbook", "production-debugging",
+	"interview-prep-45", "fast-kubernetes", "100-days-of-devops",
 }
