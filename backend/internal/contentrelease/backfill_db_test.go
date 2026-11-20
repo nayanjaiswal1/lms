@@ -269,7 +269,7 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	before := e.state(t)
 	first := e.backfill(t)
 
-	enr, sess, err := e.svc.Unbackfill(ctx, e.slug)
+	enr, sess, err := e.svc.Unbackfill(ctx, e.slug, false)
 	require.NoError(t, err)
 	require.EqualValues(t, []int64{2, 1}, []int64{enr, sess})
 	source, active := e.courseRow(t)
@@ -278,7 +278,7 @@ func TestUnbackfillRestoresLegacyBehaviour(t *testing.T) {
 	pe, ps := e.pinned(t)
 	require.Zero(t, pe+ps)
 	require.Equal(t, before, e.state(t))
-	_, _, err = e.svc.Unbackfill(ctx, e.slug)
+	_, _, err = e.svc.Unbackfill(ctx, e.slug, false)
 	require.NoError(t, err, "second rollback is a no-op")
 
 	again := e.backfill(t)
@@ -330,7 +330,7 @@ func TestBackfillAllCoursesInPlanOrder(t *testing.T) {
 		require.Equal(t, before[slug], envs[slug].state(t), slug)
 	}
 	for _, slug := range contentrelease.BackfillOrder {
-		_, _, err := svc.Unbackfill(ctx, slug)
+		_, _, err := svc.Unbackfill(ctx, slug, false)
 		require.NoError(t, err, slug)
 		source, active := envs[slug].courseRow(t)
 		require.Equal(t, "legacy", source, slug)
@@ -356,4 +356,128 @@ func TestBackfillDryRunPersistsNothing(t *testing.T) {
 	require.Zero(t, releases+blobs)
 	enr, sess := e.pinned(t)
 	require.Zero(t, enr+sess)
+}
+
+func (e legacyEnv) backfillErr(t *testing.T) error {
+	t.Helper()
+	_, err := e.svc.Backfill(context.Background(), e.slug, treeOf(t, gitCourse(t)))
+	return err
+}
+
+func (e legacyEnv) requireNotBackfilled(t *testing.T) {
+	t.Helper()
+	source, active := e.courseRow(t)
+	require.Equal(t, "legacy", source)
+	require.Nil(t, active)
+	var releases int
+	require.NoError(t, e.pool.QueryRow(context.Background(), `SELECT count(*) FROM content_releases WHERE course_id = $1`, e.courseID).Scan(&releases))
+	require.Zero(t, releases)
+}
+
+// The DB must EQUAL the bundle: a module an admin added (not in the bundle), a
+// rendered row that is soft-deleted, and a column the upsert would never touch
+// (courses.is_free) each abort with nothing recorded.
+func TestBackfillProofRequiresDBEqualsBundle(t *testing.T) {
+	cases := []struct {
+		name, sql, want string
+	}{
+		{"extra module", `INSERT INTO course_modules (course_id, section_id, title, type, position) VALUES ($1, (SELECT id FROM course_sections WHERE course_id = $1 LIMIT 1), 'admin added', 'notes', 999)`, "course_modules has 1 rows the bundle does not"},
+		{"soft-deleted module", `UPDATE course_modules SET deleted_at = now() WHERE id = (SELECT id FROM course_modules WHERE course_id = $1 ORDER BY position LIMIT 1)`, "soft-deleted"},
+		{"column outside the upsert", `UPDATE courses SET is_free = NOT is_free WHERE id = $1`, "courses rows differ from the bundle"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := legacyGit(t)
+			_, err := e.pool.Exec(context.Background(), tc.sql, e.courseID)
+			require.NoError(t, err)
+			err = e.backfillErr(t)
+			require.ErrorIs(t, err, contentrelease.ErrInvalid)
+			require.ErrorContains(t, err, tc.want)
+			e.requireNotBackfilled(t)
+		})
+	}
+}
+
+// Backfill inserts missing translations, never overwrites a different one
+// (abort), and Unbackfill leaves the inserted ones (identical to the bundle).
+func TestBackfillTranslations(t *testing.T) {
+	ctx := context.Background()
+	withI18n := func(t *testing.T) (bundle.Tree, string) {
+		c := gitCourse(t)
+		var key string
+		for _, d := range c.Docs {
+			if d.Kind == canonical.KindLesson {
+				key = d.Lesson.IDKey
+				break
+			}
+		}
+		c.I18n = bundle.Tree{"hi/" + key + ".md": []byte("namaste")}
+		return treeOf(t, c), canonical.ID(key, "module")
+	}
+
+	t.Run("absent is inserted and survives unbackfill", func(t *testing.T) {
+		e := legacyGit(t)
+		tree, module := withI18n(t)
+		_, err := e.svc.Backfill(ctx, e.slug, tree)
+		require.NoError(t, err)
+		var body string
+		require.NoError(t, e.pool.QueryRow(ctx, `SELECT content_body FROM module_translations WHERE module_id = $1 AND locale = 'hi'`, module).Scan(&body))
+		require.Equal(t, "namaste", body)
+		_, _, err = e.svc.Unbackfill(ctx, e.slug, false)
+		require.NoError(t, err)
+		require.NoError(t, e.pool.QueryRow(ctx, `SELECT content_body FROM module_translations WHERE module_id = $1 AND locale = 'hi'`, module).Scan(&body))
+		require.Equal(t, "namaste", body)
+	})
+	t.Run("different is never overwritten", func(t *testing.T) {
+		e := legacyGit(t)
+		tree, module := withI18n(t)
+		_, err := e.pool.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1, 'hi', 'hand edited')`, module)
+		require.NoError(t, err)
+		_, err = e.svc.Backfill(ctx, e.slug, tree)
+		require.ErrorIs(t, err, contentrelease.ErrInvalid)
+		require.ErrorContains(t, err, "module_translations differ")
+		var body string
+		require.NoError(t, e.pool.QueryRow(ctx, `SELECT content_body FROM module_translations WHERE module_id = $1 AND locale = 'hi'`, module).Scan(&body))
+		require.Equal(t, "hand edited", body)
+		e.requireNotBackfilled(t)
+	})
+}
+
+// A course not owned by the platform org is never backfilled.
+func TestBackfillRefusesTenantOwnedCourse(t *testing.T) {
+	e := legacyGit(t)
+	ctx := context.Background()
+	var other string
+	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ('t', 'tenant-x') RETURNING id`).Scan(&other))
+	_, err := e.pool.Exec(ctx, `UPDATE courses SET org_id = $2 WHERE id = $1`, e.courseID, other)
+	require.NoError(t, err)
+	err = e.backfillErr(t)
+	require.ErrorIs(t, err, contentrelease.ErrInvalid)
+	require.ErrorContains(t, err, "not the platform org")
+	e.requireNotBackfilled(t)
+}
+
+// Unbackfill is exact only before release #2, and --dry-run changes nothing.
+func TestUnbackfillRefusesAfterLaterReleaseAndDryRun(t *testing.T) {
+	e := legacyGit(t)
+	ctx := context.Background()
+	e.backfill(t)
+
+	enr, sess, err := e.svc.Unbackfill(ctx, e.slug, true)
+	require.NoError(t, err)
+	require.EqualValues(t, []int64{2, 1}, []int64{enr, sess})
+	source, active := e.courseRow(t)
+	require.Equal(t, "bundle", source)
+	require.NotNil(t, active)
+	pe, ps := e.pinned(t)
+	require.EqualValues(t, []int{2, 1}, []int{pe, ps})
+
+	c := gitCourse(t)
+	c.Docs = c.Docs[:len(c.Docs)-1]
+	_, err = e.svc.AddFirstPartyRelease(ctx, treeOf(t, c))
+	require.NoError(t, err)
+	_, _, err = e.svc.Unbackfill(ctx, e.slug, false)
+	require.ErrorIs(t, err, contentrelease.ErrInvalid)
+	source, _ = e.courseRow(t)
+	require.Equal(t, "bundle", source)
 }

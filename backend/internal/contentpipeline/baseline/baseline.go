@@ -164,10 +164,81 @@ func quotedLiteral(s string, i int) (string, error) {
 	return strings.ReplaceAll(s[i+1:end-1], "''", "'"), nil
 }
 
+// Tuple is one VALUES tuple of an INSERT: its table, column list, the raw SQL
+// of each value (parallel to Columns) and the whole tuple text.
+type Tuple struct {
+	Table   string
+	Columns []string
+	Values  []string
+	ID      string
+	Raw     string
+}
+
 // ExtractRows returns one row per VALUES tuple of every generated-table INSERT
 // in one fixture file.
 func ExtractRows(course, src string) ([]Row, error) {
 	var rows []Row
+	err := eachTuple(course, src, func(table string) bool { return generatedTables[table] }, true,
+		func(table string, _ []string, tuple, id string) error {
+			sum := sha256.Sum256([]byte(tuple))
+			rows = append(rows, Row{Course: course, Entity: table, ID: id, SHA256: hex.EncodeToString(sum[:])})
+			return nil
+		})
+	return rows, err
+}
+
+// ExtractTuples returns every VALUES tuple of every INSERT in src whose first
+// column is "id" (any table, not just the generated ones), with its columns and
+// per-column values split out, so a caller can compare a rendered row to the
+// database column by column.
+func ExtractTuples(course, src string) ([]Tuple, error) {
+	var out []Tuple
+	err := eachTuple(course, src, func(string) bool { return true }, false,
+		func(table string, cols []string, tuple, id string) error {
+			vals, err := splitValues(tuple)
+			if err != nil {
+				return fmt.Errorf("%s: %s: %w", course, table, err)
+			}
+			if len(vals) != len(cols) {
+				return fmt.Errorf("%s: %s: %d values for %d columns", course, table, len(vals), len(cols))
+			}
+			out = append(out, Tuple{Table: table, Columns: cols, Values: vals, ID: id, Raw: tuple})
+			return nil
+		})
+	return out, err
+}
+
+// splitValues splits "(a, 'b,c', f(1,2))" into its top-level values.
+func splitValues(tuple string) ([]string, error) {
+	if len(tuple) < 2 || tuple[0] != '(' || tuple[len(tuple)-1] != ')' {
+		return nil, fmt.Errorf("malformed tuple")
+	}
+	body := tuple[1 : len(tuple)-1]
+	var vals []string
+	depth, start := 0, 0
+	for i := 0; i < len(body); i++ {
+		if end := skipToken(body, i); end >= 0 {
+			i = end - 1
+			continue
+		}
+		switch body[i] {
+		case '(', '[':
+			depth++
+		case ')', ']':
+			depth--
+		case ',':
+			if depth == 0 {
+				vals = append(vals, strings.TrimSpace(body[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	return append(vals, strings.TrimSpace(body[start:])), nil
+}
+
+// eachTuple walks every INSERT of src. strict makes a first column other than
+// "id" an error (the baseline contract); otherwise such inserts are skipped.
+func eachTuple(course, src string, want func(table string) bool, strict bool, fn func(table string, cols []string, tuple, id string) error) error {
 	for _, raw := range splitStatements(src) {
 		stmt := strings.TrimSpace(raw)
 		// Leading comment lines belong to the statement that follows them.
@@ -183,29 +254,36 @@ func ExtractRows(course, src string) ([]Row, error) {
 			continue
 		}
 		table := stmt[m[2]:m[3]]
-		if !generatedTables[table] {
+		if !want(table) {
 			continue
 		}
-		firstCol := strings.TrimSpace(strings.SplitN(stmt[m[4]:m[5]], ",", 2)[0])
-		if firstCol != "id" {
-			return nil, fmt.Errorf("%s: %s first column is %q, want \"id\"", course, table, firstCol)
+		var cols []string
+		for _, c := range strings.Split(stmt[m[4]:m[5]], ",") {
+			cols = append(cols, strings.TrimSpace(c))
+		}
+		if cols[0] != "id" {
+			if !strict {
+				continue
+			}
+			return fmt.Errorf("%s: %s first column is %q, want \"id\"", course, table, cols[0])
 		}
 		pos := skipSpace(stmt, m[1])
 		for pos < len(stmt) && stmt[pos] == '(' {
 			end, err := matchParen(stmt, pos)
 			if err != nil {
-				return nil, fmt.Errorf("%s: %s: %w", course, table, err)
+				return fmt.Errorf("%s: %s: %w", course, table, err)
 			}
 			tuple := stmt[pos : end+1]
 			id, err := quotedLiteral(tuple, skipSpace(tuple, 1))
 			if err != nil {
-				return nil, fmt.Errorf("%s: %s: %w", course, table, err)
+				return fmt.Errorf("%s: %s: %w", course, table, err)
 			}
 			if !uuidRe.MatchString(id) {
-				return nil, fmt.Errorf("%s: %s: id %q is not a canonical uuid", course, table, id)
+				return fmt.Errorf("%s: %s: id %q is not a canonical uuid", course, table, id)
 			}
-			sum := sha256.Sum256([]byte(tuple))
-			rows = append(rows, Row{Course: course, Entity: table, ID: id, SHA256: hex.EncodeToString(sum[:])})
+			if err := fn(table, cols, tuple, id); err != nil {
+				return err
+			}
 			pos = skipSpace(stmt, end+1)
 			if pos < len(stmt) && stmt[pos] == ',' {
 				pos = skipSpace(stmt, pos+1)
@@ -214,7 +292,7 @@ func ExtractRows(course, src string) ([]Row, error) {
 			break
 		}
 	}
-	return rows, nil
+	return nil
 }
 
 // Sort orders rows by (course, entity, id, hash).

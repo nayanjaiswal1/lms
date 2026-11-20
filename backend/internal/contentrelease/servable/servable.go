@@ -57,3 +57,18 @@ func IsTenant(ctx context.Context, q Querier, releaseID string) (bool, error) {
 	}
 	return tenant, nil
 }
+
+// Set-based enrollment inserts (group assignment, bundles) cannot call Resolve
+// per course, so they embed Resolve's rule as SQL: JoinSQL(courseExpr) adds the
+// course and its active release as sc/sr, WhereSQL keeps only servable courses
+// (legacy, or bundle with a verified active release) and ReleaseIDSQL is the
+// release_id to store (NULL for legacy courses).
+const (
+	WhereSQL     = `(sc.source <> 'bundle' OR sr.status = 'verified')`
+	ReleaseIDSQL = `CASE WHEN sc.source = 'bundle' THEN sc.active_release_id END`
+)
+
+// JoinSQL is the FROM-clause fragment for WhereSQL / ReleaseIDSQL.
+func JoinSQL(courseExpr string) string {
+	return `JOIN courses sc ON sc.id = ` + courseExpr + ` LEFT JOIN content_releases sr ON sr.id = sc.active_release_id`
+}
