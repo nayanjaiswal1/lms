@@ -1,0 +1,44 @@
+lesson: 100-days/day-64/lesson
+lab_type: terminal
+environment: mindforge/lab-iac:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: first-playbook
+    title: Write an idempotent playbook
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: a playbook is a YAML list of plays. A play has `hosts`, optional `vars`, and `tasks`. Each task calls one module with arguments. `gather_facts: false` skips a slow step you do not need.
+      Hint 2: `ansible.builtin.file` with `state: directory` creates the directory. `ansible.builtin.lineinfile` takes `path`, `line`, `create: true` and `regexp` (a pattern for the line to replace, such as `^port=`) so that changing the port replaces the old line instead of adding another.
+      Hint 3: tasks for `port` (`regexp: '^port='`, `line: "port={{ app_port }}"`) and `mode` (`regexp: '^mode='`, `line: mode=prod`), both with `create: true`. Run with `ansible-playbook -i inventory.ini site.yml`.
+    explanation_context: 'Idempotency is what makes a playbook safe to run on a schedule: the second run finds everything in place and reports no changes. The `regexp` is what lets the same task also correct a wrong value rather than append another line. The check removes `out/` itself and runs your playbook three times in one go: the first run must change things, the second must change nothing, and the third, with `app_port` set to 9090, must change the port line, so only a playbook that really manages the file passes.'
+  - stable_key: handlers
+    title: Restart only when the config changed
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `notify: restart app` on a task queues the handler only if that task reports `changed`. Handlers live in a `handlers:` section of the play, at the same level as `tasks:`, and are matched by name.
+      Hint 2: handlers run once at the end of the play, however many tasks notified them. The shell module line is `echo restarted >> {{ base }}/restart.log`.
+      Hint 3: add `notify: restart app` to the port and mode tasks, then `handlers:` with `- name: restart app` and `ansible.builtin.shell: echo restarted >> {{ base }}/restart.log`.
+    explanation_context: 'Handlers separate "something changed" from "react to it". Restarting a service on every run would cause needless outages; a handler restarts it only when a notifying task changed something, and only once per play. The check builds a config that is wrong in two places and runs your playbook twice in one go: the handler must run once for the first run although two tasks notified it, and not at all for the second run, where nothing changes.'
+  - stable_key: preview-script
+    title: Preview changes with check mode and diff
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ansible-playbook --help` lists `--check` (do not change anything) and `--diff` (show the before and after of changed content).
+      Hint 2: the script should `cd` to the day directory or use absolute paths, and run `ansible-playbook -i inventory.ini site.yml --check --diff`.
+      Hint 3: `cd /home/labuser/work/day-64 && ansible-playbook -i inventory.ini site.yml --check --diff`. In check mode a skipped handler is normal: nothing was changed, so nothing is notified.
+    explanation_context: 'Check mode asks every module to report what it would change without changing it, and `--diff` prints the content difference. It is the safety net before an apply: a clean check means the apply will be a no-op. Not every module supports check mode (`shell` and `command` are skipped), so a green check is strong evidence but not a guarantee. The verifier writes a config with a random wrong port, so the expected diff cannot be written in advance, and it requires that the file and the restart log stay untouched.'
+  - stable_key: quiet-command
+    title: Keep a read-only command from reporting changes
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `register: result` stores the module output in a variable; `result.stdout` is the printed text. A task keyword decides what counts as a change.
+      Hint 2: the keyword is `changed_when`. `changed_when: false` means the task never reports a change.
+      Hint 3: `- name: OS name`, `ansible.builtin.command: uname -s`, `register: result`, `changed_when: false`, followed by a `copy` task with `content: "{{ result.stdout }}"` and `dest: "{{ base }}/os.txt"`.
+    explanation_context: 'The `command` and `shell` modules cannot know whether a command changed anything, so they report `changed` every time. For read-only commands, `changed_when: false` tells the truth, and a playbook full of false changes hides the real ones. For commands that do change things, use `creates:` or `removes:` or a `changed_when` that inspects the output. The check builds a service with a wrong port and a stale `os.txt` and requires that exactly those two tasks report a change (the `command` task must not be a third), that the files are repaired, and that the handler still ran once.'

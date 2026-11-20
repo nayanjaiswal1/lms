@@ -1,0 +1,38 @@
+lesson: 100-days/day-74/lesson
+lab_type: terminal
+environment: mindforge/lab-obs:1
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: flatten
+    title: Flatten a trace file with jq
+    points: 34
+    is_stateful: true
+    hint_context: |
+      Hint 1: Walk down the arrays: `.resourceSpans[] | ... | .scopeSpans[].spans[]`. Bind the service name before descending: `(.resource.attributes[] | select(.key == "service.name") | .value.stringValue) as $svc`.
+      Hint 2: The nanosecond fields are strings, so convert with `tonumber`: `(((.endTimeUnixNano | tonumber) - (.startTimeUnixNano | tonumber)) / 1000000 | round)`.
+      Hint 3: A root span has `parentSpanId == ""`; map it to `null` with `if .parentSpanId == "" then null else .parentSpanId end`. Build the object with `{trace: .traceId, span: .spanId, parent: ..., service: $svc, name: .name, ms: ..., error: (.status.code == 2)}`.
+    explanation_context: |
+      A trace is the story of one request: a tree of spans, each with a start, an end, a name, the service that ran it and a pointer to its parent. Exporters group spans by resource (the service), so the first job of any analysis is to flatten them into one row per span with the service attached. The check compares your output with a reference on a trace file you have never seen, with the keys exactly as specified, so a missing service, a duration in nanoseconds or an empty-string parent fails.
+  - stable_key: slowest
+    title: Find where the time really goes
+    points: 33
+    is_stateful: true
+    hint_context: |
+      Hint 1: Group the spans of the trace by `parentSpanId` to find each span's children. Work in whole milliseconds: `round(int(ns) / 1e6)`.
+      Hint 2: Self time = `end - start - covered`. For covered time sort the children by start and merge overlaps: add a child's whole length if it starts after the current end, otherwise only the part that extends past it.
+      Hint 3: Pick the span with the largest self time with a key such as `(-self, start)` and `min`. Print with `printf "%s\t%d\n"`. Test it on every trace of `traces.json` and check that the answer is not the root.
+    explanation_context: |
+      Self time points at the code that is actually slow: the root includes everything below it, so it always looks guilty. A span that waits for ten children is slow only because of them; a leaf that runs 40 ms has nothing to blame but itself. Merging overlapping children matters for parallel calls: two calls running at the same time cover only the time they overlap once. The checker uses a trace file where the span names are shuffled, so the answer cannot be memorised.
+  - stable_key: critical-path
+    title: Compute the critical path
+    points: 33
+    is_stateful: true
+    hint_context: |
+      Hint 1: Find the root: the span of that trace whose `parentSpanId` is empty. Its children are the spans whose `parentSpanId` equals the root's `spanId`.
+      Hint 2: Of several children, the one that matters is the one that finishes last (largest `endTimeUnixNano`), not the one with the longest duration: speeding up a child that already finished early changes nothing.
+      Hint 3: Loop: print the current span's name, find its children, pick the one with the maximum end time, repeat until there are none. In python: `cur = max(kids, key=lambda s: int(s["endTimeUnixNano"]))`.
+    explanation_context: |
+      When calls run in parallel, the request waits for the slowest finisher. Shortening any other branch does not make the request faster; shortening a span on the critical path does. The longest child by duration is a classic wrong answer: it can start early and finish before a shorter sibling that started later. The check generates a trace in which these two differ.

@@ -1,0 +1,47 @@
+lesson: git/investigation/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 50
+max_resets: 3
+tasks:
+  - stable_key: blame-line
+    title: Find who wrote a line with blame -L
+    points: 10
+    hint_context: git blame -L 1,1 tax.sh prints the commit and author that last touched line 1. Add --porcelain for machine-readable output.
+    explanation_context: blame annotates each line with the commit that last changed it. -L limits the range so you only look at the line you care about.
+  - stable_key: blame-ignore-whitespace
+    title: See through a reformat with blame -w
+    points: 15
+    hint_context: Compare git blame -L2,2 discount.sh with git blame -w -L2,2 discount.sh.
+    explanation_context: -w ignores whitespace-only changes when assigning blame, so a re-indent commit no longer hides the commit that wrote the logic.
+  - stable_key: blame-moved-code
+    title: Follow moved code with blame -C
+    points: 15
+    hint_context: Run git blame -C util.sh on the whole file (copy detection does not work well with -L) and read the author on the if line, which is line 4.
+    explanation_context: -C looks for lines that came from another file in the same commit, -C -C also searches the commit that created the file, and -C -C -C searches all history. They make blame follow refactors.
+  - stable_key: log-pickaxe-s
+    title: Find when a string disappeared with log -S
+    points: 15
+    hint_context: git log -S LEGACY_FLAG --oneline shows both the adding and the removing commit. Add -p to see which direction each went.
+    explanation_context: -S (the pickaxe) lists commits where the number of occurrences of a string changed - i.e. where it was added or removed.
+  - stable_key: log-regex-g
+    title: Find a changed value with log -G
+    points: 15
+    hint_context: git log -G 'timeout=' --oneline lists every commit whose diff touches a matching line. The oldest one created the file.
+    explanation_context: -G matches the regex against added or removed diff lines, so it catches edits to a line that -S (count-based) misses.
+  - stable_key: log-follow-rename
+    title: Follow a file across a rename
+    points: 15
+    hint_context: git log --follow --oneline -- pricing.sh keeps listing commits under the old name. The last line is the creation.
+    explanation_context: Git does not store renames; it detects them by similarity. --follow (single file only) applies that detection while walking history.
+  - stable_key: bisect-run
+    title: Find the breaking commit with bisect run
+    points: 25
+    hint_context: git bisect start HEAD v1.0 ; git bisect run sh check.sh. When it prints "<hash> is the first bad commit", record it, then git bisect reset.
+    explanation_context: bisect does a binary search over history, checking out the midpoint and asking your command (exit 0 = good, 1-124 = bad) until one commit remains - log2(N) steps for N commits.
+  - stable_key: show-culprit
+    title: Inspect the culprit with git show
+    points: 10
+    hint_context: git show -s --format='%an <%ae>' <hash> prints only the author line; git show <hash> shows the whole diff.
+    explanation_context: git show prints one commit's metadata and patch (and also works for blobs, git show <rev>:<path>, and tags).

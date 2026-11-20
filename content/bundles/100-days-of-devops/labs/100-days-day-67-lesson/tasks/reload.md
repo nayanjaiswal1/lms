@@ -1,0 +1,1 @@
+Start `node_exporter` (already installed) in the background on `127.0.0.1:9100`, add a third job `node` that scrapes `localhost:9100` to `prometheus.yml`, and make the running Prometheus pick up the change without stopping it. Both `up{job="node"}` and `up{job="app"}` must be 1 afterwards, and the server must report that its last config reload succeeded.

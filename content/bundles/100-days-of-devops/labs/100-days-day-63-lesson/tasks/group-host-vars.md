@@ -1,0 +1,1 @@
+Move settings out of the inventory file into variable files next to it. Create `group_vars/web.yml` that sets `service_port: 80` for the group `web`, and `host_vars/web2.yml` that sets `service_port: 8082` for that one host. `ansible-inventory --list` must show `service_port` 80 for `web1`, 8082 for `web2`, and no such variable for `db1`.

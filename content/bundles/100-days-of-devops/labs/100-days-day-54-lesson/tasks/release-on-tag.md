@@ -1,0 +1,3 @@
+Add `.gitea/workflows/release.yml` that runs when a tag matching `v*` is pushed, with `permissions: contents: write`. One job `release` checks the code out with the **full history** (`fetch-depth: 0`), finds the previous tag (`git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^"`), builds the notes with `release/changelog.sh "${TAG#v}" "$PREV"` and creates the release through the API with the tag as name and the notes as the body (build the JSON with `jq -n --arg ...`).
+
+Then tag the current commit with the version that `release/next-version.sh` reports (it is `v2.0.0` for this history), push the workflow and then the tag, and wait for the run.

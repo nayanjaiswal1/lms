@@ -1,0 +1,1 @@
+The repository has leftover branches. Rename `wip-tmp` to `feature/search`. Delete `hotfix/typo`, which is already merged, using the **safe** delete that refuses unmerged work. Keep `experiment/old`: it holds work that exists nowhere else.

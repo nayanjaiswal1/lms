@@ -1,0 +1,1 @@
+kubectl create rolebinding ci-bot-deployer --role=deployer --serviceaccount=team-a:ci-bot -n team-a

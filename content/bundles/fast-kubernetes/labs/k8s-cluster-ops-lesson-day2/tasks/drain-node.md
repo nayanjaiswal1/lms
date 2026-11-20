@@ -1,0 +1,1 @@
+Drain `node2` so all `web` pods move to `kwok-node`. Then check `kubectl get pods -o wide`.

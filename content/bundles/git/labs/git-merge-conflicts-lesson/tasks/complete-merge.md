@@ -1,0 +1,1 @@
+Finish the merge with git commit (accept the default message). Afterwards the working tree must be clean and contain no conflict markers anywhere.

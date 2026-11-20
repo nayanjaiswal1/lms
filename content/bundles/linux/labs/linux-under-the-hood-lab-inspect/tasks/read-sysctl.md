@@ -1,0 +1,1 @@
+Save the current value of the kernel setting kernel.pid_max (the highest PID number the kernel will hand out) into answers/pid-max.txt.

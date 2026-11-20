@@ -1,0 +1,1 @@
+Save myimage:latest to ~/work/myimage.tar with "docker save", then load it back with "docker load".

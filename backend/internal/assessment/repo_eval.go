@@ -436,12 +436,12 @@ func (r *Repo) LoadSubjectiveAnswers(ctx context.Context, attemptID string) ([]e
 	defer cancel()
 
 	rows, err := r.pool.Query(dbCtx,
-		`SELECT aq.position, aq.question_id, aq.version_id, cv.content, aa.transcript
+		`SELECT aq.position, aq.question_id, aa.version_id, cv.content, aa.transcript
 		 FROM assessment_questions aq
-		 JOIN question_versions cv ON cv.id = aq.version_id
 		 JOIN questions q ON q.id = aq.question_id
 		 JOIN attempt_answers aa
 		   ON aa.attempt_id = $1 AND aa.question_id = aq.question_id
+		 JOIN question_versions cv ON cv.id = aa.version_id
 		 WHERE aq.assessment_id = (SELECT assessment_id FROM assessment_attempts WHERE id = $1)
 		   AND q.type = 'subjective'
 		   AND TRIM(COALESCE(aa.transcript, '')) != ''

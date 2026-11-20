@@ -1,0 +1,1 @@
+Add the label `app=production` to `kwok-node` and watch the two pending pods get scheduled.

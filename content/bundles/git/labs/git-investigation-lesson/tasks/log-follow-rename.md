@@ -1,0 +1,1 @@
+pricing.sh used to be called price.sh. Use git log --follow to walk its history past the rename and write pricing_origin=<subject of the commit that first created the file> to ~/work/answers.txt.

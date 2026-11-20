@@ -1,11 +1,11 @@
-"""Self-test canonical-markdown labs against a real lab image.
+"""Self-test bundle labs against a real lab image.
 
-For each lab (standalone `kind: lab` doc, or a lesson with a nested `lab:` block)
-this starts a fresh container, writes `files:`, runs `setup_script` as root, then
+For each lab folder of a course bundle (content/bundles/<course>/labs/<key>/, holding lab.yaml,
+setup.sh, files/, grader/ and solution/) this starts a fresh container, writes `files:`, runs `setup_script` as root, then
 for every task asserts that `verification_script` FAILS before `solution_script`
 runs (catches always-true checks) and PASSES after it.
 
-usage: python scripts/test-k8s-labs.py content/courses/<course>/<section>/<file>.md [...]
+usage: python scripts/test-k8s-labs.py content/bundles/<course>/labs/<key> [...]
 env:   LAB_IMAGE (default mindforge/lab-k8s:1.31) — build it first from lab-images/.
        LAB_READY_CMD (default "test -f /tmp/lab-ready") — in-container readiness probe, e.g.
        "test -d /home/labuser/work" for images without a lab-ready marker (git course on lab-debug).
@@ -15,7 +15,7 @@ env:   LAB_IMAGE (default mindforge/lab-k8s:1.31) — build it first from lab-im
        LAB_CHEATS=file.json - {"<task id_key>": "<shell shortcut>"}; run before the solution, verify must still FAIL.
 Works for any lab image, not just k8s.
 """
-import json, os, subprocess, sys, time, uuid
+import json, os, re, subprocess, sys, time, uuid
 
 import yaml
 
@@ -38,9 +38,23 @@ def sh(name, script, user="labuser", limit=120):
 
 
 def lab_of(path):
-    text = open(path, encoding="utf-8").read()
-    fm = yaml.safe_load(text.split("\n---\n", 1)[0].lstrip("-\n"))
-    return fm["title"], (fm.get("lab") or fm)
+    """Load a bundle lab folder (or its lab.yaml) into the shape run() drives."""
+    d = os.path.dirname(path) if os.path.basename(path) == "lab.yaml" else path.rstrip("/")
+
+    def read(rel):
+        p = os.path.join(d, rel)
+        return open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+
+    lab = yaml.safe_load(read("lab.yaml"))
+    lab["setup_script"] = read("setup.sh")
+    for f in lab.get("files") or []:
+        f["content"] = read("files/" + f["path"])
+    for t in lab["tasks"]:
+        stem = re.sub(r"[^A-Za-z0-9._-]", "-", t["stable_key"])  # the bundle layout's file stem (bundle.stem)
+        t["id_key"] = t["stable_key"]
+        t["verification_script"] = read(f"grader/{stem}.sh")
+        t["solution_script"] = read(f"solution/{stem}.sh")
+    return lab.get("title") or os.path.basename(d), lab
 
 
 def run(path):

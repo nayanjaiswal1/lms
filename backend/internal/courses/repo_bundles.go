@@ -7,6 +7,7 @@ import (
 	"math"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/db"
 )
 
@@ -220,10 +221,11 @@ func (r *Repo) EnrollInBundle(ctx context.Context, orgID, userID, bundleID strin
 			return ErrNotFound
 		}
 		rows, err := tx.Query(ctx,
-			`INSERT INTO enrollments (user_id, course_id, enrolled_by)
-			 SELECT $2, c.id, $2
+			`INSERT INTO enrollments (user_id, course_id, enrolled_by, release_id)
+			 SELECT $2, c.id, $2, `+servable.ReleaseIDSQL+`
 			 FROM course_bundle_items bi JOIN courses c ON c.id = bi.course_id
-			 WHERE bi.bundle_id = $1 AND c.status = 'published' AND c.is_free
+			 `+servable.JoinSQL("c.id")+`
+			 WHERE bi.bundle_id = $1 AND c.status = 'published' AND c.is_free AND `+servable.WhereSQL+`
 			 ON CONFLICT (user_id, course_id) DO NOTHING
 			 RETURNING course_id`, bundleID, userID)
 		if err != nil {

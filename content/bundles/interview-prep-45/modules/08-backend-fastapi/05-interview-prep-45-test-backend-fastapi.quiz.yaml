@@ -1,0 +1,176 @@
+kind: quiz
+stable_key: interview-prep-45/test-backend-fastapi
+course: interview-prep-45
+section: backend-fastapi
+section_title: FastAPI
+section_position: 8
+section_group: Backend
+title: 'Practice Test: FastAPI'
+position: 5
+estimated_minutes: 20
+source:
+  - 45-day-interview-roadmap.md
+  - interview-prep-notes.md
+pass_percentage: 70
+duration_minutes: 20
+questions:
+  - stable_key: interview-prep-45/test-backend-fastapi/blocking-event-loop
+    type: mcq
+    difficulty: intermediate
+    points: 10
+    prompt: An async def route calls a blocking synchronous function (e.g. a sync DB driver). What actually breaks?
+    multiple: false
+    options:
+      - text: Only that one request is slow; other requests are unaffected
+        correct: false
+      - text: The entire event loop is blocked, so every other concurrent request on that worker stalls until the blocking call returns
+        correct: true
+      - text: FastAPI automatically detects and thread-pools it, exactly like a plain def route
+        correct: false
+      - text: Nothing; async def and def behave identically for blocking calls
+        correct: false
+    explanation: A single-threaded event loop drives every coroutine on that worker by yielding at await points. A blocking call never yields, so it holds the whole loop hostage, stalling every other request being served by that worker.
+  - stable_key: interview-prep-45/test-backend-fastapi/gather-vs-sequential
+    type: mcq
+    difficulty: beginner
+    points: 10
+    prompt: Three independent upstream calls each take 200 ms. What is the approximate total time using asyncio.gather versus awaiting them one after another?
+    multiple: false
+    options:
+      - text: About 200 ms with gather (the max), versus about 600 ms sequentially (the sum)
+        correct: true
+      - text: Both take about 600 ms
+        correct: false
+      - text: gather takes longer due to scheduling overhead
+        correct: false
+      - text: About 67 ms with gather
+        correct: false
+    explanation: asyncio.gather starts all three coroutines at once, so total latency tracks the slowest single call. Sequential awaits pay for each call's latency one after another.
+  - stable_key: interview-prep-45/test-backend-fastapi/coroutine-call
+    type: mcq
+    difficulty: beginner
+    points: 10
+    prompt: '`coro = fetch_user(1)` where fetch_user is `async def`. Has the function body run yet?'
+    multiple: false
+    options:
+      - text: Yes, calling an async function runs it immediately
+        correct: false
+      - text: No, it only creates a coroutine object; the body runs once coro is awaited
+        correct: true
+      - text: It depends on whether the event loop is currently running
+        correct: false
+      - text: It raises an error unless immediately awaited on the same line
+        correct: false
+    explanation: Calling a coroutine function just builds a coroutine object. Nothing inside the function body executes until that object is awaited.
+  - stable_key: interview-prep-45/test-backend-fastapi/framework-choice
+    type: mcq
+    difficulty: intermediate
+    points: 10
+    prompt: A team needs an API-first service with heavy concurrent I/O and wants validation/docs generated automatically from type hints. Which framework fits, and why?
+    multiple: false
+    options:
+      - text: FastAPI, since ASGI concurrency suits I/O-bound work and Pydantic generates validation/OpenAPI docs from type hints
+        correct: true
+      - text: Django, for its built-in admin panel
+        correct: false
+      - text: Flask, since it has the least code to learn
+        correct: false
+      - text: All three are equally suited to this use case
+        correct: false
+    explanation: FastAPI's async-first ASGI model targets exactly this workload, and its Pydantic integration gives automatic validation and OpenAPI docs from the same type hints, with no separate documentation effort.
+  - stable_key: interview-prep-45/test-backend-fastapi/depends-cache-scope
+    type: mcq
+    difficulty: intermediate
+    points: 10
+    prompt: Without @lru_cache, does FastAPI's default dependency caching make get_settings run only once across the whole app's lifetime?
+    multiple: false
+    options:
+      - text: Yes, FastAPI caches every dependency for the life of the process
+        correct: false
+      - text: No, the cache only lasts one request; get_settings runs again on each new request unless wrapped in something like @lru_cache
+        correct: true
+      - text: No, FastAPI never caches dependencies at all
+        correct: false
+      - text: Yes, but only for class-based dependencies
+        correct: false
+    explanation: FastAPI's built-in dependency cache is scoped to a single request, so two dependencies sharing get_settings within one request only trigger it once, but a new request runs it again from scratch.
+  - stable_key: interview-prep-45/test-backend-fastapi/yield-teardown
+    type: mcq
+    difficulty: intermediate
+    points: 10
+    prompt: 'In a `yield`-based dependency like `def get_db(): db = SessionLocal(); yield db; db.close()`, when does db.close() run?'
+    multiple: false
+    options:
+      - text: Before the endpoint body executes
+        correct: false
+      - text: After the endpoint has finished and the response has been sent
+        correct: true
+      - text: Only if an exception is raised
+        correct: false
+      - text: It never runs automatically
+        correct: false
+    explanation: Everything before yield is setup, injected into the endpoint. Everything after yield is teardown, which FastAPI runs once the request/response cycle completes.
+  - stable_key: interview-prep-45/test-backend-fastapi/oauth2-scheme-role
+    type: mcq
+    difficulty: intermediate
+    points: 10
+    prompt: Does OAuth2PasswordBearer(tokenUrl="token") validate a JWT's signature by itself?
+    multiple: false
+    options:
+      - text: Yes, it fully validates the token
+        correct: false
+      - text: No, it only extracts the bearer token from the Authorization header and documents the scheme for OpenAPI; validation is separate code
+        correct: true
+      - text: It validates the signature but ignores expiry
+        correct: false
+      - text: It only supports cookies, not bearer tokens
+        correct: false
+    explanation: OAuth2PasswordBearer's job is pulling the raw token out of the header (401ing if missing) and wiring up the OpenAPI 'Authorize' button. Decoding and checking the token is separate application code, like get_current_user.
+  - stable_key: interview-prep-45/test-backend-fastapi/backgroundtasks-durability
+    type: mcq
+    difficulty: intermediate
+    points: 10
+    prompt: A route uses BackgroundTasks for a task that must not be lost, like charging a card. The process crashes right after responding. What happens?
+    multiple: false
+    options:
+      - text: The task resumes automatically once the process restarts
+        correct: false
+      - text: The task is lost entirely, since BackgroundTasks holds it only in memory in that process
+        correct: true
+      - text: FastAPI retries it up to three times by default
+        correct: false
+      - text: Nothing changes; BackgroundTasks is always durable
+        correct: false
+    explanation: BackgroundTasks runs in-process after the response is sent, with no persistence anywhere else. A crash before it runs means the work vanishes with no record it was ever attempted -- exactly why it's the wrong tool for anything that must not be lost.
+  - stable_key: interview-prep-45/test-backend-fastapi/redis-vs-queue-durability
+    type: mcq
+    difficulty: advanced
+    points: 10
+    prompt: Job progress is now stored in Redis, but the work itself still runs through BackgroundTasks. Is the crash-durability problem solved?
+    multiple: false
+    options:
+      - text: Yes, storing progress in Redis makes the whole job durable
+        correct: false
+      - text: No; Redis solves visibility of status across instances, but the work itself still runs in-process and is lost if that process crashes mid-task
+        correct: true
+      - text: Yes, but only if Redis persistence (AOF) is enabled
+        correct: false
+      - text: No, and Redis makes the situation strictly worse
+        correct: false
+    explanation: Redis fixes the problem of a status check landing on a different instance than the one processing the job. It does nothing for the work itself, which still needs a durable queue to survive a crash mid-task.
+  - stable_key: interview-prep-45/test-backend-fastapi/job-status-shape
+    type: mcq
+    difficulty: beginner
+    points: 10
+    prompt: What is the standard response shape for an endpoint that starts long-running work?
+    multiple: false
+    options:
+      - text: Block until the work finishes, then return the full result
+        correct: false
+      - text: Return a job id and a status URL immediately, and let the client poll that URL
+        correct: true
+      - text: Return only a 202 status code with no body
+        correct: false
+      - text: Redirect to a separate tracking service
+        correct: false
+    explanation: Returning a job id immediately and exposing a status endpoint to poll is the standard pattern for long-running work behind an HTTP API, regardless of what actually executes the work underneath.

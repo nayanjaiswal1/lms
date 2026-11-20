@@ -1,0 +1,1 @@
+Black Friday has started. Run bash /home/labuser/work/start-incident.sh once to open the incidents.

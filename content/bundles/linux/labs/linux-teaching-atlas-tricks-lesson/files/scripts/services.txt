@@ -1,0 +1,5 @@
+nginx running
+brewbot stopped
+postgres running
+redis failed
+cron running

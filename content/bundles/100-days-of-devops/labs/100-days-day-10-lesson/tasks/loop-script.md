@@ -1,0 +1,1 @@
+Write an executable `/home/labuser/work/day-10/count-lines.sh DIR` that prints, for every `*.log` file directly inside DIR, one line `NAME: N` (the file name and its number of lines), in the order the shell expands the glob. Other files are ignored and file names may contain spaces.

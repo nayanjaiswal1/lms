@@ -1,0 +1,40 @@
+lesson: linux/talking-to-the-world/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+files:
+  - path: site/index.html
+  - path: site/status.json
+tasks:
+  - stable_key: start-server
+    title: Open the shop's front door
+    points: 25
+    is_stateful: true
+    hint_context: python3 -m http.server 8080 --directory /home/labuser/work/site serves a folder. Put nohup in front and an ampersand at the end to background it.
+    explanation_context: A server is just a process that listens on a port. localhost (127.0.0.1) is the loopback address - traffic that never leaves the machine.
+  - stable_key: headers
+    title: Read the response headers
+    points: 20
+    is_stateful: true
+    hint_context: curl -I sends a HEAD request and prints only the headers. Redirect the output with >.
+    explanation_context: Headers carry the status code, content type and server name. curl -I is the fastest way to ask "is it up, and what is answering?"
+  - stable_key: json-api
+    title: Ask the API a question
+    points: 25
+    is_stateful: true
+    hint_context: curl -s URL | jq -r .version - the -s hides curl's progress bar and jq -r prints raw text without quotes.
+    explanation_context: curl talks HTTP, jq slices JSON. Together they replace a browser for checking any API from a terminal.
+  - stable_key: ssh-config
+    title: A shortcut for SSH
+    points: 30
+    is_stateful: true
+    hint_context: One line Host atlas, then indented lines HostName, User, Port and IdentityFile. mkdir -p ~/.ssh, chmod 700 ~/.ssh, chmod 600 ~/.ssh/config.
+    explanation_context: With this entry, ssh atlas expands to ssh -i ~/.ssh/atlas_ed25519 -p 2222 deploy@10.0.0.42. SSH refuses keys and configs that other users can read or write.
+  - stable_key: port-check
+    title: Which doors are open?
+    points: 20
+    is_stateful: true
+    hint_context: for p in 8080 8081 9090; do timeout 2 bash -c "</dev/tcp/127.0.0.1/$p" 2>/dev/null && echo $p; done > answers/open-ports.txt - the web server from task 1 must still be running.
+    explanation_context: Opening /dev/tcp/HOST/PORT makes bash attempt a TCP connection, so it doubles as a port tester on minimal machines. A refused connection fails at once; a firewalled one would hang until the timeout.

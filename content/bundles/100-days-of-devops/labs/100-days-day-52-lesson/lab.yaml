@@ -1,0 +1,38 @@
+lesson: 100-days/day-52/lesson
+lab_type: terminal
+environment: mindforge/lab-ci:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: pin
+    title: Pin the action to a full commit SHA
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git ls-remote http://127.0.0.1:3300/actions/checkout.git refs/tags/v4` prints the commit hash (40 hex characters) and the ref.
+      Hint 2: write `uses: actions/checkout@<hash> # v4` (a YAML comment after the value).
+      Hint 3: if the run fails, check that you copied all 40 characters and nothing else.
+    explanation_context: |
+      A tag or branch in `uses: owner/action@ref` can be moved to different code at any time; a full commit SHA cannot. Pinning means the action you reviewed is the action that runs, which is the defence against a compromised or re-tagged action (the pipeline then has your secrets and your code). The cost is that updates are explicit, so teams use a bot to propose bumps. Only a full SHA counts: abbreviated ones are not accepted by the platform and tags such as `v4` still move. The check resolves the tag in the lab's action repository and requires your SHA to be exactly that commit.
+  - stable_key: permissions
+    title: Give the workflow token the least privilege
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `permissions:` is a top-level key (next to `on:` and `jobs:`); its value is a map such as `contents: read`.
+      Hint 2: the step is `- name: token-check` with `env:` holding `T` and `API` and `run: ./scripts/check-token.sh`.
+      Hint 3: if the log says `WRITE ALLOWED`, the permissions block is missing or misplaced (a `write` entry also grants it).
+    explanation_context: |
+      Every run gets a token. Whatever it is allowed to do, a malicious or compromised step can do: create releases, push branches, edit issues. So give it the minimum (usually read-only `contents`) at the workflow level and raise it in the single job that needs more, as you did for publishing on day 51. A permission block you wrote but never tested is a belief, so the lab includes a probe that actually tries a forbidden write; this is a pattern worth copying into real pipelines. The check requires the block, the probe step and the log line that shows the refusal.
+  - stable_key: injection
+    title: Close a script injection hole
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: `env:` on the step: `MSG: ${{ github.event.head_commit.message }}`, and in the `run: |` block `echo "commit message: $MSG"`. The value is passed as data, never parsed as shell code.
+      Hint 2: keep the step name `show commit`. The expression moves to `env:`; `run:` contains only `$MSG`.
+      Hint 3: create the hostile commit with `git commit --allow-empty -m 'ok"; echo pwned > injected.txt; echo "'` (single quotes around the message), then `git push origin main`.
+    explanation_context: |
+      `${{ ... }}` is text substitution done before the shell runs, so untrusted values (commit messages, branch names, issue and pull request titles, PR bodies) become part of the script. A value containing a quote and a semicolon ends your command and starts theirs. The fix is to move the expression into `env:`: the shell receives it as an ordinary variable, and quoted `"$MSG"` expands to data. This is the single most exploited workflow weakness; the same rule applies to inputs of `workflow_dispatch` and to anything from `github.event`. The check sends exactly such a message through your pipeline and looks for both the literal text and for the file that a successful attack would create.

@@ -1,0 +1,41 @@
+lesson: 100-days/day-26/lesson
+lab_type: terminal
+environment: mindforge/lab-docker-sysbox:27
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: stack
+    title: Write a three-service stack
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `docker compose config` (run in the folder) prints the resolved file; `docker compose up -d --build` builds `api` and starts everything, `docker compose ps` shows what runs.
+      Hint 2: `build: ./api` builds from a directory; `depends_on` can be a list of service names; `ports: ["8080:80"]` is host:container. The cache command is a list: `["sh", "-c", "while true; do echo PONG | nc -l -p 6379; done"]`.
+      Hint 3: services: web (image nginx:1.27-alpine, ports, depends_on [api], restart), api (build ./api, environment, depends_on [cache], restart), cache (image busybox:1.36, command, restart)
+    explanation_context: |
+      A Compose file describes the whole application as data: which services exist, how they are built or pulled, which ports are public and which services need which. Publishing only the entry point keeps the cache and API reachable from other services but not from the host. `depends_on` orders startup; whether the dependency is ready is a separate question (day 28). The check starts your file as a throwaway project, asks the API from inside the web container (so the service names, the environment and the cache all have to work) and reads restart policy, ports and start order from the daemon.
+    verify_timeout_seconds: 90
+  - stable_key: profiles
+    title: Add an optional debug service with a profile
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A service with a `profiles:` list is skipped unless one of its profiles is enabled.
+      Hint 2: `docker compose config --services` shows the services that would start; add `--profile debug` and compare. `docker compose ps` shows what really runs.
+      Hint 3: debug: image: busybox:1.36 / profiles: ["debug"] / command: ["sleep", "3600"]
+    explanation_context: |
+      Profiles keep tools such as debug containers, seed jobs and admin UIs in the same file without starting them by default. A service without `profiles` always starts; a service with them starts only when one is enabled with `--profile` or `COMPOSE_PROFILES`. The check really starts the file twice and counts the containers the daemon has.
+    verify_timeout_seconds: 60
+  - stable_key: override
+    title: Layer a production file over the base file
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: With several `-f` files, Compose merges them in order: single values are replaced, maps (like `environment`) are merged key by key, lists (like `ports`) are appended.
+      Hint 2: To replace a list instead of extending it, tag it: `ports: !override` followed by the new list.
+      Hint 3: Run the `config` command with both files after each edit and read the result, then `up -d` and `curl localhost:80`.
+    explanation_context: |
+      Merging rules are the whole trick of layered Compose files. Scalars from the later file win, maps combine, and sequences append, which is why a naive override leaves the old host port in place. `!override` (and `!reset`) change that per key. The result is one base file and small environment-specific layers instead of copies that drift apart. The check starts the layered result and reads what the container answers and how the daemon configured it.
+    verify_timeout_seconds: 60

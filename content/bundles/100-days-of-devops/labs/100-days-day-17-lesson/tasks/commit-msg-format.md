@@ -1,0 +1,1 @@
+Install a `commit-msg` hook in `.git/hooks` that rejects any commit whose **first line** is not in the form `type: summary` or `type(scope): summary`, where `type` is one of `feat`, `fix`, `docs`, `chore`. The summary must be non-empty and follow `: ` (colon and a space). Keep the `pre-commit` hook working. The hook must be executable.

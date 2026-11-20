@@ -1,4 +1,4 @@
--- Production-safe author for platform course content (the *.generated.sql fixtures
+-- Production-safe author for platform course content (first-party bundle releases
 -- set creator_id to this user). Unlike dev_seed.sql it has no password, so nobody
 -- can sign in as it; it only owns the content. Not embedded in the server binary:
 -- scripts/db-seed-courses.sh loads it before the course fixtures.

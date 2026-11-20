@@ -1,0 +1,37 @@
+lesson: linux/keys-and-locks/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+tasks:
+  - stable_key: read-passwd
+    title: Read the staff register
+    points: 25
+    is_stateful: true
+    hint_context: 'grep ''^labuser:'' /etc/passwd shows the line. Field 3 is the UID and field 7 is the shell - awk -F: ''{print $3, $7}'' prints both.'
+    explanation_context: /etc/passwd has seven colon-separated fields - name:x:UID:GID:comment:home:shell. The x means the password hash lives in the root-only /etc/shadow.
+  - stable_key: lock-deploy
+    title: Lock the deploy script
+    points: 20
+    is_stateful: true
+    hint_context: Add up r=4 w=2 x=1 for each of owner, group and others. rwx = 7, r-- = 4, --- = 0.
+    explanation_context: chmod 740 sets owner rwx (4+2+1), group r-- (4), others --- (0). ls -l shows it as -rwxr-----.
+  - stable_key: lock-secrets
+    title: Hide the secrets
+    points: 15
+    is_stateful: true
+    hint_context: Owner rw- is 6, group and others nothing is 0. chmod 600 or chmod u=rw,go= both work.
+    explanation_context: Credentials files should be 600. SSH, database clients and many tools refuse to use a key or secret file that others can read.
+  - stable_key: sticky-drop
+    title: A shared drop box
+    points: 20
+    is_stateful: true
+    hint_context: Compare with ls -ld /tmp - the trailing t is the sticky bit. Its numeric value is 1000, so 777 plus sticky is 1777.
+    explanation_context: On a directory, the sticky bit (t) stops users from deleting or renaming files they do not own, even though the directory is world-writable. That is exactly how /tmp works.
+  - stable_key: safe-umask
+    title: Safer defaults for new files
+    points: 20
+    is_stateful: true
+    hint_context: Append the line umask 027 to ~/.bashrc. The umask lists the bits to REMOVE from the default 666 (files) / 777 (directories).
+    explanation_context: With umask 027, new files become 640 and new directories 750 - the group can read, others get nothing. Putting it in ~/.bashrc applies it to every new shell.

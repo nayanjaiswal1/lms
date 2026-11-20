@@ -50,7 +50,7 @@ func parseKnowledgeCheck(body string) ([]knowledgeCheckEntryJSON, error) {
 // renderLesson emits the course_modules row for a Lesson doc — type='notes'
 // unless the frontmatter's `type:` override names another allowed type (see
 // canonical.validLessonModuleTypeOverrides).
-func renderLesson(out *strings.Builder, courseID, sectionID string, lesson *canonical.Lesson) error {
+func renderLesson(out *strings.Builder, o Options, courseID, sectionID string, lesson *canonical.Lesson) error {
 	moduleID := canonical.ID(lesson.IDKey, "module")
 	estMinutes := lesson.EstimatedMinutes
 	if estMinutes <= 0 {
@@ -78,7 +78,7 @@ func renderLesson(out *strings.Builder, courseID, sectionID string, lesson *cano
 	)
 
 	if lesson.Lab != nil {
-		if err := renderLabRows(out, courseID, moduleID, lesson.IDKey, lesson.Title, lesson.Lab); err != nil {
+		if err := renderLabRows(out, o, courseID, moduleID, lesson.IDKey, lesson.Title, lesson.Lab); err != nil {
 			return err
 		}
 		// Learners reach a module's lab through course_modules.lab_id

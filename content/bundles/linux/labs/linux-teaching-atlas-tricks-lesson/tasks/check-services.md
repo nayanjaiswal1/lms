@@ -1,0 +1,1 @@
+Write the executable script /home/labuser/work/scripts/check-services.sh. It takes a file name as its argument, where each line is "NAME STATUS" (see scripts/services.txt). For every service whose status is not running it prints "ALERT: NAME is STATUS", in file order. Its exit status is the number of services that are not running (0 when everything is fine).

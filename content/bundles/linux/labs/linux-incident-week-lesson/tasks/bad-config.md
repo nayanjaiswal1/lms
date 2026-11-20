@@ -1,0 +1,1 @@
+brewbot refuses to start. Run /home/labuser/work/incident/bin/brewbot-check, read the error, and fix incident/etc/brewbot.conf so brewbot listens on port 8080 and the check passes.

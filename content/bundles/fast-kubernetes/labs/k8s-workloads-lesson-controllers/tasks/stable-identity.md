@@ -1,0 +1,1 @@
+Delete pod `web-0`. When it comes back, check its name and which claim it uses with `kubectl get pod web-0 -o yaml | grep claimName`.

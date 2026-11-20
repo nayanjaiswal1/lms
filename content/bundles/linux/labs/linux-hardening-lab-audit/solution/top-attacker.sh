@@ -1,0 +1,1 @@
+grep 'Failed password' /home/labuser/work/audit/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn | head -1 | awk '{print $2}' > /home/labuser/work/answers/attacker.txt

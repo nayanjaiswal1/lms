@@ -1,0 +1,1 @@
+Reword the two remaining commits (oldest first) to "Add profile page" and "Add profile avatar" using interactive rebase.

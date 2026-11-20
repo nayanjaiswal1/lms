@@ -9,9 +9,9 @@
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host, what changed since the last green build (scripts/ci-changed.sh:
 //                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests)
-//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
+//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Bundle verify | Lab images
 //   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
-//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) > Seed content > Import labs > Monitoring
+//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) > Publish content > Import labs > Monitoring
 //   Post-deploy checks parallel: Public smoke | Verify
 
 // Runs cmd with IMAGE_REGISTRY = this build's PUSH_REGISTRY (blank = import into local k3s, nothing leaves the LAN);
@@ -58,6 +58,18 @@ def usableBuildAgent(String label) {
 @NonCPS
 def touchedPath(String prefix) {
   currentBuild.changeSets.any { cs -> cs.items.any { it.affectedPaths.any { p -> p.startsWith(prefix) } } }
+}
+
+// Restores a stash made by a stage that may have been skipped (RUN_LAB_VERIFY=false); a missing one is an empty dir,
+// which downstream treats as "no new results": the lab cache assembles from its own entries, and mf publish accepts
+// only bundles the database already serves.
+def unstashIfPresent(String name) {
+  try {
+    unstash name
+  } catch (err) {
+    echo "No '${name}' stash (its stage was skipped): continuing with an empty ${name}/"
+    sh "mkdir -p '${name}'"
+  }
 }
 
 // Reports the build result two ways, each independent and best-effort (a missing config or a failing call is logged and
@@ -122,6 +134,7 @@ pipeline {
           def changed = sh(script: 'bash scripts/ci-changed.sh', returnStdout: true).trim()
           def polled = currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause').size() > 0
           env.RUN_BACKEND_TEST = (!polled || changed.contains('backend=true')).toString()
+          env.RUN_LAB_VERIFY = (!polled || changed.contains('labs=true')).toString()
           env.RUN_FRONTEND_CHECK = (!polled || changed.contains('frontend=true')).toString()
           env.SKIP_BUILD = (polled && changed.contains('docs_only=true')).toString()
           if (env.SKIP_BUILD == 'true') { currentBuild.description = 'docs/CI-only change: nothing built or deployed' }
@@ -218,6 +231,7 @@ pipeline {
         // any failure fails the pipeline. The labset/cache hold graders and fix/cheat overlays:
         // only the new cache entries are stashed (Jenkins-internal) and only reports are archived.
         stage('Lab artifacts') {
+          when { expression { env.RUN_LAB_VERIFY == 'true' } }
           // Runs on the build agent (the 16-core laptop; built-in when it is offline): the 4-core k3s host starved verify
           // under the parallel Backend/Frontend/Cluster work and failed healthy recipes on timing. Every live cache entry is
           // stashed below and merged into built-in's $LAB_VERIFY_CACHE by 'Check labs', so the agent's own cache
@@ -253,6 +267,18 @@ pipeline {
             sh 'rm -rf lab-cache-new'
           }
         }
+        // First-party course bundles verified the way tenants' are (mf verify: solution passes, untouched starter and empty
+        // sandbox fail, three seeds, no network) on the same agent as 'Lab artifacts'. Recipe/code labs are skipped by the
+        // verifier and covered by 'Lab artifacts' + 'Check labs'. Results are stashed for 'Publish content' (no graders in them).
+        stage('Bundle verify') {
+          when { expression { isLocal() && env.RUN_LAB_VERIFY == 'true' } }
+          agent { label env.CHECK_NODE }
+          steps {
+            sh 'bash scripts/ci-bundle-verify.sh bundle-verify'
+            stash name: 'bundle-verify', includes: 'bundle-verify/**'
+            sh 'rm -rf bundle-verify'
+          }
+        }
         stage('Lab images') {
           when { expression { isLocal() } }
           steps {
@@ -266,7 +292,7 @@ pipeline {
       }
     }
     // Roll out: the gate proves every lab has a verified artifact BEFORE the backend is replaced, then deploy,
-    // content seed and lab import in order.
+    // content publish and lab import in order.
     stage('Release') {
       when { expression { env.SKIP_BUILD != 'true' } }
       stages {
@@ -281,7 +307,7 @@ pipeline {
         stage('Check labs') {
           when { expression { isLocal() } }
           steps {
-            unstash 'lab-cache-new'
+            unstashIfPresent('lab-cache-new')
             sh '''
               set -eu
               rm -rf labset
@@ -305,21 +331,26 @@ pipeline {
             '''
           }
         }
+        // First-party courses reach the database only as content bundles: `mf publish --all --bootstrap` inside the deployed
+        // backend (scripts/content-publish.sh), with the 'Bundle verify' results and the blocks-verified attestation ('Check labs'
+        // passed before Deploy). A fresh database gets release #1; a bundle already served is a no-op; a course whose digest
+        // changed without a passing verify result fails the build here. The same script then loads the roadmap/plan/icon fixtures.
+        // Platform lab recipes stay platform-owned: the labset import below only updates recipes that already exist as platform
+        // recipes, which the published bundles create.
+        stage('Publish content') {
+          when { expression { isLocal() } }
+          steps {
+            unstashIfPresent('bundle-verify')
+            sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify MF_BLOCKS_VERIFIED=1 BACKFILL_LEGACY=1 bash scripts/db-seed-courses.sh'
+            sh 'rm -rf bundle-verify'
+          }
+        }
         // Publish the CI-verified platform labs into the deployed backend, local or over SSH (DEPLOY_TARGET=user@host).
         // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
         // (its lab image is only built inside deploy-remote-k3s.sh), so a missing artifact fails here, after the rollout.
-        // The labset import only updates recipes that already exist as platform recipes, so a fresh or reset
-        // database needs the generated course fixtures first. They are idempotent (ON CONFLICT upserts).
-        stage('Seed content') {
-          when { expression { isLocal() } }
-          steps {
-            // a rejected fixture (e.g. a lab block changed without a version bump) fails the build here, not later as a stale-build import error
-            sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh'
-          }
-        }
         stage('Import labs') {
           steps {
-            unstash 'lab-cache-new'
+            unstashIfPresent('lab-cache-new')
             sh '''
               set -eu
               rm -rf labset
@@ -348,6 +379,12 @@ pipeline {
         stage('Verify') {
           when { expression { isLocal() } }
           steps { sh 'bash scripts/verify-k3s-local.sh' }
+        }
+        // Read-only: every bundle course's live rows must equal its active release (a re-seed or hand edit shows here).
+        // The offline bundle-vs-baseline drift check runs inside `go test ./...` (internal/contentpipeline/drift).
+        stage('Content drift') {
+          when { expression { isLocal() } }
+          steps { sh 'kubectl -n mindforge exec deploy/backend -- /app/mf drift --db' }
         }
       }
     }

@@ -1,0 +1,38 @@
+lesson: 100-days/day-38/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: statefulset
+    title: Run a three-member database as a StatefulSet
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A StatefulSet needs a governing Service named in `serviceName`; for stable DNS names it is headless: `clusterIP: None`. The pod names are `<set>-<ordinal>`, you do not choose them.
+      Hint 2: Do not declare the claims yourself: put a `volumeClaimTemplates` list at the StatefulSet's `spec` level (next to `template`). Kubernetes creates `data-db-0`, `data-db-1`, `data-db-2` from it, and the `manual` PVs already exist.
+      Hint 3: Pods are created one at a time, `db-0` first, and each waits for the one before it to be Ready. `kubectl -n stateful get pods,pvc -w` shows it.
+    explanation_context: |
+      A Deployment treats its pods as interchangeable. A StatefulSet gives each pod an identity that survives restarts: a stable name (`db-0`), a stable DNS name through the headless Service (`db-0.db.stateful.svc`), and its own volume created from the claim template. If `db-1` is deleted, the replacement is again `db-1` and mounts the same claim, so the data follows the identity. Pods start in order and stop in reverse order, which matters for clustered databases that elect a primary. Deleting the StatefulSet does not delete the claims, deliberately, so data is not lost by accident.
+  - stable_key: job-cronjob
+    title: Run a parallel Job and schedule a CronJob
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Pod count is `completions`, concurrency is `parallelism`. A Job's pod template must use `restartPolicy: Never` or `OnFailure`. `kubectl create job import --image=busybox:1.36 --dry-run=client -o yaml -- echo import` gives a starting manifest to edit.
+      Hint 2: A CronJob has the schedule and policies at `spec` level and the Job inside `spec.jobTemplate.spec`. `kubectl create cronjob nightly-report --image=busybox:1.36 --schedule='30 2 * * *' -- echo report` is the quick start, then add the policies.
+      Hint 3: `kubectl -n batch create job report-now --from=cronjob/nightly-report` makes a Job owned by the CronJob. Jobs of a finished run stay until the TTL passes, so look at them quickly with `kubectl -n batch get jobs`.
+    explanation_context: |
+      A Job runs pods to completion instead of keeping them alive: `completions` is how many must succeed, `parallelism` how many run at once, and `backoffLimit` how many failures are tolerated before the Job is marked failed. `ttlSecondsAfterFinished` cleans finished Jobs up so they do not pile up. A CronJob stamps out Jobs on a schedule written in standard cron syntax (in the controller's time zone unless `timeZone` is set). `concurrencyPolicy: Forbid` skips a run while the previous one is still going, `startingDeadlineSeconds` decides how late a missed run may still start, and the history limits keep old Jobs for debugging. Running one by hand with `--from` is the standard way to test a schedule's command without waiting.
+  - stable_key: daemonset
+    title: Run an agent on every node, including the tainted one
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A DaemonSet has no `replicas`: it puts one pod on every node that accepts it. Check `kubectl get nodes` and `kubectl describe node node-gpu | grep Taint`, then see which node the first pods land on.
+      Hint 2: A toleration lets a pod onto a tainted node: `tolerations: [{key: dedicated, operator: Equal, value: gpu, effect: NoSchedule}]` under the pod template's `spec`.
+      Hint 3: `updateStrategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 1}}` sits at the DaemonSet `spec` level. Check with `kubectl -n ops get ds node-agent -o wide`; the DESIRED column should read 2.
+    explanation_context: |
+      DaemonSets are for per-node infrastructure: log shippers, metrics exporters, network and storage agents. The DaemonSet controller creates one pod per eligible node and adds or removes pods as nodes join or leave. A taint repels pods that do not tolerate it, and without a toleration a DaemonSet skips tainted nodes, which for a log shipper means blind spots. Tolerate the specific taints the agent needs; a blanket `operator: Exists` would also let it onto nodes that are draining or being decommissioned. `maxUnavailable` controls how many nodes lose their agent at once during a rollout.

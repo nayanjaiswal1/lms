@@ -213,7 +213,7 @@ Platform labs are never built by the app; they are verified offline and imported
 
 ```bash
 cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact /tmp/labset-dev \
-  --cache ~/.cache/mindforge-lab-verify ../content/courses/<course>/recipes/<recipe>.yaml
+  --cache ~/.cache/mindforge-lab-verify ../content/bundles/<course>/labs/<lab>/recipe.yaml
 cd .. && bash scripts/import-lab-artifacts.sh --target local --partial /tmp/labset-dev && rm -rf /tmp/labset-dev
 ```
 

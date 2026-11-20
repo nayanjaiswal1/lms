@@ -1,0 +1,1 @@
+Stop the cache-warmer process with SIGTERM (not SIGKILL) and confirm it is gone.

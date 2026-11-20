@@ -1,0 +1,1 @@
+Append the line "Learning git" to README.md and stage it. Then append the line "echo done" to main.sh but do NOT stage it. Use git diff and git diff --staged to see the two views.

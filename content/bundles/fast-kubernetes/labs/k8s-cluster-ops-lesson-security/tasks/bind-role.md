@@ -1,0 +1,1 @@
+Create a RoleBinding named `ci-bot-deployer` in `team-a` that gives the Role `deployer` to the ServiceAccount `team-a:ci-bot`.

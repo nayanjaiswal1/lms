@@ -1,0 +1,1 @@
+Using "docker exec", create a file /tmp/hello.txt inside myserver containing the word "hello". Then view myserver's logs.

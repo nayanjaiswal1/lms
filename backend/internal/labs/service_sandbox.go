@@ -70,7 +70,7 @@ func (s *Service) RunScript(ctx context.Context, sessionID, userID string) (*Run
 	if err != nil {
 		return nil, fmt.Errorf("labs.RunScript: %w", err)
 	}
-	lab, err := s.repo.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := s.repo.GetLabForSession(ctx, session)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Service.RunScript: get lab: %w", err)
 	}
@@ -112,7 +112,7 @@ func (s *Service) SubmitAll(ctx context.Context, sessionID, userID string) (*Sub
 	if err != nil {
 		return nil, fmt.Errorf("labs.SubmitAll: %w", err)
 	}
-	lab, err := s.repo.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := s.repo.GetLabForSession(ctx, session)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Service.SubmitAll: get lab: %w", err)
 	}

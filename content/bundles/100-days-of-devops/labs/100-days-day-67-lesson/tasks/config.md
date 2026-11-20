@@ -1,0 +1,1 @@
+In `/home/labuser/work/day-67/prometheus.yml` write a Prometheus configuration with a global `scrape_interval` of `5s` and two scrape jobs: `prometheus` scraping itself at `localhost:9090`, and `app` scraping `localhost:8067` (a metrics page the lab setup already serves from `target/metrics`) with the extra target label `env: lab`. The file must pass `promtool check config`.

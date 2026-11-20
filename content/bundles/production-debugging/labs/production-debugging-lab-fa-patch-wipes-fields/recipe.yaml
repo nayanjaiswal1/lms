@@ -1,0 +1,33 @@
+lab_kind: debug
+app_range: ^1
+seed: 3007
+difficulty_override: ""
+blocks:
+  - block: fa.orders@1.0.1
+    role: ""
+    pool: ""
+    chain: null
+  - block: fa.data.patch-wipes-fields@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: seed.fa-small@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: stub.payments@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.http-behavior@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.pytest-node@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: ticket.support-escalation@1.0.0
+    role: ""
+    pool: ""
+    chain: null

@@ -243,3 +243,62 @@ func TestSetRoleDemotesMentorAndEnrolls(t *testing.T) {
 		t.Fatalf("non-participant: want ErrNotFound, got %v", err)
 	}
 }
+
+// Group-driven enrollment must pin a bundle course to its active release (like
+// CreateEnrollment) and skip a bundle course that has no verified release.
+func TestEnrollSubtreeInCoursePinsActiveRelease(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	mk := func(slug string) string {
+		var id string
+		if err := f.pool.QueryRow(ctx,
+			`INSERT INTO courses (org_id, creator_id, title, slug) VALUES ($1, $2, $3, $3) RETURNING id`,
+			f.org, f.manager, slug).Scan(&id); err != nil {
+			t.Fatalf("seed course %s: %v", slug, err)
+		}
+		return id
+	}
+	legacy, bundleOK, bundleNone := mk("legacy-c"), mk("bundle-ok"), mk("bundle-none")
+	var rel string
+	if err := f.pool.QueryRow(ctx,
+		`INSERT INTO content_releases (course_id, digest, manifest) VALUES ($1, 'sha256:'||repeat('a',64), '{}') RETURNING id`, bundleOK).Scan(&rel); err != nil {
+		t.Fatalf("seed release: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE content_releases SET status = 'verified' WHERE id = $1`, rel); err != nil {
+		t.Fatalf("verify release: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE courses SET source = 'bundle', active_release_id = $2 WHERE id = $1`, bundleOK, rel); err != nil {
+		t.Fatalf("activate: %v", err)
+	}
+	if _, err := f.pool.Exec(ctx, `UPDATE courses SET source = 'bundle' WHERE id = $1`, bundleNone); err != nil {
+		t.Fatalf("mark bundle: %v", err)
+	}
+	for _, c := range []string{legacy, bundleOK, bundleNone} {
+		if err := EnrollSubtreeInCourse(ctx, f.pool, f.leaf, c, f.manager); err != nil {
+			t.Fatalf("enroll %s: %v", c, err)
+		}
+	}
+	got := map[string]*string{}
+	rows, err := f.pool.Query(ctx, `SELECT course_id::text, release_id::text FROM enrollments WHERE user_id = $1`, f.leafMember)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c string
+		var r *string
+		if err := rows.Scan(&c, &r); err != nil {
+			t.Fatal(err)
+		}
+		got[c] = r
+	}
+	if r, ok := got[legacy]; !ok || r != nil {
+		t.Errorf("legacy course: want enrolled with NULL release, got %v (present %t)", r, ok)
+	}
+	if r := got[bundleOK]; r == nil || *r != rel {
+		t.Errorf("bundle course: want release %s, got %v", rel, r)
+	}
+	if _, ok := got[bundleNone]; ok {
+		t.Error("bundle course without a verified release must not be enrolled")
+	}
+}

@@ -1,0 +1,1 @@
+Add a line to **your user crontab** (not a file in /etc) that runs `/home/labuser/work/day-07/backup.sh` every day at 02:30. Append both its output and its errors to `/home/labuser/work/day-07/backup.log`.

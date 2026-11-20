@@ -1,0 +1,1 @@
+`main` set `timeout=60` and `retries=5` in `app.conf`; `feature/timeout` set `timeout=45`. Merge `feature/timeout` into `main`. Git will stop with a conflict. Resolve it so `app.conf` ends up with `timeout=45` **and** keeps `main`'s `retries=5` (the other two lines unchanged), then complete the merge. The result must be a merge commit with no conflict markers left in any file.

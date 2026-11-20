@@ -1,0 +1,1 @@
+Generate a new **ed25519** key pair with **no passphrase** (so the lab can log in unattended) at `/home/labuser/work/day-09/id_lab` (public key `id_lab.pub`). The private key must be readable only by you.

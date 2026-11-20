@@ -1,0 +1,1 @@
+`/home/labuser/work/day-60/envs/main.tf` names its output file after `terraform.workspace`. Create the workspaces `dev` and `staging` and run `terraform apply` once in each. Do not apply in the `default` workspace. You should end with `out/env-dev.txt` containing `environment=dev` and `out/env-staging.txt` containing `environment=staging`.

@@ -1,0 +1,65 @@
+lesson: k8s/config-secrets/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 90
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: configmap.yaml
+  - path: theme.txt
+  - path: secret.yaml
+  - path: secret-pods.yaml
+  - path: username.txt
+  - path: password.txt
+  - path: server.txt
+  - path: config.json
+tasks:
+  - stable_key: apply-configmap
+    title: Create a ConfigMap and a pod that uses it
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl apply -f configmap.yaml`'
+    explanation_context: On a real cluster, `kubectl exec configmappod -- printenv DB_SERVER` prints db.mindforge.test and `kubectl exec configmappod -- cat /config/site.settings` prints the settings file.
+  - stable_key: imperative-configmap
+    title: Create a ConfigMap from the command line
+    points: 15
+    is_stateful: true
+    hint_context: '`kubectl create configmap <name> --from-literal=key=value --from-file=<file>`'
+    explanation_context: --from-literal adds one key directly. --from-file uses the file name (theme.txt) as the key and its content as the value.
+  - stable_key: envfrom-pod
+    title: Load every key as environment variables
+    points: 20
+    hint_context: Under the container, add `envFrom:` with a list item `- configMapRef:` whose `name:` is myconfigmap2.
+    explanation_context: envFrom imports every key at once. Keys that are not valid variable names (like theme.txt, which contains a dot) are skipped, and an event reports it.
+  - stable_key: update-configmap
+    title: Change a value
+    points: 10
+    hint_context: Edit configmap.yaml and run `kubectl apply -f configmap.yaml` again.
+    explanation_context: The file mounted at /config/db_server updates within about a minute, but the DB_SERVER environment variable in the running pod keeps the old value until the pod is recreated.
+  - stable_key: apply-secret
+    title: Create a Secret and three pods that use it
+    points: 10
+    is_stateful: true
+    hint_context: Apply both files with `kubectl apply -f`, secret first.
+    explanation_context: On a real cluster, `kubectl exec secretvolumepod -- cat /secret/db_password` and `kubectl exec secretenvpod -- printenv password` both show the password.
+  - stable_key: decode-secret
+    title: See that base64 is not encryption
+    points: 10
+    hint_context: Pipe the jsonpath output into `base64 -d` and redirect it to decoded.txt.
+    explanation_context: Anyone with read access to Secrets can decode them in one line. That is why access to Secrets must be limited with RBAC, and real values must not be stored in Git as plain manifests.
+  - stable_key: secret-from-files
+    title: Create a Secret from files
+    points: 15
+    hint_context: '`--from-file=<key>=<file>` sets the key name. Repeat it for each key.'
+    explanation_context: '`kubectl create secret generic mysecret3 --from-file=db_server=server.txt --from-file=db_username=username.txt --from-file=db_password=password.txt`'
+  - stable_key: secret-json-file
+    title: Store a whole file as a Secret
+    points: 10
+    hint_context: '`kubectl create secret generic <name> --from-file=<file>`'
+    explanation_context: Mounted as a volume, this becomes a file config.json that the app can read directly.
+  - stable_key: registry-secret
+    title: Create a registry login Secret
+    points: 15
+    hint_context: '`kubectl create secret docker-registry regcred --docker-server=... --docker-username=... --docker-password=...`. In the pod spec, `imagePullSecrets:` is a list of `- name:` entries at the same level as `containers`.'
+    explanation_context: The kubelet uses the credentials in regcred to pull the private image. Without it the pod would end up in ImagePullBackOff.

@@ -1,0 +1,1 @@
+Without editing compose.yaml, create ~/work/stack/.env containing APP_ENV=staging and run "docker compose up -d" again, so that the api container's APP_ENV variable is "staging".

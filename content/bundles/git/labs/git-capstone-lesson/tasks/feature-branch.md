@@ -1,0 +1,1 @@
+Clone /home/labuser/srv/git/storefront.git into ~/work/storefront. Create branch feature/discount-banner with exactly three commits: add banner.txt, tweak banner.txt (a "WIP" commit), and change the GREETING line in app.sh to GREETING="Welcome to the store".

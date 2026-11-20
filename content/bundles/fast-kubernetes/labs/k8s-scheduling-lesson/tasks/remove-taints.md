@@ -1,0 +1,1 @@
+Remove both taints from `kwok-node`. The `test` pod that was Pending should now be scheduled.

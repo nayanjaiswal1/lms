@@ -1,0 +1,1 @@
+ETCDCTL_API=3 etcdctl --endpoints=http://127.0.0.1:2379 snapshot save /home/labuser/work/etcd-backup.db

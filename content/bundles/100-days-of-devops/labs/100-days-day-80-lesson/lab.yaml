@@ -1,0 +1,38 @@
+lesson: 100-days/day-80/lesson
+lab_type: terminal
+environment: mindforge/lab-cloud:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: alb-and-tg
+    title: Create the target group and the load balancer
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Start with the target group: `aws elbv2 create-target-group --name web-tg --protocol HTTP --port 8080 --vpc-id VPC --health-check-path /healthz --matcher HttpCode=200`. The target type defaults to `instance`.
+      Hint 2: The load balancer needs ids: `aws ec2 describe-subnets --filters Name=tag:Name,Values=lb-a --query 'Subnets[0].SubnetId' --output text`, same for lb-b, and `describe-security-groups --filters Name=group-name,Values=lb-sg`.
+      Hint 3: `aws elbv2 create-load-balancer --name web-alb --subnets SUBNET_A SUBNET_B --security-groups SG --scheme internet-facing --type application`. Verify with `aws elbv2 describe-load-balancers`.
+    explanation_context: |
+      An application load balancer (ALB) is the front door of a service: it terminates HTTP, spreads requests across healthy targets, and removes failing targets automatically. Three objects work together. The **load balancer** lives in at least two subnets in different zones so that losing a zone does not lose the front door. A **target group** is the pool of backends plus the health check that decides who is healthy. **Listeners** (next task) connect a port on the load balancer to a target group. A health check that asks for a path your application really serves (`/healthz`) is far better than a TCP check on the port, which stays green while the app is broken.
+  - stable_key: listener-targets
+    title: Add the listener and register the app servers
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `aws elbv2 create-listener --load-balancer-arn LB --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn=TG`.
+      Hint 2: Instance ids by tag: `aws ec2 describe-instances --filters Name=tag:Role,Values=app --query 'Reservations[].Instances[].InstanceId' --output text`.
+      Hint 3: `aws elbv2 register-targets --target-group-arn TG --targets Id=i-aaa Id=i-bbb`. Check with `aws elbv2 describe-target-health --target-group-arn TG`.
+    explanation_context: |
+      The listener is the rule "traffic arriving on port 80 goes to this target group unless something more specific matches". Registering targets is separate from creating the group, and with instance targets the port defaults to the group's port. In production you would let an autoscaling group register and deregister instances for you; registering by hand, or from a tag query as here, is how you find out what an autoscaling group is automating. The mock reports every target as healthy; a real load balancer would only send traffic once health checks pass.
+  - stable_key: rules
+    title: Route by path with listener rules
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `aws elbv2 create-target-group --name api-tg --protocol HTTP --port 9090 --vpc-id VPC --health-check-path /healthz`. Get the listener ARN with `aws elbv2 describe-listeners --load-balancer-arn LB`.
+      Hint 2: `aws elbv2 create-rule --listener-arn LISTENER --priority 10 --conditions Field=path-pattern,Values=/api/* --actions Type=forward,TargetGroupArn=API_TG`.
+      Hint 3: For the fixed response pass JSON, which avoids shell quoting trouble: `--actions '[{"Type":"fixed-response","FixedResponseConfig":{"StatusCode":"403","ContentType":"text/plain","MessageBody":"denied"}}]'`. Inspect with `aws elbv2 describe-rules --listener-arn LISTENER`.
+    explanation_context: |
+      Rules are evaluated in priority order, lowest number first, and the first rule whose conditions all match decides; the default action catches the rest. That makes priorities part of the design: leave gaps (5, 10, 20) so a later rule fits in between without renumbering, and put the more specific or the more protective rule first. Path routing lets one load balancer front many services, which is cheaper than one per service; host-header conditions do the same by name. A fixed response answers directly from the load balancer, handy for maintenance pages and for blocking paths that must never reach the application.

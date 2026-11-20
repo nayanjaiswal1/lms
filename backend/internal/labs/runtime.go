@@ -133,6 +133,23 @@ type ContainerRuntime interface {
 	Classify(image string) ImageProfile
 }
 
+// IsolatedStarter is implemented by runtimes that can start a validation
+// sandbox with no network at all. Offline content verification requires it and
+// refuses to run on a runtime without it (fail closed, never "network on").
+type IsolatedStarter interface {
+	StartIsolatedValidation(ctx context.Context, id string, image string) (containerID, containerHost string, err error)
+}
+
+var _ IsolatedStarter = (*DockerContainerService)(nil)
+
+// QuotaReporter is implemented by runtimes that know whether per-container disk
+// quotas are enforced. Untrusted (tenant) content is verified only where they are.
+type QuotaReporter interface {
+	StorageQuotaEnforced() bool
+}
+
+var _ QuotaReporter = (*DockerContainerService)(nil)
+
 // ─── Image readiness contract ────────────────────────────────────────────────
 //
 // A sandbox is "ready" when the background services its image starts (lab-k8s:

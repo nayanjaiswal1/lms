@@ -1,0 +1,1 @@
+Edit `main.tf`: change the content of `local_file.motd` to `Hello again` plus a newline, and add a `null_resource` named `stamp` with `triggers = { version = "1" }`. Run `terraform init` again (a new provider needs installing), then `terraform apply`. When you are done `terraform plan` must report no changes.

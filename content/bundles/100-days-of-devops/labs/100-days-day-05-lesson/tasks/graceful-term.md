@@ -1,0 +1,1 @@
+`worker.sh` in your work folder simulates a service that cleans up when told to terminate. Make it executable if needed and start it in the background (it records its own PID in `worker.pid`). Then end it with the **default termination signal** so its clean-up code runs. When you are done the worker must no longer be running and `worker.log` must show its clean-up line.

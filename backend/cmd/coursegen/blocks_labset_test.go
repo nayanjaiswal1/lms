@@ -27,8 +27,8 @@ import (
 
 const (
 	testBlocksDir  = "../../../content/lab-blocks"
-	testCoursesDir = "../../../content/courses"
-	testRecipe     = "../../../content/courses/production-debugging/recipes/dj-money-rounding.yaml"
+	testBundlesDir = "../../../content/bundles"
+	testRecipe     = "../../../content/bundles/production-debugging/labs/production-debugging-lab-dj-money-rounding/recipe.yaml"
 	testRuntime    = "runtime-0123456789ab"
 )
 
@@ -63,7 +63,7 @@ func (discardStore) Delete(context.Context, string) error                       
 func (discardStore) List(context.Context, string) ([]storage.PrivateObject, error)  { return nil, nil }
 
 // testInputs resolves the real recipe against the real block tree, with the
-// recipe id the lab document under content/courses gives it.
+// recipe id the recipe lab in its course bundle gives it.
 func testInputs(t *testing.T) ([]recipeInput, map[string][]byte) {
 	t.Helper()
 	loaded, err := labauthor.LoadBlockTree(testBlocksDir)
@@ -77,7 +77,7 @@ func testInputs(t *testing.T) ([]recipeInput, map[string][]byte) {
 			payloads[lb.VersionID] = lb.Payload
 		}
 	}
-	ids, err := platformRecipeIDs(testCoursesDir)
+	ids, err := platformRecipeIDs(testBundlesDir)
 	require.NoError(t, err)
 	ri, err := resolveRecipeFile(testRecipe, versions)
 	require.NoError(t, err)

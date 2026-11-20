@@ -1,0 +1,48 @@
+lesson: 100-days/day-66/lesson
+lab_type: terminal
+environment: mindforge/lab-obs:1
+max_duration: 45
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: exposition
+    title: Write a metrics page in the exposition format
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Each metric is a block: a `# HELP name text` line, a `# TYPE name counter|gauge|histogram` line, then one line per series: `name{label="value"} number`.
+      Hint 2: Counters end in `_total` by convention; a gauge such as a queue depth has no suffix. A series without labels is just `app_queue_depth 3`.
+      Hint 3: Write it with a heredoc: `cat > www/metrics <<'EOF'` ... `EOF`, then check it with `promtool check metrics < www/metrics`.
+    explanation_context: |
+      The text exposition format is what every exporter speaks: HELP and TYPE metadata, then one sample per line. `promtool check metrics` parses it the same way Prometheus does and also lints the names (a counter should end in `_total`), so a page that passes is one Prometheus will accept. The check also requires both label values of the counter and the right types, so a bare number is not enough.
+  - stable_key: serve
+    title: Serve it over HTTP
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `python3 -m http.server` serves a directory; `--bind` and `--directory` select the address and folder, the port is the positional argument.
+      Hint 2: Background it so you keep your prompt, and detach it from the terminal output: `... >/dev/null 2>&1 &`.
+      Hint 3: `python3 -m http.server 8066 --bind 127.0.0.1 --directory /home/labuser/work/day-66/www >/dev/null 2>&1 &` then `curl http://127.0.0.1:8066/metrics`.
+    explanation_context: |
+      The server returns the file as it is, so the check compares what `curl` receives with the file on disk and lints it again. A file that is only on disk, or a server on another port or directory, fails. Real exporters (node_exporter, your app's client library) do exactly this: they render the text format on `/metrics` on demand. The server reads the file on every request, so the next task can edit it while the server runs.
+  - stable_key: histogram
+    title: Add a histogram
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A histogram is several series sharing one name: `name_bucket{le="..."}` per bucket, `name_sum`, and `name_count`. The `# TYPE` line names the base metric, `histogram`.
+      Hint 2: Buckets are cumulative: `le="0.5"` counts every observation up to 0.5 seconds, including those up to 0.1. The `+Inf` bucket therefore counts all observations and equals `_count`.
+      Hint 3: For example 40 requests at most 0.1 s, 70 at most 0.5 s, 78 at most 1 s, 80 in total: buckets 40, 70, 78, 80, `_count` 80, `_sum` any positive number such as 21.4.
+    explanation_context: |
+      Histograms let Prometheus compute quantiles later (day 68) because the buckets are counters: you can subtract two scrapes to see only recent requests. The check enforces the two rules people get wrong: cumulative buckets and `+Inf` equal to `_count`. It reads the page through the running server, so editing the file is enough; no restart is needed.
+  - stable_key: counter-rate
+    title: Turn a counter into a rate
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: rate = increase / seconds. The increase between two scrapes is `new - old`, unless the counter reset.
+      Hint 2: A reset is visible as `new < old`. After a reset the counter restarted from 0, so the increase since the last scrape is simply `new`.
+      Hint 3: Read the numbers with `cat snapshots/scrape-*.prom`, then use `awk` or shell arithmetic. Prometheus's `rate()` does this for you at scale (day 68).
+    explanation_context: |
+      This is exactly what `rate()` and `increase()` do over a time window: subtract, divide by the elapsed time, and treat a drop as a reset. The values are generated randomly when the lab starts and the checker recomputes the answer from a pristine copy of the scrapes, so the numbers cannot be copied from anywhere. Alerting on a raw counter instead of its rate is a classic mistake: a restart would look like a huge drop.

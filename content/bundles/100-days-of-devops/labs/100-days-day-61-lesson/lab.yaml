@@ -1,0 +1,44 @@
+lesson: 100-days/day-61/lesson
+lab_type: terminal
+environment: mindforge/lab-iac:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: partial-backend
+    title: Configure the backend from a file
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: a partial backend configuration leaves arguments out of the `backend` block and supplies them at `init` time with `-backend-config`.
+      Hint 2: the file holds plain HCL arguments, one per line: `path = "states/dev.tfstate"`. Pass it as `terraform init -backend-config=dev.backend.hcl`.
+      Hint 3: `echo 'path = "states/dev.tfstate"' > dev.backend.hcl && terraform init -backend-config=dev.backend.hcl && terraform apply -auto-approve`.
+    explanation_context: The same code can now point at different state locations by changing only the file given to `init`, for example one file per environment. The chosen settings are remembered in `.terraform/terraform.tfstate`, which the check reads. Real remote backends use the same mechanism to keep credentials and bucket names out of the repository. The check also requires a clean plan, which proves Terraform really finds the resource in the state you configured.
+  - stable_key: migrate-state
+    title: Move the state to a new location
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: when the backend settings change, `terraform init` stops and asks what to do with the existing state. Read the error text.
+      Hint 2: `-migrate-state` copies the state to the new location; add `-force-copy` to answer the yes/no question automatically.
+      Hint 3: `terraform init -migrate-state -force-copy -backend-config=archive.backend.hcl`.
+    explanation_context: Changing a backend without migrating would leave you with an empty state at the new place and the real file untracked, so the next apply would try to create everything again. `-migrate-state` copies the state; a clean plan afterwards is the proof that nothing was lost. Terraform leaves the old file behind, which is your rollback copy until you delete it deliberately.
+  - stable_key: who-holds-lock
+    title: Find out who holds the lock
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: the local backend writes a hidden JSON file named `.<state file name>.lock.info` next to the state file while the lock is held, and removes it afterwards. Use `ls -a`.
+      Hint 2: the JSON has the keys `ID`, `Operation`, `Who` and `Created`. `jq -r '.ID + " " + .Operation' FILE` prints two of them.
+      Hint 3: the script can be a single `jq` line on `/home/labuser/work/day-61/lockdemo/states/.lock.tfstate.lock.info`; `jq` exits non-zero and prints nothing when the file is missing.
+    explanation_context: The check writes a lock record of its own into the place the local backend uses, with a random id and operation, runs your script against it, then removes the record and runs your script again to see that it prints nothing and fails when nobody holds the lock. The id is random for every run, so it cannot be typed in advance. Terraform for the local backend uses an operating system file lock plus this info file; remote backends keep a similar record (a table row, an object) that other machines can read. `terraform force-unlock ID` removes such a record, which is only safe when you are sure the holder is dead.
+  - stable_key: peek-without-lock
+    title: Read-only plan while the state is locked
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: most state commands take a lock. Look at `terraform plan -help` for the flag that disables it.
+      Hint 2: `-lock=false` skips the lock and `-out=FILE` saves the plan. The script must run in `lockdemo/` (use `cd` or `-chdir=`).
+      Hint 3: `terraform -chdir=/home/labuser/work/day-61/lockdemo plan -lock=false -input=false -out=peek.tfplan`. With `-chdir` the `-out` path is relative to that directory.
+    explanation_context: The check holds the state lock itself (the same operating system lock Terraform takes), first proves that a normal plan is refused, then runs your script and requires that it succeeds while the lock is still held and leaves a real, parseable plan file. Using `-lock=false` for `apply` would allow two writers to corrupt the state, which is exactly what the lock prevents.

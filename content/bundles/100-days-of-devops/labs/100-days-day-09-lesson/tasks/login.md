@@ -1,0 +1,1 @@
+Start the lab sshd with the config file (use the full path `/usr/sbin/sshd`) so it listens on `127.0.0.1:2222`. Then log in **to it as yourself with your key** and run a command. When you finish, a key-only login to `127.0.0.1` port 2222 must work.

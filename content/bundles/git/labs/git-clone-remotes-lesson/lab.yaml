@@ -1,0 +1,43 @@
+lesson: git/clone-remotes/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 45
+max_resets: 3
+tasks:
+  - stable_key: clone-origin
+    title: Clone the shared repository
+    points: 10
+    is_stateful: true
+    hint_context: git clone <url> <directory>. A local path works as a URL. Afterwards run git remote -v to see where origin points.
+    explanation_context: Clone copies all history, creates the remote named origin, remote-tracking refs (origin/main ...) and checks out main with main tracking origin/main.
+  - stable_key: track-branch
+    title: Check out a remote branch
+    points: 10
+    is_stateful: true
+    hint_context: git branch -a lists remote-tracking branches. git switch feature/login creates a tracking branch when only origin/feature/login exists.
+    explanation_context: A tracking branch remembers its upstream, so git status can say "ahead 1, behind 2" and plain git pull / git push know where to go.
+  - stable_key: local-commit
+    title: Commit locally on main
+    points: 10
+    is_stateful: true
+    hint_context: git switch main, then create, add and commit the file. git status should now say "ahead of origin/main by 1 commit".
+    explanation_context: Commits are local until pushed. origin/main is only your last known copy of the remote branch, so main being ahead is normal.
+  - stable_key: fetch-diverged
+    title: Fetch a teammate's work without merging
+    points: 20
+    is_stateful: true
+    hint_context: Run ~/bin/teammate-push first. After git push is rejected, git fetch updates origin/main but never touches your branches. Compare with git log --oneline --graph --all.
+    explanation_context: Push is rejected (non-fast-forward) because origin/main has a commit you lack. fetch downloads it into the remote-tracking branch only; pull would also merge it into your branch.
+  - stable_key: pull-and-push
+    title: Integrate and push
+    points: 20
+    is_stateful: true
+    hint_context: git pull = git fetch + git merge. The system default is merge (pull.rebase=false). Afterwards git push publishes the merge.
+    explanation_context: Your main and origin/main had diverged, so pull creates a merge commit joining them; the follow-up push is then a fast-forward for the server.
+  - stable_key: push-new-branch
+    title: Publish a new branch with upstream tracking
+    points: 15
+    is_stateful: true
+    hint_context: git push -u origin <branch> pushes and records the upstream in one step.
+    explanation_context: -u (--set-upstream) writes branch.<name>.remote and .merge, which is what makes git status and bare git pull/push work for that branch.
