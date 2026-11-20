@@ -70,7 +70,7 @@ User (Nayan) finds the current course/lab authoring + CI flow too complicated. W
 ## Progress checklist (tick as done, commit the file)
 
 - [x] M0 baseline ids + dev DB snapshot
-- [ ] M1 migration 037 + down + tests
+- [x] M1 migration 037 + down + tests
 - [ ] M2 converter `mf import-legacy`
 - [ ] M3 `mf build` + parity gate
 - [ ] M4 verify service
