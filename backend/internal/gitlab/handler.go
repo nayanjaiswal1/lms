@@ -26,6 +26,8 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNoOAuthApp:            {Status: http.StatusConflict, Message: "Your organization's GitLab installation has no OAuth application configured yet — ask an admin to add one."},
 	ErrStateExpired:          {Status: http.StatusBadRequest, Message: "This connection request expired. Please try again."},
 	ErrAlreadyOnTeam:         {Status: http.StatusConflict, Message: "This student is already on a team for this assignment."},
+	ErrLateNotAllowed:        {Status: http.StatusConflict, Message: "The due date has passed and late submissions are not allowed for this checkpoint."},
+	ErrScoreOutOfRange:       {Status: http.StatusUnprocessableEntity, Message: "Score must be between 0 and 100."},
 	ErrConflict:              {Status: http.StatusConflict, Message: "This action conflicts with the current state."},
 	ErrInsufficientApprovals: {Status: http.StatusConflict},
 	ErrCannotDeleteDefault:   {Status: http.StatusConflict, Message: "This is the default GitLab connection. Set another one as default before deleting it."},

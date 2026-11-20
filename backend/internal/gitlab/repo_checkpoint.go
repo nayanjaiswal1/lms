@@ -15,13 +15,13 @@ import (
 
 const checkpointColumns = `
 	id, org_id, assignment_id, title, description, position, due_at, weight,
-	requires_mr, requires_ci_pass, kind, gitlab_milestone_id, created_at, updated_at`
+	requires_mr, requires_ci_pass, kind, allow_late, late_penalty_percent, gitlab_milestone_id, created_at, updated_at`
 
 func scanCheckpoint(row pgx.Row) (*ProjectCheckpoint, error) {
 	var cp ProjectCheckpoint
 	err := row.Scan(
 		&cp.ID, &cp.OrgID, &cp.AssignmentID, &cp.Title, &cp.Description, &cp.Position, &cp.DueAt, &cp.Weight,
-		&cp.RequiresMR, &cp.RequiresCIPass, &cp.Kind, &cp.GitlabMilestoneID, &cp.CreatedAt, &cp.UpdatedAt,
+		&cp.RequiresMR, &cp.RequiresCIPass, &cp.Kind, &cp.AllowLate, &cp.LatePenaltyPercent, &cp.GitlabMilestoneID, &cp.CreatedAt, &cp.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -51,10 +51,10 @@ func (r *Repo) NextCheckpointPosition(ctx context.Context, assignmentID string) 
 func (r *Repo) CreateCheckpoint(ctx context.Context, cp ProjectCheckpoint) (*ProjectCheckpoint, error) {
 	row := r.pool.QueryRow(ctx,
 		`INSERT INTO project_checkpoints
-			(org_id, assignment_id, title, description, position, due_at, weight, requires_mr, requires_ci_pass, kind)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+			(org_id, assignment_id, title, description, position, due_at, weight, requires_mr, requires_ci_pass, kind, allow_late, late_penalty_percent)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 		 RETURNING `+checkpointColumns,
-		cp.OrgID, cp.AssignmentID, cp.Title, cp.Description, cp.Position, cp.DueAt, cp.Weight, cp.RequiresMR, cp.RequiresCIPass, cp.Kind,
+		cp.OrgID, cp.AssignmentID, cp.Title, cp.Description, cp.Position, cp.DueAt, cp.Weight, cp.RequiresMR, cp.RequiresCIPass, cp.Kind, cp.AllowLate, cp.LatePenaltyPercent,
 	)
 	created, err := scanCheckpoint(row)
 	if err != nil {
@@ -93,7 +93,7 @@ func (r *Repo) GetCheckpointByID(ctx context.Context, id string) (*ProjectCheckp
 func (r *Repo) ListCheckpoints(ctx context.Context, orgID, assignmentID string) ([]CheckpointWithSubmissions, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT pc.id, pc.org_id, pc.assignment_id, pc.title, pc.description, pc.position, pc.due_at, pc.weight,
-		        pc.requires_mr, pc.requires_ci_pass, pc.kind, pc.gitlab_milestone_id, pc.created_at, pc.updated_at,
+		        pc.requires_mr, pc.requires_ci_pass, pc.kind, pc.allow_late, pc.late_penalty_percent, pc.gitlab_milestone_id, pc.created_at, pc.updated_at,
 		        COALESCE(s.submissions, '[]'::json)
 		 FROM project_checkpoints pc
 		 LEFT JOIN LATERAL (
@@ -101,7 +101,7 @@ func (r *Repo) ListCheckpoints(ctx context.Context, orgID, assignmentID string) 
 		   FROM (
 		     SELECT id, org_id, team_id, checkpoint_id, mr_iid, mr_id, mr_web_url, mr_state,
 		            approvals_count, ci_status, ci_pipeline_id, snapshot_sha, snapshot_at,
-		            is_late, late_commit_count, score, feedback, graded_by, graded_at, status,
+		            is_late, late_commit_count, score, raw_score, late_penalty_applied_percent, feedback, graded_by, graded_at, status,
 		            created_at, updated_at
 		     FROM project_team_checkpoints ptc
 		     WHERE ptc.checkpoint_id = pc.id
@@ -122,7 +122,7 @@ func (r *Repo) ListCheckpoints(ctx context.Context, orgID, assignmentID string) 
 		var submissionsRaw []byte
 		if err := rows.Scan(
 			&cp.ID, &cp.OrgID, &cp.AssignmentID, &cp.Title, &cp.Description, &cp.Position, &cp.DueAt, &cp.Weight,
-			&cp.RequiresMR, &cp.RequiresCIPass, &cp.Kind, &cp.GitlabMilestoneID, &cp.CreatedAt, &cp.UpdatedAt,
+			&cp.RequiresMR, &cp.RequiresCIPass, &cp.Kind, &cp.AllowLate, &cp.LatePenaltyPercent, &cp.GitlabMilestoneID, &cp.CreatedAt, &cp.UpdatedAt,
 			&submissionsRaw,
 		); err != nil {
 			return nil, fmt.Errorf("gitlab: scan checkpoint: %w", err)
@@ -147,10 +147,12 @@ func (r *Repo) UpdateCheckpoint(ctx context.Context, orgID, id string, p Checkpo
 			requires_mr = COALESCE($7, requires_mr),
 			requires_ci_pass = COALESCE($8, requires_ci_pass),
 			kind = COALESCE($9, kind),
+			allow_late = COALESCE($10, allow_late),
+			late_penalty_percent = COALESCE($11, late_penalty_percent),
 			updated_at = now()
 		 WHERE id = $1 AND org_id = $2
 		 RETURNING `+checkpointColumns,
-		id, orgID, p.Title, p.Description, p.DueAt, p.Weight, p.RequiresMR, p.RequiresCIPass, p.Kind,
+		id, orgID, p.Title, p.Description, p.DueAt, p.Weight, p.RequiresMR, p.RequiresCIPass, p.Kind, p.AllowLate, p.LatePenaltyPercent,
 	)
 	cp, err := scanCheckpoint(row)
 	if err != nil {
@@ -217,7 +219,7 @@ func (r *Repo) FindCheckpointByMilestone(ctx context.Context, assignmentID strin
 func (r *Repo) FindOpenCheckpointForTeam(ctx context.Context, assignmentID, teamID string) (*ProjectCheckpoint, error) {
 	row := r.pool.QueryRow(ctx,
 		`SELECT pc.id, pc.org_id, pc.assignment_id, pc.title, pc.description, pc.position, pc.due_at, pc.weight,
-		        pc.requires_mr, pc.requires_ci_pass, pc.kind, pc.gitlab_milestone_id, pc.created_at, pc.updated_at
+		        pc.requires_mr, pc.requires_ci_pass, pc.kind, pc.allow_late, pc.late_penalty_percent, pc.gitlab_milestone_id, pc.created_at, pc.updated_at
 		 FROM project_checkpoints pc
 		 LEFT JOIN project_team_checkpoints ptc
 		   ON ptc.checkpoint_id = pc.id AND ptc.team_id = $2
@@ -274,7 +276,7 @@ func (r *Repo) ListCheckpointsForTeam(ctx context.Context, assignmentID, teamID 
 const teamCheckpointColumns = `
 	id, org_id, team_id, checkpoint_id, mr_iid, mr_id, mr_web_url, mr_state,
 	approvals_count, ci_status, ci_pipeline_id, snapshot_sha, snapshot_at,
-	is_late, late_commit_count, score, feedback, graded_by, graded_at, status,
+	is_late, late_commit_count, score, raw_score, late_penalty_applied_percent, feedback, graded_by, graded_at, status,
 	created_at, updated_at`
 
 func scanTeamCheckpoint(row pgx.Row) (*ProjectTeamCheckpoint, error) {
@@ -282,7 +284,7 @@ func scanTeamCheckpoint(row pgx.Row) (*ProjectTeamCheckpoint, error) {
 	err := row.Scan(
 		&t.ID, &t.OrgID, &t.TeamID, &t.CheckpointID, &t.MRIID, &t.MRID, &t.MRWebURL, &t.MRState,
 		&t.ApprovalsCount, &t.CIStatus, &t.CIPipelineID, &t.SnapshotSHA, &t.SnapshotAt,
-		&t.IsLate, &t.LateCommitCount, &t.Score, &t.Feedback, &t.GradedBy, &t.GradedAt, &t.Status,
+		&t.IsLate, &t.LateCommitCount, &t.Score, &t.RawScore, &t.LatePenaltyAppliedPercent, &t.Feedback, &t.GradedBy, &t.GradedAt, &t.Status,
 		&t.CreatedAt, &t.UpdatedAt,
 	)
 	if err != nil {
@@ -339,7 +341,15 @@ func (r *Repo) UpsertTeamCheckpointMR(ctx context.Context, orgID, teamID, checkp
 			mr_id = EXCLUDED.mr_id,
 			mr_web_url = EXCLUDED.mr_web_url,
 			mr_state = EXCLUDED.mr_state,
-			status = COALESCE($8, project_team_checkpoints.status),
+			-- A different MR on an already-graded row is a resubmission: drop the
+			-- previous grade (the same MR re-firing webhooks must not wipe it).
+			score = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN NULL ELSE project_team_checkpoints.score END,
+			raw_score = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN NULL ELSE project_team_checkpoints.raw_score END,
+			late_penalty_applied_percent = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN 0 ELSE project_team_checkpoints.late_penalty_applied_percent END,
+			feedback = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN NULL ELSE project_team_checkpoints.feedback END,
+			graded_by = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN NULL ELSE project_team_checkpoints.graded_by END,
+			graded_at = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN NULL ELSE project_team_checkpoints.graded_at END,
+			status = CASE WHEN project_team_checkpoints.status = 'graded' AND project_team_checkpoints.mr_iid IS DISTINCT FROM EXCLUDED.mr_iid THEN COALESCE($8, 'open') ELSE COALESCE($8, project_team_checkpoints.status) END,
 			updated_at = now()
 		 RETURNING `+teamCheckpointColumns,
 		orgID, teamID, checkpointID, mrIID, mrID, mrWebURL, mrState, newStatus,
@@ -507,12 +517,25 @@ func (r *Repo) SnapshotTeamCheckpoint(ctx context.Context, orgID, teamID, checkp
 	return nil
 }
 
-// GradeTeamCheckpoint records an instructor's score/feedback and transitions
-// the submission to 'graded'.
+// GradeTeamCheckpoint records an instructor's raw score/feedback and
+// transitions the submission to 'graded'. The late penalty is computed here,
+// once, from the raw score and the checkpoint's late_penalty_percent, so a
+// regrade always starts from raw and never compounds the penalty.
+
 func (r *Repo) GradeTeamCheckpoint(ctx context.Context, teamID, checkpointID string, score float64, feedback *string, gradedBy string) (*ProjectTeamCheckpoint, error) {
 	row := r.pool.QueryRow(ctx,
-		`UPDATE project_team_checkpoints SET
-			score = $3, feedback = $4, graded_by = $5, graded_at = now(), status = 'graded', updated_at = now()
+		`WITH p AS (
+			SELECT CASE WHEN ptc.is_late THEN pc.late_penalty_percent ELSE 0 END AS pct
+			FROM project_team_checkpoints ptc
+			JOIN project_checkpoints pc ON pc.id = ptc.checkpoint_id
+			WHERE ptc.team_id = $1 AND ptc.checkpoint_id = $2
+		 )
+		 UPDATE project_team_checkpoints SET
+			raw_score = $3::numeric,
+			late_penalty_applied_percent = p.pct,
+			score = round($3::numeric * (100 - p.pct) / 100, 2),
+			feedback = $4, graded_by = $5, graded_at = now(), status = 'graded', updated_at = now()
+		 FROM p
 		 WHERE team_id = $1 AND checkpoint_id = $2
 		 RETURNING `+teamCheckpointColumns,
 		teamID, checkpointID, score, feedback, gradedBy,
