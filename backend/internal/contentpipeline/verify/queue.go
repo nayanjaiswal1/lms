@@ -25,8 +25,8 @@ type Job struct {
 // whose tenant has fewer than tenantCap claimed jobs, and be fair: among
 // eligible tenants it serves the one served least recently, FIFO within a
 // tenant, so a tenant with a deep backlog cannot starve the others. It returns
-// (nil, nil) when nothing is eligible. MemClaimer is the single-process
-// implementation; the DB one does the same with SELECT ... FOR UPDATE SKIP LOCKED.
+// (nil, nil) when nothing is eligible. DBClaimer is the production implementation
+// (SELECT ... FOR UPDATE SKIP LOCKED); MemClaimer is for unit tests only.
 type Claimer interface {
 	Enqueue(ctx context.Context, j Job) error
 	Claim(ctx context.Context, tenantCap int) (*Job, error)
@@ -122,8 +122,8 @@ func (q *Queue) exec(parent context.Context, j Job) {
 	}
 }
 
-// MemClaimer is a single-process Claimer. Its state lives in this process, so
-// it is only correct with one replica; the multi-replica Claimer is DB-backed.
+// MemClaimer is an in-process Claimer for unit tests. Its state lives in this
+// process, so production uses DBClaimer.
 type MemClaimer struct {
 	mu      sync.Mutex
 	pending map[string][]Job  // tenant -> FIFO

@@ -59,6 +59,9 @@ func (c *DockerContainerService) SetHardening(l RuntimeLimits, n NetworkPolicy) 
 	c.limits, c.network = l, n
 }
 
+// StorageQuotaEnforced reports whether containers get a disk quota (see RuntimeLimits.StorageQuota).
+func (c *DockerContainerService) StorageQuotaEnforced() bool { return c.limits.StorageQuota }
+
 // NewDockerContainerService returns a DockerContainerService backed by the
 // local Docker daemon. profiles maps an environment image to the
 // ImageProfile deciding its container config — see profile.go and

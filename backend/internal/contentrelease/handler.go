@@ -3,21 +3,35 @@ package contentrelease
 import (
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 
 	"github.com/mindforge/backend/internal/auth"
-	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/httputil"
 	apimiddleware "github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/pagination"
+	"github.com/mindforge/backend/internal/ratelimit"
 )
 
 const (
 	// MaxRequestBytes is the hard cap on an import request body: the archive
 	// cap plus room for the multipart framing.
 	MaxRequestBytes = MaxArchiveBytes + 1<<20
+	// ImportSemaphoreKey is the Redis key of the cross-replica cap on ingests in flight.
+	ImportSemaphoreKey = "content:import:inflight"
+	// maxConcurrentImports bounds archives being parsed and stored at once
+	// across all replicas (each holds up to MaxArchiveBytes plus its expansion in memory).
+	maxConcurrentImports = 2
+	// importLeaseTTL bounds how long a crashed replica can hold an import slot.
+	importLeaseTTL = 2 * time.Minute
+	// An org may start orgImportLimit imports per orgImportWindow.
+	orgImportLimit  = 6
+	orgImportWindow = 10 * time.Minute
 	// uploadField is the multipart field holding the .tgz written by `mf build`.
 	uploadField = "file"
 )
@@ -32,10 +46,12 @@ const (
 type Handler struct {
 	svc      *Service
 	verifier *Verifier
+	limiter  *ratelimit.Limiter
+	imports  *ratelimit.Semaphore
 }
 
-func NewHandler(svc *Service, verifier *Verifier) *Handler {
-	return &Handler{svc: svc, verifier: verifier}
+func NewHandler(svc *Service, verifier *Verifier, rdb *redis.Client) *Handler {
+	return &Handler{svc: svc, verifier: verifier, limiter: ratelimit.New(rdb), imports: ratelimit.NewSemaphore(rdb)}
 }
 
 var domainErrors = map[error]httputil.ErrSpec{
@@ -45,7 +61,8 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrSlugTaken:            {Status: http.StatusConflict, Code: "slug_taken", Message: "A course with this slug already exists."},
 	ErrNotVerified:          {Status: http.StatusConflict, Code: "not_verified", Message: "The release has not passed verification."},
 	ErrInvalidTransition:    {Status: http.StatusConflict, Code: "invalid_transition", Message: "The release cannot move to that status."},
-	ErrNoVerifyRuntime:      {Status: http.StatusServiceUnavailable, Code: "verify_runtime_unavailable", Message: "This server has no isolated sandbox runtime to verify bundles."},
+	ErrNoVerifyRuntime:      {Status: http.StatusServiceUnavailable, Code: "verify_runtime_unavailable", Message: "This server has no isolated, disk-capped sandbox runtime to verify bundles."},
+	ErrVerifyBacklog:        {Status: http.StatusTooManyRequests, Code: "verify_backlog", Message: "Too many verifications are in progress for this organization. Try again when one finishes."},
 	pagination.ErrBadCursor: {Status: http.StatusBadRequest, Message: "Invalid cursor."},
 	ErrInvalid:              {Status: http.StatusBadRequest, Code: "invalid_bundle"}, // message = the validation detail
 }
@@ -74,6 +91,23 @@ func (h *Handler) Import(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if ok, wait := h.limiter.Allow(r.Context(), "content:import:org:"+org, orgImportLimit, orgImportWindow); !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(ratelimit.RetryAfterSeconds(wait)))
+		httputil.WriteError(w, http.StatusTooManyRequests, "Too many imports. Try again later.")
+		return
+	}
+	lease, err := h.imports.TryAcquire(r.Context(), ImportSemaphoreKey, maxConcurrentImports, importLeaseTTL)
+	if err != nil {
+		slog.Error("contentrelease: import semaphore", "error", err)
+		httputil.WriteError(w, http.StatusServiceUnavailable, "Imports are temporarily unavailable.")
+		return
+	}
+	if lease == nil {
+		w.Header().Set("Retry-After", "15")
+		httputil.WriteError(w, http.StatusTooManyRequests, "The server is busy importing other bundles. Try again shortly.")
+		return
+	}
+	defer lease.Release()
 	r.Body = http.MaxBytesReader(w, r.Body, MaxRequestBytes)
 	mr, err := r.MultipartReader()
 	if err != nil {
@@ -151,25 +185,41 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, page)
 }
 
-// Verify runs the bundle's labs in the sandbox runtime (queued per tenant) and
-// verifies the release when they pass. A failing bundle is a 200 with passed=false.
+// Verify queues the release's verification (202 with the job status; poll
+// GET .../verify). A release that is already verified answers 200 directly.
 func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 	org, ok := orgID(w, r)
 	if !ok {
 		return
 	}
-	rep, err := h.verifier.Verify(r.Context(), org, httputil.URLParam(r, "releaseID"))
+	st, err := h.verifier.Start(r.Context(), org, httputil.URLParam(r, "releaseID"))
+	if err != nil {
+		if errors.Is(err, ErrVerifyBacklog) {
+			w.Header().Set("Retry-After", "60")
+		}
+		writeDomainError(w, err)
+		return
+	}
+	status := http.StatusAccepted
+	if st.State == "done" {
+		status = http.StatusOK
+	}
+	httputil.WriteJSON(w, status, st)
+}
+
+// VerifyStatus reports the release's latest verification job: state, and once
+// finished the per-lab result or the failure.
+func (h *Handler) VerifyStatus(w http.ResponseWriter, r *http.Request) {
+	org, ok := orgID(w, r)
+	if !ok {
+		return
+	}
+	st, err := h.verifier.Status(r.Context(), org, httputil.URLParam(r, "releaseID"))
 	if err != nil {
 		writeDomainError(w, err)
 		return
 	}
-	if rep.Labs == nil {
-		rep.Labs = []verify.LabResult{}
-	}
-	if rep.Skipped == nil {
-		rep.Skipped = []string{}
-	}
-	httputil.WriteJSON(w, http.StatusOK, rep)
+	httputil.WriteJSON(w, http.StatusOK, st)
 }
 
 // Yank withdraws a release; see Service.Yank for what happens to the active one.

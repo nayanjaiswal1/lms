@@ -19,4 +19,8 @@ func TestPlatformMatchesBuildList(t *testing.T) {
 	require.False(t, Allowed("mindforge/lab-k8s:latest"))
 	require.False(t, Allowed("evil/miner:1"))
 	require.True(t, Allowed("mindforge/lab-k8s:1.31"))
+	require.False(t, AllowedForTenant("mindforge/lab-docker:27"))
+	require.False(t, AllowedForTenant("mindforge/lab-docker-sysbox:27"))
+	require.False(t, AllowedForTenant("mindforge/lab-docker-static:1"))
+	require.True(t, AllowedForTenant("mindforge/lab-k8s:1.31"))
 }

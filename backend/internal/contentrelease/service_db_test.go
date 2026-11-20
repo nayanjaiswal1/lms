@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,6 +19,7 @@ import (
 	"github.com/mindforge/backend/internal/contentrelease"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/courses"
+	"github.com/mindforge/backend/internal/labs"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/testdb"
 )
@@ -247,7 +249,7 @@ func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 	require.False(t, deleted("b"))
 }
 
-func TestResolveReleasePinnedLatestNeverYanked(t *testing.T) {
+func TestPinTrackYankLifecycle(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
 	r1 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "one"})).Release
@@ -255,36 +257,105 @@ func TestResolveReleasePinnedLatestNeverYanked(t *testing.T) {
 	r3 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "three"})).Release // stays draft
 	course := r1.CourseID
 
-	_, err := e.svc.ResolveRelease(ctx, e.orgA, course)
-	require.ErrorIs(t, err, contentrelease.ErrNoRelease, "drafts are never served")
-
+	require.Empty(t, e.activeRelease(t, course), "drafts are never served")
 	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r2.Digest, Tenant: true}), contentrelease.ErrNotVerified)
 	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgB, r1.ID, &verify.Result{Digest: r1.Digest, Tenant: true}), contentrelease.ErrNotFound)
 	e.verifyRel(t, e.orgA, r1)
 	e.verifyRel(t, e.orgA, r2)
-	resolve := func() string {
-		r, err := e.svc.ResolveRelease(ctx, e.orgA, course)
-		require.NoError(t, err)
-		return r.ID
-	}
-	require.Equal(t, r2.ID, resolve(), "track-latest picks highest verified seq, not the newer draft")
-	require.Equal(t, r2.ID, e.activeRelease(t, course), "verifying with no pin activates the latest")
+	require.Equal(t, r2.ID, e.activeRelease(t, course), "track-latest picks highest verified seq, not the newer draft")
 
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, course, &r1.ID))
-	require.Equal(t, r1.ID, resolve())
 	require.Equal(t, r1.ID, e.activeRelease(t, course), "pinning an older release re-materialises it")
 	require.Error(t, e.svc.Pin(ctx, e.orgA, course, &r3.ID), "draft cannot be pinned")
 
 	require.NoError(t, e.svc.Yank(ctx, e.orgA, r1.ID, "bad lab"))
-	require.Equal(t, r2.ID, resolve(), "yanked pin falls back to latest verified")
+	require.Equal(t, r2.ID, e.activeRelease(t, course), "yanked pin falls back to latest verified")
 	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r1.Digest, Tenant: true}), contentrelease.ErrInvalidTransition)
 	require.ErrorIs(t, e.svc.Activate(ctx, e.orgA, r1.ID), contentrelease.ErrNotVerified, "yanked cannot be activated")
 
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, course, nil))
-	require.Equal(t, r2.ID, resolve())
 	require.Equal(t, r2.ID, e.activeRelease(t, course), "pin NULL = back to latest verified")
-	_, err = e.svc.ResolveRelease(ctx, e.orgB, course)
-	require.ErrorIs(t, err, contentrelease.ErrNoRelease, "another org's private course is not resolvable")
+
+	// Pins apply to the owning org only; a foreign or unknown course is a plain 404.
+	require.ErrorIs(t, e.svc.Pin(ctx, e.orgB, course, &r2.ID), contentrelease.ErrNotFound)
+	require.ErrorIs(t, e.svc.Pin(ctx, e.orgB, course, nil), contentrelease.ErrNotFound)
+	var pins int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM org_course_pins WHERE org_id=$1`, e.orgB).Scan(&pins))
+	require.Zero(t, pins)
+}
+
+// A pin and a verify finishing at the same time, and two verifies finishing at
+// the same time, must end in the state a serial order would give: the explicit
+// pin wins over a later verify; otherwise the highest verified seq is active.
+func TestConcurrentVerifyAndPinRespectPinAndLatest(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	r1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "one"}))
+	r2 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "two"})).Release
+	var wg sync.WaitGroup
+	var pinErr, verErr error
+	wg.Add(2)
+	go func() { defer wg.Done(); pinErr = e.svc.Pin(ctx, e.orgA, r1.CourseID, &r1.ID) }()
+	go func() {
+		defer wg.Done()
+		verErr = e.svc.MarkVerified(ctx, e.orgA, r2.ID, &verify.Result{Digest: r2.Digest, Tenant: true})
+	}()
+	wg.Wait()
+	require.NoError(t, pinErr)
+	require.NoError(t, verErr)
+	require.Equal(t, r1.ID, e.activeRelease(t, r1.CourseID), "the pin wins whichever finished last")
+
+	// Two drafts verified concurrently on a fresh course (org B).
+	b2 := e.ingest(t, e.orgB, archive(t, map[string]string{"a": "two"})).Release
+	b3 := e.ingest(t, e.orgB, archive(t, map[string]string{"a": "three"})).Release
+	for _, r := range []contentrelease.Release{b3, b2} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			require.NoError(t, e.svc.MarkVerified(ctx, e.orgB, r.ID, &verify.Result{Digest: r.Digest, Tenant: true}))
+		}()
+	}
+	wg.Wait()
+	require.Equal(t, b3.ID, e.activeRelease(t, b3.CourseID), "highest seq is active regardless of finish order")
+}
+
+type flakyStore struct {
+	*memStore
+	failDownload atomic.Bool
+}
+
+func (f *flakyStore) Download(ctx context.Context, key string) ([]byte, error) {
+	if f.failDownload.Load() {
+		return nil, errors.New("storage down")
+	}
+	return f.memStore.Download(ctx, key)
+}
+
+// A verify whose activation failed leaves the release verified but inactive;
+// verifying again (the retry the API offers) activates it.
+func TestVerifiedButNotActivatedHealsOnRetry(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	store := &flakyStore{memStore: &memStore{objs: map[string][]byte{}}}
+	svc := contentrelease.New(e.pool, store)
+	b := archive(t, map[string]string{"a": "one"})
+	r, err := svc.Ingest(ctx, e.orgA, e.user, b.Archive)
+	require.NoError(t, err)
+
+	store.failDownload.Store(true)
+	res := &verify.Result{Digest: r.Release.Digest, Tenant: true}
+	require.Error(t, svc.MarkVerified(ctx, e.orgA, r.Release.ID, res))
+	var status string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM content_releases WHERE id=$1`, r.Release.ID).Scan(&status))
+	require.Equal(t, "verified", status)
+	require.Empty(t, e.activeRelease(t, r.Release.CourseID))
+
+	store.failDownload.Store(false)
+	v := contentrelease.NewVerifier(svc, fakeIsolatedRuntime{}, verify.QueueOptions{})
+	st, err := v.Start(ctx, e.orgA, r.Release.ID)
+	require.NoError(t, err)
+	require.Equal(t, "done", st.State)
+	require.Equal(t, r.Release.ID, e.activeRelease(t, r.Release.CourseID))
 }
 
 func TestConcurrentIngestOfSameBundle(t *testing.T) {
@@ -426,3 +497,12 @@ func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
 	_, err = crepo.CreateEnrollment(ctx, courses.Enrollment{UserID: other, CourseID: course})
 	require.NoError(t, err)
 }
+
+// fakeIsolatedRuntime satisfies the capability checks of Verifier.Available;
+// tests using it never run a lab.
+type fakeIsolatedRuntime struct{ labs.ContainerRuntime }
+
+func (fakeIsolatedRuntime) StartIsolatedValidation(context.Context, string, string) (string, string, error) {
+	return "", "", errors.New("not used")
+}
+func (fakeIsolatedRuntime) StorageQuotaEnforced() bool { return true }

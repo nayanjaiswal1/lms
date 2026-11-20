@@ -29,8 +29,9 @@ import (
 	"github.com/mindforge/backend/internal/storage"
 )
 
-// MaxArchiveBytes caps a submitted archive (compressed) before it is parsed.
-const MaxArchiveBytes = bundle.MaxTreeBytes
+// MaxArchiveBytes caps a submitted archive (compressed) before it is parsed;
+// the expanded tree is capped separately by bundle.MaxTreeBytes.
+const MaxArchiveBytes = 16 << 20
 
 var (
 	ErrTooLarge          = errors.New("contentrelease: archive exceeds the size limit")
@@ -129,8 +130,8 @@ func checkImages(m release.Manifest) error {
 		return nil
 	}
 	for _, l := range m.Labs {
-		if l.Image != "" && !labimages.Allowed(l.Image) {
-			return fmt.Errorf("lab %s: image %q is not a platform lab image", l.StableKey, l.Image)
+		if l.Image != "" && !labimages.AllowedForTenant(l.Image) {
+			return fmt.Errorf("lab %s: image %q is not a lab image available to tenant bundles", l.StableKey, l.Image)
 		}
 	}
 	return nil
@@ -227,8 +228,11 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 		return IngestResult{}, err
 	}
 
-	blobs, err := s.putBlobs(ctx, tree)
-	if err != nil {
+	blobs := planBlobs(tree)
+	if err := s.reserveBlobs(ctx, blobs); err != nil {
+		return IngestResult{}, err
+	}
+	if err := s.putBlobs(ctx, blobs); err != nil {
 		return IngestResult{}, err
 	}
 
@@ -308,15 +312,26 @@ func checkSlug(ctx context.Context, q querier, orgID, slug, courseID string) err
 }
 
 type blob struct {
-	digest string
-	size   int64
-	key    string
+	digest  string
+	size    int64
+	key     string
+	content []byte
 }
 
-// putBlobs uploads each distinct file under its content-addressed key. Upload
-// is idempotent, so re-sending a known blob is harmless; rows are written in
-// the release transaction, after the bytes are safely stored.
-func (s *Service) putBlobs(ctx context.Context, t bundle.Tree) ([]blob, error) {
+// BlobGCGrace is how old an unreferenced content_blobs row must be before a
+// GC may delete it: long enough that an ingest which reserved the row and is
+// still uploading or committing is never collected under it.
+const BlobGCGrace = 24 * time.Hour
+
+// BlobGCEligible reports whether an unreferenced blob row created at createdAt
+// (the later of created_at and last_pinned_at) may be deleted at now. The
+// future blob GC must also check that no content_blob_refs row points at it.
+// Ingest reserves blob rows before uploading (see reserveBlobs), so a failed
+// ingest leaves an orphan row and object that this makes collectable.
+func BlobGCEligible(createdAt, now time.Time) bool { return now.Sub(createdAt) > BlobGCGrace }
+
+// planBlobs lists each distinct file once under its content-addressed key.
+func planBlobs(t bundle.Tree) []blob {
 	seen := map[string]bool{}
 	var out []blob
 	for _, content := range t {
@@ -326,22 +341,48 @@ func (s *Service) putBlobs(ctx context.Context, t bundle.Tree) ([]blob, error) {
 			continue
 		}
 		seen[sha] = true
-		if err := s.store.Upload(ctx, blobKey(sha), "application/octet-stream", bytes.NewReader(content), int64(len(content))); err != nil {
-			return nil, fmt.Errorf("contentrelease.Ingest: store blob: %w", err)
-		}
-		out = append(out, blob{digest: blobDigest(sha), size: int64(len(content)), key: blobKey(sha)})
+		out = append(out, blob{digest: blobDigest(sha), size: int64(len(content)), key: blobKey(sha), content: content})
 	}
-	return out, nil
+	return out
 }
 
-func insertBlobs(ctx context.Context, tx pgx.Tx, releaseID string, blobs []blob) error {
-	digests, sizes, keys := make([]string, len(blobs)), make([]int64, len(blobs)), make([]string, len(blobs))
+// reserveBlobs records the blob rows (gc_marked_at NULL, freshly pinned)
+// before any bytes are uploaded, so a crash between upload and the release
+// transaction leaves a tracked row for the GC instead of an invisible object.
+func (s *Service) reserveBlobs(ctx context.Context, blobs []blob) error {
+	digests, sizes, keys := blobColumns(blobs)
+	if _, err := s.pool.Exec(ctx, upsertBlobsSQL, digests, sizes, keys); err != nil {
+		return fmt.Errorf("contentrelease.Ingest: reserve blobs: %w", err)
+	}
+	return nil
+}
+
+// putBlobs uploads each blob under its content-addressed key. Upload is
+// idempotent, so re-sending a known blob is harmless.
+func (s *Service) putBlobs(ctx context.Context, blobs []blob) error {
+	for _, b := range blobs {
+		if err := s.store.Upload(ctx, b.key, "application/octet-stream", bytes.NewReader(b.content), b.size); err != nil {
+			return fmt.Errorf("contentrelease.Ingest: store blob: %w", err)
+		}
+	}
+	return nil
+}
+
+const upsertBlobsSQL = `INSERT INTO content_blobs (digest, size, storage_key, last_pinned_at)
+	SELECT d, s, k, now() FROM unnest($1::text[], $2::bigint[], $3::text[]) AS x(d, s, k)
+	ON CONFLICT (digest) DO UPDATE SET last_pinned_at = now(), gc_marked_at = NULL`
+
+func blobColumns(blobs []blob) (digests []string, sizes []int64, keys []string) {
+	digests, sizes, keys = make([]string, len(blobs)), make([]int64, len(blobs)), make([]string, len(blobs))
 	for i, b := range blobs {
 		digests[i], sizes[i], keys[i] = b.digest, b.size, b.key
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO content_blobs (digest, size, storage_key, last_pinned_at)
-		SELECT d, s, k, now() FROM unnest($1::text[], $2::bigint[], $3::text[]) AS x(d, s, k)
-		ON CONFLICT (digest) DO UPDATE SET last_pinned_at = now(), gc_marked_at = NULL`, digests, sizes, keys); err != nil {
+	return
+}
+
+func insertBlobs(ctx context.Context, tx pgx.Tx, releaseID string, blobs []blob) error {
+	digests, sizes, keys := blobColumns(blobs)
+	if _, err := tx.Exec(ctx, upsertBlobsSQL, digests, sizes, keys); err != nil {
 		return fmt.Errorf("contentrelease.Ingest: blobs: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO content_blob_refs (release_id, digest) SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING`, releaseID, digests); err != nil {

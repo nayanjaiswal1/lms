@@ -27,14 +27,17 @@ func (s *Service) Activate(ctx context.Context, orgID, releaseID string) error {
 	if err != nil {
 		return err
 	}
-	return s.activate(ctx, orgID, rel, nil)
+	return s.activate(ctx, orgID, rel, nil, false)
 }
 
 // pinWrite records the org's pin in the activation transaction. release nil
 // means "track latest".
 type pinWrite struct{ release *string }
 
-func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *pinWrite) error {
+// track marks the track-latest path: under the course lock the activation is
+// skipped when an explicit verified pin exists or rel is no longer the latest
+// verified release, so a slow verify can never override a pin or a newer release.
+func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *pinWrite, track bool) error {
 	if rel.Status != "verified" {
 		return fmt.Errorf("contentrelease.Activate: release is %s: %w", rel.Status, ErrNotVerified)
 	}
@@ -47,7 +50,7 @@ func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *
 		return fmt.Errorf("contentrelease.Activate: begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := a.apply(ctx, tx, orgID, pin); err != nil {
+	if err := a.apply(ctx, tx, orgID, pin, track); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -101,7 +104,7 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 }
 
 // apply materialises the release inside tx (and records pin when non-nil).
-func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pinWrite) error {
+func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pinWrite, track bool) error {
 	rel := a.rel
 	if err := lockCourse(ctx, tx, rel.CourseID); err != nil {
 		return err
@@ -115,6 +118,11 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 	}
 	if status != "verified" {
 		return fmt.Errorf("contentrelease.Activate: release is %s: %w", status, ErrNotVerified)
+	}
+	if track {
+		if superseded, err := trackSuperseded(ctx, tx, orgID, rel); err != nil || superseded {
+			return err
+		}
 	}
 	if active == nil || *active != rel.ID {
 		if _, err := tx.Exec(ctx, a.script); err != nil {
@@ -143,12 +151,44 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 		}
 	}
 	if pin != nil {
-		if _, err := tx.Exec(ctx, `INSERT INTO org_course_pins (org_id, course_id, release_id) VALUES ($1, $2, $3)
-			ON CONFLICT (org_id, course_id) DO UPDATE SET release_id = EXCLUDED.release_id`, orgID, rel.CourseID, pin.release); err != nil {
-			return fmt.Errorf("contentrelease.Activate: pin: %w", err)
-		}
+		return writePin(ctx, tx, orgID, rel.CourseID, pin.release)
 	}
 	return nil
+}
+
+func writePin(ctx context.Context, q execer, orgID, courseID string, releaseID *string) error {
+	if _, err := q.Exec(ctx, `INSERT INTO org_course_pins (org_id, course_id, release_id) VALUES ($1, $2, $3)
+		ON CONFLICT (org_id, course_id) DO UPDATE SET release_id = EXCLUDED.release_id`, orgID, courseID, releaseID); err != nil {
+		return fmt.Errorf("contentrelease: pin: %w", err)
+	}
+	return nil
+}
+
+// explicitPin returns the org's pinned release of the course while it is still
+// verified (nil: tracking latest, no pin, or the pinned release was yanked).
+func explicitPin(ctx context.Context, q querier, orgID, courseID string) (*string, error) {
+	var pinned *string
+	err := q.QueryRow(ctx, `SELECT p.release_id::text FROM org_course_pins p
+		JOIN content_releases r ON r.id = p.release_id AND r.status = 'verified'
+		WHERE p.org_id = $1 AND p.course_id = $2`, orgID, courseID).Scan(&pinned)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("contentrelease: read pin: %w", err)
+	}
+	return pinned, nil
+}
+
+// trackSuperseded re-reads, under the course lock, what the track-latest path
+// decided before it took the lock.
+func trackSuperseded(ctx context.Context, q querier, orgID string, rel Release) (bool, error) {
+	pinned, err := explicitPin(ctx, q, orgID, rel.CourseID)
+	if err != nil || pinned != nil {
+		return true, err
+	}
+	latest, err := latestVerified(ctx, q, orgID, rel.CourseID)
+	if errors.Is(err, ErrNoRelease) {
+		return true, nil
+	}
+	return err != nil || latest.ID != rel.ID, err
 }
 
 // loadBundle rebuilds the release's file tree from blob storage, re-verifying
@@ -189,21 +229,27 @@ func (s *Service) loadBundle(ctx context.Context, orgID string, rel Release) (bu
 }
 
 // trackLatest activates the latest verified release of an org-owned course
-// when the org's pin is absent/NULL (or points at a release no longer servable).
+// unless the org holds an explicit verified pin. The decision is re-checked
+// under the course lock (see activate), so it is safe against concurrent pins
+// and verifies. No verified release is a no-op.
 func (s *Service) trackLatest(ctx context.Context, orgID, courseID string) error {
-	var pinned *string
-	err := s.pool.QueryRow(ctx, `SELECT p.release_id::text FROM org_course_pins p
-		JOIN content_releases r ON r.id = p.release_id AND r.status = 'verified'
-		WHERE p.org_id = $1 AND p.course_id = $2`, orgID, courseID).Scan(&pinned)
-	if err == nil && pinned != nil {
-		return nil // an explicit, still-verified pin wins
-	}
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("contentrelease.trackLatest: %w", err)
+	pinned, err := explicitPin(ctx, s.pool, orgID, courseID)
+	if err != nil || pinned != nil {
+		return err
 	}
 	latest, err := latestVerified(ctx, s.pool, orgID, courseID)
+	if errors.Is(err, ErrNoRelease) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	return s.activate(ctx, orgID, latest, nil)
+	var active *string
+	if err := s.pool.QueryRow(ctx, `SELECT active_release_id::text FROM courses WHERE id = $1 AND org_id = $2`, courseID, orgID).Scan(&active); err != nil {
+		return fmt.Errorf("contentrelease.trackLatest: %w", err)
+	}
+	if active != nil && *active == latest.ID {
+		return nil
+	}
+	return s.activate(ctx, orgID, latest, nil, true)
 }
