@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -36,15 +37,19 @@ var (
 	ErrNotVerified       = errors.New("contentrelease: verification did not pass")
 	ErrNoRelease         = errors.New("contentrelease: no servable release")
 	ErrSlugTaken         = errors.New("contentrelease: course slug is already taken")
+	// ErrInvalid marks input the caller can fix: a bundle that fails
+	// validation or a missing/blank request field. HTTP 400.
+	ErrInvalid = errors.New("contentrelease: invalid input")
 )
 
 // Release is one content_releases row without its manifest.
 type Release struct {
-	ID       string
-	CourseID string
-	Seq      int
-	Digest   string
-	Status   string
+	ID        string    `json:"id"`
+	CourseID  string    `json:"course_id"`
+	Seq       int       `json:"seq"`
+	Digest    string    `json:"digest"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // IngestResult reports the release and whether this call created it.
@@ -82,12 +87,12 @@ func blobDigest(sha string) string { return "sha256:" + sha }
 
 func blobKey(sha string) string { return "content-blobs/" + sha }
 
-const selectRelease = `SELECT r.id, r.course_id, r.seq, r.digest, r.status
+const selectRelease = `SELECT r.id, r.course_id, r.seq, r.digest, r.status, r.created_at
 	FROM content_releases r JOIN courses c ON c.id = r.course_id`
 
 func scanRelease(row pgx.Row) (Release, error) {
 	var r Release
-	if err := row.Scan(&r.ID, &r.CourseID, &r.Seq, &r.Digest, &r.Status); err != nil {
+	if err := row.Scan(&r.ID, &r.CourseID, &r.Seq, &r.Digest, &r.Status, &r.CreatedAt); err != nil {
 		return Release{}, err
 	}
 	return r, nil
@@ -133,15 +138,15 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	}
 	tree, err := release.ReadArchive(archive)
 	if err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
 	}
 	b, err := release.Build(tree) // validation + canonical-form check; the digest is recomputed, never trusted
 	if err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
 	}
 	c, err := bundle.ToCanonical(tree)
 	if err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
 	}
 	ns := Namespace(orgID)
 	m := b.Manifest.WithNamespace(ns)
@@ -197,7 +202,7 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 
 	rel, err := scanRelease(tx.QueryRow(ctx, `INSERT INTO content_releases (course_id, digest, manifest, created_by)
 		VALUES ($1, $2, $3, $4) ON CONFLICT (course_id, digest) DO NOTHING
-		RETURNING id, course_id, seq, digest, status`, courseID, b.Digest, manifestJSON, actorID))
+		RETURNING id, course_id, seq, digest, status, created_at`, courseID, b.Digest, manifestJSON, actorID))
 	if errors.Is(err, pgx.ErrNoRows) { // lost a race the advisory lock should have prevented; still correct
 		r, ferr := findByDigest(ctx, tx, orgID, b.Digest)
 		return IngestResult{Release: r}, ferr

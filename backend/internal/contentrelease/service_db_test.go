@@ -16,6 +16,8 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
+	"github.com/mindforge/backend/internal/contentrelease/servable"
+	"github.com/mindforge/backend/internal/courses"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/testdb"
 )
@@ -375,4 +377,49 @@ func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
 	var back string
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT published_version_id FROM lab_definitions WHERE id=$1`, labID).Scan(&back))
 	require.Equal(t, v1ID, back)
+}
+
+func TestYankActiveReleaseRematerialisesOrUnpublishes(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	r1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha"}))
+	r2 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha v2"}))
+	course := r1.CourseID
+	require.Equal(t, r2.ID, e.activeRelease(t, course))
+
+	// A learner already enrolled keeps their enrollment through every yank.
+	var learner string
+	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('learner@mindforge.test', 'l') RETURNING id`).Scan(&learner))
+	crepo := courses.NewRepo(e.pool)
+	_, err := crepo.CreateEnrollment(ctx, courses.Enrollment{UserID: learner, CourseID: course})
+	require.NoError(t, err)
+
+	require.NoError(t, e.svc.Yank(ctx, e.orgA, r2.ID, "regression"))
+	require.Equal(t, r1.ID, e.activeRelease(t, course), "the latest other verified release takes over")
+	var status string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM courses WHERE id=$1`, course).Scan(&status))
+	require.Equal(t, "published", status)
+
+	require.NoError(t, e.svc.Yank(ctx, e.orgA, r1.ID, "also bad"))
+	require.Empty(t, e.activeRelease(t, course), "no verified release left")
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM courses WHERE id=$1`, course).Scan(&status))
+	require.Equal(t, "draft", status, "the course is unpublished")
+	require.NoError(t, e.svc.Yank(ctx, e.orgA, r1.ID, "again"), "yanking twice is a no-op")
+
+	// New entry points are closed, existing enrollments are not touched.
+	other := ""
+	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('late@mindforge.test', 'l') RETURNING id`).Scan(&other))
+	_, err = crepo.CreateEnrollment(ctx, courses.Enrollment{UserID: other, CourseID: course})
+	require.ErrorIs(t, err, servable.ErrNotServable)
+	ok, err := crepo.IsEnrolled(ctx, learner, course)
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	// A new verified release brings the course back.
+	r3 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha v3"}))
+	require.Equal(t, r3.ID, e.activeRelease(t, course))
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM courses WHERE id=$1`, course).Scan(&status))
+	require.Equal(t, "published", status)
+	_, err = crepo.CreateEnrollment(ctx, courses.Enrollment{UserID: other, CourseID: course})
+	require.NoError(t, err)
 }

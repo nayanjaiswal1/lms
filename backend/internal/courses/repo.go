@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/pagination"
 	"golang.org/x/sync/errgroup"
 )
@@ -883,7 +884,11 @@ func (r *Repo) ReorderModules(ctx context.Context, orgID, sectionID string, modu
 }
 
 // CreateEnrollment enrolls a user in a course. Ignores duplicate (ON CONFLICT DO NOTHING).
+// A bundle course without a verified active release refuses (servable.ErrNotServable).
 func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, error) {
+	if err := servable.Check(ctx, r.pool, e.CourseID); err != nil {
+		return Enrollment{}, fmt.Errorf("courses: create enrollment: %w", err)
+	}
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
 		 VALUES ($1,$2,$3,$4)
@@ -902,6 +907,9 @@ func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, 
 // stays identical to the free-course one (same ON CONFLICT DO NOTHING logic)
 // instead of being duplicated in another package.
 func (r *Repo) CreateEnrollmentTx(ctx context.Context, tx pgx.Tx, e Enrollment) (Enrollment, error) {
+	if err := servable.Check(ctx, tx, e.CourseID); err != nil {
+		return Enrollment{}, fmt.Errorf("courses: create enrollment (tx): %w", err)
+	}
 	err := tx.QueryRow(ctx,
 		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
 		 VALUES ($1,$2,$3,$4)

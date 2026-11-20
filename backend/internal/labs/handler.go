@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/mindforge/backend/internal/httputil"
 	"github.com/mindforge/backend/internal/ratelimit"
 )
@@ -60,6 +61,7 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrNoRunScript: {Status: http.StatusBadRequest, Code: CodeNoRunScript, Message: "This lab has no run script."},
 	ErrSessionTerminal: {Status: http.StatusConflict, Code: CodeSessionAlreadyEnded, Message: "Session has already ended."},
 	ErrLabNotPublished: {Status: http.StatusConflict, Code: CodeLabNotPublished, Message: "Lab is not published."},
+	servable.ErrNotServable: {Status: http.StatusConflict, Code: "course_not_servable", Message: "This course is temporarily unavailable."},
 	ErrMaxResetsReached: {Status: http.StatusConflict, Code: CodeMaxResetsReached, Message: "Maximum resets reached."},
 	ErrMaxHintsReached: {Status: http.StatusTooManyRequests, Code: CodeMaxHintsReached, Message: "Maximum hints reached for this task."},
 	ErrTaskNotOptional: {Status: http.StatusConflict, Code: CodeTaskNotOptional, Message: "Task cannot be skipped."},
