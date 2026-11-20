@@ -73,7 +73,7 @@ User (Nayan) finds the current course/lab authoring + CI flow too complicated. W
 - [x] M1 migration 037 + down + tests
 - [x] M2 converter `mf import-legacy`
 - [x] M3 `mf build` + parity gate
-- [ ] M4 verify service
+- [x] M4 verify service
 - [ ] M5 ingest endpoint + dual read path + allowlist serializer
 - [ ] M6 pilot `git` course
 - [ ] M7 backfill all 11 courses (order in plan)
