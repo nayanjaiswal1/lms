@@ -63,7 +63,7 @@ func TestParityWithBaseline(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		sql, err := generator.Render(c.Docs, c.Meta)
+		sql, err := generator.Render(c.Docs, c.Meta, generator.Options{})
 		if err != nil {
 			t.Fatalf("%s: %v", e.Name(), err)
 		}

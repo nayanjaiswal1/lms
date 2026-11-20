@@ -15,7 +15,7 @@ const questionIDLetters = "abcdefghijklmnopqrstuvwxyz"
 // dependency direction from lab's module-before-definition ordering) — so
 // this function emits assessments + questions + assessment_questions first,
 // then the linking module row.
-func renderQuiz(out *strings.Builder, courseID, sectionID string, quiz *canonical.Quiz, courseTags []string) error {
+func renderQuiz(out *strings.Builder, o Options, courseID, sectionID string, quiz *canonical.Quiz, courseTags []string) error {
 	assessmentID := canonical.ID(quiz.IDKey, "assessment")
 	moduleID := canonical.ID(quiz.IDKey, "module")
 
@@ -52,9 +52,9 @@ func renderQuiz(out *strings.Builder, courseID, sectionID string, quiz *canonica
 
 		fmt.Fprintf(out,
 			"INSERT INTO questions (id, org_id, type, title, difficulty, default_points, tags, current_version, created_by)\nVALUES (%s, %s, %s, %s, %s, %s, %s, 1, %s)\nON CONFLICT (id) DO UPDATE SET type=EXCLUDED.type, title=EXCLUDED.title, difficulty=EXCLUDED.difficulty, default_points=EXCLUDED.default_points, tags=EXCLUDED.tags, updated_at=now();\n\n",
-			sqlString(questionID), sqlString(seededOrgID), sqlString(q.Type),
+			sqlString(questionID), sqlString(o.OrgID), sqlString(q.Type),
 			sqlString(questionTitle(quiz, q)), sqlString(nonEmpty(q.Difficulty, "intermediate")),
-			sqlInt(q.Points), sqlStringArray(courseTags), sqlString(seededInstructorID),
+			sqlInt(q.Points), sqlStringArray(courseTags), sqlString(o.CreatorID),
 		)
 
 		content, err := renderQuestionContent(q)
@@ -63,7 +63,7 @@ func renderQuiz(out *strings.Builder, courseID, sectionID string, quiz *canonica
 		}
 		fmt.Fprintf(out,
 			"INSERT INTO question_versions (id, question_id, version, content, created_by)\nVALUES (%s, %s, 1, %s, %s)\nON CONFLICT (id) DO UPDATE SET content=EXCLUDED.content;\n\n",
-			sqlString(versionID), sqlString(questionID), content, sqlString(seededInstructorID),
+			sqlString(versionID), sqlString(questionID), content, sqlString(o.CreatorID),
 		)
 
 		assessmentQuestionRows = append(assessmentQuestionRows, fmt.Sprintf(
@@ -75,11 +75,11 @@ func renderQuiz(out *strings.Builder, courseID, sectionID string, quiz *canonica
 	// 2. assessments.
 	fmt.Fprintf(out,
 		"INSERT INTO assessments (id, org_id, title, slug, description, type, status, parent_type, parent_id, duration_minutes, pass_percentage, max_attempts, total_points, shuffle_questions, shuffle_options, allow_backtrack, show_results, created_by, published_at)\nVALUES (%s, %s, %s, %s, %s, %s, 'published', 'module', %s, %s, %s, 5, %s, true, true, true, true, %s, now())\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, type=EXCLUDED.type, duration_minutes=EXCLUDED.duration_minutes, pass_percentage=EXCLUDED.pass_percentage, total_points=EXCLUDED.total_points, updated_at=now();\n\n",
-		sqlString(assessmentID), sqlString(seededOrgID), sqlString(quiz.Title),
+		sqlString(assessmentID), sqlString(o.OrgID), sqlString(quiz.Title),
 		sqlString(assessmentSlug(quiz)), sqlString(fmt.Sprintf("Quiz covering %s.", quiz.SectionTitle)),
 		sqlString(assessmentType), sqlString(moduleID),
 		sqlInt(durationMinutes), sqlInt(passPct), sqlInt(totalPoints),
-		sqlString(seededInstructorID),
+		sqlString(o.CreatorID),
 	)
 
 	// 3. assessment_questions links. Prune links to questions the document no
@@ -89,8 +89,10 @@ func renderQuiz(out *strings.Builder, courseID, sectionID string, quiz *canonica
 	for _, q := range quiz.Questions {
 		questionIDs = append(questionIDs, sqlString(canonical.ID(quiz.IDKey, "question:"+q.IDKey)))
 	}
-	fmt.Fprintf(out, "DELETE FROM assessment_questions WHERE assessment_id = %s%s;\n\n",
-		sqlString(assessmentID), notInClause("question_id", questionIDs))
+	if !o.Additive { // attempt_answers cascade from assessment_questions: additive never deletes
+		fmt.Fprintf(out, "DELETE FROM assessment_questions WHERE assessment_id = %s%s;\n\n",
+			sqlString(assessmentID), notInClause("question_id", questionIDs))
+	}
 	if len(assessmentQuestionRows) > 0 {
 		out.WriteString("INSERT INTO assessment_questions (id, assessment_id, question_id, version_id, position, points)\nVALUES\n")
 		out.WriteString(strings.Join(assessmentQuestionRows, ",\n"))

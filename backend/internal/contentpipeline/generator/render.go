@@ -24,7 +24,9 @@ type sectionMeta struct {
 // re-running Render on unchanged input produces byte-identical SQL, and
 // re-running it on edited input updates existing rows via ON CONFLICT ...
 // DO UPDATE rather than duplicating them.
-func Render(docs []*canonical.Document, meta canonical.CourseMeta) (string, error) {
+func Render(docs []*canonical.Document, meta canonical.CourseMeta, opts Options) (string, error) {
+	o := opts.withDefaults()
+	docs = namespaceDocs(docs, o.IDNamespace)
 	if len(docs) == 0 {
 		return "", fmt.Errorf("generator.Render: no documents to render")
 	}
@@ -51,20 +53,24 @@ func Render(docs []*canonical.Document, meta canonical.CourseMeta) (string, erro
 	// DEFERRED and the module row is written before its lab_definitions row, so
 	// a runner in autocommit mode (plain `psql < file`) fails the FK check at
 	// the first module. Wrapping here makes every runner safe.
-	out.WriteString("BEGIN;\n\n")
+	if !o.Additive { // additive scripts run inside the caller's transaction
+		out.WriteString("BEGIN;\n\n")
+	}
 
 	for _, slug := range courseSlugs {
-		if err := renderCourse(&out, slug, byCourse[slug], meta); err != nil {
+		if err := renderCourse(&out, o, slug, byCourse[slug], meta); err != nil {
 			return "", fmt.Errorf("generator.Render: course %q: %w", slug, err)
 		}
 	}
 
-	out.WriteString("COMMIT;\n")
+	if !o.Additive {
+		out.WriteString("COMMIT;\n")
+	}
 	return out.String(), nil
 }
 
-func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document, meta canonical.CourseMeta) error {
-	courseID := canonical.ID(slug, "course")
+func renderCourse(out *strings.Builder, o Options, slug string, docs []*canonical.Document, meta canonical.CourseMeta) error {
+	courseID := canonical.ID(o.IDNamespace+slug, "course")
 
 	title := meta.Title
 	if title == "" {
@@ -101,8 +107,8 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 	fmt.Fprintf(out,
 		"INSERT INTO courses (id, org_id, creator_id, title, slug, description, cover_url, difficulty, tags, status, is_free, is_public, estimated_hours, enforce_sequential)\nVALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %.1f, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, description=EXCLUDED.description, cover_url=EXCLUDED.cover_url, tags=EXCLUDED.tags, is_public=EXCLUDED.is_public, estimated_hours=EXCLUDED.estimated_hours, enforce_sequential=EXCLUDED.enforce_sequential, updated_at=now();\n\n",
 		sqlString(courseID),
-		sqlString(seededOrgID),
-		sqlString(seededInstructorID),
+		sqlString(o.OrgID),
+		sqlString(o.CreatorID),
 		sqlString(title),
 		sqlString(slug),
 		sqlString(description),
@@ -134,7 +140,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 	// pruning DELETEs at the end keep, and everything not in it gets removed.
 	sectionIDs := make([]string, 0, len(sections))
 	for _, sec := range sections {
-		sectionIDs = append(sectionIDs, sqlString(canonical.ID(slug+"/"+sec.slug, "section")))
+		sectionIDs = append(sectionIDs, sqlString(canonical.ID(o.IDNamespace+slug+"/"+sec.slug, "section")))
 	}
 	moduleIDs := make([]string, 0, len(docs))
 	for _, doc := range docs {
@@ -158,7 +164,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 	}
 
 	for _, sec := range sections {
-		sectionID := canonical.ID(slug+"/"+sec.slug, "section")
+		sectionID := canonical.ID(o.IDNamespace+slug+"/"+sec.slug, "section")
 		fmt.Fprintf(out, "-- Section: %s\n", sec.title)
 		fmt.Fprintf(out,
 			"INSERT INTO course_sections (id, course_id, title, position, group_title)\nVALUES (%s, %s, %s, %s, %s)\nON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, position=EXCLUDED.position, group_title=EXCLUDED.group_title;\n\n",
@@ -172,11 +178,11 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 			var err error
 			switch doc.Kind {
 			case canonical.KindLesson:
-				err = renderLesson(out, courseID, sectionID, doc.Lesson)
+				err = renderLesson(out, o, courseID, sectionID, doc.Lesson)
 			case canonical.KindLab:
-				err = renderLab(out, courseID, sectionID, doc.Lab)
+				err = renderLab(out, o, courseID, sectionID, doc.Lab)
 			case canonical.KindQuiz:
-				err = renderQuiz(out, courseID, sectionID, doc.Quiz, tags)
+				err = renderQuiz(out, o, courseID, sectionID, doc.Quiz, tags)
 			default:
 				err = fmt.Errorf("unknown document kind %q at %s", doc.Kind, doc.Path)
 			}
@@ -186,11 +192,15 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 		}
 	}
 
+	if o.Additive {
+		return nil
+	}
+
 	// Auto-enroll the seeded dev student in every generated course.
 	enrollmentID := canonical.ID(slug, "enrollment:"+seededStudentID)
 	fmt.Fprintf(out,
 		"INSERT INTO enrollments (id, user_id, course_id, enrolled_by)\nVALUES (%s, %s, %s, %s)\nON CONFLICT (user_id, course_id) DO NOTHING;\n\n",
-		sqlString(enrollmentID), sqlString(seededStudentID), sqlString(courseID), sqlString(seededInstructorID),
+		sqlString(enrollmentID), sqlString(seededStudentID), sqlString(courseID), sqlString(o.CreatorID),
 	)
 
 	// Prune sections/modules this course no longer authors — a merged or

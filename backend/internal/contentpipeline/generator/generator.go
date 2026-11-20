@@ -15,17 +15,68 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// Seeded MindForge dev IDs this generator's output is attributed to. These are
-// not content-pipeline-generic; the generator already targets MindForge's
-// specific schema and fixture-loading convention (docker cp + psql -f into
-// the dev database seeded by backend/db/fixtures/dev_seed.sql), so reusing
-// the real seeded org/instructor/student rows here is consistent with that
-// scope, not a layering violation.
+// Seeded MindForge dev IDs: the defaults for Options (coursegen output is
+// loaded into the dev database seeded by backend/db/fixtures/dev_seed.sql).
+// Tenant ingest always passes its own org/creator and never reaches these.
 const (
 	seededOrgID        = "00000000-0000-0000-0000-000000000001"
 	seededInstructorID = "00000000-0000-0000-0000-000000000012" // course creator_id / created_by
 	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@sadhaklab.in, auto-enrolled
 )
+
+// Options parameterises Render. The zero value is the first-party fixture
+// output (seeded org/instructor, auto-enrolled dev student, pruning of
+// removed rows) and must stay byte-identical to the baseline.
+type Options struct {
+	OrgID     string // owning org; empty = seeded dev org
+	CreatorID string // creator_id / created_by; empty = seeded instructor
+	// IDNamespace is prepended to every stable key before canonical.ID, so a
+	// tenant import derives ids from (org, key) and can never collide with, or
+	// overwrite, first-party rows. Empty for first-party content.
+	IDNamespace string
+	// Additive output only upserts: no dev-student enrollment and no pruning
+	// DELETEs (the ingest service soft-deletes removed rows itself).
+	Additive bool
+}
+
+func (o Options) withDefaults() Options {
+	if o.OrgID == "" {
+		o.OrgID = seededOrgID
+	}
+	if o.CreatorID == "" {
+		o.CreatorID = seededInstructorID
+	}
+	return o
+}
+
+// namespaceDocs returns copies of docs whose id_keys carry ns. Task and
+// question keys are only ever used as suffixes of their parent's key, so
+// prefixing the parent is enough.
+func namespaceDocs(docs []*canonical.Document, ns string) []*canonical.Document {
+	if ns == "" {
+		return docs
+	}
+	out := make([]*canonical.Document, len(docs))
+	for i, d := range docs {
+		c := *d
+		switch d.Kind {
+		case canonical.KindLesson:
+			l := *d.Lesson
+			l.IDKey = ns + l.IDKey
+			c.Lesson = &l
+		case canonical.KindQuiz:
+			q := *d.Quiz
+			q.IDKey = ns + q.IDKey
+			c.Quiz = &q
+		case canonical.KindLab:
+			l := *d.Lab
+			l.IDKey = ns + l.IDKey
+			c.Lab = &l
+		}
+		out[i] = &c
+	}
+	return out
+}
 
 // Version identifies the SQL rendering. Bump it whenever Render's output for
 // the same canonical input changes; it is recorded in release manifests.
@@ -46,7 +97,7 @@ func Generate(canonicalDir, outputSQLPath string) error {
 		return fmt.Errorf("generator.Generate: %w", err)
 	}
 
-	sql, err := Render(docs, meta)
+	sql, err := Render(docs, meta, Options{})
 	if err != nil {
 		return fmt.Errorf("generator.Generate: %w", err)
 	}

@@ -19,6 +19,9 @@ func sqlStringArray(items []string) string {
 	for i, it := range items {
 		quoted[i] = sqlString(it)
 	}
+	if len(items) == 0 {
+		return "ARRAY[]::text[]" // a bare ARRAY[] has no type inside a multi-statement script
+	}
 	return "ARRAY[" + strings.Join(quoted, ",") + "]"
 }
 
@@ -50,14 +53,19 @@ func sqlNullableInt(n int) string {
 	return sqlInt(n)
 }
 
-// dollarQuote wraps content in a Postgres dollar-quoted string literal using
-// tag, avoiding single-quote escaping entirely for long bodies (markdown,
-// scripts, JSON). tag must not itself appear as a literal "$tag$" substring
-// inside content — the fixed short tags used by this package (md, json,
-// script) are chosen to make that collision practically impossible for
-// authored educational content.
+// dollarQuote wraps content in a Postgres dollar-quoted string literal,
+// avoiding single-quote escaping for long bodies (markdown, scripts, JSON).
+// The tag is extended with digits until neither "$tag$" nor a "$tag" suffix
+// (which would fuse with the closing delimiter) occurs in content: bundle
+// content is untrusted, and a body containing the closing delimiter would
+// otherwise end the literal early and run the rest as SQL. Content that never
+// collides keeps the plain tag, so first-party output is unchanged.
 func dollarQuote(tag, content string) string {
-	return "$" + tag + "$" + content + "$" + tag + "$"
+	t := tag
+	for n := 1; strings.Contains(content+"$", "$"+t+"$"); n++ {
+		t = tag + strconv.Itoa(n)
+	}
+	return "$" + t + "$" + content + "$" + t + "$"
 }
 
 // sqlJSONB marshals v to compact JSON and returns it as a dollar-quoted JSONB
