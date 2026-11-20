@@ -1344,7 +1344,7 @@ func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (
 // attempt with one answer, which is what keeps the history append-only under
 // attempt_answers' one-answer-per-question-per-attempt key.
 func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spec KnowledgeCheckQuestion) (LessonCheckAttempt, error) {
-	specJSON, err := json.Marshal(spec)
+	specJSON, err := json.Marshal(storedKnowledgeCheck(spec))
 	if err != nil {
 		return LessonCheckAttempt{}, fmt.Errorf("courses.InsertCheckAttempt: encode spec: %w", err)
 	}

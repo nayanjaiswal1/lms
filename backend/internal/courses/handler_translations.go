@@ -28,6 +28,14 @@ func (h *Handler) ListModuleTranslations(w http.ResponseWriter, r *http.Request)
 		writeDomainError(w, err)
 		return
 	}
+	staff, err := h.repo.IsOrgStaff(r.Context(), claims.OrgID, claims.UserID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	if !staff {
+		redactTranslationsForLearner(translations)
+	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"translations": translations})
 }
 
@@ -39,6 +47,7 @@ func (h *Handler) ListPublicModuleTranslations(w http.ResponseWriter, r *http.Re
 		writeDomainError(w, err)
 		return
 	}
+	redactTranslationsForLearner(translations)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"translations": translations})
 }
 

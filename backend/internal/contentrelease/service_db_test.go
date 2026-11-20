@@ -393,12 +393,18 @@ func TestConcurrentIngestOfSameBundle(t *testing.T) {
 // labArchive is a one-lab bundle whose task description is desc.
 func labArchive(t *testing.T, desc string) release.Bundle {
 	t.Helper()
+	return labArchiveWith(t, canonical.Task{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}, "echo hi", "")
+}
+
+// labArchiveWith is a one-lab bundle with the given task, setup and run script.
+func labArchiveWith(t *testing.T, task canonical.Task, setup, run string) release.Bundle {
+	t.Helper()
 	c := bundle.Course{Meta: canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}}
 	c.Docs = append(c.Docs, &canonical.Document{Kind: canonical.KindLab, Lab: &canonical.Lab{
 		Common: canonical.Common{Kind: canonical.KindLab, IDKey: "demo/l1", Course: "demo", Section: "s", SectionTitle: "S",
 			SectionPosition: 1, Title: "Lab", Position: 0, EstimatedMinutes: 10, Source: []string{"x"}},
 		LabSpec: canonical.LabSpec{LabType: "terminal", Environment: "mindforge/lab-k8s:1.31", MaxDuration: 60, MaxResets: 3,
-			SetupScript: "echo hi", Tasks: []canonical.Task{{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}}},
+			SetupScript: setup, RunScript: run, Tasks: []canonical.Task{task}},
 	}})
 	tr, err := bundle.FromCanonical(c)
 	require.NoError(t, err)

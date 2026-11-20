@@ -382,6 +382,16 @@ func (h *Handler) RecordEvent(w http.ResponseWriter, r *http.Request) {
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"auto_submitted": forced})
 }
 
+// attemptReviewable reports whether an attempt has ended, so its correct
+// answers may be shown. An allowlist: a status added later stays hidden.
+func attemptReviewable(status string) bool {
+	switch status {
+	case AttemptSubmitted, AttemptEvaluating, AttemptEvaluated, AttemptEvalFailed, AttemptExpired:
+		return true
+	}
+	return false
+}
+
 // GetAttemptResult returns the graded result for an owned attempt. Per-question
 // review (correct answers, explanations) is included only when the assessment
 // permits showing results.
@@ -406,8 +416,11 @@ func (h *Handler) GetAttemptResult(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := map[string]any{"attempt": att, "show_review": a.ShowResults}
-	if a.ShowResults {
+	// The review carries correct answers and explanations, so it exists only
+	// once the attempt is over; an open attempt has its answer rows seeded.
+	showReview := a.ShowResults && attemptReviewable(att.Status)
+	resp := map[string]any{"attempt": att, "show_review": showReview}
+	if showReview {
 		review, err := h.repo.AttemptReview(r.Context(), attemptID)
 		if err != nil {
 			writeDomainError(w, err)

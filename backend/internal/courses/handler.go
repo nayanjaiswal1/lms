@@ -348,6 +348,7 @@ func (h *Handler) GetPublicCourseTree(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
+	redactTreeForLearner(&tree)
 	httputil.WriteJSON(w, http.StatusOK, tree)
 }
 
