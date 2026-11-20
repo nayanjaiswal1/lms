@@ -1,0 +1,1 @@
+Write the executable script /home/labuser/work/scripts/greet.sh. It must start with a bash shebang and have set -euo pipefail in its first lines. greet.sh Rhea prints exactly "Hello, Rhea! Welcome to Atlas.". Run with no argument, it prints a message containing the word Usage to stderr and exits with status 1.

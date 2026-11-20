@@ -1,0 +1,1 @@
+Rebase feature/discount-banner onto origin/main. The greeting commit conflicts; resolve app.sh so GREETING is "Hello, welcome to the store" (keep the round line unchanged), continue the rebase, and end with the same three commits on top of origin/main.

@@ -1,0 +1,1 @@
+Write the Dockerfile from the example above to ~/work/Dockerfile and build it as myimage:latest.

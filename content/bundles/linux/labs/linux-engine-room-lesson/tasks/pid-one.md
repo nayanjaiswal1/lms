@@ -1,0 +1,1 @@
+Look in /proc and save the name of the process with PID 1 into answers/pid1.txt.

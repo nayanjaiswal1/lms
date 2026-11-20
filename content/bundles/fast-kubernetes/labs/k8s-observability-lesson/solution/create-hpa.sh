@@ -1,0 +1,1 @@
+kubectl autoscale deployment api --cpu-percent=60 --min=2 --max=8

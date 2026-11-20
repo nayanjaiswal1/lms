@@ -1,0 +1,47 @@
+lesson: 100-days/day-05/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 45
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-05/worker.sh
+  - path: day-05/stubborn.sh
+tasks:
+  - stable_key: background-sleeper
+    title: Start a background process and record its PID
+    points: 10
+    is_stateful: true
+    hint_context: |
+      Hint 1: put one symbol at the end of a command to run it in the background.
+      Hint 2: the shell stores the PID of the last background job in a special variable `$!`.
+      Hint 3: `sleep 3000 &` and then `echo $! > /home/labuser/work/day-05/sleeper.pid`
+    explanation_context: Every process has a PID. Ending a command with `&` starts it in the background and `$!` holds its PID, so you can find, signal or wait for it later. The check looks at the live process table, so the process has to actually be running.
+  - stable_key: stop-and-keep
+    title: Suspend a running job
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: Ctrl-Z asks the shell to stop the foreground job; `jobs -l` shows jobs and their PIDs.
+      Hint 2: a stopped process shows state `T` in `ps`. You can also stop one by signal name.
+      Hint 3: `sleep 4000` then Ctrl-Z, then `jobs -l` to read the PID; or `sleep 4000 & kill -STOP $!`.
+    explanation_context: Ctrl-Z sends SIGTSTP to the foreground job, which freezes it without losing any state. `bg` resumes it in the background and `fg` brings it back to the front. The process table shows a frozen process as state T.
+  - stable_key: graceful-term
+    title: Ask a daemon to shut down cleanly
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kill` does not only kill: it sends a signal, and the default one asks the program to terminate.
+      Hint 2: start with `./worker.sh &`, wait a second, then `kill $(cat worker.pid)`.
+      Hint 3: if you get "permission denied", run `chmod +x worker.sh` first.
+    explanation_context: The default signal of `kill` is SIGTERM (15), a polite request that a program can catch to flush data and exit cleanly. The worker`s trap handler is what wrote the clean-up line. A hard kill would have ended it without that line.
+  - stable_key: escalate-kill
+    title: Escalate when SIGTERM is ignored
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: signals have numbers; the one that cannot be blocked or caught is 9.
+      Hint 2: run `kill PID` first and check with `ps -p PID` that it is still there.
+      Hint 3: `./stubborn.sh &`, `kill $(cat stubborn.pid)`, `ps -p $(cat stubborn.pid)`, then `kill -9 $(cat stubborn.pid)`.
+    explanation_context: 'SIGKILL (9) and SIGSTOP are handled by the kernel and cannot be caught or ignored. Use them last: a killed process gets no chance to close files, remove lock files or release resources, so always try SIGTERM first and give it a few seconds.'

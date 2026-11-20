@@ -1,0 +1,1 @@
+(crontab -l 2>/dev/null | grep -v 'slow\.sh'; echo '*/5 * * * * flock -n /home/labuser/work/day-07/slow.lock /home/labuser/work/day-07/slow.sh') | crontab -

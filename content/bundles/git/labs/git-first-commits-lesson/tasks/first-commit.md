@@ -1,0 +1,1 @@
+Inside hello, create README.md containing the single line "# Hello", stage it and commit it with the message "Add README".

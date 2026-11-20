@@ -1,0 +1,44 @@
+kind: lab
+stable_key: interview-prep-45/lab-django-middleware
+course: interview-prep-45
+section: backend-django
+section_title: Django
+section_position: 7
+section_group: Backend
+title: 'Lab: Django Middleware — Request ID & Response Time'
+position: 2
+estimated_minutes: 45
+source:
+  - 45-day-interview-roadmap.md
+lab_type: terminal
+environment: mindforge/lab-python-web:3.12
+preview_port: 8000
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+files:
+  - path: .lab/start.sh
+  - path: TASKS.md
+  - path: manage.py
+  - path: config/__init__.py
+  - path: config/settings.py
+  - path: config/urls.py
+  - path: app/__init__.py
+  - path: app/views.py
+  - path: app/middleware.py
+tasks:
+  - stable_key: task-request-id
+    title: Every response carries a unique X-Request-ID
+    points: 15
+    hint_context: 'The student must write a class-based Django middleware in app/middleware.py whose __call__ sets response["X-Request-ID"] = str(uuid.uuid4()), and add "app.middleware.RequestIDMiddleware" to the MIDDLEWARE list in config/settings.py. Common mistakes: forgetting to register the middleware in settings, generating the UUID once at import time instead of per request, or setting the header on the request instead of the response.'
+    explanation_context: Class-based Django middleware wraps get_response; setting a header on the returned response object attaches it to every response. Generating uuid4 inside __call__ makes it unique per request, which is what request-tracing infrastructure relies on.
+  - stable_key: task-response-time
+    title: Every response carries X-Response-Time-Ms
+    points: 15
+    hint_context: 'The student must record time.perf_counter() before calling self.get_response(request), compute the elapsed milliseconds after it returns, and set response["X-Response-Time-Ms"]. Common mistakes: measuring in seconds instead of milliseconds, or timing outside get_response so the view''s sleep isn''t included.'
+    explanation_context: Timing around get_response captures the full downstream duration — view code plus any later middleware — which is why /slow/'s 300 ms sleep shows up in the header. This is exactly how APM middlewares work.
+  - stable_key: task-health-endpoint
+    title: 'GET /health/ returns {"status": "ok"}'
+    points: 10
+    hint_context: 'The student must define `def health(request): return JsonResponse({"status": "ok"})` in app/views.py and add `path("health/", views.health)` to urlpatterns in config/urls.py. Common mistakes: forgetting the trailing slash in the route (Django''s CommonMiddleware redirects, curl -sf follows nothing), or returning a plain HttpResponse string instead of JsonResponse.'
+    explanation_context: Health endpoints are the standard contract for load balancers and orchestrators; JsonResponse sets the application/json content type automatically.

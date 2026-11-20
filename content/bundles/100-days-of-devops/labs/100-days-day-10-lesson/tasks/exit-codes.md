@@ -1,0 +1,1 @@
+Write an executable `/home/labuser/work/day-10/health.sh FILE` that exits **0** if FILE contains a line that is exactly `status=ok`, exits **1** if the file exists but has no such line, and exits **2** if FILE does not exist. It should print nothing on success.

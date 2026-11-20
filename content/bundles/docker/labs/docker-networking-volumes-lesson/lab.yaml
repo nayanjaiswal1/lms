@@ -1,0 +1,16 @@
+lesson: docker/networking-volumes/lesson
+lab_type: terminal
+environment: mindforge/lab-docker:27
+max_duration: 35
+max_resets: 3
+tasks:
+  - stable_key: create-and-inspect-network
+    title: Create and inspect a custom network
+    points: 10
+    hint_context: docker network create mynetwork makes it; docker network inspect mynetwork shows its full config as JSON.
+    explanation_context: docker network create sets up an isolated bridge network and its config (subnet, gateway, driver) — a pure control-plane operation, distinct from attaching any actual container to it.
+  - stable_key: named-volume-persists
+    title: Prove a named volume survives its container
+    points: 10
+    hint_context: docker volume create mydata; then docker run --rm --network host -v mydata:/data busybox:1.36 sh -c "echo 'still here' > /data/proof.txt" writes the file (--network host is needed for any container to start at all in this sandbox — see the Running Containers lab); removing that container (--rm does this automatically) and running a fresh one with the same -v mydata:/data proves the volume, not the container, is what's persisting the data.
+    explanation_context: A named volume's data lives independently of any one container — that's the whole point. This task proves it by writing from one (now-gone) container and reading from a completely different one, both just mounting the same named volume.

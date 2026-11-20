@@ -1,0 +1,1 @@
+kubectl run mypod --image=nginx:1.27

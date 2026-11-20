@@ -1,0 +1,88 @@
+lesson: k8s/scheduling/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 135
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: liveness.yaml
+  - path: web.yaml
+  - path: podnodeaffinity.yaml
+  - path: podtoleration.yaml
+tasks:
+  - stable_key: apply-liveness
+    title: Create pods with the three probe types
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl apply -f liveness.yaml`'
+    explanation_context: httpGet passes on a 200-399 status, exec passes on exit code 0, and tcpSocket passes when the port accepts a connection.
+  - stable_key: add-probes
+    title: Add readiness and liveness probes to a Deployment
+    points: 20
+    is_stateful: true
+    hint_context: Both probes go inside the container entry, at the same level as `image` and `ports`.
+    explanation_context: Readiness keeps a pod out of Service endpoints until nginx answers on /. Liveness restarts the container if port 80 stops accepting connections.
+  - stable_key: set-resources
+    title: Give the Deployment the Guaranteed QoS class
+    points: 20
+    is_stateful: true
+    hint_context: '`kubectl set resources deployment web -c nginx --requests=cpu=250m,memory=128Mi --limits=cpu=250m,memory=128Mi` works, or edit the YAML.'
+    explanation_context: Requests equal to limits for both CPU and memory make the pod Guaranteed. Changing resources changes the pod template, so the Deployment rolled out new pods.
+  - stable_key: pending-too-big
+    title: Ask for more than any node has
+    points: 15
+    hint_context: '`kubectl run hungry --image=nginx:1.27 --overrides=''{"spec":{"containers":[{"name":"hungry","image":"nginx:1.27","resources":{"requests":{"cpu":"64"}}}]}}''`, or write a small YAML file.'
+    explanation_context: The scheduler only places a pod where its requests fit. The Events show "Insufficient cpu", the message you will see on real clusters when nodes are full.
+  - stable_key: apply-affinity-pods
+    title: Create pods with affinity rules
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl apply -f podnodeaffinity.yaml`'
+    explanation_context: Pods 1 and 3 have required rules (app=production, and any app label) that no node satisfies yet. Pod 2 only has preferences, so it runs anywhere.
+  - stable_key: label-node-production
+    title: Label the node so the pending pods can run
+    points: 15
+    is_stateful: true
+    hint_context: '`kubectl label node kwok-node app=production`'
+    explanation_context: Pod 1 needed app In (production) and pod 3 needed the key app to exist. The new label satisfies both, so the scheduler placed them.
+  - stable_key: remove-label-ignored
+    title: Remove the label again
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl label node kwok-node app-` (the trailing minus removes a label)'
+    explanation_context: The rules end in IgnoredDuringExecution, so they are only checked at scheduling time. Running pods stay where they are.
+  - stable_key: nodeselector-pod
+    title: Use a nodeSelector
+    points: 15
+    hint_context: '`nodeSelector:` goes under the pod''s `spec`, with `disktype: ssd` below it.'
+    explanation_context: nodeSelector is the simple form of required node affinity. Every listed label must be present on the node.
+  - stable_key: taint-node
+    title: Taint the node
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl taint node <node> key=value:Effect`'
+    explanation_context: From now on, new pods without a matching toleration cannot be scheduled on kwok-node.
+  - stable_key: untolerated-pending
+    title: Watch an untolerated pod wait
+    points: 10
+    is_stateful: true
+    hint_context: '`kubectl run test --image=nginx:1.27`'
+    explanation_context: The only node has a taint the pod does not tolerate, so the scheduler reports "untolerated taint" and the pod waits.
+  - stable_key: tolerated-pods
+    title: Run pods that tolerate the taint
+    points: 15
+    is_stateful: true
+    hint_context: '`kubectl apply -f podtoleration.yaml`'
+    explanation_context: toleratedpod1 matches key, value and effect exactly (Equal). toleratedpod2 tolerates any value of the key app (Exists).
+  - stable_key: noexecute-evicts
+    title: Evict running pods with NoExecute
+    points: 20
+    is_stateful: true
+    hint_context: Same `kubectl taint` command with the NoExecute effect. Give it a few seconds.
+    explanation_context: NoExecute evicts running pods that do not tolerate it. NoSchedule never touches pods that are already running. Bare pods are gone after eviction; pods from a Deployment would be recreated on another node.
+  - stable_key: remove-taints
+    title: Remove the taints
+    points: 10
+    hint_context: '`kubectl taint node kwok-node app-` removes every taint with key app. Do the same for version.'
+    explanation_context: With no taints left, the scheduler placed the pending pod. A pending pod is retried automatically; you never have to recreate it.

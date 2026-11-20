@@ -1,0 +1,13 @@
+schema_version: 1
+slug: 100-days-of-devops
+title: 100 Days of DevOps
+description: One hands-on challenge a day for 100 days, taking you from the Linux shell to a working DevOps toolkit. Every day is a short lesson with a real sandbox terminal and a lab that checks the state you create. A revision test follows every five days. Ten blocks cover Linux, Git, Docker, Kubernetes, CI/CD, infrastructure as code, observability, cloud, DevSecOps, and reliability, ending with a three-day capstone. Days unlock in order, so you build the habit one day at a time.
+difficulty: beginner
+tags:
+  - devops
+  - linux
+  - hands-on
+  - 100-days
+is_free: true
+cover_url: ""
+enforce_sequential: true

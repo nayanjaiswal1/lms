@@ -1,0 +1,1 @@
+feature/profile has four messy commits ("wip: profile skeleton", "wip: add avatar", "fix typo in profile", "wip: bio"). Use git rebase -i main to fold the typo fix and bio into the skeleton commit and keep the avatar commit last, leaving exactly two commits.

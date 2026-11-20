@@ -1,0 +1,1 @@
+Add a string variable `app_name` (default `shop`) and a `locals` block with `name_prefix = "${var.app_name}-${var.env}"`. Change `local_file.conf` so its file is `${path.module}/${local.name_prefix}.conf` (so `shop-staging.conf`). Apply. The old `app.conf` must be gone, replaced by Terraform.

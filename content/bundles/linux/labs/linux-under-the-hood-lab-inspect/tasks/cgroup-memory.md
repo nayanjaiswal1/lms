@@ -1,0 +1,1 @@
+Find your cgroup (from /proc/self/cgroup) and save the contents of its memory.max file under /sys/fs/cgroup into answers/memory-max.txt (a number of bytes, or the word max if unlimited).

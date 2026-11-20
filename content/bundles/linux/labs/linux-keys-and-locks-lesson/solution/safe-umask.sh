@@ -1,0 +1,1 @@
+echo 'umask 027' >> ~/.bashrc

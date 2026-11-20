@@ -1,0 +1,1 @@
+Create the directory /home/labuser/work/keys and inside it a file deploy.sh (any content). Give it permissions so the owner can read, write and execute, the group can only read, and others get nothing.

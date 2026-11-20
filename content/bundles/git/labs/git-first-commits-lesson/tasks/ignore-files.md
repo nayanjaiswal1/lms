@@ -1,0 +1,1 @@
+Create main.sh (any content), a .gitignore that ignores *.log files and the build/ directory, plus an app.log file and a build/out.txt file. Commit main.sh and .gitignore with the message "Add main script and gitignore" while app.log and build/ stay on disk but untracked.

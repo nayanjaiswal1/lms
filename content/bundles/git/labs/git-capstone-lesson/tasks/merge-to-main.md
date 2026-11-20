@@ -1,0 +1,1 @@
+Update local main from origin, then merge feature/discount-banner into main with --no-ff and the message "Merge feature/discount-banner", and push main.

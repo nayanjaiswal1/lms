@@ -1,0 +1,41 @@
+lesson: 100-days/day-30/lesson
+lab_type: terminal
+environment: mindforge/lab-docker-sysbox:27
+max_duration: 65
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: dockerfile
+    title: Repair a Dockerfile that cannot build
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ls -R build` shows what the context holds. Compare every `COPY` source and every filename in the Dockerfile with it, letter by letter.
+      Hint 2: A `RUN` can only use files that an earlier `COPY` put in the image: copy `main.py` before you compile it. Use an absolute `WORKDIR`.
+      Hint 3: Walk through the file line by line and write down which files exist in the image after each instruction. The app reads `/app/app.conf`.
+    explanation_context: |
+      Most failed builds are one of: a path that does not exist in the context (typos, wrong directory, ignored by `.dockerignore`), a file used before it is copied, or a destination different from where the next step looks. The builder stops at the first one, so the loop is: build, read the error, fix, build again. Exec form also avoids a shell wrapper that swallows signals (day 22). The checker rebuilds your Dockerfile from a copy of the folder with a different `app.conf` and asks the running container for it, so only a Dockerfile that really copies the file to the right place passes.
+    verify_timeout_seconds: 60
+  - stable_key: compose
+    title: Repair a compose file that will not load
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `docker compose config` reports the first error it finds; fix it and run it again, repeat until it prints the model. Then `docker compose up -d` finds what only the daemon can see.
+      Hint 2: Typical messages: `depends on undefined service`, `refers to undefined volume`, `undefined network`, `invalid restart policy`. An undefined variable only warns, but an empty password is no password.
+      Hint 3: A valid restart policy is one of `no`, `always`, `on-failure`, `unless-stopped`. A published host port can belong to only one service. A healthcheck for the stand-in database can be as simple as `test: ["CMD-SHELL", "true"]` here; a real one asks the service.
+    explanation_context: |
+      Compose validates the model before it touches any container, so `config` is the first tool to reach for. It stops at the first error, which is why the loop is: run, read the message, fix, repeat. Some mistakes validate but fail later (two services on one host port start fine until the second one tries to bind), so read the rendered ports and volumes too, and finish with a real `up`. The checker starts a copy of your project on other host ports and talks to it.
+    verify_timeout_seconds: 90
+  - stable_key: images
+    title: Fix image references that do not resolve
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `curl -s localhost:5000/v2/svc/tags/list | jq` lists the tags that exist. Sort the version tags as versions, not as text (`sort -V`).
+      Hint 2: The digest is in the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/svc/manifests/<tag>` (also printed as `Digest:` by `docker pull`).
+      Hint 3: A tag such as 2.10 can alias an exact version; the exact `x.y.z` tag is the one to deploy.
+    explanation_context: |
+      "Manifest unknown" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest. The checker starts both services and reads the version each one prints, so a stale tag cannot pass.
+    verify_timeout_seconds: 60

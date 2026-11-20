@@ -1,0 +1,43 @@
+lesson: 100-days/day-100/lesson
+lab_type: terminal
+environment: mindforge/lab-sre:1
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-100/app/main.py
+  - path: day-100/app/VERSION
+  - path: day-100/deploy.sh
+  - path: day-100/scrape.sh
+tasks:
+  - stable_key: findings
+    title: Diagnose from the evidence
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `awk '$4 >= 500' logs/app.log | head` shows the failed requests. The time is field 1 (characters 12 to 19), the path with its query is field 3, the status is field 4.
+      Hint 2: Compare `deploy.log` with the time of the first failure: which release went out right then? Then list the successful requests with a large `qty` from the time before that release.
+      Hint 3: Cut the query off with `awk '{split($3, a, "?"); print a[1]}'`. For the trigger, look at the `qty` values of the failures and of the successes with `grep 'qty=' | sort | uniq -c`.
+    explanation_context: |
+      Diagnosis is evidence first, theory second. The three facts you extract answer the questions every responder needs: when did it start (the first failure), what is affected (one endpoint, not the whole service), and what changed (the deploy that coincides with the start). The trigger is the key to the mechanism: failures that follow a property of the request, here a large quantity, point at code, not at infrastructure, and a pattern like that is a gift because it also tells you how to reproduce and test it.
+  - stable_key: mitigate
+    title: Stop the damage
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The last good release is the one before the culprit. Its artifact is in `artifacts/`.
+      Hint 2: Switching the `current` symlink is not enough: the old process still has the bad code loaded. Your deploy script restarts the service for you.
+      Hint 3: `./deploy.sh artifacts/app-1.1.0.tar.gz`, then `curl localhost:18991/version` and `curl "localhost:18991/orders?qty=20"`.
+    explanation_context: |
+      During an incident the goal is to stop the damage with the smallest reversible step, not to fix the bug. Rolling back to the previous known good release is that step: it is fast, it was already tested in production, and it can be undone. The bad release stays on disk because the postmortem and the real fix need it. Verifying with a live request, not by reading a symlink, is the habit that separates "I think it is fixed" from "it is fixed".
+  - stable_key: postmortem
+    title: Write the blameless postmortem
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Count the failures with `awk '$4 >= 500' logs/app.log | wc -l` and get the first and last times from the same list.
+      Hint 2: Write the root cause as a chain: what changed (1.2.0 changed pricing), why it broke (quantities above ten raised an error), and why it reached production (no test covered it).
+      Hint 3: Good action items are concrete and checkable: "add unit tests for quantities above ten", "alert on the error ratio", "roll new releases out to a canary first". Give each an owner (a team or role, not a person to blame) and a due date.
+    explanation_context: |
+      A postmortem turns an incident into learning. Blameless means you ask how the system allowed the mistake, not who made it: people act reasonably on what they know, so the fix is a better test, alert or process, not a better person. The facts (counts, times) come from the logs so everyone agrees on what happened. The action items are the point of the whole exercise: each one has an owner and a date, and at least one prevents the same failure from reaching production again. Share it widely; a postmortem nobody reads prevents nothing.

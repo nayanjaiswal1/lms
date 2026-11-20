@@ -1,0 +1,14 @@
+kind: lab
+stable_key: production-debugging/lab-fa-patch-wipes-fields
+course: production-debugging
+section: fastapi-data-model
+section_title: Data model and validation
+section_position: 11
+section_group: FastAPI
+title: 'Lab: Saving one profile field erases the others'
+position: 2
+estimated_minutes: 35
+source:
+  - docs/debug-labs.md
+max_duration: 90
+hint_penalty_pct: 10

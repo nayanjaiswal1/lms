@@ -1,0 +1,1 @@
+kubectl apply -f node2.yaml

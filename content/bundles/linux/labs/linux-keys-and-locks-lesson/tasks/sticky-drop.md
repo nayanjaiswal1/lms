@@ -1,0 +1,1 @@
+Create the directory keys/drop that everyone can write into, but where users can only delete their own files (the same behaviour as /tmp).

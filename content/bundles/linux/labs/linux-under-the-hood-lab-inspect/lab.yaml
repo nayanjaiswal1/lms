@@ -1,0 +1,37 @@
+lesson: linux/under-the-hood/lab-inspect
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 30
+max_resets: 3
+tasks:
+  - stable_key: pid-namespace
+    title: Which PID namespace am I in?
+    points: 20
+    is_stateful: true
+    hint_context: readlink /proc/$$/ns/pid prints pid:[NUMBER]. tr -dc '0-9' keeps only the digits.
+    explanation_context: Every namespace has an inode number. Processes that show the same number share that namespace and therefore see the same process list.
+  - stable_key: cgroup-memory
+    title: What is my memory fence?
+    points: 20
+    is_stateful: true
+    hint_context: cat /proc/self/cgroup shows 0::PATH. With PATH = / the file is /sys/fs/cgroup/memory.max.
+    explanation_context: cgroup v2 exposes each group as a directory. memory.max is the limit the OOM killer enforces for the group; max means no limit at this level.
+  - stable_key: read-sysctl
+    title: Read a kernel tunable
+    points: 20
+    is_stateful: true
+    hint_context: sysctl -n kernel.pid_max, or cat /proc/sys/kernel/pid_max - dots in the name become slashes in the path.
+    explanation_context: /proc/sys exposes kernel tunables as files. sysctl is a friendlier front end; writing needs root, reading does not.
+  - stable_key: cpu-count
+    title: How many CPUs may I use?
+    points: 15
+    is_stateful: true
+    hint_context: nproc prints the number of CPUs this process may run on.
+    explanation_context: nproc respects CPU affinity, so inside a pinned container it can be smaller than the host's CPU count. CPU time quotas live in cpu.max instead.
+  - stable_key: pinned-worker
+    title: Pin a worker to CPU 0
+    points: 25
+    is_stateful: true
+    hint_context: taskset -c 0 COMMAND starts a command on CPU 0. Combine with nohup and an ampersand.
+    explanation_context: CPU affinity is a per-process mask the scheduler respects. cgroups (cpuset) can enforce the same for a whole group, which is how container runtimes pin workloads.

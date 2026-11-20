@@ -1,0 +1,1 @@
+The `payments` pods never start. Find out why from the pod events. The node pool the pods ask for was never created, and the team confirms payments may run on any node. Fix the Deployment so its pods run.

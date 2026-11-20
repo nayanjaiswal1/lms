@@ -1,0 +1,1 @@
+Create /home/labuser/work/logrotate/brewbot - a logrotate config for /var/log/brewbot/*.log that rotates daily, keeps 7 old copies, compresses them, does not complain if the log is missing, and skips empty logs.

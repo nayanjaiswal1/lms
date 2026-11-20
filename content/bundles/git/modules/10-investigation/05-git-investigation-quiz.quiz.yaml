@@ -1,0 +1,127 @@
+kind: quiz
+stable_key: git/investigation/quiz
+course: git
+section: investigation
+section_title: Investigating History
+section_position: 10
+section_group: ""
+title: 'Quiz: Investigating History'
+position: 5
+estimated_minutes: 10
+source:
+  - Pro Git book, ch. 7.5 and 7.10
+pass_percentage: 70
+duration_minutes: 12
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A function `legacyAuth()` no longer exists anywhere in the code. You need to know when it was deleted. What do you run?
+    multiple: false
+    options:
+      - text: git blame on the file
+        correct: false
+      - text: git log -S 'legacyAuth(' --oneline
+        correct: true
+      - text: git grep legacyAuth
+        correct: false
+      - text: git bisect start
+        correct: false
+    explanation: -S lists commits where the count of the string changed; the newest one removed it. blame and git grep only see code that still exists, and bisect needs a good/bad test.
+  - stable_key: q2
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A company-wide formatter commit touched every file last month. Blame now names it for nearly every line. What is the team-wide fix?
+    multiple: false
+    options:
+      - text: Revert the formatter commit
+        correct: false
+      - text: Add its hash to .git-blame-ignore-revs and set blame.ignoreRevsFile
+        correct: true
+      - text: Use git log --follow
+        correct: false
+      - text: Use git blame -C on every file
+        correct: false
+    explanation: The ignore-revs file makes blame (and GitHub/GitLab blame views) skip that commit. Reverting undoes the formatting, --follow is for renames, and -C is for moved code, not formatting.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Your bisect script must build the project first, and some old commits fail to build. What should the script return for those?
+    multiple: false
+    options:
+      - text: "0"
+        correct: false
+      - text: "1"
+        correct: false
+      - text: "125"
+        correct: true
+      - text: "255"
+        correct: false
+    explanation: 125 tells bisect to skip an untestable commit. 0 would mark it good and 1 bad, both wrong guesses; 128 and above abort the whole bisect.
+  - stable_key: q4
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: Between a known-good tag and HEAD there are about 2000 commits. Roughly how many tests will bisect need?
+    multiple: false
+    options:
+      - text: About 11
+        correct: true
+      - text: About 100
+        correct: false
+      - text: About 1000
+        correct: false
+      - text: "2000"
+        correct: false
+    explanation: log2(2000) is about 11. Binary search halves the range every step; 1000 or 2000 would be a linear search.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: You want the commits on your branch feature/report that are not yet on main, newest first, one line each. Which command?
+    multiple: false
+    options:
+      - text: git log --oneline main..feature/report
+        correct: true
+      - text: git log --oneline feature/report..main
+        correct: false
+      - text: git log --oneline --all
+        correct: false
+      - text: git diff main feature/report
+        correct: false
+    explanation: A..B means 'reachable from B but not from A'. The reversed range lists main's commits that feature lacks, --all lists everything, and diff shows file changes rather than commits.
+  - stable_key: q6
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A config value changed from retries=3 to retries=5. Which search finds that commit?
+    multiple: false
+    options:
+      - text: git log -S 'retries='
+        correct: false
+      - text: git log -G 'retries='
+        correct: true
+      - text: git log --follow
+        correct: false
+      - text: git shortlog -sn
+        correct: false
+    explanation: One retries= line was removed and one added, so the count is unchanged and -S misses it. -G matches any changed line. --follow handles renames and shortlog summarises authors.
+  - stable_key: q7
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: 'Review (Section 9): bisect found that commit X on shared main broke checkout. Several good commits came after it. How do you fix main?'
+    multiple: false
+    options:
+      - text: git revert X and push
+        correct: true
+      - text: git reset --hard X~1 and force-push
+        correct: false
+      - text: git rebase -i to drop X and force-push
+        correct: false
+      - text: git cherry-pick X
+        correct: false
+    explanation: Revert removes X's effect with a new commit, keeping shared history intact and the later good commits in place. Reset and rebase rewrite shared history (and reset also drops the good commits); cherry-pick would apply X again.

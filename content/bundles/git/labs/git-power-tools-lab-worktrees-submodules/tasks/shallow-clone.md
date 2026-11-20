@@ -1,0 +1,1 @@
+Clone /home/labuser/srv/git/big.git into ~/work/big-shallow with only the latest commit (depth 1). Note that --depth is ignored for plain local paths.

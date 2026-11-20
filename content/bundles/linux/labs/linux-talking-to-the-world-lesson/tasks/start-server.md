@@ -1,0 +1,1 @@
+Serve the /home/labuser/work/site directory over HTTP on port 8080 using Python's built-in web server, running in the background so you keep your prompt.

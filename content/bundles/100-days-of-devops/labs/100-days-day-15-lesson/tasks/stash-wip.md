@@ -1,0 +1,1 @@
+In `/home/labuser/work/day-15/vault` you have an edit to `app.py` and an untracked `scratch.txt` that are not ready to commit. Put **both** away in a single stash with the message `wip: experiment`, leaving a clean working tree.

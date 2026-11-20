@@ -1,0 +1,1 @@
+Apply `pvs.yaml` and check `kubectl get pv`. All four should be `Available`.

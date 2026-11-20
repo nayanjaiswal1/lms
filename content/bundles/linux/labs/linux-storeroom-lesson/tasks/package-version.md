@@ -1,0 +1,1 @@
+Use the Debian package tools to save the installed version of the bash package into answers/bash-version.txt (the version string only, for example 5.0-6ubuntu1).

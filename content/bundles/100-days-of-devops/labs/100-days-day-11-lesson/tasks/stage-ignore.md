@@ -1,0 +1,1 @@
+Copy `deploy.sh`, `debug.log` and `secrets.env` from `starter/` into `shop`. Make a second commit with the message `Add deploy script` that contains `deploy.sh` and a `.gitignore`, where `.gitignore` makes git ignore `*.log` and `secrets.env`. `debug.log` and `secrets.env` must still exist in the folder, must not be in any commit, and `git status` must be clean.

@@ -1,0 +1,1 @@
+Create ~/.ssh/config with a host entry named atlas that connects to the address 10.0.0.42 as the user deploy on port 2222, using the key file ~/.ssh/atlas_ed25519. The ~/.ssh directory must be accessible only by you (700) and the config file readable and writable only by you (600).

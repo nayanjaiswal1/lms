@@ -1,0 +1,46 @@
+lesson: 100-days/day-10/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: day-10/build.sh
+tasks:
+  - stable_key: greet-script
+    title: A script with an argument and a default
+    points: 15
+    is_stateful: true
+    hint_context: |
+      Hint 1: the first argument is `$1`, the count is `$#`. `${var:-default}` substitutes a default when empty or unset.
+      Hint 2: `echo "message" >&2` writes to stderr. Quote `"$1"` so names with spaces survive.
+      Hint 3: check `[ "$#" -gt 1 ]` first, then `echo "Hello, ${1:-world}!"`; remember `chmod +x` and the `#!/bin/bash` line.
+    explanation_context: Positional parameters are $1, $2 and so on; $# counts them and "$@" expands to all of them, each preserved as a separate word. Always quote variable expansions, because an unquoted $1 splits on spaces. Errors belong on stderr so they do not pollute output that another program may be reading, and a non-zero exit status tells callers it failed.
+  - stable_key: loop-script
+    title: Loop over files
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `for f in "$1"/*.log; do ... done` loops over a glob. Quote `"$f"` everywhere.
+      Hint 2: `wc -l < "$f"` prints only the number; `basename "$f"` gives the name.
+      Hint 3: `echo "$(basename "$f"): $(wc -l < "$f")"` inside the loop.
+    explanation_context: A for loop over a glob is safe with spaces as long as the expansion is quoted; looping over the output of ls is the classic bug. The check runs your script on a folder with random line counts and a name containing a space, so quoting mistakes show up.
+  - stable_key: exit-codes
+    title: Report results with exit codes
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: `[ -f "$1" ]` tests that a file exists; `grep -qx` matches a whole line quietly.
+      Hint 2: `exit N` ends the script with status N, and `$?` holds the status of the last command.
+      Hint 3: `[ -f "$1" ] || exit 2` then `grep -qx 'status=ok' "$1" && exit 0` then `exit 1`.
+    explanation_context: 'Every command returns a status: 0 means success and anything else is a kind of failure. `if`, `&&`, `||` and `set -e` all act on that status, so a script that returns the right code composes with cron, CI, systemd and Kubernetes probes, which look at nothing else. Using different non-zero codes lets callers tell "unhealthy" from "could not check".'
+  - stable_key: strict-mode
+    title: Make a script fail loudly
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: bash has options that change how it reacts to errors: stop on error, treat unset variables as errors, and fail a pipeline if any part fails.
+      Hint 2: they are `-e`, `-u` and `-o pipefail`, set with the `set` builtin near the top.
+      Hint 3: add `set -euo pipefail` on the line after the shebang.
+    explanation_context: '`set -e` aborts when a command fails, `-u` turns an unset variable into an error instead of an empty string, and `pipefail` makes a pipeline fail if any stage fails (otherwise only the last stage counts, which is why `missing_cmd | sort` looked fine). Together they are the standard safety net for deploy and build scripts. They are not magic: commands in an `if` or before `||` are exempt, so still check results you care about.'
