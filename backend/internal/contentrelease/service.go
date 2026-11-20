@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -135,6 +136,43 @@ func checkImages(m release.Manifest) error {
 	return nil
 }
 
+// checkTenantBundle enforces the tenant-only rules on an untrusted bundle:
+//   - every entity and alias key lives under "<course slug>/", so two courses
+//     of one org can never derive the same row id and overwrite each other;
+//   - no recipe labs: those are platform content (is_platform recipes verified
+//     by coursegen blocks verify), and a tenant must not mint them.
+func checkTenantBundle(c bundle.Course, m release.Manifest) error {
+	prefix := m.Course + "/"
+	inCourse := func(key string) bool {
+		parent, _, _ := strings.Cut(key, "#")
+		return strings.HasPrefix(parent, prefix)
+	}
+	var errs []error
+	for _, e := range m.Entities {
+		if e.Kind != "course" && !inCourse(e.StableKey) {
+			errs = append(errs, fmt.Errorf("%s %q must start with %q", e.Kind, e.StableKey, prefix))
+		}
+	}
+	for _, a := range m.Aliases {
+		if !inCourse(a.FromKey) || !inCourse(a.ToKey) {
+			errs = append(errs, fmt.Errorf("alias %q -> %q must stay under %q", a.FromKey, a.ToKey, prefix))
+		}
+	}
+	for _, d := range c.Docs {
+		var spec *canonical.LabSpec
+		switch d.Kind {
+		case canonical.KindLesson:
+			spec = d.Lesson.Lab
+		case canonical.KindLab:
+			spec = &d.Lab.LabSpec
+		}
+		if spec != nil && (spec.Recipe != "" || spec.RecipeSpec != nil) {
+			errs = append(errs, fmt.Errorf("%s: recipe labs are platform content and not allowed in tenant bundles", d.Common().IDKey))
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // Ingest validates archive, stores its blobs and, in one transaction, records
 // a draft release with its blob refs and makes sure a course row exists for the
 // slug. It never changes live content: an existing course is left untouched and
@@ -167,6 +205,9 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	ns := Namespace(orgID)
 	m := b.Manifest.WithNamespace(ns)
 	if err := checkImages(m); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
+	}
+	if err := checkTenantBundle(c, m); err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
 	}
 	manifestJSON, err := json.Marshal(m)

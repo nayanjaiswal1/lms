@@ -40,7 +40,7 @@ func TestEnrollmentPinKeepsCompletionStable(t *testing.T) {
 	for _, u := range []string{e.user, legacy} {
 		for _, k := range []string{"a", "b"} {
 			_, err := e.pool.Exec(ctx, `INSERT INTO module_progress (user_id, module_id, course_id, status) VALUES ($1,$2,$3,'completed')`,
-				u, canonical.ID(contentrelease.Namespace(e.orgA)+k, "module"), course)
+				u, canonical.ID(contentrelease.Namespace(e.orgA)+"demo/"+k, "module"), course)
 			require.NoError(t, err)
 		}
 	}
@@ -78,8 +78,8 @@ func TestActivateMaterialisesTranslationsWithFallback(t *testing.T) {
 	e.ingestLive(t, e.orgA, nb)
 
 	crepo := courses.NewRepo(e.pool)
-	modA := canonical.ID(contentrelease.Namespace(e.orgA)+"a", "module")
-	modB := canonical.ID(contentrelease.Namespace(e.orgA)+"b", "module")
+	modA := canonical.ID(contentrelease.Namespace(e.orgA)+"demo/a", "module")
+	modB := canonical.ID(contentrelease.Namespace(e.orgA)+"demo/b", "module")
 	got, err := crepo.ListModuleTranslations(ctx, e.orgA, modA)
 	require.NoError(t, err)
 	require.Len(t, got, 1)
