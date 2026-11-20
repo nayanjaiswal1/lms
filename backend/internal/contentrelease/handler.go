@@ -1,6 +1,7 @@
 package contentrelease
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
@@ -40,6 +41,8 @@ const (
 const (
 	PermissionImport = "content.import"
 	PermissionRead   = "content.read"
+	// PermissionApprove (migration 044) decides release approval requests.
+	PermissionApprove = "content.approve"
 )
 
 // Handler serves the tenant content-release API.
@@ -60,6 +63,8 @@ var domainErrors = map[error]httputil.ErrSpec{
 	ErrTooLarge:             {Status: http.StatusRequestEntityTooLarge, Message: "Archive is too large."},
 	ErrSlugTaken:            {Status: http.StatusConflict, Code: "slug_taken", Message: "A course with this slug already exists."},
 	ErrNotVerified:          {Status: http.StatusConflict, Code: "not_verified", Message: "The release has not passed verification."},
+	ErrNotApproved:          {Status: http.StatusConflict, Code: "not_approved", Message: "The release has not been approved."},
+	ErrSelfApproval:         {Status: http.StatusConflict, Code: "self_approval", Message: "You cannot approve your own submission."},
 	ErrInvalidTransition:    {Status: http.StatusConflict, Code: "invalid_transition", Message: "The release cannot move to that status."},
 	ErrNoVerifyRuntime:      {Status: http.StatusServiceUnavailable, Code: "verify_runtime_unavailable", Message: "This server has no isolated, disk-capped sandbox runtime to verify bundles."},
 	ErrVerifyBacklog:        {Status: http.StatusTooManyRequests, Code: "verify_backlog", Message: "Too many verifications are in progress for this organization. Try again when one finishes."},
@@ -269,4 +274,72 @@ func (h *Handler) Pin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// Submit asks the org's approvers to approve a verified release.
+func (h *Handler) Submit(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	org, ok := orgID(w, r)
+	if !ok {
+		return
+	}
+	if err := h.svc.Submit(r.Context(), org, httputil.URLParam(r, "releaseID"), claims.UserID); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// Approve approves a pending request (comment optional).
+func (h *Handler) Approve(w http.ResponseWriter, r *http.Request) {
+	h.decide(w, r, h.svc.Approve)
+}
+
+// Reject declines a pending request; the comment is required.
+func (h *Handler) Reject(w http.ResponseWriter, r *http.Request) {
+	h.decide(w, r, h.svc.Reject)
+}
+
+func (h *Handler) decide(w http.ResponseWriter, r *http.Request, do func(ctx context.Context, orgID, releaseID, userID, comment string) error) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	org, ok := orgID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		Comment string `json:"comment"`
+	}
+	if r.ContentLength != 0 && !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if err := do(r.Context(), org, httputil.URLParam(r, "releaseID"), claims.UserID, req.Comment); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ListPending pages the org's pending approval requests.
+func (h *Handler) ListPending(w http.ResponseWriter, r *http.Request) {
+	org, ok := orgID(w, r)
+	if !ok {
+		return
+	}
+	p, err := pagination.ParseParams(r.URL.Query())
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	page, err := h.svc.ListPending(r.Context(), org, p)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, page)
 }

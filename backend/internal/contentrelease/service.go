@@ -63,8 +63,9 @@ type IngestResult struct {
 }
 
 type Service struct {
-	pool  *pgxpool.Pool
-	store storage.PrivateStore
+	pool     *pgxpool.Pool
+	store    storage.PrivateStore
+	notifier Notifier // nil: no notifications (CLI)
 
 	adoptBundle bool // Backfill rewrites differing rows and translations from the bundle instead of aborting
 }

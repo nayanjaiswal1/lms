@@ -164,6 +164,9 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 			return err
 		}
 	}
+	if err := approvedOrNotRequired(ctx, tx, orgID, rel.ID); err != nil {
+		return err
+	}
 	if active == nil || *active != rel.ID {
 		if _, err := tx.Exec(ctx, a.script); err != nil {
 			return fmt.Errorf("contentrelease.Activate: upsert course rows: %w", err)

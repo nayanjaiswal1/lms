@@ -90,6 +90,9 @@ func setup(t *testing.T) env {
 		require.NoError(t, pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ($1, $1) RETURNING id`, p.slug).Scan(p.dst))
 	}
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('cr@mindforge.test', 'u') RETURNING id`).Scan(&e.user))
+	// The approval gate has its own tests (approval_db_test.go); every other test runs with it off.
+	e.setApproval(t, e.orgA, contentrelease.ApprovalOff)
+	e.setApproval(t, e.orgB, contentrelease.ApprovalOff)
 	return e
 }
 
