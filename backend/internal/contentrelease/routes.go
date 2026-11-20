@@ -16,6 +16,7 @@ func (h *Handler) RegisterRoutes(r chi.Router, perms *authz.Service, pool *pgxpo
 		r.Use(apimiddleware.RequireOrgMember(pool))
 
 		r.With(authz.RequireOrgCtxPermission(perms, PermissionRead)).Get("/releases", h.List)
+		r.With(authz.RequireOrgCtxPermission(perms, PermissionRead)).Get("/releases/{releaseID}/verify", h.VerifyStatus)
 
 		r.Group(func(r chi.Router) {
 			r.Use(authz.RequireOrgCtxPermission(perms, PermissionImport))

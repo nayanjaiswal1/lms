@@ -6,8 +6,9 @@ import (
 )
 
 // Cache stores finished results by Key(digest, runtimeID). Implementations
-// must be safe for concurrent use. A DB-backed one arrives with the ingest
-// service; MemCache serves tests and single-run CLIs.
+// must be safe for concurrent use. Tenant verification does not cache (a
+// digest-keyed result would be shared across tenants); MemCache serves tests
+// and single-run CLIs.
 type Cache interface {
 	Get(ctx context.Context, key string) (*Result, bool, error)
 	Put(ctx context.Context, key string, r *Result) error

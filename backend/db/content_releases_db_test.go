@@ -54,6 +54,9 @@ func TestContentReleasesMigration(t *testing.T) {
 	pre := newRelease(course, hexDigest("a"))
 	mustExec(t, pool, `INSERT INTO content_blobs (digest, size, storage_key) VALUES ($1, 1, 'k')`, hexDigest("b"))
 	mustExec(t, pool, `INSERT INTO content_blob_refs (release_id, digest) VALUES ($1, $2)`, pre, hexDigest("b"))
+	if err := runMigrationFile(t, pool, "043_content_verify_jobs.down.sql"); err != nil {
+		t.Fatalf("down 043: %v", err)
+	}
 	if err := runMigrationFile(t, pool, "038_courses_active_release.down.sql"); err != nil {
 		t.Fatalf("down 038: %v", err)
 	}
@@ -71,6 +74,9 @@ func TestContentReleasesMigration(t *testing.T) {
 	}
 	if err := runMigrationFile(t, pool, "038_courses_active_release.sql"); err != nil {
 		t.Fatalf("re-up 038: %v", err)
+	}
+	if err := runMigrationFile(t, pool, "043_content_verify_jobs.sql"); err != nil {
+		t.Fatalf("re-up 043: %v", err)
 	}
 
 	r1 := newRelease(course, hexDigest("1"))

@@ -64,6 +64,9 @@ func (s *Service) MarkVerified(ctx context.Context, orgID, releaseID string, res
 	if err := s.transition(ctx, orgID, releaseID, `status = 'verified'`, nil, []string{"draft"}, "verified"); err != nil {
 		return err
 	}
+	// The status change and the activation are separate steps: if activation
+	// fails the release stays verified-but-inactive, and calling MarkVerified
+	// or Verifier.Start again retries it (trackLatest is idempotent).
 	return s.trackLatest(ctx, orgID, cur.CourseID)
 }
 
@@ -129,7 +132,7 @@ func (s *Service) Yank(ctx context.Context, orgID, releaseID, reason string) err
 			if err != nil {
 				return err
 			}
-			if err := a.apply(ctx, tx, orgID, nil); err != nil {
+			if err := a.apply(ctx, tx, orgID, nil, false); err != nil {
 				return err
 			}
 		}
@@ -196,80 +199,52 @@ func (s *Service) transition(ctx context.Context, orgID, releaseID, set string, 
 	return fmt.Errorf("contentrelease: %s -> %s: %w", cur.Status, to, ErrInvalidTransition)
 }
 
-// accessible: the org owns the course or it is a public, published one.
-const accessible = `(c.org_id = $1 OR (c.is_public AND c.status = 'published'))`
-
-// Pin makes orgID serve releaseID of courseID (a verified release of that
-// course), or, with releaseID nil, track the latest verified release. When the
-// org owns the course the chosen release is also materialised (Activate), in
-// the same transaction as the pin.
+// Pin makes orgID serve releaseID of courseID (a verified release), or, with
+// releaseID nil, track the latest verified release. Pins apply to the owning
+// org only: a course another org owns (or that does not exist) is ErrNotFound,
+// so a pin that could never be honoured is never stored and nothing about
+// foreign courses leaks. The chosen release is materialised in the same
+// transaction as the pin.
 func (s *Service) Pin(ctx context.Context, orgID, courseID string, releaseID *string) error {
-	var owner string
-	err := s.pool.QueryRow(ctx, `SELECT c.org_id::text FROM courses c WHERE c.id = $2 AND `+accessible, orgID, courseID).Scan(&owner)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var owned bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM courses c WHERE c.id = $2 AND c.org_id = $1)`, orgID, courseID).Scan(&owned); err != nil {
+		return fmt.Errorf("contentrelease.Pin: %w", err)
+	}
+	if !owned {
 		return ErrNotFound
 	}
-	if err != nil {
-		return fmt.Errorf("contentrelease.Pin: %w", err)
-	}
-	if owner == orgID {
-		var target Release
-		if releaseID != nil {
-			if target, err = s.get(ctx, orgID, *releaseID); err != nil {
-				return err
-			}
-			if target.CourseID != courseID {
-				return ErrNotFound
-			}
-		} else if target, err = latestVerified(ctx, s.pool, orgID, courseID); err != nil && !errors.Is(err, ErrNoRelease) {
+	if releaseID != nil {
+		target, err := s.get(ctx, orgID, *releaseID)
+		if err != nil {
 			return err
 		}
-		if target.ID != "" {
-			return s.activate(ctx, orgID, target, &pinWrite{release: releaseID})
-		}
-	}
-	if releaseID != nil {
-		var status string
-		err := s.pool.QueryRow(ctx, `SELECT r.status FROM content_releases r JOIN courses c ON c.id = r.course_id
-			WHERE r.id = $3 AND c.id = $2 AND `+accessible, orgID, courseID, *releaseID).Scan(&status)
-		if errors.Is(err, pgx.ErrNoRows) {
+		if target.CourseID != courseID {
 			return ErrNotFound
 		}
-		if err != nil {
-			return fmt.Errorf("contentrelease.Pin: %w", err)
-		}
-		if status != "verified" {
-			return fmt.Errorf("contentrelease.Pin: release is %s: %w", status, ErrNotVerified)
-		}
+		return s.activate(ctx, orgID, target, &pinWrite{release: releaseID}, false)
 	}
-	// Verified-only and same-course are re-enforced by 037's trigger and composite FK.
-	if _, err := s.pool.Exec(ctx, `INSERT INTO org_course_pins (org_id, course_id, release_id) VALUES ($1, $2, $3)
-		ON CONFLICT (org_id, course_id) DO UPDATE SET release_id = EXCLUDED.release_id`, orgID, courseID, releaseID); err != nil {
-		return fmt.Errorf("contentrelease.Pin: %w", err)
-	}
-	return nil
-}
-
-// ResolveRelease returns the release orgID is served for courseID: its pinned
-// release while that is still verified, otherwise the latest verified one.
-// Draft and yanked releases are never returned.
-func (s *Service) ResolveRelease(ctx context.Context, orgID, courseID string) (Release, error) {
-	r, err := scanRelease(s.pool.QueryRow(ctx, selectRelease+`
-		LEFT JOIN org_course_pins p ON p.org_id = $1 AND p.course_id = c.id
-		WHERE c.id = $2 AND `+accessible+` AND r.status = 'verified'
-		ORDER BY COALESCE(r.id = p.release_id, false) DESC, r.seq DESC LIMIT 1`, orgID, courseID))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Release{}, ErrNoRelease
-	}
+	// Track latest: clear the pin first, then activate whatever is latest
+	// under the course lock (a verify finishing in between does the same).
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return Release{}, fmt.Errorf("contentrelease.ResolveRelease: %w", err)
+		return fmt.Errorf("contentrelease.Pin: begin: %w", err)
 	}
-	return r, nil
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockCourse(ctx, tx, courseID); err != nil {
+		return err
+	}
+	if err := writePin(ctx, tx, orgID, courseID, nil); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("contentrelease.Pin: commit: %w", err)
+	}
+	return s.trackLatest(ctx, orgID, courseID)
 }
 
-// latestVerified is the highest-seq verified release of a course, ignoring pins.
+// latestVerified is the highest-seq verified release of an org-owned course, ignoring pins.
 func latestVerified(ctx context.Context, q querier, orgID, courseID string) (Release, error) {
-	r, err := scanRelease(q.QueryRow(ctx, selectRelease+` WHERE c.id = $2 AND `+accessible+` AND r.status = 'verified' ORDER BY r.seq DESC LIMIT 1`, orgID, courseID))
+	r, err := scanRelease(q.QueryRow(ctx, selectRelease+` WHERE c.id = $2 AND c.org_id = $1 AND r.status = 'verified' ORDER BY r.seq DESC LIMIT 1`, orgID, courseID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Release{}, ErrNoRelease
 	}

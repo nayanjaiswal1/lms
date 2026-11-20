@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/redis/go-redis/v9"
@@ -21,7 +22,9 @@ import (
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/contentpipeline/verify"
 	"github.com/mindforge/backend/internal/contentrelease"
+	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/testdomain"
+	"github.com/mindforge/backend/internal/testredis"
 )
 
 type httpEnv struct {
@@ -29,6 +32,7 @@ type httpEnv struct {
 	router        chi.Router
 	admin, member string // user ids in org A
 	otherAdmin    string // admin of org B
+	rdb           *redis.Client
 }
 
 func setupHTTP(t *testing.T) httpEnv {
@@ -44,7 +48,7 @@ func setupHTTP(t *testing.T) httpEnv {
 		require.NoError(t, err)
 		return uid
 	}
-	h := httpEnv{env: e}
+	h := httpEnv{env: e, rdb: testredis.New(t)}
 	h.admin = addUser("cr-admin", e.orgA, "admin", "tenant_admin")
 	h.member = addUser("cr-member", e.orgA, "learner", "member")
 	h.otherAdmin = addUser("cr-other", e.orgB, "admin", "tenant_admin")
@@ -52,7 +56,7 @@ func setupHTTP(t *testing.T) httpEnv {
 	// Unreachable Redis: every permission check reads the database.
 	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", MaxRetries: -1})
 	perms := authz.NewService(authz.NewRepo(e.pool), authz.NewCache(rdb))
-	handler := contentrelease.NewHandler(e.svc, contentrelease.NewVerifier(e.svc, nil, verify.QueueOptions{}))
+	handler := contentrelease.NewHandler(e.svc, contentrelease.NewVerifier(e.svc, nil, verify.QueueOptions{}), h.rdb)
 	h.router = chi.NewRouter()
 	handler.RegisterRoutes(h.router, perms, e.pool)
 	return h
@@ -188,4 +192,44 @@ func (h httpEnv) statusOf(t *testing.T, releaseID string) string {
 	var s string
 	require.NoError(t, h.pool.QueryRow(context.Background(), `SELECT status FROM content_releases WHERE id=$1`, releaseID).Scan(&s))
 	return s
+}
+
+// Imports are capped per org and across the server; both answer 429.
+func TestImportIsRateLimitedPerOrgAndGlobally(t *testing.T) {
+	h := setupHTTP(t)
+	ctx := context.Background()
+	path := "/api/orgs/" + h.orgA + "/content/imports"
+	sem := ratelimit.NewSemaphore(h.rdb)
+	var leases []*ratelimit.Lease
+	for range 2 {
+		l, err := sem.TryAcquire(ctx, contentrelease.ImportSemaphoreKey, 2, time.Minute)
+		require.NoError(t, err)
+		require.NotNil(t, l)
+		leases = append(leases, l)
+	}
+	body, ct := upload(t, []byte("x"))
+	rec := h.do(h.admin, http.MethodPost, path, body, ct)
+	require.Equal(t, http.StatusTooManyRequests, rec.Code, "all global import slots taken")
+	for _, l := range leases {
+		l.Release()
+	}
+	body, ct = upload(t, []byte("x"))
+	require.Equal(t, http.StatusBadRequest, h.do(h.admin, http.MethodPost, path, body, ct).Code, "slot free: reaches validation")
+
+	for range 10 {
+		body, ct = upload(t, []byte("x"))
+		if h.do(h.admin, http.MethodPost, path, body, ct).Code == http.StatusTooManyRequests {
+			return
+		}
+	}
+	t.Fatal("per-org import rate limit never kicked in")
+}
+
+func TestVerifyStatusUnknownReleaseIs404(t *testing.T) {
+	h := setupHTTP(t)
+	r := h.ingest(t, h.orgA, archive(t, map[string]string{"a": "alpha"})).Release
+	url := "/api/orgs/" + h.orgA + "/content/releases/" + r.ID + "/verify"
+	require.Equal(t, http.StatusNotFound, h.do(h.admin, http.MethodGet, url, nil, "").Code, "no job yet")
+	other := "/api/orgs/" + h.orgB + "/content/releases/" + r.ID + "/verify"
+	require.Equal(t, http.StatusNotFound, h.do(h.otherAdmin, http.MethodGet, other, nil, "").Code, "another org's release")
 }
