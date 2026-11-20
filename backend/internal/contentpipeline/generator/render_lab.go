@@ -56,7 +56,17 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 		return renderRecipeLabRows(out, o, courseID, moduleID, idKey, title, spec)
 	}
 	labID := canonical.ID(idKey, "lab")
+	// Versioned (tenant) output cuts one immutable version per release; the
+	// first-party path keeps its single in-place version 1 (baseline parity).
+	versioned := o.LabVersion > 0
+	version := 1
 	versionID := canonical.ID(idKey, "version")
+	itemSuffix := ""
+	if versioned {
+		version = o.LabVersion
+		versionID = canonical.ID(idKey, fmt.Sprintf("version:%d", version))
+		itemSuffix = fmt.Sprintf(":v%d", version)
+	}
 
 	maxDuration := spec.MaxDuration
 	if maxDuration <= 0 {
@@ -97,14 +107,16 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 	itemIDs := make([]string, 0, len(spec.Tasks))
 	for _, task := range spec.Tasks {
 		taskIDs = append(taskIDs, sqlString(canonical.ID(idKey, "task:"+task.IDKey)))
-		itemIDs = append(itemIDs, sqlString(canonical.ID(idKey, "version-item:"+task.IDKey)))
+		itemIDs = append(itemIDs, sqlString(canonical.ID(idKey, "version-item:"+task.IDKey+itemSuffix)))
 	}
 	// Park live positions; prune stale rows only in first-party output
 	// (lab_task_completions cascade from the items, so additive never deletes).
 	if !o.Additive {
 		fmt.Fprintf(out, "DELETE FROM lab_task_version_items WHERE task_version_id = %s%s;\n", sqlString(versionID), notInClause("id", itemIDs))
 	}
-	fmt.Fprintf(out, "UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = %s;\n", sqlString(versionID))
+	if !versioned { // versioned items are insert-only: never touch a version sessions may pin
+		fmt.Fprintf(out, "UPDATE lab_task_version_items SET position = position + 100000 WHERE task_version_id = %s;\n", sqlString(versionID))
+	}
 	if !o.Additive {
 		fmt.Fprintf(out, "DELETE FROM lab_tasks WHERE lab_id = %s%s;\n", sqlString(labID), notInClause("id", taskIDs))
 	}
@@ -155,9 +167,13 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 	if err != nil {
 		return fmt.Errorf("renderLabRows: marshaling task snapshots for %q: %w", idKey, err)
 	}
+	onConflict := "DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by"
+	if versioned {
+		onConflict = "DO NOTHING" // a version is immutable once cut; sessions pin it
+	}
 	fmt.Fprintf(out,
-		"INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)\nVALUES (%s, %s, 1, %s::jsonb, %s)\nON CONFLICT (lab_id, version) DO UPDATE SET tasks=EXCLUDED.tasks, published_by=EXCLUDED.published_by;\n\n",
-		sqlString(versionID), sqlString(labID), dollarQuote("json", string(tasksJSON)), sqlString(o.CreatorID),
+		"INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)\nVALUES (%s, %s, %d, %s::jsonb, %s)\nON CONFLICT (lab_id, version) %s;\n\n",
+		sqlString(versionID), sqlString(labID), version, dollarQuote("json", string(tasksJSON)), sqlString(o.CreatorID), onConflict,
 	)
 
 	// 3b. lab_task_version_items — the rows sessions actually read.
@@ -170,7 +186,7 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 		rows := make([]string, 0, len(spec.Tasks))
 		for i, task := range spec.Tasks {
 			taskID := canonical.ID(idKey, "task:"+task.IDKey)
-			itemID := canonical.ID(idKey, "version-item:"+task.IDKey)
+			itemID := canonical.ID(idKey, "version-item:"+task.IDKey+itemSuffix)
 			rows = append(rows, fmt.Sprintf(
 				"(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
 				sqlString(itemID), sqlString(versionID), sqlString(taskID), sqlInt(i+1),
@@ -181,7 +197,11 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 			))
 		}
 		out.WriteString(strings.Join(rows, ",\n"))
-		out.WriteString("\nON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;\n\n")
+		if versioned {
+			out.WriteString("\nON CONFLICT (id) DO NOTHING;\n\n")
+		} else {
+			out.WriteString("\nON CONFLICT (id) DO UPDATE SET position=EXCLUDED.position, title=EXCLUDED.title, description=EXCLUDED.description, verification_script=EXCLUDED.verification_script, hint_context=EXCLUDED.hint_context, explanation_context=EXCLUDED.explanation_context, points=EXCLUDED.points, is_optional=EXCLUDED.is_optional, is_stateful=EXCLUDED.is_stateful, verify_timeout_seconds=EXCLUDED.verify_timeout_seconds;\n\n")
+		}
 	}
 
 	// 4. Publish. Guard matches k8s_08_lab1.sql exactly: only fires while
@@ -191,9 +211,13 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 	//    publish that later points published_version_id at a genuinely newer
 	//    version is never clobbered back to v1 by a subsequent
 	//    `coursegen generate` run.
+	guard := " AND published_version_id IS NULL"
+	if versioned {
+		guard = "" // activating a release points new sessions at its version
+	}
 	fmt.Fprintf(out,
-		"UPDATE lab_definitions\nSET is_published = true, published_version_id = %s, updated_at = now()\nWHERE id = %s AND published_version_id IS NULL;\n\n",
-		sqlString(versionID), sqlString(labID),
+		"UPDATE lab_definitions\nSET is_published = true, published_version_id = %s, updated_at = now()\nWHERE id = %s%s;\n\n",
+		sqlString(versionID), sqlString(labID), guard,
 	)
 
 	return nil

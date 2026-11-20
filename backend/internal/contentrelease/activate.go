@@ -1,0 +1,160 @@
+package contentrelease
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/mindforge/backend/internal/contentpipeline/bundle"
+	"github.com/mindforge/backend/internal/contentpipeline/generator"
+	"github.com/mindforge/backend/internal/contentpipeline/release"
+)
+
+// Activate materialises a verified release of an org-owned course into the
+// live tables: additive upsert by id, removed modules soft-deleted, renamed
+// modules' learner rows moved, courses.source='bundle' and
+// courses.active_release_id set. The DB holds one materialised release per
+// course. Activating the already-active release changes nothing.
+func (s *Service) Activate(ctx context.Context, orgID, releaseID string) error {
+	rel, err := s.get(ctx, orgID, releaseID)
+	if err != nil {
+		return err
+	}
+	return s.activate(ctx, orgID, rel, nil)
+}
+
+// pinWrite records the org's pin in the activation transaction. release nil
+// means "track latest".
+type pinWrite struct{ release *string }
+
+func (s *Service) activate(ctx context.Context, orgID string, rel Release, pin *pinWrite) error {
+	if rel.Status != "verified" {
+		return fmt.Errorf("contentrelease.Activate: release is %s: %w", rel.Status, ErrNotVerified)
+	}
+	tree, m, err := s.loadBundle(ctx, orgID, rel)
+	if err != nil {
+		return err
+	}
+	c, err := bundle.ToCanonical(tree)
+	if err != nil {
+		return fmt.Errorf("contentrelease.Activate: %w", err)
+	}
+	meta := c.Meta
+	meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
+	var creator string
+	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID).Scan(&creator); err != nil {
+		return fmt.Errorf("contentrelease.Activate: course: %w", err)
+	}
+	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: Namespace(orgID), Additive: true, LabVersion: rel.Seq})
+	if err != nil {
+		return fmt.Errorf("contentrelease.Activate: %w", err)
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("contentrelease.Activate: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := lockCourse(ctx, tx, rel.CourseID); err != nil {
+		return err
+	}
+	// FOR SHARE blocks a concurrent yank until this commits, so a yanked release is never activated.
+	var status string
+	var active *string
+	if err := tx.QueryRow(ctx, `SELECT r.status, c.active_release_id::text FROM content_releases r JOIN courses c ON c.id = r.course_id
+		WHERE r.id = $1 AND c.org_id = $2 FOR SHARE OF r`, rel.ID, orgID).Scan(&status, &active); err != nil {
+		return fmt.Errorf("contentrelease.Activate: recheck: %w", err)
+	}
+	if status != "verified" {
+		return fmt.Errorf("contentrelease.Activate: release is %s: %w", status, ErrNotVerified)
+	}
+	if active == nil || *active != rel.ID {
+		if _, err := tx.Exec(ctx, script); err != nil {
+			return fmt.Errorf("contentrelease.Activate: upsert course rows: %w", err)
+		}
+		if err := followAliases(ctx, tx, rel.CourseID, m); err != nil {
+			return err
+		}
+		if err := softDeleteRemoved(ctx, tx, rel.CourseID, m); err != nil {
+			return err
+		}
+		// A hidden stub becomes visible on its first activation only.
+		if _, err := tx.Exec(ctx, `UPDATE courses SET source = 'bundle', active_release_id = $3,
+			status = CASE WHEN status = 'draft' AND active_release_id IS NULL THEN 'published' ELSE status END
+			WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID, rel.ID); err != nil {
+			return fmt.Errorf("contentrelease.Activate: mark course: %w", err)
+		}
+	}
+	if pin != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO org_course_pins (org_id, course_id, release_id) VALUES ($1, $2, $3)
+			ON CONFLICT (org_id, course_id) DO UPDATE SET release_id = EXCLUDED.release_id`, orgID, rel.CourseID, pin.release); err != nil {
+			return fmt.Errorf("contentrelease.Activate: pin: %w", err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("contentrelease.Activate: commit: %w", err)
+	}
+	return nil
+}
+
+// loadBundle rebuilds the release's file tree from blob storage, re-verifying
+// every blob against the manifest's sha256 and the whole tree against the
+// release digest, so tampered or swapped storage is never materialised.
+func (s *Service) loadBundle(ctx context.Context, orgID string, rel Release) (bundle.Tree, release.Manifest, error) {
+	var raw []byte
+	if err := s.pool.QueryRow(ctx, `SELECT r.manifest FROM content_releases r JOIN courses c ON c.id = r.course_id WHERE r.id = $1 AND c.org_id = $2`, rel.ID, orgID).Scan(&raw); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, release.Manifest{}, ErrNotFound
+		}
+		return nil, release.Manifest{}, fmt.Errorf("contentrelease.Activate: manifest: %w", err)
+	}
+	var m release.Manifest
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, release.Manifest{}, fmt.Errorf("contentrelease.Activate: manifest: %w", err)
+	}
+	tree := bundle.Tree{}
+	for _, f := range m.Files {
+		b, err := s.store.Download(ctx, blobKey(f.SHA256))
+		if err != nil {
+			return nil, release.Manifest{}, fmt.Errorf("contentrelease.Activate: blob %s: %w", f.Path, err)
+		}
+		sum := sha256.Sum256(b)
+		if hex.EncodeToString(sum[:]) != f.SHA256 || len(b) != f.Size {
+			return nil, release.Manifest{}, fmt.Errorf("contentrelease.Activate: blob %s does not match the manifest", f.Path)
+		}
+		tree[f.Path] = b
+	}
+	built, err := release.Build(tree)
+	if err != nil {
+		return nil, release.Manifest{}, fmt.Errorf("contentrelease.Activate: %w", err)
+	}
+	if built.Digest != rel.Digest {
+		return nil, release.Manifest{}, fmt.Errorf("contentrelease.Activate: bundle digest %s does not match release %s", built.Digest, rel.Digest)
+	}
+	return tree, m, nil
+}
+
+// trackLatest activates the latest verified release of an org-owned course
+// when the org's pin is absent/NULL (or points at a release no longer servable).
+func (s *Service) trackLatest(ctx context.Context, orgID, courseID string) error {
+	var pinned *string
+	err := s.pool.QueryRow(ctx, `SELECT p.release_id::text FROM org_course_pins p
+		JOIN content_releases r ON r.id = p.release_id AND r.status = 'verified'
+		WHERE p.org_id = $1 AND p.course_id = $2`, orgID, courseID).Scan(&pinned)
+	if err == nil && pinned != nil {
+		return nil // an explicit, still-verified pin wins
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("contentrelease.trackLatest: %w", err)
+	}
+	latest, err := s.latestVerified(ctx, orgID, courseID)
+	if err != nil {
+		return err
+	}
+	return s.activate(ctx, orgID, latest, nil)
+}
