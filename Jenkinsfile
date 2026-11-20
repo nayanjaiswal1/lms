@@ -183,6 +183,12 @@ pipeline {
               agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
               steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test ./...' }
             }
+            stage('Content drift') {
+              when { expression { env.RUN_BACKEND_TEST == 'true' } }
+              agent { label env.CHECK_NODE }
+              // M8: bundles must still build to the baseline ids and row hashes (offline, no DB)
+              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go run ./cmd/mf drift --bundles ../content/bundles --baseline ../content/baseline-ids.json' }
+            }
             stage('Image') {
               when { expression { isLocal() } }
               agent { label env.BUILD_NODE }

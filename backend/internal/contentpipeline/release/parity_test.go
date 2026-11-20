@@ -1,15 +1,13 @@
 package release_test
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
 
-	"github.com/mindforge/backend/internal/contentpipeline/baseline"
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
-	"github.com/mindforge/backend/internal/contentpipeline/generator"
+	"github.com/mindforge/backend/internal/contentpipeline/drift"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 )
 
@@ -33,59 +31,25 @@ func tree(t *testing.T, name string) bundle.Tree {
 }
 
 // TestParityWithBaseline is the migration gate: legacy markdown -> bundle ->
-// Build -> ToCanonical -> Render must reproduce every baseline id AND row hash.
+// Build -> ToCanonical -> Render must reproduce every baseline id AND row hash
+// (shared with `mf drift` through the drift package).
 func TestParityWithBaseline(t *testing.T) {
-	raw, err := os.ReadFile(baselineJSONPath)
+	want, err := drift.ReadBaseline(baselineJSONPath)
 	if err != nil {
-		t.Fatal(err)
-	}
-	var want []baseline.Row
-	if err := json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
 	entries, err := os.ReadDir(coursesDir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var got []baseline.Row
-	courses := 0
+	trees := map[string]bundle.Tree{}
 	for _, e := range entries {
-		if !e.IsDir() {
-			continue
-		}
-		courses++
-		b, err := release.Build(tree(t, e.Name()))
-		if err != nil {
-			t.Fatalf("%s: %v", e.Name(), err)
-		}
-		// Independent ToCanonical -> Render path, as the importer will do.
-		c, err := bundle.ToCanonical(tree(t, e.Name()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		sql, err := generator.Render(c.Docs, c.Meta, generator.Options{})
-		if err != nil {
-			t.Fatalf("%s: %v", e.Name(), err)
-		}
-		rows, err := baseline.ExtractRows(e.Name(), sql)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got = append(got, rows...)
-		if b.Manifest.Course != e.Name() {
-			t.Errorf("manifest course %q, want %q", b.Manifest.Course, e.Name())
+		if e.IsDir() {
+			trees[e.Name()] = tree(t, e.Name())
 		}
 	}
-	wantCourses, err := baseline.CourseCount(baselineJSONPath)
-	if err != nil {
+	if _, err := drift.Check(trees, want); err != nil {
 		t.Fatal(err)
-	}
-	if courses != wantCourses {
-		t.Fatalf("expected %d courses (baseline-ids.json), got %d", wantCourses, courses)
-	}
-	baseline.Sort(got)
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("parity broken: %d rows built vs %d baseline", len(got), len(want))
 	}
 }
 
