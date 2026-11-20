@@ -188,3 +188,64 @@ func TestListCheckpoints_EmbedsSubmissions(t *testing.T) {
 		t.Fatalf("expected submission mr_state %q, got %v", MRStateOpened, sub.MRState)
 	}
 }
+
+// TestGradeSubmission_LatePenaltyFromRaw proves the penalty is applied once
+// from raw_score and that a regrade recomputes from raw (never from the
+// already-penalised score), with an explicit 0% penalty staying 0.
+func TestGradeSubmission_LatePenaltyFromRaw(t *testing.T) {
+	pool := testPool(t)
+	repo := NewRepo(pool)
+	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, testVault(t), jobs.NewRegistry(), nil, nil)
+	ctx := context.Background()
+
+	orgID, teamID, checkpointID := seedCheckpointTest(t, pool, repo, 1, 1)
+	if _, err := pool.Exec(ctx, `UPDATE project_checkpoints SET late_penalty_percent = 20 WHERE id = $1`, checkpointID); err != nil {
+		t.Fatalf("set penalty: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE project_team_checkpoints SET is_late = true WHERE team_id = $1 AND checkpoint_id = $2`, teamID, checkpointID); err != nil {
+		t.Fatalf("flag late: %v", err)
+	}
+
+	var graderID string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'grader') RETURNING id`, "gl-grader-"+checkpointID+"@"+testdomain.Domain).Scan(&graderID); err != nil {
+		t.Fatalf("seed grader: %v", err)
+	}
+
+	assertGrade := func(raw, final float64, pct int) {
+		t.Helper()
+		got, err := svc.GradeSubmission(ctx, orgID, teamID, checkpointID, graderID, GradePatch{Score: raw})
+		if err != nil {
+			t.Fatalf("grade %v: %v", raw, err)
+		}
+		if got.RawScore == nil || *got.RawScore != raw || got.Score == nil || *got.Score != final || got.LatePenaltyAppliedPercent != pct {
+			t.Fatalf("raw %v: want final %v at %d%%, got raw=%v score=%v pct=%d", raw, final, pct, got.RawScore, got.Score, got.LatePenaltyAppliedPercent)
+		}
+	}
+	assertGrade(80, 64, 20)
+	assertGrade(80, 64, 20) // regrade: not 51.2
+	if _, err := pool.Exec(ctx, `UPDATE project_checkpoints SET late_penalty_percent = 0 WHERE id = $1`, checkpointID); err != nil {
+		t.Fatalf("zero penalty: %v", err)
+	}
+	assertGrade(80, 80, 0)
+
+	if _, err := svc.GradeSubmission(ctx, orgID, teamID, checkpointID, graderID, GradePatch{Score: 101}); !errors.Is(err, ErrScoreOutOfRange) {
+		t.Fatalf("expected ErrScoreOutOfRange, got %v", err)
+	}
+}
+
+// TestTryMergeCheckpoint_RejectsLateWhenNotAllowed proves a past-due merge is
+// refused when allow_late=false, before any GitLab call.
+func TestTryMergeCheckpoint_RejectsLateWhenNotAllowed(t *testing.T) {
+	pool := testPool(t)
+	repo := NewRepo(pool)
+	svc := NewService(pool, &config.Config{BackendURL: "http://localhost:8080"}, testVault(t), jobs.NewRegistry(), nil, nil)
+	ctx := context.Background()
+
+	orgID, teamID, checkpointID := seedCheckpointTest(t, pool, repo, 1, 1)
+	if _, err := pool.Exec(ctx, `UPDATE project_checkpoints SET allow_late = false, due_at = now() - interval '1 hour' WHERE id = $1`, checkpointID); err != nil {
+		t.Fatalf("set policy: %v", err)
+	}
+	if _, err := svc.TryMergeCheckpoint(ctx, orgID, teamID, checkpointID); !errors.Is(err, ErrLateNotAllowed) {
+		t.Fatalf("expected ErrLateNotAllowed, got %v", err)
+	}
+}
