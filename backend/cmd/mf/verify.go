@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -20,6 +21,7 @@ func runVerify(args []string) error {
 	in := fs.String("in", "", "bundle .tgz or course folder (required)")
 	out := fs.String("out", "", "write the result as JSON here (the attestation `mf publish --verify-result` reads)")
 	runtime := fs.String("runtime", "docker", "sandbox runtime (only docker)")
+	cacheDir := fs.String("cache", "", "directory of passed results keyed by bundle digest + runtime; a hit skips the run")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -46,6 +48,15 @@ func runVerify(args []string) error {
 	if err != nil {
 		return err
 	}
+	// A passed result for this exact bundle on this exact runtime is final: both are content-addressed.
+	var cached string
+	if *cacheDir != "" {
+		cached = filepath.Join(*cacheDir, strings.ReplaceAll(b.Digest, ":", "-")+"."+runtimeID+".json")
+		if raw, err := os.ReadFile(cached); err == nil {
+			fmt.Printf("%s verified earlier on this runtime (cache hit)\n", b.Digest)
+			return writeResult(*out, raw)
+		}
+	}
 	rt := labs.NewDockerContainerService(nil)
 	res, err := verify.VerifyBundle(ctx, rt, b, tree, verify.Options{
 		Cache: &verify.MemCache{}, RuntimeID: runtimeID,
@@ -59,19 +70,37 @@ func runVerify(args []string) error {
 			fmt.Printf("  %s: %s\n", l.Key, f)
 		}
 	}
-	if *out != "" {
-		raw, err := json.MarshalIndent(res, "", "  ")
-		if err != nil {
-			return err
-		}
-		if err := os.WriteFile(*out, append(raw, '\n'), 0o644); err != nil {
-			return fmt.Errorf("write --out: %w", err)
-		}
+	raw, err := json.MarshalIndent(res, "", "  ")
+	if err != nil {
+		return err
+	}
+	raw = append(raw, '\n')
+	if err := writeResult(*out, raw); err != nil {
+		return err
 	}
 	if !res.Passed() {
 		return fmt.Errorf("bundle %s failed verification", b.Digest)
 	}
+	if cached != "" {
+		if err := os.MkdirAll(*cacheDir, 0o755); err != nil {
+			return fmt.Errorf("--cache: %w", err)
+		}
+		if err := writeResult(cached, raw); err != nil {
+			return err
+		}
+	}
 	fmt.Printf("%s verified (%d lab(s), %d skipped)\n", b.Digest, len(res.Labs), len(res.Skipped()))
+	return nil
+}
+
+// writeResult saves a verify result; an empty path means the caller did not ask for one.
+func writeResult(path string, raw []byte) error {
+	if path == "" {
+		return nil
+	}
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		return fmt.Errorf("write result %s: %w", path, err)
+	}
 	return nil
 }
 
