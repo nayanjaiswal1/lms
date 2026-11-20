@@ -17,11 +17,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
-	"github.com/mindforge/backend/internal/contentpipeline/generator"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/storage"
 )
@@ -35,6 +35,7 @@ var (
 	ErrInvalidTransition = errors.New("contentrelease: invalid status transition")
 	ErrNotVerified       = errors.New("contentrelease: verification did not pass")
 	ErrNoRelease         = errors.New("contentrelease: no servable release")
+	ErrSlugTaken         = errors.New("contentrelease: course slug is already taken")
 )
 
 // Release is one content_releases row without its manifest.
@@ -114,10 +115,12 @@ func findByDigest(ctx context.Context, q querier, orgID, digest string) (Release
 }
 
 // Ingest validates archive, stores its blobs and, in one transaction, records
-// a draft release and additively upserts the course rows under the org's id
-// namespace. Re-ingesting a digest the org already holds changes nothing and
-// returns the existing release. Nothing is ever deleted: modules the bundle no
-// longer lists are soft-deleted and their labs unpublished.
+// a draft release with its blob refs and makes sure a course row exists for the
+// slug. It never changes live content: an existing course is left untouched and
+// a missing one is created as a hidden (draft) stub. Live rows change only in
+// Activate. Re-ingesting a digest the org already holds returns that release.
+// ErrSlugTaken is returned when the slug belongs to a course this org does not
+// own as a bundle course.
 func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []byte) (IngestResult, error) {
 	if _, err := uuid.Parse(orgID); err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: invalid org id: %w", err)
@@ -141,23 +144,21 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
 	}
 	ns := Namespace(orgID)
-	meta := c.Meta
-	meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
-	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: actorID, IDNamespace: ns, Additive: true})
-	if err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w", err)
-	}
 	m := b.Manifest.WithNamespace(ns)
 	manifestJSON, err := json.Marshal(m)
 	if err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: manifest: %w", err)
 	}
+	slug := c.Meta.Slug
 	courseID := canonical.ID(ns+m.Course, "course")
 
 	// Cheap pre-check so a repeat never re-uploads; the in-tx check is authoritative.
 	if r, err := s.FindByDigest(ctx, orgID, b.Digest); err == nil {
 		return IngestResult{Release: r}, nil
 	} else if !errors.Is(err, ErrNotFound) {
+		return IngestResult{}, err
+	}
+	if err := checkSlug(ctx, s.pool, orgID, slug, courseID); err != nil {
 		return IngestResult{}, err
 	}
 
@@ -172,21 +173,26 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Serialise ingests of one course: the loser of a race finds the winner's release.
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, courseID); err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: lock: %w", err)
+	if err := lockCourse(ctx, tx, courseID); err != nil {
+		return IngestResult{}, err
 	}
 	if r, err := findByDigest(ctx, tx, orgID, b.Digest); err == nil {
 		return IngestResult{Release: r}, nil
 	} else if !errors.Is(err, ErrNotFound) {
 		return IngestResult{}, err
 	}
-
-	if _, err := tx.Exec(ctx, script); err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: upsert course rows: %w", err)
+	if err := checkSlug(ctx, tx, orgID, slug, courseID); err != nil {
+		return IngestResult{}, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE courses SET source = 'bundle' WHERE id = $1 AND org_id = $2 AND source <> 'bundle'`, courseID, orgID); err != nil {
-		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: mark course: %w", err)
+
+	title := c.Meta.Title
+	if title == "" {
+		title = slug
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO courses (id, org_id, creator_id, title, slug, description, difficulty, tags, status, is_free, is_public, estimated_hours, source)
+		VALUES ($1, $2, $3, $4, $5, $6, 'intermediate', '{}', 'draft', true, false, 1.0, 'bundle')
+		ON CONFLICT (id) DO NOTHING`, courseID, orgID, actorID, title, slug, "Imported course "+title); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: course stub: %w", err)
 	}
 
 	rel, err := scanRelease(tx.QueryRow(ctx, `INSERT INTO content_releases (course_id, digest, manifest, created_by)
@@ -199,20 +205,41 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	if err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: insert release: %w", err)
 	}
-
 	if err := insertBlobs(ctx, tx, rel.ID, blobs); err != nil {
-		return IngestResult{}, err
-	}
-	if err := followAliases(ctx, tx, courseID, m); err != nil {
-		return IngestResult{}, err
-	}
-	if err := softDeleteRemoved(ctx, tx, courseID, m); err != nil {
 		return IngestResult{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: commit: %w", err)
 	}
 	return IngestResult{Release: rel, Created: true}, nil
+}
+
+// lockCourse serialises ingests and activations of one course.
+func lockCourse(ctx context.Context, q execer, courseID string) error {
+	if _, err := q.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, courseID); err != nil {
+		return fmt.Errorf("contentrelease: lock course: %w", err)
+	}
+	return nil
+}
+
+type execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// checkSlug fails with ErrSlugTaken when the slug is held by a course other
+// than this org's own bundle course: a legacy course of the org, or a public
+// published course of another org (private courses of other orgs are never
+// revealed; their slugs live in their own namespace).
+func checkSlug(ctx context.Context, q querier, orgID, slug, courseID string) error {
+	var taken bool
+	if err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM courses c WHERE c.slug = $2 AND NOT (c.id = $3 AND c.org_id = $1 AND c.source = 'bundle')
+		AND (c.org_id = $1 OR (c.is_public AND c.status = 'published')))`, orgID, slug, courseID).Scan(&taken); err != nil {
+		return fmt.Errorf("contentrelease.Ingest: slug check: %w", err)
+	}
+	if taken {
+		return ErrSlugTaken
+	}
+	return nil
 }
 
 type blob struct {
@@ -297,7 +324,7 @@ func followAliases(ctx context.Context, tx pgx.Tx, courseID string, m release.Ma
 			// every statement is bounded to a from-module that belongs to this course
 			guarded := q + ` AND EXISTS (SELECT 1 FROM course_modules cm WHERE cm.id = $1 AND cm.course_id = $3)`
 			if _, err := tx.Exec(ctx, guarded, from, to, courseID); err != nil {
-				return fmt.Errorf("contentrelease.Ingest: follow alias %s -> %s: %w", a.FromKey, a.ToKey, err)
+				return fmt.Errorf("contentrelease.Activate: follow alias %s -> %s: %w", a.FromKey, a.ToKey, err)
 			}
 		}
 	}

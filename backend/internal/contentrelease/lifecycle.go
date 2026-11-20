@@ -26,7 +26,7 @@ func softDeleteRemoved(ctx context.Context, tx pgx.Tx, courseID string, m releas
 			RETURNING id)
 		UPDATE lab_definitions SET is_published = false
 		WHERE course_id = $1 AND is_published AND module_id IN (SELECT id FROM gone)`, courseID, live); err != nil {
-		return fmt.Errorf("contentrelease.Ingest: soft-delete removed modules: %w", err)
+		return fmt.Errorf("contentrelease.Activate: soft-delete removed modules: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
 		WITH back AS (
@@ -35,7 +35,7 @@ func softDeleteRemoved(ctx context.Context, tx pgx.Tx, courseID string, m releas
 			RETURNING id)
 		UPDATE lab_definitions SET is_published = true
 		WHERE course_id = $1 AND NOT is_published AND published_version_id IS NOT NULL AND module_id IN (SELECT id FROM back)`, courseID, live); err != nil {
-		return fmt.Errorf("contentrelease.Ingest: restore modules: %w", err)
+		return fmt.Errorf("contentrelease.Activate: restore modules: %w", err)
 	}
 	return nil
 }
@@ -54,7 +54,10 @@ func (s *Service) MarkVerified(ctx context.Context, orgID, releaseID string, res
 	if res.Digest != cur.Digest {
 		return fmt.Errorf("contentrelease.MarkVerified: result is for %s, release is %s: %w", res.Digest, cur.Digest, ErrNotVerified)
 	}
-	return s.transition(ctx, orgID, releaseID, `status = 'verified'`, nil, []string{"draft"}, "verified")
+	if err := s.transition(ctx, orgID, releaseID, `status = 'verified'`, nil, []string{"draft"}, "verified"); err != nil {
+		return err
+	}
+	return s.trackLatest(ctx, orgID, cur.CourseID)
 }
 
 // Yank withdraws a draft or verified release of the org; it is never served again.
@@ -101,14 +104,33 @@ func (s *Service) transition(ctx context.Context, orgID, releaseID, set string, 
 const accessible = `(c.org_id = $1 OR (c.is_public AND c.status = 'published'))`
 
 // Pin makes orgID serve releaseID of courseID (a verified release of that
-// course), or, with releaseID nil, track the latest verified release.
+// course), or, with releaseID nil, track the latest verified release. When the
+// org owns the course the chosen release is also materialised (Activate), in
+// the same transaction as the pin.
 func (s *Service) Pin(ctx context.Context, orgID, courseID string, releaseID *string) error {
-	var ok bool
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM courses c WHERE c.id = $2 AND `+accessible+`)`, orgID, courseID).Scan(&ok); err != nil {
+	var owner string
+	err := s.pool.QueryRow(ctx, `SELECT c.org_id::text FROM courses c WHERE c.id = $2 AND `+accessible, orgID, courseID).Scan(&owner)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
 		return fmt.Errorf("contentrelease.Pin: %w", err)
 	}
-	if !ok {
-		return ErrNotFound
+	if owner == orgID {
+		var target Release
+		if releaseID != nil {
+			if target, err = s.get(ctx, orgID, *releaseID); err != nil {
+				return err
+			}
+			if target.CourseID != courseID {
+				return ErrNotFound
+			}
+		} else if target, err = s.latestVerified(ctx, orgID, courseID); err != nil && !errors.Is(err, ErrNoRelease) {
+			return err
+		}
+		if target.ID != "" {
+			return s.activate(ctx, orgID, target, &pinWrite{release: releaseID})
+		}
 	}
 	// The verified-only and same-course rules are enforced by 037's trigger and composite FK.
 	if _, err := s.pool.Exec(ctx, `INSERT INTO org_course_pins (org_id, course_id, release_id) VALUES ($1, $2, $3)
@@ -131,6 +153,18 @@ func (s *Service) ResolveRelease(ctx context.Context, orgID, courseID string) (R
 	}
 	if err != nil {
 		return Release{}, fmt.Errorf("contentrelease.ResolveRelease: %w", err)
+	}
+	return r, nil
+}
+
+// latestVerified is the highest-seq verified release of a course, ignoring pins.
+func (s *Service) latestVerified(ctx context.Context, orgID, courseID string) (Release, error) {
+	r, err := scanRelease(s.pool.QueryRow(ctx, selectRelease+` WHERE c.id = $2 AND `+accessible+` AND r.status = 'verified' ORDER BY r.seq DESC LIMIT 1`, orgID, courseID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Release{}, ErrNoRelease
+	}
+	if err != nil {
+		return Release{}, fmt.Errorf("contentrelease.latestVerified: %w", err)
 	}
 	return r, nil
 }

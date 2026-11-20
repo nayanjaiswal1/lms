@@ -32,8 +32,14 @@ func (m *memStore) Upload(_ context.Context, key, _ string, r io.Reader, _ int64
 	m.objs[key] = b
 	return err
 }
-func (m *memStore) Download(context.Context, string) ([]byte, error) {
-	return nil, errors.New("unused")
+func (m *memStore) Download(_ context.Context, key string) ([]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	b, ok := m.objs[key]
+	if !ok {
+		return nil, errors.New("no such blob")
+	}
+	return b, nil
 }
 func (m *memStore) Delete(context.Context, string) error                          { return nil }
 func (m *memStore) List(context.Context, string) ([]storage.PrivateObject, error) { return nil, nil }
@@ -95,6 +101,24 @@ func (e env) verifyRel(t *testing.T, org string, r contentrelease.Release) {
 	require.NoError(t, e.svc.MarkVerified(context.Background(), org, r.ID, &verify.Result{Digest: r.Digest}))
 }
 
+// ingestLive ingests, verifies (track-latest activates) and returns the release.
+func (e env) ingestLive(t *testing.T, org string, b release.Bundle) contentrelease.Release {
+	t.Helper()
+	r := e.ingest(t, org, b).Release
+	e.verifyRel(t, org, r)
+	return r
+}
+
+func (e env) activeRelease(t *testing.T, courseID string) string {
+	t.Helper()
+	var id *string
+	require.NoError(t, e.pool.QueryRow(context.Background(), `SELECT active_release_id::text FROM courses WHERE id=$1`, courseID).Scan(&id))
+	if id == nil {
+		return ""
+	}
+	return *id
+}
+
 func (e env) tableHash(t *testing.T, tables ...string) string {
 	t.Helper()
 	var all string
@@ -109,20 +133,63 @@ func (e env) tableHash(t *testing.T, tables ...string) string {
 
 var affected = []string{"courses", "course_sections", "course_modules", "lab_definitions", "content_releases", "content_blobs", "content_blob_refs", "module_progress"}
 
-func TestReimportSameBundleChangesNothing(t *testing.T) {
+func TestIngestLeavesLiveRowsAloneAndActivateIsIdempotent(t *testing.T) {
 	e := setup(t)
+	ctx := context.Background()
 	b := archive(t, map[string]string{"a": "alpha", "b": "beta"})
 	first := e.ingest(t, e.orgA, b)
 	require.True(t, first.Created)
+	course := first.Release.CourseID
+
+	var status, source string
+	var mods int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status, source, (SELECT count(*) FROM course_modules WHERE course_id=$1) FROM courses WHERE id=$1`, course).Scan(&status, &source, &mods))
+	require.Equal(t, []any{"draft", "bundle", 0}, []any{status, source, mods}, "ingest only creates a hidden stub")
+	require.Empty(t, e.activeRelease(t, course))
+
+	require.ErrorIs(t, e.svc.Activate(ctx, e.orgA, first.Release.ID), contentrelease.ErrNotVerified, "draft cannot be activated")
+	e.verifyRel(t, e.orgA, first.Release) // track latest -> activates
+	require.Equal(t, first.Release.ID, e.activeRelease(t, course))
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT status FROM courses WHERE id=$1`, course).Scan(&status))
+	require.Equal(t, "published", status)
+
 	before := e.tableHash(t, affected...)
+	require.NoError(t, e.svc.Activate(ctx, e.orgA, first.Release.ID))
 	again := e.ingest(t, e.orgA, b)
 	require.False(t, again.Created)
 	require.Equal(t, first.Release.ID, again.Release.ID)
-	require.Equal(t, before, e.tableHash(t, affected...))
+	require.Equal(t, before, e.tableHash(t, affected...), "re-import + second Activate change no rows")
 
-	var source string
-	require.NoError(t, e.pool.QueryRow(context.Background(), `SELECT source FROM courses WHERE id=$1`, first.Release.CourseID).Scan(&source))
-	require.Equal(t, "bundle", source)
+	// Ingesting a new release does not touch live rows until it is activated.
+	live := e.tableHash(t, "courses", "course_sections", "course_modules", "lab_definitions")
+	r2 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "alpha2"})).Release
+	require.Equal(t, live, e.tableHash(t, "courses", "course_sections", "course_modules", "lab_definitions"))
+	require.Equal(t, first.Release.ID, e.activeRelease(t, course))
+	e.verifyRel(t, e.orgA, r2)
+	require.Equal(t, r2.ID, e.activeRelease(t, course))
+}
+
+func TestIngestSlugTaken(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	b := archive(t, map[string]string{"a": "alpha"})
+	_, err := e.pool.Exec(ctx, `INSERT INTO courses (org_id, creator_id, title, slug, description, status) VALUES ($1, $2, 'Legacy', 'demo', 'd', 'published')`, e.orgA, e.user)
+	require.NoError(t, err)
+	_, err = e.svc.Ingest(ctx, e.orgA, e.user, b.Archive)
+	require.ErrorIs(t, err, contentrelease.ErrSlugTaken, "own legacy course")
+
+	_, err = e.pool.Exec(ctx, `INSERT INTO courses (org_id, creator_id, title, slug, description, status, is_public) VALUES ($1, $2, 'Pub', 'demo', 'd', 'published', true)`, e.orgB, e.user)
+	require.NoError(t, err)
+	var orgC string
+	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ('c','org-c') RETURNING id`).Scan(&orgC))
+	_, err = e.svc.Ingest(ctx, orgC, e.user, b.Archive)
+	require.ErrorIs(t, err, contentrelease.ErrSlugTaken, "another org's public course")
+
+	e2 := setup(t) // org-b's private course never blocks or leaks
+	_, err = e2.pool.Exec(ctx, `INSERT INTO courses (org_id, creator_id, title, slug, description, status) VALUES ($1, $2, 'Priv', 'demo', 'd', 'draft')`, e2.orgB, e2.user)
+	require.NoError(t, err)
+	_, err = e2.svc.Ingest(ctx, e2.orgA, e2.user, b.Archive)
+	require.NoError(t, err)
 }
 
 func TestTenantsDoNotSeeOrDedupeEachOther(t *testing.T) {
@@ -144,17 +211,16 @@ func TestTenantsDoNotSeeOrDedupeEachOther(t *testing.T) {
 func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 	e := setup(t)
 	ctx := context.Background()
-	v1 := e.ingest(t, e.orgA, archive(t, map[string]string{"a": "alpha", "b": "beta"}))
-	course := v1.Release.CourseID
+	v1 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a": "alpha", "b": "beta"}))
+	course := v1.CourseID
 	modID := func(key string) string { return canonical.ID(contentrelease.Namespace(e.orgA)+key, "module") }
 	for _, k := range []string{"a", "b"} {
 		_, err := e.pool.Exec(ctx, `INSERT INTO module_progress (user_id, module_id, course_id, status) VALUES ($1,$2,$3,'completed')`, e.user, modID(k), course)
 		require.NoError(t, err)
 	}
 	// a -> a2 (alias), b removed.
-	v2 := e.ingest(t, e.orgA, archive(t, map[string]string{"a2": "alpha"}, canonical.Alias{FromKey: "a", ToKey: "a2"}))
-	require.True(t, v2.Created)
-	require.Equal(t, 2, v2.Release.Seq)
+	v2 := e.ingestLive(t, e.orgA, archive(t, map[string]string{"a2": "alpha"}, canonical.Alias{FromKey: "a", ToKey: "a2"}))
+	require.Equal(t, 2, v2.Seq)
 
 	var onNew, onOldA, onB int
 	count := func(dst *int, mod string) {
@@ -175,7 +241,7 @@ func TestRenameFollowsAliasAndRemovalSoftDeletes(t *testing.T) {
 	require.False(t, deleted("a2"))
 
 	// A removed module that returns is restored, not duplicated.
-	e.ingest(t, e.orgA, archive(t, map[string]string{"a2": "alpha", "b": "beta"}))
+	e.ingestLive(t, e.orgA, archive(t, map[string]string{"a2": "alpha", "b": "beta"}))
 	require.False(t, deleted("b"))
 }
 
@@ -200,17 +266,21 @@ func TestResolveReleasePinnedLatestNeverYanked(t *testing.T) {
 		return r.ID
 	}
 	require.Equal(t, r2.ID, resolve(), "track-latest picks highest verified seq, not the newer draft")
+	require.Equal(t, r2.ID, e.activeRelease(t, course), "verifying with no pin activates the latest")
 
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, course, &r1.ID))
 	require.Equal(t, r1.ID, resolve())
+	require.Equal(t, r1.ID, e.activeRelease(t, course), "pinning an older release re-materialises it")
 	require.Error(t, e.svc.Pin(ctx, e.orgA, course, &r3.ID), "draft cannot be pinned")
 
 	require.NoError(t, e.svc.Yank(ctx, e.orgA, r1.ID, "bad lab"))
 	require.Equal(t, r2.ID, resolve(), "yanked pin falls back to latest verified")
 	require.ErrorIs(t, e.svc.MarkVerified(ctx, e.orgA, r1.ID, &verify.Result{Digest: r1.Digest}), contentrelease.ErrInvalidTransition)
+	require.ErrorIs(t, e.svc.Activate(ctx, e.orgA, r1.ID), contentrelease.ErrNotVerified, "yanked cannot be activated")
 
 	require.NoError(t, e.svc.Pin(ctx, e.orgA, course, nil))
 	require.Equal(t, r2.ID, resolve())
+	require.Equal(t, r2.ID, e.activeRelease(t, course), "pin NULL = back to latest verified")
 	_, err = e.svc.ResolveRelease(ctx, e.orgB, course)
 	require.ErrorIs(t, err, contentrelease.ErrNoRelease, "another org's private course is not resolvable")
 }
@@ -242,4 +312,67 @@ func TestConcurrentIngestOfSameBundle(t *testing.T) {
 	var rows int
 	require.NoError(t, e.pool.QueryRow(context.Background(), `SELECT count(*) FROM content_releases`).Scan(&rows))
 	require.Equal(t, 1, rows)
+}
+
+// labArchive is a one-lab bundle whose task description is desc.
+func labArchive(t *testing.T, desc string) release.Bundle {
+	t.Helper()
+	c := bundle.Course{Meta: canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}}
+	c.Docs = append(c.Docs, &canonical.Document{Kind: canonical.KindLab, Lab: &canonical.Lab{
+		Common: canonical.Common{Kind: canonical.KindLab, IDKey: "l1", Course: "demo", Section: "s", SectionTitle: "S",
+			SectionPosition: 1, Title: "Lab", Position: 0, EstimatedMinutes: 10, Source: []string{"x"}},
+		LabSpec: canonical.LabSpec{LabType: "terminal", Environment: "mindforge/lab-k8s:1.31", MaxDuration: 60, MaxResets: 3,
+			SetupScript: "echo hi", Tasks: []canonical.Task{{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}}},
+	}})
+	tr, err := bundle.FromCanonical(c)
+	require.NoError(t, err)
+	b, err := release.Build(tr)
+	require.NoError(t, err)
+	return b
+}
+
+func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	r1 := e.ingestLive(t, e.orgA, labArchive(t, "first"))
+	labID := canonical.ID(contentrelease.Namespace(e.orgA)+"l1", "lab")
+
+	var v1ID string
+	var v1Ver int
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT published_version_id, (SELECT version FROM lab_task_versions WHERE id=published_version_id) FROM lab_definitions WHERE id=$1`, labID).Scan(&v1ID, &v1Ver))
+	require.Equal(t, r1.Seq, v1Ver, "version = release seq")
+
+	var session string
+	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at, release_id)
+		VALUES ($1, $2, $3, $4, now() + interval '1 hour', $5) RETURNING id`, labID, v1ID, e.user, e.orgA, r1.ID).Scan(&session))
+	var itemsV1 string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT coalesce(md5(string_agg(x::text,'|' ORDER BY x::text)),'') FROM lab_task_version_items x WHERE task_version_id=$1`, v1ID).Scan(&itemsV1))
+	var verRow1 string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT x::text FROM lab_task_versions x WHERE id=$1`, v1ID).Scan(&verRow1))
+
+	r2 := e.ingestLive(t, e.orgA, labArchive(t, "second, changed"))
+	require.Equal(t, 2, r2.Seq)
+
+	var itemsV1After, verRow1After string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT coalesce(md5(string_agg(x::text,'|' ORDER BY x::text)),'') FROM lab_task_version_items x WHERE task_version_id=$1`, v1ID).Scan(&itemsV1After))
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT x::text FROM lab_task_versions x WHERE id=$1`, v1ID).Scan(&verRow1After))
+	require.Equal(t, itemsV1, itemsV1After, "pinned version's items are untouched")
+	require.Equal(t, verRow1, verRow1After, "pinned version row is untouched")
+
+	var pinnedTV, newest string
+	var v2Ver int
+	var desc string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT task_version_id FROM lab_sessions WHERE id=$1`, session).Scan(&pinnedTV))
+	require.Equal(t, v1ID, pinnedTV)
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT d.published_version_id, v.version, i.description FROM lab_definitions d
+		JOIN lab_task_versions v ON v.id = d.published_version_id JOIN lab_task_version_items i ON i.task_version_id = v.id WHERE d.id=$1`, labID).Scan(&newest, &v2Ver, &desc))
+	require.NotEqual(t, v1ID, newest, "new sessions use a new version row")
+	require.Equal(t, 2, v2Ver)
+	require.Equal(t, "second, changed", desc)
+
+	// Re-activating release 1 points new sessions back at its (unchanged) version.
+	require.NoError(t, e.svc.Pin(ctx, e.orgA, r1.CourseID, &r1.ID))
+	var back string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT published_version_id FROM lab_definitions WHERE id=$1`, labID).Scan(&back))
+	require.Equal(t, v1ID, back)
 }

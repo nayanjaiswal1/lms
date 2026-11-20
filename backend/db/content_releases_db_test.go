@@ -54,6 +54,9 @@ func TestContentReleasesMigration(t *testing.T) {
 	pre := newRelease(course, hexDigest("a"))
 	mustExec(t, pool, `INSERT INTO content_blobs (digest, size, storage_key) VALUES ($1, 1, 'k')`, hexDigest("b"))
 	mustExec(t, pool, `INSERT INTO content_blob_refs (release_id, digest) VALUES ($1, $2)`, pre, hexDigest("b"))
+	if err := runMigrationFile(t, pool, "038_courses_active_release.down.sql"); err != nil {
+		t.Fatalf("down 038: %v", err)
+	}
 	if err := runMigrationFile(t, pool, "037_content_releases.down.sql"); err != nil {
 		t.Fatalf("down: %v", err)
 	}
@@ -65,6 +68,9 @@ func TestContentReleasesMigration(t *testing.T) {
 	}
 	if err := runMigrationFile(t, pool, "037_content_releases.sql"); err != nil {
 		t.Fatalf("re-up: %v", err)
+	}
+	if err := runMigrationFile(t, pool, "038_courses_active_release.sql"); err != nil {
+		t.Fatalf("re-up 038: %v", err)
 	}
 
 	r1 := newRelease(course, hexDigest("1"))
@@ -88,8 +94,11 @@ func TestContentReleasesMigration(t *testing.T) {
 		t.Fatal("lab_session on draft release must fail")
 	}
 
+	mustFail("active_release on draft", `UPDATE courses SET active_release_id=$2 WHERE id=$1`, course, r1)
 	verify(r1)
 	verify(o1)
+	mustFail("active_release of another course", `UPDATE courses SET active_release_id=$2 WHERE id=$1`, course, o1)
+	mustExec(t, pool, `UPDATE courses SET active_release_id=$2 WHERE id=$1`, course, r1)
 	mustFail("verified manifest update", `UPDATE content_releases SET manifest='{"x":1}' WHERE id=$1`, r1)
 
 	// enrollment pointing at another course's release is rejected
