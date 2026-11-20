@@ -199,7 +199,8 @@ func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilte
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free, c.is_public,
 		        c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
-		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at
+		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at,
+		        (SELECT count(*) FROM enrollments e WHERE e.course_id = c.id)
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
 		 `+where+fmt.Sprintf(` ORDER BY c.created_at DESC LIMIT $%d OFFSET $%d`, n, n+1),
@@ -215,7 +216,7 @@ func (r *Repo) ListCourses(ctx context.Context, orgID string, filter CourseFilte
 		if err := rows.Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description,
 			&c.CoverURL, &c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents,
 			&c.IsFree, &c.IsPublic, &c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount,
-			&c.StartsAt, &c.EndsAt, &c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt); err != nil {
+			&c.StartsAt, &c.EndsAt, &c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt, &c.EnrollmentCount); err != nil {
 			return nil, 0, fmt.Errorf("courses: scan: %w", err)
 		}
 		out = append(out, c)
@@ -302,7 +303,8 @@ func (r *Repo) ListPublicCourses(ctx context.Context, limit, offset int) ([]Cour
 		`SELECT c.id, c.org_id, c.creator_id, c.title, c.slug, c.description, c.cover_url,
 		        c.difficulty, c.tags, c.status, c.forked_from_id, c.price_cents, c.is_free,
 		        c.is_public, c.estimated_hours, c.duration_days, u.name, cr.avg_rating, COALESCE(cr.review_count, 0),
-		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at
+		        c.starts_at, c.ends_at, c.certificate_threshold_percent, c.created_at, c.updated_at,
+		        (SELECT count(*) FROM enrollments e WHERE e.course_id = c.id)
 		 FROM courses c
 		 JOIN users u ON u.id = c.creator_id`+courseRatingJoin+`
 		 `+where+` ORDER BY COALESCE(cr.review_count, 0) DESC, c.created_at DESC LIMIT $1 OFFSET $2`,
@@ -318,7 +320,7 @@ func (r *Repo) ListPublicCourses(ctx context.Context, limit, offset int) ([]Cour
 		if err := rows.Scan(&c.ID, &c.OrgID, &c.CreatorID, &c.Title, &c.Slug, &c.Description,
 			&c.CoverURL, &c.Difficulty, &c.Tags, &c.Status, &c.ForkedFromID, &c.PriceCents,
 			&c.IsFree, &c.IsPublic, &c.EstimatedHours, &c.DurationDays, &c.InstructorName, &c.AvgRating, &c.ReviewCount,
-			&c.StartsAt, &c.EndsAt, &c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt); err != nil {
+			&c.StartsAt, &c.EndsAt, &c.CertificateThresholdPercent, &c.CreatedAt, &c.UpdatedAt, &c.EnrollmentCount); err != nil {
 			return nil, 0, fmt.Errorf("courses: public scan: %w", err)
 		}
 		out = append(out, c)
