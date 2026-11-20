@@ -15,12 +15,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/ai"
-	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
-	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/labheartbeat"
+	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/labkinds"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/pricing"
@@ -159,25 +159,12 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 		return nil, ErrLabNotPublished
 	}
 
-	// 2b. A bundle course whose active release was yanked (or never verified)
-	// takes no new sessions; sessions already running are untouched.
-	// The resolved release is pinned on the session row (release_id).
-	var releaseID *string
-	if lab.CourseID != nil {
-		releaseID, err = servable.Resolve(ctx, s.pool, *lab.CourseID)
-		if err != nil {
-			return nil, fmt.Errorf("labs.StartSession: %w", err)
-		}
-	}
-	// A tenant bundle may only run platform images (labimages), whatever the org's own allowlist says.
-	if releaseID != nil {
-		tenant, err := servable.IsTenant(ctx, s.pool, *releaseID)
-		if err != nil {
-			return nil, fmt.Errorf("labs.StartSession: %w", err)
-		}
-		if tenant && !labimages.Allowed(lab.Environment) {
-			return nil, ErrImageNotAllowed
-		}
+	// 2b. Work from the config frozen on the published version: lab_definitions
+	// is only the current copy a later release overwrites. The release and the
+	// version are re-read together under lock inside the transaction below.
+	lab, err = s.repo.WithVersionConfig(ctx, s.pool, lab, *lab.PublishedVersionID)
+	if err != nil {
+		return nil, fmt.Errorf("labs.StartSession: %w", err)
 	}
 
 	// 3. Check idempotency key — return the existing session if present AND
@@ -214,11 +201,6 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	orgCfg, err := s.repo.GetOrgConfig(ctx, orgID)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Service.StartSession: get org config: %w", err)
-	}
-
-	// 4b. Image allowlist (see imageAllowed).
-	if !s.imageAllowed(orgCfg, lab.Environment) {
-		return nil, ErrImageNotAllowed
 	}
 
 	// 4c. Circuit breaker: refuse new sessions for a lab that's been failing
@@ -260,6 +242,26 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	// StartSession call for the same org blocks here until the first commits.
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", orgID); err != nil {
 		return nil, fmt.Errorf("labs.Service.StartSession: advisory lock: %w", err)
+	}
+
+	// 4b. Pin the published version and the active release together (see
+	// pinStart), then apply the image rules to the config being pinned.
+	versionID, releaseID, lab, err := s.pinStart(ctx, tx, lab)
+	if err != nil {
+		return nil, fmt.Errorf("labs.StartSession: %w", err)
+	}
+	if !s.imageAllowed(orgCfg, lab.Environment) {
+		return nil, ErrImageNotAllowed
+	}
+	// A tenant bundle may only run platform images (labimages), whatever the org's own allowlist says.
+	if releaseID != nil {
+		tenant, err := servable.IsTenant(ctx, tx, *releaseID)
+		if err != nil {
+			return nil, fmt.Errorf("labs.StartSession: %w", err)
+		}
+		if tenant && !labimages.Allowed(lab.Environment) {
+			return nil, ErrImageNotAllowed
+		}
 	}
 
 	freeTier := false
@@ -390,15 +392,15 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	}
 	session, err := s.repo.CreateSession(ctx, tx, CreateSessionParams{
 		MissionStartedAt: missionStartedAt,
-		ReleaseID:     releaseID,
-		LabID:         labID,
-		TaskVersionID: *lab.PublishedVersionID,
-		UserID:        userID,
-		OrgID:         orgID,
-		ExpiresAt:     expiresAt,
-		IsTest:        isTest,
-		ModuleID:      moduleID,
-		VariantKey:    variantKey,
+		ReleaseID:        releaseID,
+		LabID:            labID,
+		TaskVersionID:    versionID,
+		UserID:           userID,
+		OrgID:            orgID,
+		ExpiresAt:        expiresAt,
+		IsTest:           isTest,
+		ModuleID:         moduleID,
+		VariantKey:       variantKey,
 	})
 	if err != nil {
 		if errors.Is(err, ErrSessionActive) {
@@ -435,6 +437,48 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	}
 
 	return session, nil
+}
+
+// pinStart resolves, inside the start transaction, the task version and the
+// bundle release a new session is pinned to. A shared advisory lock on the
+// course (the one Activate takes exclusively) plus FOR SHARE on the lab and
+// course rows makes the pair one consistent read: an activation either
+// committed before it or waits until this transaction ends, so a session never
+// pairs release N's version with release N+1's course. A yanked release is
+// refused by servable.Resolve here and, for the race that remains, by the
+// lab_sessions trigger (which reads the release FOR SHARE). The returned lab
+// carries the pinned version's config.
+func (s *Service) pinStart(ctx context.Context, tx pgx.Tx, lab *LabDefinition) (string, *string, *LabDefinition, error) {
+	var releaseID *string
+	var publishedID *string
+	var published bool
+	if lab.CourseID != nil {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock_shared(hashtextextended($1, 0))`, *lab.CourseID); err != nil {
+			return "", nil, nil, fmt.Errorf("pinStart: lock course: %w", err)
+		}
+		if err := tx.QueryRow(ctx, `SELECT l.published_version_id::text, l.is_published
+			FROM lab_definitions l JOIN courses c ON c.id = l.course_id
+			WHERE l.id = $1 FOR SHARE OF l, c`, lab.ID).Scan(&publishedID, &published); err != nil {
+			return "", nil, nil, fmt.Errorf("pinStart: read lab: %w", err)
+		}
+		var err error
+		if releaseID, err = servable.Resolve(ctx, tx, *lab.CourseID); err != nil {
+			return "", nil, nil, fmt.Errorf("pinStart: %w", err)
+		}
+	} else if err := tx.QueryRow(ctx, `SELECT published_version_id::text, is_published FROM lab_definitions WHERE id = $1 FOR SHARE`, lab.ID).Scan(&publishedID, &published); err != nil {
+		return "", nil, nil, fmt.Errorf("pinStart: read lab: %w", err)
+	}
+	if !published || publishedID == nil {
+		return "", nil, nil, ErrLabNotPublished
+	}
+	if lab.PublishedVersionID == nil || *lab.PublishedVersionID != *publishedID {
+		var err error
+		if lab, err = s.repo.WithVersionConfig(ctx, tx, lab, *publishedID); err != nil {
+			return "", nil, nil, fmt.Errorf("pinStart: %w", err)
+		}
+		lab.PublishedVersionID = publishedID
+	}
+	return *publishedID, releaseID, lab, nil
 }
 
 // provisionContainer runs in a goroutine. It acquires a sandbox — pre-warmed
@@ -967,7 +1011,7 @@ func (s *Service) ResetSession(ctx context.Context, sessionID, userID string) (*
 		return nil, nil, ErrSessionNotRunning
 	}
 
-	lab, err := s.repo.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := s.repo.GetLabForSession(ctx, session)
 	if err != nil {
 		return nil, nil, fmt.Errorf("labs.Service.ResetSession: get lab: %w", err)
 	}
@@ -1166,7 +1210,7 @@ func (s *Service) VerifyTask(ctx context.Context, sessionID, taskID, userID, cod
 	// Load the lab once so both branches can dispatch on lab_type and, on
 	// pass, resolve hint penalty / module-completion wiring without a second
 	// fetch inside the branch itself.
-	lab, err := s.repo.GetLab(ctx, session.LabID, session.OrgID)
+	lab, err := s.repo.GetLabForSession(ctx, session)
 	if err != nil {
 		return nil, fmt.Errorf("labs.Service.VerifyTask: get lab: %w", err)
 	}

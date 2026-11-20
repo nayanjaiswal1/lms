@@ -172,10 +172,27 @@ func renderLabRows(out *strings.Builder, o Options, courseID, moduleID, idKey, t
 	if versioned {
 		onConflict = "DO NOTHING" // a version is immutable once cut; sessions pin it
 	}
-	fmt.Fprintf(out,
-		"INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)\nVALUES (%s, %s, %d, %s::jsonb, %s)\nON CONFLICT (lab_id, version) %s;\n\n",
-		sqlString(versionID), sqlString(labID), version, dollarQuote("json", string(tasksJSON)), sqlString(o.CreatorID), onConflict,
-	)
+	if versioned {
+		// The version carries the runtime config sessions pin (image, scripts,
+		// limits); lab_definitions keeps only the current copy.
+		fmt.Fprintf(out,
+			"INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by, environment, setup_script, run_script, max_duration, max_resets, preview_port, hint_penalty_pct, workspace_layout)\nVALUES (%s, %s, %d, %s::jsonb, %s, %s, %s, %s, %s, %s, %s, %s, %s)\nON CONFLICT (lab_id, version) %s;\n\n",
+			sqlString(versionID), sqlString(labID), version, dollarQuote("json", string(tasksJSON)), sqlString(o.CreatorID),
+			sqlString(spec.Environment), dollarQuote("script", setupScript), runScript,
+			sqlInt(maxDuration), sqlInt(maxResets), sqlInt(spec.PreviewPort), sqlInt(spec.HintPenaltyPct), sqlString(workspaceLayout), onConflict,
+		)
+	} else {
+		fmt.Fprintf(out,
+			"INSERT INTO lab_task_versions (id, lab_id, version, tasks, published_by)\nVALUES (%s, %s, %d, %s::jsonb, %s)\nON CONFLICT (lab_id, version) %s;\n\n",
+			sqlString(versionID), sqlString(labID), version, dollarQuote("json", string(tasksJSON)), sqlString(o.CreatorID), onConflict,
+		)
+		// The in-place version 1 mirrors the lab's config (the insert trigger
+		// only fills it on first creation).
+		fmt.Fprintf(out,
+			"UPDATE lab_task_versions v SET environment=l.environment, setup_script=l.setup_script, run_script=l.run_script, max_duration=l.max_duration, max_resets=l.max_resets, preview_port=l.preview_port, hint_penalty_pct=l.hint_penalty_pct, workspace_layout=l.workspace_layout FROM lab_definitions l WHERE v.id = %s AND l.id = v.lab_id;\n\n",
+			sqlString(versionID),
+		)
+	}
 
 	// 3b. lab_task_version_items — the rows sessions actually read.
 	//     Repo.GetPublishedVersion selects from this table (the tasks JSONB

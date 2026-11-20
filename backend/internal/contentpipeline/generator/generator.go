@@ -39,7 +39,9 @@ type Options struct {
 	Additive bool
 	// LabVersion > 0 emits lab_task_versions with that version number as
 	// insert-only rows (ids derived from it), so a release never rewrites a
-	// version running sessions pin. 0 keeps the first-party in-place version 1.
+	// version running sessions pin; quiz output likewise cuts question versions
+	// numbered by it (attempts pin theirs). 0 keeps the first-party in-place
+	// version 1.
 	LabVersion int
 }
 

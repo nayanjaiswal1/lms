@@ -209,6 +209,15 @@ func (s *Service) publishLab(ctx context.Context, tx pgx.Tx, in publishIn) (*pub
 		WHERE id = $1`, labID, out.VersionID, in.Build.ID, kind.Image(), kind.SetupScript(), previewPort); err != nil {
 		return nil, fmt.Errorf("labbuild.Service.publishLab: publish: %w", err)
 	}
+	// The version pins the config the lab was just given (the insert above ran
+	// before it, so the version trigger saw the previous values).
+	if !out.Unchanged {
+		if _, err := tx.Exec(ctx, `
+			UPDATE public.lab_task_versions SET environment = $2, setup_script = $3, preview_port = $4 WHERE id = $1`,
+			out.VersionID, kind.Image(), kind.SetupScript(), previewPort); err != nil {
+			return nil, fmt.Errorf("labbuild.Service.publishLab: pin version config: %w", err)
+		}
+	}
 	if in.Catalog != nil {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO public.lab_catalog_meta (lab_id, stack, category, difficulty, skills)

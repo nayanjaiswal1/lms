@@ -454,7 +454,7 @@ func (h *Handler) HandleVerifyTask(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	lab, err := h.repo.GetLab(r.Context(), session.LabID, claims.OrgID)
+	lab, err := h.repo.GetLabForSession(r.Context(), session)
 	if err != nil {
 		writeDomainError(w, err)
 		return

@@ -387,6 +387,40 @@ func (r *Repo) ListAssessmentQuestions(ctx context.Context, assessmentID string,
 	return out, rows.Err()
 }
 
+// ListAttemptQuestions returns the questions an attempt was started with, with
+// the content version each answer row pinned (attempt_answers.version_id), so
+// resuming after the assessment was repointed at a newer release still shows
+// what the student began with. Questions added to the assessment since are not
+// part of the attempt and are not returned.
+func (r *Repo) ListAttemptQuestions(ctx context.Context, attemptID string) ([]AssessmentQuestion, error) {
+	rows, err := r.pool.Query(ctx,
+		`SELECT aq.id, aq.assessment_id, aq.question_id, ans.version_id, aq.position,
+		        aq.points, q.type, q.title, q.difficulty, q.tags, cv.content
+		 FROM attempt_answers ans
+		 JOIN assessment_questions aq ON aq.id = ans.assessment_question_id
+		 JOIN questions q ON q.id = aq.question_id
+		 JOIN question_versions cv ON cv.id = ans.version_id
+		 WHERE ans.attempt_id = $1
+		 ORDER BY aq.position`, attemptID)
+	if err != nil {
+		return nil, fmt.Errorf("assessment: list attempt questions: %w", err)
+	}
+	defer rows.Close()
+
+	out := []AssessmentQuestion{}
+	for rows.Next() {
+		var aq AssessmentQuestion
+		var content []byte
+		if err := rows.Scan(&aq.ID, &aq.AssessmentID, &aq.QuestionID, &aq.VersionID,
+			&aq.Position, &aq.Points, &aq.Type, &aq.Title, &aq.Difficulty, &aq.Tags, &content); err != nil {
+			return nil, fmt.Errorf("assessment: scan attempt question: %w", err)
+		}
+		aq.Content = content
+		out = append(out, aq)
+	}
+	return out, rows.Err()
+}
+
 // recomputeTotals refreshes total_points and the derived type (mcq/coding/mixed).
 func recomputeTotals(ctx context.Context, tx pgx.Tx, assessmentID string) error {
 	_, err := tx.Exec(ctx,

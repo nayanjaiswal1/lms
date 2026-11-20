@@ -382,9 +382,12 @@ func TestRender_TenantNamespaceAdditive(t *testing.T) {
 	require.Contains(t, out, canonical.ID(ns+"test-course", "course"))
 	require.NotContains(t, out, canonical.ID("test/section/lesson", "module"))
 	require.NotContains(t, out, seededOrgID)
-	for _, banned := range []string{"BEGIN;", "COMMIT;", "DELETE FROM", "INSERT INTO enrollments"} {
+	for _, banned := range []string{"BEGIN;", "COMMIT;", "INSERT INTO enrollments"} {
 		require.NotContains(t, out, banned)
 	}
+	// The only delete is a removed quiz question nobody has answered yet.
+	require.Equal(t, 1, strings.Count(out, "DELETE FROM"))
+	require.Contains(t, out, "NOT EXISTS (SELECT 1 FROM attempt_answers")
 	require.Contains(t, base, canonical.ID("test/section/lesson", "module"), "empty namespace keeps first-party ids")
 }
 
