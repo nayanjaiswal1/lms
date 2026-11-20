@@ -20,6 +20,7 @@ func runPublish(args []string) error {
 	all := fs.Bool("all", false, "publish every bundle course in plan order, stopping at the first failure")
 	vres := fs.String("verify-result", "", "`mf verify --out` JSON for --course; for --all a directory holding <slug>.json per course")
 	blocks := fs.Bool("blocks-verified", false, "attest that CI's `coursegen blocks verify` stage passed (covers recipe/code labs the verifier skips); pass only after that stage succeeded")
+	bootstrap := fs.Bool("bootstrap", false, "also create courses that do not exist at all (an empty database) as release #1; legacy-existing courses still need `mf backfill`")
 	dry := fs.Bool("dry-run", false, "run everything but roll back; upload no blob")
 	yes := fs.Bool("yes", false, "confirm the target printed above; required for any write")
 	if err := fs.Parse(args); err != nil {
@@ -68,7 +69,7 @@ func runPublish(args []string) error {
 	}
 	defer t.close()
 	for _, slug := range slugs {
-		res, err := t.svc.PublishFirstParty(t.ctx, slug, trees[slug], atts[slug], *dry)
+		res, err := t.svc.PublishFirstParty(t.ctx, slug, trees[slug], atts[slug], contentrelease.PublishOptions{DryRun: *dry, Bootstrap: *bootstrap})
 		if err != nil {
 			return fmt.Errorf("%s: %w", slug, err)
 		}

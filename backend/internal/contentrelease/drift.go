@@ -62,13 +62,11 @@ func (s *Service) checkCourseDrift(ctx context.Context, orgID, courseID, slug st
 	if err != nil {
 		return err
 	}
-	// Backfill adopts a first-party course's legacy rows (in-place version 1,
-	// LabVersion 0) as release #1; every later release cuts versions by seq.
-	labVersion := rel.Seq
-	if m.IDNamespace == "" && rel.Seq == 1 {
-		labVersion = 0
+	creator, err := s.courseCreator(ctx, orgID, courseID)
+	if err != nil {
+		return err
 	}
-	a, err := s.render(ctx, orgID, rel, tree, m, labVersion)
+	a, err := s.render(orgID, creator, rel, tree, m)
 	if err != nil {
 		return err
 	}

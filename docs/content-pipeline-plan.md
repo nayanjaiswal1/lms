@@ -151,6 +151,12 @@ Scope today: 11 courses under `content/courses/` (863 `.md` files), `content/lab
 - When all 11 courses are `bundle` and a week is clean: delete `content/courses/**.md`, `coursegen generate`/seed code, `scripts/import-lab-artifacts.sh`, `ci-lab-artifacts.sh`, Jenkins stages `Lab artifacts`/`Check labs`/`Seed content`/`Import labs` (replace with one stage "Platform images"). Remove dead code/imports per global rule.
 - Update `docs/README.md`, `create-course` skill, project CLAUDE.md.
 
+**M9 as implemented (slice M9a; deviates from the list above)**
+- First-party content reaches a database only as bundles. `mf publish --bootstrap` creates a course that does not exist at all (empty database) as release #1 through the normal additive activation (platform org, platform author from `platform-author.sql`/`dev_seed.sql`, in-place lab versions like a backfilled course), under the same attestation rules and `--yes` guard; a legacy-existing course still needs `mf backfill`.
+- `scripts/db-seed-courses.sh` keeps the non-course fixtures (platform author on k8s, `lab-blocks.generated.sql`, roadmaps, learning-plan templates, course-post-seed, path_icons) and replaces the `*.generated.sql` loop by `scripts/content-publish.sh` (`mf publish --all --bootstrap` inside the dev backend container or the backend pod). Jenkins `Seed content` became `Publish content`: it unstashes the `Bundle verify` results (`scripts/ci-bundle-verify.sh`, `mf verify --out` per bundle on the same agent as `Lab artifacts`) and publishes with `--blocks-verified` after `Check labs` passed.
+- Deviation: stages `Lab artifacts`, `Lab images`, `Check labs`, `Import labs` and `import-lab-artifacts.sh`/`ci-lab-artifacts.sh` are KEPT. Platform recipes (lab-blocks, debug labs) stay platform-owned (see Decisions), and the bundle verifier skips recipe and code labs, so removing them would drop debug-lab verification. Nothing replaces them with "Platform images" yet.
+- Left for M9b: delete `content/courses/**.md`, `coursegen generate`/seed code and the `*.generated.sql` course fixtures (`lab-blocks.generated.sql` stays), update the `create-course` skill, `docs/content-pipeline.md` and project CLAUDE.md.
+
 **M10 — Image consolidation (independent, after M9)**
 - 14 → ~5 images; each manifest carries digest. Do per-image with verify rerun; never change an image and content in the same PR.
 

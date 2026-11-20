@@ -139,7 +139,7 @@ func (e legacyEnv) pinned(t *testing.T) (enrollments, sessions int) {
 // publish releases tree as the course's next release with a passing attestation for its digest.
 func (e legacyEnv) publish(t *testing.T, tree bundle.Tree) contentrelease.PublishResult {
 	t.Helper()
-	res, err := e.svc.PublishFirstParty(context.Background(), e.slug, tree, attestFor(t, tree), false)
+	res, err := e.svc.PublishFirstParty(context.Background(), e.slug, tree, attestFor(t, tree), contentrelease.PublishOptions{})
 	require.NoError(t, err)
 	return res
 }
@@ -275,17 +275,17 @@ func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	var modulesBefore int
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM course_modules WHERE course_id = $1 AND deleted_at IS NULL`, e.courseID).Scan(&modulesBefore))
 
-	_, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, false)
+	_, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, contentrelease.PublishOptions{})
 	require.ErrorIs(t, err, contentrelease.ErrNotVerified)
 	wrong := attestFor(t, treeOf(t, gitCourse(t)))
-	_, err = e.svc.PublishFirstParty(ctx, e.slug, tree, wrong, false)
+	_, err = e.svc.PublishFirstParty(ctx, e.slug, tree, wrong, contentrelease.PublishOptions{})
 	require.ErrorIs(t, err, contentrelease.ErrNotVerified)
 	_, active := e.courseRow(t)
 	var seq int
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT seq FROM content_releases WHERE id = $1`, *active).Scan(&seq))
 	require.Equal(t, 1, seq, "a refused publish releases nothing")
 
-	dry, err := e.svc.PublishFirstParty(ctx, e.slug, tree, attestFor(t, tree), true)
+	dry, err := e.svc.PublishFirstParty(ctx, e.slug, tree, attestFor(t, tree), contentrelease.PublishOptions{DryRun: true})
 	require.NoError(t, err)
 	require.True(t, dry.Changed)
 	_, stillActive := e.courseRow(t)
@@ -319,7 +319,7 @@ func TestPublishFirstPartyEditAndAddModule(t *testing.T) {
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT count(*) FROM enrollments e JOIN content_releases r ON r.id = e.release_id WHERE e.course_id = $1 AND r.seq = 1`, e.courseID).Scan(&pinnedTo))
 	require.Equal(t, 2, pinnedTo)
 
-	again, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, false)
+	again, err := e.svc.PublishFirstParty(ctx, e.slug, tree, contentrelease.Attestation{}, contentrelease.PublishOptions{})
 	require.NoError(t, err)
 	require.False(t, again.Changed, "the active digest needs no attestation and changes nothing")
 	require.Equal(t, 2, again.Release.Seq)
@@ -580,4 +580,69 @@ func TestCheckDriftReportsLiveRowsThatDifferFromActiveRelease(t *testing.T) {
 	require.Len(t, rep.Mismatch, 1)
 	require.Contains(t, rep.Mismatch[0], "git (release #2)")
 	require.Contains(t, rep.Mismatch[0], "content_body")
+}
+
+// Replaces the old blank-database fixture test. A fresh database has no legacy seed: bootstrap creates every first-party
+// course as release #1 through the normal activation. The result must equal what
+// the legacy fixtures plus Backfill produce (same content and version rows, drift
+// check clean), carry the platform lab recipes, and a second run is a no-op.
+func TestPublishBootstrapEmptyDatabaseEqualsLegacyBaseline(t *testing.T) {
+	ctx := context.Background()
+	legacy := testdb.New(t)
+	files, err := filepath.Glob(filepath.Join(fixturesDir, "*.generated.sql"))
+	require.NoError(t, err)
+	sort.Strings(files)
+	for _, f := range append([]string{filepath.Join(fixturesDir, "dev_seed.sql")}, files...) {
+		sql, err := os.ReadFile(f)
+		require.NoError(t, err)
+		_, err = legacy.Exec(ctx, string(sql))
+		require.NoError(t, err, f)
+	}
+
+	pool := testdb.New(t)
+	sql, err := os.ReadFile(filepath.Join(fixturesDir, "platform-author.sql"))
+	require.NoError(t, err)
+	_, err = pool.Exec(ctx, string(sql))
+	require.NoError(t, err)
+	svc := contentrelease.New(pool, &memStore{objs: map[string][]byte{}})
+
+	trees := map[string]bundle.Tree{}
+	for _, slug := range contentrelease.BackfillOrder {
+		trees[slug], err = bundle.ReadDir(filepath.Join(bundlesDir, slug))
+		require.NoError(t, err, slug)
+	}
+	_, err = svc.PublishFirstParty(ctx, "git", trees["git"], attestFor(t, trees["git"]), contentrelease.PublishOptions{})
+	require.ErrorIs(t, err, contentrelease.ErrNotFound, "without --bootstrap a missing course is refused")
+	_, err = svc.PublishFirstParty(ctx, "git", trees["git"], contentrelease.Attestation{}, contentrelease.PublishOptions{Bootstrap: true})
+	require.ErrorIs(t, err, contentrelease.ErrNotVerified, "bootstrap needs the same attestation")
+
+	for _, slug := range contentrelease.BackfillOrder {
+		res, err := svc.PublishFirstParty(ctx, slug, trees[slug], attestFor(t, trees[slug]), contentrelease.PublishOptions{Bootstrap: true})
+		require.NoError(t, err, slug)
+		require.True(t, res.Changed && res.Created, slug)
+		require.Equal(t, 1, res.Release.Seq, slug)
+		got := legacyEnv{pool: pool, courseID: canonical.ID(slug, "course")}.state(t)
+		want := legacyEnv{pool: legacy, courseID: canonical.ID(slug, "course")}.state(t)
+		for _, k := range []string{"modules", "versions"} {
+			require.Equal(t, want[k], got[k], "%s: %s equals the legacy baseline", slug, k)
+		}
+		var source string
+		var active *string
+		require.NoError(t, pool.QueryRow(ctx, `SELECT source, active_release_id::text FROM courses WHERE id = $1`, canonical.ID(slug, "course")).Scan(&source, &active))
+		require.Equal(t, "bundle", source, slug)
+		require.Equal(t, res.Release.ID, *active, slug)
+	}
+	rep, err := svc.CheckDrift(ctx)
+	require.NoError(t, err)
+	require.Equal(t, len(contentrelease.BackfillOrder), rep.Checked)
+	require.Empty(t, rep.Mismatch)
+	var recipes int
+	require.NoError(t, pool.QueryRow(ctx, `SELECT count(*) FROM lab_recipes WHERE is_platform`).Scan(&recipes))
+	require.Positive(t, recipes)
+
+	for _, slug := range contentrelease.BackfillOrder {
+		res, err := svc.PublishFirstParty(ctx, slug, trees[slug], contentrelease.Attestation{}, contentrelease.PublishOptions{Bootstrap: true})
+		require.NoError(t, err, slug)
+		require.False(t, res.Changed, slug)
+	}
 }

@@ -62,13 +62,16 @@ Usage:
       order for --all; stops at the first failure). Uses DATABASE_URL and the
       MINIO_* blob storage env. --dry-run rolls back and uploads nothing.
   mf publish --bundles DIR (--course SLUG | --all) [--verify-result FILE|DIR]
-             [--blocks-verified] [--dry-run] --yes
+             [--blocks-verified] [--bootstrap] [--dry-run] --yes
       Release edited bundles of backfilled first-party courses: a bundle whose
       digest is already active is a no-op; otherwise it becomes the next release
       and is activated in one transaction. The release is verified only with a
       passing result for its exact digest (mf verify --out; for --all a directory
       of <slug>.json). Labs the verifier skips (recipe/code) need --blocks-verified,
       which CI passes only after "coursegen blocks verify" succeeded.
+      --bootstrap also creates a course that does not exist at all (empty
+      database; needs platform-author.sql) as release #1, under the same
+      attestation rules; a legacy-existing course still needs mf backfill.
   mf drift --bundles DIR --baseline FILE
       Offline: build every bundle and compare row ids and hashes with the
       baseline; non-zero exit on any difference.

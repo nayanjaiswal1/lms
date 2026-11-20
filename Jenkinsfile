@@ -9,9 +9,9 @@
 // Stages (shell lives in scripts/, this file only describes the flow):
 //   Prepare            secrets file, image tag, public host, what changed since the last green build (scripts/ci-changed.sh:
 //                      a polled docs/CI-only commit skips everything below; unchanged backend/frontend skip their tests)
-//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Lab images
+//   Build & Test       parallel, failFast: Backend (Test > Image) | Frontend (Check > Image) | Cluster setup | Lab artifacts | Bundle verify | Lab images
 //   Resolve version    vX.Y.Z when this commit is a tagged release, else <last release>-dev.<build>+<sha>
-//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) > Seed content > Import labs > Monitoring
+//   Release            Tag images (releases only) > Check labs (gate) > Deploy (backup + migrate initContainer + helm) > Publish content > Import labs > Monitoring
 //   Post-deploy checks parallel: Public smoke | Verify
 
 // Runs cmd with IMAGE_REGISTRY = this build's PUSH_REGISTRY (blank = import into local k3s, nothing leaves the LAN);
@@ -253,6 +253,18 @@ pipeline {
             sh 'rm -rf lab-cache-new'
           }
         }
+        // First-party course bundles verified the way tenants' are (mf verify: solution passes, untouched starter and empty
+        // sandbox fail, three seeds, no network) on the same agent as 'Lab artifacts'. Recipe/code labs are skipped by the
+        // verifier and covered by 'Lab artifacts' + 'Check labs'. Results are stashed for 'Publish content' (no graders in them).
+        stage('Bundle verify') {
+          when { expression { isLocal() } }
+          agent { label env.CHECK_NODE }
+          steps {
+            sh 'bash scripts/ci-bundle-verify.sh bundle-verify'
+            stash name: 'bundle-verify', includes: 'bundle-verify/**'
+            sh 'rm -rf bundle-verify'
+          }
+        }
         stage('Lab images') {
           when { expression { isLocal() } }
           steps {
@@ -266,7 +278,7 @@ pipeline {
       }
     }
     // Roll out: the gate proves every lab has a verified artifact BEFORE the backend is replaced, then deploy,
-    // content seed and lab import in order.
+    // content publish and lab import in order.
     stage('Release') {
       when { expression { env.SKIP_BUILD != 'true' } }
       stages {
@@ -305,18 +317,23 @@ pipeline {
             '''
           }
         }
+        // First-party courses reach the database only as content bundles: `mf publish --all --bootstrap` inside the deployed
+        // backend (scripts/content-publish.sh), with the 'Bundle verify' results and the blocks-verified attestation ('Check labs'
+        // passed before Deploy). A fresh database gets release #1; a bundle already served is a no-op; a course whose digest
+        // changed without a passing verify result fails the build here. The same script then loads the roadmap/plan/icon fixtures.
+        // Platform lab recipes stay platform-owned: the labset import below only updates recipes that already exist as platform
+        // recipes, which the published bundles create.
+        stage('Publish content') {
+          when { expression { isLocal() } }
+          steps {
+            unstash 'bundle-verify'
+            sh 'SEED_TARGET=k8s VERIFY_DIR=bundle-verify MF_BLOCKS_VERIFIED=1 bash scripts/db-seed-courses.sh'
+            sh 'rm -rf bundle-verify'
+          }
+        }
         // Publish the CI-verified platform labs into the deployed backend, local or over SSH (DEPLOY_TARGET=user@host).
         // For a local target the cache was already proved complete by 'Check labs'; a remote target has no pre-deploy gate
         // (its lab image is only built inside deploy-remote-k3s.sh), so a missing artifact fails here, after the rollout.
-        // The labset import only updates recipes that already exist as platform recipes, so a fresh or reset
-        // database needs the generated course fixtures first. They are idempotent (ON CONFLICT upserts).
-        stage('Seed content') {
-          when { expression { isLocal() } }
-          steps {
-            // a rejected fixture (e.g. a lab block changed without a version bump) fails the build here, not later as a stale-build import error
-            sh 'SEED_TARGET=k8s bash scripts/db-seed-courses.sh'
-          }
-        }
         stage('Import labs') {
           steps {
             unstash 'lab-cache-new'

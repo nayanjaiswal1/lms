@@ -25,7 +25,7 @@ dev-reset: dev-down
 	@until docker exec mindforge_postgres_dev pg_isready -U $$(grep '^POSTGRES_USER=' .env | cut -d= -f2) > /dev/null 2>&1; do sleep 1; done
 	@bash scripts/db-migrate.sh
 	@bash scripts/db-seed.sh
-	@bash scripts/db-seed-courses.sh
+	@MF_BLOCKS_VERIFIED=1 bash scripts/db-seed-courses.sh
 
 # ─── Database ────────────────────────────────────────────────────────────────
 
@@ -37,6 +37,12 @@ migrate-create:
 
 seed:
 	@bash scripts/db-seed.sh
+
+# Courses: `mf verify` every content/bundles/<slug> (needs Docker), then `mf publish --all --bootstrap` inside the dev
+# backend, then the roadmap/plan/icon fixtures. MF_BLOCKS_VERIFIED=1 attests the checked-out commit's platform lab blocks
+# passed CI's `coursegen blocks verify`; unset it to refuse bundles that have recipe/code labs.
+seed-courses:
+	@MF_BLOCKS_VERIFIED=1 bash scripts/db-seed-courses.sh
 
 # ─── Run services ────────────────────────────────────────────────────────────
 

@@ -21,7 +21,7 @@ import (
 // Tenant ingest always passes its own org/creator and never reaches these.
 const (
 	PlatformOrgID      = "00000000-0000-0000-0000-000000000001"
-	seededInstructorID = "00000000-0000-0000-0000-000000000012" // course creator_id / created_by
+	PlatformAuthorID   = "00000000-0000-0000-0000-000000000012" // course creator_id / created_by (platform-author.sql, dev_seed.sql)
 	seededStudentID    = "00000000-0000-0000-0000-000000000014" // student@sadhaklab.in, auto-enrolled
 )
 
@@ -51,7 +51,7 @@ func (o Options) withDefaults() Options {
 		o.OrgID = PlatformOrgID
 	}
 	if o.CreatorID == "" {
-		o.CreatorID = seededInstructorID
+		o.CreatorID = PlatformAuthorID
 	}
 	return o
 }

@@ -78,12 +78,36 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	if err != nil {
 		return activation{}, err
 	}
-	return s.render(ctx, orgID, rel, tree, m, rel.Seq)
+	creator, err := s.courseCreator(ctx, orgID, rel.CourseID)
+	if err != nil {
+		return activation{}, err
+	}
+	return s.render(orgID, creator, rel, tree, m)
+}
+
+// courseCreator reads the creator of an existing org-owned course.
+func (s *Service) courseCreator(ctx context.Context, orgID, courseID string) (string, error) {
+	var creator string
+	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, courseID, orgID).Scan(&creator); err != nil {
+		return "", fmt.Errorf("contentrelease.Activate: course: %w", err)
+	}
+	return creator, nil
+}
+
+// labVersion numbers the lab and question versions a release cuts. Backfill
+// adopts a first-party course's legacy rows (in-place version 1, 0) as release
+// #1, and a bootstrapped first-party course starts the same way; every later
+// release cuts versions by its seq.
+func labVersion(m release.Manifest, seq int) int {
+	if m.IDNamespace == "" && seq == 1 {
+		return 0
+	}
+	return seq
 }
 
 // render turns an already loaded and digest-checked bundle into its activation.
-// labVersion numbers the lab/question versions it cuts (generator.Options.LabVersion).
-func (s *Service) render(ctx context.Context, orgID string, rel Release, tree bundle.Tree, m release.Manifest, labVersion int) (activation, error) {
+// creator is the course's creator_id; versions are cut as labVersion says.
+func (s *Service) render(orgID, creator string, rel Release, tree bundle.Tree, m release.Manifest) (activation, error) {
 	if err := checkImages(m); err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w: %w", ErrInvalid, err)
 	}
@@ -101,11 +125,7 @@ func (s *Service) render(ctx context.Context, orgID string, rel Release, tree bu
 	if ns != "" {
 		meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
 	}
-	var creator string
-	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID).Scan(&creator); err != nil {
-		return activation{}, fmt.Errorf("contentrelease.Activate: course: %w", err)
-	}
-	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: ns, Additive: true, LabVersion: labVersion})
+	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: ns, Additive: true, LabVersion: labVersion(m, rel.Seq)})
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
