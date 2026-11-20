@@ -6,7 +6,6 @@ import (
 
 	"github.com/mindforge/backend/internal/activity"
 	"github.com/mindforge/backend/internal/habit"
-	"github.com/mindforge/backend/internal/paths"
 )
 
 // Subject is the recap email subject.
@@ -36,36 +35,33 @@ var cadenceUnit = map[habit.Cadence]string{
 	habit.CadenceMonthly: "month",
 }
 
-// HasContent reports whether a recap is worth sending: any activity in the
-// window or any active streak.
-func HasContent(counts map[string]int, streaks []HabitStreak, weeks []paths.WeekSummary) bool {
-	return len(streaks) > 0 || len(weeks) > 0 || total(counts) > 0
-}
-
-func total(counts map[string]int) int {
-	n := 0
-	for _, o := range kindOrder {
-		n += counts[o.Kind]
+// Change words a count against last week's, e.g. "+3 vs last week".
+func Change(count, previous int) string {
+	switch d := count - previous; {
+	case previous == 0:
+		return "none last week"
+	case d == 0:
+		return "same as last week"
+	default:
+		return fmt.Sprintf("%+d vs last week", d)
 	}
-	return n
 }
 
 // Render builds the plain-text body, matching the digest email's format.
-func Render(counts map[string]int, streaks []HabitStreak, weeks []paths.WeekSummary) string {
+// pageURL is the in-app recap page the email ends with.
+func Render(r Recap, pageURL string) string {
 	var b strings.Builder
-	b.WriteString("Here is your last 7 days.\n\n")
+	b.WriteString("Here is your week.\n\n")
 
-	if total(counts) > 0 {
+	if len(r.Stats) > 0 {
 		b.WriteString("Activity:\n")
-		for _, o := range kindOrder {
-			if n := counts[o.Kind]; n > 0 {
-				fmt.Fprintf(&b, "- %s: %d\n", o.Label, n)
-			}
+		for _, s := range r.Stats {
+			fmt.Fprintf(&b, "- %s: %d (%s)\n", s.Label, s.Count, Change(s.Count, s.Previous))
 		}
 		b.WriteString("\n")
 	}
 
-	for _, w := range weeks {
+	for _, w := range r.Paths {
 		fmt.Fprintf(&b, "%s: studied on %d of the last %d days.\n", w.PathTitle, w.DaysActive, weekWindow)
 		for _, n := range w.Notes {
 			fmt.Fprintf(&b, "- %s: %s\n", n.Title, n.Notes)
@@ -76,9 +72,9 @@ func Render(counts map[string]int, streaks []HabitStreak, weeks []paths.WeekSumm
 		b.WriteString(keepPacePrompt + "\n\n")
 	}
 
-	if len(streaks) > 0 {
+	if len(r.Streaks) > 0 {
 		b.WriteString("Habit streaks:\n")
-		for _, s := range streaks {
+		for _, s := range r.Streaks {
 			unit := cadenceUnit[s.Cadence]
 			plural := "s"
 			if s.Streak == 1 {
@@ -86,6 +82,8 @@ func Render(counts map[string]int, streaks []HabitStreak, weeks []paths.WeekSumm
 			}
 			fmt.Fprintf(&b, "- %s: %d %s%s\n", s.Name, s.Streak, unit, plural)
 		}
+		b.WriteString("\n")
 	}
-	return strings.TrimSpace(b.String())
+	fmt.Fprintf(&b, "See everything for this week: %s", pageURL)
+	return b.String()
 }
