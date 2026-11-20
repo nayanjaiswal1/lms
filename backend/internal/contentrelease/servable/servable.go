@@ -15,7 +15,7 @@ import (
 // ErrNotServable is returned for a bundle course that has no verified active
 // release (never activated, or its release was yanked with no replacement).
 // Running sessions and existing enrollments are not affected: only entry
-// points call Check.
+// points call Resolve.
 var ErrNotServable = errors.New("servable: course has no verified active release")
 
 // Querier is satisfied by *pgxpool.Pool and pgx.Tx.
@@ -23,21 +23,37 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Check returns ErrNotServable when courseID is a bundle course whose active
-// release is missing or not verified. Legacy courses and unknown ids pass.
-func Check(ctx context.Context, q Querier, courseID string) error {
-	var bad bool
-	err := q.QueryRow(ctx, `SELECT c.source = 'bundle' AND COALESCE(r.status, '') <> 'verified'
+// Resolve returns the release a new enrollment or lab session must be pinned
+// to: the course's active release for a bundle course (ErrNotServable when it
+// is missing or not verified), nil for legacy courses and unknown ids.
+func Resolve(ctx context.Context, q Querier, courseID string) (*string, error) {
+	var bundle bool
+	var rid *string
+	var status string
+	err := q.QueryRow(ctx, `SELECT c.source = 'bundle', c.active_release_id::text, COALESCE(r.status, '')
 		FROM courses c LEFT JOIN content_releases r ON r.id = c.active_release_id
-		WHERE c.id = $1`, courseID).Scan(&bad)
+		WHERE c.id = $1`, courseID).Scan(&bundle, &rid, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return fmt.Errorf("servable.Check: %w", err)
+		return nil, fmt.Errorf("servable.Resolve: %w", err)
 	}
-	if bad {
-		return ErrNotServable
+	if !bundle {
+		return nil, nil
 	}
-	return nil
+	if rid == nil || status != "verified" {
+		return nil, ErrNotServable
+	}
+	return rid, nil
+}
+
+// IsTenant reports whether releaseID is a tenant (org-namespaced) release, as
+// opposed to a first-party one.
+func IsTenant(ctx context.Context, q Querier, releaseID string) (bool, error) {
+	var tenant bool
+	if err := q.QueryRow(ctx, `SELECT COALESCE(manifest->>'id_namespace', '') <> '' FROM content_releases WHERE id = $1`, releaseID).Scan(&tenant); err != nil {
+		return false, fmt.Errorf("servable.IsTenant: %w", err)
+	}
+	return tenant, nil
 }

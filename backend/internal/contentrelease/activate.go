@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
+	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/contentpipeline/generator"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 )
@@ -59,7 +61,12 @@ type activation struct {
 	rel    Release
 	m      release.Manifest
 	script string
+	// i18n is the release's translated lesson bodies, materialised into
+	// module_translations (the table the learner translation endpoints read).
+	i18n []translation
 }
+
+type translation struct{ moduleID, locale, body string }
 
 // prepare loads the release's blobs and renders its upsert script. It does no
 // writes, so callers run it before opening a transaction when they can.
@@ -67,6 +74,9 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	tree, m, err := s.loadBundle(ctx, orgID, rel)
 	if err != nil {
 		return activation{}, err
+	}
+	if err := checkImages(m); err != nil {
+		return activation{}, fmt.Errorf("contentrelease.Activate: %w: %w", ErrInvalid, err)
 	}
 	c, err := bundle.ToCanonical(tree)
 	if err != nil {
@@ -82,7 +92,12 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
-	return activation{rel: rel, m: m, script: script}, nil
+	var tr []translation
+	for p, b := range c.I18n {
+		lang, rest, _ := strings.Cut(p, "/")
+		tr = append(tr, translation{canonical.ID(Namespace(orgID)+strings.TrimSuffix(rest, ".md"), "module"), lang, string(b)})
+	}
+	return activation{rel: rel, m: m, script: script, i18n: tr}, nil
 }
 
 // apply materialises the release inside tx (and records pin when non-nil).
@@ -104,6 +119,15 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 	if active == nil || *active != rel.ID {
 		if _, err := tx.Exec(ctx, a.script); err != nil {
 			return fmt.Errorf("contentrelease.Activate: upsert course rows: %w", err)
+		}
+		// Additive: a translation dropped from a later release stays until an
+		// author removes it; a lesson without one falls back to its default body.
+		for _, t := range a.i18n {
+			if _, err := tx.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1,$2,$3)
+				ON CONFLICT (module_id, locale) DO UPDATE SET content_body = EXCLUDED.content_body, updated_at = now()`,
+				t.moduleID, t.locale, t.body); err != nil {
+				return fmt.Errorf("contentrelease.Activate: translation %s/%s: %w", t.locale, t.moduleID, err)
+			}
 		}
 		if err := followAliases(ctx, tx, rel.CourseID, a.m); err != nil {
 			return err

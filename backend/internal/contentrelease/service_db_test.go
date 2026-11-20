@@ -366,6 +366,9 @@ func TestLabVersionsAreImmutablePerRelease(t *testing.T) {
 	var desc string
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT task_version_id FROM lab_sessions WHERE id=$1`, session).Scan(&pinnedTV))
 	require.Equal(t, v1ID, pinnedTV)
+	var pinnedRel string
+	require.NoError(t, e.pool.QueryRow(ctx, `SELECT release_id::text FROM lab_sessions WHERE id=$1`, session).Scan(&pinnedRel))
+	require.Equal(t, r1.ID, pinnedRel, "running session keeps its release after a new Activate")
 	require.NoError(t, e.pool.QueryRow(ctx, `SELECT d.published_version_id, v.version, i.description FROM lab_definitions d
 		JOIN lab_task_versions v ON v.id = d.published_version_id JOIN lab_task_version_items i ON i.task_version_id = v.id WHERE d.id=$1`, labID).Scan(&newest, &v2Ver, &desc))
 	require.NotEqual(t, v1ID, newest, "new sessions use a new version row")

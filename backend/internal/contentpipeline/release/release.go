@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -157,6 +158,9 @@ func Build(t bundle.Tree) (Bundle, error) {
 	return Bundle{Manifest: m, ManifestBytes: mb, Digest: "sha256:" + hex.EncodeToString(sum[:]), Archive: arch}, nil
 }
 
+// localeRe mirrors module_translations_locale_check.
+var localeRe = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$`)
+
 func checkI18n(c bundle.Course) error {
 	lessons := map[string]bool{}
 	for _, d := range c.Docs {
@@ -165,10 +169,10 @@ func checkI18n(c bundle.Course) error {
 		}
 	}
 	var errs []error
-	for p := range c.I18n {
+	for p, body := range c.I18n {
 		lang, rest, ok := strings.Cut(p, "/")
 		key := strings.TrimSuffix(rest, ".md")
-		if !ok || lang == "" || key == rest || !lessons[key] {
+		if !ok || !localeRe.MatchString(lang) || key == rest || !lessons[key] || len(bytes.TrimSpace(body)) == 0 {
 			errs = append(errs, fmt.Errorf("i18n/%s: want i18n/<lang>/<lesson stable_key>.md naming an existing lesson", p))
 		}
 	}
