@@ -10,6 +10,7 @@ import { GuestCatalog } from "@/components/courses/guest-catalog";
 import { ViewerSwitch } from "@/components/shared/viewer-switch";
 import { PageHeader } from "@/components/shared/page-header";
 import { getCourses, getEnrollments } from "@/lib/server/courses";
+import { getPaymentsCurrency } from "@/lib/server/payments";
 import { getMyPermissions } from "@/lib/server/permissions";
 import { PERMISSIONS } from "@/lib/auth/permission-codes";
 import { COURSE_ENROLLMENT_COPY } from "@/lib/constants";
@@ -37,10 +38,11 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
     return <CatalogPage basePath={ROUTES.COURSES} searchParams={searchParams} />;
   }
 
-  const [enrollments, archivedEnrollments, catalog] = await Promise.all([
+  const [enrollments, archivedEnrollments, catalog, currency] = await Promise.all([
     getEnrollments(),
     getEnrollments({ archived: true }),
     getCourses(),
+    getPaymentsCurrency(),
   ]);
   if (enrollments.length === 0 && archivedEnrollments.length === 0) redirect(ROUTES.COURSES_BROWSE);
 
@@ -54,6 +56,7 @@ async function MemberCoursesPage({ searchParams }: { searchParams: SearchParams 
     enrollments.map((e) => e.course),
     filters,
     new Set(byCourse.keys()),
+    currency,
   );
   const mine = (
     raw.sort ? matched.map((c) => byCourse.get(c.id)) : enrollments.filter((e) => matched.some((c) => c.id === e.course_id))

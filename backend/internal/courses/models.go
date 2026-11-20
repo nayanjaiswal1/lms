@@ -65,12 +65,14 @@ type Course struct {
 	InstructorName string `json:"instructor_name"`
 	// Instructor is the hover-card preview; only set by the catalog and
 	// enrollment list queries, omitted elsewhere.
-	Instructor                  *InstructorPreview `json:"instructor,omitempty"`
-	AvgRating                   *float64           `json:"avg_rating"`
-	ReviewCount                 int                `json:"review_count"`
-	StartsAt                    *time.Time         `json:"starts_at"`
-	EndsAt                      *time.Time         `json:"ends_at"`
-	CertificateThresholdPercent *int               `json:"certificate_threshold_percent,omitempty"`
+	Instructor  *InstructorPreview `json:"instructor,omitempty"`
+	AvgRating   *float64           `json:"avg_rating"`
+	ReviewCount int                `json:"review_count"`
+	// EnrollmentCount powers the catalog "popular" sort; only set by the list queries.
+	EnrollmentCount             int        `json:"enrollment_count"`
+	StartsAt                    *time.Time `json:"starts_at"`
+	EndsAt                      *time.Time `json:"ends_at"`
+	CertificateThresholdPercent *int       `json:"certificate_threshold_percent,omitempty"`
 	// DisableCodeRun locks the in-lesson code runner for every code block in
 	// this course — the instructor's kill switch when a language's Piston
 	// execution isn't appropriate for the material (e.g. security exercises

@@ -34,6 +34,7 @@ export interface Course {
   instructor?: InstructorPreview;
   avg_rating: number | null;
   review_count: number;
+  enrollment_count?: number;
   disable_code_run: boolean;
   disable_knowledge_check: boolean;
   created_at: string;
