@@ -1,14 +1,12 @@
-// Command content_baseline_ids extracts every row that `coursegen generate`
-// seeds (id + content hash) from the rendered SQL fixtures, for the content
-// pipeline parity oracle (content/baseline-ids.json). Run via
-// scripts/content-baseline-ids.sh; stdlib only.
-package main
+// Package baseline extracts every row that the generator seeds (id + content
+// hash of its VALUES tuple) from rendered SQL. It is the single implementation
+// behind content/baseline-ids.json (`mf baseline`) and the M3 parity gate.
+package baseline
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -41,7 +39,8 @@ var (
 	dollarTagRe = regexp.MustCompile(`^\$[A-Za-z_]*\$`)
 )
 
-type row struct {
+// Row is one seeded row: its id and the sha256 of its VALUES tuple.
+type Row struct {
 	Course string `json:"course"`
 	Entity string `json:"entity"`
 	ID     string `json:"id"`
@@ -165,10 +164,10 @@ func quotedLiteral(s string, i int) (string, error) {
 	return strings.ReplaceAll(s[i+1:end-1], "''", "'"), nil
 }
 
-// extractRows returns one row per VALUES tuple of every generated-table INSERT
+// ExtractRows returns one row per VALUES tuple of every generated-table INSERT
 // in one fixture file.
-func extractRows(course, src string) ([]row, error) {
-	var rows []row
+func ExtractRows(course, src string) ([]Row, error) {
+	var rows []Row
 	for _, raw := range splitStatements(src) {
 		stmt := strings.TrimSpace(raw)
 		// Leading comment lines belong to the statement that follows them.
@@ -206,7 +205,7 @@ func extractRows(course, src string) ([]row, error) {
 				return nil, fmt.Errorf("%s: %s: id %q is not a canonical uuid", course, table, id)
 			}
 			sum := sha256.Sum256([]byte(tuple))
-			rows = append(rows, row{Course: course, Entity: table, ID: id, SHA256: hex.EncodeToString(sum[:])})
+			rows = append(rows, Row{Course: course, Entity: table, ID: id, SHA256: hex.EncodeToString(sum[:])})
 			pos = skipSpace(stmt, end+1)
 			if pos < len(stmt) && stmt[pos] == ',' {
 				pos = skipSpace(stmt, pos+1)
@@ -218,37 +217,8 @@ func extractRows(course, src string) ([]row, error) {
 	return rows, nil
 }
 
-func main() {
-	in := flag.String("in", "", "directory of coursegen-generated *.sql fixtures")
-	out := flag.String("out", "", "path to write baseline-ids.json")
-	flag.Parse()
-	if *in == "" || *out == "" {
-		fmt.Fprintln(os.Stderr, "usage: content_baseline_ids -in DIR -out FILE")
-		os.Exit(2)
-	}
-
-	files, err := filepath.Glob(filepath.Join(*in, "*.sql"))
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "content_baseline_ids: %v\n", err)
-		os.Exit(1)
-	}
-	sort.Strings(files)
-
-	rows := []row{}
-	for _, f := range files {
-		src, err := os.ReadFile(f)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "content_baseline_ids: reading %s: %v\n", f, err)
-			os.Exit(1)
-		}
-		course := strings.TrimSuffix(filepath.Base(f), ".sql")
-		got, err := extractRows(course, string(src))
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "content_baseline_ids: %v\n", err)
-			os.Exit(1)
-		}
-		rows = append(rows, got...)
-	}
+// Sort orders rows by (course, entity, id, hash).
+func Sort(rows []Row) {
 	sort.Slice(rows, func(i, j int) bool {
 		a, b := rows[i], rows[j]
 		if a.Course != b.Course {
@@ -262,15 +232,36 @@ func main() {
 		}
 		return a.SHA256 < b.SHA256
 	})
+}
 
+// Collect extracts and sorts the rows of every <course>.sql under dir.
+func Collect(dir string) ([]Row, int, error) {
+	files, err := filepath.Glob(filepath.Join(dir, "*.sql"))
+	if err != nil {
+		return nil, 0, fmt.Errorf("baseline.Collect: %w", err)
+	}
+	sort.Strings(files)
+	rows := []Row{}
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			return nil, 0, fmt.Errorf("baseline.Collect: reading %s: %w", f, err)
+		}
+		got, err := ExtractRows(strings.TrimSuffix(filepath.Base(f), ".sql"), string(src))
+		if err != nil {
+			return nil, 0, fmt.Errorf("baseline.Collect: %w", err)
+		}
+		rows = append(rows, got...)
+	}
+	Sort(rows)
+	return rows, len(files), nil
+}
+
+// Marshal renders rows exactly as stored in content/baseline-ids.json.
+func Marshal(rows []Row) ([]byte, error) {
 	buf, err := json.MarshalIndent(rows, "", "  ")
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "content_baseline_ids: encoding: %v\n", err)
-		os.Exit(1)
+		return nil, fmt.Errorf("baseline.Marshal: %w", err)
 	}
-	if err := os.WriteFile(*out, append(buf, '\n'), 0o644); err != nil {
-		fmt.Fprintf(os.Stderr, "content_baseline_ids: writing %s: %v\n", *out, err)
-		os.Exit(1)
-	}
-	fmt.Fprintf(os.Stderr, "content_baseline_ids: %d rows from %d fixtures -> %s\n", len(rows), len(files), *out)
+	return append(buf, '\n'), nil
 }

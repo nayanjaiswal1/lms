@@ -17,6 +17,10 @@ func main() {
 	switch os.Args[1] {
 	case "import-legacy":
 		err = runImportLegacy(os.Args[2:])
+	case "baseline":
+		err = runBaseline(os.Args[2:])
+	case "build":
+		err = runBuild(os.Args[2:])
 	case "-h", "--help", "help":
 		usage()
 		return
@@ -35,6 +39,11 @@ func usage() {
 	fmt.Fprint(os.Stderr, `mf — MindForge content bundle CLI
 
 Usage:
+  mf build --in COURSE_DIR --out DIR
+      Validate a bundle folder (renders SQL through the generator), then write
+      DIR/<course>.bundle.tgz and DIR/<course>.manifest.json; prints the digest.
+  mf baseline --in SQL_DIR --out FILE
+      Extract per-row ids and hashes from generated SQL (parity oracle).
   mf import-legacy [--in DIR] [--translations DIR] --out DIR [--course SLUG]
       Convert legacy canonical courses (and loose translations
       <course>/<path>.<lang>.md -> i18n/<lang>/<path>.md) into bundle folders

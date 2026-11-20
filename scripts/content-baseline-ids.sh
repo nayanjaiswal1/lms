@@ -10,10 +10,10 @@ OUT="${1:-$ROOT/content/baseline-ids.json}"
 WORK="${2:-$(mktemp -d)}"
 mkdir -p "$WORK"
 
-(cd "$ROOT/backend" && go build -o "$WORK/coursegen" ./cmd/coursegen)
+(cd "$ROOT/backend" && go build -o "$WORK/coursegen" ./cmd/coursegen && go build -o "$WORK/mf" ./cmd/mf)
 for dir in "$ROOT"/content/courses/*/; do
 	course="$(basename "$dir")"
 	"$WORK/coursegen" generate --in "$ROOT/content/courses/$course" --out "$WORK/$course.sql"
 done
 
-go run "$ROOT/scripts/content_baseline_ids.go" -in "$WORK" -out "$OUT"
+"$WORK/mf" baseline --in "$WORK" --out "$OUT"
