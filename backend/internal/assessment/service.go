@@ -238,7 +238,7 @@ func (s *Service) ResumeAttempt(ctx context.Context, orgID, userID, attemptID st
 // It accepts the already-loaded Attempt so callers that fetched it themselves do not
 // pay for a second DB round-trip.
 func (s *Service) attemptState(ctx context.Context, att Attempt, a Assessment) ([]StudentQuestion, error) {
-	questions, err := s.repo.ListAssessmentQuestions(ctx, att.AssessmentID, AssessmentQuestionFilter{})
+	questions, err := s.repo.ListAttemptQuestions(ctx, att.ID)
 	if err != nil {
 		return nil, fmt.Errorf("assessment.attemptState: %w", err)
 	}
