@@ -9,13 +9,13 @@ export interface RecapStat {
   previous: number;
 }
 
-export interface RecapStreak {
+interface RecapStreak {
   name: string;
   streak: number;
   cadence: "daily" | "weekly" | "monthly";
 }
 
-export interface RecapPath {
+interface RecapPath {
   path_title: string;
   days_active: number;
   notes: { title: string; notes: string }[];
