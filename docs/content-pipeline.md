@@ -1,197 +1,91 @@
 # Content Pipeline
 
-How MindForge imports third-party course material (e.g. the Fast-Kubernetes repository) into the platform: **vendor → canonical markdown → generated SQL → database**. Canonical Markdown is the single source of truth. Fixtures are always generated, never hand-edited — the 16 hand-written `backend/db/fixtures/k8s_*.sql` files this pipeline replaced are gone; editing generated SQL directly is a discarded change the moment `coursegen generate` runs again.
-
----
+Single current-state doc. First-party and tenant course content is authored as readable **bundle folders**, built into immutable digest-addressed bundles by `mf`, and served as **releases**. Planning history: `docs/content-pipeline-plan.md` (incl. "M9 as implemented"), `docs/content-pipeline-context.md`. The legacy markdown pipeline (`coursegen generate`, `content/courses/**.md`, `*.generated.sql` course fixtures) is deleted; git tag `pre-content-cutover` has it.
 
 ## Architecture
 
 ```
-Upstream repo (e.g. github.com/omerbsezer/Fast-Kubernetes)
-        │  git clone --depth 1, one-time, reviewed diff
-        ▼
-content/<repo>/                     — vendored snapshot, committed, byte-exact
-        │  coursegen import
-        ▼
-content/courses/<course>/**.md      — scaffolded Canonical Markdown (WIP hand-off)
-        │  hand-authored: tasks, quizzes, verification scripts
-        ▼
-content/courses/<course>/**.md      — finished Canonical Markdown
-        │  coursegen generate
-        ▼
-backend/db/fixtures/<course>.generated.sql   — idempotent SQL
-        │  scripts/db-seed-courses.sh (docker cp + psql -f)
-        ▼
-PostgreSQL
+content/bundles/<slug>/            readable folder (authoring source of truth)
+   │  mf build            validate, render through the generator, write <slug>.bundle.tgz + manifest.json (digest)
+   ▼
+bundle (immutable, by digest)
+   │  mf verify           run labs in sandboxes -> result JSON for that exact digest
+   ▼
+mf publish                first party: next release, activated in one transaction (needs passing verify result)
+POST /api/orgs/{id}/content/imports   tenants: upload the .tgz -> draft release -> verify -> verified (pinned or track-latest)
+   ▼
+PostgreSQL rows (ids = UUIDv5 of stable_key) + blob storage
 ```
-
-Three Go packages, each with one job:
 
 | Package | Owns |
 |---|---|
-| `backend/internal/contentpipeline/canonical/` | The Canonical Markdown schema — frontmatter structs, parse, validate, deterministic ID generation (`canonical.ID`). The only package the other two depend on. |
-| `backend/internal/contentpipeline/importer/` | Reads a vendored snapshot, writes scaffolded Canonical Markdown. Course-specific (e.g. `importer/sections.go` hardcodes the Fast-Kubernetes section-grouping table) — not a general-purpose importer. |
-| `backend/internal/contentpipeline/generator/` | Reads Canonical Markdown, renders idempotent SQL matching the courses/labs/assessment schema exactly. Content-agnostic — it has no Kubernetes-specific logic, only schema-specific logic. |
+| `backend/internal/contentpipeline/bundle` | Folder format and lossless folder <-> canonical conversion (format doc: `bundle.go` package comment) |
+| `.../canonical` | Canonical model, validation, deterministic ids (`canonical.ID`) |
+| `.../generator` | Renders canonical docs to idempotent SQL (schema-specific, content-agnostic) |
+| `.../release`, `.../verify`, `.../drift`, `.../baseline` | Release build, lab verification, drift checks, baseline ids |
+| `backend/internal/contentrelease` | Release lifecycle, publish/activate, tenant import API, verify jobs, pins, yank |
+| `backend/cmd/mf` | The CLI below |
+| `backend/cmd/coursegen` | Platform lab-block tooling only (`blocks sync|verify|import|publish-labset`) |
 
-`backend/cmd/coursegen` is the CLI wrapping all three: `import`, `generate`, `audit`.
+## Folders
 
----
-
-## Canonical Markdown Format
-
-One `.md` file = one module. YAML frontmatter (between `---` lines) + a markdown body. A `kind` field selects the document type: `lesson`, `quiz`, or `lab`. Struct definitions: `backend/internal/contentpipeline/canonical/types.go`.
-
-### `kind: lesson` → `course_modules(type='notes')`
-
-```yaml
----
-kind: lesson
-id_key: k8s/workloads/lesson        # stable string, seeds every derived UUID for this doc
-course: fast-kubernetes
-section: workloads
-section_title: "Workloads & Controllers"
-section_position: 2
-title: "Workloads & Controllers"
-position: 0                          # lessons are always position 0 within their section
-estimated_minutes: 90
-source: [K8s-Deployment.md, K8s-Rollout-Rollback.md, ...]   # upstream files this lesson covers — required for audit
----
-
-## K8s-Deployment.md
-
-... full markdown body, every command/YAML block preserved verbatim ...
+```
+content/bundles/<slug>/    course.yaml, modules/, labs/, i18n/   (format: create-course skill / bundle.go)
+content/lab-blocks/        platform-owned lab blocks (versions immutable); recipes in bundles reference key@version
+lab-images/                lab runtime images, released with the platform, not with content
+content/baseline-ids.json  row-id baseline for the offline drift check
 ```
 
-### `kind: lab` → `lab_definitions` + `lab_tasks` + `lab_task_versions` + `course_modules(type='lab')`
+Authoring details: `.claude/skills/create-course/SKILL.md`.
 
-```yaml
----
-kind: lab
-id_key: k8s/pod-fundamentals/lab-pod
-course: fast-kubernetes
-section: pod-fundamentals
-title: 'Lab: Pod'
-position: 1
-source: [labs/pod/multicontainer.yaml, labs/pod/pod1.yaml]
-lab_type: terminal
-environment: mindforge/lab-k8s:1.31
-max_duration: 60
-max_resets: 3
-hint_penalty_pct: 10
-is_required: true
-setup_script: |
-  #!/bin/bash
-  kubectl cluster-info >/dev/null 2>&1 || { echo "cluster not ready"; exit 1; }
-files:                                # written into /home/labuser/work at session start
-  - path: pod1.yaml
-    content: |
-      apiVersion: v1
-      kind: Pod
-      ...
-tasks:
-  - id_key: create-firstpod
-    title: Create the firstpod Pod
-    points: 10
-    is_optional: false
-    is_stateful: true                 # true if a later task depends on this one's resource existing
-    verify_timeout_seconds: 90        # optional; verify exec cap, default 10, max 120 (verifier that pushes and waits for CI)
-    description: |
-      Apply `pod1.yaml` to create a Pod named **firstpod** ...
-    verification_script: |
-      #!/bin/bash
-      kubectl get pod firstpod --no-headers 2>/dev/null | grep -q Running
-    hint_context: Use `kubectl apply -f pod1.yaml`.
-    explanation_context: |
-      A bare Pod is created directly from the manifest ...
-    solution_script: kubectl apply -f pod1.yaml   # generator self-test only — NEVER emitted to any DB row
----
-```
+## Identity
 
-`solution_script` is parsed but never appears in generated SQL, `lab_tasks`, `lab_task_versions`, or any student/proxy-facing payload — the same rule `docs/labs.md` documents for the live product's instructor-authoring flow.
+Every entity has a `stable_key` (formerly `id_key`); ids derive from it (`canonical/ids.go`, suffixes `course|section|module|lab|task:|version|assessment|question:|qversion:|aq:`). Never change a published key; rename via `aliases` in `course.yaml`. Removals soft-delete; ingest is additive and never deletes rows holding progress.
 
-### `kind: quiz` → `questions` + `question_versions` + `assessments` + `assessment_questions` + `course_modules(type='assessment')`
+## `mf` commands
 
-```yaml
----
-kind: quiz
-id_key: k8s/pod-fundamentals/quiz
-course: fast-kubernetes
-section: pod-fundamentals
-title: 'Quiz: Pod Fundamentals'
-position: 2
-pass_percentage: 60
-duration_minutes: 15
-questions:
-  - id_key: q1
-    type: mcq                         # mcq | coding | subjective
-    difficulty: intermediate
-    points: 2
-    prompt: "Which of the following best describes a Kubernetes Pod?"
-    multiple: false
-    options:
-      - text: "..."
-        correct: false
-      - text: "..."
-        correct: true
-    explanation: "..."
-  - id_key: q2
-    type: coding
-    points: 5
-    prompt: "..."
-    languages: [python, javascript]
-    starter_code: { python: "...", javascript: "..." }
-    test_cases:
-      - stdin: "..."
-        expected: "..."
-        hidden: false
-        weight: 1
----
-```
+Run from `backend/` (`go run ./cmd/mf ...`, or `/app/mf` in the backend image). `mf` with no args prints usage.
 
----
+| Command | Purpose |
+|---|---|
+| `mf build --in COURSE_DIR --out DIR` | Validate, write `<course>.bundle.tgz` + `<course>.manifest.json`, print digest |
+| `mf verify --in BUNDLE.tgz\|COURSE_DIR [--runtime docker] [--out RESULT.json]` | Container labs, 3 seeds: solution passes, untouched starter and empty sandbox fail. Recipe and code labs skipped. Needs Docker + lab images |
+| `mf publish --bundles DIR (--course SLUG\|--all) [--verify-result FILE\|DIR] [--blocks-verified] [--bootstrap] [--dry-run] --yes` | Release edited bundles of backfilled first-party courses; same digest as active = no-op; `--bootstrap` also creates a course absent from the DB (release #1) |
+| `mf backfill --bundles DIR (--course SLUG\|--all) [--dry-run]` / `mf backfill --unbackfill SLUG` | Move a legacy first-party course onto release #1 of its bundle (or undo); needs `DATABASE_URL`, `MINIO_*` |
+| `mf drift --bundles DIR --baseline FILE` | Offline: bundles vs baseline row ids and hashes |
+| `mf drift --db` | Read-only: live rows of every `source='bundle'` course vs its active release |
 
-## Deterministic IDs
+## Release lifecycle
 
-Every row's UUID is `canonical.ID(idKey, suffix)` = `uuid.NewSHA1(Namespace, idKey+":"+suffix)`, where `Namespace` is a fixed constant (`backend/internal/contentpipeline/canonical/ids.go`). Same input → same UUID, forever — this is what makes `coursegen generate` idempotent: editing a lesson's body and regenerating produces the identical `id`, so the SQL's `ON CONFLICT (id) DO UPDATE` updates the existing row instead of inserting a duplicate.
+`draft -> verified`, or `draft|verified -> yanked`.
 
-Suffixes in use: `course`, `section`, `module`, `lab`, `task:<task-id_key>`, `version`, `assessment`, `question:<q-id_key>`, `qversion:<q-id_key>`, `aq:<q-id_key>`, `enrollment:<user-id>`.
+- **draft**: imported/built, not served.
+- **verified**: a passing verify result exists for the release's exact digest; it can be served. First party: result from `mf verify --out` (for `--all`, a dir of `<slug>.json`). Tenant: result from the platform verifier (`POST /api/orgs/{id}/content/releases/{releaseID}/verify`, then poll) under tenant rules: no skipped labs, no recipe labs, every lab gradable.
+- **yanked**: never served or activated again; new sessions and enrollments refuse it, running sessions and existing enrollments keep their rows. Yanking the active release re-activates the latest other verified one, or unpublishes the course if none.
 
-### The `lab_task_versions` dev-time exception
+Tenant API (`/api/orgs/{id}/content`, permissions `content.import` / `content.read`): `POST /imports` (multipart `.tgz`, 16 MiB cap, rate and concurrency limited; re-uploading a held bundle returns the existing release), `POST /releases/{releaseID}/verify`, `POST /releases/{releaseID}/yank`, `PUT /courses/{courseID}/pin` (a verified release, or null = track latest), release list.
 
-`lab_task_versions` snapshots are contractually immutable in the live product — publishing a lab cuts a *new* version, it never mutates an existing one (see `docs/labs.md`). The generator does not follow that rule: it always emits `version=1` with `ON CONFLICT (lab_id, version) DO UPDATE`, rewriting the same snapshot row on every regenerate. **This is safe only because `coursegen generate` targets dev/seed databases with no in-flight student sessions at generate time.** It is not how content changes reach a production database — a live instructor edit still goes through the real `POST /api/instructor/labs/:id/publish` endpoint, which correctly cuts a new version. The `UPDATE lab_definitions ... WHERE published_version_id IS NULL` guard on first publish means a regenerate never clobbers a version a real instructor action has since advanced past v1.
+## Pins
 
----
+An org serves one release per course: pinned digest or track-latest. Enrollments and lab sessions pin the release/task version they started on (`enrollments.release_id`, `lab_sessions.task_version_id`); a session's content never changes after start, completion % uses the enrolled release, certificates are never revoked by content changes.
 
-## CLI
+## Backfill and rollback
 
-Run from `backend/` (matches every other `go run ./cmd/...` invocation in this repo):
+Legacy-seeded first-party courses are moved onto release #1 by `mf backfill` (one transaction per course, post-check that DB equals bundle; `--unbackfill` reverses). A course absent from the DB is created by `mf publish --bootstrap`. Rollback of a bad release: publish the previous bundle (or yank the release). The deleted markdown pipeline is only recoverable from git tag `pre-content-cutover`.
 
-```bash
-cd backend
+## Safety rules
 
-# Scaffold canonical markdown from a vendored snapshot.
-# Defaults: --vendor ../content/fast-kubernetes --out ../content/courses/fast-kubernetes
-go run ./cmd/coursegen import
+- Fail closed: `mf publish` refuses a bundle without a passing verify result for its exact digest (unless that digest is already active); recipe/code labs need `--blocks-verified`, set only after `coursegen blocks verify` passed. `--yes` is required to write.
+- Published digest bytes are immutable; tenant digest lookups are tenant-scoped.
+- Graders and solutions never reach any API or student payload; quiz answers never leave the server before submit.
+- Zip/tgz import: size cap, file-count cap, no symlinks, no traversal or absolute paths, unknown files rejected; scripts run only in sandboxes.
+- Lab images are pinned by digest in the manifest. Never change an image and content in the same PR.
 
-# Render canonical markdown into idempotent SQL.
-# Defaults: --in ../content/courses/fast-kubernetes --out db/fixtures/k8s_fastkube.generated.sql
-go run ./cmd/coursegen generate
+## Local and CI
 
-# Prove every vendored file is cited by some canonical document's source: list.
-# Exits 1 and lists uncovered files if coverage is incomplete.
-# Defaults: --vendor ../content/fast-kubernetes --canonical ../content/courses/fast-kubernetes
-go run ./cmd/coursegen audit
-```
-
-Then load the generated SQL:
-
-```bash
-bash scripts/db-seed-courses.sh   # or: make seed-courses
-```
-
-`audit` is the mechanical proof of "100% of the repository was imported" — not a manual checklist. It fails the build if a single vendored file (lesson, cheatsheet, or lab manifest) has zero canonical coverage. `LICENSE`, `index.html`, and the pipeline's own `UPSTREAM.md` are the only files exempt (not educational content).
-
----
+- Local: `make seed-courses` -> `scripts/db-seed-courses.sh` seeds non-course fixtures (platform author, `lab-blocks.generated.sql`, roadmaps, plan templates, icons) then `scripts/content-publish.sh` (`mf publish --all --bootstrap` in the dev backend after `scripts/ci-bundle-verify.sh`).
+- Jenkins (`Jenkinsfile`): `Lab artifacts` and `Bundle verify` (`scripts/ci-bundle-verify.sh`: `mf verify --out` per bundle) -> `Lab images` -> `Check labs` (gate before Deploy) -> `Deploy` -> `Publish content` (`mf publish --all --bootstrap --blocks-verified`) -> `Import labs` (platform recipe labsets, `scripts/import-lab-artifacts.sh`) -> post-deploy `Content drift` (`mf drift --db`). The offline bundle-vs-baseline drift check runs inside `go test ./...`. GitHub Actions only covers `lab-blocks`.
+- Platform recipe/debug labs: `docs/debug-labs.md` (blocks, `coursegen blocks ...`, labset import).
 
 ## Known Constraints When Authoring Lab Tasks
 
@@ -203,25 +97,6 @@ bash scripts/db-seed-courses.sh   # or: make seed-courses
 
    Still absent by design: a storage provisioner (no StorageClass — labs create PVs up front), metrics-server (HPA `TARGETS` shows `<unknown>`), an ingress controller (Ingress objects are stored and validated but route nothing), and authorization (`--authorization-mode=AlwaysAllow`, so `kubectl auth can-i` always says yes — RBAC labs verify the Role/RoleBinding objects instead). Pod Security Admission *is* active, so `pod-security.kubernetes.io/enforce` labels really reject pods. `helm` (v3) is installed for the Helm section; charts must be local (`helm create`), since the lab network has no internet.
 
-   Extra nodes can be registered from a manifest with the annotation `kwok.x-k8s.io/node: fake` (see `content/courses/fast-kubernetes/workloads/04-lab-daemonset.md`'s `node2.yaml`) — useful for DaemonSet, drain and spreading exercises.
+   Extra nodes can be registered from a manifest with the annotation `kwok.x-k8s.io/node: fake` (see the DaemonSet lab's `node2.yaml` under `content/bundles/fast-kubernetes/labs/`) — useful for DaemonSet, drain and spreading exercises.
 
-3. **Test every lab against the real image before seeding.** `python scripts/test-k8s-labs.py <lab-or-lesson.md> ...` starts a fresh `mindforge/lab-k8s:1.31` container per lab, writes `files:`, runs `setup_script` as root, and for each task checks that `verification_script` **fails** before `solution_script` runs (catches always-true checks) and **passes** after it. Rebuild the image first if `lab-images/lab-k8s/` changed: `docker build -t mindforge/lab-k8s:1.31 lab-images/lab-k8s`.
-
----
-
-## Fixture transaction
-
-Every generated fixture is a single `BEGIN; … COMMIT;`. `course_modules.lab_id` is a deferred FK and the module row precedes its `lab_definitions` row, so autocommit loading fails. `scripts/db-seed-courses.sh` refuses a fixture without the wrapper (stale file): regenerate it. `TestRender_WrappedInSingleTransaction` guards the generator.
-
-## Course metadata (`course.yaml`)
-
-One `course.yaml` per course directory (`canonical/course_meta.go`): `title`, `description`, `difficulty`, `tags`, `is_free`, `is_public`, `cover_url`, `enforce_sequential` (modules unlock in order, see `docs/courses.md` "Sequential unlock"). Decoded strictly: an unknown or mistyped key fails the load instead of being dropped. The generator writes `enforce_sequential` in the course INSERT and its `ON CONFLICT` update.
-
-## How to Add a New Course
-
-1. **Vendor**: `git clone --depth 1` the upstream repo into `content/<slug>/`, write a `content/<slug>/UPSTREAM.md` recording the commit SHA and re-vendor procedure (see `content/fast-kubernetes/UPSTREAM.md` for the template).
-2. **Import**: write a course-specific importer (or extend the existing one if the new course shares a similar shape) that maps upstream files to a section-grouping table and calls `importer.Import(vendorDir, outDir)`. This produces scaffolded lessons and lab stubs with empty `tasks: []`. Import is a one-time scaffold: it refuses to overwrite any existing file (an earlier version silently overwrote finished content, and its own test `RemoveAll`'d the real course directory on every `go test`, which is how the Fast-Kubernetes lab tasks, quizzes and course.yaml were lost).
-3. **Author**: hand-write real `tasks:` for every lab stub (verification scripts, hints, explanations) and author quizzes — the importer deliberately cannot do this, it requires domain judgment about what to actually grade. Validate each file as you go: `canonical.ParseFile(path)` then `.Validate()`.
-4. **Generate**: `go run ./cmd/coursegen generate`. Refuses to write anything if any document fails validation — fix every reported error before it emits SQL.
-5. **Audit**: `go run ./cmd/coursegen audit`. Must exit 0 before considering the course complete.
-6. **Seed**: `bash scripts/db-seed-courses.sh`, then start a real lab session against the new content and confirm `kubectl` commands + verification actually work — a canonical-markdown file that merely *parses* is not proof the underlying commands work against the real sandbox image. Empirically test at least one lab per new resource kind directly (`docker run` the lab image, `kubectl apply` the starter files, run the verification script) before trusting it in front of a student.
+3. **Test every lab against the real image before publishing.** `mf verify` starts a fresh sandbox per lab, runs `setup.sh`, and checks that each `grader/<task>.sh` fails on the untouched starter and on an empty sandbox and passes after `solution/<task>.sh`, over three seeds. `python scripts/test-k8s-labs.py content/bundles/<course>/labs/<key>` does the same for one lab (env: `LAB_IMAGE`). Rebuild the image first if `lab-images/lab-k8s/` changed (`scripts/push-lab-images.sh`).

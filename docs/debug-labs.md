@@ -799,7 +799,7 @@ ALTER TABLE lab_sessions ADD COLUMN variant_key TEXT;   -- chosen at session sta
 
 A new block version only shows "update available: 1.2.0 → 1.3.0 (changelog)". Taking it means new revision → build → verify → republish → new task version; in-flight sessions keep theirs. `yanked_at` blocks new builds with that version and lists the affected published labs, but never touches live labs automatically.
 
-**Platform course content:** a lab `.md` gets `recipe: ../recipes/<name>.yaml`, referencing `block_key@version`. Coursegen emits the lab rows **unpublished** plus a platform `lab_recipes` row (`is_platform`, deterministic id `canonical.LabRecipeID(id_key)`). Platform recipes are **never built in the app** (`POST /recipes/{id}/builds` answers 409 `platform_recipe`; the old `lab.platform_recipes_sync` cron is removed, migration 006 cancels its queued jobs). CI renders and verifies them with the exact same matrix and publishes them by importing a **labset** — see "Platform labs: CI artifacts" below.
+**Platform course content:** a bundle lab folder gets a `recipe.yaml` (`labs/<key>/recipe.yaml`), referencing `block_key@version`. `mf publish` activates the lab rows **unpublished** plus a platform `lab_recipes` row (`is_platform`, deterministic id `canonical.LabRecipeID(id_key)`). Platform recipes are **never built in the app** (`POST /recipes/{id}/builds` answers 409 `platform_recipe`; the old `lab.platform_recipes_sync` cron is removed, migration 006 cancels its queued jobs). CI renders and verifies them with the exact same matrix and publishes them by importing a **labset** — see "Platform labs: CI artifacts" below.
 
 ### Platform labs: labset in the private bucket (any environment)
 
@@ -814,7 +814,7 @@ A labset used to reach only the environment Jenkins `kubectl exec`ed into; every
 
 Why: in-app builds of ~50 platform recipes on a small cluster starved student sessions, and on an environment whose MinIO never received the block payloads (only `coursegen blocks sync` uploaded them; `db.SeedDev` only inserts the rows) every build failed with `loadPayloads: ... The specified key does not exist`. Verifying once in CI and importing the result removes both problems.
 
-**1. Verify (CI, or your machine).** `coursegen blocks verify --artifact DIR --cache CACHE [--parallel N]` resolves every recipe a lab document under `content/courses` uses (or just the `RECIPE.yaml` args), renders and verifies it in local Docker through `labbuild.VerifyLocal` (same renderer input, matrix, clean-room grader and expectations as the jobs; rows shaped by the same `variantRowFrom` / `finalizeBrief`), and writes a labset. A recipe whose `CACHE/<recipe_hash>-<runtime_id>/` entry exists is not verified again; `--cached-only` assembles from the cache without Docker. Any failure exits non-zero and writes no labset.
+**1. Verify (CI, or your machine).** `coursegen blocks verify --artifact DIR --cache CACHE [--parallel N]` resolves every recipe a lab of a course bundle under `content/bundles` uses (or just the `RECIPE.yaml` args), renders and verifies it in local Docker through `labbuild.VerifyLocal` (same renderer input, matrix, clean-room grader and expectations as the jobs; rows shaped by the same `variantRowFrom` / `finalizeBrief`), and writes a labset. A recipe whose `CACHE/<recipe_hash>-<runtime_id>/` entry exists is not verified again; `--cached-only` assembles from the cache without Docker. Any failure exits non-zero and writes no labset.
 
 **2. Labset format** (`internal/labbuild/labset.go`, schema 1):
 
@@ -840,7 +840,7 @@ Re-importing the same labset is a no-op (same build, `Unchanged`). **Rollback** 
 **Authoring loop (dev box):** after editing a block or recipe,
 ```bash
 cd backend && go run ./cmd/coursegen blocks verify --parallel 1 --artifact /tmp/labset-dev \
-  --cache ~/.cache/mindforge-lab-verify ../content/courses/<course>/recipes/<recipe>.yaml
+  --cache ~/.cache/mindforge-lab-verify ../content/bundles/<course>/labs/<lab>/recipe.yaml
 cd .. && bash scripts/import-lab-artifacts.sh --target local --partial /tmp/labset-dev
 ```
 (Run `coursegen blocks sync` + the seed first if the block versions changed, so the DB knows them; the importer refuses a recipe whose DB hash differs.)
@@ -1006,7 +1006,7 @@ Changes in `labs`:
 5. Insert through a new `courses.Repo.InsertModuleTx(ctx, tx, …)`, reusing `CreateModule`'s column list.
 6. Write the audit log and commit.
 
-The builder's `/builds/{id}/publish` creates or updates the lab, cuts the task version, writes `lab_debug_scenarios`, then calls `Attach` with the same `tx`, so publishing into a section and picking from the library are one code path. `CreateModule` keeps rejecting `lab`; the only ways a lab module is inserted are `library.Attach` and coursegen fixtures (which also emit `lab_id`).
+The builder's `/builds/{id}/publish` creates or updates the lab, cuts the task version, writes `lab_debug_scenarios`, then calls `Attach` with the same `tx`, so publishing into a section and picking from the library are one code path. `CreateModule` keeps rejecting `lab`; the only ways a lab module is inserted are `library.Attach` and bundle publishes (which also emit `lab_id`).
 
 ## L4. Endpoints (`backend/internal/library/routes.go`)
 

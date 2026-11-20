@@ -101,7 +101,7 @@ Checks: `pnpm tsc --noEmit` and `pnpm lint:strict` pass. Browser-verified: resul
 
 1. Recreate `mf-e2e-pg`, `mf-e2e-redis`, `e2e-caddy`, `e2e-labproxy` with published ports and `--restart unless-stopped`.
 2. Labproxy built from current code with `LAB_TOKEN_SECRET` and `LABPROXY_ALLOWED_ORIGINS`; backend `LABS_PROXY_CONTAINER=e2e-labproxy`.
-3. Apply `production-debugging.generated.sql` in one transaction (`psql -1`) if SeedDev stopped early.
+3. Publish the `production-debugging` bundle (`mf publish --bundles ../content/bundles --course production-debugging --bootstrap --yes`) if SeedDev stopped early.
 4. Apply RBAC bindings (`roles.sql`) and grant `labauthor.*` to instructor.
 5. `go run ./cmd/coursegen blocks sync` to upload block payloads to MinIO.
 6. Build and publish recipes: `~/scripts/mf-e2e/build_publish_all.py`.

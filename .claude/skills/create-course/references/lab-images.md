@@ -7,7 +7,7 @@ DaemonSets, StatefulSets, Jobs, CronJobs, PV binding, PDB-aware drains, NoExecut
 objects) behave for real. No container process exists: no `exec`/`logs`/`port-forward`, probes never
 run, images are never pulled. `helm` is installed (local charts only). Extra nodes: apply a Node
 manifest annotated `kwok.x-k8s.io/node: fake`. Controller list and gaps: `docs/content-pipeline.md`
-"Known Constraints When Authoring Lab Tasks". Example of every pattern: `content/courses/fast-kubernetes/**`.
+"Known Constraints When Authoring Lab Tasks". Example of every pattern: `content/bundles/fast-kubernetes/`.
 
 ## Nested Docker: `environment: mindforge/lab-docker:27`
 
@@ -27,7 +27,7 @@ Everything below was learned by running the image and tasks against the real fla
   `verification_script`/`Exec()`; only the docker socket (a file) bridges them.
   - To check a container serves something, run a second host-networked container that does the fetch,
     e.g. `docker run --rm --network host busybox:1.36 wget -qO- http://127.0.0.1:PORT`. Two
-    host-networked containers share a stack with each other. Every task in `content/courses/docker/`
+    host-networked containers share a stack with each other. Every task in `content/bundles/docker/`
     does this; copy it.
   - `docker build/push/pull/load/exec` typed in the terminal work fine: the daemon does them.
 - **Compose:** give every service `network_mode: host`, so Compose never creates its own bridge.
@@ -35,7 +35,7 @@ Everything below was learned by running the image and tasks against the real fla
 - **User-defined bridge networks:** `docker network create` works (control plane only), but attaching
   a container fails the same way. A task can verify creating/inspecting a network
   (`docker network inspect ... --format '{{.Driver}}'`) but not name resolution between containers.
-  Pattern: `content/courses/docker/networking-volumes/01-lesson.md` (creation verified live,
+  Pattern: the networking/volumes lesson in `content/bundles/docker/` (creation verified live,
   "reach each other by name" is prose-only with the constraint explained).
 - **Offline registry** (`localhost:5000`, started by the entrypoint with `--network host`): reachable
   via `docker push/pull/tag` directly. Only raw HTTP checks (a catalog `curl`) need the two-container pattern.

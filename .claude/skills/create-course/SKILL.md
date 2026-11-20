@@ -1,110 +1,87 @@
 ---
 name: create-course
-description: "Reference for creating a MindForge course fixture — schema for courses/sections/modules, how each of the 5 module types (video/pdf/notes/assessment/lab) links to its content table, and the two creation paths (Canonical Markdown pipeline vs. direct API/SQL). Use whenever asked to create, seed, or author a course, a lab, a quiz, or course content."
+description: "Reference for authoring a MindForge course as a bundle folder (content/bundles/<slug>/): course.yaml, lesson markdown, quiz yaml, lab folders, stable_key rules, and the mf build/verify/publish workflow plus tenant import. Use whenever asked to create, seed, or author a course, a lab, a quiz, or course content."
 ---
 
-# Creating a MindForge Course
+# Authoring a MindForge Course
 
-A course is `courses -> course_sections -> course_modules`. Full schema: `docs/courses.md`
-(courses/sections/modules/progress tables) and `docs/labs.md` (`lab_definitions`/`lab_tasks`).
-Read those instead of re-grepping migrations.
+First-party courses are readable folders under `content/bundles/<slug>/`. `mf` turns a folder into an
+immutable, digest-addressed bundle; the platform serves releases of it. Full architecture and release
+lifecycle: `docs/content-pipeline.md`. Folder format (source of truth):
+`backend/internal/contentpipeline/bundle/bundle.go` package doc. Working examples: `content/bundles/git`
+(lessons with labs, quizzes), `content/bundles/fast-kubernetes`, `content/bundles/production-debugging` (recipe labs).
 
-## Pick the path
+The legacy markdown pipeline (`coursegen generate`, `content/courses/`) is deleted; git tag
+`pre-content-cutover` has it. Never reintroduce it.
 
-| Situation | Path |
-|---|---|
-| Only `video`/`pdf`/`notes`/`assessment` modules, through the app | **API** (end of this file) |
-| Any `lab` module, or bulk-authoring from markdown/docs | **Canonical Markdown pipeline** (below). The only supported way to create `lab` modules |
-| One-off manual seed/debug row | Direct SQL, following "FK insert order" below |
+## Layout
 
-`POST /api/sections/{sectionID}/modules` rejects `type=lab` (`backend/internal/courses/handler.go`,
-`moduleCreateReq`).
+```
+content/bundles/<slug>/
+  course.yaml                         slug, schema_version: 1, title, description, difficulty, tags,
+                                      is_free, is_public, cover_url, enforce_sequential, aliases
+  modules/NN-<section>/PP-<key>.md          lesson (yaml frontmatter + markdown body)
+  modules/NN-<section>/PP-<key>.quiz.yaml   quiz
+  labs/<key>/lab.yaml  setup.sh  files/<path>  tasks/<task>.md  grader/<task>.sh  solution/<task>.sh  recipe.yaml
+  i18n/<lang>/<lesson stable_key>.md        optional translated lesson body
+```
 
-## Which reference to open
+- `course.yaml` is strict: unknown keys fail. `slug` matches `^[a-z0-9][a-z0-9-]*$`; `difficulty` is
+  beginner|intermediate|advanced|expert; `aliases: [{from_key, to_key}]`.
+- Lesson/quiz frontmatter carries the real data (`section`, `section_position`, `position`,
+  `stable_key`, ...). The `NN-`/`PP-` file prefixes and file names are derived from it; `mf` reads the
+  frontmatter, not the names. Keep them consistent so the folder sorts like the course. Unrecognized files fail the build.
+- Unknown yaml keys fail everywhere (strict decode). Copy the shape of an existing file; do not invent fields.
+- `lab.yaml` of a lesson's lab sets `lesson: <lesson stable_key>`; the lab folder is `labs/<lesson key>/`.
+  A standalone lab (own module) carries the common fields (`stable_key`, `section`, `title`, `position`, ...) itself.
+- Task text, graders, solutions, setup and starter files live in their own files, not inline in `lab.yaml`.
+  `solution/*.sh` is never shipped to students or any API.
 
-| Writing... | Read |
-|---|---|
-| A `kind: lesson` (knowledge checks, code-block tags, multi-language variants) | [references/lessons.md](references/lessons.md) |
-| A `kind: lab`, a lesson with inline lab tasks, or a web-app (Django/FastAPI/React) lab | [references/labs.md](references/labs.md) |
-| A lab on `lab-k8s` or `lab-docker` | [references/lab-images.md](references/lab-images.md) |
+## Identity rules (never break)
 
-## Canonical Markdown pipeline
+- Every entity (course, section content, lesson, quiz, question, lab, task) has a `stable_key` (formerly
+  `id_key`). All row ids derive from it (UUIDv5, `canonical/ids.go`). Never change a published key and
+  never reuse one for different content, or progress, enrollments and sessions detach.
+- Renaming = new `stable_key` plus `aliases: [{from_key: old, to_key: new}]` in `course.yaml` so progress follows.
+- Removing content soft-deletes it; ingest never deletes rows that hold progress.
+- A `<key>` folder name is the key with characters outside `[A-Za-z0-9._-]` replaced by `-`; two keys
+  that collide after that fail the build.
+
+## Frontmatter / fields
+
+Lesson (`canonical.Lesson`): `kind: lesson`, `stable_key`, `course`, `section`, `section_title`,
+`section_position`, `section_group` (optional), `title`, `position`, `estimated_minutes`, `source` (list;
+upstream references), optional `type: system_design`. Zero values may be omitted. Body becomes
+`course_modules.content_body` of a `notes` module. Rules: [references/lessons.md](references/lessons.md).
+
+Quiz (`.quiz.yaml`): common fields as above plus `pass_percentage`, `duration_minutes`, `questions[]` with
+`stable_key, type (mcq|coding|subjective), difficulty, points, prompt`; mcq adds `multiple`,
+`options[{text,correct}]`, `explanation` (>=2 options, exactly one `correct` unless `multiple`); coding adds
+`languages`, `starter_code`, `test_cases[{stdin,expected,hidden,weight}]` (>=1). Question `difficulty` is
+`beginner|intermediate|advanced|expert`, not easy/medium/hard.
+
+Lab fields: [references/labs.md](references/labs.md). Special images: [references/lab-images.md](references/lab-images.md).
+
+## Workflow
 
 ```bash
-cd backend && go run ./cmd/coursegen generate --in ../content/courses/<slug> --out db/fixtures/<slug>.generated.sql
+cd backend
+go run ./cmd/mf build  --in ../content/bundles/<slug> --out /tmp/mf-out   # validate + write .bundle.tgz + manifest, prints digest
+go run ./cmd/mf verify --in ../content/bundles/<slug> --out /tmp/<slug>.json   # container labs in sandboxes; needs Docker + lab images
 ```
 
-Working example: `content/courses/fast-kubernetes/**`.
+1. Edit files in the bundle folder.
+2. `mf build` (fails on any validation error; the generator's checks run).
+3. `mf verify`: solution must pass, untouched starter and empty sandbox must fail, over 3 seeds. Recipe and
+   code labs are skipped (platform CI covers recipes via `coursegen blocks verify`).
+4. Local DB: `make seed-courses` (verifies every bundle, then `mf publish --all --bootstrap` in the dev backend).
+5. `mf publish` of a first-party release needs a passing verify result for its exact digest. CI does this
+   (`Publish content`); `mf drift` guards against hand edits. See `docs/content-pipeline.md`.
+6. Tenants (instructor orgs) upload the `.tgz` from `mf build` to `POST /api/orgs/{id}/content/imports`
+   (`content.import`), then verify, pin or yank releases. Tenant bundles must verify with no skipped labs and no recipe labs.
 
-- Any `.md` under `--in` is picked up recursively. Only the `kind:` frontmatter routes it;
-  filenames (`01-lesson.md`) are convention (`generator/generator.go`, `parse.go`).
-- Output SQL is idempotent (`ON CONFLICT ... DO UPDATE`); regenerate freely.
-- IDs are UUIDv5 from each doc's `id_key` (`canonical/ids.go`). Never use random UUIDs or change an
-  authored `id_key`, or regeneration duplicates rows.
-- **Reseed re-homes and prunes.** Module upserts set `section_id=EXCLUDED.section_id` and the
-  section upsert updates `position`, so changing `section:`/`section_position:` moves existing rows.
-  `render.go` then deletes that course's `course_modules`/`course_sections` not in this run's
-  generated set (migration 042), so removed/merged docs and emptied sections disappear. Existing
-  rows are first parked at `position + 100000` so upserts never collide on `UNIQUE (section_id, position)`.
-- `section_group` (optional) nests sections under one heading (e.g. `Backend` over `python`,
-  `django`, `fastapi`). All docs in a `(course, section)` must agree on it; `Load` rejects a mismatch.
-- To change rendering or hand-edit generated SQL, read the matching `generator/render_lesson.go` /
-  `render_quiz.go` / `render_lab.go` first.
+Also never create modules by SQL. `POST /api/sections/{id}/modules` (UI wizard) rejects `type=lab`; labs
+come only from bundles or the lab library.
 
-### `course.yaml` (one per course dir; no "course" doc kind)
-
-`title`, `description`, `difficulty` (beginner|intermediate|advanced|expert), `tags`, `is_free`,
-`enforce_sequential` (default false; modules unlock in order). Unknown keys fail the load
-(`canonical/course_meta.go`). Missing file = legacy defaults (title-cased slug, intermediate), so
-always write one. `status` is always `published`; `estimated_hours` = sum of `estimated_minutes` / 60.
-Example: `content/courses/interview-prep-45/course.yaml`.
-
-### Frontmatter
-
-Common to every doc (`canonical/types.go`): `kind`, `id_key`, `course`, `section`, `section_title`,
-`section_position`, `section_group` (optional), `title`, `position` (order in section),
-`estimated_minutes`, `source` (required list of upstream files; feeds `coursegen audit`).
-
-| kind | Becomes | Notes |
-|---|---|---|
-| `lesson` | `course_modules(type='notes')`, body verbatim as `content_body` | Rules: [lessons.md](references/lessons.md). Optional nested `lab:` |
-| `quiz` | `assessments` + `questions` + `question_versions` + `assessment_questions` + `course_modules(type='assessment')` | Below |
-| `lab` | `lab_definitions` + `lab_tasks` + `lab_task_versions` + publish UPDATE + `course_modules(type='lab')` | Fields: [labs.md](references/labs.md) |
-
-**`kind: quiz`** extra fields: `pass_percentage`, `duration_minutes`, `questions[]`, each with
-`id_key, type (mcq|coding|subjective), difficulty, points, prompt`. mcq adds `multiple,
-options[{text,correct}], explanation` and needs >=2 options with exactly one `correct: true`
-unless `multiple: true`. coding adds `languages, starter_code, test_cases[{stdin,expected,hidden,weight}]`
-and needs >=1 test case.
-
-> **Question `difficulty` is `beginner|intermediate|advanced|expert`, NOT easy/medium/hard.** The
-> `questions` CHECK constraint enforces it, but the canonical validator doesn't, so
-> `easy`/`medium`/`hard` only fail at `psql -f` time with `questions_difficulty_check`.
-
-### FK insert order (when hand-writing SQL)
-
-- **Lab:** `course_modules` (type='lab', no content columns) -> `lab_definitions` (`module_id` NOT NULL)
-  -> `lab_tasks` -> `lab_task_versions` -> `UPDATE lab_definitions SET is_published=true, published_version_id=...`.
-- **Quiz (reverse):** `questions`+`question_versions` -> `assessments` -> `assessment_questions` ->
-  `course_modules` LAST (type='assessment'; `assessment_id` FK must exist).
-- **Lesson:** one `course_modules` row (type='notes', inline `content_body`); with a nested `lab:`,
-  the lab row-set follows in the same script, attached to that module id.
-
-Sessions read task snapshots from `lab_task_version_items`, not the legacy `lab_task_versions.tasks`
-JSONB. `Repo.GetPublishedVersion` returns ErrNotFound on zero item rows, which 404s every student lab
-endpoint. `renderLab` emits them; if a generated lab 404s in the app, check that table first.
-
-## API path (video/pdf/notes/assessment)
-
-```
-POST /api/courses                              draft course
-POST /api/courses/{courseID}/sections          add a section
-POST /api/sections/{sectionID}/modules         add a module (video/pdf/notes/assessment only)
-POST /api/courses/{courseID}/publish           draft -> published
-```
-
-Handler/repo: `backend/internal/courses/handler.go` (`courseCreateReq`, `moduleCreateReq`),
-`repo.go` (`CreateCourse`, `CreateSection`, `CreateModule`). UI equivalent:
-`frontend/components/courses/course-wizard.tsx` (no lab/assessment authoring either). For an
-`assessment` module, create the assessment first via `backend/internal/assessment` and pass its ID
-as `assessment_id`.
+Before committing a lab, test it against the real image; an unrun lab is unverified. Never change a lab image and
+content in the same PR.

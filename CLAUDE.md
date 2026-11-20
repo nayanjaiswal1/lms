@@ -4,7 +4,7 @@ Multi-tenant learning platform (LeetCode + KodeKloud + Udemy + Notion, SaaS). St
 
 Post-edit hook (`.claude/settings.json`): `.go` → `go vet ./...`; `.ts/.tsx` → `bun x tsc --noEmit` + `bun x eslint <file>`. Fix errors before next file.
 
-Docs index: [docs/README.md](docs/README.md) (read on demand). Model-tier guidance: [docs/model-routing.md](docs/model-routing.md).
+Docs index: [docs/README.md](docs/README.md) (read on demand). Course content = bundle folders in `content/bundles/<slug>/`, built/verified/published with `mf` ([docs/content-pipeline.md](docs/content-pipeline.md)); skill `create-course`. Model-tier guidance: [docs/model-routing.md](docs/model-routing.md).
 
 Frontend rules: [frontend/CLAUDE.md](frontend/CLAUDE.md) (tokens, `lib/server/api.ts` helpers).
 
