@@ -244,6 +244,8 @@ func (r *Repo) GetOrgConfig(ctx context.Context, orgID string) (LabOrgConfig, er
 
 // CreateSessionParams carries the inputs for a new lab session row.
 type CreateSessionParams struct {
+	// ReleaseID pins the session to the bundle release active at start; nil for legacy courses.
+	ReleaseID *string
 	LabID         string
 	TaskVersionID string
 	UserID        string
@@ -288,11 +290,11 @@ func scanSession(row pgx.Row) (*LabSession, error) {
 // Returns ErrSessionActive when the per-user-per-lab unique index fires.
 func (r *Repo) CreateSession(ctx context.Context, tx pgx.Tx, params CreateSessionParams) (*LabSession, error) {
 	s, err := scanSession(tx.QueryRow(ctx, `
-		INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at, is_test, module_id, variant_key, mission_started_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		INSERT INTO lab_sessions (lab_id, task_version_id, user_id, org_id, expires_at, is_test, module_id, variant_key, mission_started_at, release_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
 		RETURNING `+sessionColumns,
 		params.LabID, params.TaskVersionID, params.UserID, params.OrgID,
-		params.ExpiresAt, params.IsTest, params.ModuleID, params.VariantKey, params.MissionStartedAt,
+		params.ExpiresAt, params.IsTest, params.ModuleID, params.VariantKey, params.MissionStartedAt, params.ReleaseID,
 	))
 	if err != nil {
 		var pgErr *pgconn.PgError

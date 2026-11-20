@@ -24,6 +24,7 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
+	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/storage"
 )
 
@@ -119,6 +120,21 @@ func findByDigest(ctx context.Context, q querier, orgID, digest string) (Release
 	return r, nil
 }
 
+// checkImages rejects a tenant bundle whose labs run an image outside the
+// platform allowlist (labimages), so a tenant cannot pull an arbitrary image
+// into the lab runtime. First-party manifests (no namespace) are not checked.
+func checkImages(m release.Manifest) error {
+	if m.IDNamespace == "" {
+		return nil
+	}
+	for _, l := range m.Labs {
+		if l.Image != "" && !labimages.Allowed(l.Image) {
+			return fmt.Errorf("lab %s: image %q is not a platform lab image", l.StableKey, l.Image)
+		}
+	}
+	return nil
+}
+
 // Ingest validates archive, stores its blobs and, in one transaction, records
 // a draft release with its blob refs and makes sure a course row exists for the
 // slug. It never changes live content: an existing course is left untouched and
@@ -150,6 +166,9 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	}
 	ns := Namespace(orgID)
 	m := b.Manifest.WithNamespace(ns)
+	if err := checkImages(m); err != nil {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
+	}
 	manifestJSON, err := json.Marshal(m)
 	if err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: manifest: %w", err)

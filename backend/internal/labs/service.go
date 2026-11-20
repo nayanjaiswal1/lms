@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/labheartbeat"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
+	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/courses"
 	ent "github.com/mindforge/backend/internal/entitlements"
 	"github.com/mindforge/backend/internal/httputil"
@@ -160,9 +161,22 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 
 	// 2b. A bundle course whose active release was yanked (or never verified)
 	// takes no new sessions; sessions already running are untouched.
+	// The resolved release is pinned on the session row (release_id).
+	var releaseID *string
 	if lab.CourseID != nil {
-		if err := servable.Check(ctx, s.pool, *lab.CourseID); err != nil {
+		releaseID, err = servable.Resolve(ctx, s.pool, *lab.CourseID)
+		if err != nil {
 			return nil, fmt.Errorf("labs.StartSession: %w", err)
+		}
+	}
+	// A tenant bundle may only run platform images (labimages), whatever the org's own allowlist says.
+	if releaseID != nil {
+		tenant, err := servable.IsTenant(ctx, s.pool, *releaseID)
+		if err != nil {
+			return nil, fmt.Errorf("labs.StartSession: %w", err)
+		}
+		if tenant && !labimages.Allowed(lab.Environment) {
+			return nil, ErrImageNotAllowed
 		}
 	}
 
@@ -376,6 +390,7 @@ func (s *Service) StartSession(ctx context.Context, labID, userID, orgID string,
 	}
 	session, err := s.repo.CreateSession(ctx, tx, CreateSessionParams{
 		MissionStartedAt: missionStartedAt,
+		ReleaseID:     releaseID,
 		LabID:         labID,
 		TaskVersionID: *lab.PublishedVersionID,
 		UserID:        userID,

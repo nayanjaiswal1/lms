@@ -886,15 +886,16 @@ func (r *Repo) ReorderModules(ctx context.Context, orgID, sectionID string, modu
 // CreateEnrollment enrolls a user in a course. Ignores duplicate (ON CONFLICT DO NOTHING).
 // A bundle course without a verified active release refuses (servable.ErrNotServable).
 func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, error) {
-	if err := servable.Check(ctx, r.pool, e.CourseID); err != nil {
+	rel, err := servable.Resolve(ctx, r.pool, e.CourseID)
+	if err != nil {
 		return Enrollment{}, fmt.Errorf("courses: create enrollment: %w", err)
 	}
-	err := r.pool.QueryRow(ctx,
-		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
-		 VALUES ($1,$2,$3,$4)
+	err = r.pool.QueryRow(ctx,
+		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by, release_id)
+		 VALUES ($1,$2,$3,$4,$5)
 		 ON CONFLICT (user_id, course_id) DO NOTHING
 		 RETURNING id, enrolled_at`,
-		e.UserID, e.CourseID, e.GroupID, e.EnrolledBy,
+		e.UserID, e.CourseID, e.GroupID, e.EnrolledBy, rel,
 	).Scan(&e.ID, &e.EnrolledAt)
 	if err != nil {
 		return Enrollment{}, fmt.Errorf("courses: create enrollment: %w", err)
@@ -907,15 +908,16 @@ func (r *Repo) CreateEnrollment(ctx context.Context, e Enrollment) (Enrollment, 
 // stays identical to the free-course one (same ON CONFLICT DO NOTHING logic)
 // instead of being duplicated in another package.
 func (r *Repo) CreateEnrollmentTx(ctx context.Context, tx pgx.Tx, e Enrollment) (Enrollment, error) {
-	if err := servable.Check(ctx, tx, e.CourseID); err != nil {
+	rel, err := servable.Resolve(ctx, tx, e.CourseID)
+	if err != nil {
 		return Enrollment{}, fmt.Errorf("courses: create enrollment (tx): %w", err)
 	}
-	err := tx.QueryRow(ctx,
-		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by)
-		 VALUES ($1,$2,$3,$4)
+	err = tx.QueryRow(ctx,
+		`INSERT INTO enrollments (user_id, course_id, group_id, enrolled_by, release_id)
+		 VALUES ($1,$2,$3,$4,$5)
 		 ON CONFLICT (user_id, course_id) DO NOTHING
 		 RETURNING id, enrolled_at`,
-		e.UserID, e.CourseID, e.GroupID, e.EnrolledBy,
+		e.UserID, e.CourseID, e.GroupID, e.EnrolledBy, rel,
 	).Scan(&e.ID, &e.EnrolledAt)
 	if err != nil {
 		return Enrollment{}, fmt.Errorf("courses: create enrollment (tx): %w", err)
@@ -1151,7 +1153,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		     MAX(cmp.updated_at) AS last_activity_at
 		   FROM course_modules cm
 		   LEFT JOIN module_progress cmp ON cmp.module_id = cm.id AND cmp.user_id = e.user_id
-		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL
+		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL AND `+pinnedModuleFilter+`
 		 ) mp ON true
 		 WHERE e.user_id = $1 AND c.org_id = $2 AND (e.archived_at IS NOT NULL) = $3`,
 		Args:    []any{userID, orgID, archived},
@@ -1300,7 +1302,17 @@ func (r *Repo) UpsertProgressCompleted(ctx context.Context, p ModuleProgress) (u
 	return p, wasAlreadyCompleted, nil
 }
 
+// pinnedModuleFilter limits course_modules cm to the module set of the
+// enrollment's pinned release (manifest entities of kind module) when
+// enrollment e has release_id; legacy enrollments (NULL) are unchanged. Used by
+// every progress/completion query so the denominator is one definition.
+const pinnedModuleFilter = `(e.release_id IS NULL OR cm.id IN (
+		   SELECT (ent->>'id')::uuid FROM content_releases cr, jsonb_array_elements(cr.manifest->'entities') ent
+		   WHERE cr.id = e.release_id AND ent->>'kind' = 'module'))`
+
 // GetCourseProgress computes the completion percentage for a user in a course.
+// An enrollment pinned to a release counts that release's modules, so a later
+// release adding modules never lowers an existing learner's completion.
 func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (CourseProgress, error) {
 	var cp CourseProgress
 	err := r.pool.QueryRow(ctx,
@@ -1309,8 +1321,9 @@ func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (
 		   COUNT(*) AS total,
 		   ROUND(100.0 * COUNT(*) FILTER (WHERE mp.status = 'completed') / NULLIF(COUNT(*), 0), 1)
 		 FROM course_modules cm
+		 LEFT JOIN enrollments e ON e.user_id = $1 AND e.course_id = cm.course_id
 		 LEFT JOIN module_progress mp ON mp.module_id = cm.id AND mp.user_id = $1
-		 WHERE cm.course_id = $2 AND cm.deleted_at IS NULL`,
+		 WHERE cm.course_id = $2 AND cm.deleted_at IS NULL AND `+pinnedModuleFilter,
 		userID, courseID,
 	).Scan(&cp.Completed, &cp.Total, &cp.Pct)
 	if err != nil {
@@ -1524,7 +1537,7 @@ func (r *Repo) GetAllStudentProgress(ctx context.Context, orgID, courseID string
 		 FROM enrollments e
 		 JOIN users u ON u.id=e.user_id
 		 JOIN courses c ON c.id=e.course_id
-		 LEFT JOIN course_modules cm ON cm.course_id=e.course_id AND cm.deleted_at IS NULL
+		 LEFT JOIN course_modules cm ON cm.course_id=e.course_id AND cm.deleted_at IS NULL AND `+pinnedModuleFilter+`
 		 LEFT JOIN module_progress mp ON mp.module_id=cm.id AND mp.user_id=e.user_id
 		 WHERE e.course_id=$1 AND c.org_id=$2
 		 GROUP BY u.id, u.name, u.email`, courseID, orgID)
