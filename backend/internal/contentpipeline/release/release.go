@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 
@@ -19,7 +20,7 @@ import (
 )
 
 // SchemaVersion is the manifest/bundle layout version.
-const SchemaVersion = 1
+const SchemaVersion = bundle.SchemaVersion
 
 // File is one manifest file entry.
 type File struct {
@@ -57,15 +58,32 @@ func Build(t bundle.Tree) (Bundle, error) {
 	if err != nil {
 		return Bundle{}, fmt.Errorf("release.Build: %w", err)
 	}
+	if len(c.Docs) == 0 {
+		return Bundle{}, fmt.Errorf("release.Build: bundle has no documents")
+	}
+	var errs []error
+	for _, d := range c.Docs {
+		com := d.Common()
+		if err := d.Validate(); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", com.IDKey, err))
+		}
+		if com.Course != c.Meta.Slug {
+			errs = append(errs, fmt.Errorf("%s: course %q does not match course.yaml slug %q", com.IDKey, com.Course, c.Meta.Slug))
+		}
+	}
+	if err := generator.ValidateSectionGroups(c.Docs); err != nil {
+		errs = append(errs, err)
+	}
+	if len(errs) > 0 {
+		return Bundle{}, fmt.Errorf("release.Build: invalid bundle:\n%w", errors.Join(errs...))
+	}
 	if _, err := generator.Render(c.Docs, c.Meta); err != nil {
 		return Bundle{}, fmt.Errorf("release.Build: render: %w", err)
 	}
 
-	m := Manifest{SchemaVersion: SchemaVersion, Files: []File{}, Entities: []Entity{}}
+	m := Manifest{SchemaVersion: SchemaVersion, Course: c.Meta.Slug, Files: []File{}, Entities: []Entity{}}
 	for _, d := range c.Docs {
-		com := bundle.DocCommon(d)
-		m.Course = com.Course
-		m.Entities = append(m.Entities, Entity{Kind: string(d.Kind), StableKey: com.IDKey})
+		m.Entities = append(m.Entities, Entity{Kind: string(d.Kind), StableKey: d.Common().IDKey})
 	}
 	sort.Slice(m.Entities, func(i, j int) bool {
 		a, b := m.Entities[i], m.Entities[j]

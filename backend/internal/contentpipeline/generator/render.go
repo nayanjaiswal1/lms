@@ -32,7 +32,7 @@ func Render(docs []*canonical.Document, meta canonical.CourseMeta) (string, erro
 	byCourse := map[string][]*canonical.Document{}
 	var courseSlugs []string
 	for _, doc := range docs {
-		c := commonOf(doc).Course
+		c := doc.Common().Course
 		if _, seen := byCourse[c]; !seen {
 			courseSlugs = append(courseSlugs, c)
 		}
@@ -90,7 +90,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 
 	totalMinutes := 0
 	for _, doc := range docs {
-		totalMinutes += commonOf(doc).EstimatedMinutes
+		totalMinutes += doc.Common().EstimatedMinutes
 	}
 	estimatedHours := float64(totalMinutes) / 60.0
 	if estimatedHours <= 0 {
@@ -119,7 +119,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 	// Collect and order sections.
 	sectionsBySlug := map[string]sectionMeta{}
 	for _, doc := range docs {
-		c := commonOf(doc)
+		c := doc.Common()
 		if _, ok := sectionsBySlug[c.Section]; !ok {
 			sectionsBySlug[c.Section] = sectionMeta{slug: c.Section, title: c.SectionTitle, position: c.SectionPosition, groupTitle: c.SectionGroup}
 		}
@@ -138,7 +138,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 	}
 	moduleIDs := make([]string, 0, len(docs))
 	for _, doc := range docs {
-		moduleIDs = append(moduleIDs, sqlString(canonical.ID(commonOf(doc).IDKey, "module")))
+		moduleIDs = append(moduleIDs, sqlString(canonical.ID(doc.Common().IDKey, "module")))
 	}
 
 	// Park every existing row for this course above the low target positions
@@ -153,7 +153,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 
 	docsBySection := map[string][]*canonical.Document{}
 	for _, doc := range docs {
-		sec := commonOf(doc).Section
+		sec := doc.Common().Section
 		docsBySection[sec] = append(docsBySection[sec], doc)
 	}
 
@@ -166,7 +166,7 @@ func renderCourse(out *strings.Builder, slug string, docs []*canonical.Document,
 		)
 
 		secDocs := docsBySection[sec.slug]
-		sort.Slice(secDocs, func(i, j int) bool { return commonOf(secDocs[i]).Position < commonOf(secDocs[j]).Position })
+		sort.Slice(secDocs, func(i, j int) bool { return secDocs[i].Common().Position < secDocs[j].Common().Position })
 
 		for _, doc := range secDocs {
 			var err error

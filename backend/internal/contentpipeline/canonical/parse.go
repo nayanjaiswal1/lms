@@ -1,9 +1,9 @@
 package canonical
 
 import (
-	"path/filepath"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -19,6 +19,20 @@ type Document struct {
 	Lesson *Lesson // set iff Kind == KindLesson
 	Quiz   *Quiz   // set iff Kind == KindQuiz
 	Lab    *Lab    // set iff Kind == KindLab
+}
+
+// Common returns the shared metadata of whichever document kind d holds (the
+// zero Common for an unknown kind).
+func (d *Document) Common() Common {
+	switch d.Kind {
+	case KindLesson:
+		return d.Lesson.Common
+	case KindQuiz:
+		return d.Quiz.Common
+	case KindLab:
+		return d.Lab.Common
+	}
+	return Common{}
 }
 
 // SplitFrontmatter finds the leading "---" delimiter pair and splits raw into

@@ -21,13 +21,17 @@ var validDifficulties = map[string]bool{
 // there is no "course" document kind, so title/description/difficulty/tags/
 // pricing live in one course.yaml per course directory instead.
 type CourseMeta struct {
-	Title       string   `yaml:"title"`
-	Description string   `yaml:"description"`
-	Difficulty  string   `yaml:"difficulty"` // beginner|intermediate|advanced|expert
-	Tags        []string `yaml:"tags"`
-	IsFree      *bool    `yaml:"is_free"`   // pointer: nil (unset) defaults to true, distinct from an explicit false
-	IsPublic    *bool    `yaml:"is_public"` // pointer: nil (unset) defaults to false, distinct from an explicit true
-	CoverURL    string   `yaml:"cover_url"`
+	// SchemaVersion and Slug are set only by bundle course.yaml files; legacy
+	// canonical course.yaml files omit both.
+	SchemaVersion int      `yaml:"schema_version"`
+	Slug          string   `yaml:"slug"`
+	Title         string   `yaml:"title"`
+	Description   string   `yaml:"description"`
+	Difficulty    string   `yaml:"difficulty"` // beginner|intermediate|advanced|expert
+	Tags          []string `yaml:"tags"`
+	IsFree        *bool    `yaml:"is_free"`   // pointer: nil (unset) defaults to true, distinct from an explicit false
+	IsPublic      *bool    `yaml:"is_public"` // pointer: nil (unset) defaults to false, distinct from an explicit true
+	CoverURL      string   `yaml:"cover_url"`
 	// EnforceSequential locks each module until every earlier required one is complete.
 	EnforceSequential bool `yaml:"enforce_sequential"`
 }
@@ -46,14 +50,24 @@ func LoadCourseMeta(canonicalDir string) (CourseMeta, error) {
 		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: %w", path, err)
 	}
 
+	meta, err := ParseCourseMeta(raw)
+	if err != nil {
+		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: %w", path, err)
+	}
+	return meta, nil
+}
+
+// ParseCourseMeta strictly parses course.yaml bytes (unknown keys and invalid
+// difficulty fail).
+func ParseCourseMeta(raw []byte) (CourseMeta, error) {
 	var meta CourseMeta
 	dec := yaml.NewDecoder(bytes.NewReader(raw))
 	dec.KnownFields(true) // a mistyped key (enforce_sequental) must fail, not silently drop
 	if err := dec.Decode(&meta); err != nil && !errors.Is(err, io.EOF) {
-		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: %w", path, err)
+		return CourseMeta{}, fmt.Errorf("parse course.yaml: %w", err)
 	}
 	if meta.Difficulty != "" && !validDifficulties[meta.Difficulty] {
-		return CourseMeta{}, fmt.Errorf("canonical.LoadCourseMeta: %s: invalid difficulty %q", path, meta.Difficulty)
+		return CourseMeta{}, fmt.Errorf("invalid difficulty %q", meta.Difficulty)
 	}
 	return meta, nil
 }
