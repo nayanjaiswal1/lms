@@ -54,6 +54,7 @@ const ROUTES = {
   CALENDAR_SESSIONS:   "/calendar/sessions",
   LEADERBOARD:         "/leaderboard",
   REVIEW:              "/review",
+  WEEKLY_RECAP:        "/weekly-recap",
   LEARNING:            "/learning",
   LEARNING_IMPROVING:  "/learning/improving",
   LEARNING_RESOLVED:   "/learning/resolved",

@@ -14,6 +14,5 @@ type Stats struct {
 	DueCardCount           int  `json:"due_card_count"`
 	PathTotalCount        int  `json:"path_total_count"`
 	PathSolvedCount       int  `json:"path_solved_count"`
-	WikiSpaceCount         int  `json:"wiki_space_count"`
 	InterviewExpPostCount  int  `json:"interview_exp_post_count"`
 }

@@ -212,7 +212,7 @@ func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated'),
 			(SELECT COUNT(*) FROM assessment_attempts WHERE user_id = $1 AND status = 'evaluated' AND passed = true),
 			(SELECT COUNT(*) FROM user_problem_progress WHERE user_id = $1 AND status = 'done'),
-			(SELECT COUNT(*) FROM certificates WHERE user_id = $1),
+			(SELECT COUNT(*) FROM certificates WHERE user_id = $1 AND revoked_at IS NULL),
 			(SELECT COUNT(*) FROM paths WHERE created_by = $1 AND goal_description IS NOT NULL AND status = 'completed' AND deleted_at IS NULL)`,
 		userID).Scan(&s.TestsAttempted, &s.TestsPassed, &s.ProblemsSolved, &s.CertificatesEarned, &s.RoadmapsCompleted)
 	if err != nil {

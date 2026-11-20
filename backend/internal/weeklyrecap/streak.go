@@ -105,9 +105,9 @@ func monthlyStreak(completions map[string]int, today time.Time) int {
 
 // HabitStreak is one habit's current streak, for rendering.
 type HabitStreak struct {
-	Name    string
-	Streak  int
-	Cadence habit.Cadence
+	Name    string        `json:"name"`
+	Streak  int           `json:"streak"`
+	Cadence habit.Cadence `json:"cadence"`
 }
 
 // Streaks returns the active (>0) streaks for habits, in input order.

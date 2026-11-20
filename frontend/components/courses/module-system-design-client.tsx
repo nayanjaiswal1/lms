@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useQueryState } from "nuqs";
-import { Loader2, Maximize2, MessageCircleQuestion, Minimize2, NotebookText } from "lucide-react";
+import { Maximize2, MessageCircleQuestion, Minimize2, NotebookText } from "lucide-react";
+import { BrandLoader } from "@/components/shared/brand-loader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { Segment } from "@/lib/courses/markdown";
@@ -167,7 +168,7 @@ export function ModuleSystemDesignClient({
             <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
               {isSwitching && (
                 <div className="absolute inset-0 z-overlay flex items-center justify-center bg-background/70">
-                  <Loader2 aria-hidden className="h-6 w-6 animate-spin text-muted-foreground" />
+                  <BrandLoader size="md" className="py-0" />
                 </div>
               )}
               {selected ? (

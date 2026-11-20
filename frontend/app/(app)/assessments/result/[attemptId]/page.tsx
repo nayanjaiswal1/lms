@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckCircle2, XCircle, Clock, Hourglass, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Hourglass } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb } from "@/components/shared/breadcrumb";
+import { BrandLoader } from "@/components/shared/brand-loader";
 import { EvaluationCard } from "@/components/assessments/evaluation-card";
 import { RefreshPoller } from "@/components/shared/refresh-poller";
 import { RewardResultNotifier } from "@/components/rewards/reward-result-notifier";
@@ -64,7 +65,7 @@ export default async function ResultPage({ params }: PageProps) {
       )}
       <div className="card-raised flex flex-col items-center gap-4 p-8 text-center">
         {evaluating ? (
-          <Loader2 aria-hidden className="h-12 w-12 animate-spin text-muted-foreground" />
+          <BrandLoader size="md" className="py-0" />
         ) : pending ? (
           <Hourglass aria-hidden className="h-12 w-12 text-muted-foreground" />
         ) : evalFailed ? (

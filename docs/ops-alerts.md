@@ -25,6 +25,7 @@ One row per handler, `'*'` is the default. Columns: `severity` (low/normal/high)
   - queued one-time job waiting longer than `OPS_QUEUE_STALE_MINUTES` (default 15)
   - `email.send` dead rate over the last 15 min >= `OPS_EMAIL_DEAD_RATE_PERCENT` (50) with at least `OPS_EMAIL_DEAD_MIN_SAMPLE` (5) finished jobs
   - jobs `running` longer than 2x their `timeout_ms`
+  - no successful backup within `OPS_BACKUP_STALE_HOURS` (off at 0), or the latest restore drill failed ([backup-dr.md](backup-dr.md))
 - `ops.digest` (`0 8 * * *`): one low-priority notification per super admin (platform-wide) and per org admin (their org) with dead jobs by handler (24h), failed runs (24h) and queue depth; skipped entirely when all zero.
 
 ## API (platform super admin only)

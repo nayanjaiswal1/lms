@@ -66,6 +66,15 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
 		return
 	}
+	if len(os.Args) > 1 {
+		if handled, err := runErasureCmd(ctx, os.Args[1], pool, cfg); handled {
+			if err != nil {
+				fatal("erasure command failed", err)
+			}
+			return
+		}
+	}
+	metrics.RegisterBackupAge(pool)
 
 	if cfg.ShouldSeedDev() {
 		if err := db.SeedDev(ctx, pool); err != nil {
@@ -315,7 +324,7 @@ func main() {
 	jobsRegistry.Register(handlers.HandlerSRSDailyFanout, handlers.NewSRSDailyFanoutHandler(pool))
 	jobsRegistry.Register(handlers.HandlerSRSDailyUser, handlers.NewSRSDailyUserHandler(pool, aiProvider, cfg))
 	jobsRegistry.Register(handlers.HandlerWeeklyRecap, handlers.NewWeeklyRecapHandler(pool))
-	jobsRegistry.Register(handlers.HandlerWeeklyRecapUser, handlers.NewWeeklyRecapUserHandler(pool, jobsRegistry))
+	jobsRegistry.Register(handlers.HandlerWeeklyRecapUser, handlers.NewWeeklyRecapUserHandler(pool, cfg, jobsRegistry))
 	// Knowledge Captures — extract + AI-structure a screenshot/PDF/link into
 	// a journal note or SRS flashcard candidate (internal/captures).
 	jobsRegistry.Register(handlers.HandlerCapturesProcess, handlers.NewCapturesProcessHandler(captures.NewProcessor(pool, storageClient, aiProvider, cfg)))

@@ -64,7 +64,7 @@ entries (entry_type=journal) (
 
 ## Similar-Entry Detection
 
-`Repo.FindSimilarEntries(userID, title, excludeID)` returns the caller's own entries whose title clears the trigram similarity threshold against a given title — cross-category on purpose, since the same topic can resurface under a differently-typed tag. Called automatically after `CreateEntry` (surfaced as `similar_entries` in the create response) and exposed standalone as the `find_similar_journal_entries` MCP tool, so a connected AI can check before logging a near-duplicate.
+`Repo.FindSimilarEntries(userID, title, excludeID)` returns the caller's own entries whose title clears the trigram similarity threshold against a given title — cross-category on purpose, since the same topic can resurface under a differently-typed tag. Called automatically after `CreateEntry` (surfaced as `similar_entries` in the create response) and exposed standalone as `list_journal_entries` with `similar_title`, so a connected AI can check before logging a near-duplicate.
 
 `ponytail: title-only trigram match, the same mechanism courses already trusts for this; upgrade to pgvector/embedding similarity over content only if trigram misses too many semantically-similar-but-differently-worded entries in practice.`
 
@@ -72,7 +72,7 @@ entries (entry_type=journal) (
 
 ## MCP Tools
 
-Five tools under the `journal:manage` scope — `list_journal_entries`, `find_similar_journal_entries`, `create_journal_entry`, `update_journal_entry`, `delete_journal_entry`. Full tool definitions and the scope's security notes live in [docs/ai-connector.md](ai-connector.md#journalmanage--the-personal-learning-journal-one-scope-like-pathsmanage).
+Three tools under the `journal:manage` scope — `list_journal_entries`, `save_journal_entry` (create, or edit with `entry_id`), `delete_journal_entry`. Full tool definitions and the scope's security notes live in [docs/ai-connector.md](ai-connector.md#journalmanage--the-personal-learning-journal-one-scope-like-pathsmanage).
 
 ---
 

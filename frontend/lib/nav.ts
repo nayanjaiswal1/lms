@@ -29,6 +29,7 @@ import {
   Binary,
   BarChart3,
   RefreshCw,
+  CalendarRange,
   Target,
   Library,
   Presentation,
@@ -210,6 +211,13 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:               RefreshCw,
     requiredPermission: PERMISSIONS.CONTENT.SRS,
   },
+  weekly_recap: {
+    label:              "Weekly recap",
+    description:         "Your week, compared with the one before",
+    href:               ROUTES.WEEKLY_RECAP,
+    icon:               CalendarRange,
+    requiredPermission: PERMISSIONS.CONTENT.SRS,
+  },
   learning: {
     label:              "My learning",
     description:         "Weak spots from your mistakes",
@@ -256,7 +264,7 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     icon:                FileText,
     feature:             FEATURES.WIKI,
     requiredPermission:  PERMISSIONS.CONTENT.WIKI,
-    mode:                "badge",
+    mode:                "hide",
   },
   interview_exp: {
     label:               "Interview Experiences",
@@ -481,6 +489,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
     label: "Library",
     items: [
       ALL_NAV_ITEMS.review,
+      ALL_NAV_ITEMS.weekly_recap,
       ALL_NAV_ITEMS.learning,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
