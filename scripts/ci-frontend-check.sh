@@ -6,6 +6,12 @@ set -euo pipefail
 
 cache="$HOME/.cache/mindforge-bun-cache"
 mkdir -p "$cache"
+# A crash or full disk mid-install leaves zero-byte files in bun's cache and in node_modules (seen: 18k empty files, lint then fails
+# with "Cannot find package"). No healthy package ships an empty package.json, so one means the cache cannot be trusted: start clean.
+if [ -n "$(find "$cache" -name package.json -size 0 -print -quit)" ]; then
+  echo "bun cache holds empty package.json files (interrupted install): clearing the cache and node_modules"
+  rm -rf "${cache:?}"/* "$PWD/frontend/node_modules"
+fi
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/frontend:/app" -v "$cache:/bun-cache" -w /app \
   -e HOME=/tmp -e BUN_INSTALL_CACHE_DIR=/bun-cache \
