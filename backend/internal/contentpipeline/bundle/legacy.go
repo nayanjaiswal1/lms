@@ -146,7 +146,7 @@ func WriteDir(dst string, t Tree) error {
 	if err != nil {
 		return fmt.Errorf("bundle.WriteDir: %w", err)
 	}
-	defer os.RemoveAll(tmp)
+	defer func() { _ = os.RemoveAll(tmp) }() // best-effort temp cleanup
 	for p, b := range t {
 		full := filepath.Join(tmp, filepath.FromSlash(p))
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
@@ -160,7 +160,7 @@ func WriteDir(dst string, t Tree) error {
 	if err := os.Rename(dst, old); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("bundle.WriteDir: %w", err)
 	}
-	defer os.RemoveAll(old)
+	defer func() { _ = os.RemoveAll(old) }() // best-effort temp cleanup
 	if err := os.Rename(tmp, dst); err != nil {
 		_ = os.Rename(old, dst) // restore the previous tree
 		return fmt.Errorf("bundle.WriteDir: %w", err)
