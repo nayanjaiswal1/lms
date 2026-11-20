@@ -24,7 +24,7 @@ func ReadArchive(raw []byte) (bundle.Tree, error) {
 	if err != nil {
 		return nil, fmt.Errorf("release.ReadArchive: gzip: %w", err)
 	}
-	defer gz.Close()
+	defer func() { _ = gz.Close() }() // read-only stream; nothing to flush
 	tr := tar.NewReader(gz)
 	t := bundle.Tree{}
 	var manifest []byte
