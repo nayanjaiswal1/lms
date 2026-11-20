@@ -74,13 +74,25 @@ fi
 
 # M8: a course served from a content bundle (courses.source='bundle') is owned by
 # the content pipeline; re-seeding its legacy fixture would overwrite it.
-# Prints the row when the fixture's course is a bundle course, nothing otherwise
-# (also nothing before the course exists, i.e. on a fresh database).
-is_bundle_course() {
-  local course_id
-  course_id="$(grep -m1 -A1 '^INSERT INTO courses ' "$1" | grep -o -m1 "VALUES ('[0-9a-f-]*'" | grep -o "[0-9a-f]\{8\}-[0-9a-f-]*" || true)"
-  [[ -n "$course_id" ]] || return 1
-  [[ -n "$(psql_query "SELECT 1 FROM courses WHERE id = '${course_id}' AND source = 'bundle'")" ]]
+# Sets BUNDLE_COURSE to yes/no for the fixture's course (no on a fresh database,
+# where the course does not exist yet). Fails CLOSED: an unparseable fixture or a
+# failing source check aborts the seed instead of seeding blindly. The check runs
+# outside `if`/`[[ $(...) ]]` so a psql/kubectl error is caught, not swallowed.
+# lab-blocks.generated.sql and course-post-seed.sql write no bundle-owned course
+# rows (lab-blocks: the shared lab_blocks library; course-post-seed.sql guards its
+# translation insert with c.source <> 'bundle').
+check_bundle_course() {
+  local course_id found
+  course_id="$(grep -m1 -A1 '^INSERT INTO courses ' "$1" | grep -o -m1 "VALUES ('[0-9a-f-]*'" | grep -o "[0-9a-f]\{8\}-[0-9a-f-]*")" \
+    || error "$(basename "$1"): cannot read the course id from its INSERT INTO courses; refusing to seed (fail closed)"
+  [[ -n "$course_id" ]] || error "$(basename "$1"): empty course id; refusing to seed (fail closed)"
+  found="$(psql_query "SELECT count(*) FROM courses WHERE id = '${course_id}' AND source = 'bundle'")" \
+    || error "source check for $(basename "$1") failed; refusing to seed (fail closed)"
+  case "$found" in
+    0) BUNDLE_COURSE=no ;;
+    1) BUNDLE_COURSE=yes ;;
+    *) error "source check for $(basename "$1") returned '${found}'; refusing to seed (fail closed)" ;;
+  esac
 }
 
 FAILED=()
@@ -93,7 +105,9 @@ for seed_file in "${FIXTURE_FILES[@]}"; do
   if [[ "$fixture_name" != "lab-blocks.generated.sql" ]] && ! grep -qx 'BEGIN;' "$seed_file"; then
     error "${fixture_name} is stale (no BEGIN;/COMMIT; wrapper). Regenerate: cd backend && go run ./cmd/coursegen generate --in ../content/courses/<course> --out db/fixtures/${fixture_name}"
   fi
-  if [[ "$fixture_name" != "lab-blocks.generated.sql" ]] && is_bundle_course "$seed_file"; then
+  BUNDLE_COURSE=no
+  [[ "$fixture_name" == "lab-blocks.generated.sql" ]] || check_bundle_course "$seed_file"
+  if [[ "$BUNDLE_COURSE" == yes ]]; then
     info "Skipping ${fixture_name}: its course is served from a content bundle (source='bundle')"
     continue
   fi

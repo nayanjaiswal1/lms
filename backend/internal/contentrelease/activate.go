@@ -78,6 +78,12 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	if err != nil {
 		return activation{}, err
 	}
+	return s.render(ctx, orgID, rel, tree, m, rel.Seq)
+}
+
+// render turns an already loaded and digest-checked bundle into its activation.
+// labVersion numbers the lab/question versions it cuts (generator.Options.LabVersion).
+func (s *Service) render(ctx context.Context, orgID string, rel Release, tree bundle.Tree, m release.Manifest, labVersion int) (activation, error) {
 	if err := checkImages(m); err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w: %w", ErrInvalid, err)
 	}
@@ -99,7 +105,7 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID).Scan(&creator); err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: course: %w", err)
 	}
-	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: ns, Additive: true, LabVersion: rel.Seq})
+	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: ns, Additive: true, LabVersion: labVersion})
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}

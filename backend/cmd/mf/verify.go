@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -17,6 +18,7 @@ import (
 func runVerify(args []string) error {
 	fs := newFlagSet("verify")
 	in := fs.String("in", "", "bundle .tgz or course folder (required)")
+	out := fs.String("out", "", "write the result as JSON here (the attestation `mf publish --verify-result` reads)")
 	runtime := fs.String("runtime", "docker", "sandbox runtime (only docker)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -55,6 +57,15 @@ func runVerify(args []string) error {
 	for _, l := range res.Labs {
 		for _, f := range l.Failures {
 			fmt.Printf("  %s: %s\n", l.Key, f)
+		}
+	}
+	if *out != "" {
+		raw, err := json.MarshalIndent(res, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(*out, append(raw, '\n'), 0o644); err != nil {
+			return fmt.Errorf("write --out: %w", err)
 		}
 	}
 	if !res.Passed() {

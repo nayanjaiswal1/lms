@@ -776,8 +776,11 @@ Minimum set jo security logic tootne pe fail ho:
 $jwt_hi_body$
 FROM course_modules cm JOIN courses c ON c.id = cm.course_id
 WHERE c.slug = 'engineering-playbook' AND cm.title = 'JWT, the full story'
+  -- A course served from a content bundle owns its translations (its i18n/ folder); never overwrite them here.
+  AND c.source <> 'bundle'
 ON CONFLICT (module_id, locale) DO UPDATE SET content_body = EXCLUDED.content_body, updated_at = now();
 
 -- The code samples import FastAPI/PyJWT, which the in-lesson runner can't run.
+-- Deliberately not gated on source: the flag is course configuration the bundle does not render or compare.
 UPDATE courses SET disable_code_run = true WHERE slug = 'engineering-playbook';
 
