@@ -85,22 +85,47 @@ func (s *Service) prepare(ctx context.Context, orgID string, rel Release) (activ
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
+	// Ids derive under the manifest's namespace: an org's own for tenant bundles,
+	// empty for a first-party course (Backfill). Anything else is refused.
+	ns := m.IDNamespace
+	if ns != "" && ns != Namespace(orgID) {
+		return activation{}, fmt.Errorf("contentrelease.Activate: manifest namespace %q does not belong to the org: %w", ns, ErrInvalid)
+	}
 	meta := c.Meta
-	meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
+	if ns != "" {
+		meta.IsPublic = nil // a tenant bundle cannot publish itself beyond its org
+	}
 	var creator string
 	if err := s.pool.QueryRow(ctx, `SELECT creator_id FROM courses WHERE id = $1 AND org_id = $2`, rel.CourseID, orgID).Scan(&creator); err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: course: %w", err)
 	}
-	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: Namespace(orgID), Additive: true, LabVersion: rel.Seq})
+	script, err := generator.Render(c.Docs, meta, generator.Options{OrgID: orgID, CreatorID: creator, IDNamespace: ns, Additive: true, LabVersion: rel.Seq})
 	if err != nil {
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
+	return activation{rel: rel, m: m, script: script, i18n: translationsOf(c.I18n, ns)}, nil
+}
+
+// translationsOf lists a bundle's i18n files as module_translations rows; ns
+// is the id namespace ("" for first-party content).
+func translationsOf(i18n bundle.Tree, ns string) []translation {
 	var tr []translation
-	for p, b := range c.I18n {
+	for p, b := range i18n {
 		lang, rest, _ := strings.Cut(p, "/")
-		tr = append(tr, translation{canonical.ID(Namespace(orgID)+strings.TrimSuffix(rest, ".md"), "module"), lang, string(b)})
+		tr = append(tr, translation{canonical.ID(ns+strings.TrimSuffix(rest, ".md"), "module"), lang, string(b)})
 	}
-	return activation{rel: rel, m: m, script: script, i18n: tr}, nil
+	return tr
+}
+
+func upsertTranslations(ctx context.Context, tx pgx.Tx, tr []translation) error {
+	for _, t := range tr {
+		if _, err := tx.Exec(ctx, `INSERT INTO module_translations (module_id, locale, content_body) VALUES ($1,$2,$3)
+			ON CONFLICT (module_id, locale) DO UPDATE SET content_body = EXCLUDED.content_body, updated_at = now()`,
+			t.moduleID, t.locale, t.body); err != nil {
+			return fmt.Errorf("contentrelease: translation %s/%s: %w", t.locale, t.moduleID, err)
+		}
+	}
+	return nil
 }
 
 // apply materialises the release inside tx (and records pin when non-nil).

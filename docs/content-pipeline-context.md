@@ -75,7 +75,7 @@ User (Nayan) finds the current course/lab authoring + CI flow too complicated. W
 - [x] M3 `mf build` + parity gate
 - [x] M4 verify service
 - [x] M5 ingest endpoint + dual read path + allowlist serializer
-- [ ] M6 pilot `git` course
+- [x] M6 pilot `git` course
 - [ ] M7 backfill all 11 courses (order in plan)
 - [ ] M8 parallel run + drift check
 - [ ] M9 cutover + cleanup (needs tag `pre-content-cutover`, ask user before this step)
