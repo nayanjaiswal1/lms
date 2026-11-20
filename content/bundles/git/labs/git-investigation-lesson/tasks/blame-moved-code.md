@@ -1,0 +1,1 @@
+Line 4 of util.sh (the if statement of shipping) was moved there from shipping.sh by someone else. Plain blame points at the mover; use git blame -C to trace the line to the commit that really wrote it. Write shipping_author=<name> to ~/work/answers.txt.

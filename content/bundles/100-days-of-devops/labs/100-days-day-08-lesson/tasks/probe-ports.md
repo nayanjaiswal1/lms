@@ -1,0 +1,1 @@
+Use `nc` in port-check mode to test two ports on `127.0.0.1`: the server port (file `port`) and the unused port in the file `closedport`. Write two lines into `/home/labuser/work/day-08/ports.txt` in the form `PORT open` or `PORT closed`, server port first, based on what you observed.

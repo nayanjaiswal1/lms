@@ -1,0 +1,44 @@
+lesson: 100-days/day-20/lesson
+lab_type: terminal
+environment: mindforge/lab-linux:24.04
+max_duration: 65
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: bisect-run
+    title: Find the culprit with git bisect run
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: bisect does a binary search: you name one bad commit and one good commit, and it checks out the middle each time. A script lets it decide good or bad itself (exit code 0 is good).
+      Hint 2: `git bisect start; git bisect bad main; git bisect good FIRST; git bisect run ./test.sh`, then `git bisect log > ../bisect.log` and `git bisect reset`.
+      Hint 3: `git bisect start; git bisect bad main; git bisect good $(git rev-list --max-parents=0 main); git bisect run ./test.sh; git bisect log > ../bisect.log; git bisect reset`.
+    explanation_context: 'Bisect finds the first bad commit in about log2(N) steps: 1000 commits need 10 tests. `bisect run` automates it: exit code 0 marks good, 1 to 127 (except 125) marks bad, 125 skips an untestable commit. The check replays your saved log in a throwaway copy and requires git itself to conclude the same culprit, so a log you did not generate by really marking commits does not pass.'
+  - stable_key: revert-culprit
+    title: Undo the culprit without rewriting history
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git reset` would rewrite shared history. The safe tool creates a new commit containing the opposite change.
+      Hint 2: `git revert COMMIT` opens an editor for the message; add `--no-edit` to accept the default.
+      Hint 3: `git switch main; git revert --no-edit f85c5b2` (use the hash bisect gave you).
+    explanation_context: '`git revert` applies the inverse of a commit as a new commit whose message says `This reverts commit <hash>`. History keeps both, so people who already pulled are not disturbed. It works cleanly here because the later commits did not touch `calc.sh`; when they do, you resolve a conflict as on day 14. The check requires the old tip to stay an ancestor and the revert message to name the culprit.'
+  - stable_key: rebase-squash
+    title: Tidy a private branch with rebase -i
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: in the todo list each line starts with `pick`. Changing it to `fixup` melts that commit into the one above it and drops its message. `GIT_SEQUENCE_EDITOR` is the program git runs on the todo file.
+      Hint 2: the todo lists commits oldest first: 1 power, 2 wip, 3 fix typo, 4 modulo, 5 oops. Make lines 2, 3 and 5 `fixup` with `sed -i`.
+      Hint 3: `git switch cleanup; GIT_SEQUENCE_EDITOR="sed -i -e '2s/^pick/fixup/' -e '3s/^pick/fixup/' -e '5s/^pick/fixup/'" git rebase -i cleanup-base`.
+    explanation_context: Interactive rebase replays commits and lets you `pick`, `reword`, `squash`, `fixup`, `edit` or `drop` each. `fixup` is `squash` that discards the message. Setting `GIT_SEQUENCE_EDITOR` replaces the editor for the todo list, which makes rebases scriptable (CI, tooling, labs). Because rebase creates new commits, only do this to commits nobody else has. The check needs the right two subjects, the same final tree, and a `rebase` entry in the branch reflog, so a reset-and-recommit shortcut fails.
+  - stable_key: purge-secret
+    title: Purge a leaked secret from all history
+    points: 40
+    is_stateful: true
+    hint_context: |
+      Hint 1: an index filter edits the index of every commit without checking files out, which is fast. `git rm --cached --ignore-unmatch FILE` is the command to run in it, and `-- --all` rewrites all refs. Tags need their own flag.
+      Hint 2: filter-branch keeps a backup under `refs/original`, and the blobs stay in the reflog. Delete the backup refs, run `git reflog expire --expire=now --all`, then `git gc --prune=now`.
+      Hint 3: `export FILTER_BRANCH_SQUELCH_WARNING=1; git filter-branch -f --index-filter 'git rm -q --cached --ignore-unmatch secrets.env' --tag-name-filter cat -- --all; git for-each-ref --format='delete %(refname)' refs/original | git update-ref --stdin; git reflog expire --expire=now --all; git gc -q --prune=now`.
+    explanation_context: 'Deleting a file in a new commit does not remove it from history: every older commit, tag, the reflog and the packed objects still hold it. filter-branch rewrites every commit (new hashes), `--tag-name-filter cat` moves tags along, and the backup refs plus the reflog keep the old commits reachable until you remove them and prune. Newer projects use the separate `git filter-repo`, which does all of this in one command, but it is not part of git itself. If the repository was ever pushed, the secret must be considered leaked: rotate it, then force-push the rewritten history and ask everyone to re-clone.'

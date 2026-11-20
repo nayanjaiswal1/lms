@@ -1,0 +1,44 @@
+lesson: 100-days/day-56/lesson
+lab_type: terminal
+environment: mindforge/lab-iac:1
+max_duration: 45
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: init-project
+    title: Initialise a Terraform project
+    points: 20
+    is_stateful: true
+    hint_context: |
+      Hint 1: a resource block has two labels: the type (`local_file`) and your own name (`motd`). The provider is picked from the type prefix.
+      Hint 2: `init` downloads (here: copies from a local mirror) the provider into `.terraform/` and records its version in `.terraform.lock.hcl`.
+      Hint 3: write `resource "local_file" "motd" { filename = "${path.module}/motd.txt"  content = "Hello from Terraform\n" }` into main.tf, then run `terraform init`.
+    explanation_context: Terraform core knows nothing about files or clouds; providers are plugins. `terraform init` reads your configuration, works out which providers it needs (the `local_` prefix means hashicorp/local), installs them into `.terraform/` and pins the exact version and checksums in `.terraform.lock.hcl`. The check looks for the installed provider binary and the lock entry, which only a real init creates.
+  - stable_key: plan-apply
+    title: Plan, then apply the saved plan
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `plan` only computes the diff between your files and the state; `apply` makes the change.
+      Hint 2: `terraform plan -out=tfplan` writes a binary plan; `terraform apply tfplan` runs it without asking again.
+      Hint 3: `cd /home/labuser/work/day-56/site && terraform plan -out=tfplan && terraform apply tfplan`.
+    explanation_context: 'A saved plan freezes the exact changes you reviewed, so what you approve is what runs; this is how pipelines separate review from apply. The proof is in two places: `terraform.tfstate` now records the resource with the same content hash as the real `motd.txt`, and `tfplan` is a valid plan file. Writing motd.txt by hand creates neither the state entry nor the plan.'
+  - stable_key: change-resources
+    title: Change a resource and add another
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: changing `content` is an in-place replace of the file; adding a resource adds it. Plan shows `~` (change), `+` (create), `-` (destroy), `-/+` (replace).
+      Hint 2: a resource from a new provider fails with "provider requires installing"; run `terraform init` again.
+      Hint 3: add `resource "null_resource" "stamp" { triggers = { version = "1" } }`, set the new content, `terraform init`, `terraform apply -auto-approve`.
+    explanation_context: 'Terraform compares three things: your configuration, the state, and the real world. Editing motd.txt by hand would make the real file differ from the state and plan would want to put it back. This check re-runs `terraform plan -detailed-exitcode`, which exits 0 only when configuration, state and the file on disk all agree, so the change has to go through apply.'
+  - stable_key: destroy-all
+    title: Destroy what you built
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: Terraform has a command that is the opposite of apply and only touches what the state tracks.
+      Hint 2: `terraform destroy` shows a plan with every resource marked `-`; add `-auto-approve` to skip the question.
+      Hint 3: `cd /home/labuser/work/day-56/site && terraform destroy -auto-approve`.
+    explanation_context: 'Destroy plans the removal of everything in the state and then deletes it, leaving the configuration untouched. The state does not vanish: it stays as a file with an empty resource list, a higher serial number and a `.backup` of the previous version. Deleting motd.txt or the state file by hand would leave one side inconsistent, which this check catches via the serial, lineage and backup.'

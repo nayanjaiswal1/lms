@@ -1,0 +1,48 @@
+lesson: 100-days/day-81/lesson
+lab_type: terminal
+environment: mindforge/lab-cloud:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: records
+    title: Cut over www and publish CNAME, MX and TXT records
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Records change through `aws route53 change-resource-record-sets --hosted-zone-id ZONE --change-batch file://changes.json`. Find the zone id with `aws route53 list-hosted-zones-by-name --dns-name mf-demo.test`. The action `UPSERT` creates a record or replaces the one with the same name and type, so use it for `www`.
+      Hint 2: A change batch is `{"Changes": [{"Action": "UPSERT", "ResourceRecordSet": {"Name": "www.mf-demo.test", "Type": "A", "TTL": 60, "ResourceRecords": [{"Value": "203.0.113.20"}]}}, ...]}`. You can put all four records in one batch; the batch is applied together.
+      Hint 3: An MX value holds the priority and the host in one string: `"10 mail.mf-demo.test"`. A TXT value carries its own quotes inside the JSON string: `"\"v=spf1 -all\""`. The CNAME value is the target name: `www.mf-demo.test`.
+    explanation_context: |
+      A hosted zone is the set of records a DNS provider answers for one domain. Each record is identified by its name and type, and carries a TTL, the number of seconds a resolver may cache the answer. `UPSERT` is the safe way to edit: it creates or replaces, so a script can run twice. The old one-day TTL is why a cutover is planned: resolvers that cached the old answer keep using it for up to a day, so teams lower the TTL ahead of a move and raise it afterwards. A CNAME says "this name is an alias for another name" and must be the only record of its name, which is why it is not allowed at the apex where NS, SOA, MX and TXT records already live. MX values carry a priority (lower is tried first), and TXT values are free text, used for SPF and ownership proofs. The check reads the zone back from the API.
+  - stable_key: alias
+    title: Point the apex at the load balancer with an alias record
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The balancer has two values you need: `aws elbv2 describe-load-balancers --names edge-alb --query 'LoadBalancers[0].[DNSName,CanonicalHostedZoneId]' --output text`.
+      Hint 2: In the change batch the alias goes in `AliasTarget` instead of `TTL` and `ResourceRecords`: `{"Name": "mf-demo.test", "Type": "A", "AliasTarget": {"HostedZoneId": "...", "DNSName": "...", "EvaluateTargetHealth": true}}`. Note that `HostedZoneId` here is the zone of the balancer, not your own zone.
+      Hint 3: Build the JSON with shell variables filled from the command in hint 1 and apply it with `aws route53 change-resource-record-sets --hosted-zone-id YOURZONE --change-batch file://alias.json`. Use UPSERT so a rerun is safe.
+    explanation_context: |
+      An alias record is a Route 53 extension: it answers like an A record but is resolved on the provider's side to the current addresses of an AWS resource such as a load balancer, a CloudFront distribution or an S3 website. That solves two problems a CNAME has. It is allowed at the apex, and it is free of per-query charges and TTL surprises, because the target's own addresses can change at any moment without your record changing. The record needs the target's DNS name and the hosted zone id that the target lives in (the balancer's canonical zone id), which is why the check compares both with what the load balancer API reports. With `EvaluateTargetHealth` set, Route 53 stops answering with a target that the service reports as unhealthy, which becomes important in failover setups.
+  - stable_key: weighted
+    title: Send ten percent of traffic to a canary with weighted records
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Records that share one name and type are told apart by `SetIdentifier`. Add `"Weight": N` to make each one weighted.
+      Hint 2: `{"Name": "api.mf-demo.test", "Type": "A", "SetIdentifier": "stable", "Weight": 90, "TTL": 60, "ResourceRecords": [{"Value": "203.0.113.30"}]}`, and a second record that differs in identifier, weight and value.
+      Hint 3: Put both records in one change batch with action `UPSERT`. List them back with `aws route53 list-resource-record-sets --hosted-zone-id ZONE --query "ResourceRecordSets[?Name=='api.mf-demo.test.']"`.
+    explanation_context: |
+      With weighted routing a resolver query for the name is answered with one of the records at random, in proportion to the weights: 90 and 10 sum to 100, so about one answer in ten is the canary. The weights are relative, not percentages, so 9 and 1 behave the same. This is a cheap canary release or a gradual migration: raise the canary's weight in steps, and set it to 0 to stop sending traffic without deleting the record. A low TTL matters here, because every resolver caches its own pick for that long; with a one-day TTL a change of weights would take a day to be visible. The set identifier is the unique key of a record inside a policy group, which is why two records with the same name and type are allowed.
+  - stable_key: failover
+    title: Fail over from a primary with a health check to a secondary
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Create the health check first: `aws route53 create-health-check --caller-reference shop-1 --health-check-config file://hc.json`. It prints an `Id`.
+      Hint 2: The config is `{"Type": "HTTP", "IPAddress": "203.0.113.40", "Port": 80, "ResourcePath": "/healthz"}`. `--caller-reference` must be a unique string; a repeated one returns the first health check again.
+      Hint 3: In the change batch add `"SetIdentifier": "primary", "Failover": "PRIMARY", "HealthCheckId": "<the Id>"` to the first record and `"SetIdentifier": "secondary", "Failover": "SECONDARY"` to the second.
+    explanation_context: |
+      Failover routing is active-passive: all queries get the primary record as long as its health check is healthy, and the secondary only when it is not. The health check is run by Route 53 from outside your network, which is why it needs a reachable address, a port and, for HTTP, a path that returns success quickly (a dedicated `/healthz` rather than the home page). The secondary is often a static maintenance page or a standby region. TTL is the other half of the design: after a failure resolvers keep the old answer for up to the TTL, so a 60 second TTL bounds the user-visible delay to about the health check detection time plus 60 seconds. Weighted, latency, geolocation and failover records are all policy variants of the same record set model: the same name and type with different set identifiers.

@@ -1,0 +1,1 @@
+Write the full hash of the root tree object of the current HEAD commit, alone on one line, into ~/work/tree.txt.

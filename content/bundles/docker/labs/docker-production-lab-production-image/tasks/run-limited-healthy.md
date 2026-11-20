@@ -1,0 +1,1 @@
+Run webapp:1.0 as a container named "webapp" (with --network host) limited to 64 MB of memory and half a CPU, read-only root filesystem, and wait until docker reports it healthy.

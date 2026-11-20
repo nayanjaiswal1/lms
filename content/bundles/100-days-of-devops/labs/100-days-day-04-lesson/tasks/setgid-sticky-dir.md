@@ -1,0 +1,1 @@
+The directory `/home/labuser/work/day-04/team-drop` is meant for a team to share. Set its mode so that the owner has full access, the group can read, write and enter it, others have no access, new files inherit the directory's group (setgid), and users can only delete their own files (sticky bit).

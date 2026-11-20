@@ -1,0 +1,3 @@
+`/home/labuser/work/day-24/ctx` is a build context. Its Dockerfile copies the whole context into the image, so the image shows exactly what the builder sent: run `docker build -t ctx-check ctx && docker run --rm ctx-check` in `/home/labuser/work/day-24` to list it. Create `ctx/.dockerignore` so that the image contains only: `Dockerfile`, `.dockerignore`, `requirements.txt`, `app.py`, `src/main.py`, `src/util.py`, `.env.example` and `README.md`.
+
+Everything else (`.git`, `node_modules`, logs, `tmp`, `.env`, compiled caches in any directory, and all other Markdown files such as `docs/guide.md`) must be ignored, also in directories that do not exist yet.

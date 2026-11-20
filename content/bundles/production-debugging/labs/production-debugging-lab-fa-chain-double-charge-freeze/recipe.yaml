@@ -1,0 +1,45 @@
+lab_kind: debug
+app_range: ^1
+seed: 3012
+difficulty_override: ""
+blocks:
+  - block: fa.orders@1.0.1
+    role: ""
+    pool: ""
+    chain: null
+  - block: fa.svc.retry-new-idempotency-key@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: fa.async.session-leak-on-error@1.0.1
+    role: ""
+    pool: ""
+    chain: null
+  - block: fa.cfg.flag-cache-stale@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: seed.fa-small@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: stub.payments@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: env.payments-flaky@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.http-behavior@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: check.pytest-node@1.0.0
+    role: ""
+    pool: ""
+    chain: null
+  - block: ticket.support-escalation@1.0.0
+    role: ""
+    pool: ""
+    chain: null

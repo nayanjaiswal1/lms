@@ -1,0 +1,41 @@
+lesson: 100-days/day-25/lesson
+lab_type: terminal
+environment: mindforge/lab-docker-sysbox:27
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: push-tags
+    title: Push an image under two tags
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A push needs the registry in the image name: `docker tag app:1.0 localhost:5000/team/app:1.0`, then `docker push localhost:5000/team/app:1.0`.
+      Hint 2: A second tag is a second name for the same image: tag the same local image again as `localhost:5000/team/app:latest` and push it. The layers are already there, so almost nothing is uploaded.
+      Hint 3: `curl -s localhost:5000/v2/team/app/tags/list` lists the tags; the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/team/app/manifests/1.0` and of `.../latest` must be equal.
+    explanation_context: |
+      A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check asks the registry's HTTP API for the manifests and compares the image config behind `1.0` with the local `app:1.0`, which proves the push was unchanged; pushing `app:2.0` under the name `1.0` would not pass.
+    verify_timeout_seconds: 30
+  - stable_key: pin-digest
+    title: Reference the image by digest in a compose file
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: The digest of the manifest behind a tag is the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/team/app/manifests/1.0`. `docker images --digests` shows it too.
+      Hint 2: An image reference by digest looks like `registry/name@sha256:<64 hex>`.
+      Hint 3: services:\n  web:\n    image: localhost:5000/team/app@sha256:...
+    explanation_context: |
+      Tags move: somebody can push a different image to `1.0` tomorrow. A digest is the hash of the manifest, so it names exactly one image forever and a pull verifies it. Pinning by digest gives reproducible deployments; the tag can stay as a comment for humans. The check starts your file under a throwaway project name and looks at the container the daemon really ran.
+    verify_timeout_seconds: 60
+  - stable_key: promote
+    title: Release 2.0 and keep a rollback tag
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Pushing the new image works exactly like the first push: tag it with the registry name, then `docker push`.
+      Hint 2: Moving a tag is pushing it again from another image: tag the local `app:2.0` as `localhost:5000/team/app:latest` and push, and the registry now points `latest` at 2.0.
+      Hint 3: docker tag app:2.0 R:2.0 ; docker tag app:2.0 R:latest ; docker tag app:1.0 R:stable ; push all three (R is localhost:5000/team/app)
+    explanation_context: |
+      `latest` is just a tag that the publisher moves; it is not guaranteed to be the newest and a client that pulls it gets whatever it pointed to at that moment. Release processes therefore keep immutable version tags, a moving alias for the current release and a named rollback alias. Rolling back is moving the alias, nothing is rebuilt. The check reads the registry's manifests and then pulls `stable` through the daemon, so it only passes when the registry really serves that image.
+    verify_timeout_seconds: 60

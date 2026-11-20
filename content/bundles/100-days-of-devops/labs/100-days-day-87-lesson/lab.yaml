@@ -1,0 +1,38 @@
+lesson: 100-days/day-87/lesson
+lab_type: terminal
+environment: mindforge/lab-sec:1
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: detect
+    title: Scan the whole history for secrets
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `gitleaks detect --help` lists the flags. By default `detect` walks the git log, which is what you want here.
+      Hint 2: `gitleaks detect --source shop --report-format json --report-path leaks.json`. It exits 1 when it finds something; that is normal.
+      Hint 3: Look at the report with `jq -r '.[] | [.RuleID, .File, .Commit[0:7]] | @tsv' leaks.json`. The same file may appear in different commits.
+    explanation_context: |
+      Secrets rarely leak in today's files; they leak in a commit someone later "fixed". Git keeps every version, so deleting a line removes it from the tip but not from history, and anyone who ever cloned the repository still has it. A history scan reads every commit's diff. The check compares your report with its own scan of the untouched repository, so scanning only the working tree (`--no-git`) gives too few findings.
+  - stable_key: externalise
+    title: Read the secrets from the environment
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: In Python, `os.environ["NAME"]` reads an environment variable. In shell, `${NAME}`.
+      Hint 2: `.env.example` documents the variables a developer must provide, with no real values. The real `.env` stays on the machine and is listed in `.gitignore`.
+      Hint 3: Put `import os` at the top of `config.py` and use `os.environ["DB_URL"]` and so on. Then `git add -A && git commit -m "read secrets from the environment"`.
+    explanation_context: |
+      Code is shared and copied; credentials must not travel with it. Configuration that differs per environment (and every secret) is injected at runtime: environment variables for a small app, or a secrets manager that your platform mounts for you (Kubernetes secrets, Vault, a cloud secret store). A `.env.example` file documents what is needed without exposing values. The tip being clean does not undo the leak: the old values are still in history, which is the next task, and they must be rotated either way.
+  - stable_key: purge
+    title: Rewrite the history and list what to rotate
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: `git filter-branch --tree-filter 'COMMAND' -- --all` runs COMMAND in a checkout of every commit and records the result. Use `sed -i` to replace the secret values. Set `FILTER_BRANCH_SQUELCH_WARNING=1` to silence the warning.
+      Hint 2: filter-branch keeps a backup in `refs/original/`. Remove it with `rm -rf .git/refs/original`, then `git reflog expire --expire=now --all` and `git gc --prune=now`.
+      Hint 3: Replace the AKIA key, the 40-character secret, the password in the database URL and the `ghp_` token with `REDACTED`. Also look at `git show` for a credential the scanner did not flag (the database password) and name it in `rotate.txt`.
+    explanation_context: |
+      Rewriting history changes every commit hash after the first change, so everyone must re-clone, and it never helps against copies that already exist (forks, CI caches, laptops). That is why the first response to a leaked secret is rotation: revoke the key, issue a new one, check the access logs for misuse. Purging history is hygiene after that. Scanners use patterns and miss ordinary-looking secrets such as a password inside a URL, so a human reviews the files that held a leak. `filter-branch` is the built-in tool; `git filter-repo` is faster but is a separate install.

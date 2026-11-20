@@ -1,0 +1,143 @@
+kind: quiz
+stable_key: linux/performance/quiz
+course: linux
+section: performance
+section_title: 'Chapter 11: Performance Triage'
+section_position: 11
+section_group: ""
+title: 'Quiz: Performance Triage'
+position: 5
+estimated_minutes: 8
+source:
+  - Chapter 11 lessons, plus one review question from chapter 10
+pass_percentage: 70
+duration_minutes: 10
+questions:
+  - stable_key: q1
+    type: mcq
+    difficulty: advanced
+    points: 2
+    prompt: uptime shows a load average of 12 on a 4-CPU server, but top shows the CPUs mostly idle with a high wa value. What is going on?
+    multiple: false
+    options:
+      - text: Processes are blocked waiting on disk IO, which counts toward load
+        correct: true
+      - text: The load average is broken and should be ignored
+        correct: false
+      - text: The server has too much free memory
+        correct: false
+      - text: Twelve users are logged in
+        correct: false
+    explanation: Linux load counts processes running or waiting, including uninterruptible (D state) disk waits. High wa means the disk, not the CPU, is the bottleneck. Load is not broken, free memory does not raise load, and users are not counted.
+  - stable_key: q2
+    type: mcq
+    difficulty: beginner
+    points: 2
+    prompt: free -h shows free 180Mi and available 3.2Gi, and vmstat shows si 0 so 0. What do you conclude?
+    multiple: false
+    options:
+      - text: Memory is fine; the kernel is using spare RAM as cache it can reclaim
+        correct: true
+      - text: The server is about to run out of memory
+        correct: false
+      - text: Swap is broken
+        correct: false
+      - text: You must drop caches every hour
+        correct: false
+    explanation: available counts reclaimable cache, and no swapping means no pressure. Low free alone is normal, swap is idle not broken, and dropping caches only makes reads slower.
+  - stable_key: q3
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: A worker disappeared overnight with nothing in its own log. What do you check first?
+    multiple: false
+    options:
+      - text: dmesg -T | grep -i 'killed process' (the OOM killer)
+        correct: true
+      - text: The crontab
+        correct: false
+      - text: iostat
+        correct: false
+      - text: /etc/hosts
+        correct: false
+    explanation: The OOM killer sends SIGKILL, so the victim cannot log anything; the kernel logs it instead. Cron, disk statistics and name resolution do not explain a silent kill.
+  - stable_key: q4
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: Which column do you sort by to find the process really using the most RAM?
+    multiple: false
+    options:
+      - text: RSS (RES in top)
+        correct: true
+      - text: VSZ
+        correct: false
+      - text: TIME
+        correct: false
+      - text: PID
+        correct: false
+    explanation: RSS is resident memory in use. VSZ includes mapped but unused address space, TIME is CPU time, and PID is just an ID.
+  - stable_key: q5
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: top shows total CPU at 25% on a 4-core server, yet one request type is very slow and its process shows %CPU 100. What is likely?
+    multiple: false
+    options:
+      - text: 'A single-threaded bottleneck: one core is saturated while the others idle'
+        correct: true
+      - text: The CPU is underused, so it cannot be CPU-related
+        correct: false
+      - text: The disk is full
+        correct: false
+      - text: Swap is too small
+        correct: false
+    explanation: 100% in top is one full core; on 4 cores that is 25% total. mpstat -P ALL shows it clearly. Disk and swap would show up as wa or si/so instead.
+  - stable_key: q6
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: iostat -xz 1 shows the data disk with w_await 60 ms, aqu-sz 30 and %util 99 during a backup at noon. Best quick mitigation?
+    multiple: false
+    options:
+      - text: Lower the backup's IO priority with ionice -c3 (and move it off-peak)
+        correct: true
+      - text: renice -n -20 the backup
+        correct: false
+      - text: kill -9 every process in D state
+        correct: false
+      - text: Add more CPUs
+        correct: false
+    explanation: The disk is saturated; idle IO class lets the shop's IO go first. Raising the backup's priority makes it worse, D-state processes do not die from SIGKILL until IO completes, and CPUs are not the bottleneck.
+  - stable_key: q7
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: In the USE method, what does Saturation mean?
+    multiple: false
+    options:
+      - text: Work is queuing for the resource (e.g. run queue above CPU count, swapping, disk queue)
+        correct: true
+      - text: The resource is 100% utilised
+        correct: false
+      - text: The resource is returning errors
+        correct: false
+      - text: The resource is unused
+        correct: false
+    explanation: Saturation is waiting work, which is what users feel as slowness. Utilization is how busy it is and Errors are failures; a resource can be 100% utilised without a queue.
+  - stable_key: q8
+    type: mcq
+    difficulty: intermediate
+    points: 2
+    prompt: 'Review (chapter 10): brewbot should never use more than 1 GiB of RAM, so a leak kills brewbot rather than the database. What do you add to its unit?'
+    multiple: false
+    options:
+      - text: MemoryMax=1G in [Service]
+        correct: true
+      - text: Nice=19
+        correct: false
+      - text: Restart=no
+        correct: false
+      - text: After=postgresql.service
+        correct: false
+    explanation: MemoryMax sets the cgroup limit, so the OOM killer acts inside brewbot's group. Nice changes CPU priority, Restart controls restarts, and After only orders startup.

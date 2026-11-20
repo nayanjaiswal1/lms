@@ -1,0 +1,1 @@
+Create an executable hook .githooks/commit-msg in the repository that rejects any commit whose subject does not start with a ticket key like "SHOP-42: ", and make Git use that folder for hooks (core.hooksPath).

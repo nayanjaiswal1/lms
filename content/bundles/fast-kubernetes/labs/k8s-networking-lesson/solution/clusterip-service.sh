@@ -1,0 +1,1 @@
+kubectl apply -f backend_clusterip.yaml

@@ -1,0 +1,1 @@
+Something under /home/labuser/work/incident is eating the disk. Find the largest file and empty it to 0 bytes WITHOUT deleting it (pretend brewbot still has it open). Leave the other logs alone.

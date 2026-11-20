@@ -1,0 +1,1 @@
+Make app/.env readable and writable by its owner only.

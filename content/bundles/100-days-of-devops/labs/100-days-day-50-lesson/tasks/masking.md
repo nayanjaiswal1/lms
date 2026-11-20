@@ -1,0 +1,3 @@
+The workflow `.gitea/workflows/leaky.yml` (started by hand) turns the secret into base64 and prints it. The runner only masks the **exact** secret value, so the derived value is printed in clear text.
+
+Run it once to see the leak (start it with the `workflow_dispatch` API call, see the hints). Then fix the workflow so the encoded value is **masked or no longer printed**, but the step still computes it and prints `encoded length 48`. Commit, push and start the fixed workflow by hand again. The latest manual run on the new commit must not contain the token or its base64 form anywhere in its log.

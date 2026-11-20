@@ -1,0 +1,38 @@
+lesson: 100-days/day-39/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: ingress
+    title: Publish the shop under one host with path routing and TLS
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kubectl -n shop get svc` lists the ports. A backend is `service: {name: ..., port: {number: ...}}` and the number is the Service port, not the container port.
+      Hint 2: Under `rules[].http.paths[]` every entry needs `path`, `pathType` (`Prefix`, `Exact` or `ImplementationSpecific`) and `backend`. TLS is a separate list: `tls: [{hosts: [shop.example.com], secretName: shop-tls}]`.
+      Hint 3: `kubectl create ingress shop --class=nginx --rule='shop.example.com/api*=api-svc:8080,tls=shop-tls' --rule='shop.example.com/*=web-svc:80,tls=shop-tls' --dry-run=client -o yaml` generates a manifest to check against.
+    explanation_context: |
+      A Service exposes pods inside the cluster; an Ingress describes how HTTP(S) traffic from outside is routed to Services, by host and path, and where TLS ends. The Ingress object is only a description: an **ingress controller** (nginx, Traefik, a cloud load balancer) watches it and does the work, and `ingressClassName` says which controller owns the object. The longest matching path wins, so `/api` is chosen over `/` for `/api/orders`. The backend port must be the port of the Service, a frequent mistake when the container listens on another number. A service that is not named by any Ingress is not published, which is how `admin-svc` stays internal.
+  - stable_key: default-deny
+    title: Deny all incoming traffic, then allow only the frontend to the database
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `podSelector: {}` selects all pods in the namespace. A policy that lists `policyTypes: [Ingress]` and has no `ingress` rules allows nothing in.
+      Hint 2: A rule is `ingress: [{from: [{podSelector: {matchLabels: {role: frontend}}}], ports: [{protocol: TCP, port: 5432}]}]`. Policies are additive: the allow adds to the deny.
+      Hint 3: Put both objects in one file with `---` between them, apply with `kubectl -n prod apply -f`, and read them back with `kubectl -n prod get netpol -o yaml`.
+    explanation_context: |
+      By default every pod can talk to every other pod. A NetworkPolicy changes that for the pods it selects, and once any policy selects a pod for ingress, only traffic that some policy allows reaches it. That is why the usual pattern is a default-deny per namespace followed by narrow allow policies: the allow rules are added together (a union), there is no "deny" rule. The `from` list has three kinds of peers: `podSelector` (pods in the same namespace), `namespaceSelector` (whole namespaces) and `ipBlock` (CIDR ranges). Listing a `podSelector` and a `namespaceSelector` in the same item means "and", in separate items means "or", a distinction that has opened many accidental holes. Policies only take effect with a network plugin that implements them.
+  - stable_key: egress-dns
+    title: Restrict what the web tier may call, without breaking DNS
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Egress rules look like ingress rules but use `to:` instead of `from:`. Once a pod is selected for egress, everything not allowed is blocked, including DNS lookups, which is why the DNS rule is needed.
+      Hint 2: Two items in the `egress` list: `{to: [{podSelector: {matchLabels: {app: api}}}], ports: [{protocol: TCP, port: 8080}]}` and `{to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}], ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]}`.
+      Hint 3: `kubectl get ns kube-system --show-labels` shows the label every namespace gets automatically, so you can select a namespace by name.
+    explanation_context: |
+      Restricting egress is the stricter half of NetworkPolicy, and the usual first surprise is that name resolution stops working: DNS is a request to the cluster DNS pods in `kube-system`, over UDP (and TCP for large answers) on port 53, and a policy that does not allow it breaks every call that uses a Service name. Selecting a namespace needs a label, and since Kubernetes 1.21 every namespace carries `kubernetes.io/metadata.name`, so no manual labelling is required. Keep rules narrow: an `ipBlock` of `0.0.0.0/0` or an empty `namespaceSelector` turns the policy into "allow everything" for that part.

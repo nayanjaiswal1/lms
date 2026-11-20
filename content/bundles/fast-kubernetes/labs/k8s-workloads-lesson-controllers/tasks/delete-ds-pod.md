@@ -1,0 +1,1 @@
+Delete the DaemonSet pod that runs on `node2` and check that a new one is created on the same node.

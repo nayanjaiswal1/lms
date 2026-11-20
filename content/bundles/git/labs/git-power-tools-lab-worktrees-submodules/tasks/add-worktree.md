@@ -1,0 +1,1 @@
+You are on feature/coupons in ~/work/shop with uncommitted work. Without touching it, add a worktree at ~/work/shop-hotfix with a new branch hotfix/price created from main.

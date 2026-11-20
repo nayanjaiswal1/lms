@@ -1,0 +1,1 @@
+Remove the myimage:v1 tag with "docker rmi", while myimage:latest keeps working.

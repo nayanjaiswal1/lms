@@ -1,0 +1,1 @@
+Save the inode number of your shell's PID namespace (only the digits inside pid:[...]) into /home/labuser/work/answers/pidns.txt.

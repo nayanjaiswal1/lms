@@ -1,0 +1,1 @@
+Create /home/labuser/work/units/brewbot.service. In a [Unit] section give it any Description and order it after network.target. In a [Service] section run /opt/brewbot/bin/brewbot as the user brewbot and restart it only when it fails. In an [Install] section make it start in the normal multi-user boot target.

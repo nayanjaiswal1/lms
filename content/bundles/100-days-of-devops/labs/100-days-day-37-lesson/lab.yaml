@@ -1,0 +1,38 @@
+lesson: 100-days/day-37/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: static-bind
+    title: Claim the database disk and mount it
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A claim asks, a volume offers. Binding needs enough capacity, a compatible access mode, the same storage class and (here) matching labels. `storageClassName: ""` means "no class", which is different from leaving the field out.
+      Hint 2: Selector syntax: `selector: {matchLabels: {tier: db}}`. In the pod, add a `volumes` entry with `persistentVolumeClaim: {claimName: db-claim}` and a `volumeMounts` entry with the same volume name.
+      Hint 3: Apply the claim first and check `kubectl -n storage get pvc,pv`. The claim asks for 2Gi and binds the 3Gi volume: a claim may get a bigger volume than it asked for, never a smaller one.
+    explanation_context: |
+      A PersistentVolume is a cluster-wide piece of storage, a PersistentVolumeClaim is a namespaced request for it. The binder pairs each claim with one volume that satisfies its size, access modes, class and selector, and the pair is exclusive: the whole 3Gi volume belongs to the claim even though only 2Gi was requested. The pod never names the volume, only the claim, so the same manifest works on any cluster where the claim can be satisfied. An empty `storageClassName` opts out of dynamic provisioning and default classes, which is what you want when pointing at pre-created disks.
+  - stable_key: storage-class
+    title: Define a StorageClass that waits for the pod
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A StorageClass has no `spec`: `provisioner`, `volumeBindingMode` and `allowVolumeExpansion` sit at the top level next to `metadata`. With `no-provisioner` nothing creates volumes, you write the PV yourself and give it the same `storageClassName`.
+      Hint 2: PVs have no namespace. The pod must reference the claim in `volumes:` and mount it with `volumeMounts:`; `kubectl -n storage get pvc scratch` shows `Pending` until the pod is scheduled.
+      Hint 3: Apply the class, volume and claim first, run `kubectl -n storage describe pvc scratch` and read the event ("waiting for first consumer"), then create the pod.
+    explanation_context: |
+      The default binding mode `Immediate` binds a claim the moment it is created, before anyone knows where the pod will run, which is wrong for node-local disks: the volume could be on a node the pod can never use. `WaitForFirstConsumer` delays binding until a pod that uses the claim is scheduled, so the scheduler picks a node first and then the volume that fits it. `no-provisioner` marks a class that only describes pre-created volumes, as for local disks. `allowVolumeExpansion` lets you grow a claim later by editing its size, if the storage backend supports it.
+  - stable_key: reclaim
+    title: Rescue a Retained volume after its claim was deleted
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Deleting a claim whose volume has policy Retain does not delete the volume. `kubectl get pv pv-keep` shows STATUS `Released`: the data is kept, but the volume still remembers the old claim in `spec.claimRef`, so no other claim can bind it.
+      Hint 2: Clear the reference: `kubectl patch pv pv-keep --type json -p '[{"op":"remove","path":"/spec/claimRef"}]'` makes the volume `Available` again.
+      Hint 3: Then apply a claim with `storageClassName: archive`, `1Gi`, `ReadWriteOnce` named `restored` in `storage`. Do `kubectl delete pv` and you lose the object, not the disk, but the check then fails.
+    explanation_context: |
+      The reclaim policy decides what happens to a volume when its claim goes away. `Delete` removes the volume and, with a provisioner, the backing disk. `Retain` keeps both and parks the volume as `Released`: it is deliberately not reusable, because it still holds the previous tenant's data. An administrator who has checked or copied the data frees it by removing `claimRef`, after which it is `Available` and the binder can give it to a matching claim. For production data prefer `Retain` on the volume, or snapshots, so that a deleted claim is a recoverable mistake.

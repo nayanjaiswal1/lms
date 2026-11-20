@@ -1,0 +1,1 @@
+Create a new directory called hello inside your work directory and turn it into a Git repository whose first branch is named main.

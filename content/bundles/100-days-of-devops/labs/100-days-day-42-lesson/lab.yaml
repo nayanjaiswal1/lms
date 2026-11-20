@@ -1,0 +1,52 @@
+lesson: 100-days/day-42/lesson
+lab_type: terminal
+environment: mindforge/lab-k8s:1.31
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+files:
+  - path: shop.yaml
+  - path: db.yaml
+  - path: web.yaml
+tasks:
+  - stable_key: hpa
+    title: Autoscale the shop on CPU
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Under the container add `resources: {requests: {cpu: 100m}}`, then `kubectl apply -f shop.yaml`. The autoscaler computes utilization as usage divided by the request.
+      Hint 2: `kubectl autoscale deployment shop -n d42 --min=2 --max=10 --cpu-percent=60` creates it, or write an `autoscaling/v2` manifest with `scaleTargetRef`, `minReplicas`, `maxReplicas` and `metrics`.
+      Hint 3: metrics: `- type: Resource` / `resource: {name: cpu, target: {type: Utilization, averageUtilization: 60}}`. Check with `kubectl get hpa -n d42 -o yaml`.
+    explanation_context: |
+      The Horizontal Pod Autoscaler compares an observed metric with a target and changes the replica count of a Deployment: desired = ceil(current * observed / target), kept between min and max. For CPU the observed value is the average usage divided by each pod's request, so a pod with no request cannot be measured and the autoscaler reports an error. Requests also drive scheduling, which makes them the most important number on a container. The autoscaler never changes the pod size (that is the vertical autoscaler), it only changes how many pods run.
+  - stable_key: hpa-behavior
+    title: Scale up fast, scale down slowly
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `behavior` is a field of the HPA `spec` (next to `metrics`), with `scaleUp` and `scaleDown` children.
+      Hint 2: Each direction has `stabilizationWindowSeconds` (optional) and a list `policies` of `{type, value, periodSeconds}`.
+      Hint 3: `behavior: {scaleDown: {stabilizationWindowSeconds: 300, policies: [{type: Percent, value: 50, periodSeconds: 60}]}, scaleUp: {policies: [{type: Pods, value: 4, periodSeconds: 60}]}}`
+    explanation_context: |
+      Without a `behavior` the autoscaler reacts to every wobble in the metric. The stabilization window makes scaling down use the highest recommendation of the last N seconds, so a short dip does not remove capacity just before the next burst. Policies cap the speed of change: pods are expensive to start and cheap to keep, so the usual shape is aggressive up and cautious down. Both limits are per period, and when several policies apply the one that changes the most wins (`selectPolicy`, default Max).
+  - stable_key: db-pdb
+    title: Protect the database from voluntary evictions
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kubectl create pdb db-pdb -n d42 --selector=app=db --min-available=3` or a `policy/v1` manifest.
+      Hint 2: Use either `minAvailable: 3` or `maxUnavailable: 1`; not both. The selector is a label selector on the pods, like a Service.
+      Hint 3: `kubectl get pdb -n d42` shows ALLOWED DISRUPTIONS: it should be 1 for 4 pods when 3 must stay.
+    explanation_context: |
+      A PodDisruptionBudget limits **voluntary** disruptions: drains, rolling node upgrades, the autoscaler removing a node. The eviction API refuses an eviction that would break the budget, so a drain waits instead of taking the database down. It does not protect against crashes or node failures. `minAvailable` and `maxUnavailable` say the same thing from two sides; percentages are rounded in the safe direction. The controller publishes `disruptionsAllowed` in the status, which is what drains consult, so reading the status shows whether the budget does what you intended.
+  - stable_key: fix-blocking-pdb
+    title: Unblock node drains for the web tier
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `kubectl get pdb web-pdb -n d42` shows ALLOWED DISRUPTIONS 0: `minAvailable: 100%` of 3 pods means none may ever be evicted.
+      Hint 2: Lower the minimum: `minAvailable` 1 or 2, or set `maxUnavailable` instead (you cannot have both fields at once).
+      Hint 3: `kubectl patch pdb web-pdb -n d42 --type merge -p '{"spec":{"minAvailable":2}}'` or edit and re-apply `web.yaml`.
+    explanation_context: |
+      A budget that allows zero disruptions blocks every drain, every node upgrade and every cluster autoscaler scale-down for that workload: the safety net becomes an outage of the operations team. The right value keeps enough pods for the service to work (here, at least one) while leaving room to move the rest. Deleting the budget is the wrong fix because it also removes the protection, and setting it so loosely that all pods may go (`minAvailable: 0`) is the same thing in disguise. Always check `ALLOWED DISRUPTIONS` after creating a budget.

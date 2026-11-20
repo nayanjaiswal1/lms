@@ -1,0 +1,1 @@
+Start the command sleep 3001 in the background so it keeps running even if your terminal is closed.

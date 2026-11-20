@@ -1,0 +1,1 @@
+Roll the `web` release back to revision 1. Check `helm history web` again and the Deployment's replicas and image.

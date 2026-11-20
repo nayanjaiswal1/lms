@@ -1,0 +1,38 @@
+lesson: 100-days/day-82/lesson
+lab_type: terminal
+environment: mindforge/lab-cloud:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: queue-dlq
+    title: Build a work queue with a dead-letter queue
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `aws sqs create-queue --queue-name orders-dlq`; create the dead-letter queue first, because the main queue refers to its ARN.
+      Hint 2: The ARN is `aws sqs get-queue-attributes --queue-url URL --attribute-names QueueArn --query Attributes.QueueArn --output text`, and the URL comes from `aws sqs get-queue-url --queue-name orders-dlq`.
+      Hint 3: Attributes are strings, and RedrivePolicy is a JSON document inside a string, so pass the whole map as JSON: `--attributes '{"VisibilityTimeout":"60","RedrivePolicy":"{\"deadLetterTargetArn\":\"ARN\",\"maxReceiveCount\":\"3\"}"}'` with `aws sqs create-queue --queue-name orders` or `set-queue-attributes`.
+    explanation_context: |
+      A queue decouples a producer from its consumers: the producer returns as soon as the message is stored, and consumers take work at their own pace. SQS delivers at least once, so a consumer must delete a message after processing it; until then the message is only hidden for the visibility timeout and comes back if the consumer crashed. A message that keeps failing would then loop forever. The redrive policy breaks the loop: after `maxReceiveCount` receives the message moves to a dead-letter queue, where it waits for a human or an alarm instead of blocking the line. The visibility timeout should be longer than the slowest normal processing time, or healthy work is delivered twice. The check proves the behaviour, not only the settings: it receives an unacknowledged message three times and expects to find it in the dead-letter queue.
+  - stable_key: fanout
+    title: Fan one topic out to two queues
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `aws sns create-topic --name order-events` prints the topic ARN. A queue ARN looks like `arn:aws:sqs:us-east-1:123456789012:billing-q`.
+      Hint 2: `aws sns subscribe --topic-arn TOPIC --protocol sqs --notification-endpoint QUEUE_ARN` returns a SubscriptionArn.
+      Hint 3: Raw delivery is a subscription attribute: `aws sns set-subscription-attributes --subscription-arn SUB --attribute-name RawMessageDelivery --attribute-value true`. Do this for both subscriptions.
+    explanation_context: |
+      A queue has one consumer group; a topic has many subscribers. Publishing to a topic copies the message to every subscription, which is fan-out: billing and shipping each get their own copy and their own pace, and adding a third consumer later needs no change in the publisher. By default SNS wraps the payload in a JSON envelope (message id, topic, timestamp, signature); raw delivery removes it so the consumer sees the original body. In a real account the queue also needs an access policy that lets the topic send to it; the mock does not enforce that, but the production setup always requires it.
+  - stable_key: filter
+    title: Deliver only matching messages with a filter policy
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Subscribe `eu-q` the same way as the other queues and set `RawMessageDelivery` to true. The filter is another subscription attribute, `FilterPolicy`, holding a JSON document as a string.
+      Hint 2: A filter policy maps attribute names to lists of conditions. A condition can be a plain value, `{"prefix": "eu-"}` or `{"numeric": [">=", 100]}`. All attributes named in the policy must match (AND); the values in one list are alternatives (OR).
+      Hint 3: `aws sns set-subscription-attributes --subscription-arn SUB --attribute-name FilterPolicy --attribute-value '{"region":[{"prefix":"eu-"}],"amount":[{"numeric":[">=",100]}]}'`. A message without the attribute does not match.
+    explanation_context: |
+      Without a filter every subscriber receives every message and has to throw most of them away. A filter policy moves that decision to the topic: SNS evaluates it per subscription and delivers only the matches, so a consumer pays for and processes only what it cares about. Different attributes combine with AND, the values inside one attribute's list combine with OR, and a message that lacks a named attribute does not match. The check includes edge cases on purpose: `europe-x` shares the letters `eu` but not the `eu-` prefix, an amount of exactly 100 is included by `>=`, 99 is not, and messages missing one of the attributes must be dropped. An exact list of regions would pass the happy path and fail on `eu-north-1`.

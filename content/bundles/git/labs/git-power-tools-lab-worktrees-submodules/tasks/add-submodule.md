@@ -1,0 +1,1 @@
+In ~/work/shop add the UI library /home/labuser/srv/git/ui-lib.git as a submodule at vendor/ui-lib, and commit only the submodule (.gitmodules and vendor/ui-lib) with the message "Add ui-lib submodule". Local-path submodules are blocked by default; allow the file transport for that one command.

@@ -1,0 +1,1 @@
+The last commit message "Add Marsh entries" has a typo. Move the branch back one commit while keeping the changes staged (reset --soft), then commit again with the message "Add March entries". There must still be exactly four commits on main.

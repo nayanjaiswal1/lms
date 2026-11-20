@@ -1,0 +1,1 @@
+origin still holds the old, un-squashed feature/profile. A plain git push is rejected because history was rewritten. Push the rewritten branch with --force-with-lease (never plain --force). origin's main must stay untouched.

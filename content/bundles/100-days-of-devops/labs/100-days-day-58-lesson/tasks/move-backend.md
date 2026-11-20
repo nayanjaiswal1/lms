@@ -1,0 +1,1 @@
+Configure the `local` backend so the state lives in `state/infra.tfstate` inside the project, create that directory, and migrate the existing state with `terraform init`. Afterwards the new file holds the resources and `terraform plan` shows no changes.

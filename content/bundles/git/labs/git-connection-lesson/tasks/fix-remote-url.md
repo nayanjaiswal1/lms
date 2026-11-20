@@ -1,0 +1,1 @@
+Maya set up your onboarding repository in your work directory, but git fetch fails - the origin URL has a typo. Point origin at the real team repository, /home/labuser/srv/git/team.git.

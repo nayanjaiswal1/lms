@@ -1,0 +1,11 @@
+s() { kubectl get storageclass local-wait -o jsonpath="$1" 2>/dev/null; }
+[ "$(s '{.provisioner}/{.volumeBindingMode}/{.allowVolumeExpansion}')" = "kubernetes.io/no-provisioner/WaitForFirstConsumer/true" ] || { echo "StorageClass local-wait needs provisioner kubernetes.io/no-provisioner, WaitForFirstConsumer and allowVolumeExpansion true"; exit 1; }
+v() { kubectl get pv pv-local -o jsonpath="$1" 2>/dev/null; }
+[ "$(v '{.spec.storageClassName}/{.spec.capacity.storage}/{.spec.accessModes[0]}/{.spec.hostPath.path}')" = "local-wait/2Gi/ReadWriteOnce//data/local" ] || { echo "pv-local must be 2Gi, ReadWriteOnce, class local-wait, hostPath /data/local"; exit 1; }
+c() { kubectl -n storage get pvc scratch -o jsonpath="$1" 2>/dev/null; }
+[ "$(c '{.spec.storageClassName}/{.spec.resources.requests.storage}')" = "local-wait/1Gi" ] || { echo "claim scratch must request 1Gi from class local-wait"; exit 1; }
+[ "$(c '{.status.phase}/{.spec.volumeName}')" = "Bound/pv-local" ] || { echo "claim scratch is not Bound to pv-local (with WaitForFirstConsumer it binds when a pod uses it)"; exit 1; }
+p() { kubectl -n storage get pod scratch-user -o jsonpath="$1" 2>/dev/null; }
+[ "$(p '{.spec.containers[0].volumeMounts[0].mountPath}')" = /scratch ] || { echo "pod scratch-user must mount the claim at /scratch"; exit 1; }
+[ "$(p '{.spec.volumes[0].persistentVolumeClaim.claimName}')" = scratch ] || { echo "pod scratch-user must use the claim scratch"; exit 1; }
+[ "$(p '{.status.phase}')" = Running ] || { echo "pod scratch-user is not Running yet"; exit 1; }

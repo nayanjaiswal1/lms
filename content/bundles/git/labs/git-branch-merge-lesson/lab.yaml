@@ -1,0 +1,37 @@
+lesson: git/branch-merge/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 40
+max_resets: 3
+tasks:
+  - stable_key: create-branch
+    title: Create a branch and commit on it
+    points: 15
+    is_stateful: true
+    hint_context: git switch -c feature/greeting creates and switches in one step. Check git branch afterwards.
+    explanation_context: A branch is only a movable pointer to a commit. Creating one is instant; committing moves just the pointer of the branch you are on.
+  - stable_key: fast-forward
+    title: Fast-forward main
+    points: 15
+    is_stateful: true
+    hint_context: Merge into the branch you are standing on. git switch main first, then git merge feature/greeting.
+    explanation_context: When the target branch is an ancestor of the branch being merged, Git just moves the pointer forward. No new commit is needed.
+  - stable_key: true-merge
+    title: Merge diverged work
+    points: 20
+    is_stateful: true
+    hint_context: git merge feature/cart -m "Merge feature/cart" - a three-way merge since both sides have new commits.
+    explanation_context: With work on both sides, Git finds the common ancestor and creates a merge commit with two parents. Both lines of history are preserved.
+  - stable_key: no-ff-merge
+    title: Force a merge commit with --no-ff
+    points: 20
+    is_stateful: true
+    hint_context: Branch, commit, switch back to main, then git merge --no-ff feature/footer -m "...". HEAD^1 is the main side, HEAD^2 the merged branch.
+    explanation_context: --no-ff always records a merge commit, so the history still shows that a group of commits belonged to one feature branch.
+  - stable_key: delete-merged
+    title: Clean up merged branches
+    points: 10
+    is_stateful: true
+    hint_context: git branch -d refuses to delete unmerged branches - that is a safety net. You can pass several names.
+    explanation_context: Deleting a branch removes only the pointer. Because the commits are reachable from main they are never lost.

@@ -1,0 +1,38 @@
+lesson: 100-days/day-49/lesson
+lab_type: terminal
+environment: mindforge/lab-ci:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: upload
+    title: Keep the test report even when the tests fail
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: the upload step is `uses: actions/upload-artifact@v4` with `with:` `name: test-report` and `path: report/`.
+      Hint 2: by default a step is skipped after an earlier step failed. A condition that always runs is `if: always()`.
+      Hint 3: the order is checkout, `run: ./tests/run.sh unit`, then the upload step with `if: always()`.
+    explanation_context: |
+      Artifacts are the files a run leaves behind: reports, logs, binaries, screenshots. Without them a failed job is a red dot and a log to scroll; with them you can open the test report, the core dump or the screenshot of the failing page. Steps after a failure are skipped unless they say otherwise, so anything that is only useful when things went wrong (reports, diagnostics) needs `if: always()` (or `if: failure()`). The check reads the stored artifact and finds the real failure element, so an empty or invented file does not pass.
+  - stable_key: handoff
+    title: Build once, pass the package to the next job
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `uses: actions/download-artifact@v4` with `name: dist` and `path: got` puts the files in `got/`.
+      Hint 2: `needs: build` makes the second job wait; it starts on a clean workspace, so nothing from the first job is there except the artifact.
+      Hint 3: `sha256sum -c app.sha256` must run in the directory that holds both files: `(cd got && sha256sum -c app.sha256)`.
+    explanation_context: |
+      Jobs run on separate clean workspaces, so the only way to hand a result from one job to the next is an artifact (or a registry). That is also a quality rule: the package that was built and tested is the package that is verified and later deployed, byte for byte. The checksum proves it. The check opens the stored artifact, recomputes the checksum and requires that the second job downloaded it rather than rebuilding or checking out the sources again.
+  - stable_key: unique-names
+    title: Collect one report per suite
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: artifact names can contain expressions: `name: report-${{ matrix.suite }}`.
+      Hint 2: `fail-fast: false` under `strategy:` keeps the other leg running; on the summary job use `needs: suite` and `if: always()`.
+      Hint 3: `uses: actions/download-artifact@v4` with only `path: all` fetches every artifact of the run, one directory per artifact name; then `echo "reports: $(ls all | tr '\n' ' ')"` (put it in a `run: |` block, a plain YAML value cannot contain `: `).
+    explanation_context: |
+      In version 4 of the artifact actions each artifact name is immutable and unique within a run, so matrix legs must put their identity in the name (`report-unit`, `report-integration`). A final job that collects everything has to run even when a leg failed, otherwise the failing run is exactly the one without a summary: `if: always()`. Combined with `fail-fast: false` this gives the complete picture of a red build. The check inspects both stored reports and the summary log line, so the names must really come from the matrix.

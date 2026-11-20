@@ -1,0 +1,1 @@
+Version 1.2.0 is ready to stabilise. Create `release/1.2` from the current `develop`, change the `VERSION` file to `1.2.0` in a commit on that branch, and push the branch to `origin`. `main` must stay untouched for now.

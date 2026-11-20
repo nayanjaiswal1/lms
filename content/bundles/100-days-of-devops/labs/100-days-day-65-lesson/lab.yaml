@@ -1,0 +1,44 @@
+lesson: 100-days/day-65/lesson
+lab_type: terminal
+environment: mindforge/lab-iac:1
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: role-layout
+    title: Create a role with ansible-galaxy
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ansible-galaxy role init --offline roles/webapp` creates the standard directory skeleton (tasks, defaults, vars, templates, handlers, meta, files, tests). `--offline` stops it from contacting a server.
+      Hint 2: the `template` module renders a Jinja2 file from the role's `templates/` directory: `src: app.conf.j2`. Role files are found by name automatically, so `src` needs no path. `template` does not create a missing parent directory, so add a `file` task with `state: directory` and `path: "{{ webapp_conf | dirname }}"` first.
+      Hint 3: `site.yml` is `- hosts: app`, `gather_facts: false`, `roles: [webapp]`. Run `ansible-playbook -i inventory.ini site.yml` twice.
+    explanation_context: A role packages tasks, default values, templates and handlers behind one name, with a fixed layout so that anyone can find things and so playbooks stay short. `defaults/main.yml` holds values meant to be overridden. The check reads the role's files, runs your playbook against a clean output directory, requires the second run to change nothing and compares the rendered file. `ansible-galaxy` also installs shared roles from a server, which is not needed here.
+  - stable_key: precedence
+    title: Place variables where they belong
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: precedence from low to high includes: role defaults, inventory group variables, host variables, play variables, role vars (`vars/main.yml`), role parameters, extra variables (`-e`). Defaults are easy to override, `vars/main.yml` is hard to override from inventory.
+      Hint 2: a role parameter is given where the role is used: `roles:` entry as a mapping with `role: webapp` and `webapp_port: 9090`. `vars/main.yml` was created by `ansible-galaxy init` and is only a comment.
+      Hint 3: `site.yml`: `roles:` then `- role: webapp` with `webapp_port: 9090` indented under it; `roles/webapp/vars/main.yml`: `webapp_env: prod`. Remove `webapp_env` from nowhere: the default `dev` stays in defaults and is simply beaten.
+    explanation_context: 'The rule of thumb: put things users should tune into `defaults/` (lowest precedence, so inventory, play and command line all win) and facts the role insists on into `vars/` (inventory cannot override them). The verifier runs the role against an inventory that sets both variables and expects the port to follow the inventory (default) while the environment stays `prod` (role var). `-e` on the command line still beats everything, which is why it is for emergencies.'
+  - stable_key: vault-encrypt
+    title: Encrypt a secrets file with Vault
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `ansible-vault` has subcommands `create`, `encrypt`, `decrypt`, `view`, `edit`, `rekey`. A password can be typed or read from a file with `--vault-password-file`.
+      Hint 2: create the password file without echoing it into your shell history if you like (`read -s`), then `chmod 600 .vault_pass`. Encrypt with `ansible-vault encrypt --vault-password-file .vault_pass secrets.yml`.
+      Hint 3: `umask 077; echo 'my-long-passphrase' > .vault_pass; ansible-vault encrypt --vault-password-file .vault_pass secrets.yml; ansible-vault view --vault-password-file .vault_pass secrets.yml`.
+    explanation_context: 'Vault encrypts the file with AES-256 and puts a header line (`$ANSIBLE_VAULT;1.1;AES256`) on top, so it can be committed. The key (the password file) must never be committed: keep it outside the repository or in a CI secret, with restrictive permissions. The check is strict on purpose: encrypted header, password absent from the file, and a round trip with your own password file that returns the original content, so a fake header or the wrong password fails.'
+  - stable_key: vault-playbook
+    title: Use the encrypted file in a playbook
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `vars_files: [secrets.yml]` loads variables from a file at play level and decrypts vault files transparently when a vault password is available.
+      Hint 2: `ansible.builtin.copy` with `content: "DB_PASSWORD={{ db_password }}\n"`, `dest`, `mode: "0600"` and `no_log: true` on the task. `no_log` hides the task's arguments and result in output and logs.
+      Hint 3: the playbook is one play with `vars_files: - secrets.yml` and one task. Also create the directory first if `out/` is missing (`file` with `state: directory`).
+    explanation_context: 'The playbook only needs the password at run time, so CI can supply the file from its secret store. The check runs the playbook twice: without the password file it must fail and write nothing, with it the target file must contain the real password in mode 0600, the secret must not be printed, and a second run must change nothing. In team setups `vault_password_file` in `ansible.cfg` or vault IDs (`--vault-id prod@file`) separate environments.'

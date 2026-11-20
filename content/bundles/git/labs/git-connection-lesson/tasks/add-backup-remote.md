@@ -1,0 +1,1 @@
+A repository can have several remotes. Add a remote called backup that points to /home/labuser/srv/git/backup.git and push main to it.

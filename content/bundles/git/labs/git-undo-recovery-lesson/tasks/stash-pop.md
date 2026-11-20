@@ -1,0 +1,1 @@
+Re-apply the stashed change and drop it from the stash list in one step.

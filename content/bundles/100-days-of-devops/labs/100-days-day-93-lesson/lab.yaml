@@ -1,0 +1,38 @@
+lesson: 100-days/day-93/lesson
+lab_type: terminal
+environment: mindforge/lab-sre:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: timeline
+    title: Find when it started and what is broken
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Count requests and 5xx responses per minute. The minute is characters 12 to 16 of the timestamp: `awk '{ m=substr($1,12,5); n[m]++; if ($4 ~ /^5/) e[m]++ } END { for (m in n) print m, n[m], e[m]+0 }' access.log | sort`.
+      Hint 2: There is a short blip earlier that recovers by itself, and a trickle of ordinary errors all day. Look for the minute after which the ratio never drops below 20 percent again.
+      Hint 3: Once you have the minute, restrict the same per-minute counting to the lines from that minute on, but group by the path (`$3`) instead of the minute.
+    explanation_context: |
+      Triage starts with a timeline, because the cause is always something that happened just before the first symptom. The ratio per minute separates a real outage from noise: a constant trickle of errors is normal, a blip that recovers is a retry storm or a deploy, and a ratio that jumps and stays is a change in the system. Grouping the damage by endpoint shows the blast radius, and here it also hints at the cause: the paths that need the database fail, while search, which is served from a cache, stays healthy.
+  - stable_key: culprit
+    title: Name the change that caused it
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Compare the deploy times in `deploy.log` with the first bad minute you found. The suspect is the deploy right before it.
+      Hint 2: `git -C svc show <hash>` shows exactly what a deploy changed. `grep ERROR app.log | head` shows what the application complained about.
+      Hint 3: The error message in `app.log` names the resource that ran out. Match it to the setting that the commit changed.
+    explanation_context: |
+      Work backwards from the first symptom: what changed in the minutes before it? A deploy log joined with the history of the repository answers that in seconds. Two deploys are decoys on purpose. The first changed logging, which is noisy but harmless; the last came after the outage began, so it cannot be the cause. The application log then confirms the mechanism: with a database pool of 2, every slow query holds a connection and the rest wait five seconds and fail, which is exactly what `pool exhausted: waited 5000ms` says. Cause and effect must agree in time and in the log text.
+  - stable_key: rollback
+    title: Roll back the culprit, keep everything else
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Git has a command that creates a commit undoing an earlier commit without touching the others.
+      Hint 2: `git revert <hash>` opens an editor for the message; `--no-edit` accepts the default.
+      Hint 3: `cd svc && git revert --no-edit <culprit hash>` then `git log --oneline` should show the revert on top and all four original commits below it.
+    explanation_context: |
+      During an incident the safest fix is the smallest reversible one. A revert is a new commit that applies the opposite change, so history stays a truthful record of what was deployed and when, other people's later work survives, and the rollback itself can be reverted if it turns out to be wrong. Resetting the branch would also drop the unrelated tuning that came after the culprit and rewrite history others may already have pulled.

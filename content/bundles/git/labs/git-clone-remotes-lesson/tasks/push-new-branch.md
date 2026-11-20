@@ -1,0 +1,1 @@
+Create a branch feature/search with one commit "Add search stub" (add a file search.txt) and push it to origin, setting the upstream so a bare git push works later.

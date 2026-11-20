@@ -1,0 +1,38 @@
+lesson: 100-days/day-94/lesson
+lab_type: terminal
+environment: mindforge/lab-sre:1
+max_duration: 50
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: supervisor
+    title: Write a restart supervisor
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Start the command in the background (`"$@" &`), remember `$!`, and `wait` for it. A shell only runs a trap while it is waiting for a builtin like `wait`, not while a foreground command runs.
+      Hint 2: `trap stop TERM INT` with a function that kills the child, waits for it, and exits 0. Count restarts in a variable and compare with `$MAX_RESTARTS` before sleeping.
+      Hint 3: Sleep the delay as `sleep "$delay" & wait $!` so that a signal during the delay is handled immediately.
+    explanation_context: |
+      A supervisor turns a crash into a short blip. Real ones (systemd, Kubernetes kubelet, supervisord) all share these rules: restart after a delay so a failing process does not spin the CPU, give up after a limit so an unfixable crash is reported instead of hidden (systemd calls this `StartLimitBurst`, Kubernetes shows `CrashLoopBackOff`), and forward termination to the child so a stop really stops. The check kills the child with SIGKILL and expects a new process, runs a command that always fails and expects exactly the allowed number of runs, and finally stops the supervisor and expects the child to be gone.
+  - stable_key: chaos
+    title: Run a chaos experiment and measure recovery
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `date +%s%3N` prints the time in milliseconds. The current worker is the last line of `worker.pids` (`tail -n1`). Poll for a change every 0.05 s until the deadline.
+      Hint 2: Start the worker once and wait for the first pid to appear before the first kill, otherwise you kill nothing.
+      Hint 3: Define a helper `wait_new OLD` that returns 0 when `tail -n1 worker.pids` is non-empty and differs from OLD, and 1 when the deadline passes. Remember to `kill -TERM` and `wait` the supervisor at the end.
+    explanation_context: |
+      Chaos engineering is an experiment, not vandalism: state what steady state looks like ("a worker is always running"), change one thing (kill it), measure the result (recovery time), and keep the blast radius small. The check compares your printed pids with the pids the worker really recorded, so numbers cannot be invented, and it also runs the experiment against a supervisor that does not restart anything to make sure your script reports a failure instead of claiming success. An experiment that cannot fail proves nothing.
+  - stable_key: failover
+    title: Keep serving while one replica is down
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Start each replica with `PORT=$port ./supervisor.sh python3 server.py &` and write `$!` to a file under `run/` so `stop` can send TERM to the supervisors.
+      Hint 2: `curl -sf --max-time 0.5 URL` exits non-zero on an error or a timeout, so `curl A && exit 0; curl B && exit 0; exit 1` is the whole probe.
+      Hint 3: Redirect the replicas' output (`>/dev/null 2>&1 </dev/null`) so `ha.sh start` returns and does not keep the terminal busy.
+    explanation_context: |
+      Redundancy only helps if the client knows about it and failed replicas come back. One replica behind a restarting supervisor still has a gap while it restarts; two replicas plus a client that fails over to the other remove the gap, and the supervisor restores the lost capacity in the background so the next failure is also survivable. A load balancer with health checks (day 80) does the same job for a real fleet. The check proves both halves: no failed probe while A is dead, and A answering again later.

@@ -1,0 +1,1 @@
+Extend `www/metrics` (keep the counter and gauge) with a histogram `app_request_duration_seconds` with buckets `le` of `0.1`, `0.5`, `1` and `+Inf`, plus the `_sum` and `_count` series. Make the numbers consistent: bucket counts are cumulative (never decrease as `le` grows) and the `+Inf` bucket equals `_count`. The page, as served on port 8066, must lint clean.

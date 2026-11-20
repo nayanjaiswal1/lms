@@ -1,0 +1,38 @@
+lesson: 100-days/day-90/lesson
+lab_type: terminal
+environment: mindforge/lab-sec:1
+max_duration: 60
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: harden-deployment
+    title: Make the Deployment meet the restricted standard
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: Pod-level settings go in `spec.template.spec.securityContext` (`runAsNonRoot`, `runAsUser`, `seccompProfile`). Settings such as `allowPrivilegeEscalation`, `capabilities` and `readOnlyRootFilesystem` exist only at container level, so repeat them for the init container too.
+      Hint 2: Validate often: `kubeconform -strict -kubernetes-version 1.31.0 -schema-location '/opt/k8s-schemas/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json' k8s/deployment.yaml`.
+      Hint 3: Remove `hostNetwork`, `hostPort`, the `hostPath` volume and its mount. Add `volumes: [{name: tmp, emptyDir: {}}]` and `volumeMounts: [{name: tmp, mountPath: /tmp}]` to the `api` container. Set `runAsUser: 10001` at pod level.
+    explanation_context: |
+      The Pod Security Standards define three profiles: privileged (no limits), baseline (blocks known escalations such as privileged containers and host namespaces) and restricted (current hardening practice: non-root, no escalation, dropped capabilities, seccomp). A container that is privileged, shares the host network or mounts the Docker socket can take over the node, so one application flaw becomes a cluster compromise. A read-only root filesystem stops an attacker writing tools into the container; the `emptyDir` gives the app a scratch space without opening the image layers.
+  - stable_key: psa-namespace
+    title: Enforce the standard with Pod Security Admission labels
+    points: 30
+    is_stateful: true
+    hint_context: |
+      Hint 1: Labels have the form `pod-security.kubernetes.io/<mode>: <level>` with mode `enforce`, `audit` or `warn`, and the optional `<mode>-version`.
+      Hint 2: A Namespace is `apiVersion: v1`, `kind: Namespace`, with `metadata.name` and `metadata.labels`.
+      Hint 3: Labels: `pod-security.kubernetes.io/enforce: restricted`, `pod-security.kubernetes.io/enforce-version: v1.31`, `pod-security.kubernetes.io/audit: restricted`, `pod-security.kubernetes.io/warn: restricted`.
+    explanation_context: |
+      `enforce` rejects pods that violate the level, `audit` records violations in the audit log and `warn` prints a warning to the user who applied the manifest. Rolling a stricter level out normally starts with `warn` and `audit` to see what would break, then turns on `enforce`. Pinning `enforce-version` keeps the rules stable when Kubernetes is upgraded and the definition of the level changes; `latest` follows the cluster. The labels live on the namespace, so who may change namespace labels is itself a security decision.
+  - stable_key: netpol
+    title: Isolate the API with NetworkPolicies
+    points: 35
+    is_stateful: true
+    hint_context: |
+      Hint 1: A policy with `podSelector: {}` and `policyTypes: [Ingress, Egress]` and no rules denies everything for all pods in its namespace. Other policies then add allowances: the allowed traffic is the union of all the rules.
+      Hint 2: `ingress[].from[].namespaceSelector.matchLabels` selects source namespaces by label, `ports` limits the port. For `kube-system`, use the label `kubernetes.io/metadata.name: kube-system`, which every namespace carries.
+      Hint 3: Three documents separated by `---`: default-deny-all; allow-frontend-to-api (podSelector `app: api`, policyTypes `[Ingress]`); allow-api-dns (podSelector `app: api`, policyTypes `[Egress]`, ports 53 on UDP and TCP).
+    explanation_context: |
+      NetworkPolicies are additive allow-lists. Once any policy selects a pod for a direction, only traffic matched by some rule is allowed in that direction, so the pattern is one default-deny policy plus small policies that open exactly what is needed. They need a CNI plugin that enforces them (Calico, Cilium); without one the objects are accepted and do nothing. Remember DNS when you deny egress, or the app can no longer resolve names. Network isolation limits how far an attacker can move once a pod is compromised, which is why it sits next to a hardened securityContext.

@@ -1,0 +1,1 @@
+Save the full path of the bash program into answers/bash-path.txt.

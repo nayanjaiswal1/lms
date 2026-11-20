@@ -1,0 +1,41 @@
+lesson: 100-days/day-24/lesson
+lab_type: terminal
+environment: mindforge/lab-docker-sysbox:27
+max_duration: 55
+max_resets: 3
+hint_penalty_pct: 10
+is_required: true
+tasks:
+  - stable_key: deny-list
+    title: Write a .dockerignore that removes the junk and keeps what the build needs
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: Build and run `ctx-check` again after each edit: the builder applies `.dockerignore` before `COPY` sees anything. `.dockerignore` lives in the context root and patterns are relative to it.
+      Hint 2: `*.md` only matches in the root; use `**/*.md` for every directory, and `**/__pycache__` for caches at any depth. A line starting with `!` re-includes something, and the last matching line wins.
+      Hint 3: .git / node_modules / logs / tmp / .env / **/__pycache__ / **/*.md / !README.md
+    explanation_context: |
+      The build context is everything the client sends to the builder before the first instruction runs. A large context makes every build slow, and anything in it can be copied into the image by a careless `COPY . .`, including `.git` history and `.env` secrets. `.dockerignore` filters the context. Patterns are relative to the root (so `*.md` does not reach `docs/`), `**` crosses directories, and `!` makes exceptions in order. The check builds a copy of your context plus files you never saw and reads the image the real builder produced, so only a pattern that works generally passes; deleting today's junk does not.
+    verify_timeout_seconds: 60
+  - stable_key: slim-layers
+    title: Fix a Dockerfile that stores the same files in several layers
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: A file deleted in a later layer is still stored in the earlier one (day 21). Cleanup only saves space inside the same `RUN`.
+      Hint 2: Chain the commands with `&&` and a trailing backslash so one `RUN` holds the whole sequence, including the `rm`. hadolint also dislikes several `RUN` lines in a row.
+      Hint 3: RUN mkdir -p /tmp/src /opt/tool && dd ... && tar -czf ... && tar -xzf ... && rm -rf /tmp/src /tmp/tool.tgz
+    explanation_context: |
+      Every `RUN` makes an immutable layer, so a download, its extraction and its deletion belong in one instruction. A later `rm` only hides a file; `docker history` still shows the layer that stored it and the image size still counts it. These habits routinely cut an image by hundreds of megabytes. For real packages the same rule means `apt-get update`, the install and the removal of the package lists in one `RUN`, and `--no-install-recommends`. When a build needs a compiler, a multi-stage build (day 23) is the better tool. The check builds your Dockerfile with the real builder and measures the result.
+    verify_timeout_seconds: 90
+  - stable_key: allow-list
+    title: Switch a context to an allow-list
+    points: 25
+    is_stateful: true
+    hint_context: |
+      Hint 1: `*` ignores every top-level entry, directories included. Then add `!name` lines for what you want back.
+      Hint 2: Re-including a directory (`!src`) brings back its whole content, including subdirectories.
+      Hint 3: * / !requirements.txt / !src
+    explanation_context: |
+      An allow-list fails closed: a new secret file dropped in the project is ignored by default, and the check proves it by adding files you never saw. The rules are evaluated in order and the last match wins, so the broad `*` must come first and the exceptions after it. Reversing the order would ignore everything again.
+    verify_timeout_seconds: 60

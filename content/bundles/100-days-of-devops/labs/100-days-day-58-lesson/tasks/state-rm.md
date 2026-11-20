@@ -1,0 +1,1 @@
+Stop Terraform from managing `local_file.scratch` without deleting `scratch.txt`: remove it from the state and delete its block from `main.tf`. The file must stay on disk and `terraform plan` must show no changes.

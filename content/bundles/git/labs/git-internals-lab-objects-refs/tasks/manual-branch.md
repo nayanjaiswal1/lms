@@ -1,0 +1,1 @@
+Create a branch named manual that points at the commit one before main's tip (main~1). Use git update-ref to see that a branch is only a ref holding a hash.

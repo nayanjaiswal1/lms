@@ -1,0 +1,1 @@
+Create /home/labuser/work/cron/brewbot.cron containing a crontab line that runs /opt/brewbot/backup.sh every day at 02:30.

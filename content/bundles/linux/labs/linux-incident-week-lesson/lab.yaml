@@ -1,0 +1,51 @@
+lesson: linux/incident-week/lesson
+lab_type: terminal
+environment: mindforge/lab-debug:1
+workspace_layout: console
+max_duration: 60
+max_resets: 3
+files:
+  - path: start-incident.sh
+tasks:
+  - stable_key: open-incident
+    title: The pager goes off
+    points: 10
+    is_stateful: true
+    hint_context: Type exactly bash /home/labuser/work/start-incident.sh and press Enter.
+    explanation_context: The script creates a full disk, a hung worker, a broken deploy, a bad config, a missing command and an unreachable web listener under ~/work/incident - one for each scenario that follows.
+  - stable_key: disk-full
+    title: Scenario 1 - the disk is full
+    points: 20
+    is_stateful: true
+    hint_context: 'du -ah /home/labuser/work/incident | sort -h | tail finds the culprit. truncate -s 0 FILE or : > FILE empties it in place.'
+    explanation_context: Deleting a log that a process still holds open frees nothing - the process keeps writing into the invisible inode. Truncating keeps the same inode and releases the space immediately.
+  - stable_key: hung-worker
+    title: Scenario 2 - a hung worker
+    points: 20
+    is_stateful: true
+    hint_context: ps aux | grep brewbot-worker or pgrep -af brewbot-worker shows the PID. kill PID sends SIGTERM; use kill -9 only if it refuses to die.
+    explanation_context: Find (ps, pgrep), ask politely (SIGTERM 15), confirm it is gone, and only then force (SIGKILL 9). On a real server you would then check why systemd did not restart it, or why it hung.
+  - stable_key: permission-denied
+    title: Scenario 3 - Permission denied
+    points: 15
+    is_stateful: true
+    hint_context: ls -l deploy.sh - is there an x anywhere in the permissions? chmod u+x adds it.
+    explanation_context: To run a file directly, the kernel needs the execute bit. "Permission denied" always means check ls -l on the file - and on every directory in its path (namei -l shows them all).
+  - stable_key: bad-config
+    title: Scenario 4 - the service will not start
+    points: 15
+    is_stateful: true
+    hint_context: The checker names the bad line. Edit it with nano, or sed -i 's/^port = .*/port = 8080/' FILE. Keep every other line.
+    explanation_context: Most "service won't start" incidents are a bad config change. Read the error, fix one line, validate with the program's own checker (nginx -t, sshd -t, brewbot-check) before restarting.
+  - stable_key: command-not-found
+    title: Scenario 5 - command not found
+    points: 20
+    is_stateful: true
+    hint_context: Append export PATH="$PATH:/home/labuser/work/incident/bin" to ~/.bashrc, then open a new shell or source it.
+    explanation_context: command not found means no directory in PATH contains that name. Check with echo $PATH and which; the fix is either the full path, a PATH change, or installing the missing package.
+  - stable_key: unreachable-port
+    title: Scenario 6 - the app runs but nobody can reach it
+    points: 20
+    is_stateful: true
+    hint_context: ss -tulpn | grep 8088 shows the address it is bound to. 127.0.0.1 means local only. Change bind in the config to 0.0.0.0, stop the old listener (pkill -f "http.server 8088"), then start brewbot-web again in the background with &.
+    explanation_context: A service bound to 127.0.0.1 answers only on the same machine, so curl localhost works while everyone else gets connection refused. Editing the config does nothing until the process restarts. This is the classic "works on the server, unreachable from outside" bug, and the same cause behind a container app that is not reachable through a published port.
