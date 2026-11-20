@@ -250,23 +250,26 @@ func (s *Service) decide(ctx context.Context, orgID, releaseID, userID, action, 
 
 // PendingApproval is one request awaiting a decision.
 type PendingApproval struct {
-	Release     Release   `json:"release"`
-	SubmittedBy *string   `json:"submitted_by"`
-	SubmittedAt time.Time `json:"submitted_at"`
+	Release       Release   `json:"release"`
+	CourseSlug    string    `json:"course_slug"`
+	SubmittedBy   *string   `json:"submitted_by"`
+	SubmitterName *string   `json:"submitter_name"`
+	SubmittedAt   time.Time `json:"submitted_at"`
 }
 
 // ListPending pages the org's pending approval requests, newest first.
 func (s *Service) ListPending(ctx context.Context, orgID string, p pagination.Params) (pagination.Page[PendingApproval], error) {
 	page, err := pagination.Query(ctx, s.pool, p, pagination.Keyset[PendingApproval]{
-		Select: `SELECT r.id, r.course_id, r.seq, r.digest, r.status, r.created_at, a.submitted_by::text, a.submitted_at
+		Select: `SELECT r.id, r.course_id, r.seq, r.digest, r.status, r.created_at, c.slug, a.submitted_by::text, u.name, a.submitted_at
 			FROM content_release_approvals a JOIN content_releases r ON r.id = a.release_id JOIN courses c ON c.id = r.course_id
+			LEFT JOIN users u ON u.id = a.submitted_by
 			WHERE c.org_id = $1 AND a.state = 'pending' AND r.status = 'verified'`,
 		Args:    []any{orgID},
 		TimeCol: "a.submitted_at",
 		IDCol:   "a.release_id",
 		Scan: func(row pgx.Rows) (PendingApproval, error) {
 			var p PendingApproval
-			err := row.Scan(&p.Release.ID, &p.Release.CourseID, &p.Release.Seq, &p.Release.Digest, &p.Release.Status, &p.Release.CreatedAt, &p.SubmittedBy, &p.SubmittedAt)
+			err := row.Scan(&p.Release.ID, &p.Release.CourseID, &p.Release.Seq, &p.Release.Digest, &p.Release.Status, &p.Release.CreatedAt, &p.CourseSlug, &p.SubmittedBy, &p.SubmitterName, &p.SubmittedAt)
 			return p, err
 		},
 		Key: func(p PendingApproval) (time.Time, string) { return p.SubmittedAt, p.Release.ID },

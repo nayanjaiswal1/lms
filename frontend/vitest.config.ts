@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   test: {
     include: ["lib/**/*.test.ts"],
-    // slim-tree.test.ts uses node:test and runs under `node --test`.
-    exclude: ["lib/courses/slim-tree.test.ts", "node_modules/**"],
+    // slim-tree.test.ts and sanitize.test.ts use node:test and run under `node --test`.
+    exclude: ["lib/courses/slim-tree.test.ts", "lib/courses/sanitize.test.ts", "node_modules/**"],
   },
 });

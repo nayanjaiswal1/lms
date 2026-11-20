@@ -144,3 +144,20 @@ func TestCorrectCheckAttemptReturnsExplanation(t *testing.T) {
 		t.Fatalf("correct attempt = %s %q, want correct with the explanation", state, expl)
 	}
 }
+
+// A learner who is not enrolled (and the lesson is not a free preview) cannot read its translations;
+// the enrolled learner can.
+func TestModuleTranslationsRequireLessonAccess(t *testing.T) {
+	h, orgID, learner, _, moduleID := kcFixture(t)
+	var stranger string
+	if err := h.repo.pool.QueryRow(context.Background(), `INSERT INTO users (email, name) VALUES ('kc-stranger@`+testdomain.Domain+`', 'S') RETURNING id`).Scan(&stranger); err != nil {
+		t.Fatalf("seed stranger: %v", err)
+	}
+	path := "/api/modules/" + moduleID + "/translations"
+	if code, _ := kcCall(t, h.ListModuleTranslations, http.MethodGet, "/api/modules/{moduleID}/translations", orgID, stranger, path, ""); code == http.StatusOK {
+		t.Fatalf("unenrolled learner read translations: status %d", code)
+	}
+	if code, body := kcCall(t, h.ListModuleTranslations, http.MethodGet, "/api/modules/{moduleID}/translations", orgID, learner, path, ""); code != http.StatusOK {
+		t.Fatalf("enrolled learner: status %d body %s", code, body)
+	}
+}

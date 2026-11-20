@@ -52,6 +52,8 @@ export const PERMISSIONS = {
     INTERVIEW_EXP:   "content.interview_exp",
     ENTRIES:         "content.entries",
     CAPTURES:         "content.captures",
+    // Approve or reject imported course releases before learners are served them.
+    APPROVE:          "content.approve",
   },
   ADMIN: {
     VIEW_MEMBERS:       "admin.view_members",
