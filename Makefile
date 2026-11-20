@@ -105,6 +105,9 @@ prod-backup:
 prod-backup-full:
 	@bash scripts/backup-prod.sh full
 
+prod-restore-drill:
+	@bash scripts/restore-drill.sh "$(ts)"
+
 prod-restore:
 	@bash scripts/restore-prod.sh "$(ts)"
 

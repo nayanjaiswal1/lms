@@ -106,6 +106,29 @@ func TestOpsHealth_StuckRunning(t *testing.T) {
 	require.Equal(t, 1, healthCount(t, pool, "opshealth:stuck_running"))
 }
 
+func TestOpsHealth_BackupAndDrill(t *testing.T) {
+	pool, svc, cfg, _ := opsEnv(t)
+	h := NewOpsHealthHandler(pool, cfg, svc)
+	ctx := context.Background()
+
+	require.NoError(t, h.Handle(ctx, jobs.Job{}))
+	require.Equal(t, 0, healthCount(t, pool, "opshealth:backup_stale"), "disabled at 0 hours")
+
+	cfg.OpsBackupStaleHours = 26
+	require.NoError(t, h.Handle(ctx, jobs.Job{}))
+	require.Equal(t, 1, healthCount(t, pool, "opshealth:backup_stale"), "no backup ever recorded")
+
+	opsExec(t, pool, `INSERT INTO backup_runs (kind, status, finished_at) VALUES ('backup', 'ok', NOW() - interval '2 hours')`)
+	opsExec(t, pool, `DELETE FROM notifications`)
+	require.NoError(t, h.Handle(ctx, jobs.Job{}))
+	require.Equal(t, 0, healthCount(t, pool, "opshealth:backup_stale"), "fresh backup is healthy")
+	require.Equal(t, 0, healthCount(t, pool, "opshealth:drill_failed"))
+
+	opsExec(t, pool, `INSERT INTO backup_runs (kind, status) VALUES ('drill', 'failed')`)
+	require.NoError(t, h.Handle(ctx, jobs.Job{}))
+	require.Equal(t, 1, healthCount(t, pool, "opshealth:drill_failed"))
+}
+
 func TestOpsDigest_SkipsWhenEmptyAndSummarisesOtherwise(t *testing.T) {
 	pool, svc, _, org := opsEnv(t)
 	h := NewOpsDigestHandler(pool, svc)
