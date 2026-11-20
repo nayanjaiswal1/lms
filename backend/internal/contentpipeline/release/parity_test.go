@@ -76,8 +76,12 @@ func TestParityWithBaseline(t *testing.T) {
 			t.Errorf("manifest course %q, want %q", b.Manifest.Course, e.Name())
 		}
 	}
-	if courses != 11 {
-		t.Fatalf("expected 11 courses, got %d", courses)
+	wantCourses, err := baseline.CourseCount(baselineJSONPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if courses != wantCourses {
+		t.Fatalf("expected %d courses (baseline-ids.json), got %d", wantCourses, courses)
 	}
 	baseline.Sort(got)
 	if !reflect.DeepEqual(got, want) {

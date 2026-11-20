@@ -265,3 +265,20 @@ func Marshal(rows []Row) ([]byte, error) {
 	}
 	return append(buf, '\n'), nil
 }
+
+// CourseCount returns how many distinct courses a baseline-ids.json covers.
+func CourseCount(jsonPath string) (int, error) {
+	raw, err := os.ReadFile(jsonPath)
+	if err != nil {
+		return 0, fmt.Errorf("baseline.CourseCount: %w", err)
+	}
+	var rows []Row
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return 0, fmt.Errorf("baseline.CourseCount: %s: %w", jsonPath, err)
+	}
+	seen := map[string]bool{}
+	for _, r := range rows {
+		seen[r.Course] = true
+	}
+	return len(seen), nil
+}

@@ -34,6 +34,15 @@ type CourseMeta struct {
 	CoverURL      string   `yaml:"cover_url"`
 	// EnforceSequential locks each module until every earlier required one is complete.
 	EnforceSequential bool `yaml:"enforce_sequential"`
+	// Aliases record renamed stable keys (from_key is the retired key, to_key
+	// the entity that replaces it); read by release.Build, never by the generator.
+	Aliases []Alias `yaml:"aliases"`
+}
+
+// Alias maps a retired stable_key to the entity that replaced it.
+type Alias struct {
+	FromKey string `yaml:"from_key" json:"from_key"`
+	ToKey   string `yaml:"to_key" json:"to_key"`
 }
 
 // LoadCourseMeta reads <canonicalDir>/course.yaml. A missing file is not an

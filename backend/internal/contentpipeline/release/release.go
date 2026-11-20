@@ -2,6 +2,12 @@
 // course folder: a manifest (every file with sha256 + size, entity summary),
 // a bundle digest over the canonical manifest bytes, and a deterministic
 // tar.gz archive. Same folder => identical digest and archive bytes.
+//
+// The digest is the sha256 of the canonical manifest bytes, NOT of the tgz:
+// tar/gzip output is deterministic for one toolchain but its bytes are not
+// content-addressed. A consumer verifies a received archive by unpacking it and
+// checking every file's sha256/size against the manifest, and the manifest
+// bytes against the digest.
 package release
 
 import (
@@ -14,8 +20,10 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
+	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 	"github.com/mindforge/backend/internal/contentpipeline/generator"
 )
 
@@ -29,18 +37,45 @@ type File struct {
 	Size   int    `json:"size"`
 }
 
-// Entity is one stable-key entity of the course.
+// Entity is one stable-key entity of the course with the id the generator
+// emits for it (same canonical.ID derivation). Kinds: course, section, module,
+// lab, task, question. A task's stable_key is "<lab key>#<task key>", a
+// question's "<quiz key>#<question key>"; a section's is "<course>/<section>".
 type Entity struct {
 	Kind      string `json:"kind"`
 	StableKey string `json:"stable_key"`
+	ID        string `json:"id"`
+}
+
+// LabBlock is a platform lab block version pinned by a recipe.
+type LabBlock struct {
+	Block string `json:"block"` // "key@version"
+	ID    string `json:"id"`    // canonical.LabBlockVersionID
+}
+
+// Lab is the runtime a lab declares. Image is the lab.yaml environment, a
+// tag; ImageDigest stays empty until a digest is recorded in the model (none
+// is today, see Manifest.UnpinnedImages).
+type Lab struct {
+	StableKey   string `json:"stable_key"`
+	Runtime     string `json:"runtime"` // lab_type
+	Image       string `json:"image,omitempty"`
+	ImageDigest string `json:"image_digest,omitempty"`
 }
 
 // Manifest describes a bundle. Its canonical JSON bytes define the digest.
 type Manifest struct {
-	SchemaVersion int      `json:"schema_version"`
-	Course        string   `json:"course"`
-	Files         []File   `json:"files"`
-	Entities      []Entity `json:"entities"`
+	SchemaVersion    int               `json:"schema_version"`
+	GeneratorVersion string            `json:"generator_version"`
+	Course           string            `json:"course"`
+	Files            []File            `json:"files"`
+	Entities         []Entity          `json:"entities"`
+	Aliases          []canonical.Alias `json:"aliases"`
+	LabBlocks        []LabBlock        `json:"lab_blocks"`
+	Labs             []Lab             `json:"labs"`
+	// UnpinnedImages lists lab images referenced by tag only: the model holds
+	// no digest, so none is invented.
+	UnpinnedImages []string `json:"unpinned_images"`
 }
 
 // Bundle is the result of Build.
@@ -81,17 +116,21 @@ func Build(t bundle.Tree) (Bundle, error) {
 		return Bundle{}, fmt.Errorf("release.Build: render: %w", err)
 	}
 
-	m := Manifest{SchemaVersion: SchemaVersion, Course: c.Meta.Slug, Files: []File{}, Entities: []Entity{}}
-	for _, d := range c.Docs {
-		m.Entities = append(m.Entities, Entity{Kind: string(d.Kind), StableKey: d.Common().IDKey})
+	if err := checkI18n(c); err != nil {
+		return Bundle{}, fmt.Errorf("release.Build: %w", err)
 	}
-	sort.Slice(m.Entities, func(i, j int) bool {
-		a, b := m.Entities[i], m.Entities[j]
-		if a.Kind != b.Kind {
-			return a.Kind < b.Kind
-		}
-		return a.StableKey < b.StableKey
-	})
+	// Canonical-form check: fields that never reach SQL (solution_script,
+	// source, ordering, comments) would otherwise change the digest without
+	// changing the rendered rows. Re-serialising the parsed model must give
+	// back exactly the submitted bytes.
+	if err := checkCanonicalForm(c, t); err != nil {
+		return Bundle{}, fmt.Errorf("release.Build: %w", err)
+	}
+	m, err := manifestFor(c)
+	if err != nil {
+		return Bundle{}, fmt.Errorf("release.Build: %w", err)
+	}
+	m.Files = []File{}
 	paths := make([]string, 0, len(t))
 	for p := range t {
 		paths = append(paths, p)
@@ -113,6 +152,145 @@ func Build(t bundle.Tree) (Bundle, error) {
 		return Bundle{}, err
 	}
 	return Bundle{Manifest: m, ManifestBytes: mb, Digest: "sha256:" + hex.EncodeToString(sum[:]), Archive: arch}, nil
+}
+
+func checkI18n(c bundle.Course) error {
+	lessons := map[string]bool{}
+	for _, d := range c.Docs {
+		if d.Kind == canonical.KindLesson {
+			lessons[d.Lesson.IDKey] = true
+		}
+	}
+	var errs []error
+	for p := range c.I18n {
+		lang, rest, ok := strings.Cut(p, "/")
+		key := strings.TrimSuffix(rest, ".md")
+		if !ok || lang == "" || key == rest || !lessons[key] {
+			errs = append(errs, fmt.Errorf("i18n/%s: want i18n/<lang>/<lesson stable_key>.md naming an existing lesson", p))
+		}
+	}
+	sort.Slice(errs, func(i, j int) bool { return errs[i].Error() < errs[j].Error() })
+	return errors.Join(errs...)
+}
+
+func checkCanonicalForm(c bundle.Course, t bundle.Tree) error {
+	back, err := bundle.FromCanonical(c)
+	if err != nil {
+		return fmt.Errorf("re-serialise: %w", err)
+	}
+	var bad []string
+	for p, b := range t {
+		if g, ok := back[p]; !ok || !bytes.Equal(b, g) {
+			bad = append(bad, p)
+		}
+	}
+	for p := range back {
+		if _, ok := t[p]; !ok {
+			bad = append(bad, p)
+		}
+	}
+	if len(bad) == 0 {
+		return nil
+	}
+	sort.Strings(bad)
+	if len(bad) > 10 {
+		bad = append(bad[:10], "...")
+	}
+	return fmt.Errorf("bundle is not in canonical form (re-run the converter): %s", strings.Join(bad, ", "))
+}
+
+func manifestFor(c bundle.Course) (Manifest, error) {
+	slug := c.Meta.Slug
+	m := Manifest{
+		SchemaVersion: SchemaVersion, GeneratorVersion: generator.Version, Course: slug,
+		Entities: []Entity{{"course", slug, canonical.ID(slug, "course")}},
+		Aliases:  []canonical.Alias{}, LabBlocks: []LabBlock{}, Labs: []Lab{}, UnpinnedImages: []string{},
+	}
+	sections := map[string]bool{}
+	blocks := map[string]string{}
+	images := map[string]bool{}
+	add := func(kind, key, idKey, suffix string) {
+		m.Entities = append(m.Entities, Entity{kind, key, canonical.ID(idKey, suffix)})
+	}
+	addLab := func(key string, l *canonical.LabSpec) {
+		add("lab", key, key, "lab")
+		lab := Lab{StableKey: key, Runtime: l.LabType, Image: l.Environment}
+		m.Labs = append(m.Labs, lab)
+		if l.Environment != "" {
+			images[l.Environment] = true
+		}
+		for _, t := range l.Tasks {
+			add("task", key+"#"+t.IDKey, key, "task:"+t.IDKey)
+		}
+		if l.RecipeSpec != nil {
+			for _, b := range l.RecipeSpec.Blocks {
+				k, v, _ := strings.Cut(b.Block, "@")
+				blocks[b.Block] = canonical.LabBlockVersionID(k, v)
+			}
+		}
+	}
+	for _, d := range c.Docs {
+		com := d.Common()
+		if sk := slug + "/" + com.Section; !sections[sk] {
+			sections[sk] = true
+			add("section", sk, sk, "section")
+		}
+		add("module", com.IDKey, com.IDKey, "module")
+		switch d.Kind {
+		case canonical.KindLesson:
+			if d.Lesson.Lab != nil {
+				addLab(com.IDKey, d.Lesson.Lab)
+			}
+		case canonical.KindLab:
+			addLab(com.IDKey, &d.Lab.LabSpec)
+		case canonical.KindQuiz:
+			for _, q := range d.Quiz.Questions {
+				add("question", com.IDKey+"#"+q.IDKey, com.IDKey, "question:"+q.IDKey)
+			}
+		}
+	}
+	sort.Slice(m.Entities, func(i, j int) bool {
+		a, b := m.Entities[i], m.Entities[j]
+		if a.Kind != b.Kind {
+			return a.Kind < b.Kind
+		}
+		return a.StableKey < b.StableKey
+	})
+	sort.Slice(m.Labs, func(i, j int) bool { return m.Labs[i].StableKey < m.Labs[j].StableKey })
+	for b, id := range blocks {
+		m.LabBlocks = append(m.LabBlocks, LabBlock{Block: b, ID: id})
+	}
+	sort.Slice(m.LabBlocks, func(i, j int) bool { return m.LabBlocks[i].Block < m.LabBlocks[j].Block })
+	for img := range images {
+		m.UnpinnedImages = append(m.UnpinnedImages, img)
+	}
+	sort.Strings(m.UnpinnedImages)
+
+	known := map[string]bool{}
+	for _, e := range m.Entities {
+		known[e.StableKey] = true
+	}
+	var errs []error
+	from := map[string]bool{}
+	for _, a := range c.Meta.Aliases {
+		switch {
+		case a.FromKey == "" || a.ToKey == "":
+			errs = append(errs, fmt.Errorf("alias %+v: from_key and to_key are required", a))
+		case known[a.FromKey]:
+			errs = append(errs, fmt.Errorf("alias from_key %q still exists", a.FromKey))
+		case !known[a.ToKey]:
+			errs = append(errs, fmt.Errorf("alias to_key %q does not exist", a.ToKey))
+		case from[a.FromKey]:
+			errs = append(errs, fmt.Errorf("alias from_key %q is declared twice", a.FromKey))
+		}
+		from[a.FromKey] = true
+	}
+	if len(errs) > 0 {
+		return Manifest{}, fmt.Errorf("invalid aliases:\n%w", errors.Join(errs...))
+	}
+	m.Aliases = append(m.Aliases, c.Meta.Aliases...)
+	sort.Slice(m.Aliases, func(i, j int) bool { return m.Aliases[i].FromKey < m.Aliases[j].FromKey })
+	return m, nil
 }
 
 // archive packs manifest.json first, then files in sorted order, with zeroed
