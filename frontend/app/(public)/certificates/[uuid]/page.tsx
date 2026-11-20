@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Award, CalendarCheck2, ShieldCheck } from "lucide-react";
+import { Award, CalendarCheck2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { getPublicCertificate } from "@/lib/server/certificates-public";
 import { CertificateActions } from "@/components/certificates/certificate-actions";
 
@@ -46,10 +46,21 @@ export default async function CertificateVerifyPage({ params }: PageProps) {
             <CalendarCheck2 aria-hidden className="h-4 w-4" />
             Issued {new Date(cert.issued_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
           </p>
-          <p className="flex items-center justify-center gap-2 text-success">
-            <ShieldCheck aria-hidden className="h-4 w-4" />
-            Verified certificate
-          </p>
+          {cert.status === "revoked" ? (
+            <p className="flex items-center justify-center gap-2 text-destructive">
+              <ShieldAlert aria-hidden className="h-4 w-4" />
+              Revoked
+              {cert.revoked_at
+                ? ` on ${new Date(cert.revoked_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
+                : ""}{" "}
+              — no longer valid
+            </p>
+          ) : (
+            <p className="flex items-center justify-center gap-2 text-success">
+              <ShieldCheck aria-hidden className="h-4 w-4" />
+              Verified certificate
+            </p>
+          )}
         </div>
 
         <p className="font-mono text-xs text-muted-foreground">{cert.cert_uuid}</p>

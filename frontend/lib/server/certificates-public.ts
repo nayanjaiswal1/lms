@@ -9,6 +9,8 @@ export interface PublicCertificate {
   course_title: string;
   learner_name: string;
   issue_type: string;
+  status: "valid" | "revoked";
+  revoked_at?: string;
 }
 
 export const getPublicCertificate = cache(async (certUuid: string): Promise<PublicCertificate> => {

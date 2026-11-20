@@ -49,6 +49,7 @@ func (rt *Router) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 		r.Put("/api/courses/{courseID}/final-test", rt.handler.UpsertFinalTest)
 		r.Get("/api/courses/{courseID}/certificate-threshold", rt.handler.GetCertificateThreshold)
 		r.Put("/api/courses/{courseID}/certificate-threshold", rt.handler.UpsertCertificateThreshold)
+		r.Post("/api/certificates/{id}/revoke", rt.handler.RevokeCertificate)
 	})
 
 	// Manual award — a mentor may only issue for their own assigned student

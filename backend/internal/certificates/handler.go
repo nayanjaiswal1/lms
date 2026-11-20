@@ -2,8 +2,11 @@ package certificates
 
 import (
 	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mindforge/backend/internal/auth"
@@ -24,6 +27,7 @@ func newHandler(service *Service, pool *pgxpool.Pool) *Handler {
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound:            {Status: http.StatusNotFound, Message: "Not found."},
 	ErrCourseNotFound:      {Status: http.StatusNotFound, Message: "Not found."},
+	ErrAlreadyRevoked:      {Status: http.StatusConflict, Message: "This certificate is already revoked."},
 	ErrNoFinalTest:         {Status: http.StatusNotFound, Message: "Not found."},
 	ErrNotEnrolled:         {Status: http.StatusForbidden, Message: "You are not enrolled in this course."},
 	ErrNotAssignedMentor:   {Status: http.StatusForbidden, Message: "You are not this student's assigned mentor."},
@@ -157,13 +161,47 @@ func (h *Handler) VerifyCertificate(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
+	status := StatusValid
+	if cert.RevokedAt != nil {
+		status = StatusRevoked
+	}
 	httputil.WriteJSON(w, http.StatusOK, PublicCertificate{
 		CertUUID:    cert.CertUUID,
 		CourseTitle: cert.CourseTitle,
 		LearnerName: cert.LearnerName,
 		IssuedAt:    cert.IssuedAt,
 		IssueType:   cert.IssueType,
+		Status:      status,
+		RevokedAt:   cert.RevokedAt,
 	})
+}
+
+// RevokeCertificate handles POST /api/certificates/{id}/revoke — an org member
+// holding courses.edit revokes a certificate issued in their org.
+func (h *Handler) RevokeCertificate(w http.ResponseWriter, r *http.Request) {
+	claims, ok := auth.RequireClaims(w, r)
+	if !ok {
+		return
+	}
+	var req RevokeCertificateRequest
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if n := utf8.RuneCountInString(reason); n < 1 || n > 500 {
+		httputil.WriteFieldErrors(w, http.StatusUnprocessableEntity, map[string]string{"reason": "must be 1 to 500 characters"})
+		return
+	}
+	certID := chi.URLParam(r, "id")
+	if _, err := uuid.Parse(certID); err != nil {
+		httputil.WriteError(w, http.StatusNotFound, "Not found.")
+		return
+	}
+	if err := h.service.repo.Revoke(r.Context(), claims.OrgID, certID, claims.UserID, reason); err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // IssueCertificate handles POST /api/courses/{courseID}/certificates/issue —
