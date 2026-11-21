@@ -170,6 +170,8 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 			lr.Failures = []string{"no task has a verification_script, so nothing can be graded"}
 		case !hasGradableTask(spec):
 			lr.Skipped = "no task has a verification_script"
+		case needsNetwork(spec.Environment) && !opts.Tenant:
+			lr.Skipped = "nested-runtime image: its dockerd/kube-apiserver need a default route, which the network-less verify sandbox cannot give"
 		default:
 			fails, err := verifyContainerLab(ctx, rt, iso, spec, opts.Seeds)
 			if ctx.Err() != nil {
@@ -192,6 +194,13 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 		}
 	}
 	return res, nil
+}
+
+// needsNetwork reports the nested-runtime images (Docker-in-Docker, kube-apiserver) that cannot boot without a
+// default network route. Verification must run with no network (otherwise a lab can pass because the internet
+// answered), so these first-party labs are not container-verified; tenants cannot use these images at all (lint).
+func needsNetwork(image string) bool {
+	return strings.HasPrefix(image, "mindforge/lab-docker") || strings.HasPrefix(image, "mindforge/lab-k8s")
 }
 
 const (
