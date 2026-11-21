@@ -4,3 +4,4 @@ secret:
     - content/bundles/100-days-of-devops/modules/104-day-87-secrets/**   # planted fake leaks the student must find
     - content/bundles/100-days-of-devops/labs/100-days-day-87-lesson/**   # the same lab's graders and files
     - content/bundles/interview-prep-45/modules/100-code-comeback/08-interview-prep-45-code-comeback-django-drf.quiz.yaml   # fake JWTs signed with a dummy secret in the JWT-verify exercise
+    - backend/internal/contentpipeline/lint/lint_test.go   # fake tokens the secret-lint rules must catch
