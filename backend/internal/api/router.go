@@ -69,6 +69,7 @@ import (
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/session"
+	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/sessions"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
@@ -259,6 +260,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	activityRouter := activity.New(pool)
 	weeklyRecapRouter := weeklyrecap.New(pool)
 	learnHubHandler := learnhub.New(pool)
+	skillGapHandler := skillgap.New(pool)
 	entitlementsRouter := entitlements.New(pool, cfg.DefaultOrgID)
 	featuresRouter := features.New(pool, entitlementsRouter.Service, rdb)
 	pricingRouter := pricing.New(pool)
@@ -596,6 +598,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		// SRS cards, path progress, wiki spaces, interview-exp posts),
 		// replacing 9 separate full-list fetches the /learn page used to make.
 		learnHubHandler.RegisterRoutes(r)
+		skillGapHandler.RegisterRoutes(r, authzHandler.Service())
 
 		// Feature flags — resolves org-enabled features + per-user entitlements
 		// for the current session (frontend's <AccessGate>/<FeatureFlagProvider>).
