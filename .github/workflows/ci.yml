@@ -71,9 +71,22 @@ jobs:
         run: bash scripts/check-deadcode.sh
       # The runner's Docker daemon backs internal/testdb (Postgres) and internal/testredis. One package per CPU
       # starts a container each at once and times out the daemon, so bound how many packages run together.
-      - run: go test -p "${GO_TEST_PKG_PARALLEL}" ./...
+      - run: go test -p "${GO_TEST_PKG_PARALLEL}" -coverprofile=coverage.out ./...
         env:
           GO_TEST_PKG_PARALLEL: 4
+      # Total statement coverage may not drop below the floor; raise GO_COVERAGE_MIN as coverage grows.
+      - name: Coverage gate
+        env:
+          GO_COVERAGE_MIN: "15"
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub("%","",$3); print $3}')
+          echo "total coverage: ${total}% (min ${GO_COVERAGE_MIN}%)"
+          awk -v t="$total" -v m="$GO_COVERAGE_MIN" 'BEGIN { exit (t+0 >= m+0) ? 0 : 1 }'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: go-coverage
+          path: backend/coverage.out
+          retention-days: 14
       - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
       - run: govulncheck ./...
 
@@ -138,3 +151,38 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Builds the production images and fails on fixable CRITICAL/HIGH CVEs. Accepted CVEs go in .trivyignore
+  # (one ID per line, each with a comment saying why and until when).
+  image-scan:
+    needs: changes
+    if: ${{ (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true') && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)) }}
+    runs-on: [self-hosted, linux]
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build ${{ matrix.image }}
+        run: docker build -t scan/${{ matrix.image }}:ci ${{ matrix.image }}
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scan/${{ matrix.image }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          trivyignores: .trivyignore
+
+  # The single required status check: no job above may have failed or been cancelled (path-filtered skips pass).
+  ci-ok:
+    if: always()
+    needs: [changes, backend, frontend, deploy-config, lab-blocks, secrets, image-scan]
+    runs-on: [self-hosted, linux]
+    steps:
+      - name: Require all jobs green
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if grep -qE '"(failure|cancelled)"' <<<"$RESULTS"; then exit 1; fi
