@@ -17,7 +17,12 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 RUN useradd --uid 1001 --create-home --shell /bin/bash labuser \
     && mkdir -p /var/log/mindforge-lab \
     && chown -R labuser:labuser /home/labuser /var/log/mindforge-lab \
-    && chmod 777 /var/log/mindforge-lab
+    && chmod 777 /var/log/mindforge-lab \
+    # Labs run with no-new-privileges, which ignores crontab's setgid bit: membership of the crontab group plus a
+    # group-writable spool dir lets labuser edit its own crontab (the cron daemon is not run; labs verify content).
+    && usermod -aG crontab labuser \
+    && chgrp crontab /var/spool/cron \
+    && chmod 1770 /var/spool/cron
 
 # Build context is lab-images/ (see scripts/push-lab-images.sh); entrypoint.sh
 # also loosens /home/labuser and creates /home/labuser/work.

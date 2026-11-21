@@ -11,6 +11,7 @@ regexTarget = "match"
 paths = [
   '''content/bundles/fast-kubernetes/(modules/06-config-secrets|labs/k8s-config-secrets-lesson)/.*''',  # dummy creds in k8s Secret lessons
   '''content/bundles/100-days-of-devops/(modules/104-day-87-secrets|labs/100-days-day-87-lesson)/.*''',  # planted fake leaks the student must find with gitleaks
+  '''backend/internal/contentpipeline/lint/lint_test\.go''',  # fake AWS/GitHub/Slack tokens the secret-lint rules must catch
   '''backend/internal/secrets/secrets_test\.go''',  # hardcoded dummy keys for the rotation tests
   '''content/bundles/interview-prep-45/modules/100-code-comeback/08-interview-prep-45-code-comeback-django-drf\.quiz\.yaml''',  # fake JWTs signed with the dummy secret in the JWT-verify exercise
 ]

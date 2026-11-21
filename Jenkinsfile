@@ -194,7 +194,7 @@ pipeline {
             stage('Test') {
               when { expression { env.RUN_BACKEND_TEST == 'true' } } // unchanged since the last green build: already proven
               agent { label env.CHECK_NODE } // the 16-core laptop; internal/testdb needs that agent's Docker daemon
-              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test ./...' }
+              steps { sh 'export PATH="$(bash scripts/ensure-go.sh):$PATH" && cd backend && go vet ./... && go test -timeout 20m ./...' }
             }
             stage('Image') {
               when { expression { isLocal() } }

@@ -90,6 +90,9 @@ func setup(t *testing.T) env {
 		require.NoError(t, pool.QueryRow(ctx, `INSERT INTO organizations (name, slug) VALUES ($1, $1) RETURNING id`, p.slug).Scan(p.dst))
 	}
 	require.NoError(t, pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ('cr@mindforge.test', 'u') RETURNING id`).Scan(&e.user))
+	// The approval gate has its own tests (approval_db_test.go); every other test runs with it off.
+	e.setApproval(t, e.orgA, contentrelease.ApprovalOff)
+	e.setApproval(t, e.orgB, contentrelease.ApprovalOff)
 	return e
 }
 
@@ -390,12 +393,18 @@ func TestConcurrentIngestOfSameBundle(t *testing.T) {
 // labArchive is a one-lab bundle whose task description is desc.
 func labArchive(t *testing.T, desc string) release.Bundle {
 	t.Helper()
+	return labArchiveWith(t, canonical.Task{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}, "echo hi", "")
+}
+
+// labArchiveWith is a one-lab bundle with the given task, setup and run script.
+func labArchiveWith(t *testing.T, task canonical.Task, setup, run string) release.Bundle {
+	t.Helper()
 	c := bundle.Course{Meta: canonical.CourseMeta{SchemaVersion: 1, Slug: "demo", Title: "Demo"}}
 	c.Docs = append(c.Docs, &canonical.Document{Kind: canonical.KindLab, Lab: &canonical.Lab{
 		Common: canonical.Common{Kind: canonical.KindLab, IDKey: "demo/l1", Course: "demo", Section: "s", SectionTitle: "S",
 			SectionPosition: 1, Title: "Lab", Position: 0, EstimatedMinutes: 10, Source: []string{"x"}},
 		LabSpec: canonical.LabSpec{LabType: "terminal", Environment: "mindforge/lab-k8s:1.31", MaxDuration: 60, MaxResets: 3,
-			SetupScript: "echo hi", Tasks: []canonical.Task{{IDKey: "t1", Title: "T", Points: 10, Description: desc, VerificationScript: "true"}}},
+			SetupScript: setup, RunScript: run, Tasks: []canonical.Task{task}},
 	}})
 	tr, err := bundle.FromCanonical(c)
 	require.NoError(t, err)
@@ -506,3 +515,13 @@ func (fakeIsolatedRuntime) StartIsolatedValidation(context.Context, string, stri
 	return "", "", errors.New("not used")
 }
 func (fakeIsolatedRuntime) StorageQuotaEnforced() bool { return true }
+
+func TestIngestRejectsBundleFailingSecurityLint(t *testing.T) {
+	e := setup(t)
+	_, err := e.svc.Ingest(context.Background(), e.orgA, e.user, archive(t, map[string]string{"a": "hi <script>alert(1)</script>"}).Archive)
+	require.ErrorIs(t, err, contentrelease.ErrInvalid)
+	require.ErrorContains(t, err, "html-tag")
+
+	// The same course without the script, and with it only inside a code fence, ingests.
+	e.ingest(t, e.orgA, archive(t, map[string]string{"a": "hi\n```html\n<script>alert(1)</script>\n```"}))
+}

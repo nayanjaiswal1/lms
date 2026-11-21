@@ -1,2 +1,3 @@
 a=/home/labuser/work/audit
-diff <(find $a -type f -perm -4000 | sort) <(grep -v '^$' /home/labuser/work/answers/suid.txt | sort) >/dev/null
+want="$(find $a -type f -perm -4000 2>/dev/null | sort)"
+[ -n "$want" ] && [ "$want" = "$(grep -v '^$' /home/labuser/work/answers/suid.txt | sort)" ]

@@ -1227,7 +1227,7 @@
     "course": "100-days-of-devops",
     "entity": "course_modules",
     "id": "42a699d0-8df4-5def-96e0-74f0e0556bc7",
-    "sha256": "e7721d278a7af689203b2d8f89d1f827f5e0c61310f17a01eedaec59fee0773c"
+    "sha256": "d232cd800be843c405f7722e8a921cdd156b59245a365397c3f635eaccf1a2e0"
   },
   {
     "course": "100-days-of-devops",
@@ -1551,7 +1551,7 @@
     "course": "100-days-of-devops",
     "entity": "course_modules",
     "id": "a1dc3c6c-b23a-5dff-96fb-e224c54d7438",
-    "sha256": "669c815d99c5b0e9d140711d434b34eb909adbf281ad77238be6938ee21a8202"
+    "sha256": "f87244a6d88ad3dfc159472ec1e1437711fa79bcb6da01b7b3a6b11984f0638c"
   },
   {
     "course": "100-days-of-devops",
@@ -3135,7 +3135,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_definitions",
     "id": "d6b3c008-d474-5a9e-872c-97d8e0884b37",
-    "sha256": "2a570c9a8720394c86e6fdba7be46d08961f6fb6e04a9be4db4bd56f04057858"
+    "sha256": "8f38eb0d59d623f38c8aa9c80a095a047bc3bef72416f9c7f27243ed5f71a0d9"
   },
   {
     "course": "100-days-of-devops",
@@ -3585,7 +3585,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "267af188-de7f-50fd-9f5d-390f37ed7149",
-    "sha256": "d43365b008e5221079803604614f895479a8a324a8bb127c2a145098c36ee919"
+    "sha256": "8d7c7cd200dc3ef57f05bab0d253501709aa70c246b7084bd6b558989c9acb3e"
   },
   {
     "course": "100-days-of-devops",
@@ -3669,7 +3669,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "3127c379-d243-582a-b478-7a9e66f44d84",
-    "sha256": "9626314aaa0527a333216c4fbd3698d12bdccd51a77f1d84523f10b61e80752a"
+    "sha256": "007b3b4e3636194a95918910894df9b7536a2474fe55b2d3baa2ca738b930496"
   },
   {
     "course": "100-days-of-devops",
@@ -3903,7 +3903,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "4e24fba4-6d3a-580e-a771-f458a262146b",
-    "sha256": "d87de91f8d0d00b088fe4ff2817bec30263bdb26ac342e9dc399b4bcd40c1cf6"
+    "sha256": "bac2ef592353e92a7903251c3c63b59f765fe6545afcb86ccf4be8c7a52e76bc"
   },
   {
     "course": "100-days-of-devops",
@@ -3927,7 +3927,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "50589a98-f42f-5ccf-a848-6cc44835ca9a",
-    "sha256": "b67ef769240761d976e2ecbf1be23590f92227455326455bbe4925438b352d3c"
+    "sha256": "7fe7c70488a9f3ee9c18ff9d00bcaf09d9379960d0a4f1d6a7d20bb1a7d75757"
   },
   {
     "course": "100-days-of-devops",
@@ -4491,7 +4491,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "99d8a397-7faa-5108-bdf3-edf765e64d09",
-    "sha256": "bf43ba4a820f07b63a72a2d3bdb6dac20c5c78f877e710dfc6c1baa548091781"
+    "sha256": "8c78be89b9d4daafc3110641fee57d9711b849516093d1cdb92dab40e9c342a7"
   },
   {
     "course": "100-days-of-devops",
@@ -4875,7 +4875,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "c56bea46-2bbf-540b-9168-fd5a55b6ef31",
-    "sha256": "f7c465e55153a887c402b45cd9b61b92db0de7c51a433171f04d7f570351226a"
+    "sha256": "b1c9cbdbb62e493f0812e779331bfacad110f922c27616831ee2aba3dedbcb9f"
   },
   {
     "course": "100-days-of-devops",
@@ -4971,7 +4971,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_version_items",
     "id": "d55ed6e3-0ff6-5316-adff-df98cd088f55",
-    "sha256": "5fe3fe46779fc9494099564caae31f5f5ec406ba95cd3e35a6cbe1e3705a0825"
+    "sha256": "7e33719aedf2f8006737f3bdf7ffa482bfcda7b4b87d0f796b8271f32493a82e"
   },
   {
     "course": "100-days-of-devops",
@@ -5409,7 +5409,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_versions",
     "id": "4b0d2294-8e46-549d-ab4e-fa776f0d4924",
-    "sha256": "b84ae9a9db2f2931ec70e17e662a033c3f8f102fcf9b97b79db986e141df64f5"
+    "sha256": "546bc9c44aa165ee87d73df0bb2c43e0d1f2c03cf206ec778d7b727ceaa910d3"
   },
   {
     "course": "100-days-of-devops",
@@ -5511,7 +5511,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_versions",
     "id": "63377446-b4bd-5713-85a0-cab11b23c201",
-    "sha256": "1533e8f8e499b200a01d5f57e47393b861e5db6aedcdf5bd6d01d1ea0efd96d3"
+    "sha256": "71c3da711954d45ee8482b021675f5fdbc4923e86e4066720644a7a54aad7d47"
   },
   {
     "course": "100-days-of-devops",
@@ -5547,7 +5547,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_versions",
     "id": "6d735bc0-7a84-5b22-ad7d-c3130491a76c",
-    "sha256": "633e21a00c59cade86c0d03962af4fc08f261fdbe06a283209f731c24093916e"
+    "sha256": "62a2026d43a50a797ce2209dd16bb31415b50f91534bead9bf1bb7d84db36bcc"
   },
   {
     "course": "100-days-of-devops",
@@ -5613,7 +5613,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_versions",
     "id": "97111792-127d-5bae-9dfb-25c11991ebdd",
-    "sha256": "91af829940eb523b2769c776507d1a0d1c818b751084f9914d3ee2203696faeb"
+    "sha256": "c0b15be1afd8ef6cece7afcc76423787524cdbe994c859e92dc44435d0c82951"
   },
   {
     "course": "100-days-of-devops",
@@ -5625,7 +5625,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_task_versions",
     "id": "9d1e298f-a5e5-5ef7-ab57-958708ae474e",
-    "sha256": "10db55d6043e54f7f082ca2d11e814cd025273387120e1c6367d9bbc582a13d3"
+    "sha256": "c79399df91de117044cf16fc5666fa44c0177d89b71ca47c854ca9a6c65ed68c"
   },
   {
     "course": "100-days-of-devops",
@@ -6021,13 +6021,13 @@
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "19a40aca-8602-5ffe-af90-07e77c4f65db",
-    "sha256": "7937d42e2dc9ceb05b67c6c7539850c1b7915c0de541015d091ed9a971eed16a"
+    "sha256": "8f0e42103264189b3b0abbe6233a45d6ef31dc89dd63dbf0b41c618abc3e971b"
   },
   {
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "19d2b1b4-383f-52f8-8a52-ed0b838cd328",
-    "sha256": "82e6d8790bfb3323163a3ab56a895d3a9146bd93640171286931d2a524f4a077"
+    "sha256": "147f11d40dc232c340a3bd05278ea2d00b2890388446bed8caf4d5022e818623"
   },
   {
     "course": "100-days-of-devops",
@@ -6879,7 +6879,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "8786ed4b-027a-5e8c-8ed4-913190ce2909",
-    "sha256": "812c74b86bf94bd5e54cc81c47ce53d2a74ba3bad5bfaaa1198d875cb410720d"
+    "sha256": "440e2664d3414d804b1b5f4b8c7a2ee130e3b3033a4a7d85495e23163c3de055"
   },
   {
     "course": "100-days-of-devops",
@@ -7119,7 +7119,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "a458b258-4551-5947-ba89-c3a8912d4eb6",
-    "sha256": "d8be1330411768038091c6b9f5c461c3885259565ca72793cc65f553cfb1a465"
+    "sha256": "fde1f9d44af457ac889200b8691d8fa9bd29e8ae5416eb8fce860e184b079b5b"
   },
   {
     "course": "100-days-of-devops",
@@ -7233,7 +7233,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "aee7bb37-3aa4-5921-bf1e-0777cd36216f",
-    "sha256": "b01d4db404e51bb866e9fe6180cc9f04dd866e5b6c56c1fd42ee0492a9ac6994"
+    "sha256": "11b1f1806ea87440a699d245757d12e9a8ef61f3593d9658923a8eda980eb499"
   },
   {
     "course": "100-days-of-devops",
@@ -7665,7 +7665,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "ddb0fdce-371d-5404-ab60-7757000219fc",
-    "sha256": "88475dc80f507d1a1e3fb1e810e87deea1fbd9c018025bf129288e5edd9fc586"
+    "sha256": "83585605da004ba2e11d508b748727a1a3301006ae53b0196f2b9d83ab13ce84"
   },
   {
     "course": "100-days-of-devops",
@@ -7785,7 +7785,7 @@
     "course": "100-days-of-devops",
     "entity": "lab_tasks",
     "id": "ef4db116-71ea-5d35-9749-01fee53379c3",
-    "sha256": "47324972885ec401479c28544c78ef928bace63a17d844c058bceb4768e080e2"
+    "sha256": "52fc1c9cf363e2291ed9d12125bc19198a847b27be5d0f6e8f78d64abf51c825"
   },
   {
     "course": "100-days-of-devops",
@@ -11295,49 +11295,49 @@
     "course": "docker",
     "entity": "lab_definitions",
     "id": "066ee5fe-29dd-5dce-b852-52ee85e60bca",
-    "sha256": "0e1a7d01de385f1794e0ea2a6ae80e95523bb856f5c6c996d090fdb9852c70ba"
+    "sha256": "502d468a7984589715fc3b4442554d28dea146ab28966ff8e7d3e75c456839b0"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "176a62d7-cf17-5b81-8d01-33a4ee89f337",
-    "sha256": "a00505455c00b96a401fbef1a10d123b00a901c0b937cc59be9a42fa702231f1"
+    "sha256": "60980d27df3fdf1c10d24a5a02dd509ea8e9e2cf5c272f9a99bb5b3640a9158a"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "61d0c40d-f9c0-5a10-943c-bd7da592647a",
-    "sha256": "213c6b2bf4a29ef11770762ae247ec33bf0cfa854c9fe34821f0dea995ff07d2"
+    "sha256": "d9c0ecc5d38e88a30e3f9aef5ffeadee7c8be6a7e44868a576f5166bc302547b"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "7b001873-fb9b-551b-9b8c-f5ac24ba4455",
-    "sha256": "9b259d4a7b87abfcbb4c0b86dd1d8f395532540acb8b698f46c9ec38656b3dfe"
+    "sha256": "c52da7c4da0a3b43ef8e5b0f1a339778083be7d3bb8a72d435c481417b22ffc7"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "85ace03d-4a36-536d-bd8b-63043a0c295f",
-    "sha256": "1bf3368d939af7a5c635ca46aa39c9a9cf20030b2cb04d55c9a6f5f6396f660b"
+    "sha256": "3cd430712b4e6472bee7d65d99ff08141ee62e763c2fd7777c5cae5846c79f36"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "871b5216-5e02-59e0-bdd1-db78f4e78d63",
-    "sha256": "ed7f15081634f929aa643abc72d105d9acb112944e7044cb692faf38fb3fc279"
+    "sha256": "5a3c59eca3951e48939984366bbe2c3ea0a02af31d3ee2ebad0ceee86a4437d3"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "9a06dfb8-3923-5bb6-a1b1-7c9f3c7ed7f1",
-    "sha256": "3958ffc5a19cadbaaf65b3c5487369ec2e9467e3d654b59d4ceec27e3c7c523e"
+    "sha256": "814599db334359cbadbb197cdaad8e256db1239d896675f6e8c45a27a680e8a6"
   },
   {
     "course": "docker",
     "entity": "lab_definitions",
     "id": "f9f516ae-38a5-5f99-ac05-eecb4b3457a4",
-    "sha256": "4c73591eb7152ca70b28ebb726c0705387c82f1dd3543644a39ff6fb6cb5d274"
+    "sha256": "db631ba9d7dc4305e0bae81176f20318bf489f0268aa14675284330af1371d99"
   },
   {
     "course": "docker",
@@ -13881,7 +13881,7 @@
     "course": "fast-kubernetes",
     "entity": "lab_task_version_items",
     "id": "b2d4c085-4de2-5115-b76c-aeafe3156dd6",
-    "sha256": "c1c3ed16d5d17df8f0fbb89c853cc47af3dd27450b4245b6bae0b9b58aa66c5c"
+    "sha256": "b442b4134809e37ad729c986cdf84207704a8131f7925088dd3eedde610a061a"
   },
   {
     "course": "fast-kubernetes",
@@ -14067,7 +14067,7 @@
     "course": "fast-kubernetes",
     "entity": "lab_task_versions",
     "id": "38246ef5-1088-508a-b562-6bf4f364a2ce",
-    "sha256": "e1cef68a166e065ddccfa8f83c0d2d30240dbd366a80ca9f97fac5a43b42e8e9"
+    "sha256": "cbbd8189a6df2711f8e3399e95ffe2060e74feb7d59166661f28ab731da1a1e2"
   },
   {
     "course": "fast-kubernetes",
@@ -14655,7 +14655,7 @@
     "course": "fast-kubernetes",
     "entity": "lab_tasks",
     "id": "f35d63b7-fca1-5c4f-b23e-4f5a0d94f677",
-    "sha256": "91a63a3aa049d3318b0ec532aaaa117390296c3110bff125fffbc4c7b7bcce41"
+    "sha256": "8c7bfbf4345569b2d3d1e0ae1eb08e5df3f553b45ec4065a5d484a2f2831ad57"
   },
   {
     "course": "fast-kubernetes",
@@ -17163,13 +17163,13 @@
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "0b372f93-06e1-5585-8303-647dff557f0f",
-    "sha256": "c0555bf5081f206557b717cbabce5990e6efc5b00fde2fb2451e672ba78a5e25"
+    "sha256": "cc44b902a629c137c42608bd853be46cb17b53f1b08b4c7181ee5f99be633a24"
   },
   {
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "0f26bc79-ced6-5741-8df0-e81afdd96ad3",
-    "sha256": "56bab3bddc694ad1ea045c5bc895631057bfdcb50001d162a4e31e3918034d45"
+    "sha256": "033966e71dbe6f886da104be29c7686aefb097182e9416ce6052df33a7603bc0"
   },
   {
     "course": "git",
@@ -17295,7 +17295,7 @@
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "4cbb0922-74d9-5cc9-be1b-390e9df2d3ea",
-    "sha256": "98921e28898890ae3ccaba79c431ff767fa12bdc0f399468a485d4084b97ef97"
+    "sha256": "ad42e7b3ebd1a301def6a66bf27e554cc9efa7ab32a3f5b44d3808aab174456e"
   },
   {
     "course": "git",
@@ -17307,7 +17307,7 @@
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "4e4f46c9-d7a3-551e-acce-9d1946b26626",
-    "sha256": "03eb3a12a3b9f22898c56416bc08ed6eed6dedb87157c949d5da7cefa22f6b06"
+    "sha256": "2358a7003ff0763972cfb605b2c4c8ccbc34a29ffb837709546e8695534d9079"
   },
   {
     "course": "git",
@@ -17553,13 +17553,13 @@
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "d7988132-49b2-5ce9-b875-2c6404510cff",
-    "sha256": "68926627efb22824756421444e405e6a58d6b63279d8237a5b1dcb62759a01b1"
+    "sha256": "5886e0ca00622a60a288cbcf6e63ecd3ae3cc6c07afb13f7dcb535d98aeb4973"
   },
   {
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "d7c653b3-1801-5a64-99e7-8d7a1b1abdd3",
-    "sha256": "67a341c4010820bfbc42c8d82acd8dd7bdb99dd6a39925e647d9c68b457eebbb"
+    "sha256": "0cbacf5fd9421941d96e098c9ceaa62e4273b27d8287bfd5c19d91bdf5b66341"
   },
   {
     "course": "git",
@@ -17571,7 +17571,7 @@
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "dfb27534-8740-5bbb-9c29-f43d358f9235",
-    "sha256": "af2439014e1f050e9318f47ee7f2d9e4f41748c08bb7607635ea232814360b97"
+    "sha256": "ccba2ee61755937299fb002c7bc0a550f932c3e44c965613a3466b68cd31f80e"
   },
   {
     "course": "git",
@@ -17595,7 +17595,7 @@
     "course": "git",
     "entity": "lab_task_version_items",
     "id": "e7569ab1-2fc5-5971-a4c2-ccd13acf78f1",
-    "sha256": "f993a74583cff2d8588ee02b486f1f2d5aadb6bf0d535ba5f1d162f30bb0d372"
+    "sha256": "fee9917602985e1b3b2aedc9919c1db2a38bbba26b827a45e010432b23b73335"
   },
   {
     "course": "git",
@@ -17661,7 +17661,7 @@
     "course": "git",
     "entity": "lab_task_versions",
     "id": "203db899-fc15-5412-ab91-ebf9232eb368",
-    "sha256": "6919a9a8ba9d954daee3b8960ced178ddd08defc7ca33ecf62824c4c45d38217"
+    "sha256": "5a44a5e9cd92c573284fa8e309d6750145350561a23a4372a74c5df2254e06db"
   },
   {
     "course": "git",
@@ -17679,19 +17679,19 @@
     "course": "git",
     "entity": "lab_task_versions",
     "id": "54c2960c-8c22-5cf6-9a52-1e7813c77002",
-    "sha256": "28ab942668c2b17ed13a81f8589caa6adbe0d014d52e6fae0de5ec4546d19757"
+    "sha256": "05c7fa31f8f349d03bd390f556ae8b1892e89cfde519aae064590122a08b44c2"
   },
   {
     "course": "git",
     "entity": "lab_task_versions",
     "id": "89d20ac8-0796-5272-812e-4292bd52f6fc",
-    "sha256": "2abdc5dfe406bbf4b58ce23b256e16d084179ca99022288a835ead9144b03fb0"
+    "sha256": "a4bc880beb86dc4f1f625ccec9199191ec2ea0dae6a6df6d378508f16bd496b4"
   },
   {
     "course": "git",
     "entity": "lab_task_versions",
     "id": "8d4746fc-546f-5132-b6a6-ca3f976674c4",
-    "sha256": "19c90065b278484cb6e8d42ca1bd500d428281d9c9f9266494bd1e3ea8b688de"
+    "sha256": "99f2631cf8395e594a7bf387cda9a45e1e2bfc291f85ce111597833bfe44cf1e"
   },
   {
     "course": "git",
@@ -17703,7 +17703,7 @@
     "course": "git",
     "entity": "lab_task_versions",
     "id": "9e9ba1b8-3cd8-58df-a3f2-91061f21f5cf",
-    "sha256": "b782f2f4248541fd5b8b601a0849c766271c6431942b37f99fda3966b2ca8c44"
+    "sha256": "c12af68a8ce28ee2c15510aa928ff42064818541ff07001f6c3b9a9d9bec0f92"
   },
   {
     "course": "git",
@@ -17715,7 +17715,7 @@
     "course": "git",
     "entity": "lab_task_versions",
     "id": "dd24556d-4ee1-53fe-b631-c3215a624e85",
-    "sha256": "f55cc56439a01c5347eada1754f239f08b61b56a268f49588486a39737ac8f83"
+    "sha256": "a9005d3e7d6abdf6a0855ab4e9479536e7ba41cef544e867ded4b1d020296a68"
   },
   {
     "course": "git",
@@ -17835,7 +17835,7 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "29637af5-9fe8-5f4d-8f8d-0e8241564392",
-    "sha256": "5550b9aad946c2f7d6ac42d21dff7f5d120b88511fd0953bab8311530f282f38"
+    "sha256": "4153ebbff3bd0cb16237682aacf543c8089996f3234a48455a2082114ddab9a1"
   },
   {
     "course": "git",
@@ -17877,7 +17877,7 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "3e787a98-3c96-5a16-bcd0-e1e3951f3013",
-    "sha256": "cb5ccfa8a7ef7d85d5058d05c25d0f789f85d1a4721738aa73ae557935a7b4b0"
+    "sha256": "be954a922dabf404cc7c06cb18e1c233d447708f2814ada8d60da70a1001f40c"
   },
   {
     "course": "git",
@@ -17955,13 +17955,13 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "5d07838b-46f4-5b42-aff3-5ae12a2d4e6a",
-    "sha256": "85ff0d80ab258eda59b34cc1d4917f3aab814566867cb40a8b75534aa76d8830"
+    "sha256": "908f1033069d93842158a660ec371d8be581ec55b30aefdeafc2d4811b52cb04"
   },
   {
     "course": "git",
     "entity": "lab_tasks",
     "id": "5e6a052c-23dc-50d6-af53-fcca8ee4937c",
-    "sha256": "bb8d67fdbf14e1b0ae238d6cdce8945bb4507445e2c915232474299e066fa248"
+    "sha256": "0273c0fb90f6e0c1ffdad6a7e0b577aacb0fe118069726159e3e5683952c7a10"
   },
   {
     "course": "git",
@@ -17985,7 +17985,7 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "6aa49c71-9b47-55ef-bbdf-00a36a8cc585",
-    "sha256": "fc9c74dbf000344167728f82939d8addfd07fbf289b1b8584c82e3c117b8ab6d"
+    "sha256": "e181eb6e7d9324626025d75e6a45d20f3a213ace2772d3b9dbe3813c579b56cc"
   },
   {
     "course": "git",
@@ -18057,7 +18057,7 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "91c64a7d-f740-5808-9377-8efb56735633",
-    "sha256": "c18527646ea7bffafba2e25202f662e551a53b1c10b8490494ab87dd5181de43"
+    "sha256": "b588b1f4e6bf0892de5277806df0161b69ddfb2d217e8853a73e4205788d3fe8"
   },
   {
     "course": "git",
@@ -18075,7 +18075,7 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "9a9a48cb-49c3-5938-a955-e56869719385",
-    "sha256": "9d514907b100cb75cce1991217adad4e545faed646bd98ad198180c041e8d06b"
+    "sha256": "d3b22b22bd5e180670ee17092b03c26ae68ea4666e5cad0a29dd9ed73a0fff52"
   },
   {
     "course": "git",
@@ -18141,7 +18141,7 @@
     "course": "git",
     "entity": "lab_tasks",
     "id": "c4852031-1ecd-5cfe-8aed-30f8191f21aa",
-    "sha256": "42ae491a480e24e2e10008b00dafa186f180502e951d59e6011b2d279dfaf2a2"
+    "sha256": "6cef232dbc22b6580e47e8fa8e251414d595f79a174c9819e0473f3068a86c55"
   },
   {
     "course": "git",
@@ -24417,7 +24417,7 @@
     "course": "interview-prep-45",
     "entity": "lab_task_version_items",
     "id": "875fc012-0d2b-5e48-b9c3-750eeaa67c83",
-    "sha256": "569b9bce8151f448c43c1800bf7a3078753ee15785d64956cdfa46459be66f26"
+    "sha256": "e8510e8b73e899747f5cc4bdb3055882b62891bb48ffe3e2b2781ce68bfa1428"
   },
   {
     "course": "interview-prep-45",
@@ -24453,7 +24453,7 @@
     "course": "interview-prep-45",
     "entity": "lab_task_versions",
     "id": "48345ce1-aa39-5811-bc10-6da577ef1a79",
-    "sha256": "a25ee2d6ccf9f3e53c500374dbfae15f3bf5e9bf1132818049f17767d600a99c"
+    "sha256": "d6256e897fd13046c57d06e570f64f6eb033fa24a6af45d5dede9c46a2211f52"
   },
   {
     "course": "interview-prep-45",
@@ -24501,7 +24501,7 @@
     "course": "interview-prep-45",
     "entity": "lab_tasks",
     "id": "bdc41499-c8e5-5a47-87db-e5fbadae9f88",
-    "sha256": "577698fe4e9c8bc58a3833b1174cbb5c7987b372c25ffafef59a02ec4bcccc84"
+    "sha256": "b68c9da0373aec1cff22e2acd186bbeef73b136cfd631147d1703f97c904c0e1"
   },
   {
     "course": "interview-prep-45",
@@ -34593,7 +34593,7 @@
     "course": "linux",
     "entity": "lab_task_version_items",
     "id": "1f86d9d0-64c3-5211-9d72-34268ffa756d",
-    "sha256": "52d2f1cbd5eb9f5d54fd744145cd3a7fad4a8f2586444c21cfe93efb22ea56a4"
+    "sha256": "7d6a31ac5047658d0310e6f79a9186f14e0c204d5e8204e14bddf2729a2e850f"
   },
   {
     "course": "linux",
@@ -34695,7 +34695,7 @@
     "course": "linux",
     "entity": "lab_task_version_items",
     "id": "55ff6aa1-6f38-5beb-8363-d08e513fe2fb",
-    "sha256": "73c97f8fdd7b3f94d8a08533ead101c384f830cacfd0445e416b79ba1b6493d9"
+    "sha256": "98142987285453630b7e8f3f5775a6ebdee82142fac313b1291fe4bbb23e64e5"
   },
   {
     "course": "linux",
@@ -34761,7 +34761,7 @@
     "course": "linux",
     "entity": "lab_task_version_items",
     "id": "77a75381-8db9-5dbd-ad84-0a218fc076ba",
-    "sha256": "00a54c4aebd30ff222294543287919de0735e1cf10a783f2e1563822653384df"
+    "sha256": "8a5290078c1f32228a148639accf08fa525dcafcc9b94c20b1f19ba4e85aab63"
   },
   {
     "course": "linux",
@@ -34869,7 +34869,7 @@
     "course": "linux",
     "entity": "lab_task_version_items",
     "id": "b6bed250-c2e3-567a-9f29-620e2b2bf5b0",
-    "sha256": "ccdc411ed879963bd33ba0591f045a9fbc7eb698381c65a37339f5a6be8e6e81"
+    "sha256": "58ad0bd81ddf3e479a633b2a4323ba5883aaeb9fca984fb86db92b76fe187bd4"
   },
   {
     "course": "linux",
@@ -34893,7 +34893,7 @@
     "course": "linux",
     "entity": "lab_task_version_items",
     "id": "cd501072-5eb2-525f-bdb8-edac90807b7b",
-    "sha256": "90a6bd26a92dcaf3a6bf943b76b8a9ad649466449467bf191970bdbe406b8158"
+    "sha256": "396c62e8a0ceaac62ef581a2b9311c4a8bffc34cddcd32d22b9e093da0ca9ee6"
   },
   {
     "course": "linux",
@@ -34947,7 +34947,7 @@
     "course": "linux",
     "entity": "lab_task_version_items",
     "id": "eb5630da-3521-504d-bbbd-5f63bce6f2fb",
-    "sha256": "1ac6a390af3505a68e3fec17fbd3d3344ee031742b5afdfb454b04f88a157c12"
+    "sha256": "40fbd3dbbed351a7c0142cddb17aa326f2c896d0a0fced095fa8ba3e122cb28a"
   },
   {
     "course": "linux",
@@ -34977,7 +34977,7 @@
     "course": "linux",
     "entity": "lab_task_versions",
     "id": "24fc0e64-cd84-52bf-b66a-43d0926f076d",
-    "sha256": "232fc8135dd49e74df29a48a38e4f37dba4f6f55cc2e7a2b2b0275d08b0e020d"
+    "sha256": "fa245b6bd96743779bbae0d93cd7c23794da0aa3bb5eed640274b3f5d9ffb604"
   },
   {
     "course": "linux",
@@ -35001,13 +35001,13 @@
     "course": "linux",
     "entity": "lab_task_versions",
     "id": "66ce2671-166b-51c5-9017-75b87e77f60e",
-    "sha256": "0e7f175f5c650ad4178a8b700baaac78882409018234885d1c28ef9fac7aea29"
+    "sha256": "6ff97c6962269c6d7fcca8b5a9d76181ca9380e63329c6d7e50737c6861120ed"
   },
   {
     "course": "linux",
     "entity": "lab_task_versions",
     "id": "7c7c2435-0a8e-5f4c-83be-b8f79c54e6e7",
-    "sha256": "bf810b4bae77e7662e1e7af5abc65a0a34b6becd99eff6bfaaa6f0c2a172794c"
+    "sha256": "3d6d709a1b7293380ff63c9d765f9604185af132dc9d08eebc6e599fe52d1d36"
   },
   {
     "course": "linux",
@@ -35049,7 +35049,7 @@
     "course": "linux",
     "entity": "lab_task_versions",
     "id": "e51d093a-4eb0-533a-bd1c-4ce65c49db1a",
-    "sha256": "1b317042fca93256dfdccd1e6f34f0e2a7030205f51843d6aa55d636b7ed98d7"
+    "sha256": "8e771bc6c06a6126d4246d1a750002dfaa49163c88fe7b326f71de79821d1b7a"
   },
   {
     "course": "linux",
@@ -35151,7 +35151,7 @@
     "course": "linux",
     "entity": "lab_tasks",
     "id": "3f7db9c2-95ee-5754-a15e-29221780cba2",
-    "sha256": "d1c644f7eb4d0af5cacfa34c94f283668509519b4c17e610d2c3102f7581463c"
+    "sha256": "5c14ce8e7631be291bb9957eb07bb9ec967f490f442e1eb765086d47773d7a23"
   },
   {
     "course": "linux",
@@ -35187,7 +35187,7 @@
     "course": "linux",
     "entity": "lab_tasks",
     "id": "4d64c7a8-54b4-54e6-b58d-d1e668c05651",
-    "sha256": "f240e166d0a5e958640ce1ada9b2e00fa197e1dc35a7949eae2b732d2103fdc5"
+    "sha256": "3c66412a9d8f2910e9ff74e3be08f430d40ce1347117b35645e0efc24cc394f1"
   },
   {
     "course": "linux",
@@ -35247,7 +35247,7 @@
     "course": "linux",
     "entity": "lab_tasks",
     "id": "6e44b33b-1608-5cef-97f9-904682b036c5",
-    "sha256": "8fc98593030b9ab6c2ce03b64a12f23dee879b8409a62802df7d72cf659b27cd"
+    "sha256": "ef463427cb6f45feb6b628fad12cbf3695275a8f6db1f2f23dabde1eb084dc86"
   },
   {
     "course": "linux",
@@ -35295,7 +35295,7 @@
     "course": "linux",
     "entity": "lab_tasks",
     "id": "89a8fb73-e2f2-59af-8005-93b2b03bb6f2",
-    "sha256": "c5bf11bda21298048dfa6f4c1ab27d5f70b64489594268ac9f953e4e666a5dae"
+    "sha256": "b5cadea53efb77e8790eb1f57685d4b1f19ec08017eed1cd4ed36b15a17a246b"
   },
   {
     "course": "linux",
@@ -35325,13 +35325,13 @@
     "course": "linux",
     "entity": "lab_tasks",
     "id": "b51d2b45-4984-5a55-9f5a-1a53f0be9fb5",
-    "sha256": "1218a046d14f734ad6bf642d1d159917fedd721eb652325cbb447c338b928901"
+    "sha256": "df996ebd53850b4272aaaa636eec70d3465c2e07ca8d85eba73b259e63ae5aa6"
   },
   {
     "course": "linux",
     "entity": "lab_tasks",
     "id": "b640ca4c-f2fc-58e3-8fa9-da9e3644d634",
-    "sha256": "84a9f9cad56fb2d0dfbd97f3313c50201f3ca4b5e7c6e496fab78b5af80d8ecc"
+    "sha256": "1572b5385e75c89db1303b6f9763034a00551dec4ebedc81882fb88930c5afd0"
   },
   {
     "course": "linux",

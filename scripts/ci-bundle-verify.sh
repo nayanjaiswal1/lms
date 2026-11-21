@@ -24,7 +24,7 @@ export PATH
 source scripts/lib-lab-images.sh
 for spec in "${LAB_IMAGE_SPECS[@]}"; do
   IFS='|' read -r dockerfile name context <<<"$spec"
-  if grep -rqFx -- "environment: $name" content/bundles --include=lab.yaml; then
+  if grep -rqFx --include=lab.yaml -- "environment: $name" content/bundles; then
     docker build -q -t "$name" -f "$dockerfile" "$context" >/dev/null
   fi
 done

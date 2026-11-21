@@ -111,7 +111,10 @@ const ROLES = {
     "assessments.view_assigned",
     "assessments.view_results",
     "calendar.events.manage",
+    "content.approve",
+    "content.import",
     "content.moderate",
+    "content.read",
     "content.system_design",
     "content.wiki",
     "courses.create",
@@ -257,13 +260,13 @@ describe("org settings nav", () => {
   const visible = (role: Role) => visibleOrgSettingsNav(new Set(ROLES[role])).map((i) => i.label);
 
   it("tenant_admin does not see the owner-only security entries", () => {
-    expect(visible("tenant_admin")).toEqual(["Overview", "Labs", "Audit Log", "Jobs"]);
+    expect(visible("tenant_admin")).toEqual(["Overview", "Labs", "Content approval", "Audit Log", "Jobs"]);
   });
 
   it("an owner (tenant_admin + org_owner) sees every entry", () => {
     const owner = new Set<string>([...ROLES.tenant_admin, ...ROLES.org_owner]);
     expect(visibleOrgSettingsNav(owner).map((i) => i.label)).toEqual([
-      "Overview", "Domains", "Authentication", "Integrations", "Labs", "Audit Log", "Jobs",
+      "Overview", "Domains", "Authentication", "Integrations", "Labs", "Content approval", "Audit Log", "Jobs",
     ]);
   });
 
@@ -287,7 +290,7 @@ describe("withPlatformGroups", () => {
   it("the Platform owner gets every platform item", () => {
     const out = withPlatformGroups(base, { platform_role: "super_admin" });
     expect(out).toHaveLength(base.length + 1);
-    expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Jobs", "Staff", "Change requests"]));
+    expect(platformLabels("super_admin")).toEqual(expect.arrayContaining(["Jobs", "Users", "Change requests"]));
   });
   it("platform staff get the Platform group without owner-only items", () => {
     const labels = platformLabels("platform_admin");

@@ -532,7 +532,18 @@ func (h *Handler) RecordCheckAttempt(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, attempt)
+	resp := checkAttemptResponse{LessonCheckAttempt: attempt}
+	if attempt.IsCorrect && m.ContentBody != nil {
+		resp.Explanation = knowledgeCheckExplanation(*m.ContentBody, req.QuestionID)
+	}
+	httputil.WriteJSON(w, http.StatusCreated, resp)
+}
+
+// checkAttemptResponse is a recorded attempt plus, once it is correct, the
+// question's explanation (withheld from the lesson body until then).
+type checkAttemptResponse struct {
+	LessonCheckAttempt
+	Explanation string `json:"explanation,omitempty"`
 }
 
 // GetMyCheckProgress returns the knowledge-check question IDs the

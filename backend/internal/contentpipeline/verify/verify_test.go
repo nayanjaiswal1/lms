@@ -22,6 +22,8 @@ type fakeRT struct {
 	untouchedPasses       bool
 	cheatPasses           bool
 
+	solutions []string // the exact solution scripts run
+
 	mu     sync.Mutex
 	next   int
 	box    map[string]*fakeBox
@@ -63,6 +65,7 @@ func (f *fakeRT) Exec(_ context.Context, id, script string, _ int) (string, stri
 	case strings.Contains(script, "lab-ready"):
 		return "", "", 0, nil
 	case strings.Contains(script, "SOLUTION_MARK"):
+		f.solutions = append(f.solutions, script)
 		b.solved = true
 		return "", "", 0, nil
 	case strings.Contains(script, "VERIFY_MARK"):
@@ -225,5 +228,18 @@ func TestVerifyBundleTenantCacheKeyedSeparately(t *testing.T) {
 	res, err := VerifyBundle(context.Background(), rt, b, tr, Options{Cache: cache, RuntimeID: "r", Tenant: true})
 	if err != nil || !res.Tenant {
 		t.Errorf("tenant run must not reuse a first-party cached result: %+v %v", res, err)
+	}
+}
+
+// A student types the solution in a terminal that opens in the workspace, so relative paths in solutions only
+// resolve when the verifier runs them from there.
+func TestVerifyBundleRunsSolutionsFromTheWorkspace(t *testing.T) {
+	b, tr := labBundle(t)
+	rt := &fakeRT{}
+	if _, err := VerifyBundle(context.Background(), rt, b, tr, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(rt.solutions) == 0 || !strings.Contains(rt.solutions[0], "cd "+labs.WorkspaceDir) {
+		t.Fatalf("solution did not start in the workspace: %v", rt.solutions)
 	}
 }

@@ -13,7 +13,7 @@ tasks:
     hint_context: |
       Hint 1: A push needs the registry in the image name: `docker tag app:1.0 localhost:5000/team/app:1.0`, then `docker push localhost:5000/team/app:1.0`.
       Hint 2: A second tag is a second name for the same image: tag the same local image again as `localhost:5000/team/app:latest` and push it. The layers are already there, so almost nothing is uploaded.
-      Hint 3: `curl -s localhost:5000/v2/team/app/tags/list` lists the tags; the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/team/app/manifests/1.0` and of `.../latest` must be equal.
+      Hint 3: `curl -s localhost:5000/v2/team/app/tags/list` lists the tags; the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' localhost:5000/v2/team/app/manifests/1.0` and of `.../latest` must be equal.
     explanation_context: |
       A registry stores blobs by digest and manifests by digest. A tag is only a mutable name that points at a manifest digest, so tagging twice does not copy any data. The check asks the registry's HTTP API for the manifests and compares the image config behind `1.0` with the local `app:1.0`, which proves the push was unchanged; pushing `app:2.0` under the name `1.0` would not pass.
     verify_timeout_seconds: 30
@@ -22,7 +22,7 @@ tasks:
     points: 25
     is_stateful: true
     hint_context: |
-      Hint 1: The digest of the manifest behind a tag is the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/team/app/manifests/1.0`. `docker images --digests` shows it too.
+      Hint 1: The digest of the manifest behind a tag is the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' localhost:5000/v2/team/app/manifests/1.0`. `docker images --digests` shows it too.
       Hint 2: An image reference by digest looks like `registry/name@sha256:<64 hex>`.
       Hint 3: services:\n  web:\n    image: localhost:5000/team/app@sha256:...
     explanation_context: |

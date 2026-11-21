@@ -116,9 +116,11 @@ func (s *Service) render(orgID, creator string, rel Release, tree bundle.Tree, m
 		return activation{}, fmt.Errorf("contentrelease.Activate: %w", err)
 	}
 	// Ids derive under the manifest's namespace: an org's own for tenant bundles,
-	// empty for a first-party course (Backfill). Anything else is refused.
+	// empty only for a first-party course (platform org). Anything else is
+	// refused: an un-namespaced tenant release would derive, and upsert over,
+	// first-party row ids.
 	ns := m.IDNamespace
-	if ns != "" && ns != Namespace(orgID) {
+	if ns != Namespace(orgID) && !(ns == "" && orgID == generator.PlatformOrgID) {
 		return activation{}, fmt.Errorf("contentrelease.Activate: manifest namespace %q does not belong to the org: %w", ns, ErrInvalid)
 	}
 	meta := c.Meta
@@ -163,6 +165,9 @@ func (a activation) apply(ctx context.Context, tx pgx.Tx, orgID string, pin *pin
 		if superseded, err := trackSuperseded(ctx, tx, orgID, rel); err != nil || superseded {
 			return err
 		}
+	}
+	if err := approvedOrNotRequired(ctx, tx, orgID, rel.ID); err != nil {
+		return err
 	}
 	if active == nil || *active != rel.ID {
 		if _, err := tx.Exec(ctx, a.script); err != nil {

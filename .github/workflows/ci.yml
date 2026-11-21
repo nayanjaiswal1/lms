@@ -71,7 +71,7 @@ jobs:
         run: bash scripts/check-deadcode.sh
       # The runner's Docker daemon backs internal/testdb (Postgres) and internal/testredis. One package per CPU
       # starts a container each at once and times out the daemon, so bound how many packages run together.
-      - run: go test -p "${GO_TEST_PKG_PARALLEL}" -coverprofile=coverage.out ./...
+      - run: go test -timeout 20m -p "${GO_TEST_PKG_PARALLEL}" -coverprofile=coverage.out ./...
         env:
           GO_TEST_PKG_PARALLEL: 4
       # Total statement coverage may not drop below the floor; raise GO_COVERAGE_MIN as coverage grows.

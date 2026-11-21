@@ -57,7 +57,11 @@ func runVerify(args []string) error {
 			return writeResult(*out, raw)
 		}
 	}
-	rt := labs.NewDockerContainerService(nil)
+	profiles, err := nestedProfiles(ctx, images)
+	if err != nil {
+		return err
+	}
+	rt := labs.NewDockerContainerService(profiles).WithRoutedValidation()
 	res, err := verify.VerifyBundle(ctx, rt, b, tree, verify.Options{
 		Cache: &verify.MemCache{}, RuntimeID: runtimeID,
 		OnLab: func(l verify.LabResult) { fmt.Printf("%-40s %s\n", l.Key, labStatus(l)) },
@@ -104,6 +108,33 @@ func writeResult(path string, raw []byte) error {
 	return nil
 }
 
+// nestedProfiles gives the nested-Docker images the same hardened profile the platform starts them with (sysbox-runc
+// when the host has it), so their sandboxes boot instead of running as a plain container that has no dockerd.
+func nestedProfiles(ctx context.Context, images map[string]bool) (map[string]labs.ImageProfile, error) {
+	names := map[string]string{}
+	for img := range images {
+		if strings.HasPrefix(img, "mindforge/lab-docker") || strings.HasPrefix(img, "mindforge/lab-k8s") {
+			names[img] = labs.ImageProfileNestedDocker
+		}
+	}
+	if len(names) == 0 {
+		return nil, nil
+	}
+	out, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{json .Runtimes}}").Output()
+	if err != nil {
+		return nil, fmt.Errorf("docker info: %w", err)
+	}
+	runtime := ""
+	if strings.Contains(string(out), "sysbox-runc") {
+		runtime = "sysbox-runc"
+	}
+	profiles, err := labs.ResolveImageProfiles(names, runtime, "")
+	if err != nil {
+		return nil, fmt.Errorf("image profiles: %w", err)
+	}
+	return profiles, nil
+}
+
 func labStatus(l verify.LabResult) string {
 	switch {
 	case l.Skipped != "":
@@ -131,7 +162,7 @@ func dockerRuntimeID(ctx context.Context, images map[string]bool) (string, error
 		ids = append(ids, strings.TrimPrefix(strings.TrimSpace(string(out)), "sha256:")[:12])
 	}
 	if len(ids) == 0 {
-		return "no-images", nil
+		return "routed-no-images", nil
 	}
-	return strings.Join(ids, "."), nil
+	return "routed-" + strings.Join(ids, "."), nil // sandboxes validate on the routed no-egress network
 }

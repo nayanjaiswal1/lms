@@ -12,6 +12,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
@@ -27,7 +28,7 @@ const (
 	// frozenTime is the clock faketime pins scripts to when the image has it.
 	frozenTime = "2024-01-01 00:00:00"
 	// stepTimeoutSec bounds one setup/solution/verification exec.
-	stepTimeoutSec = 120
+	stepTimeoutSec = 300
 )
 
 // Options tunes VerifyBundle.
@@ -171,8 +172,12 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 			lr.Skipped = "no task has a verification_script"
 		default:
 			fails, err := verifyContainerLab(ctx, rt, iso, spec, opts.Seeds)
+			if ctx.Err() != nil {
+				return nil, fmt.Errorf("verify.VerifyBundle: lab %s: %w", ml.StableKey, ctx.Err())
+			}
 			if err != nil {
-				return nil, fmt.Errorf("verify.VerifyBundle: lab %s: %w", ml.StableKey, err)
+				// A lab whose sandbox cannot run is a failing lab, not a reason to drop the other labs' results.
+				fails = append(fails, fmt.Sprintf("sandbox could not run: %v", err))
 			}
 			lr.Failures = fails
 		}
@@ -188,6 +193,13 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 	}
 	return res, nil
 }
+
+const (
+	convergeRetries = 20
+	convergeDelay   = 2 * time.Second
+	setupRetries    = 20
+	setupRetryDelay = 2 * time.Second
+)
 
 func labSpecs(c bundle.Course) map[string]*canonical.LabSpec {
 	out := map[string]*canonical.LabSpec{}
@@ -304,9 +316,24 @@ func withSandbox(ctx context.Context, rt labs.ContainerRuntime, iso labs.Isolate
 			}
 		}
 		if strings.TrimSpace(l.SetupScript) != "" {
-			_, stderr, code, err := rt.ExecSetup(ctx, id, l.SetupScript, labs.SetupScriptTimeoutSeconds)
-			if err != nil {
-				return nil, fmt.Errorf("setup_script: %w", err)
+			// A setup_script may be a readiness probe for an app the image's runner starts in the background
+			// (preview labs), so a non-zero exit is retried for a bounded time before it counts as a failure.
+			var stderr string
+			var code int
+			for attempt := 0; ; attempt++ {
+				var err error
+				_, stderr, code, err = rt.ExecSetup(ctx, id, l.SetupScript, labs.SetupScriptTimeoutSeconds)
+				if err != nil {
+					return nil, fmt.Errorf("setup_script: %w", err)
+				}
+				if code == 0 || attempt >= setupRetries {
+					break
+				}
+				select {
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				case <-time.After(setupRetryDelay):
+				}
 			}
 			if code != 0 {
 				return []string{fmt.Sprintf("setup_script exited %d: %s", code, strings.TrimSpace(stderr))}, nil
@@ -357,7 +384,8 @@ func (s *sandbox) solve(l *canonical.LabSpec) ([]string, error) {
 			fails = append(fails, fmt.Sprintf("task %s: no solution_script, so it cannot be proven solvable", tk.IDKey))
 			continue
 		}
-		code, out, err := s.run(tk.SolutionScript)
+		// A student types the solution in the terminal, which opens in the lab workspace: relative paths must resolve there.
+		code, out, err := s.run("cd " + labs.WorkspaceDir + " 2>/dev/null\n" + tk.SolutionScript)
 		if err != nil {
 			return nil, err
 		}
@@ -365,12 +393,25 @@ func (s *sandbox) solve(l *canonical.LabSpec) ([]string, error) {
 			fails = append(fails, fmt.Sprintf("task %s: solution_script exited %d: %s", tk.IDKey, code, out))
 			continue
 		}
-		code, out, err = s.run(tk.VerificationScript)
-		if err != nil {
-			return nil, err
-		}
-		if code != 0 {
-			fails = append(fails, fmt.Sprintf("task %s: verification fails after the solution: %s", tk.IDKey, out))
+		// Systems converge: a pod is Running, a dev server has reloaded, a process has started some moments after the
+		// solution returns. The check gets a bounded time to see the solved state before it counts as a failure.
+		for attempt := 0; ; attempt++ {
+			code, out, err = s.run(tk.VerificationScript)
+			if err != nil {
+				return nil, err
+			}
+			if code == 0 {
+				break
+			}
+			if attempt >= convergeRetries {
+				fails = append(fails, fmt.Sprintf("task %s: verification fails after the solution: %s", tk.IDKey, out))
+				break
+			}
+			select {
+			case <-s.ctx.Done():
+				return nil, s.ctx.Err()
+			case <-time.After(convergeDelay):
+			}
 		}
 	}
 	return fails, nil

@@ -242,9 +242,10 @@ func (s *Service) Pin(ctx context.Context, orgID, courseID string, releaseID *st
 	return s.trackLatest(ctx, orgID, courseID)
 }
 
-// latestVerified is the highest-seq verified release of an org-owned course, ignoring pins.
+// latestVerified is the highest-seq verified release of an org-owned course that
+// the org's approval policy lets it serve, ignoring pins.
 func latestVerified(ctx context.Context, q querier, orgID, courseID string) (Release, error) {
-	r, err := scanRelease(q.QueryRow(ctx, selectRelease+` WHERE c.id = $2 AND c.org_id = $1 AND r.status = 'verified' ORDER BY r.seq DESC LIMIT 1`, orgID, courseID))
+	r, err := scanRelease(q.QueryRow(ctx, selectRelease+` WHERE c.id = $2 AND c.org_id = $1 AND r.status = 'verified' AND `+approvalOKSQL+` ORDER BY r.seq DESC LIMIT 1`, orgID, courseID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Release{}, ErrNoRelease
 	}
