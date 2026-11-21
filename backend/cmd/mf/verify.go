@@ -113,7 +113,7 @@ func writeResult(path string, raw []byte) error {
 func nestedProfiles(ctx context.Context, images map[string]bool) (map[string]labs.ImageProfile, error) {
 	names := map[string]string{}
 	for img := range images {
-		if strings.HasPrefix(img, "mindforge/lab-docker") {
+		if strings.HasPrefix(img, "mindforge/lab-docker") || strings.HasPrefix(img, "mindforge/lab-k8s") {
 			names[img] = labs.ImageProfileNestedDocker
 		}
 	}

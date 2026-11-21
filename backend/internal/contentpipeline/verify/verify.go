@@ -12,6 +12,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
@@ -193,6 +194,11 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 	return res, nil
 }
 
+const (
+	setupRetries    = 20
+	setupRetryDelay = 2 * time.Second
+)
+
 func labSpecs(c bundle.Course) map[string]*canonical.LabSpec {
 	out := map[string]*canonical.LabSpec{}
 	for _, d := range c.Docs {
@@ -308,9 +314,24 @@ func withSandbox(ctx context.Context, rt labs.ContainerRuntime, iso labs.Isolate
 			}
 		}
 		if strings.TrimSpace(l.SetupScript) != "" {
-			_, stderr, code, err := rt.ExecSetup(ctx, id, l.SetupScript, labs.SetupScriptTimeoutSeconds)
-			if err != nil {
-				return nil, fmt.Errorf("setup_script: %w", err)
+			// A setup_script may be a readiness probe for an app the image's runner starts in the background
+			// (preview labs), so a non-zero exit is retried for a bounded time before it counts as a failure.
+			var stderr string
+			var code int
+			for attempt := 0; ; attempt++ {
+				var err error
+				_, stderr, code, err = rt.ExecSetup(ctx, id, l.SetupScript, labs.SetupScriptTimeoutSeconds)
+				if err != nil {
+					return nil, fmt.Errorf("setup_script: %w", err)
+				}
+				if code == 0 || attempt >= setupRetries {
+					break
+				}
+				select {
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				case <-time.After(setupRetryDelay):
+				}
 			}
 			if code != 0 {
 				return []string{fmt.Sprintf("setup_script exited %d: %s", code, strings.TrimSpace(stderr))}, nil
