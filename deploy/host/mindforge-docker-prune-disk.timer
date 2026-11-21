@@ -1,0 +1,9 @@
+[Unit]
+Description=Check disk usage every 15 minutes and prune Docker above 80%
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target
