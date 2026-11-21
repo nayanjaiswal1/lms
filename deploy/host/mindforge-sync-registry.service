@@ -1,0 +1,9 @@
+[Unit]
+Description=Mirror every image the cluster runs into the local registry
+After=docker.service k3s.service mindforge-local-registry.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mindforge-sync-registry.sh
+Nice=10
+IOSchedulingClass=idle

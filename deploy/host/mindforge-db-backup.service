@@ -1,0 +1,10 @@
+[Unit]
+Description=Dump the mindforge Postgres (scripts/backup-db.sh)
+After=k3s.service
+
+[Service]
+Type=oneshot
+User=nayan
+WorkingDirectory=/home/nayan/mindforge
+Environment=KUBECONFIG=/home/nayan/.kube/config
+ExecStart=/usr/bin/bash scripts/backup-db.sh
