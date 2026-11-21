@@ -371,7 +371,7 @@ func (c *DockerContainerService) Kill(ctx context.Context, containerID string) e
 			name = strings.TrimPrefix(strings.TrimSpace(out), "/")
 		}
 	}
-	if _, err := runCmd(ctx, "docker", "rm", "-f", containerID); err != nil {
+	if _, err := runCmd(ctx, "docker", "rm", "-f", "-v", containerID); err != nil {
 		return fmt.Errorf("labs.DockerContainerService.Kill: %w", err)
 	}
 	if name != "" {
