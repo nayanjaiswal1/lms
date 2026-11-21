@@ -188,6 +188,9 @@ MINIO_UPSTREAM="$(grep -oE 'minio/minio:[^ ]+' k8s/chart/mindforge/values.yaml |
 [[ -n "$MINIO_UPSTREAM" ]] || error "Couldn't read the minio image from k8s/chart/mindforge/values.yaml."
 info "Pulling ${MINIO_UPSTREAM} and tagging as mindforge-minio:local..."
 MINIO_IMPORT=true
+# values-ideapad.yaml points piston at the local registry of the k3s host; a remote target keeps the upstream image.
+PISTON_UPSTREAM="$(grep -oE 'ghcr.io/engineer-man/piston@sha256:[0-9a-f]+' k8s/chart/mindforge/values.yaml | head -1)"
+[[ -n "$PISTON_UPSTREAM" ]] || error "Couldn't read the piston image from k8s/chart/mindforge/values.yaml."
 if docker pull "$MINIO_UPSTREAM"; then
   docker tag "$MINIO_UPSTREAM" mindforge-minio:local
 else
@@ -241,7 +244,7 @@ DEPLOY_DOMAIN="$DOMAIN"; [[ -z "${PUBLIC_HOST:-}" ]] || DEPLOY_DOMAIN=""
 info "Backing up remote database (restore point before migrations)..."
 ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config bash scripts/backup-db.sh" || error "Remote database backup failed; not migrating without a restore point."
 info "Deploying chart..."
-ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config IMAGE_TAG=local PUBLIC_HOST='${PUBLIC_HOST:-}' DOMAIN='${DEPLOY_DOMAIN}' bash scripts/deploy-k8s.sh ${DEPLOY_ENV} --set image.registry= --set minio.image=mindforge-minio:local"
+ssh_target "cd ~/mindforge && KUBECONFIG=\$HOME/.kube/config IMAGE_TAG=local PUBLIC_HOST='${PUBLIC_HOST:-}' DOMAIN='${DEPLOY_DOMAIN}' bash scripts/deploy-k8s.sh ${DEPLOY_ENV} --set image.registry= --set minio.image=mindforge-minio:local --set piston.image=${PISTON_UPSTREAM}"
 success "Chart deployed."
 
 info "Waiting for rollouts..."
