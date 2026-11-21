@@ -99,7 +99,8 @@ func (t *termRecorder) flush() {
 	if len(t.buf) == 0 {
 		return
 	}
-	data := t.buf
+	// Redact before storing; a secret split across two flushes is not caught.
+	data := []byte(redact(string(t.buf)))
 	t.buf = nil
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
