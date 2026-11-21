@@ -51,8 +51,10 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
 ENV NEXT_TELEMETRY_DISABLED=1
 # Cache mount persists Next's compile cache (.next/cache) so unchanged modules
 # aren't recompiled on every build; it stays out of the image layers.
+# next/font/google downloads its font files during the build; one timed-out request fails the whole image
+# (a deploy was lost to it). Fonts that did download stay in the cache mount, so a single retry finishes the rest.
 RUN --mount=type=cache,id=next-cache-v2,target=/app/.next/cache \
-    bun run build
+    bun run build || { echo "bun run build failed; retrying once (font downloads are network-bound)" >&2; sleep 10; bun run build; }
 
 # ─── Stage 3: Production runtime ─────────────────────────────────────────────
 FROM node:26-alpine AS runner
