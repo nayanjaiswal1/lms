@@ -1,0 +1,10 @@
+[Unit]
+Description=Prune Docker when / is above 80% used
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mindforge-docker-prune.sh --if-above 80
+Nice=10
+IOSchedulingClass=idle

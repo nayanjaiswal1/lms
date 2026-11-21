@@ -1,0 +1,10 @@
+[Unit]
+Description=Prune anonymous Docker volumes, build cache and dangling images
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mindforge-docker-prune.sh
+Nice=10
+IOSchedulingClass=idle

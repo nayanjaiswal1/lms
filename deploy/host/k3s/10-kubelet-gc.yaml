@@ -1,0 +1,11 @@
+# kubelet image GC and eviction, installed to /etc/rancher/k3s/config.yaml.d/ by deploy/host/install.sh.
+# / holds containerd images, pod logs and emptyDir: image GC starts at 75% used and frees down to 60%, so images
+# go before the node reaches the (default 85%) eviction line. Soft eviction at 85% used (15% free) gives pods 5 minutes;
+# hard eviction at 92% used. The disk-pressure taint appears at the hard line only.
+kubelet-arg:
+  - image-gc-high-threshold=75
+  - image-gc-low-threshold=60
+  - eviction-hard=nodefs.available<8%,imagefs.available<8%,memory.available<200Mi
+  - eviction-soft=nodefs.available<15%,imagefs.available<15%
+  - eviction-soft-grace-period=nodefs.available=5m,imagefs.available=5m
+  - eviction-minimum-reclaim=nodefs.available=3%,imagefs.available=3%
