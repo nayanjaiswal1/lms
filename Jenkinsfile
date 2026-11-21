@@ -99,7 +99,7 @@ pipeline {
   agent { label 'built-in' } // must run on the k3s host (docker, kubectl, helm, rsync), not a container agent
   // 180 min: the first run after the lab-debug image changes verifies every platform recipe in 'Lab artifacts';
   // later runs only verify recipes whose hash changed (cache hits are free).
-  options { disableConcurrentBuilds(abortPrevious: true); timeout(time: 180, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
+  options { disableConcurrentBuilds(abortPrevious: true); timeout(time: 480, unit: 'MINUTES'); timestamps(); buildDiscarder(logRotator(numToKeepStr: '20')) }
   triggers { pollSCM('H/2 * * * *') } // LAN-only host: no GitHub webhook can reach it
   environment {
     KUBECONFIG = "${JENKINS_HOME}/.kube/config"
@@ -273,11 +273,13 @@ pipeline {
           }
         }
         // First-party course bundles verified the way tenants' are (mf verify: solution passes, untouched starter and empty
-        // sandbox fail, three seeds, no network) on the same agent as 'Lab artifacts'. Recipe/code labs are skipped by the
-        // verifier and covered by 'Lab artifacts' + 'Check labs'. Results are stashed for 'Publish content' (no graders in them).
+        // sandbox fail, three seeds, no network). Runs on built-in, the k3s host: the Docker and Kubernetes labs run a nested
+        // daemon, which needs sysbox-runc, and the laptop agent (Docker Desktop) has none, so every one of those labs failed
+        // there with "sandbox exited before becoming ready". Recipe/code labs are skipped by the verifier and covered by
+        // 'Lab artifacts' + 'Check labs'. Results are stashed for 'Publish content' (no graders in them).
         stage('Bundle verify') {
           when { expression { isLocal() && env.RUN_LAB_VERIFY == 'true' } }
-          agent { label env.CHECK_NODE }
+          agent { label 'built-in' }
           steps {
             sh 'bash scripts/ci-bundle-verify.sh bundle-verify'
             stash name: 'bundle-verify', includes: 'bundle-verify/**'
