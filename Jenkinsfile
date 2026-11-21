@@ -182,6 +182,11 @@ pipeline {
         }
       }
     }
+    // Above 85% disk the kubelet taints the node and the deploy's pods cannot schedule: free unused volumes and cache first.
+    stage('Disk guard') {
+      when { expression { env.SKIP_BUILD != 'true' } }
+      steps { sh 'bash scripts/disk-guard.sh' }
+    }
     // One branch per component, all running at once. failFast: the first failure stops the rest, so a broken
     // frontend does not wait behind a long lab verification. Inside a branch the steps are ordered: an image
     // is only built once that component's checks have passed.
@@ -322,6 +327,8 @@ pipeline {
             sh 'if [ "$DEPLOY_TARGET" = "local" ]; then bash scripts/backup-db.sh; fi'
             sh '''
               if [ "$DEPLOY_TARGET" = "local" ]; then
+                # MinIO (built from source) and Piston come from the local registry: the deploy never needs a public pull for them
+                bash scripts/ensure-infra-images.sh
                 # a published host leaves `domain` (the LAN name) to the values file and sets public.host instead
                 IMAGE_TAG="$IMAGE_TAG" IMAGE_REGISTRY="$PUSH_REGISTRY" LOCAL_IMAGES="$LOCAL_IMAGES" PUBLIC_HOST="$PUBLIC_HOST" \\
                   DOMAIN="$([ -n "$PUBLIC_HOST" ] || echo "$APP_DOMAIN")" bash scripts/deploy-k8s.sh "$DEPLOY_ENV"
