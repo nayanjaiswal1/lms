@@ -171,8 +171,12 @@ func VerifyBundle(ctx context.Context, rt labs.ContainerRuntime, b release.Bundl
 			lr.Skipped = "no task has a verification_script"
 		default:
 			fails, err := verifyContainerLab(ctx, rt, iso, spec, opts.Seeds)
+			if ctx.Err() != nil {
+				return nil, fmt.Errorf("verify.VerifyBundle: lab %s: %w", ml.StableKey, ctx.Err())
+			}
 			if err != nil {
-				return nil, fmt.Errorf("verify.VerifyBundle: lab %s: %w", ml.StableKey, err)
+				// A lab whose sandbox cannot run is a failing lab, not a reason to drop the other labs' results.
+				fails = append(fails, fmt.Sprintf("sandbox could not run: %v", err))
 			}
 			lr.Failures = fails
 		}
