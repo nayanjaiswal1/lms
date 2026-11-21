@@ -34,7 +34,7 @@ tasks:
     is_stateful: true
     hint_context: |
       Hint 1: `curl -s localhost:5000/v2/svc/tags/list | jq` lists the tags that exist. Sort the version tags as versions, not as text (`sort -V`).
-      Hint 2: The digest is in the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/svc/manifests/<tag>` (also printed as `Digest:` by `docker pull`).
+      Hint 2: The digest is in the `Docker-Content-Digest` header of `curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' localhost:5000/v2/svc/manifests/<tag>` (also printed as `Digest:` by `docker pull`).
       Hint 3: A tag such as 2.10 can alias an exact version; the exact `x.y.z` tag is the one to deploy.
     explanation_context: |
       "Manifest unknown" almost always means the reference names something the registry does not have: a typo, a tag that was never pushed, or a digest of a different image. The registry is the source of truth, so list it and ask it for digests rather than guessing. `latest` is whatever someone last tagged that way, which is why release files should name a version and pin the digest. The checker starts both services and reads the version each one prints, so a stale tag cannot pass.

@@ -95,6 +95,8 @@ export async function saveCourseProgressAction(
 interface CheckAttemptResult {
   id: string;
   is_correct: boolean;
+  /** Present on a correct mcq attempt; the lesson body no longer ships it. */
+  explanation?: string;
 }
 
 // Records one submit of an embedded lesson knowledge-check question. mcq

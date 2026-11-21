@@ -70,6 +70,8 @@ COPY --from=slim /out.db /opt/trivy-cache/db/trivy.db
 ARG SEMGREP_VERSION=1.97.0
 RUN python3 -m venv /opt/semgrep \
     && /opt/semgrep/bin/pip install --no-cache-dir "setuptools<81" "semgrep==${SEMGREP_VERSION}" \
+    # semgrep pins protobuf 4.x, whose C extension cannot import on Python 3.14 ("Metaclasses with custom tp_new").
+    && /opt/semgrep/bin/pip install --no-cache-dir --no-deps "protobuf==7.36.2" \
     && ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep
 
 # Offline defaults: scanners read the baked cache and never phone home.

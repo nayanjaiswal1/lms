@@ -355,7 +355,7 @@ func main() {
 
 	// Tenant bundle verification: a DB-backed queue, so the worker loop runs in
 	// every replica and stops with the other workers on shutdown.
-	contentVerifier := contentrelease.NewVerifier(contentrelease.New(pool, privateStore), labsRuntime, verify.QueueOptions{})
+	contentVerifier := contentrelease.NewVerifier(contentrelease.New(pool, privateStore).WithNotifier(notificationsSvcForJobs), labsRuntime, verify.QueueOptions{})
 	verifierDone := make(chan struct{})
 	go func() {
 		defer close(verifierDone)

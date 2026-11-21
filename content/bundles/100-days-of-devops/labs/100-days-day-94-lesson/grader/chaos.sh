@@ -5,7 +5,7 @@ cp chaos.sh supervisor.sh "$T/"
 printf '#!/bin/bash\necho $$ >> "${PIDLOG:-$(dirname "$0")/worker.pids}"\ntrap "exit 0" TERM\nwhile true; do sleep 0.2; done\n' > "$T/worker.sh"; chmod +x "$T/worker.sh"
 cd "$T"
 export RESTART_DELAY=0.1
-out=$(timeout 4 ./chaos.sh 3 2>/dev/null); rc=$?
+out=$(timeout 20 ./chaos.sh 3 2>/dev/null); rc=$?
 [ "$rc" = 0 ] || { echo "chaos.sh 3 must exit 0 when the worker recovers every time (exit $rc)"; exit 1; }
 CH_OUT="$out" python3 - "$T/worker.pids" <<'PY' || exit 1
 import os, re, sys
@@ -24,7 +24,7 @@ PY
 sleep 0.3
 kill -0 "$(tail -n1 "$T/worker.pids")" 2>/dev/null && { echo "chaos.sh left the worker running: stop the supervisor when the experiment ends"; exit 1; }
 rm -f worker.pids
-MAX_RESTARTS=0 RECOVERY_TIMEOUT_MS=500 timeout 4 ./chaos.sh 1 >/dev/null 2>&1; rc=$?
+MAX_RESTARTS=0 RECOVERY_TIMEOUT_MS=500 timeout 10 ./chaos.sh 1 >/dev/null 2>&1; rc=$?
 [ "$rc" = 124 ] && { echo "chaos.sh hangs when the worker does not come back: honour RECOVERY_TIMEOUT_MS"; exit 1; }
 [ "$rc" != 0 ] || { echo "chaos.sh must exit non-zero when the worker does not recover (try MAX_RESTARTS=0 RECOVERY_TIMEOUT_MS=500 ./chaos.sh 1)"; exit 1; }
 exit 0

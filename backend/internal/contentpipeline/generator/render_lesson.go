@@ -9,12 +9,12 @@ import (
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
 )
 
-// knowledgeCheckBlockPattern matches a lesson's ```knowledge-check fenced
+// KnowledgeCheckBlockPattern matches a lesson's ```knowledge-check fenced
 // JSON blocks. A lesson may author more than one — e.g. one small check
 // placed after each ## concept heading, rather than a single block batching
 // every concept at the end — and every block found is merged into one
 // course_modules.knowledge_check array.
-var knowledgeCheckBlockPattern = regexp.MustCompile("(?s)```knowledge-check\\s*\\n(.*?)\\n```")
+var KnowledgeCheckBlockPattern = regexp.MustCompile("(?s)```knowledge-check\\s*\\n(.*?)\\n```")
 
 // parseKnowledgeCheck extracts the server-side grading/gating key
 // (id/type/correct per question) out of every ```knowledge-check fenced
@@ -27,7 +27,7 @@ var knowledgeCheckBlockPattern = regexp.MustCompile("(?s)```knowledge-check\\s*\
 func parseKnowledgeCheck(body string) ([]knowledgeCheckEntryJSON, error) {
 	entries := []knowledgeCheckEntryJSON{}
 	seen := map[string]bool{}
-	for _, match := range knowledgeCheckBlockPattern.FindAllStringSubmatch(body, -1) {
+	for _, match := range KnowledgeCheckBlockPattern.FindAllStringSubmatch(body, -1) {
 		var src knowledgeCheckSourceJSON
 		if err := json.Unmarshal([]byte(match[1]), &src); err != nil {
 			return nil, fmt.Errorf("parse knowledge-check block: %w", err)

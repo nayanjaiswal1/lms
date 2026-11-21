@@ -1,13 +1,13 @@
 package courses
 
 import (
-	"log/slog"
 	"context"
 	"errors"
 	"github.com/google/uuid"
 	"github.com/mindforge/backend/internal/contentrelease/servable"
 	"github.com/redis/go-redis/v9"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -161,9 +161,9 @@ func (h *Handler) recordAudit(r *http.Request, orgID, userID, action, entityType
 }
 
 var domainErrors = map[error]httputil.ErrSpec{
-	ErrNotFound:  {Status: http.StatusNotFound, Message: "Not found."},
-	ErrForbidden: {Status: http.StatusForbidden, Message: "Access denied."},
-	ErrConflict:  {Status: http.StatusConflict, Message: "Conflict."},
+	ErrNotFound:             {Status: http.StatusNotFound, Message: "Not found."},
+	ErrForbidden:            {Status: http.StatusForbidden, Message: "Access denied."},
+	ErrConflict:             {Status: http.StatusConflict, Message: "Conflict."},
 	servable.ErrNotServable: {Status: http.StatusConflict, Code: "course_not_servable", Message: "This course is temporarily unavailable."},
 }
 
@@ -348,6 +348,7 @@ func (h *Handler) GetPublicCourseTree(w http.ResponseWriter, r *http.Request) {
 		writeDomainError(w, err)
 		return
 	}
+	redactTreeForLearner(&tree)
 	httputil.WriteJSON(w, http.StatusOK, tree)
 }
 

@@ -1155,7 +1155,7 @@ func (r *Repo) GetMyEnrollments(ctx context.Context, userID, orgID string, archi
 		     MAX(cmp.updated_at) AS last_activity_at
 		   FROM course_modules cm
 		   LEFT JOIN module_progress cmp ON cmp.module_id = cm.id AND cmp.user_id = e.user_id
-		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL AND `+pinnedModuleFilter+`
+		   WHERE cm.course_id = c.id AND cm.deleted_at IS NULL AND ` + pinnedModuleFilter + `
 		 ) mp ON true
 		 WHERE e.user_id = $1 AND c.org_id = $2 AND (e.archived_at IS NOT NULL) = $3`,
 		Args:    []any{userID, orgID, archived},
@@ -1344,7 +1344,7 @@ func (r *Repo) GetCourseProgress(ctx context.Context, userID, courseID string) (
 // attempt with one answer, which is what keeps the history append-only under
 // attempt_answers' one-answer-per-question-per-attempt key.
 func (r *Repo) InsertCheckAttempt(ctx context.Context, a LessonCheckAttempt, spec KnowledgeCheckQuestion) (LessonCheckAttempt, error) {
-	specJSON, err := json.Marshal(spec)
+	specJSON, err := json.Marshal(storedKnowledgeCheck(spec))
 	if err != nil {
 		return LessonCheckAttempt{}, fmt.Errorf("courses.InsertCheckAttempt: encode spec: %w", err)
 	}

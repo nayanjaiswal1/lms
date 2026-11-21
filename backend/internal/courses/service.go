@@ -213,6 +213,7 @@ func (s *Service) restrictTreeForViewer(ctx context.Context, orgID, userID strin
 	if staff {
 		return nil
 	}
+	redactTreeForLearner(tree)
 	if enrolled {
 		return s.lockTree(ctx, userID, tree)
 	}
@@ -229,6 +230,15 @@ func (s *Service) restrictTreeForViewer(ctx context.Context, orgID, userID strin
 		}
 	}
 	return nil
+}
+
+// redactTreeForLearner removes every lesson's knowledge-check answer key.
+func redactTreeForLearner(tree *CourseTree) {
+	for si := range tree.Sections {
+		for mi := range tree.Sections[si].Modules {
+			redactModuleForLearner(&tree.Sections[si].Modules[mi])
+		}
+	}
 }
 
 // lockTree strips content from every module after the learner's first
@@ -269,6 +279,13 @@ func (s *Service) GetModuleContent(ctx context.Context, orgID, userID, moduleID 
 		return ModuleContent{}, fmt.Errorf("courses.GetModuleContent: %w", err)
 	}
 
+	staff, err := s.repo.IsOrgStaff(ctx, orgID, userID)
+	if err != nil {
+		return ModuleContent{}, fmt.Errorf("courses.GetModuleContent: %w", err)
+	}
+	if !staff {
+		redactModuleForLearner(&m)
+	}
 	mc := ModuleContent{Module: m}
 
 	if m.StorageKey != nil && *m.StorageKey != "" {

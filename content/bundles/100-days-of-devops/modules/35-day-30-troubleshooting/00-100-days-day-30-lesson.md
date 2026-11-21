@@ -46,7 +46,7 @@ docker compose up -d && docker compose ps
 
 ```bash
 curl -s localhost:5000/v2/svc/tags/list | jq -r '.tags[]' | sort -V
-curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' localhost:5000/v2/svc/manifests/2.10.0
+curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' localhost:5000/v2/svc/manifests/2.10.0
 ```
 
 [[lab-task:3]]

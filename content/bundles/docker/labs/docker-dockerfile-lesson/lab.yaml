@@ -1,6 +1,6 @@
 lesson: docker/dockerfile/lesson
 lab_type: terminal
-environment: mindforge/lab-docker:27
+environment: mindforge/lab-docker-sysbox:27
 max_duration: 40
 max_resets: 3
 tasks:

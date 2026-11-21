@@ -14,7 +14,7 @@ interface LessonMcqQuestionProps {
   question: KnowledgeCheckQuestion;
 }
 
-type Outcome = { kind: "idle" } | { kind: "correct" } | { kind: "incorrect" };
+type Outcome = { kind: "idle" } | { kind: "correct"; explanation?: string } | { kind: "incorrect" };
 
 // The mcq-typed sibling of LessonSqlCheckQuestion inside an embedded
 // knowledge check. Grading happens server-side (RecordCheckAttempt compares
@@ -36,7 +36,7 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
         answer: { selected },
       });
       if (result.ok && result.data?.is_correct) {
-        setOutcome({ kind: "correct" });
+        setOutcome({ kind: "correct", explanation: result.data.explanation });
         markPassed(question.id);
       } else {
         setOutcome({ kind: "incorrect" });
@@ -82,7 +82,7 @@ export function LessonMcqQuestion({ index, moduleId, question }: LessonMcqQuesti
           {isPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : "Check answer"}
         </Button>
       </div>
-      {solved && question.explanation && <p className="text-sm text-muted-foreground">{question.explanation}</p>}
+      {outcome.kind === "correct" && outcome.explanation && <p className="text-sm text-muted-foreground">{outcome.explanation}</p>}
     </div>
   );
 }

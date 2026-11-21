@@ -5,6 +5,8 @@ description: "Reference for authoring a MindForge course as a bundle folder (con
 
 # Authoring a MindForge Course
 
+Release checklist (build, verify, lint, review/approval, publish): [docs/course-recipe.md](../../../docs/course-recipe.md).
+
 First-party courses are readable folders under `content/bundles/<slug>/`. `mf` turns a folder into an
 immutable, digest-addressed bundle; the platform serves releases of it. Full architecture and release
 lifecycle: `docs/content-pipeline.md`. Folder format (source of truth):

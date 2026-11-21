@@ -24,6 +24,14 @@ func (h *Handler) RegisterRoutes(r chi.Router, perms *authz.Service, pool *pgxpo
 			r.Post("/releases/{releaseID}/verify", h.Verify)
 			r.Post("/releases/{releaseID}/yank", h.Yank)
 			r.Put("/courses/{courseID}/pin", h.Pin)
+			r.Post("/releases/{releaseID}/submit", h.Submit)
+		})
+
+		r.Group(func(r chi.Router) {
+			r.Use(authz.RequireOrgCtxPermission(perms, PermissionApprove))
+			r.Get("/approvals/pending", h.ListPending)
+			r.Post("/releases/{releaseID}/approve", h.Approve)
+			r.Post("/releases/{releaseID}/reject", h.Reject)
 		})
 	})
 }

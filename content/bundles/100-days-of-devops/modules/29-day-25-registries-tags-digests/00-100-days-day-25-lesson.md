@@ -19,7 +19,7 @@ An image reference reads `registry/repository:tag` or `registry/repository@sha25
 docker tag app:1.0 localhost:5000/team/app:1.0
 docker push localhost:5000/team/app:1.0
 curl -s localhost:5000/v2/team/app/tags/list
-curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' \
   localhost:5000/v2/team/app/manifests/1.0 | grep -i docker-content-digest
 docker tag app:1.0 localhost:5000/team/app:latest && docker push localhost:5000/team/app:latest
 ```

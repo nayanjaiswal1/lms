@@ -11,7 +11,7 @@ steps = ((d.get("jobs") or {}).get("call") or {}).get("steps") or []
 ok = any("secrets.API_TOKEN" in str((s.get("env") or {}).get("API_TOKEN", "")) and "call-api.sh" in s.get("run", "") for s in steps)
 if not ok: print("job call needs a step that runs ./call-api.sh with env API_TOKEN: ${{ secrets.API_TOKEN }}"); sys.exit(1)
 PY
-ENC=$(printf '%s' "$T" | base64 -w0); HEX=$(printf '%s' "$T" | od -An -tx1 | tr -d ' \n'); REV=$(printf '%s' "$T" | rev)
+ENC=$(printf '%s' "$T" | base64 -w0); HEX=$(printf '%s' "$T" | od -An -tx1 | tr -d ' \n'); REV=$(printf '%s' "$T" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read()[::-1])')
 if grep -qE 'API_TOKEN=' .gitea/workflows/use-secret.yml; then echo "set API_TOKEN only through the env: block of the step, never inside the script"; exit 1; fi
 if git grep -qF -e "$T" -e "$ENC" -e "$HEX" -e "$REV" -- . || git log -p --all | grep -qF -e "$T" -e "$ENC" -e "$HEX" -e "$REV"; then echo "the token value is stored in the repository (a file or a commit): secrets belong in the secret store"; exit 1; fi
 git fetch -q origin; [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "push your commit to origin main"; exit 1; }
