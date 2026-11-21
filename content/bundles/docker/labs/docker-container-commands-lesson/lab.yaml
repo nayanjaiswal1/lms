@@ -1,6 +1,6 @@
 lesson: docker/container-commands/lesson
 lab_type: terminal
-environment: mindforge/lab-docker:27
+environment: mindforge/lab-docker-sysbox:27
 workspace_layout: console
 max_duration: 45
 max_resets: 3

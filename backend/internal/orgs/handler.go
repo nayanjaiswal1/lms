@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"github.com/mindforge/backend/internal/contentrelease"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -99,6 +100,9 @@ func (h *Handler) RegisterRoutes(r chi.Router, authzSvc *authz.Service) {
 
 		r.With(manageSecurity).Get("/ai-connector-config", h.handleGetAIConnectorConfig)
 		r.With(manageSecurity).Patch("/ai-connector-config", h.handleUpdateAIConnectorConfig)
+
+		r.With(manageOrg).Get("/content-approval", h.handleGetContentApproval)
+		r.With(manageSecurity).Put("/content-approval", h.handlePutContentApproval)
 
 		r.With(manageSecurity).Get("/change-requests", h.handleOrgListChangeRequests)
 		r.With(manageSecurity).Delete("/change-requests/{rid}", h.handleOrgCancelChangeRequest)
@@ -1053,4 +1057,42 @@ func (h *Handler) mapOrgError(w http.ResponseWriter, err error) {
 	default:
 		httputil.WriteError(w, http.StatusInternalServerError, "An unexpected error occurred.")
 	}
+}
+
+// handleGetContentApproval reads whether tenant course releases need approval before being served.
+func (h *Handler) handleGetContentApproval(w http.ResponseWriter, r *http.Request) {
+	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
+	if !ok {
+		return
+	}
+	mode, err := NewRepo(h.pool, nil).GetContentApproval(r.Context(), orgCtx.OrgID)
+	if err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to load content approval setting.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{"content_approval": mode})
+}
+
+// handlePutContentApproval switches the gate. It only gates new activations,
+// pins and track-latest picks; content already served keeps being served.
+func (h *Handler) handlePutContentApproval(w http.ResponseWriter, r *http.Request) {
+	orgCtx, ok := apimiddleware.OrgCtxOr403(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		ContentApproval string `json:"content_approval"`
+	}
+	if !httputil.DecodeJSON(w, r, &req) {
+		return
+	}
+	if req.ContentApproval != contentrelease.ApprovalRequired && req.ContentApproval != contentrelease.ApprovalOff {
+		httputil.WriteError(w, http.StatusBadRequest, "content_approval must be \"required\" or \"off\".")
+		return
+	}
+	if err := NewRepo(h.pool, nil).UpsertContentApproval(r.Context(), orgCtx.OrgID, req.ContentApproval); err != nil {
+		httputil.WriteError(w, http.StatusInternalServerError, "Failed to save content approval setting.")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]string{"content_approval": req.ContentApproval})
 }

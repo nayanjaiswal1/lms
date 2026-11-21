@@ -23,10 +23,26 @@ func (h *Handler) ListModuleTranslations(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	translations, err := h.repo.ListModuleTranslations(r.Context(), claims.OrgID, httputil.URLParam(r, "moduleID"))
+	moduleID := httputil.URLParam(r, "moduleID")
+	staff, err := h.repo.IsOrgStaff(r.Context(), claims.OrgID, claims.UserID)
 	if err != nil {
 		writeDomainError(w, err)
 		return
+	}
+	// A learner reads a lesson's translations only when they could read the lesson itself (enrolled or free preview).
+	if !staff {
+		if _, err := h.service.CheckModuleAccess(r.Context(), claims.OrgID, claims.UserID, moduleID); err != nil {
+			writeDomainError(w, err)
+			return
+		}
+	}
+	translations, err := h.repo.ListModuleTranslations(r.Context(), claims.OrgID, moduleID)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	if !staff {
+		redactTranslationsForLearner(translations)
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"translations": translations})
 }
@@ -39,6 +55,7 @@ func (h *Handler) ListPublicModuleTranslations(w http.ResponseWriter, r *http.Re
 		writeDomainError(w, err)
 		return
 	}
+	redactTranslationsForLearner(translations)
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"translations": translations})
 }
 

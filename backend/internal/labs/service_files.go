@@ -12,7 +12,10 @@ import (
 // container where starter files are written (see the fixture generator's
 // setup_script heredocs) and where students create/edit/delete their own
 // files. It matches lab-images/lab-k8s's labuser home layout.
-const labWorkdir = "/home/labuser/work"
+// WorkspaceDir is where a lab's starter files land and where the student's terminal opens.
+const WorkspaceDir = "/home/labuser/work"
+
+const labWorkdir = WorkspaceDir
 
 const fileExecTimeoutSec = 10
 const resourcesExecTimeoutSec = 15

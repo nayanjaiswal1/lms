@@ -24,6 +24,15 @@ type DockerContainerService struct {
 	profiles map[string]ImageProfile
 	limits   RuntimeLimits
 	network  NetworkPolicy
+	// routedValidation puts every validation sandbox on NoEgressNetwork (an interface and a default route, no
+	// internet) instead of "none". Only first-party `mf verify` sets it: its labs teach networking tools.
+	routedValidation bool
+}
+
+// WithRoutedValidation makes validation sandboxes of every image routed but egress-less (see NoEgressNetwork).
+func (c *DockerContainerService) WithRoutedValidation() *DockerContainerService {
+	c.routedValidation = true
+	return c
 }
 
 // RuntimeLimits are the per-container resource caps every lab container gets
@@ -133,7 +142,7 @@ func (c *DockerContainerService) buildRunArgsNet(name, image string, isolated bo
 	}
 	network := c.networkFor(name, profile)
 	if isolated {
-		network = "none"
+		network = c.isolatedNetworkFor(profile)
 	}
 	pids := profile.PidsLimit
 	if pids == 0 {
@@ -200,6 +209,31 @@ func (c *DockerContainerService) buildRunArgsNet(name, image string, isolated bo
 	}
 
 	return append(args, "--network", network, "--restart", "no", image)
+}
+
+// NoEgressNetwork is the validation network for nested-runtime images (dockerd, kube-apiserver): they refuse to
+// boot without a default route, which Docker's "none" network lacks. It is a bridge with IP masquerading off, so a
+// sandbox has an interface and a route but its packets never leave the host with a routable source address.
+const NoEgressNetwork = "mindforge-validate-noegress"
+
+func (c *DockerContainerService) isolatedNetworkFor(profile ImageProfile) string {
+	if profile.Elevated || c.routedValidation {
+		return NoEgressNetwork
+	}
+	return "none"
+}
+
+func ensureNoEgressNetwork(ctx context.Context) error {
+	if _, err := runCmd(ctx, "docker", "network", "inspect", NoEgressNetwork); err == nil {
+		return nil
+	}
+	if _, err := runCmd(ctx, "docker", "network", "create", "--opt", "com.docker.network.bridge.enable_ip_masquerade=false", NoEgressNetwork); err != nil {
+		if _, ierr := runCmd(ctx, "docker", "network", "inspect", NoEgressNetwork); ierr == nil {
+			return nil // created concurrently
+		}
+		return fmt.Errorf("labs.ensureNoEgressNetwork: %w", err)
+	}
+	return nil
 }
 
 // storageOptSize is the --storage-opt value for profile's disk allowance.
@@ -285,6 +319,11 @@ func (c *DockerContainerService) start(ctx context.Context, name, image string, 
 		}
 	}
 
+	if isolated && c.isolatedNetworkFor(profile) == NoEgressNetwork {
+		if err := ensureNoEgressNetwork(ctx); err != nil {
+			return "", "", err
+		}
+	}
 	out, err := runCmd(ctx, "docker", c.buildRunArgsNet(name, image, isolated)...)
 	if err != nil {
 		if perSession {

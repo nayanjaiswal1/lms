@@ -25,6 +25,7 @@ import (
 
 	"github.com/mindforge/backend/internal/contentpipeline/bundle"
 	"github.com/mindforge/backend/internal/contentpipeline/canonical"
+	"github.com/mindforge/backend/internal/contentpipeline/lint"
 	"github.com/mindforge/backend/internal/contentpipeline/release"
 	"github.com/mindforge/backend/internal/labimages"
 	"github.com/mindforge/backend/internal/storage"
@@ -63,8 +64,9 @@ type IngestResult struct {
 }
 
 type Service struct {
-	pool  *pgxpool.Pool
-	store storage.PrivateStore
+	pool     *pgxpool.Pool
+	store    storage.PrivateStore
+	notifier Notifier // nil: no notifications (CLI)
 
 	adoptBundle bool // Backfill rewrites differing rows and translations from the bundle instead of aborting
 }
@@ -162,13 +164,19 @@ func checkTenantBundle(c bundle.Course, m release.Manifest) error {
 		return strings.HasPrefix(parent, prefix)
 	}
 	var errs []error
+	// ":" joins a key to its row-kind suffix in canonical.ID, so a key holding
+	// one could derive another row's id inside the org.
+	badKey := func(key string) bool { return strings.Contains(key, ":") }
 	for _, e := range m.Entities {
+		if badKey(e.StableKey) {
+			errs = append(errs, fmt.Errorf("%s %q must not contain %q", e.Kind, e.StableKey, ":"))
+		}
 		if e.Kind != "course" && !inCourse(e.StableKey) {
 			errs = append(errs, fmt.Errorf("%s %q must start with %q", e.Kind, e.StableKey, prefix))
 		}
 	}
 	for _, a := range m.Aliases {
-		if !inCourse(a.FromKey) || !inCourse(a.ToKey) {
+		if badKey(a.FromKey) || badKey(a.ToKey) || !inCourse(a.FromKey) || !inCourse(a.ToKey) {
 			errs = append(errs, fmt.Errorf("alias %q -> %q must stay under %q", a.FromKey, a.ToKey, prefix))
 		}
 	}
@@ -207,6 +215,9 @@ func (s *Service) Ingest(ctx context.Context, orgID, actorID string, archive []b
 	tree, err := release.ReadArchive(archive)
 	if err != nil {
 		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: %w", ErrInvalid, err)
+	}
+	if fnd := lint.Check(tree, lint.Profile{Tenant: true}); len(fnd) > 0 {
+		return IngestResult{}, fmt.Errorf("contentrelease.Ingest: %w: bundle failed security lint:\n%s", ErrInvalid, lint.Summary(fnd, 5))
 	}
 	b, err := release.Build(tree) // validation + canonical-form check; the digest is recomputed, never trusted
 	if err != nil {

@@ -8,7 +8,7 @@ if ! curl -sf http://localhost:5000/v2/base/python/tags/list | grep -q '3.12-alp
   docker tag python:3.12-alpine localhost:5000/base/python:3.12-alpine
   docker push -q localhost:5000/base/python:3.12-alpine >/dev/null
 fi
-DG=$(curl -sI -H 'Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' http://localhost:5000/v2/base/python/manifests/3.12-alpine | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
+DG=$(curl -sI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json' http://localhost:5000/v2/base/python/manifests/3.12-alpine | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
 printf 'localhost:5000/base/python %s\n' "$DG" > "$D/harden/base-images.lock"
 if [ ! -e "$D/.seeded" ]; then
   # the image to audit: a random secret variable and secret file per lab, plus harmless decoys

@@ -1,3 +1,5 @@
+# one untimed call first: the first request after a reload pays for imports and connection set-up, not for (non-)concurrency
+curl -s --max-time 8 http://localhost:8000/aggregate >/dev/null 2>&1
 start=$(date +%s%N)
 body=$(curl -sf --max-time 8 http://localhost:8000/aggregate) || { echo "GET /aggregate failed — is the route implemented?"; exit 1; }
 end=$(date +%s%N)

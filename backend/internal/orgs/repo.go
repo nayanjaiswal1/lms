@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/contentrelease"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -424,6 +425,30 @@ func (r *Repo) UpsertSessionBookingSettings(ctx context.Context, orgID string, s
 	)
 	if err != nil {
 		return fmt.Errorf("orgs: upsert session booking settings: %w", err)
+	}
+	return nil
+}
+
+// ─── content approval ─────────────────────────────────────────────────────
+
+// GetContentApproval reads org_settings.content_approval; an org without a
+// settings row has the column default, contentrelease.ApprovalRequired.
+func (r *Repo) GetContentApproval(ctx context.Context, orgID string) (string, error) {
+	mode := contentrelease.ApprovalRequired
+	err := r.pool.QueryRow(ctx, `SELECT content_approval FROM org_settings WHERE org_id = $1`, orgID).Scan(&mode)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("orgs: get content approval: %w", err)
+	}
+	return mode, nil
+}
+
+// UpsertContentApproval writes org_settings.content_approval.
+func (r *Repo) UpsertContentApproval(ctx context.Context, orgID, mode string) error {
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO org_settings (org_id, content_approval, updated_at) VALUES ($1, $2, now())
+		 ON CONFLICT (org_id) DO UPDATE SET content_approval = EXCLUDED.content_approval, updated_at = now()`,
+		orgID, mode); err != nil {
+		return fmt.Errorf("orgs: upsert content approval: %w", err)
 	}
 	return nil
 }

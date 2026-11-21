@@ -37,16 +37,8 @@ type httpEnv struct {
 
 func setupHTTP(t *testing.T) httpEnv {
 	e := setup(t)
-	ctx := context.Background()
 	addUser := func(name, org, label string, roles ...string) string {
-		var uid string
-		require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`,
-			fmt.Sprintf("%s@%s", name, testdomain.Domain), name).Scan(&uid))
-		_, err := e.pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, $3, 'active')`, org, uid, label)
-		require.NoError(t, err)
-		_, err = e.pool.Exec(ctx, `INSERT INTO user_roles (user_id, role_id, org_id) SELECT $1, id, $2 FROM roles WHERE is_system AND name = ANY($3)`, uid, org, roles)
-		require.NoError(t, err)
-		return uid
+		return e.addOrgUser(t, name, org, label, roles...)
 	}
 	h := httpEnv{env: e, rdb: testredis.New(t)}
 	h.admin = addUser("cr-admin", e.orgA, "admin", "tenant_admin")
@@ -60,6 +52,20 @@ func setupHTTP(t *testing.T) httpEnv {
 	h.router = chi.NewRouter()
 	handler.RegisterRoutes(h.router, perms, e.pool)
 	return h
+}
+
+// addOrgUser creates an active org member holding the given system roles.
+func (e env) addOrgUser(t *testing.T, name, org, label string, roles ...string) string {
+	t.Helper()
+	ctx := context.Background()
+	var uid string
+	require.NoError(t, e.pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, $2) RETURNING id`,
+		fmt.Sprintf("%s@%s", name, testdomain.Domain), name).Scan(&uid))
+	_, err := e.pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id, role, status) VALUES ($1, $2, $3, 'active')`, org, uid, label)
+	require.NoError(t, err)
+	_, err = e.pool.Exec(ctx, `INSERT INTO user_roles (user_id, role_id, org_id) SELECT $1, id, $2 FROM roles WHERE is_system AND name = ANY($3)`, uid, org, roles)
+	require.NoError(t, err)
+	return uid
 }
 
 func (h httpEnv) do(userID, method, path string, body io.Reader, contentType string) *httptest.ResponseRecorder {

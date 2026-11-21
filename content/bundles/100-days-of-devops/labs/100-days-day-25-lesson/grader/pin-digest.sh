@@ -1,6 +1,6 @@
 D=/home/labuser/work/day-25
 R=localhost:5000; N=team/app
-ACC='Accept: application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
+ACC='Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'
 d=$(curl -sI -H "$ACC" "http://$R/v2/$N/manifests/1.0" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest"{print $2}')
 [ -n "$d" ] || { echo "push app:1.0 first (previous task)"; exit 1; }
 [ -s "$D/compose.yaml" ] || { echo "write /home/labuser/work/day-25/compose.yaml"; exit 1; }

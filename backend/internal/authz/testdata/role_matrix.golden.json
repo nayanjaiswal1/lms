@@ -108,6 +108,7 @@
     "assessments.view_assigned",
     "assessments.view_results",
     "calendar.events.manage",
+    "content.approve",
     "content.import",
     "content.moderate",
     "content.read",
