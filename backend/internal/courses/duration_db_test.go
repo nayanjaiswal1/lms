@@ -34,6 +34,7 @@ func TestApplyCourseDurations(t *testing.T) {
 	seed("Docker Essentials", "c-sched", "starts_at = now(), ends_at = now() + interval '14 days'")
 	seed("Linux Basics", "c-kept", "duration_days = 20")
 	seed("Plain Course", "c-none", "")
+	seed("45-Day Bundle Bootcamp", "c-bundle", "source = 'bundle'")
 	if _, err := pool.Exec(ctx, `SELECT apply_course_durations()`); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
@@ -46,6 +47,8 @@ func TestApplyCourseDurations(t *testing.T) {
 		"c-sched": {"Docker Essentials", 14},
 		"c-kept":  {"Linux Basics", 20},
 		"c-none":  {"Plain Course", 0},
+		// a bundle course keeps its authored title (it is the release content) and still gets its duration
+		"c-bundle": {"45-Day Bundle Bootcamp", 45},
 	} {
 		var title string
 		var days *int
