@@ -70,6 +70,16 @@ func TestStatusFollowsKnowledgePoint(t *testing.T) {
 	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id`, "kp-status@"+testdomain.Domain).Scan(&uid); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
+	var orgID string
+	if err := pool.QueryRow(ctx, `INSERT INTO organizations (slug, name) VALUES ('kp-status', 'KP') RETURNING id`).Scan(&orgID); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'learner')`, orgID, uid); err != nil {
+		t.Fatalf("seed member: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO org_feature_flags (org_id, feature_key, enabled, updated_by) VALUES ($1, 'knowledge_memory', true, $2)`, orgID, uid); err != nil {
+		t.Fatalf("enable flag: %v", err)
+	}
 	for i, status := range []string{"fixed", "gap"} {
 		var id string
 		if err := pool.QueryRow(ctx,
