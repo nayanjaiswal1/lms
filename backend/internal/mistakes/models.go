@@ -84,6 +84,8 @@ type LogRequest struct {
 	Subject *string `json:"subject,omitempty"`
 	// TopicTag links the mistake to a path item (problem/lesson) by its topic_tag.
 	TopicTag *string `json:"topic_tag,omitempty"`
+	// ErrType optionally classifies the miss for the knowledge ledger (knowledge.Err*).
+	ErrType string `json:"err_type,omitempty"`
 }
 
 // ListFilter narrows GET /api/mistakes / get_mistake_history.

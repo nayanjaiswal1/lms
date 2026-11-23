@@ -388,6 +388,9 @@ func mistakeRequests(args map[string]any) ([]mistakes.LogRequest, error) {
 		if tag := optString(m, "topic_tag"); tag != nil {
 			req.TopicTag = tag // an item's own topic_tag overrides the shared one
 		}
+		if et := optString(m, "err_type"); et != nil {
+			req.ErrType = *et
+		}
 		for field, dst := range map[string]*string{
 			"category": &req.Category, "sub_topic": &req.SubTopic,
 			"original_text": &req.OriginalText, "corrected_text": &req.CorrectedText,
@@ -828,6 +831,7 @@ var tools = []mcpTool{
 			"properties": map[string]any{
 				"category":         map[string]any{"type": "string", "description": "Free-text label for the kind of mistake, up to 60 characters, in whatever language the student uses (e.g. \"tense\", \"off-by-one\", \"unit conversion\")."},
 				"sub_topic":        map[string]any{"type": "string", "description": "The specific rule, e.g. \"present perfect vs simple past\"."},
+				"err_type":         map[string]any{"type": "string", "enum": []string{"misconception", "forgot", "confused", "syntax", "edge_case", "other"}, "description": "Optional — why it went wrong; feeds the knowledge ledger."},
 				"original_text":    map[string]any{"type": "string", "description": "What the student wrote or said."},
 				"corrected_text":   map[string]any{"type": "string", "description": "The corrected version."},
 				"context_tag":      map[string]any{"type": "string", "description": "Free label grouping the activity, e.g. image-description, presentation-practice, journal-writing, interview-prep."},
@@ -846,6 +850,7 @@ var tools = []mcpTool{
 							"original_text":  map[string]any{"type": "string"},
 							"corrected_text": map[string]any{"type": "string"},
 							"topic_tag":      map[string]any{"type": "string", "description": "Optional — overrides the top-level topic_tag for this mistake, so one call can cover several problems."},
+							"err_type":       map[string]any{"type": "string", "enum": []string{"misconception", "forgot", "confused", "syntax", "edge_case", "other"}, "description": "Optional — why it went wrong; feeds the knowledge ledger."},
 						},
 						"required": []string{"category", "sub_topic", "original_text", "corrected_text"},
 					},

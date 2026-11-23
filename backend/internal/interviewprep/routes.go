@@ -7,6 +7,7 @@ import (
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/authz"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/middleware"
 	"github.com/mindforge/backend/internal/practice"
 )
@@ -17,11 +18,11 @@ import (
 // (question generation + AI answer grading) and executor for running/grading
 // the generated coding round (same Piston/Judge0 executor the assessment
 // package already wires up).
-func New(pool *pgxpool.Pool, cfg *config.Config, aiProvider ai.LLMProvider, practiceSvc *practice.Service) *Handler {
+func New(pool *pgxpool.Pool, cfg *config.Config, aiProvider ai.LLMProvider, practiceSvc *practice.Service, know *knowledge.Service) *Handler {
 	repo := NewRepo(pool)
 	executor := assessment.NewExecutor(cfg)
 	practiceRepo := practice.NewRepo(pool)
-	service := NewService(repo, aiProvider, executor, practiceSvc, practiceRepo, cfg, pool)
+	service := NewService(repo, aiProvider, executor, practiceSvc, practiceRepo, cfg, pool, know)
 	return &Handler{Service: service, repo: repo}
 }
 

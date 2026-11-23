@@ -12,6 +12,9 @@ import (
 
 type Repo struct {
 	pool *pgxpool.Pool
+	// OnReview, when set at startup, is told about every committed card review
+	// (the knowledge ledger listens; it imports srs, so srs cannot import it).
+	OnReview func(ctx context.Context, userID, cardID string, quality int)
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {

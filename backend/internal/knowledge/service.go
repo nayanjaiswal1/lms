@@ -14,10 +14,10 @@ import (
 )
 
 const (
-	maxKeyRunes   = 80
-	maxLabelRunes = 200
-	maxIdemRunes  = 120
-	maxPageSize   = 200
+	MaxConceptRunes = 80
+	MaxLabelRunes   = 200
+	maxIdemRunes    = 120
+	maxPageSize     = 200
 )
 
 var (
@@ -70,10 +70,10 @@ func (in RecordInput) validate() error {
 	switch {
 	case in.UserID == "":
 		return fmt.Errorf("%w: user_id required", ErrInvalid)
-	case strings.TrimSpace(in.Concept) == "" || utf8.RuneCountInString(in.Concept) > maxKeyRunes:
-		return fmt.Errorf("%w: concept must be 1-%d characters", ErrInvalid, maxKeyRunes)
-	case strings.TrimSpace(in.Point) == "" || utf8.RuneCountInString(in.Point) > maxLabelRunes:
-		return fmt.Errorf("%w: point must be 1-%d characters", ErrInvalid, maxLabelRunes)
+	case strings.TrimSpace(in.Concept) == "" || utf8.RuneCountInString(in.Concept) > MaxConceptRunes:
+		return fmt.Errorf("%w: concept must be 1-%d characters", ErrInvalid, MaxConceptRunes)
+	case strings.TrimSpace(in.Point) == "" || utf8.RuneCountInString(in.Point) > MaxLabelRunes:
+		return fmt.Errorf("%w: point must be 1-%d characters", ErrInvalid, MaxLabelRunes)
 	case !slices.Contains(validOut, in.Outcome):
 		return fmt.Errorf("%w: unknown outcome %q", ErrInvalid, in.Outcome)
 	case in.Level < 0 || in.Level > LevelMax:
@@ -82,7 +82,7 @@ func (in RecordInput) validate() error {
 		return fmt.Errorf("%w: quality must be 0-3", ErrInvalid)
 	case !slices.Contains(validSource, in.Source):
 		return fmt.Errorf("%w: unknown source %q", ErrInvalid, in.Source)
-	case !slices.Contains(validErr, in.ErrType):
+	case !ValidErrType(in.ErrType):
 		return fmt.Errorf("%w: unknown err_type %q", ErrInvalid, in.ErrType)
 	case utf8.RuneCountInString(in.IdemKey) > maxIdemRunes:
 		return fmt.Errorf("%w: idem_key too long", ErrInvalid)
@@ -93,8 +93,8 @@ func (in RecordInput) validate() error {
 // pointKey turns a label into a stable key.
 func pointKey(label string) string {
 	k := strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(label), "-"), "-")
-	if utf8.RuneCountInString(k) > maxKeyRunes {
-		k = strings.Trim(string([]rune(k)[:maxKeyRunes]), "-")
+	if utf8.RuneCountInString(k) > MaxConceptRunes {
+		k = strings.Trim(string([]rune(k)[:MaxConceptRunes]), "-")
 	}
 	return k
 }
@@ -285,3 +285,6 @@ func (s *Service) List(ctx context.Context, userID, concept string, status Statu
 	}
 	return s.repo.ListPoints(ctx, userID, concept, status, limit, offset)
 }
+
+// ValidErrType reports whether t is "" or one of the Err* classes.
+func ValidErrType(t string) bool { return slices.Contains(validErr, t) }

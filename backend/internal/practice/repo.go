@@ -19,7 +19,7 @@ var ErrNotFound = errors.New("practice: not found")
 // request that combo — see generateQuestions' cache-first logic.
 type QuestionBank struct {
 	ID        string
-	Questions []string
+	Questions []Question
 	AIModel   *string
 }
 
@@ -159,7 +159,7 @@ INSERT INTO attempt_answers (attempt_id, assessment_question_id, question_id, an
 SELECT $6, aq.id, aq.question_id, $4::jsonb FROM aq
 RETURNING id`
 
-func (r *Repo) InsertItems(ctx context.Context, sessionID string, questions []string) ([]PracticeItem, error) {
+func (r *Repo) InsertItems(ctx context.Context, sessionID string, questions []Question) ([]PracticeItem, error) {
 	if len(questions) == 0 {
 		return []PracticeItem{}, nil
 	}
@@ -180,16 +180,16 @@ func (r *Repo) InsertItems(ctx context.Context, sessionID string, questions []st
 
 		batch := &pgx.Batch{}
 		for i, q := range questions {
-			answerJSON, err := json.Marshal(map[string]string{questionTextKey: q})
+			answerJSON, err := json.Marshal(q)
 			if err != nil {
 				return fmt.Errorf("practice: marshal question: %w", err)
 			}
-			batch.Queue(insertItemSQL, orgID, userID, q, answerJSON, assessmentID, sessionID, i)
+			batch.Queue(insertItemSQL, orgID, userID, q.Text, answerJSON, assessmentID, sessionID, i)
 		}
 		results := tx.SendBatch(ctx, batch)
 		defer results.Close()
 		for i, q := range questions {
-			item := PracticeItem{SessionID: sessionID, Position: i, QuestionText: q, CreatedAt: createdAt}
+			item := PracticeItem{SessionID: sessionID, Position: i, QuestionText: q.Text, tag: q, CreatedAt: createdAt}
 			if err := results.QueryRow().Scan(&item.ID); err != nil {
 				return fmt.Errorf("practice: insert item %d: %w", i, err)
 			}
@@ -213,12 +213,13 @@ const (
 // hydrate fills the fields derived from the stored answer JSON and feedback.
 func (it *PracticeItem) hydrate(answerJSON []byte) {
 	var ans struct {
-		QuestionText string  `json:"question_text"`
-		UserAnswer   *string `json:"user_answer"`
+		Question
+		UserAnswer *string `json:"user_answer"`
 	}
 	if len(answerJSON) > 0 && json.Unmarshal(answerJSON, &ans) == nil {
-		it.QuestionText = ans.QuestionText
+		it.QuestionText = ans.Text
 		it.UserAnswer = ans.UserAnswer
+		it.tag = ans.Question
 	}
 	if it.rawFeedback != nil {
 		var fb AIFeedback
@@ -256,9 +257,7 @@ func (r *Repo) GetItems(ctx context.Context, sessionID string) ([]PracticeItem, 
 	return out, rows.Err()
 }
 
-// SaveAnswer also returns the parent session's category (technical/behavioral)
-// so the caller can pick the right grading rubric without a second round-trip.
-func (r *Repo) SaveAnswer(ctx context.Context, sessionID, userID string, position int, answer string) (PracticeItem, string, error) {
+func (r *Repo) SaveAnswer(ctx context.Context, sessionID, userID string, position int, answer string) (PracticeItem, error) {
 	item, err := scanItem(r.pool.QueryRow(ctx,
 		`UPDATE attempt_answers aa
 		 SET answer = jsonb_set(COALESCE(aa.answer, '{}'::jsonb), '{user_answer}', to_jsonb($1::text)),
@@ -270,11 +269,11 @@ func (r *Repo) SaveAnswer(ctx context.Context, sessionID, userID string, positio
 		answer, sessionID, position, userID))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return PracticeItem{}, "", ErrNotFound
+			return PracticeItem{}, ErrNotFound
 		}
-		return PracticeItem{}, "", fmt.Errorf("practice: save answer: %w", err)
+		return PracticeItem{}, fmt.Errorf("practice: save answer: %w", err)
 	}
-	return item, CategoryTechnical, nil // category would need to be stored separately if needed
+	return item, nil
 }
 
 func (r *Repo) SaveFeedback(ctx context.Context, itemID string, feedback AIFeedback) (PracticeItem, error) {
@@ -311,46 +310,95 @@ func (r *Repo) GetItemByPosition(ctx context.Context, sessionID, userID string, 
 
 // ─── Question bank (shared cache) ──────────────────────────────────────────
 
-// LookupQuestionBank returns the least-recently-used fresh bank for the given
-// key (ORDER BY use_count ASC — rotation, so a hot combo doesn't always hand
-// every user the same set — then created_at DESC as a tiebreak), or an empty
-// slice on a cache miss. Never returns an error for "no rows" — a miss is a
-// normal outcome, not a failure.
-func (r *Repo) LookupQuestionBank(ctx context.Context, technology, difficulty, category string, maxAgeDays int) ([]QuestionBank, error) {
+// maxBanksPerLookup bounds how many banks one selection reads.
+const maxBanksPerLookup = 20
+
+// LookupQuestionBanks returns the fresh banks for the given key, least used
+// first (rotation, so a hot combo doesn't always hand every user the same set),
+// or an empty slice on a cache miss — a miss is a normal outcome, not a failure.
+func (r *Repo) LookupQuestionBanks(ctx context.Context, technology, difficulty, category string, maxAgeDays int) ([]QuestionBank, error) {
 	rows, err := r.pool.Query(ctx,
-		`SELECT id, questions, ai_model FROM practice_question_bank
+		`SELECT id, questions, tags, ai_model FROM practice_question_bank
 		 WHERE technology = $1 AND difficulty = $2 AND category = $3
 		   AND created_at > now() - make_interval(days => $4)
 		 ORDER BY use_count ASC, created_at DESC
-		 LIMIT 1`,
-		technology, difficulty, category, maxAgeDays,
+		 LIMIT $5`,
+		technology, difficulty, category, maxAgeDays, maxBanksPerLookup,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("practice: lookup question bank: %w", err)
+		return nil, fmt.Errorf("practice: lookup question banks: %w", err)
 	}
 	defer rows.Close()
 
 	out := []QuestionBank{}
 	for rows.Next() {
 		var b QuestionBank
-		if err := rows.Scan(&b.ID, &b.Questions, &b.AIModel); err != nil {
+		var texts []string
+		var tags []byte
+		if err := rows.Scan(&b.ID, &texts, &tags, &b.AIModel); err != nil {
 			return nil, fmt.Errorf("practice: scan question bank: %w", err)
+		}
+		var parsed []Question
+		if err := json.Unmarshal(tags, &parsed); err != nil {
+			return nil, fmt.Errorf("practice: parse bank tags: %w", err)
+		}
+		b.Questions = make([]Question, len(texts))
+		for i, t := range texts {
+			b.Questions[i].Text = t
+			if i < len(parsed) {
+				b.Questions[i].Concept, b.Questions[i].Point, b.Questions[i].Level = parsed[i].Concept, parsed[i].Point, parsed[i].Level
+			}
 		}
 		out = append(out, b)
 	}
 	return out, rows.Err()
 }
 
-func (r *Repo) InsertQuestionBank(ctx context.Context, technology, difficulty, category string, questions []string, model string) error {
-	_, err := r.pool.Exec(ctx,
-		`INSERT INTO practice_question_bank (technology, difficulty, category, questions, ai_model)
-		 VALUES ($1, $2, $3, $4, $5)`,
-		technology, difficulty, category, questions, model,
-	)
+func (r *Repo) InsertQuestionBank(ctx context.Context, technology, difficulty, category string, questions []Question, model string) error {
+	texts := make([]string, len(questions))
+	for i, q := range questions {
+		texts[i] = q.Text
+	}
+	tags, err := json.Marshal(questions)
 	if err != nil {
+		return fmt.Errorf("practice: marshal bank tags: %w", err)
+	}
+	if _, err := r.pool.Exec(ctx,
+		`INSERT INTO practice_question_bank (technology, difficulty, category, questions, tags, ai_model)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
+		technology, difficulty, category, texts, tags, model,
+	); err != nil {
 		return fmt.Errorf("practice: insert question bank: %w", err)
 	}
 	return nil
+}
+
+// maxSeenFingerprints bounds the seen-question set one selection reads.
+const maxSeenFingerprints = 5000
+
+// SeenFingerprints is every question this user has been served (practice items)
+// or been asked elsewhere (ledger q_fp), as content fingerprints.
+func (r *Repo) SeenFingerprints(ctx context.Context, userID string) (map[string]bool, error) {
+	rows, err := r.pool.Query(ctx,
+		`(SELECT content_fingerprint(aa.answer->>'question_text')
+		    FROM attempt_answers aa JOIN assessment_attempts at ON at.id = aa.attempt_id
+		   WHERE at.user_id = $1 AND aa.answer ? 'question_text')
+		 UNION
+		 (SELECT q_fp FROM concept_attempts WHERE user_id = $1 AND q_fp IS NOT NULL)
+		 LIMIT $2`, userID, maxSeenFingerprints)
+	if err != nil {
+		return nil, fmt.Errorf("practice: seen fingerprints: %w", err)
+	}
+	defer rows.Close()
+	seen := map[string]bool{}
+	for rows.Next() {
+		var fp string
+		if err := rows.Scan(&fp); err != nil {
+			return nil, fmt.Errorf("practice: scan fingerprint: %w", err)
+		}
+		seen[fp] = true
+	}
+	return seen, rows.Err()
 }
 
 func (r *Repo) IncrementQuestionBankUse(ctx context.Context, id string) error {
@@ -366,8 +414,6 @@ func (r *Repo) IncrementQuestionBankUse(ctx context.Context, id string) error {
 const (
 	// practiceTitleSuffix turns a technology into the ephemeral assessment's title.
 	practiceTitleSuffix = " practice"
-	// questionTextKey is where a question's text lives in attempt_answers.answer.
-	questionTextKey = "question_text"
 )
 
 // attemptStatusFor maps a practice session status to assessment_attempts.status.

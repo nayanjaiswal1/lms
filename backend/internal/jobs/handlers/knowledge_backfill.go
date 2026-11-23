@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,9 +18,6 @@ const (
 	KnowledgeBackfillIdemKey = "knowledge.backfill.v1"
 
 	knowledgeBackfillBatch      = 1000
-	knowledgeBackfillGeneral    = "mistakes"
-	knowledgeBackfillKeyRunes   = 80
-	knowledgeBackfillLabelRunes = 200
 	knowledgeBackfillIdemPrefix = "bf:"
 )
 
@@ -71,12 +67,12 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 	rows, err := h.pool.Query(ctx, `
 		SELECT id::text, user_id::text, COALESCE(org_id::text, ''),
 		       COALESCE(meta->>'category', ''), COALESCE(meta->>'sub_topic', ''),
-		       COALESCE(NULLIF(meta->>'topic_tag', ''), NULLIF(meta->>'subject', ''), $3),
+		       COALESCE(NULLIF(meta->>'topic_tag', ''), NULLIF(meta->>'subject', ''), ''),
 		       text, COALESCE(meta->>'corrected_text', ''), created_at
 		FROM learning_annotations
 		WHERE annotation_type = 'mistake' AND ($1::uuid IS NULL OR id > $1::uuid)
 		ORDER BY id
-		LIMIT $2`, nullIfEmpty(cursor), knowledgeBackfillBatch, knowledgeBackfillGeneral)
+		LIMIT $2`, nullIfEmpty(cursor), knowledgeBackfillBatch)
 	if err != nil {
 		return nil, fmt.Errorf("handlers.knowledge_backfill: query: %w", err)
 	}
@@ -92,20 +88,15 @@ func (h *KnowledgeBackfillHandler) nextBatch(ctx context.Context, cursor string)
 }
 
 func (h *KnowledgeBackfillHandler) record(ctx context.Context, b backfillRow) error {
-	label := strings.TrimSpace(b.category)
-	if label == "" {
-		label = strings.TrimSpace(b.text)
-	} else if st := strings.TrimSpace(b.subTopic); st != "" {
-		label += ": " + st
-	}
+	concept, label := knowledge.MistakePoint(b.concept, b.category, b.subTopic, b.text)
 	if label == "" {
 		return nil // nothing to name the point after
 	}
 	_, err := h.svc.Record(ctx, knowledge.RecordInput{
 		UserID:     b.userID,
 		OrgID:      b.orgID,
-		Concept:    knowledge.TruncateRunes(strings.TrimSpace(b.concept), knowledgeBackfillKeyRunes),
-		Point:      knowledge.TruncateRunes(label, knowledgeBackfillLabelRunes),
+		Concept:    concept,
+		Point:      label,
 		Outcome:    knowledge.OutcomeMiss,
 		Source:     knowledge.SourceBackfill,
 		IdemKey:    knowledgeBackfillIdemPrefix + b.id,
