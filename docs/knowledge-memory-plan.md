@@ -141,3 +141,14 @@ Feature flag `knowledge_memory` (existing features middleware; tool visibility f
 - Without `goal_date`, ranking is uniform.
 - Advisory-lock hash collisions only over-serialize.
 - Backfilled history is coarse (concept = practice technology name).
+
+## API (P8) and metrics (P9)
+
+All routes sit behind the `knowledge_memory` flag (404 when off) and `practice.PermUse`; every query is scoped to the caller.
+
+- `GET /api/knowledge/clusters` returns `[{k, n_pts, mastered, gaps, last_seen}]`.
+- `GET /api/knowledge/points?cluster=&status=&limit=&offset=` returns points (`concept_key, point_key, label, cluster_key, status, level, hits, misses, last_seen_at, due_at, ...`); default limit 50, max 200.
+- `PATCH /api/knowledge/points` takes `{"edits":[{concept, point, op, label?, into?}]}` with `op` one of `reset`, `known`, `suppress`, `relabel`, `merge`. Up to 100 edits apply in ONE transaction (all or nothing; an unknown point returns 404) and the touched points come back. The page queues clicks and sends one batch per burst.
+- The daily review cap is `learning.daily_review_cap` on `PATCH /api/profile/me` (account level, no new endpoint).
+- Metrics: `mindforge_knowledge_repeat_total{same_level}`, `mindforge_vet_repeat_warn_total`, `mindforge_knowledge_record_total{source}`, `mindforge_context_tokens` (histogram), `mindforge_stuck_resolved_ratio` (gauge, cached 1 min).
+- The page has no merge control yet; merge is available through the API and the MCP tools.

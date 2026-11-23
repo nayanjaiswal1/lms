@@ -20,6 +20,7 @@ export const FEATURES = {
   // Collaboration
   MENTORS:           'mentors',
   WIKI:              'wiki',
+  KNOWLEDGE_MEMORY:  'knowledge_memory',
 
   // Advanced tools
   SYSTEM_DESIGN:     'system_design',

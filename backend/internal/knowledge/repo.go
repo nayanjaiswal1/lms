@@ -34,11 +34,11 @@ func NewRepo(pool *pgxpool.Pool) *Repo { return &Repo{pool: pool} }
 
 // PointState is one user_concept_state row.
 type PointState struct {
-	ConceptKey string
-	PointKey   string
-	Label      string
-	ClusterKey string
-	Ref        int
+	ConceptKey string `json:"concept_key"`
+	PointKey   string `json:"point_key"`
+	Label      string `json:"label"`
+	ClusterKey string `json:"cluster_key"`
+	Ref        int    `json:"ref"`
 	State
 }
 

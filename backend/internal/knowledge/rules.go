@@ -159,21 +159,21 @@ type Attempt struct {
 
 // State is the fold of a point's ledger plus its spaced-repetition schedule.
 type State struct {
-	Level       int
-	Status      Status
-	MissStreak  int
-	Hits        int
-	Misses      int
-	LastErrType string
-	LastErrSig  string
-	Rollup      string
-	LastSeenAt  time.Time
-	Attempts    int // live (non-voided) rows since the last reset
+	Level       int       `json:"level"`
+	Status      Status    `json:"status"`
+	MissStreak  int       `json:"miss_streak"`
+	Hits        int       `json:"hits"`
+	Misses      int       `json:"misses"`
+	LastErrType string    `json:"last_err_type"`
+	LastErrSig  string    `json:"last_err_sig"`
+	Rollup      string    `json:"rollup"`
+	LastSeenAt  time.Time `json:"last_seen_at"`
+	Attempts    int       `json:"attempts"` // live (non-voided) rows since the last reset
 
-	IntervalDays int
-	Repetitions  int
-	EaseFactor   float64
-	DueAt        time.Time // zero: nothing scheduled (new, suppressed)
+	IntervalDays int       `json:"interval_days"`
+	Repetitions  int       `json:"repetitions"`
+	EaseFactor   float64   `json:"ease_factor"`
+	DueAt        time.Time `json:"due_at"` // zero: nothing scheduled (new, suppressed)
 }
 
 type sigAt struct {
