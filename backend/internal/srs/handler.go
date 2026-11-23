@@ -18,6 +18,11 @@ func NewHandler(pool *pgxpool.Pool) *Handler {
 	return &Handler{repo: NewRepo(pool)}
 }
 
+// SetReviewHook installs the post-review callback (see Repo.OnReview).
+func (h *Handler) SetReviewHook(f func(ctx context.Context, userID, cardID string, quality int)) {
+	h.repo.OnReview = f
+}
+
 var domainErrors = map[error]httputil.ErrSpec{
 	ErrNotFound: {Status: http.StatusNotFound, Message: "Not found."},
 }

@@ -18,6 +18,7 @@ const (
 	headingDone     = "## Done today"
 	headingLearned  = "## What you learned"
 	headingFix      = "## Fix your recurring mistake"
+	headingFixed    = "## Fixed this week"
 	headingPathDay  = "## Your plan: "
 	headingTomorrow = "## Tomorrow"
 	headingStreak   = "## Streak"
@@ -46,6 +47,7 @@ const (
 	doneTitleFormat   = "%s: %s"
 	doneCardsFormat   = "Revision: %s"
 	cardsDueFormat    = "%s due"
+	pointsDueFormat   = "%d topics to revisit"
 	reviseFormat      = "Revise: %s"
 	nextFormat        = "Next: %s"
 	habitFormat       = "Habit: %s"
@@ -250,6 +252,7 @@ func Render(sources Sources, ai AISections, appURL string) (subject, body string
 
 	fixLines, drill := mistakeSection(sources, ai, link)
 	add(headingFix, fixLines...)
+	add(headingFixed, bullets(sources.FixedPoints)...)
 
 	tomorrow := buildTomorrow(sources)
 	if drill != "" {
@@ -465,6 +468,9 @@ func buildTomorrow(s Sources) []string {
 	}
 	if n := len(s.DueCards); n > 0 {
 		items = append(items, fmt.Sprintf(cardsDueFormat, countCards(n)))
+	}
+	if n := len(s.DuePoints); n > 0 {
+		items = append(items, fmt.Sprintf(pointsDueFormat, n))
 	}
 
 	for _, t := range s.TasksTomorrow {

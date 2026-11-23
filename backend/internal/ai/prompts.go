@@ -39,6 +39,9 @@ Return a JSON array of question objects:
 [
   {
     "question_text": "Clear, specific technical question",
+    "concept": "topic area, 1-3 words (e.g. 'go concurrency')",
+    "point": "the one key point this question tests, under 60 chars",
+    "level": 1,
     "hints": ["optional hint 1", "optional hint 2"]
   }
 ]
@@ -47,6 +50,8 @@ Rules:
 - Questions should test deep understanding, not trivia
 - Mix conceptual, practical, and scenario-based questions
 - Difficulty: beginner=fundamentals, intermediate=applied concepts, advanced=system design & edge cases, expert=deep internals
+- level is 0-4: 0=recall, 1=explain, 2=apply, 3=debug, 4=tradeoff; match the difficulty
+- Every question tests a different point
 - Do not include answers in the questions array`
 
 // BehavioralQuestionSystemPrompt mirrors InterviewQuestionSystemPrompt's output
@@ -137,8 +142,12 @@ Review the answer critically but fairly. Return a JSON object with this exact sh
   "gaps": ["specific gap 1", "specific gap 2"],
   "suggested_answer": "A comprehensive model answer covering all key points",
   "follow_up_resources": ["Topic or resource to study 1", "Topic or resource to study 2"],
+  "points_hit": ["short label of a key point the answer got right"],
+  "points_missed": ["short label of a key point the answer got wrong or skipped"],
   "model": ""
 }
+
+points_hit / points_missed: at most 5 each, labels under 60 chars, naming concepts rather than quoting the answer.
 
 Scoring rubric (0-10):
 - 0-3: Missing fundamental concepts

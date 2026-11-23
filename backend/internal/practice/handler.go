@@ -8,6 +8,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/knowledge"
 )
 
 type Handler struct {
@@ -87,7 +88,7 @@ func (h *Handler) SubmitAnswer(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteError(w, http.StatusBadRequest, "answer_text is required.")
 		return
 	}
-	item, err := h.service.SubmitAnswer(r.Context(), sessionID, claims.UserID, position, body.AnswerText)
+	item, err := h.service.SubmitAnswer(r.Context(), sessionID, claims.UserID, position, body.AnswerText, knowledge.SourcePractice)
 	if err != nil {
 		writeDomainError(w, err)
 		return

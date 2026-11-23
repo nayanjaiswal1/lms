@@ -46,6 +46,8 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 		`INSERT INTO entries (user_id, entry_type, content) VALUES ($1, 'diary', 'private diary')`,
 		`INSERT INTO captures (user_id, type, storage_key, status) VALUES ($1, 'image', 'captures/u/abc.png', 'ready')`,
 		`INSERT INTO legal_acceptances (user_id, doc_type, version) VALUES ($1, 'terms', 'v1')`,
+		`INSERT INTO user_concept_state (user_id, concept_key, point_key, label, cluster_key, ref) VALUES ($1, 'go', 'leaks', 'Goroutine leaks', 'go', 1)`,
+		`INSERT INTO concept_attempts (user_id, concept_key, point_key, outcome, source, err_sig, occurred_at) VALUES ($1, 'go', 'leaks', 'miss', 'practice', 'forgot to cancel', now())`,
 	} {
 		if _, err := pool.Exec(ctx, q, userID); err != nil {
 			t.Fatalf("seed %q: %v", q, err)
@@ -60,7 +62,7 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
-	for _, section := range []string{"entries", "captures"} {
+	for _, section := range []string{"entries", "captures", "user_concept_state", "concept_attempts"} {
 		if rows, _ := exported[section].([]map[string]any); len(rows) != 1 {
 			t.Fatalf("export is missing section %q: %v", section, exported[section])
 		}
@@ -82,6 +84,11 @@ func TestErasure_RemovesPersonalContentKeepsRetained(t *testing.T) {
 	}
 	if n := count(`SELECT count(*) FROM captures WHERE user_id = $1`); n != 0 {
 		t.Errorf("capture rows survived erasure: %d", n)
+	}
+	for _, table := range []string{"concept_attempts", "user_concept_state"} {
+		if n := count(`SELECT count(*) FROM ` + table + ` WHERE user_id = $1`); n != 0 {
+			t.Errorf("%s rows survived erasure: %d", table, n)
+		}
 	}
 	if n := count(`SELECT count(*) FROM audit_logs WHERE source = 'mcp' AND actor_user_id = $1`); n != 0 {
 		t.Errorf("mcp action log survived erasure: %d", n)

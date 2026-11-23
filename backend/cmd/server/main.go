@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -341,6 +342,16 @@ func main() {
 	// Project Workspace Phase 5 (contract-phase5.md's Jobs section).
 	jobsRegistry.Register(handlers.HandlerWorkspaceAIWeeklySummary, handlers.NewWorkspaceAIWeeklySummaryHandler(workspaceSvcForJobs))
 	jobsRegistry.Register(handlers.HandlerWorkspaceAIWeeklySummaryProject, handlers.NewWorkspaceAIWeeklySummaryProjectHandler(workspaceSvcForJobs))
+
+	jobsRegistry.Register(handlers.HandlerKnowledgeBackfill, handlers.NewKnowledgeBackfillHandler(pool))
+	// One-time: the fixed idempotency key makes this a no-op on every later boot.
+	backfillKey, backfillTimeoutMS := handlers.KnowledgeBackfillIdemKey, 30*60*1000
+	if _, err := jobs.Enqueue(ctx, pool, jobsRegistry, jobs.EnqueueParams{
+		Handler: handlers.HandlerKnowledgeBackfill, Priority: jobs.PriorityBackground, IdempotencyKey: &backfillKey,
+		TimeoutMS: &backfillTimeoutMS,
+	}); err != nil && !errors.Is(err, jobs.ErrDuplicateKey) {
+		fatal("enqueue knowledge backfill", err)
+	}
 
 	cronDefs := cronJobs()
 

@@ -70,6 +70,9 @@ func newPermFixture(t *testing.T) permFixture {
 	if err := f.rt.features.SetOrgFeatureFlag(context.Background(), f.orgID, "wiki", true, f.users["tenant_admin"]); err != nil {
 		t.Fatalf("enable wiki: %v", err)
 	}
+	if err := f.rt.features.SetOrgFeatureFlag(context.Background(), f.orgID, "knowledge_memory", true, f.users["tenant_admin"]); err != nil {
+		t.Fatalf("enable knowledge_memory: %v", err)
+	}
 	return f
 }
 
@@ -125,6 +128,7 @@ func TestToolGate_MatchesRESTGate(t *testing.T) {
 		{"log_mistake", learners},             // /api/mistakes: practice.use
 		{"get_interview_prep_plan", learners}, // /api/interview-prep: practice.use
 		{"get_due_revisions", learners},       // /api/srs/due: content.srs
+		{"record_knowledge", learners},        // content.srs, behind the knowledge_memory flag
 		{"list_paths", learners},              // /api/user/paths: content.paths
 		{"update_problem_progress", learners}, // /api/progress/{tag}: content.paths
 		{"list_journal_entries", learners},    // /api/entries: content.entries (tenant_admin lost it in 010)

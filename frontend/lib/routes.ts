@@ -58,6 +58,7 @@ const ROUTES = {
   LEARNING:            "/learning",
   LEARNING_IMPROVING:  "/learning/improving",
   LEARNING_RESOLVED:   "/learning/resolved",
+  LEARNING_KNOWLEDGE:  "/learning/knowledge",
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
   PATHS_GENERATE:      "/paths/new/generate",

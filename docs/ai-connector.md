@@ -81,9 +81,10 @@ enforces; see "Permission gate" below):
 | `save_calendar_event` | `calendar:manage` | any active member | `calendar.Service.CreateEvent` (no `event_id`) or `GetEvent` + `UpdateEvent` (with `event_id`; merges patch onto the current row — a bare partial struct would silently wipe `batch_id`/`course_id`/`entity_type` etc., since `Repo.Update` overwrites every column it touches) |
 | `delete_calendar_event` | `calendar:manage` | any active member | `calendar.Service.DeleteEvent` |
 | `get_next_topic` | `courses:read` | any active member | `courses.Service.GetNextTopic` — continue the latest started, unfinished course, else an enrolled course not yet opened, else the best-ranked new course (interests, difficulty step, rating); optional `skip_course_ids` |
-| `get_learning_context` | `courses:read` | any active member | `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections, all in one call |
+| `get_learning_context` | `courses:read` | any active member | `knowledge.Service.Context` — with `knowledge_memory` on, a 3-5 target session plan (hard cap 1,200 tokens, `since` etag returns `{nc:1}`, `vet_questions` flags repeats); otherwise, or for a learner with no points and no arguments, `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections |
+| `record_knowledge` | `signals:write` | `content.srs` | `knowledge.Service.RecordBatch` — up to 20 `{c,label,outcome,level,...}` items per call, idempotent on `idem_key` (`undo=true` reverts), 30 calls/min per user, 5,000 new points/day; gated by the `knowledge_memory` feature flag |
 | `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
-| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter; `summary=true` returns `mistakes.Repo.Summary` (per-category counts and trend) instead |
+| `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter; `summary=true` returns `mistakes.Repo.Summary` (per-category counts and trend) instead; `point_ref` narrows to one knowledge point, `compact=true` returns short rows, `limit` defaults to 20 |
 | `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") merged with `paths.Repo.DueRevisions` (source="path_item"); optional `path_id` |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
 | `get_interview_prep_plan` | `interview_prep:manage` | `practice.use` | `interviewprep.Service.ListPlans` (no `plan_id`), `GetPlan` (plan + rounds, but not a conceptual/behavioral round's question text, see `get_interview_prep_round`) or `GetReport` (`report=true`, readiness report) |
@@ -160,6 +161,7 @@ for both `tools/call` and `tools/list`:
 | `system_design:manage` | `content.system_design` | `/api/modules/{id}/design/*` |
 | `paths:manage` | `content.paths` | `/api/paths*`, `/api/user/paths`, `/api/progress/*` |
 | `journal:manage` | `content.entries` | `/api/entries*` |
+| `record_knowledge` | `content.srs` | `/api/srs/*`; also hidden from `tools/list` and refused when the `knowledge_memory` flag (off by default) is off |
 | `wiki:read`, `wiki:write` | `content.wiki`, or membership of any project workspace in the org | `requireWikiOrProjectAccess` (shared `wiki.IsProjectMember`); the per-space ACL still applies inside each tool |
 
 "Any active member" tools use the `permActiveMember` sentinel; an empty

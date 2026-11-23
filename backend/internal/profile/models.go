@@ -2,6 +2,7 @@ package profile
 
 import (
 	"errors"
+	"github.com/mindforge/backend/internal/knowledge"
 	"time"
 )
 
@@ -90,6 +91,7 @@ type Profile struct {
 	WeeklyGoalHrs      *int16                 `json:"weekly_goal_hrs"`
 	DefaultLandingPage *string                `json:"default_landing_page"`
 	Notifications      map[string]interface{} `json:"notifications"`
+	Learning           knowledge.Prefs        `json:"learning"`
 
 	CompletionScore int `json:"completion_score"`
 
@@ -118,14 +120,14 @@ type SocialLinks struct {
 
 // Stats aggregates a user's platform activity counters.
 type Stats struct {
-	CoursesEnrolled    int     `json:"courses_enrolled"`
-	CoursesCompleted   int     `json:"courses_completed"`
-	TestsAttempted     int     `json:"tests_attempted"`
-	TestsPassed        int     `json:"tests_passed"`
-	ProblemsSolved     int     `json:"problems_solved"`
-	CertificatesEarned int     `json:"certificates_earned"`
-	CurrentStreakDays  int     `json:"current_streak_days"`
-	RoadmapsCompleted  int     `json:"roadmaps_completed"`
+	CoursesEnrolled    int `json:"courses_enrolled"`
+	CoursesCompleted   int `json:"courses_completed"`
+	TestsAttempted     int `json:"tests_attempted"`
+	TestsPassed        int `json:"tests_passed"`
+	ProblemsSolved     int `json:"problems_solved"`
+	CertificatesEarned int `json:"certificates_earned"`
+	CurrentStreakDays  int `json:"current_streak_days"`
+	RoadmapsCompleted  int `json:"roadmaps_completed"`
 }
 
 // DifficultyCount is the solved/total count for one question difficulty level.
@@ -222,6 +224,7 @@ type UpdateProfileInput struct {
 	WeeklyGoalHrs          *int16                 `json:"weekly_goal_hrs"`
 	DefaultLandingPage     *string                `json:"default_landing_page"`
 	Notifications          map[string]interface{} `json:"notifications"`
+	Learning               *knowledge.Prefs       `json:"learning"`
 	PublicEnabled          *bool                  `json:"public_enabled"`
 	ShowSkills             *bool                  `json:"show_skills"`
 	ShowAchievements       *bool                  `json:"show_achievements"`

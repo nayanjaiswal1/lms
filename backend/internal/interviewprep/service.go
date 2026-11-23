@@ -11,6 +11,7 @@ import (
 	"github.com/mindforge/backend/internal/ai"
 	"github.com/mindforge/backend/internal/assessment"
 	"github.com/mindforge/backend/internal/config"
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/practice"
 )
 
@@ -71,9 +72,10 @@ type Service struct {
 	// a package-level helper in internal/srs that takes a pool rather than a
 	// repo — the same pattern already used by the assessment package.
 	pool *pgxpool.Pool
+	know *knowledge.Service
 }
 
-func NewService(repo *Repo, aiProvider ai.LLMProvider, executor assessment.CodeExecutor, practiceSvc *practice.Service, practiceRepo *practice.Repo, cfg *config.Config, pool *pgxpool.Pool) *Service {
+func NewService(repo *Repo, aiProvider ai.LLMProvider, executor assessment.CodeExecutor, practiceSvc *practice.Service, practiceRepo *practice.Repo, cfg *config.Config, pool *pgxpool.Pool, know *knowledge.Service) *Service {
 	return &Service{
 		repo:         repo,
 		ai:           aiProvider,
@@ -82,8 +84,12 @@ func NewService(repo *Repo, aiProvider ai.LLMProvider, executor assessment.CodeE
 		practiceRepo: practiceRepo,
 		cfg:          cfg,
 		pool:         pool,
+		know:         know,
 	}
 }
+
+// codingLevel is the ladder rung a solved coding item evidences: apply.
+const codingLevel = 2
 
 // ─── Plan creation ────────────────────────────────────────────────────────────
 
@@ -136,7 +142,7 @@ func (s *Service) GetRoundSession(ctx context.Context, sessionID, userID string)
 }
 
 func (s *Service) SubmitRoundAnswer(ctx context.Context, sessionID, userID string, position int, answerText string) (practice.PracticeItem, error) {
-	return s.practiceSvc.SubmitAnswer(ctx, sessionID, userID, position, answerText)
+	return s.practiceSvc.SubmitAnswer(ctx, sessionID, userID, position, answerText, knowledge.SourceRound)
 }
 
 func (s *Service) CreatePlan(ctx context.Context, userID string, orgID *string, input CreatePlanInput) (Plan, error) {
@@ -491,5 +497,25 @@ func (s *Service) SubmitCodingItem(ctx context.Context, planID, roundID, itemID,
 	if err := s.repo.SaveRoundItems(ctx, roundID, round.Items, allAttempted, score); err != nil {
 		return CodingItem{}, fmt.Errorf("interviewprep.SubmitCodingItem: %w", err)
 	}
+	s.noteCoding(ctx, userID, item, code, passed)
 	return item, nil
+}
+
+// noteCoding records the run as a hit or miss on the item's skill. A resubmit of
+// different code is a new attempt; the same code replays onto the same row.
+func (s *Service) noteCoding(ctx context.Context, userID string, item CodingItem, code string, passed bool) {
+	concept := knowledge.TruncateRunes(strings.TrimSpace(item.Skill), knowledge.MaxConceptRunes)
+	if concept == "" {
+		concept = knowledge.GeneralConcept
+	}
+	in := knowledge.RecordInput{
+		UserID: userID, Concept: concept, Level: codingLevel, Source: knowledge.SourceCoding,
+		Point:   knowledge.TruncateRunes(strings.TrimSpace(strings.SplitN(item.Prompt, "\n", 2)[0]), knowledge.MaxLabelRunes),
+		IdemKey: "c:" + item.ID + ":" + knowledge.Fingerprint(code)[:8],
+		Outcome: knowledge.OutcomeMiss, Quality: 1,
+	}
+	if passed {
+		in.Outcome, in.Quality = knowledge.OutcomeHit, 3
+	}
+	s.know.Note(ctx, in)
 }

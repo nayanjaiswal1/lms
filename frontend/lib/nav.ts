@@ -35,6 +35,7 @@ import {
   Presentation,
   CreditCard,
   SlidersHorizontal,
+  Brain,
   type LucideIcon,
 } from "lucide-react";
 import ROUTES from "@/lib/routes";
@@ -224,6 +225,14 @@ export const ALL_NAV_ITEMS: Record<string, NavItem> = {
     href:               ROUTES.LEARNING,
     icon:               Target,
     requiredPermission: [...ACCESS.PRACTICE],
+  },
+  knowledge: {
+    label:              "What I know",
+    description:         "Your knowledge by topic, with the gaps and stuck points",
+    href:               ROUTES.LEARNING_KNOWLEDGE,
+    icon:               Brain,
+    requiredPermission: [...ACCESS.PRACTICE],
+    feature:            FEATURES.KNOWLEDGE_MEMORY,
   },
   algo_visualizer: {
     label:              "Algorithm Visualizer",
@@ -491,6 +500,7 @@ export const LEARN_HUB_GROUPS: NavGroup[] = [
       ALL_NAV_ITEMS.review,
       ALL_NAV_ITEMS.weekly_recap,
       ALL_NAV_ITEMS.learning,
+      ALL_NAV_ITEMS.knowledge,
       ALL_NAV_ITEMS.highlights,
       ALL_NAV_ITEMS.paths,
       ALL_NAV_ITEMS.diary,

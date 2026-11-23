@@ -65,6 +65,18 @@ export class DebouncedSaver<T extends object> {
     return this.sending;
   }
 
+  /**
+   * Flushes whenever the page is hidden (tab switch, close, navigating away), since a hidden page may not get
+   * another chance to send what is waiting. Returns the unsubscribe, so it fits a `useEffect`. Browser only.
+   */
+  flushWhenHidden(): () => void {
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void this.flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }
+
   private async drain(): Promise<void> {
     while (Object.keys(this.pending).length > 0) {
       const changes = this.pending;

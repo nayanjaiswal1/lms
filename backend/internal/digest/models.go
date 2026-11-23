@@ -95,6 +95,10 @@ type Sources struct {
 	Activity  []activity.Entry
 	NextTasks []paths.PathItem
 	DueCards  []srs.Card
+	// DuePoints are the knowledge points due for review (same list and cap as the MCP session plan).
+	DuePoints []string
+	// FixedPoints are points the student got wrong and fixed in the last week.
+	FixedPoints []string
 	// RecallCard is the one due card quoted (Front only) in the recall
 	// section; nil when nothing is due.
 	RecallCard       *srs.Card

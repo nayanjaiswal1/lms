@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/srs"
 )
 
@@ -17,10 +18,11 @@ type Service struct {
 	repo         *Repo
 	pool         *pgxpool.Pool
 	jobsRegistry *jobs.Registry
+	know         *knowledge.Service
 }
 
-func NewService(repo *Repo, pool *pgxpool.Pool, jobsRegistry *jobs.Registry) *Service {
-	return &Service{repo: repo, pool: pool, jobsRegistry: jobsRegistry}
+func NewService(repo *Repo, pool *pgxpool.Pool, jobsRegistry *jobs.Registry, know *knowledge.Service) *Service {
+	return &Service{repo: repo, pool: pool, jobsRegistry: jobsRegistry, know: know}
 }
 
 // LogMistake records the mistake and creates its spaced-revision card in one
@@ -52,6 +54,9 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 			return nil, err
 		}
 		reqs[i].Category = category
+		if !knowledge.ValidErrType(reqs[i].ErrType) {
+			return nil, fmt.Errorf("mistakes: unknown err_type %q", reqs[i].ErrType)
+		}
 	}
 
 	tx, err := s.pool.Begin(ctx)
@@ -80,10 +85,33 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 		return nil, fmt.Errorf("mistakes.LogMistakes: commit: %w", err)
 	}
 
+	s.noteMistakes(ctx, userID, reqs, entries)
 	for _, e := range entries {
 		if err := jobs.EnqueueAnnotationCard(ctx, s.pool, s.jobsRegistry, userID, e.ID); err != nil {
 			return nil, fmt.Errorf("mistakes: %w", err)
 		}
 	}
 	return entries, nil
+}
+
+// noteMistakes writes each logged mistake into the knowledge ledger as a miss
+// on its point; the entry id is the idempotency key, so a replay is a no-op.
+func (s *Service) noteMistakes(ctx context.Context, userID string, reqs []LogRequest, entries []Entry) {
+	for i, e := range entries {
+		topic := ""
+		if e.TopicTag != nil {
+			topic = *e.TopicTag
+		} else if e.Subject != nil {
+			topic = *e.Subject
+		}
+		concept, label := knowledge.MistakePoint(topic, e.Category, e.SubTopic, e.OriginalText)
+		if label == "" {
+			continue
+		}
+		s.know.Note(ctx, knowledge.RecordInput{
+			UserID: userID, Concept: concept, Point: label, Outcome: knowledge.OutcomeMiss,
+			Source: knowledge.SourceMistake, IdemKey: knowledge.IdemMistake + e.ID,
+			ErrType: reqs[i].ErrType, ErrSig: e.CorrectedText,
+		})
+	}
 }

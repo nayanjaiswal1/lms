@@ -62,10 +62,13 @@ export async function requireOrgFeature(feature: Feature): Promise<void> {
 /**
  * Combines both checks: org must have the feature enabled
  * AND the user must have an entitlement.
- * This is the most common guard for feature pages.
+ * This is the most common guard for feature pages. Billing only when a plan
+ * unlocks it (lockedInfo); a member override that turned it off is a 404.
  */
 export async function requireAccess(feature: Feature): Promise<void> {
-  const { orgFeatures, entitlements } = await getFeatureConfig();
+  const { orgFeatures, entitlements, lockedInfo } = await getFeatureConfig();
   if (!orgFeatures.includes(feature)) notFound();
-  if (!entitlements.includes(feature)) redirect(`${ROUTES.BILLING}?feature=${feature}`);
+  if (entitlements.includes(feature)) return;
+  if (lockedInfo[feature]) redirect(`${ROUTES.BILLING}?feature=${feature}`);
+  notFound();
 }

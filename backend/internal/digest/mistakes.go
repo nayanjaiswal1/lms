@@ -16,6 +16,7 @@ const (
 	mistakeWindow      = 30 * 24 * time.Hour
 	mistakeListLimit   = 50
 	maxMistakePatterns = 3
+	maxFixedPoints     = 3
 	maxMistakeExamples = 2
 
 	maxHeadlineRunes = 120

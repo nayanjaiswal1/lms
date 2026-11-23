@@ -36,6 +36,7 @@ import (
 	"github.com/mindforge/backend/internal/interviewexp"
 	"github.com/mindforge/backend/internal/interviewprep"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/labauthor"
 	"github.com/mindforge/backend/internal/labbuild"
 	"github.com/mindforge/backend/internal/labs"
@@ -69,8 +70,8 @@ import (
 	"github.com/mindforge/backend/internal/rewards"
 	"github.com/mindforge/backend/internal/secrets"
 	"github.com/mindforge/backend/internal/session"
-	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/sessions"
+	"github.com/mindforge/backend/internal/skillgap"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/storage"
 	"github.com/mindforge/backend/internal/systemdesign"
@@ -221,18 +222,21 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	rewardsHandler := rewards.New(pool, rdb)
 	messagingRouter := messaging.New(pool, authzHandler.Service(), groupsSvc)
 	feedbackRouter := feedback.New(pool, mentoringRouter.Service)
-	practiceRouter := practice.New(pool, aiProvider)
-	interviewPrepRouter := interviewprep.New(pool, cfg, aiProvider, practiceRouter.Service)
+	knowledgeSvc := knowledge.NewService(pool)
+	practiceRouter := practice.New(pool, aiProvider, knowledgeSvc)
+	interviewPrepRouter := interviewprep.New(pool, cfg, aiProvider, practiceRouter.Service, knowledgeSvc)
 
 	orgsHandler := orgs.NewHandler(cfg, pool, cache, secretsVault, jobsRegistry)
 	srsRouter := srs.New(pool)
+	srsRouter.SetReviewHook(knowledgeSvc.RecordCardReview)
 	// A second *srs.Repo wrapping the same pool (NewRepo holds no state of its
 	// own beyond the pool reference) so mistakes.Service and mcpconnect can
 	// reach GetDueCardsBySource/ReviewCard without srsRouter needing to expose
 	// its unexported repo field.
 	srsRepo := srs.NewRepo(pool)
+	srsRepo.OnReview = knowledgeSvc.RecordCardReview
 	mistakesRepo := mistakes.NewRepo(pool)
-	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry)
+	mistakesSvc := mistakes.NewService(mistakesRepo, pool, jobsRegistry, knowledgeSvc)
 	mistakesRouter := mistakes.NewHandler(mistakesRepo, mistakesSvc)
 	pathsRouter := paths.New(pool, jobsRegistry)
 	// Anonymous community stats and the sign-in-free MCP for public paths (internal/presence).
@@ -290,7 +294,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 	// systemDesignRouter.Service so its tools share the exact same
 	// enrollment/authorization rules and daily plan rate limit as the
 	// student-facing API.
-	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder)
+	mcpConnectRouter := mcpconnect.New(cfg, pool, coursesRepo, coursesSvc, calendarRouter.Service, mistakesRepo, mistakesSvc, srsRepo, interviewPrepRouter.Service, systemDesignRouter.Service, authzHandler.Service(), featuresRouter.Service(), embedder, knowledgeSvc, ratelimit.New(rdb))
 
 	// Notifications — generic, dependency-free in-app notification domain
 	// (Batch 5). Built before gitlabRouter below so its *notifications.Service
@@ -573,6 +577,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 		r.Group(func(r chi.Router) {
 			r.Use(featuresRouter.RequireFeature("wiki"))
 			wikiRouter.RegisterRoutes(r, authzHandler.Service())
+		})
+
+		// Knowledge memory page — clusters, points, batch edits. Off by default
+		// per org (the knowledge_memory feature flag).
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature(knowledge.FeatureKey))
+			knowledgeSvc.RegisterRoutes(r, authzHandler.Service(), practice.PermUse)
 		})
 
 		// What Now? — deterministic task-triage: capture, pick-now scoring,
