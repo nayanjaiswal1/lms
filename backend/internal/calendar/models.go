@@ -124,8 +124,52 @@ func IsValidPriority(p string) bool {
 // Event status values — mirrors calendar_events.status.
 const (
 	EventStatusScheduled = "scheduled"
+	EventStatusDone      = "done"
+	EventStatusPassed    = "passed"
+	EventStatusRejected  = "rejected"
+	EventStatusOffer     = "offer"
 	EventStatusCancelled = "cancelled"
 )
+
+var validEventStatuses = map[string]struct{}{
+	EventStatusScheduled: {},
+	EventStatusDone:      {},
+	EventStatusPassed:    {},
+	EventStatusRejected:  {},
+	EventStatusOffer:     {},
+	EventStatusCancelled: {},
+}
+
+// IsValidEventStatus reports whether s is a valid calendar_events.status value.
+func IsValidEventStatus(s string) bool {
+	_, ok := validEventStatuses[s]
+	return ok
+}
+
+// Event kind values — mirrors calendar_events.kind: what the entry is about,
+// independent of event_type (which says how it behaves in the calendar UI).
+const (
+	KindInterview = "interview"
+	KindDeadline  = "deadline"
+	KindStudy     = "study"
+	KindOther     = "other"
+)
+
+var validKinds = map[string]struct{}{
+	KindInterview: {},
+	KindDeadline:  {},
+	KindStudy:     {},
+	KindOther:     {},
+}
+
+// IsValidKind reports whether k is a valid calendar_events.kind value.
+func IsValidKind(k string) bool {
+	_, ok := validKinds[k]
+	return ok
+}
+
+// MaxLabelLen caps calendar_events.company and .round (mirrors their CHECKs).
+const MaxLabelLen = 120
 
 // Edit/delete scope values accepted by the ?scope= query param on
 // PATCH/DELETE /events/{id}.
@@ -167,7 +211,12 @@ type Event struct {
 	CompletedAt *time.Time `json:"completed_at"`
 	// Priority is set only on EventTypeTask rows — drives sort order in the
 	// task list view. Meaningless on every other event type.
-	Priority  *string   `json:"priority"`
+	Priority *string `json:"priority"`
+	// Kind, Company and Round describe interview/deadline entries for the
+	// daily timeline; Status also carries the outcome (done/passed/rejected/offer).
+	Kind      string    `json:"kind"`
+	Company   *string   `json:"company"`
+	Round     *string   `json:"round"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 

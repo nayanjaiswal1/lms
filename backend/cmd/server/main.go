@@ -353,6 +353,15 @@ func main() {
 		fatal("enqueue knowledge backfill", err)
 	}
 
+	jobsRegistry.Register(handlers.HandlerMistakeLabelsBackfill, handlers.NewMistakeLabelsBackfillHandler(pool))
+	labelsKey := handlers.MistakeLabelsBackfillIdemKey
+	if _, err := jobs.Enqueue(ctx, pool, jobsRegistry, jobs.EnqueueParams{
+		Handler: handlers.HandlerMistakeLabelsBackfill, Priority: jobs.PriorityBackground, IdempotencyKey: &labelsKey,
+		TimeoutMS: &backfillTimeoutMS,
+	}); err != nil && !errors.Is(err, jobs.ErrDuplicateKey) {
+		fatal("enqueue mistake labels backfill", err)
+	}
+
 	cronDefs := cronJobs()
 
 	workerCtx, workerCancel := context.WithCancel(ctx)

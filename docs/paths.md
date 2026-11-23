@@ -95,6 +95,8 @@ Platform ships with four system-seeded paths (`is_system = true`): Striver's A2Z
 2. Click "Create my path" → name prompt
 3. New path created with same `topic_tag` values; user is owner
 
+`POST /api/paths` runs a near-duplicate guard (`CreatePathUnique`): unless the body has `force_new: true`, a title with pg_trgm similarity >= 0.6 to one of the caller's own live paths creates nothing and answers **200** with the closest existing path plus `created: false` and `similar_paths` (up to 5, closest first). A real create answers **201** with `created: true` and `similar_paths: []`. With `force_new: true` the lookup is skipped, so the response is always 201. The web UI always sends `force_new` (the user typed the name on purpose); the guard exists for the AI connector's `create_path`, which uses `created: false` to extend the existing path instead of forking it.
+
 ---
 
 ## Combine

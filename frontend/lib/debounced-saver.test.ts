@@ -44,4 +44,29 @@ describe("DebouncedSaver", () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(sent).toEqual([{ view: "table" }, { view: "table" }]);
   });
+
+  it("reports the failed request's changes and still sends what was queued while it was in flight", async () => {
+    const sent: Partial<Prefs>[] = [];
+    const failed: Partial<Prefs>[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const saver = new DebouncedSaver<Prefs>(
+      async (changes) => {
+        sent.push(changes);
+        if (sent.length === 1) {
+          await gate;
+          return { ok: false, error: "nope" };
+        }
+        return { ok: true };
+      },
+      { delayMs: 400, onError: (_m, f) => failed.push(f) },
+    );
+    saver.queue({ view: "table" });
+    await vi.advanceTimersByTimeAsync(400);
+    saver.queue({ group: "topic" }); // typed while the first request is out
+    release();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(failed).toEqual([{ view: "table" }]);
+    expect(sent).toEqual([{ view: "table" }, { group: "topic" }]);
+  });
 });

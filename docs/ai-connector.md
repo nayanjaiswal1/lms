@@ -78,12 +78,13 @@ enforces; see "Permission gate" below):
 | `save_my_lesson_note` | `notes:write` | any active member | `courses.Service.SaveLessonNote` (source="ai") |
 | `log_understanding` | `signals:write` | any active member | `courses.Service.LogUnderstanding` → `lesson_reflections` (source="ai") |
 | `list_calendar_events` | `calendar:manage` | any active member | `calendar.Service.ListRange` |
+| `get_timeline` | `calendar:manage` | any active member | `timeline.Service.Get` — compact feed (default last 7 / next 14 days, hard cap 1,200 tokens, `truncated` flag): calendar events with `kind`/`status`/`company`/`round`, due revisions, recent notebook sections and concept attempts, oldest first; optional `from`, `to`, `kind`. Same data as `GET /api/timeline` |
 | `save_calendar_event` | `calendar:manage` | any active member | `calendar.Service.CreateEvent` (no `event_id`) or `GetEvent` + `UpdateEvent` (with `event_id`; merges patch onto the current row — a bare partial struct would silently wipe `batch_id`/`course_id`/`entity_type` etc., since `Repo.Update` overwrites every column it touches) |
 | `delete_calendar_event` | `calendar:manage` | any active member | `calendar.Service.DeleteEvent` |
 | `get_next_topic` | `courses:read` | any active member | `courses.Service.GetNextTopic` — continue the latest started, unfinished course, else an enrolled course not yet opened, else the best-ranked new course (interests, difficulty step, rating); optional `skip_course_ids` |
 | `get_learning_context` | `courses:read` | any active member | `knowledge.Service.Context` — with `knowledge_memory` on, a 3-5 target session plan (hard cap 1,200 tokens, `since` etag returns `{nc:1}`, `vet_questions` flags repeats); otherwise, or for a learner with no points and no arguments, `courses.Service.GetLearningContext` — enrolled courses + progress and recent reflections |
-| `record_knowledge` | `signals:write` | `content.srs` | `knowledge.Service.RecordBatch` — up to 20 `{c,label,outcome,level,...}` items per call, idempotent on `idem_key` (`undo=true` reverts), 30 calls/min per user, 5,000 new points/day; gated by the `knowledge_memory` feature flag |
-| `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
+| `record_knowledge` | `signals:write` | `content.srs` | `knowledge.Service.RecordBatch` — up to 20 `{c,label,outcome,level,...}` items per call, idempotent on `idem_key` (`undo=true` reverts), 30 calls/min per user, 5,000 new points/day. Optional `concept`, `subject`, `sections[{kind,title,body}]` (up to 10, `kind` explanation/example/gotcha/qa/problem/session) go to `knowledge.Service.AddSections`: the concept is snapped to the learner's existing one (trigram, 0.6), only sections whose body is new are inserted in one transaction into `concept_sections` (exact and near-duplicate bodies are skipped) and `sections:{c,subject,covered,added,skipped_duplicates}` comes back; sections are not undone by `undo`. `get_learning_context(topic)` returns `topic:{c,sec,lm}` (section titles and last live miss) so the client writes only the delta; gated by the `knowledge_memory` feature flag |
+| `log_mistake` | `signals:write` | `practice.use` | `mistakes.Service.LogMistakes` — one call logs up to 20 mistakes atomically (`mistakes[]`), each `category` snapped to the learner's existing label (`mistakes.SnapCategory`: case/punctuation, trigram, or a one-word label inside the other, so `Grammar`/`English grammar` become `grammar`; the `mistakes.labels_backfill` job merges old rows once), optional `topic_tag` links them to a path item (revert: `mistakes.Repo.Delete` per created id) |
 | `get_mistake_history` | `signals:write` | `practice.use` | `mistakes.Repo.List` — newest first, optional category/context_tag/topic_tag filter; `summary=true` returns `mistakes.Repo.Summary` (per-category counts and trend) instead; `point_ref` narrows to one knowledge point, `compact=true` returns short rows, `limit` defaults to 20 |
 | `get_due_revisions` | `signals:write` | `content.srs` | `srs.Repo.GetDueCardsBySource` (source="mistake") merged with `paths.Repo.DueRevisions` (source="path_item"); optional `path_id` |
 | `mark_revision_result` | `signals:write` | `content.srs` | `srs.ReviewCard` — SM-2 reschedule from a correct/wrong flag |
@@ -103,7 +104,7 @@ enforces; see "Permission gate" below):
 | `get_buddy_progress` | `paths:manage` | `content.paths` | `paths.Buddies.Progress` — accepted study buddies' progress on one path; notes only if that buddy opted in |
 | `get_path_preview` | `paths:manage` | `content.paths` | `paths.Repo.GetPathPreview` — metadata by slug, plus whether the connection already tracks it |
 | `get_path_items` | `paths:manage` | `content.paths` | `paths.Repo.GetPathBySlug` + `UserHasAccess` + `ListItemsWithProgress` — same access check `GetPathItems` enforces |
-| `create_path` | `paths:manage` | `content.paths` | `paths.Repo.CreatePath` |
+| `create_path` | `paths:manage` | `content.paths` | `paths.Repo.CreatePathUnique` — if one of the caller's own paths has a title with pg_trgm similarity >= 0.6, nothing is created: the result is that path with `created=false` and `similar_paths`, and the AI should use `add_path_items` / `update_path`; `force_new=true` overrides (see "Duplicate detection"). A blocked call is not revertible |
 | `update_path` | `paths:manage` | `content.paths` | `paths.Repo.UpdatePath` — ownership checked via `IsOwner` first, same as the HTTP handler |
 | `delete_path` | `paths:manage` | `content.paths` | `paths.Repo.DeletePath` — cascades to the path's items and every subscriber's `user_paths` row |
 | `combine_paths` | `paths:manage` | `content.paths` | `paths.Repo.CombinePaths` — every source path id is access-checked first; the new path is a snapshot, not linked back to its sources |
@@ -153,7 +154,7 @@ for both `tools/call` and `tools/list`:
 | Tools (by scope) | Permission | REST equivalent gate |
 |---|---|---|
 | `courses:read`, `notes:write`, `log_understanding` | any active member | learner course routes (`/api/enrollments/me`, `/api/modules/{id}`, notes, reflection) have no code |
-| `calendar:manage` | any active member | `/api/calendar/events` has no code |
+| `calendar:manage` | any active member | `/api/calendar/events` and `/api/timeline` have no code |
 | `habits:manage` | any active member | `/api/habits` has no code |
 | `log_mistake`, `get_mistake_history` | `practice.use` | `/api/mistakes*` |
 | `get_due_revisions`, `mark_revision_result` | `content.srs` | `/api/srs/*` |
@@ -270,6 +271,7 @@ reversible, since nothing ever needs to recover the raw token server-side.
 - Always: pg_trgm title similarity (`> 0.3`), reported as `match: "related"`.
 - With `EMBED_BASE_URL` set: the title plus the first 500 characters of the body are embedded and compared by cosine in Go. A hit is `duplicate` at cosine >= `EMBED_DUP_THRESHOLD`, or at title similarity >= 0.6 with cosine >= `EMBED_RELATED_THRESHOLD`; it is `related` at cosine >= `EMBED_RELATED_THRESHOLD`.
 - `add_path_items` checks before writing: a `duplicate` fails the call and adds nothing unless `allow_duplicate=true`; `related` hits come back as warnings. `save_journal_entry` never blocks; its `related` hits carry `match`.
+- `create_path` and `POST /api/paths` share `paths.Repo.CreatePathUnique`: a title with trigram similarity >= 0.6 to a path the caller owns returns that path (`created=false`, HTTP 200) plus `similar_paths` instead of inserting; `force_new` skips the check (the web form always sends it). The slug's random suffix means slug uniqueness never catches repeats. `scripts/similar-paths-report.sql` lists existing near-duplicate pairs (title similarity or shared item titles) read-only, for merging by hand.
 - Vectors are cached in `content_embeddings` (`real[]`, no pgvector), keyed by source and model, and refreshed lazily when the content hash changes: up to 100 rows per call, over the caller's newest 2000 rows.
 - An embedder error or timeout falls back to the trigram result; it never fails the tool.
 

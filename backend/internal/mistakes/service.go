@@ -65,6 +65,15 @@ func (s *Service) LogMistakes(ctx context.Context, userID string, reqs []LogRequ
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck // no-op after Commit
 
+	existing, err := s.repo.Categories(ctx, tx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range reqs {
+		reqs[i].Category = SnapCategory(reqs[i].Category, existing)
+		existing = append(existing, CategoryCount{Label: reqs[i].Category}) // later items of this call snap to it too
+	}
+
 	entries, err := s.repo.CreateManyTx(ctx, tx, userID, reqs)
 	if err != nil {
 		return nil, fmt.Errorf("mistakes.LogMistakes: %w", err)

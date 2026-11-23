@@ -77,6 +77,7 @@ import (
 	"github.com/mindforge/backend/internal/systemdesign"
 	"github.com/mindforge/backend/internal/tasks"
 	"github.com/mindforge/backend/internal/tickets"
+	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/useroverview"
 	"github.com/mindforge/backend/internal/weeklyrecap"
 	"github.com/mindforge/backend/internal/whatsnew"
@@ -733,6 +734,7 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 
 		// Calendar — events, RSVPs, recurring series, external invites, personal ICS feed.
 		calendarRouter.RegisterRoutes(r)
+		timeline.New(pool, calendarRouter.Service, knowledgeSvc).RegisterRoutes(r)
 
 		// Mentor session booking — mentor availability, the bookable slot
 		// grid, booking/cancel/reschedule with credit accounting, post-session

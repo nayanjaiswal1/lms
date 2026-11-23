@@ -59,6 +59,10 @@ const ROUTES = {
   LEARNING_IMPROVING:  "/learning/improving",
   LEARNING_RESOLVED:   "/learning/resolved",
   LEARNING_KNOWLEDGE:  "/learning/knowledge",
+  LEARNING_SUBJECTS:   "/learning/subjects",
+  // Subject and concept keys can hold "/", so each is one encoded path segment.
+  learningSubject:     (subject: string) => `/learning/subjects/${encodeURIComponent(subject)}`,
+  learningConcept:     (subject: string, concept: string) => `/learning/subjects/${encodeURIComponent(subject)}/${encodeURIComponent(concept)}`,
   PATHS:               "/paths",
   PATHS_NEW:           "/paths/new",
   PATHS_GENERATE:      "/paths/new/generate",

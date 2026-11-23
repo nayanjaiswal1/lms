@@ -27,7 +27,8 @@ import type {
 } from "@/lib/server/paths";
 
 export async function createPathAction(input: CreatePathInput): Promise<ActionResult<LearningPath>> {
-  const result = await apiAction<LearningPath>("POST", "/api/paths", input);
+  // The person typed this name on purpose; the near-duplicate guard (force_new) is for the AI connector.
+  const result = await apiAction<LearningPath>("POST", "/api/paths", { ...input, force_new: true });
   if (result.ok) revalidatePath(ROUTES.PATHS, "layout");
   return result;
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/mindforge/backend/internal/ratelimit"
 	"github.com/mindforge/backend/internal/srs"
 	"github.com/mindforge/backend/internal/systemdesign"
+	"github.com/mindforge/backend/internal/timeline"
 	"github.com/mindforge/backend/internal/wiki"
 )
 
@@ -32,6 +33,7 @@ type Router struct {
 	coursesRepo      *courses.Repo
 	coursesSvc       *courses.Service
 	calendarSvc      *calendar.Service
+	timeline         *timeline.Service
 	mistakesRepo     *mistakes.Repo
 	mistakesSvc      *mistakes.Service
 	srsRepo          *srs.Repo
@@ -64,7 +66,7 @@ type Router struct {
 func New(cfg *config.Config, pool *pgxpool.Pool, coursesRepo *courses.Repo, coursesSvc *courses.Service, calendarSvc *calendar.Service, mistakesRepo *mistakes.Repo, mistakesSvc *mistakes.Service, srsRepo *srs.Repo, interviewPrepSvc *interviewprep.Service, systemDesignSvc *systemdesign.Service, perms *authz.Service, featureSvc *features.Service, embedder ai.Embedder, know *knowledge.Service, limiter *ratelimit.Limiter) *Router {
 	return &Router{
 		cfg: cfg, pool: pool, repo: NewRepo(pool),
-		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc,
+		coursesRepo: coursesRepo, coursesSvc: coursesSvc, calendarSvc: calendarSvc, timeline: timeline.New(pool, calendarSvc, know),
 		mistakesRepo: mistakesRepo, mistakesSvc: mistakesSvc, srsRepo: srsRepo,
 		interviewPrepSvc: interviewPrepSvc, systemDesignSvc: systemDesignSvc,
 		pathsRepo:   paths.NewRepo(pool),
