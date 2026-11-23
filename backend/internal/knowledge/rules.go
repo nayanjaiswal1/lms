@@ -275,7 +275,7 @@ func (a *acc) applyMiss(at Attempt) {
 	q := min(at.Quality, 1)
 	a.MissStreak++
 	a.openMiss, a.missLevel, a.fixed = true, at.Level, false
-	a.LastErrType, a.LastErrSig = at.ErrType, truncateRunes(at.ErrSig, maxSigRunes)
+	a.LastErrType, a.LastErrSig = at.ErrType, TruncateRunes(at.ErrSig, maxSigRunes)
 	if a.LastErrSig != "" {
 		a.sigs = append(a.sigs, sigAt{idx: a.attemptCount, sig: a.LastErrSig})
 	}
@@ -381,10 +381,10 @@ func (a *acc) rollup(all bool) string {
 		seen[s.sig] = struct{}{}
 		parts = append(parts, s.sig)
 	}
-	return truncateRunes(strings.Join(parts, "; "), maxRollupRunes)
+	return TruncateRunes(strings.Join(parts, "; "), maxRollupRunes)
 }
 
-func truncateRunes(s string, n int) string {
+func TruncateRunes(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {
 		return s
 	}
