@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/knowledge"
 )
 
@@ -81,7 +82,8 @@ const MasteredIntervalDays = 21
 // statusDerivationCTE computes each entry's status without a stored,
 // recompute-on-write column: "resolved" when the mistake's linked SRS card has
 // reached MasteredIntervalDays (resolved_at is that card's last review) or its
-// knowledge point (the ledger's "m:<id>" attempt) is fixed, mastered or known; the
+// knowledge point (the ledger's "m:<id>" attempt) is fixed, mastered or known and
+// knowledge_memory is on for the user (the ledger is written regardless); the
 // first-ever occurrence of a category is "new"; the second is "recurring";
 // from the third occurrence on, "recurring" if the newest gap is <= the one
 // before it else "improving"..
@@ -105,6 +107,7 @@ var statusDerivationCTE = fmt.Sprintf(`
 			JOIN user_concept_state s ON s.user_id = a.user_id AND s.concept_key = a.concept_key AND s.point_key = a.point_key
 			WHERE a.user_id = la.user_id AND a.idem_key = '`+knowledge.IdemMistake+`' || la.id::text
 			  AND s.status IN ('`+string(knowledge.StatusFixed)+`', '`+string(knowledge.StatusMastered)+`', '`+string(knowledge.StatusKnown)+`')
+			  AND `+features.UserFeatureSQL("$1", knowledge.FeatureKey)+`
 			LIMIT 1
 		) fp ON true
 		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'

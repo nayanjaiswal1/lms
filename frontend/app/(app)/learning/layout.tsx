@@ -17,8 +17,10 @@ const TABS = [
 const KNOWLEDGE_TAB = { label: "Knowledge", href: ROUTES.LEARNING_KNOWLEDGE };
 
 export default async function LearningLayout({ children }: { children: React.ReactNode }) {
-  const { orgFeatures } = await getFeatureConfig();
-  const tabs = orgFeatures.includes(FEATURES.KNOWLEDGE_MEMORY) ? [...TABS, KNOWLEDGE_TAB] : TABS;
+  const { orgFeatures, entitlements } = await getFeatureConfig();
+  // Same test as requireAccess on the page: org on and the user not opted out.
+  const showKnowledge = orgFeatures.includes(FEATURES.KNOWLEDGE_MEMORY) && entitlements.includes(FEATURES.KNOWLEDGE_MEMORY);
+  const tabs = showKnowledge ? [...TABS, KNOWLEDGE_TAB] : TABS;
   return (
     <main className="page-container-sm">
       <PageHeader

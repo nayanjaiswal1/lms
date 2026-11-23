@@ -4,7 +4,7 @@ import { FEATURES } from "@/lib/features";
 import ROUTES from "@/lib/routes";
 import { Segmented } from "@/components/shared/segmented";
 import { fetchMyProfile } from "@/lib/profile/server";
-import { requireOrgFeature } from "@/lib/server/features";
+import { requireAccess } from "@/lib/server/features";
 import { getKnowledgeClusters, getKnowledgePoints, POINTS_PAGE_SIZE, type KnowledgeCluster } from "@/lib/server/knowledge";
 import { requireAnyPermission } from "@/lib/server/permissions";
 import { PointList } from "./point-list";
@@ -54,7 +54,7 @@ function ClusterCard({ c, active, status }: { c: KnowledgeCluster; active: boole
 /** What the learner knows: mastery per topic, then the points behind it with per-point edits. */
 export default async function KnowledgePage({ searchParams }: { searchParams: Params }) {
   await requireAnyPermission([...ACCESS.PRACTICE]);
-  await requireOrgFeature(FEATURES.KNOWLEDGE_MEMORY);
+  await requireAccess(FEATURES.KNOWLEDGE_MEMORY);
   const q = await searchParams;
   const status = STATUSES.some((s) => s.value === q.status) ? (q.status ?? "") : "";
   const cluster = q.cluster ?? "";
