@@ -281,3 +281,23 @@ func (r *Repo) OrgSessionBookingEnabled(ctx context.Context, orgID string) (bool
 	}
 	return *enabledPtr, nil
 }
+
+// UserHasFeature reports whether key is on for userID in any org they belong to,
+// for background writers that run without a request org (jobs, hooks, digest).
+// Only valid for keys that no pricing tier gates: it reads the org and member
+// overrides over the code default, exactly like resolve does for those keys.
+func (r *Repo) UserHasFeature(ctx context.Context, userID, key string) (bool, error) {
+	var on bool
+	err := r.pool.QueryRow(ctx,
+		`SELECT EXISTS (
+		   SELECT 1 FROM org_members m
+		    LEFT JOIN org_feature_flags o ON o.org_id = m.org_id AND o.feature_key = $2
+		    LEFT JOIN user_feature_flags u ON u.org_id = m.org_id AND u.user_id = m.user_id AND u.feature_key = $2
+		   WHERE m.user_id = $1 AND m.status <> 'removed'
+		     AND COALESCE(o.enabled, $3) AND COALESCE(u.enabled, true))`,
+		userID, key, defaultEnabled(key)).Scan(&on)
+	if err != nil {
+		return false, fmt.Errorf("features: user has feature: %w", err)
+	}
+	return on, nil
+}

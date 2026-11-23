@@ -156,7 +156,7 @@ func (s *Service) Context(ctx context.Context, req ContextRequest) (Context, err
 	}
 	if IsReturning(lastSeen, now, prefs) {
 		out.Mode = ModeReturning
-		if out.Cl, err = s.repo.clusters(ctx, req.UserID, now); err != nil {
+		if out.Cl, err = s.repo.clusters(ctx, req.UserID, now, maxClusters); err != nil {
 			return Context{}, err
 		}
 	}
@@ -268,15 +268,15 @@ func (r *Repo) reviewedToday(ctx context.Context, userID string) (int, error) {
 	return n, nil
 }
 
-// clusters is the top maxClusters clusters, open gaps first then most recent.
-func (r *Repo) clusters(ctx context.Context, userID string, now time.Time) ([]Cluster, error) {
+// clusters is the top limit clusters, open gaps first then most recent.
+func (r *Repo) clusters(ctx context.Context, userID string, now time.Time, limit int) ([]Cluster, error) {
 	rows, err := r.pool.Query(ctx,
 		`SELECT cluster_key, count(*), count(*) FILTER (WHERE status = 'mastered'),
 		        count(*) FILTER (WHERE status IN ('gap', 'stuck')), COALESCE(max(last_seen_at), $2)
 		   FROM user_concept_state WHERE user_id = $1 AND status <> 'suppressed'
 		  GROUP BY cluster_key
 		  ORDER BY count(*) FILTER (WHERE status IN ('gap', 'stuck')) DESC, max(last_seen_at) DESC NULLS LAST
-		  LIMIT $3`, userID, now, maxClusters)
+		  LIMIT $3`, userID, now, limit)
 	if err != nil {
 		return nil, fmt.Errorf("clusters: %w", err)
 	}

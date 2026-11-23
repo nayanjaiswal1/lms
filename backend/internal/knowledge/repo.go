@@ -298,18 +298,25 @@ func scanPoint(row pgx.CollectableRow) (PointState, error) {
 	return p, nil
 }
 
-// ListPoints pages a user's cached points of one concept, newest ref last.
-// status "" matches every status.
-func (r *Repo) ListPoints(ctx context.Context, userID, concept string, status Status, limit, offset int) ([]PointState, error) {
+// PointFilter narrows a points listing; empty fields match everything.
+type PointFilter struct {
+	Concept, Cluster string
+	Status           Status
+}
+
+// ListPoints pages a user's cached points, oldest ref first.
+func (r *Repo) ListPoints(ctx context.Context, userID string, f PointFilter, limit, offset int) ([]PointState, error) {
 	var sb strings.Builder
-	sb.WriteString(pointSelect + ` WHERE s.user_id = $1 AND s.concept_key = $2`)
-	args := []any{userID, concept}
-	if status != "" {
-		args = append(args, string(status))
-		sb.WriteString(fmt.Sprintf(` AND s.status = $%d`, len(args)))
+	sb.WriteString(pointSelect + ` WHERE s.user_id = $1`)
+	args := []any{userID}
+	for _, c := range []struct{ col, val string }{{"concept_key", f.Concept}, {"cluster_key", f.Cluster}, {"status", string(f.Status)}} {
+		if c.val != "" {
+			args = append(args, c.val)
+			sb.WriteString(fmt.Sprintf(` AND s.%s = $%d`, c.col, len(args)))
+		}
 	}
 	args = append(args, limit, offset)
-	sb.WriteString(fmt.Sprintf(` ORDER BY s.ref LIMIT $%d OFFSET $%d`, len(args)-1, len(args)))
+	sb.WriteString(fmt.Sprintf(` ORDER BY s.cluster_key, s.ref LIMIT $%d OFFSET $%d`, len(args)-1, len(args)))
 	rows, err := r.pool.Query(ctx, sb.String(), args...)
 	if err != nil {
 		return nil, fmt.Errorf("list points: %w", err)

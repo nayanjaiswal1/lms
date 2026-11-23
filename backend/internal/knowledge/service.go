@@ -12,8 +12,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mindforge/backend/internal/features"
 	"github.com/mindforge/backend/internal/metrics"
 )
+
+// FeatureKey is the feature flag that gates every user-facing knowledge surface.
+const FeatureKey = "knowledge_memory"
 
 const (
 	MaxConceptRunes = 80
@@ -34,10 +38,21 @@ type Service struct {
 	pool *pgxpool.Pool
 	repo *Repo
 	now  func() time.Time
+	// gate reports whether FeatureKey is on for a user; replaced in tests.
+	gate func(ctx context.Context, userID string) (bool, error)
 }
 
 func NewService(pool *pgxpool.Pool) *Service {
-	return &Service{pool: pool, repo: NewRepo(pool), now: time.Now}
+	fr := features.NewRepo(pool)
+	return &Service{pool: pool, repo: NewRepo(pool), now: time.Now,
+		gate: func(ctx context.Context, userID string) (bool, error) {
+			return fr.UserHasFeature(ctx, userID, FeatureKey)
+		}}
+}
+
+// Enabled reports whether the knowledge memory feature is on for the user.
+func (s *Service) Enabled(ctx context.Context, userID string) (bool, error) {
+	return s.gate(ctx, userID)
 }
 
 // RecordInput is one learning event. Point is a free-text label; it is snapped
@@ -272,23 +287,8 @@ func (s *Service) Merge(ctx context.Context, userID, concept, from, into string)
 				return err
 			}
 		}
-		for _, k := range keys {
-			ok, err := s.repo.pointExists(ctx, tx, userID, concept, k)
-			if err != nil {
-				return err
-			}
-			if !ok {
-				return ErrNotFound
-			}
-		}
-		if err := s.repo.mergePoints(ctx, tx, userID, concept, from, into); err != nil {
-			return err
-		}
-		if err := s.recompute(ctx, tx, userID, concept, into); err != nil {
-			return err
-		}
 		var err error
-		out, err = s.repo.getPoint(ctx, tx, userID, concept, into)
+		out, err = s.mergeTx(ctx, tx, userID, concept, from, into)
 		return err
 	})
 	if err != nil {
@@ -297,13 +297,38 @@ func (s *Service) Merge(ctx context.Context, userID, concept, from, into string)
 	return out, nil
 }
 
-// List pages a user's points of one concept (limit 1-200, status "" for all).
-func (s *Service) List(ctx context.Context, userID, concept string, status Status, limit, offset int) ([]PointState, error) {
+// mergeTx folds from into into inside tx. The caller holds both point locks.
+func (s *Service) mergeTx(ctx context.Context, tx pgx.Tx, userID, concept, from, into string) (PointState, error) {
+	for _, k := range []string{from, into} {
+		ok, err := s.repo.pointExists(ctx, tx, userID, concept, k)
+		if err != nil {
+			return PointState{}, err
+		}
+		if !ok {
+			return PointState{}, ErrNotFound
+		}
+	}
+	if err := s.repo.mergePoints(ctx, tx, userID, concept, from, into); err != nil {
+		return PointState{}, err
+	}
+	if err := s.recompute(ctx, tx, userID, concept, into); err != nil {
+		return PointState{}, err
+	}
+	return s.repo.getPoint(ctx, tx, userID, concept, into)
+}
+
+// List pages a user's points (limit 1-200).
+func (s *Service) List(ctx context.Context, userID string, f PointFilter, limit, offset int) ([]PointState, error) {
 	if limit < 1 || limit > maxPageSize || offset < 0 {
 		return nil, fmt.Errorf("%w: limit must be 1-%d and offset >= 0", ErrInvalid, maxPageSize)
 	}
-	return s.repo.ListPoints(ctx, userID, concept, status, limit, offset)
+	return s.repo.ListPoints(ctx, userID, f, limit, offset)
 }
 
 // ValidErrType reports whether t is "" or one of the Err* classes.
 func ValidErrType(t string) bool { return slices.Contains(validErr, t) }
+
+// Clusters lists the user's clusters with mastery counts, open gaps first.
+func (s *Service) Clusters(ctx context.Context, userID string) ([]Cluster, error) {
+	return s.repo.clusters(ctx, userID, s.now(), maxPageSize)
+}

@@ -175,7 +175,7 @@ func TestRecord_ConcurrentWritersKeepEveryAttempt(t *testing.T) {
 			t.Fatalf("concurrent record: %v", err)
 		}
 	}
-	pts, err := svc.List(ctx, u, testConcept, "", 10, 0)
+	pts, err := svc.List(ctx, u, PointFilter{Concept: testConcept}, 10, 0)
 	if err != nil || len(pts) != 1 || pts[0].Hits != writers+1 {
 		t.Fatalf("every attempt must count once: %+v %v", pts, err)
 	}
@@ -198,5 +198,47 @@ func TestRecord_RejectsBadInput(t *testing.T) {
 		if _, err := svc.Record(context.Background(), in); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: got %v", name, err)
 		}
+	}
+}
+
+func TestEdit_AllOrNothingAndUserScoped(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	svc := NewService(pool)
+	u, other := seedUser(t, pool, "editor"), seedUser(t, pool, "intruder")
+
+	a, err := svc.Record(ctx, rec(u, "Channels block", OutcomeMiss, 1, 0, ""))
+	if err != nil {
+		t.Fatalf("record: %v", err)
+	}
+	if _, err := svc.Record(ctx, rec(other, "Mutex copy", OutcomeMiss, 1, 0, "")); err != nil {
+		t.Fatalf("record other: %v", err)
+	}
+	key := a.Point.PointKey
+
+	// The second edit names a point that does not exist: the first must roll back.
+	_, err = svc.Edit(ctx, u, []Edit{
+		{Concept: testConcept, Point: key, Op: EditSuppress},
+		{Concept: testConcept, Point: "no-such-point", Op: EditKnown},
+	})
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("want ErrNotFound, got %v", err)
+	}
+	pts, _ := svc.List(ctx, u, PointFilter{Concept: testConcept}, 10, 0)
+	if len(pts) != 1 || pts[0].Status != StatusGap {
+		t.Fatalf("failed batch must change nothing: %+v", pts)
+	}
+
+	// Another user's point is invisible to the edit.
+	if _, err := svc.Edit(ctx, other, []Edit{{Concept: testConcept, Point: key, Op: EditSuppress}}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("editing someone else's point: want ErrNotFound, got %v", err)
+	}
+
+	out, err := svc.Edit(ctx, u, []Edit{
+		{Concept: testConcept, Point: key, Op: EditRelabel, Label: "Blocking channels"},
+		{Concept: testConcept, Point: key, Op: EditSuppress},
+	})
+	if err != nil || len(out) != 1 || out[0].Label != "Blocking channels" || out[0].Status != StatusSuppressed {
+		t.Fatalf("batch edit: %+v, %v", out, err)
 	}
 }

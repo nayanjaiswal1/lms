@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	featureKnowledge = "knowledge_memory"
+	featureKnowledge = knowledge.FeatureKey
 	// recordKnowledgePerMinute is the per-user call cap of record_knowledge.
 	recordKnowledgePerMinute = 30
 	// defaultMistakeLimit keeps get_mistake_history small for a model's context.

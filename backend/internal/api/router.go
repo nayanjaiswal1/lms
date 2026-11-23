@@ -579,6 +579,13 @@ func NewRouter(cfg *config.Config, pool *pgxpool.Pool, cache *session.Cache, rdb
 			wikiRouter.RegisterRoutes(r, authzHandler.Service())
 		})
 
+		// Knowledge memory page — clusters, points, batch edits. Off by default
+		// per org (the knowledge_memory feature flag).
+		r.Group(func(r chi.Router) {
+			r.Use(featuresRouter.RequireFeature(knowledge.FeatureKey))
+			knowledgeSvc.RegisterRoutes(r, authzHandler.Service(), practice.PermUse)
+		})
+
 		// What Now? — deterministic task-triage: capture, pick-now scoring,
 		// plan-today, breakdown, stuck resolution, weekly recap. Also backs
 		// the Linked Task Board (board/links/templates routes).

@@ -6,8 +6,10 @@
 package metrics
 
 import (
+	"context"
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -127,3 +129,42 @@ func KnowledgeRecorded(source string) { knowledgeRecordTotal.WithLabelValues(sou
 
 // ContextTokens observes the size of one session-plan response.
 func ContextTokens(n int) { contextTokens.Observe(float64(n)) }
+
+// stuckRatioTTL bounds how often a scrape may run the ratio query.
+const stuckRatioTTL = time.Minute
+
+var (
+	stuckRatioMu   sync.Mutex
+	stuckRatioAt   time.Time
+	stuckRatioLast float64
+
+	_ = promauto.NewGaugeFunc(prometheus.GaugeOpts{
+		Name: "mindforge_stuck_resolved_ratio",
+		Help: "Share of points that ever went wrong and are now fixed or mastered, of those plus the ones still stuck.",
+	}, stuckResolvedRatio)
+)
+
+// stuckResolvedRatio reads the ratio from the knowledge cache, at most once a
+// minute; a scrape never fails on it, it keeps the last value.
+// ponytail: whole-table count per minute; keep a counter pair if the table outgrows that.
+func stuckResolvedRatio() float64 {
+	stuckRatioMu.Lock()
+	defer stuckRatioMu.Unlock()
+	pool := currentPool.Load()
+	if pool == nil || time.Since(stuckRatioAt) < stuckRatioTTL {
+		return stuckRatioLast
+	}
+	stuckRatioAt = time.Now()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var resolved, stuck int64
+	err := pool.QueryRow(ctx,
+		`SELECT count(*) FILTER (WHERE status IN ('fixed', 'mastered') AND misses > 0),
+		        count(*) FILTER (WHERE status = 'stuck')
+		   FROM user_concept_state`).Scan(&resolved, &stuck)
+	if err != nil || resolved+stuck == 0 {
+		return stuckRatioLast
+	}
+	stuckRatioLast = float64(resolved) / float64(resolved+stuck)
+	return stuckRatioLast
+}
