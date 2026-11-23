@@ -20,9 +20,6 @@ const (
 	IdemCard    = "rev:"
 )
 
-// Key is the stable key a label gets (concept keys, point keys).
-func Key(label string) string { return pointKey(label) }
-
 // Fingerprint matches the SQL content_fingerprint(): case and whitespace insensitive md5.
 func Fingerprint(text string) string {
 	sum := md5.Sum([]byte(strings.ToLower(strings.Join(strings.Fields(text), " ")))) //nolint:gosec
