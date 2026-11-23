@@ -72,4 +72,17 @@ func TestPreferencesPatchRoundTrip(t *testing.T) {
 	if topics, _ := p["topics_interest"].([]any); len(topics) != 0 {
 		t.Errorf("clearing every topic did not stick: %v", p["topics_interest"])
 	}
+
+	if w := do(h.HandleUpdateProfile, http.MethodPatch, `{"learning":{"daily_review_cap":500}}`); w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("out-of-range learning prefs must be rejected, got %d", w.Code)
+	}
+	if w := do(h.HandleUpdateProfile, http.MethodPatch, `{"learning":{"daily_review_cap":10}}`); w.Code != http.StatusOK {
+		t.Fatalf("learning patch: %d %s", w.Code, w.Body.String())
+	}
+	if w := do(h.HandleUpdateProfile, http.MethodPatch, `{"weekly_goal_hrs":3}`); w.Code != http.StatusOK {
+		t.Fatalf("unrelated patch: %d %s", w.Code, w.Body.String())
+	}
+	if l, _ := get()["learning"].(map[string]any); l["daily_review_cap"] != float64(10) || l["session_targets"] != float64(5) {
+		t.Errorf("learning prefs must persist with defaults filled in: %v", l)
+	}
 }
