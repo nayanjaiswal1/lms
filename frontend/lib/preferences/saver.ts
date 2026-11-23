@@ -25,8 +25,4 @@ export function confirmedPreferences(): Partial<PreferenceValues> {
   return confirmed
 }
 
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") void saver.flush()
-  })
-}
+if (typeof document !== "undefined") saver.flushWhenHidden()

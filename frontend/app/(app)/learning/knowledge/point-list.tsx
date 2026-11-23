@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CircleCheck, EyeOff, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,7 @@ export function PointList({ points }: { points: KnowledgePoint[] }) {
       }),
     [],
   );
+  useEffect(() => saver.flushWhenHidden(), [saver]);
 
   function edit(p: KnowledgePoint, e: PointEdit) {
     const id = pointId(p);

@@ -16,9 +16,4 @@ export const pathPreferencesSaver = new DebouncedSaver<PathPreferences>(
   { onError: () => toast.error("Couldn't remember your view. It will still show for this visit.") },
 );
 
-// A hidden tab may not get another chance to save what is still waiting.
-if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") void pathPreferencesSaver.flush();
-  });
-}
+if (typeof document !== "undefined") pathPreferencesSaver.flushWhenHidden();
