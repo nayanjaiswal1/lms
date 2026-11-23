@@ -13,6 +13,7 @@ import (
 	"github.com/mindforge/backend/internal/entries"
 	"github.com/mindforge/backend/internal/habit"
 	"github.com/mindforge/backend/internal/jobs"
+	"github.com/mindforge/backend/internal/knowledge"
 	"github.com/mindforge/backend/internal/mistakes"
 	"github.com/mindforge/backend/internal/notifications"
 	"github.com/mindforge/backend/internal/paths"
@@ -44,13 +45,14 @@ type Repo struct {
 	tasks    *tasks.Repo
 	habits   *habit.Repo
 	mistakes *mistakes.Repo
+	know     *knowledge.Service
 	journal  *entries.Repo
 }
 
 func NewRepo(pool *pgxpool.Pool) *Repo {
 	return &Repo{
 		pool: pool, activity: activity.NewRepo(pool), paths: paths.NewRepo(pool), srs: srs.NewRepo(pool),
-		calendar: calendar.NewRepo(pool), tasks: tasks.NewRepo(pool), habits: habit.NewRepo(pool), mistakes: mistakes.NewRepo(pool), journal: entries.NewRepo(pool),
+		calendar: calendar.NewRepo(pool), tasks: tasks.NewRepo(pool), habits: habit.NewRepo(pool), mistakes: mistakes.NewRepo(pool), know: knowledge.NewService(pool), journal: entries.NewRepo(pool),
 	}
 }
 
@@ -155,6 +157,14 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 	if err != nil {
 		return Sources{}, err
 	}
+	duePoints, err := r.know.DueLabels(ctx, userID)
+	if err != nil {
+		return Sources{}, fmt.Errorf("digest: gather due points: %w", err)
+	}
+	fixed, err := r.know.FixedLabels(ctx, userID, maxFixedPoints)
+	if err != nil {
+		return Sources{}, fmt.Errorf("digest: gather fixed points: %w", err)
+	}
 	pathDays, err := r.gatherPathDays(ctx, userID, orgID, now)
 	if err != nil {
 		return Sources{}, err
@@ -165,7 +175,7 @@ func (r *Repo) GatherSources(ctx context.Context, userID, orgID string, cadences
 	}
 	return Sources{
 		Mistakes: patterns, PathDays: pathDays,
-		Activity: entries, NextTasks: tasks, DueCards: dueCards, RecallCard: pickRecallCard(dueCards, recent, LocalMidnight(now, loc)),
+		Activity: entries, NextTasks: tasks, DueCards: dueCards, DuePoints: duePoints, FixedPoints: fixed, RecallCard: pickRecallCard(dueCards, recent, LocalMidnight(now, loc)),
 		CalendarTomorrow: cal, TasksTomorrow: planned, Habits: habits, StreakDays: streak,
 		Loc: loc, Cadences: cadences, WindowStart: start, WindowEnd: end,
 	}, nil
@@ -310,7 +320,7 @@ func (r *Repo) HasPlanTomorrow(ctx context.Context, userID, orgID string, now ti
 	return len(tasks) > 0, nil
 }
 
-// HasDueCards reports whether userID has any SRS flashcard due today or
+// HasDueCards reports whether userID has any SRS flashcard or knowledge point due today or
 // earlier — the nightly handler's cheap gating check, mirroring HasActivity,
 // for the same reason: folding the former standalone "Cards due for review"
 // email (handlers/srs.go) into this one means due cards must also be able to
@@ -321,7 +331,14 @@ func (r *Repo) HasDueCards(ctx context.Context, userID string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("digest: has due cards: %w", err)
 	}
-	return len(cards) > 0, nil
+	if len(cards) > 0 {
+		return true, nil
+	}
+	points, err := r.know.DueLabels(ctx, userID)
+	if err != nil {
+		return false, fmt.Errorf("digest: has due points: %w", err)
+	}
+	return len(points) > 0, nil
 }
 
 // InsertDigest persists d and enqueues its delivery email. jobs.Enqueue only

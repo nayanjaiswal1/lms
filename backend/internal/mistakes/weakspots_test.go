@@ -60,3 +60,44 @@ func TestWeakSpotsGroupsPhrasingsAndIsolatesUsers(t *testing.T) {
 		t.Fatalf("improving view must be empty, got %+v err=%v", improving, err)
 	}
 }
+
+// A mistake whose knowledge point is fixed is resolved in every view; a point
+// that is still a gap leaves it open.
+func TestStatusFollowsKnowledgePoint(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	var uid string
+	if err := pool.QueryRow(ctx, `INSERT INTO users (email, name) VALUES ($1, 'U') RETURNING id`, "kp-status@"+testdomain.Domain).Scan(&uid); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	for i, status := range []string{"fixed", "gap"} {
+		var id string
+		if err := pool.QueryRow(ctx,
+			`INSERT INTO learning_annotations (user_id, source_type, annotation_type, text, meta)
+			 VALUES ($1, 'chat', 'mistake', 'x', jsonb_build_object('category', $2::text)) RETURNING id`, uid, status).Scan(&id); err != nil {
+			t.Fatalf("seed mistake: %v", err)
+		}
+		point := "p" + status
+		if _, err := pool.Exec(ctx,
+			`INSERT INTO user_concept_state (user_id, concept_key, point_key, label, cluster_key, ref, status) VALUES ($1, 'c', $2, $2, 'c', $3, $4)`, uid, point, i+1, status); err != nil {
+			t.Fatalf("seed state: %v", err)
+		}
+		if _, err := pool.Exec(ctx,
+			`INSERT INTO concept_attempts (user_id, concept_key, point_key, outcome, source, idem_key, occurred_at) VALUES ($1, 'c', $2, 'miss', 'mistake', 'm:'||$3::text, now())`, uid, point, id); err != nil {
+			t.Fatalf("seed attempt: %v", err)
+		}
+	}
+	got, err := NewRepo(pool).List(ctx, uid, ListFilter{})
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	want := map[string]string{"fixed": StatusResolved, "gap": StatusNew}
+	for _, e := range got {
+		if e.Status != want[e.Category] {
+			t.Errorf("%s: status %q, want %q", e.Category, e.Status, want[e.Category])
+		}
+	}
+	if len(got) != 2 {
+		t.Fatalf("want 2 entries, got %d", len(got))
+	}
+}

@@ -80,7 +80,8 @@ const MasteredIntervalDays = 21
 
 // statusDerivationCTE computes each entry's status without a stored,
 // recompute-on-write column: "resolved" when the mistake's linked SRS card has
-// reached MasteredIntervalDays (resolved_at is that card's last review); the
+// reached MasteredIntervalDays (resolved_at is that card's last review) or its
+// knowledge point (the ledger's "m:<id>" attempt) is fixed, mastered or known; the
 // first-ever occurrence of a category is "new"; the second is "recurring";
 // from the third occurrence on, "recurring" if the newest gap is <= the one
 // before it else "improving"..
@@ -95,10 +96,17 @@ var statusDerivationCTE = fmt.Sprintf(`
 		       ROW_NUMBER() OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS rn,
 		       LAG(la.created_at)    OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS prev_created_at,
 		       LAG(la.created_at, 2) OVER (PARTITION BY `+categoryKeySQL("la.meta->>'category'")+` ORDER BY la.created_at) AS prev_prev_created_at,
-		       (c.interval_days >= %[1]d) AS mastered,
-		       CASE WHEN c.interval_days >= %[1]d THEN c.last_reviewed_at END AS mastered_at
+		       (c.interval_days >= %[1]d OR fp.at IS NOT NULL) AS mastered,
+		       COALESCE(CASE WHEN c.interval_days >= %[1]d THEN c.last_reviewed_at END, fp.at) AS mastered_at
 		FROM learning_annotations la
 		LEFT JOIN srs_items c ON c.annotation_id = la.id
+		LEFT JOIN LATERAL (
+			SELECT s.updated_at AS at FROM concept_attempts a
+			JOIN user_concept_state s ON s.user_id = a.user_id AND s.concept_key = a.concept_key AND s.point_key = a.point_key
+			WHERE a.user_id = la.user_id AND a.idem_key = '`+knowledge.IdemMistake+`' || la.id::text
+			  AND s.status IN ('`+string(knowledge.StatusFixed)+`', '`+string(knowledge.StatusMastered)+`', '`+string(knowledge.StatusKnown)+`')
+			LIMIT 1
+		) fp ON true
 		WHERE la.user_id = $1 AND la.annotation_type = 'mistake'
 	)
 	SELECT id, user_id, category, text, (meta->>'corrected_text')::text AS corrected_text, source_id, mastered_at, created_at, path_id, subject, topic_tag, sub_topic,
