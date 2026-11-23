@@ -38,7 +38,20 @@ type AIFeedback struct {
 	Gaps              []string `json:"gaps"`
 	SuggestedAnswer   string   `json:"suggested_answer"`
 	FollowUpResources []string `json:"follow_up_resources"`
-	Model             string   `json:"model"`
+	// PointsHit / PointsMissed name the key points the answer got right or wrong;
+	// they feed the knowledge ledger and cost no extra LLM call.
+	PointsHit    []string `json:"points_hit"`
+	PointsMissed []string `json:"points_missed"`
+	Model        string   `json:"model"`
+}
+
+// Question is a generated question and the knowledge point it tests. It is also
+// the JSON shape the LLM returns and the one stored in attempt_answers.answer.
+type Question struct {
+	Text    string `json:"question_text"`
+	Concept string `json:"concept,omitempty"`
+	Point   string `json:"point,omitempty"`
+	Level   int    `json:"level,omitempty"`
 }
 
 type PracticeItem struct {
@@ -52,4 +65,5 @@ type PracticeItem struct {
 	FeedbackAt   *time.Time      `json:"feedback_at"`
 	CreatedAt    time.Time       `json:"created_at"`
 	rawFeedback  json.RawMessage `json:"-"`
+	tag          Question        // concept/point the question was generated for
 }

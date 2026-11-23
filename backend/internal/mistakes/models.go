@@ -84,6 +84,8 @@ type LogRequest struct {
 	Subject *string `json:"subject,omitempty"`
 	// TopicTag links the mistake to a path item (problem/lesson) by its topic_tag.
 	TopicTag *string `json:"topic_tag,omitempty"`
+	// ErrType optionally classifies the miss for the knowledge ledger (knowledge.Err*).
+	ErrType string `json:"err_type,omitempty"`
 }
 
 // ListFilter narrows GET /api/mistakes / get_mistake_history.
@@ -95,6 +97,8 @@ type ListFilter struct {
 	Subject    *string
 	From       *time.Time
 	To         *time.Time
+	// PointRef narrows to the mistakes behind one knowledge point (user_concept_state.ref).
+	PointRef *int
 	// Limit caps the returned rows; zero means DefaultListLimit.
 	Limit int
 }

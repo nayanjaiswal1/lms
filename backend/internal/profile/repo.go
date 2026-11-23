@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mindforge/backend/internal/knowledge"
 	"sort"
 	"strings"
 	"time"
@@ -85,7 +86,7 @@ func (r *Repo) GetProfile(ctx context.Context, userID string) (*Profile, error) 
 			p.weekly_time_commitment, p.preferred_learning_style,
 			p.current_role, p.years_of_experience,
 			p.language, p.timezone, p.weekly_goal_hrs, p.default_landing_page,
-			p.notifications,
+			p.notifications, p.learning,
 			COALESCE(p.created_at, u.created_at),
 			COALESCE(p.updated_at, u.updated_at)
 		FROM users u
@@ -95,6 +96,7 @@ func (r *Repo) GetProfile(ctx context.Context, userID string) (*Profile, error) 
 	var (
 		prof           Profile
 		notifRaw       []byte
+		learningRaw    []byte
 		topicsInterest []string
 	)
 
@@ -107,7 +109,7 @@ func (r *Repo) GetProfile(ctx context.Context, userID string) (*Profile, error) 
 		&prof.WeeklyTimeCommitment, &prof.PreferredLearningStyle,
 		&prof.CurrentRole, &prof.YearsOfExperience,
 		&prof.Language, &prof.Timezone, &prof.WeeklyGoalHrs, &prof.DefaultLandingPage,
-		&notifRaw,
+		&notifRaw, &learningRaw,
 		&prof.CreatedAt, &prof.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -115,6 +117,9 @@ func (r *Repo) GetProfile(ctx context.Context, userID string) (*Profile, error) 
 	}
 	if err != nil {
 		return nil, fmt.Errorf("profile: get profile: %w", err)
+	}
+	if prof.Learning, err = decodeLearning(learningRaw); err != nil {
+		return nil, err
 	}
 
 	prof.TopicsInterest = topicsInterest
@@ -224,6 +229,17 @@ func (r *Repo) GetStats(ctx context.Context, userID string) (*Stats, error) {
 
 // ─── UpsertProfile ────────────────────────────────────────────────────────────
 
+// decodeLearning reads the stored learning prefs; an empty object yields the defaults.
+func decodeLearning(raw []byte) (knowledge.Prefs, error) {
+	var p knowledge.Prefs
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return p, fmt.Errorf("profile: unmarshal learning: %w", err)
+		}
+	}
+	return p.WithDefaults(), nil
+}
+
 // UpsertProfile upserts user_profiles for userID and optionally updates
 // users.name. The tx parameter is non-nil when the call is part of a larger
 // transaction (e.g. when social links are also being written). Only non-nil
@@ -237,6 +253,15 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 		if err != nil {
 			return fmt.Errorf("profile: marshal notifications: %w", err)
 		}
+	}
+
+	var learningRaw interface{}
+	if input.Learning != nil {
+		b, err := json.Marshal(input.Learning.WithDefaults())
+		if err != nil {
+			return fmt.Errorf("profile: marshal learning: %w", err)
+		}
+		learningRaw = b
 	}
 
 	exec := func(q string, args ...interface{}) error {
@@ -265,7 +290,7 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 			language, timezone, weekly_goal_hrs, default_landing_page, notifications,
 			display_name, bio,
 			public_enabled, show_skills, show_achievements,
-			show_certificates, show_activity, last_page,
+			show_certificates, show_activity, last_page, learning,
 			updated_at
 		) VALUES (
 			$1,
@@ -276,6 +301,7 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 			COALESCE($19, true),
 			COALESCE($20, true),
 			$21,
+			COALESCE($22::jsonb, '{}'::jsonb),
 			now()
 		)
 		ON CONFLICT (user_id) DO UPDATE SET
@@ -299,6 +325,7 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 			show_certificates        = COALESCE($19, user_profiles.show_certificates),
 			show_activity            = COALESCE($20, user_profiles.show_activity),
 			last_page                = COALESCE($21, user_profiles.last_page),
+			learning                 = COALESCE($22::jsonb, user_profiles.learning),
 			updated_at               = now()`
 
 	err := exec(upsertQ,
@@ -323,6 +350,7 @@ func (r *Repo) UpsertProfile(ctx context.Context, tx pgx.Tx, userID string, inpu
 		input.ShowCertificates,
 		input.ShowActivity,
 		input.LastPage,
+		learningRaw,
 	)
 	if err != nil {
 		if db.IsUniqueViolation(err) {

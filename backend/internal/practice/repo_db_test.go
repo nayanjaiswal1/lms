@@ -31,7 +31,7 @@ func TestRepo_SessionItemsRoundTrip(t *testing.T) {
 	_, err = repo.CreateSession(ctx, PracticeSession{UserID: userID, OrgID: &orgID, Technology: "Go"})
 	require.NoError(t, err)
 
-	items, err := repo.InsertItems(ctx, session.ID, []string{"What is a goroutine?", "What is a channel?", "What is select?"})
+	items, err := repo.InsertItems(ctx, session.ID, []Question{{Text: "What is a goroutine?"}, {Text: "What is a channel?"}, {Text: "What is select?"}})
 	require.NoError(t, err)
 	require.Len(t, items, 3)
 
@@ -46,13 +46,13 @@ func TestRepo_SessionItemsRoundTrip(t *testing.T) {
 	}
 	require.Equal(t, "What is a channel?", got.Items[1].QuestionText)
 
-	saved, _, err := repo.SaveAnswer(ctx, session.ID, userID, 1, "A typed conduit between goroutines")
+	saved, err := repo.SaveAnswer(ctx, session.ID, userID, 1, "A typed conduit between goroutines")
 	require.NoError(t, err)
 	require.Equal(t, 1, saved.Position)
 	require.Equal(t, "What is a channel?", saved.QuestionText)
 	require.NotNil(t, saved.UserAnswer)
 
-	_, _, err = repo.SaveAnswer(ctx, session.ID, userID, 9, "no such item")
+	_, err = repo.SaveAnswer(ctx, session.ID, userID, 9, "no such item")
 	require.ErrorIs(t, err, ErrNotFound)
 
 	withFeedback, err := repo.SaveFeedback(ctx, saved.ID, AIFeedback{Score: 7, MaxScore: 10})

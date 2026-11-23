@@ -86,6 +86,9 @@ func ReviewCard(ctx context.Context, repo *Repo, userID, cardID string, quality 
 		return ReviewResult{}, fmt.Errorf("srs: review card: %w", err)
 	}
 
+	if repo.OnReview != nil {
+		repo.OnReview(ctx, userID, card.ID, quality)
+	}
 	return ReviewResult{
 		NextDue:      nextDue,
 		IntervalDays: newInterval,

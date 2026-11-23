@@ -7,6 +7,7 @@ import (
 
 	"github.com/mindforge/backend/internal/auth"
 	"github.com/mindforge/backend/internal/httputil"
+	"github.com/mindforge/backend/internal/knowledge"
 )
 
 type Handler struct {
@@ -85,6 +86,9 @@ func (h *Handler) HandleCreate(w http.ResponseWriter, r *http.Request) {
 		fields["category"] = err.Error()
 	} else {
 		req.Category = category
+	}
+	if !knowledge.ValidErrType(req.ErrType) {
+		fields["err_type"] = "err_type is not a known error class."
 	}
 	if req.SubTopic == "" {
 		fields["sub_topic"] = "sub_topic is required."

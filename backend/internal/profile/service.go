@@ -657,6 +657,11 @@ func validateProfileInput(input UpdateProfileInput) error {
 			return fmt.Errorf("profile: timezone must be an IANA time zone such as Asia/Kolkata")
 		}
 	}
+	if input.Learning != nil {
+		if err := input.Learning.Validate(); err != nil {
+			return fmt.Errorf("profile: learning: %w", err)
+		}
+	}
 	if input.DefaultLandingPage != nil && !slices.Contains(ValidDefaultLandingPages, *input.DefaultLandingPage) {
 		return fmt.Errorf("profile: default_landing_page must be one of: %s", strings.Join(ValidDefaultLandingPages, ", "))
 	}
