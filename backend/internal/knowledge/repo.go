@@ -45,7 +45,7 @@ type PointState struct {
 // lockPoint serializes writers of one (user, concept, point) until commit.
 func lockPoint(ctx context.Context, tx pgx.Tx, userID, concept, point string) error {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
-		"kp:"+userID+"\x00"+concept+"\x00"+point); err != nil {
+		fmt.Sprintf("kp:%s:%d:%s:%s", userID, len(concept), concept, point)); err != nil {
 		return fmt.Errorf("lock point: %w", err)
 	}
 	return nil
